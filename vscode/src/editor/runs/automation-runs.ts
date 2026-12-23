@@ -16,6 +16,7 @@ import { mapping } from "../../protocol/values.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { activityWord } from "../workspace/activity.ts";
 import { categoryCommand } from "../workspace/document-categories.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import { documentIcons } from "../workspace/icons/document-icons.ts";
@@ -34,7 +35,7 @@ const runIcons = new Map([
   ["Errors", "error"],
   ["Finished", "pass"],
   ["Running", "play-circle"],
-  ["Conditions not met", "filter"],
+  ["Conditions not met", "circle-outline"],
   ["Skipped", "debug-step-over"],
   ["Cancelled", "circle-slash"],
   ["Aborted", "debug-stop"],
@@ -89,7 +90,9 @@ async function treeItem(
   } else {
     item.id = node.ref.id;
     item.contextValue = "spook.runAutomation";
-    const status = node.status && wasState(node.status, !!away);
+    // This list does not follow what runs right now, so it does not say so.
+    const word = activityWord("automation", { state: node.activity?.state });
+    const status = word && wasState(word, !!away);
     item.description = status;
     item.tooltip = node.ref.id;
     item.accessibilityInformation = accessible(

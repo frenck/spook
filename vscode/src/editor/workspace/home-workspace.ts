@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { tellTooOld } from "../open-update.ts";
 import { listGrants } from "../shared-files/protocol.ts";
 import * as vscode from "vscode";
 import {
@@ -87,7 +88,9 @@ export async function enterHomeWorkspace(
     !eligible()
   )
     return;
-  if (!(await sharedConfiguration(remote, current)) || !eligible()) return;
+  // Nobody asked for files yet, so a home without any gets no message.
+  const shares = await sharing(remote).catch(() => undefined);
+  if (shares !== "files" || !eligible()) return;
   if (legacy) {
     return openHomeWorkspace(context, remote, current, true, eligible);
   }
@@ -125,6 +128,16 @@ export async function enterHomeWorkspace(
   );
 }
 
+// Three homes without files, and three different things to do about it.
+type Sharing = "files" | "nothing" | "missing" | "unreadable";
+
+async function sharing(remote: Remote): Promise<Sharing> {
+  const { files, directories, missing } = await listGrants(remote);
+  if (files?.length || directories.length) return "files";
+  if (files) return "nothing";
+  return missing ? "missing" : "unreadable";
+}
+
 async function sharedConfiguration(
   remote: Remote,
   current: () => Remote | undefined,
@@ -133,17 +146,14 @@ async function sharedConfiguration(
   if (
     !remote.client.result.capabilities.includes("editor.configuration_files")
   ) {
-    void window.showInformationMessage(
-      t("Update Spook in Home Assistant to open remote configuration files."),
-    );
+    void tellTooOld(remote, "files");
     return false;
   }
-  const { files: paths, directories } = await listGrants(remote);
+  const shares = await sharing(remote);
   if (remote !== current() || !workspace.isTrusted) return false;
-  if (paths?.length || directories.length) return true;
-  // A notification can remain in the notification center indefinitely. Let
-  // Connect finish so the welcome page can still switch to another home.
-  void offerSetup(remote, current, paths === null).catch(() => {
+  if (shares === "files") return true;
+  // A notification can remain in the notification center indefinitely.
+  void offerSetup(remote, current, shares).catch(() => {
     if (remote === current())
       void window.showErrorMessage(
         t("Could not complete setup. Try Spook: Open Remote Configuration…"),
@@ -152,26 +162,38 @@ async function sharedConfiguration(
   return false;
 }
 
+function withoutFiles(name: string, shares: Exclude<Sharing, "files">) {
+  switch (shares) {
+    case "missing":
+      return t(
+        "{0} has no spook-workspace.json yet, so it shares no configuration files. Automations, scripts, scenes and dashboards need no files.",
+        name,
+      );
+    case "unreadable":
+      return t(
+        "{0} could not read spook-workspace.json. Check that it exists beside configuration.yaml and contains valid sharing settings.",
+        name,
+      );
+    case "nothing":
+      return t(
+        "{0} shares no files or folders with Explorer. Add files to spook-workspace.json beside configuration.yaml.",
+        name,
+      );
+  }
+}
+
 async function offerSetup(
   remote: Remote,
   current: () => Remote | undefined,
-  unreadable: boolean,
+  shares: Exclude<Sharing, "files">,
 ) {
   const valid = () => remote === current() && workspace.isTrusted;
   const setup = { title: t("Show Setup Example") };
   const retry = { title: t("Retry") };
-  const browse = { title: t("Browse Managed Items") };
+  const browse = { title: t("Show Home") };
   const copy = { title: t("Copy Example") };
   let choice = await window.showInformationMessage(
-    unreadable
-      ? t(
-          "{0} could not read spook-workspace.json. Check that it exists beside configuration.yaml and contains valid sharing settings.",
-          remote.name,
-        )
-      : t(
-          "{0} shares no files or folders with Explorer. Add files to spook-workspace.json beside configuration.yaml.",
-          remote.name,
-        ),
+    withoutFiles(remote.name, shares),
     setup,
     retry,
     browse,

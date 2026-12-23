@@ -20,6 +20,7 @@ const identifiers = new Set([
   "$(hubot) Home Assistant by Spook",
   "$(book) home-assistant",
   "spook.boo",
+  "Copilot",
   "Claude Code · Codex · Copilot CLI",
   "Terminal & SSH",
   "Advanced SSH & Web Terminal",
@@ -158,6 +159,7 @@ function scan(file, source) {
     if (
       !translated &&
       (message === "https://home.example.com" ||
+        message === "homeassistant.local:8123" ||
         message === "data['actions'][0]['data']['brightness_pct']")
     )
       return;

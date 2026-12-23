@@ -88,13 +88,10 @@ export function inventory(
   const areas = new Map<string, Branch>();
   const devices = new Map<string, Branch>();
   const entities = new Map<string, Leaf>();
-  const noFloor = branch("group", {
-    id: "no-floor",
-    name: t("Areas without a floor"),
-  });
+  const noFloor = branch("group", { id: "no-floor", name: t("Other areas") });
   const unassigned = branch("group", {
     id: "unassigned",
-    name: t("Unassigned"),
+    name: t("Not in an area"),
   });
 
   for (const target of registry?.targets("floor") ?? [])
@@ -182,8 +179,10 @@ export function inventory(
       order(a, b)
     );
   });
-  for (const group of [noFloor, unassigned])
-    if (group.members.length) roots.push(group);
+  // Without floors there is nothing to be other than, so the rooms come first.
+  if (!floors.size) roots.push(...(noFloor.children as Branch[]));
+  else if (noFloor.members.length) roots.push(noFloor);
+  if (unassigned.members.length) roots.push(unassigned);
   for (const root of roots) count(root);
   // Filter changes reuse the same catalog and any already sorted branches.
   const grouped = new Map<Grouping, Branch[]>();
@@ -192,7 +191,10 @@ export function inventory(
     const cached = grouped.get(mode);
     if (cached) return cached;
     const groups = new Map<string, Branch>();
-    const unlabelled = branch("group", { id: "no-label", name: "Unlabeled" });
+    const unlabelled = branch("group", {
+      id: "no-label",
+      name: t("Unlabeled"),
+    });
     for (const leaf of entities.values()) {
       const ids = mode === "domain" ? [leaf.id.split(".")[0]] : leaf.labels;
       if (!ids.length) unlabelled.members.push(leaf);

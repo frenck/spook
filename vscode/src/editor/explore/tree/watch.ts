@@ -1,8 +1,7 @@
 import { t } from "../../../i18n.ts";
 import type { Memento } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
-import { entityFeed } from "../../home/entity-feed.ts";
-import type { Entity } from "../../home/entities.ts";
+import { liveStates } from "./live-states.ts";
 
 const limit = 50;
 function valid(id: unknown): id is string {
@@ -35,56 +34,21 @@ export function clearEntityWatches(state: Storage, home: string) {
   return enqueue(state, () => state.update(key(home), undefined));
 }
 
-export function watchList(state: Storage, changed: () => void) {
+// `changed` gets the entities whose state came in. Without them, anything
+// about the list can be different.
+export function watchList(
+  state: Storage,
+  changed: (ids?: readonly string[]) => void,
+) {
   let remote: Remote | undefined;
   let visible = false;
   let disposed = false;
   let ids: readonly string[] = [];
-  // Past means that these are the states from before the connection was lost.
-  let status: "paused" | "connecting" | "live" | "unavailable" | "past" =
-    "paused";
-  let generation = 0;
-  let stop: (() => void) | undefined;
   let away = false;
-  let states = new Map<string, Entity | undefined>();
+  const live = liveStates(changed);
 
   function refresh(keep = false) {
-    const version = ++generation;
-    stop?.();
-    stop = undefined;
-    if (away) return changed();
-    if (keep && states.size) status = "past";
-    else {
-      states = new Map();
-      status = "paused";
-    }
-    // An empty filter in Core means every entity in the home.
-    if (remote && visible && ids.length) {
-      if (status !== "past") status = "connecting";
-      // The first event replaces what is on the screen in one go.
-      const fresh = new Map<string, Entity | undefined>();
-      const update = entityFeed(ids, fresh);
-      void remote.client
-        .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
-          if (version === generation && update(event)) {
-            states = fresh;
-            status = "live";
-            changed();
-          }
-        })
-        .then(
-          (unsubscribe) => {
-            if (version === generation) stop = unsubscribe;
-            else unsubscribe();
-          },
-          () => {
-            if (version !== generation) return;
-            status = "unavailable";
-            states = new Map();
-            changed();
-          },
-        );
-    }
+    if (!away) live.follow(visible ? remote : undefined, ids, keep);
     if (!disposed) changed();
   }
 
@@ -161,19 +125,17 @@ export function watchList(state: Storage, changed: () => void) {
   }
 
   return {
-    status: () => status,
+    status: live.status,
     ids: () => ids,
-    states: (): ReadonlyMap<string, Entity | undefined> => states,
+    states: live.states,
     add: (id: string) => update(id, "add"),
     move: (id: string, direction: -1 | 1) => update(id, direction),
     toggle: (id: string, removeOnly = false) =>
       update(id, removeOnly ? "remove" : "toggle"),
     // The pins are stored here, so they can still change while it is away.
     lose() {
-      generation++;
-      stop = undefined;
       away = true;
-      status = states.size ? "past" : "paused";
+      live.lose();
     },
     connect(value?: Remote) {
       if (disposed || remote === value) return;

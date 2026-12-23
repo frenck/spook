@@ -65,6 +65,7 @@ export function detailsPage(
   desktop: boolean,
   extension: string,
   canSignOut: boolean,
+  used = "",
 ) {
   const nonce = crypto.randomUUID();
   const { client, home } = remote;
@@ -82,7 +83,7 @@ export function detailsPage(
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${local("Connection Details")}</title><style nonce="${nonce}">${styles}</style></head>
-<body><main>
+<body><main data-used="${escape(used)}">
 <header class="top"><span class="kicker">${local("Connection Details")}</span><button data-action="test" data-testing="${local("Testing…")}">${local("Test Connection")}</button></header>
 <div class="hero">
   ${homeAssistantLogo.replace("<svg ", '<svg class="mark" aria-hidden="true" ')}
@@ -115,9 +116,32 @@ ${activity ? sessionActivity(activityRows(activity)) : ""}
 ${supported.length ? `<details><summary>${local("Supported by this Spook version")}</summary>${rows(supported)}</details>` : ""}
 ${missing.length ? `<details><summary>${local("Unavailable on this home")}</summary><p>${local("Check for Spook updates and reconnect.")}</p>${rows(missing)}</details>` : ""}
 </section>
+<section><h2>${local("Where things go")}</h2>
+<p>${local("Everything goes to your own home. Nothing goes to anybody else.")}</p>
+${rows([
+  {
+    label: "Copilot",
+    description: t(
+      "That is different. What you ask it, and what it reads from your home, goes to the service behind your chat.",
+    ),
+  },
+  {
+    label: t("Links"),
+    description: t(
+      "Documentation comes from its own website, once you open a link to it.",
+    ),
+  },
+])}</section>
+<section><header><h2>${local("Something not right?")}</h2><button data-action="reportProblem">${local("Report a Problem…")}</button></header>
+<p>${local("It shows a report first. Nothing is sent.")}</p></section>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi();
-for(const button of document.querySelectorAll("button")) button.addEventListener("click",()=>{
+const buttons=[...document.querySelectorAll("button")];
+// A new report is a new page. Whoever was on a button is on it again, but only
+// once VS Code gives this page the focus, so it is never taken from an editor.
+const used=buttons.find(({dataset})=>dataset.action===document.querySelector("main").dataset.used);
+if(used) addEventListener("focus",()=>used.focus(),{once:true});
+for(const button of buttons) button.addEventListener("click",()=>{
  if(button.dataset.action==="test"){ button.disabled=true; button.textContent=button.dataset.testing; }
  api.postMessage(button.dataset.action);
 });

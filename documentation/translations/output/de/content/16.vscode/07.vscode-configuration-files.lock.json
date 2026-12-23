@@ -38,13 +38,13 @@
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "725a0c8d451710f8",
-      "source": "a87ce207cf9ac0ef",
+      "hash": "0f89ee8f71569de8",
+      "source": "3774e396aa5ef415",
       "glossary": {
         "label": "Label"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "saving",
@@ -101,13 +101,14 @@
     },
     {
       "id": "next-to-other-yaml-extensions",
-      "hash": "db3cc0fcb28471ff",
-      "source": "3a936b8c9e55797b",
+      "hash": "69e8ec560951a00c",
+      "source": "8c694a21dfad911a",
       "glossary": {
-        "YAML": "YAML"
+        "YAML": "YAML",
+        "helper": "Helfer"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

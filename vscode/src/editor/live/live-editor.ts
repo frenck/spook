@@ -22,12 +22,17 @@ import type { Draft } from "../drafts/draft.ts";
 import type { Entity } from "../home/entities.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { practiceRemote, practiceScheme } from "../practice/hallway.ts";
 import { LiveDraft } from "./live-draft.ts";
 import type { LineEnds } from "./line-ends.ts";
 import { liveFeedback, liveMarks, type LineMark } from "./live-marks.ts";
 
 const verdictSource = () =>
   t("Evaluated by Home Assistant. No actions are run.");
+const practiceSource = () =>
+  t(
+    "Practice home. Its sensors have fixed values. Nothing is switched or saved.",
+  );
 
 const colors = {
   quiet: "descriptionForeground",
@@ -73,24 +78,37 @@ export function registerLiveEditor(
   type View = {
     live: LiveDraft;
     timer?: ReturnType<typeof setTimeout>;
+    // It brings its own home, so no connection comes, goes or changes for it.
+    practice?: boolean;
   };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
   // The home whose connection dropped, and the readings from that moment.
   let away: { home: string; values: Entity[] } | undefined;
-  const readings = conditionFeed(() => {
+  const paintAll = () => {
     for (const doc of views.keys()) paint(doc);
-  });
+  };
+  const readings = conditionFeed(paintAll);
+  const practiceReadings = conditionFeed(paintAll);
 
-  function followConditions() {
-    const conditions = Array.from(views.values()).flatMap(({ live }) =>
+  function viewsOf(practice: boolean) {
+    return Array.from(views).filter(([, view]) => !!view.practice === practice);
+  }
+
+  function conditionsOf(practice: boolean) {
+    return viewsOf(practice).flatMap(([, { live }]) =>
       live.indicators.flatMap((item) => item.condition ?? []),
     );
-    readings.follow(remote?.client, conditions);
   }
-  function update(doc: TextDocument, live: LiveDraft) {
+
+  function followConditions() {
+    readings.follow(remote?.client, conditionsOf(false));
+  }
+  function update(doc: TextDocument, { live, practice }: View) {
     live.update(doc.getText());
-    followConditions();
+    if (practice)
+      practiceReadings.follow(practiceRemote.client, conditionsOf(true));
+    else followConditions();
   }
 
   const feedback = () =>
@@ -122,7 +140,7 @@ export function registerLiveEditor(
         // Keep the verdict and its evidence together when detail is hidden.
         label: [
           t("Line {0} · {1}", mark.line + 1, display(mark.description, 300)),
-          ...evidence(mark).map(({ label, value }) =>
+          ...evidence(mark, view).map(({ label, value }) =>
             display(
               mark.earlier
                 ? label + ": " + value
@@ -132,7 +150,10 @@ export function registerLiveEditor(
           ),
         ].join(" · "),
         detail:
-          [mark.rule && display(mark.rule, 300), mark.icon && source(mark)]
+          [
+            mark.rule && display(mark.rule, 300),
+            mark.icon && source(mark, view),
+          ]
             .filter(Boolean)
             .join(" ") || undefined,
         line: mark.line,
@@ -165,26 +186,32 @@ export function registerLiveEditor(
   }
 
   // What the condition looked at, now or when the connection dropped.
-  function evidence({ condition, earlier }: LineMark) {
+  function evidence({ condition, earlier }: LineMark, view?: View) {
+    if (view?.practice)
+      return conditionValues(condition, practiceReadings.values());
     const values = earlier ? away?.values : readings.values();
     return conditionValues(condition, values ?? []);
   }
 
-  const source = ({ earlier }: LineMark) =>
-    earlier ? t("No connection since {0}.", earlier) : verdictSource();
+  function source({ earlier }: LineMark, view?: View) {
+    if (view?.practice) return practiceSource();
+    return earlier ? t("No connection since {0}.", earlier) : verdictSource();
+  }
 
   // The answer first, then why, then where it comes from.
-  function hoverFor(mark: LineMark) {
+  function hoverFor(mark: LineMark, view?: View) {
     const { icon, earlier, description } = mark;
+    // A practice home has no now: what it reads never changes.
+    const current = icon && !earlier && !view?.practice;
     return cardMarkdown({
       kind: icon ?? mark.kind,
-      title: icon && !earlier ? t("{0} now", description) : description,
+      title: current ? t("{0} now", description) : description,
       description: mark.rule,
       facts:
         icon || earlier
           ? [
-              ...(icon ? evidence(mark) : []),
-              { label: t("Live check"), value: source(mark) },
+              ...(icon ? evidence(mark, view) : []),
+              { label: t("Live check"), value: source(mark, view) },
             ]
           : undefined,
     });
@@ -193,16 +220,23 @@ export function registerLiveEditor(
   function marksFor(doc: TextDocument, view: View | undefined) {
     const draft = lookup(doc.uri);
     const local = doc.isDirty || !!draft?.snapshot;
+    const practice = view?.practice;
     return view
-      ? liveMarks(view.live.indicators, {
-          feedback: feedback(),
-          local,
-          file: doc.uri.scheme !== "spook",
-          reduceMotion: workspace
-            .getConfiguration("workbench")
-            .get("reduceMotion"),
-          highContrast: highContrast(),
-        })
+      ? // What a practice home cannot decide gets no mark. It has nothing to
+        // connect to or to wait for either.
+        liveMarks(
+          view.live.indicators.filter((item) => !practice || !item.pending),
+          {
+            feedback: practice ? "results" : feedback(),
+            practice,
+            local,
+            file: doc.uri.scheme !== "spook",
+            reduceMotion: workspace
+              .getConfiguration("workbench")
+              .get("reduceMotion"),
+            highContrast: highContrast(),
+          },
+        )
       : { lines: [], templates: [] };
   }
 
@@ -228,7 +262,8 @@ export function registerLiveEditor(
   }
 
   function paint(doc: TextDocument) {
-    const marks = marksFor(doc, views.get(doc));
+    const view = views.get(doc);
+    const marks = marksFor(doc, view);
     const local = doc.isDirty || !!lookup(doc.uri)?.snapshot;
     const contrast = highContrast();
     const conditions: Record<keyof typeof icons, DecorationOptions[]> = {
@@ -266,7 +301,7 @@ export function registerLiveEditor(
 
     for (const mark of lines) {
       const range = doc.lineAt(mark.line).range;
-      const hoverMessage = hoverFor(mark);
+      const hoverMessage = hoverFor(mark, view);
       const speaks = mark.label && ends.free(doc, "live", mark.line);
       const after = speaks
         ? {
@@ -344,19 +379,32 @@ export function registerLiveEditor(
     remove,
   );
 
+  // Somebody asked for this one, so it also works with live checks off. They
+  // never leave this computer.
+  function practise(doc: TextDocument) {
+    if (views.has(doc)) return paint(doc);
+    const live = new LiveDraft(practiceRemote.client, () => paint(doc));
+    const view: View = { live, practice: true };
+    views.set(doc, view);
+    update(doc, view);
+  }
+
   function sync() {
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
     );
     for (const doc of views.keys()) if (!visible.has(doc)) detach(doc);
+    for (const doc of visible)
+      if (doc.uri.scheme === practiceScheme) practise(doc);
+
     // Off means no subscriptions at all, not just hidden marks.
     const off = feedback() === "off";
     if (away && !remote && !off) {
-      for (const doc of views.keys()) paint(doc);
+      paintAll();
       return;
     }
     if (!remote || off) {
-      for (const doc of views.keys()) detach(doc);
+      for (const [doc] of viewsOf(false)) detach(doc);
       files.stop();
       followConditions();
       return;
@@ -394,7 +442,7 @@ export function registerLiveEditor(
       values: values.length ? values : (away?.values ?? []),
     };
     const now = new Date();
-    for (const view of views.values()) {
+    for (const [, view] of viewsOf(false)) {
       clearTimeout(view.timer);
       view.timer = undefined;
       view.live.lose(now);
@@ -408,7 +456,7 @@ export function registerLiveEditor(
   // Back at the same home: every mark waits in place for its own new answer.
   function resume(next: Remote) {
     remote = next;
-    for (const [doc, { live }] of views) {
+    for (const [doc, { live }] of viewsOf(false)) {
       live.resume(next.client);
       if (doc.uri.scheme === "spook") live.update(doc.getText());
     }
@@ -422,7 +470,7 @@ export function registerLiveEditor(
       return resume(next);
     }
 
-    for (const doc of views.keys()) detach(doc);
+    for (const [doc] of viewsOf(false)) detach(doc);
     files.stop();
     away = undefined;
     readings.follow(undefined, []);
@@ -434,9 +482,12 @@ export function registerLiveEditor(
     commands.registerCommand("spook.showLiveChecks", showChecks),
     window.onDidChangeVisibleTextEditors(sync),
     workspace.onDidCloseTextDocument(remove),
-    window.onDidChangeActiveColorTheme(() => {
-      for (const doc of views.keys()) paint(doc);
+    // Changing the language of a document closes and opens it. For a tab from
+    // before a reload no connection comes along later to look again.
+    workspace.onDidOpenTextDocument((doc) => {
+      if (doc.uri.scheme === practiceScheme) sync();
     }),
+    window.onDidChangeActiveColorTheme(paintAll),
     workspace.onDidChangeConfiguration((event) => {
       if (
         event.affectsConfiguration("spook.live.feedback") ||
@@ -454,14 +505,20 @@ export function registerLiveEditor(
       paint(document);
 
       // The file checks follow their project, which hears of this edit too.
-      if (!remote || document.uri.scheme !== "spook") return;
+      const home = view.practice || (remote && document.uri.scheme === "spook");
+      if (!home) return;
       clearTimeout(view.timer);
       view.timer = setTimeout(() => {
         view.timer = undefined;
-        update(document, view.live);
+        update(document, view);
       }, 250);
     }),
-    { dispose: () => changeHome() },
+    {
+      dispose() {
+        changeHome();
+        for (const doc of views.keys()) detach(doc);
+      },
+    },
     ...Object.values(icons),
     annotations,
     flash,

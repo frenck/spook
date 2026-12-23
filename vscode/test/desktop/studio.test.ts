@@ -59,8 +59,9 @@ test("only recognize the app's exact Core proxy and a nonempty matching credenti
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
+  export const version="1.130.0";
   export const extensions={getExtension:()=>undefined};
- export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={onDidChangeWindowState(){}},env={},Uri={joinPath:()=>"",parse:value=>value};
+ export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={onDidChangeWindowState(){},createOutputChannel:()=>({info(){},warn(){},dispose(){}})},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
  export const registerDocuments=()=>({async hasDrafts(){return false},updateLiveHome(remote){window.current=remote}});
@@ -371,24 +372,24 @@ test("disconnect cancels sign-in and prevents a late token opening a socket", as
   assert.deepEqual(h.errors, []);
 });
 
-test("failed sign-in never probes the WebSocket endpoint or exposes error text", async (t) => {
-  let probes = 0;
+test("a failed sign-in never exposes error text, and only asks the chosen address", async (t) => {
+  const probes: string[] = [];
   const h = host(t, true, "", true, {
     async signIn() {
       throw Object.assign(new Error("private"), { code: "disconnected" });
     },
-    async probe() {
-      probes++;
+    async probe(address) {
+      probes.push(address);
       return "refused";
     },
   });
   await h.connect("https://one.example/");
-  assert.equal(probes, 0);
+  assert.deepEqual(probes, ["https://one.example/", "https://one.example/"]);
   assert.equal(h.errors.length, 1);
   assert.doesNotMatch(h.errors[0], /private/);
 });
 
-test("a failed WebSocket connection probes only the chosen address after sign-in", async (t) => {
+test("a failed WebSocket connection asks only the chosen address what is wrong", async (t) => {
   const home = "https://one.example/ha/";
   const probes: string[] = [];
   const h = host(t, true, "", true, {
@@ -404,7 +405,7 @@ test("a failed WebSocket connection probes only the chosen address after sign-in
   } as unknown as typeof WebSocket;
   await h.connect(home);
   assert.deepEqual(h.oauth, [home]);
-  assert.deepEqual(probes, [home]);
+  assert.deepEqual(probes, [home, home]);
   assert.match(h.errors[0], /WebSocket upgrade/);
   assert.doesNotMatch(h.errors[0], /private/);
 });

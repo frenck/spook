@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import { homeHost } from "../../connection/home.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import type { Remote } from "../../connection/session.ts";
@@ -71,16 +72,7 @@ export function requireSaved(
     );
   const capability =
     action === "rename" && draft.kind !== "dashboard" ? "save" : action;
-  if (
-    !remote.client.result.capabilities.includes(`${draft.kind}.${capability}`)
-  )
-    throw new Error(
-      t(
-        "Update Spook and reconnect to {0} this {1}.",
-        t(action),
-        t(draft.kind),
-      ),
-    );
+  requireSpook(remote, `${draft.kind}.${capability}`, action);
   return remote;
 }
 

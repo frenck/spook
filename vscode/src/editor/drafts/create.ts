@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { SpookTooOld } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, ManagedDocument } from "./draft.ts";
 
@@ -61,8 +62,7 @@ export async function createDocument(
   config: Config,
   path?: string,
 ) {
-  if (!canCreate(remote, kind))
-    throw new Error(t("Update Spook and reconnect to create a {0}.", t(kind)));
+  if (!canCreate(remote, kind)) throw new SpookTooOld(remote, "create");
   const client = remote.client;
   const command = "spook/editor/create_" + kind;
   if (kind === "dashboard") {

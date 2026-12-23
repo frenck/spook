@@ -26,6 +26,7 @@ _MAX_FILES = 128
 _MAX_DIRECTORIES = 16
 _MARKER = ".spook-directory"
 _MANIFEST = "spook-editor.json"
+_WORKSPACE_MANIFEST = "spook-workspace.json"
 _ROOTS = (
     "themes/",
     "dashboards/",
@@ -159,7 +160,10 @@ def _manifest(
     # Preserve object pairs so duplicate "files" keys cannot replace a grant.
     pairs: Any = json.loads(
         _read(
-            stack, folder, "spook-workspace.json" if workspace else _MANIFEST, 64 * 1024
+            stack,
+            folder,
+            _WORKSPACE_MANIFEST if workspace else _MANIFEST,
+            64 * 1024,
         ),
         object_pairs_hook=tuple,
     )
@@ -377,11 +381,17 @@ def _file_revisions(folder: int, files: list[str]) -> dict[str, str]:
 
 def workspace_grants(
     root: Path, *, include_revisions: bool = False
-) -> dict[str, list[str] | dict[str, str] | None]:
+) -> dict[str, list[str] | dict[str, str] | bool | None]:
     """Advertise writable paths only after an explicit grant."""
     try:
         with ExitStack() as stack:
             folder = _root(stack, root)
+            # A home that never shared anything is not a broken one. Only the
+            # manifest itself counts: a file it names can be missing as well.
+            try:
+                os.stat(_WORKSPACE_MANIFEST, dir_fd=folder, follow_symlinks=False)
+            except FileNotFoundError:
+                return {"files": None, "missing": True}
             files, writable, directories, created = _manifest(
                 stack, folder, workspace=True
             )

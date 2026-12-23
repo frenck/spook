@@ -39,8 +39,8 @@ test("unavailable sharing, no files and an explicit file grant stay distinct", a
 
 test("paths and capabilities are checked before any request", async () => {
   const { remote, calls } = fixture({}, false);
-  await assert.rejects(listShared(remote), /Update Spook/);
-  await assert.rejects(readShared(remote, path), /Update Spook/);
+  await assert.rejects(listShared(remote), /newer Spook/);
+  await assert.rejects(readShared(remote, path), /newer Spook/);
   assert.deepEqual(calls, []);
   const valid = fixture({});
   await assert.rejects(
@@ -55,10 +55,13 @@ test("legacy sharing cannot authorize configuration mutations", async () => {
   const { remote, calls } = fixture({ revision });
   await assert.rejects(
     saveConfiguration(remote, path, revision, new TextEncoder().encode("a: b")),
-    /Update Spook/,
+    /newer Spook/,
   );
-  await assert.rejects(moveConfiguration(remote, path, revision), /Update Spook/);
-  await assert.rejects(changeDirectory(remote, "packages/new"), /Update Spook/);
+  await assert.rejects(
+    moveConfiguration(remote, path, revision),
+    /newer Spook/,
+  );
+  await assert.rejects(changeDirectory(remote, "packages/new"), /newer Spook/);
   assert.deepEqual(calls, []);
 });
 

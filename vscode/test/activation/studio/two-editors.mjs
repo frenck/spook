@@ -37,7 +37,7 @@ export async function checkEditors(page, home) {
       .toBe(original);
     await status("Save to Test Home").waitFor({ state: "hidden" });
 
-    await command("Review Previous Revision");
+    await command("Undo Last Save");
     const diff = page
       .locator(".tab.active")
       .filter({ hasText: "Saved ↔ Previous" });
@@ -71,7 +71,7 @@ export async function checkEditors(page, home) {
       "Dismissed the previous revision after a successful save without restoring it",
     );
 
-    await command("Review Previous Revision");
+    await command("Undo Last Save");
     await diff.waitFor();
     await restore.click();
     await status("Save to Test Home").waitFor();

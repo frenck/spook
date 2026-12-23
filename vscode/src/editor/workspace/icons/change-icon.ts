@@ -1,4 +1,6 @@
 import { t } from "../../../i18n.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
 import {
   commands,
   window,
@@ -86,7 +88,7 @@ async function applyIcon(
 ) {
   const unconfirmed = new Error(
     t(
-      "Could not confirm the icon for {0} on {1}. Refresh the home view before trying again.",
+      "Could not confirm the icon for {0} on {1}. Refresh Home before trying again.",
       expected.entity_id,
       address,
     ),
@@ -101,7 +103,7 @@ async function applyIcon(
     throw registryChangeError(
       error,
       t(
-        "The document or icon changed in Home Assistant. Refresh and choose again.",
+        "The item or icon changed in Home Assistant. Refresh and choose again.",
       ),
       unconfirmed,
     );
@@ -130,14 +132,11 @@ export function registerIconChange(
 
   async function change(source?: ExplorerFile | Uri) {
     const remote = current();
-    if (!remote?.client.result.capabilities.includes("editor.change_icon")) {
-      void window.showInformationMessage(
-        t(
-          "Connect to a home with a version of Spook that supports icon changes.",
-        ),
-      );
+    if (!remote) {
+      void window.showInformationMessage(t("Connect to Home Assistant first."));
       return;
     }
+    requireSpook(remote, "editor.change_icon", "icon");
     const target = registryTarget(source, remote, lookup);
     if (!target) return;
     const { node, uri, draft, ref } = target;
@@ -150,7 +149,7 @@ export function registerIconChange(
     if (!expected || !target.matches(expected))
       throw new Error(
         t(
-          "This document or its icon changed. Refresh the home view or reload the document before changing the icon.",
+          "This item or its icon changed. Refresh Home or reload the item before changing the icon.",
         ),
       );
     const data = homeData();
@@ -194,11 +193,7 @@ export function registerIconChange(
         try {
           return await change(source);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not change this icon."),
-          );
+          showFailure(error, t("Could not change this icon."));
         }
       },
     ),

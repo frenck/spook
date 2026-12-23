@@ -230,3 +230,18 @@ test("results next to a failed source offer to try again first", async () => {
   assert.equal(picked?.again, true);
   assert.match(picked.description!, /Not read: X-ray/);
 });
+
+test("a full source gives its number and a source with gaps gives its name", async () => {
+  let title = "";
+  window.showQuickPick = (_: unknown, options: QuickPickOptions) => {
+    title = options.title!;
+  };
+  const full = { ...linked, truncated: true, limited: true };
+  await pickReference("Home", id, managed, full, xray);
+  assert.match(title, /First 1 from linked files/);
+  assert.doesNotMatch(title, /Partial/);
+
+  const gaps = { ...xray, truncated: true };
+  await pickReference("Home", id, managed, full, gaps);
+  assert.match(title, /First 1 from linked files · Partial results · X-ray/);
+});

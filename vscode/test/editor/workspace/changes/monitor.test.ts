@@ -5,7 +5,7 @@ import { monitorDrafts } from "../../../../src/editor/workspace/changes/monitor.
 const empty = { found: [], unreadable: false };
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-test("load on show, debounce changes and let an explicit refresh take priority", async (t) => {
+test("debounce changes and let an explicit refresh take priority", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let reads = 0;
   const results: boolean[] = [];
@@ -13,12 +13,8 @@ test("load on show, debounce changes and let an explicit refresh take priority",
     async () => ({ found: [], unreadable: reads++ }),
     (result) => results.push(result.unreadable),
   );
-  monitor.changed();
-  monitor.refresh();
-  t.mock.timers.tick(1000);
   assert.equal(reads, 0);
-  monitor.visible(true);
-  monitor.visible(true);
+  monitor.refresh();
   assert.equal(reads, 1);
   await flush();
   monitor.changed();
@@ -45,7 +41,7 @@ test("serialize slow reads and discard superseded results before publishing", as
     () => new Promise((resolve) => pending.push(() => resolve(empty))),
     (result) => results.push(result),
   );
-  monitor.visible(true);
+  monitor.refresh();
   monitor.refresh();
   monitor.refresh();
   assert.equal(pending.length, 1);
@@ -70,7 +66,7 @@ test("serialize slow reads and discard superseded results before publishing", as
   monitor.dispose();
 });
 
-test("hide and dispose cancel pending work, including late failures", async (t) => {
+test("a failed read says so, and dispose cancels pending work and late failures", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let reads = 0;
   const results: unknown[] = [];
@@ -81,23 +77,15 @@ test("hide and dispose cancel pending work, including late failures", async (t) 
     },
     (result) => results.push(result),
   );
-  monitor.visible(true);
-  monitor.visible(false);
+  monitor.refresh();
   await flush();
-  assert.deepEqual(results, []);
-  monitor.visible(true);
-  await flush();
-  monitor.changed();
-  monitor.visible(false);
-  t.mock.timers.tick(1000);
-  assert.equal(reads, 2);
-  monitor.visible(true);
+  assert.deepEqual(results, [{ found: [], unreadable: true }]);
+  monitor.refresh();
   monitor.dispose();
-  monitor.visible(true);
   monitor.refresh();
   monitor.changed();
   t.mock.timers.tick(1000);
   await flush();
-  assert.equal(reads, 3);
+  assert.equal(reads, 2);
   assert.deepEqual(results, [{ found: [], unreadable: true }]);
 });

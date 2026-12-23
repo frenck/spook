@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import { window, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { childSummary, linkedRuns, calls, stepCall } from "./run-matches.ts";
@@ -13,10 +14,7 @@ export async function chooseLinkedRun(
   current: () => Remote | undefined,
   direct = false,
 ) {
-  if (!remote.client.result.capabilities.includes("linked.runs"))
-    throw new Error(
-      t("Update Spook in Home Assistant and reconnect to follow linked runs."),
-    );
+  requireSpook(remote, "linked.runs", "linkedRuns");
   if (doc.isClosed || current() !== remote || source.home !== remote.home)
     return;
   if (direct && (!selected?.child || !source.steps.includes(selected))) return;

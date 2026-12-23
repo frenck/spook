@@ -1,4 +1,6 @@
 import { t } from "../../../i18n.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { displayName, homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -87,16 +89,11 @@ export function registerNewFolder(
       folder.unavailable
     ) {
       void window.showInformationMessage(
-        t("Select Automations or Scripts in the home view."),
+        t("Select Automations or Scripts in Home."),
       );
       return;
     }
-    if (!remote.client.result.capabilities.includes("editor.change_category")) {
-      void window.showInformationMessage(
-        t("This home needs a version of Spook that supports category changes."),
-      );
-      return;
-    }
+    requireSpook(remote, "editor.change_category", "category");
     const scope = folder.kind;
     const host = homeHost(remote.home);
     const folders = await categoryFolders(remote, scope);
@@ -141,7 +138,7 @@ export function registerNewFolder(
     )
       throw new Error(
         t(
-          "Could not confirm folder creation on {0}. Refresh the home view before trying again.",
+          "Could not confirm folder creation on {0}. Refresh Home before trying again.",
           host,
         ),
       );
@@ -160,11 +157,7 @@ export function registerNewFolder(
         try {
           await create(folder);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not create this folder."),
-          );
+          showFailure(error, t("Could not create this folder."));
         }
       },
     ),

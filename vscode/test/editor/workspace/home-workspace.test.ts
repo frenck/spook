@@ -302,13 +302,13 @@ test("an unreadable sharing list offers a copyable setup example and a fresh wor
   };
   const calls: string[] = [];
   commands.executeCommand = async (command: string) => calls.push(command);
-  await h.enter();
+  await h.choose();
   await new Promise((resolve) => setImmediate(resolve));
   assert.match(prompts[0].message, /could not read spook-workspace.json/);
   assert.deepEqual(prompts[0].args, [
     "Show Setup Example",
     "Retry",
-    "Browse Managed Items",
+    "Show Home",
   ]);
   const detail = (prompts[1].args[0] as MessageOptions).detail!;
   assert.ok(detail.includes(copied));
@@ -317,7 +317,7 @@ test("an unreadable sharing list offers a copyable setup example and a fresh wor
     files: ["configuration.yaml"],
     writable: ["configuration.yaml"],
   });
-  assert.deepEqual(prompts[2].args, ["Retry", "Browse Managed Items"]);
+  assert.deepEqual(prompts[2].args, ["Retry", "Show Home"]);
   assert.deepEqual(calls, ["spook.openWorkspace"]);
   assert.equal(h.writes(), 0);
 });
@@ -333,7 +333,7 @@ test("an empty sharing list can reveal managed items without mounting a folder",
     ...items: { title: string }[]
   ) => {
     message = text;
-    return items.find((item) => item.title === "Browse Managed Items");
+    return items.find((item) => item.title === "Show Home");
   };
   await h.choose();
   assert.match(message, /shares no files or folders/);
@@ -341,7 +341,49 @@ test("an empty sharing list can reveal managed items without mounting a folder",
   assert.equal(h.writes(), 0);
 });
 
-test("setup notifications release Connect and ignore late choices after trust is lost", async () => {
+test("a home that never shared files is not a broken one, and needs none", async () => {
+  const h = host();
+  const messages: string[] = [];
+  window.showInformationMessage = async (message: string) => {
+    messages.push(message);
+  };
+  for (const result of [
+    { files: null, missing: true },
+    // An integration that cannot tell leaves it out.
+    { files: null },
+    { files: null, missing: "yes" },
+    { files: [] },
+  ]) {
+    Object.assign(h.remote.client, { request: async () => result });
+    await h.choose();
+  }
+  assert.match(messages[0], /has no spook-workspace.json yet/);
+  assert.match(messages[0], /scripts, scenes and dashboards need no files/);
+  assert.match(messages[1], /could not read/);
+  assert.equal(messages[2], messages[1]);
+  assert.match(messages[3], /shares no files or folders/);
+});
+
+test("Connect never talks about files, whatever the home shares", async () => {
+  const h = host();
+  window.showInformationMessage = window.showErrorMessage = async () =>
+    assert.fail("Nobody asked for files");
+  for (const request of [
+    async () => ({ files: null, missing: true }),
+    async () => ({ files: null }),
+    async () => ({ files: [] }),
+    async () => {
+      throw new Error("offline");
+    },
+  ]) {
+    Object.assign(h.remote.client, { request });
+    await h.enter();
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.opened, []);
+});
+
+test("an ignored answer about files holds nothing up, and a late choice needs trust", async () => {
   const h = host();
   Object.assign(h.remote.client, { request: async () => ({ files: [] }) });
   let answer!: (choice: string) => void;
@@ -351,7 +393,7 @@ test("setup notifications release Connect and ignore late choices after trust is
     });
   const calls: string[] = [];
   commands.executeCommand = async (command: string) => calls.push(command);
-  await h.enter();
+  await h.choose();
   workspace.isTrusted = false;
   answer("Retry");
   await new Promise((resolve) => setImmediate(resolve));

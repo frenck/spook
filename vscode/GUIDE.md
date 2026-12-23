@@ -6,12 +6,21 @@ or follow a recorded run to the line where it stopped.
 
 ## Get started
 
-Run **Spook: Get Started with Spook**. Connect by address or choose a saved
-home. In a trusted desktop window, nearby homes appear automatically
-below saved homes. Check the address before signing in. **Take the tour** opens the
-VS Code walkthrough.
+Run **Spook: Get Started with Spook**. Choose a saved home or connect by
+address. In a trusted desktop window, nearby homes appear automatically
+below saved homes. Check the address before signing in. Once connected, the
+page shows the name of your home and what is in it, and opens your first
+automation. **Take the tour** opens the VS Code walkthrough: connect, open
+something, change it and save it. A step is done when it really happened.
 
-A **managed document** is an item you edit through Home Assistant. Its
+No home at hand? Run **Spook: Try the Hallway**. It opens one automation with a
+mistake in it, in a small practice home with fixed sensor values. The mark beside
+the condition says what is wrong, and **Open Recorded Run** above the YAML shows
+the run where it went wrong. It needs no connection and switches nothing. Saving
+says that nothing was saved, and closing the tab ends it. A connected home and
+your own files stay as they are.
+
+A **managed item** is one you edit through Home Assistant. Its
 **draft** is your local working copy. A **linked folder** contains your
 own configuration files and uses the selected home for editor suggestions.
 Saving a file there writes to the filesystem.
@@ -21,7 +30,7 @@ Saving a file there writes to the filesystem.
 1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and
    run **Spook: Open by Name…**. You can start in an empty window.
 2. Select your home or enter its address. Sign in as a Home Assistant
-   administrator in your browser. The document picker opens after sign-in.
+   administrator in your browser. The item picker opens after sign-in.
 3. Search by name, entity ID or dashboard path. Pick an automation, script
    or dashboard to open a local draft.
 4. Edit the YAML. Run **Spook: Compare with Saved** to review your changes.
@@ -46,7 +55,7 @@ not reload Home Assistant. The Spook integration is optional for local editing.
 
 **Explore your connected home**
 
-- Open the first pane in **Home Assistant** to browse managed documents or create
+- Open the first pane in **Home Assistant** to browse your items or create
   one from a blueprint.
 - Run **Spook: Find Entity…** to see a live state and find where the entity
   is used.
@@ -89,7 +98,8 @@ one changes VS Code only. No connection is needed.
 
 In Home Assistant, open the full YAML editor for a saved automation, script
 or storage dashboard. Choose **Open in VS Code** on the editor toolbar.
-Connect Spook in VS Code to the same home with the same administrator account.
+If VS Code is not connected, it asks you to connect first and then opens the
+item. Use the same home and the same administrator account.
 
 - **Desktop** — Choose VS Code or VS Code Insiders. Your browser may ask to open the app.
 - **VS Code for the Web** — Choose the window code shown in the status bar of
@@ -99,7 +109,8 @@ Connect Spook in VS Code to the same home with the same administrator account.
   from Home Assistant. The browser must be able to reach the home directly.
 
 Spook opens the saved item and leaves unsaved browser edits in Home Assistant.
-A single-use ticket expires after one minute. It cannot change the connected
+A single-use ticket expires after one minute. If signing in took longer, choose
+**Open in VS Code** again. The ticket cannot choose a home, change the connected
 home or save anything. Web handoffs travel over the authenticated connection.
 Opening vscode.dev sends it no ticket, home address or YAML.
 
@@ -111,11 +122,26 @@ Sidebar**. The first pane shows the name of your connected home, such as
 you have a folder open or not. Explorer (⌘⇧E or Ctrl+Shift+E) shows the
 files in your local or remote configuration folder.
 
-Browse Automations, Scripts, Dashboards and Scenes to edit managed documents.
-Each managed document shows its name and YAML filename. Click to open the same editor
-used by the commands. Use **+** on a folder to create an item, or right-click
+Browse Automations, Scripts, Dashboards and Scenes to edit managed items.
+An automation or script says when it last ran, like **12 min. ago**. It says
+**Off**, **Running** or **Unavailable** instead when that is so. Hover over a
+row for its ID, its YAML filename and the exact time.
+
+Select an item to look at it in a preview tab, like in Explorer. Select it
+again or start typing to keep the tab. `workbench.editor.enablePreview` turns
+previews off. Use **+** on a folder to create an item, or right-click
 an item to duplicate, rename or delete it. The view can be moved or hidden
 like any other view. **Home Assistant: Focus on Home View** brings it back.
+
+Right-click an automation and choose **Turn On** or **Turn Off**. Spook says
+that it is on or off once Home Assistant confirms it, and never tries again by
+itself. With an automation that is off in front of you, the status bar says
+**Automation is off**. It does not run by itself until you turn it on. Select
+that to turn it on. This needs a connection.
+
+A folder without documents tells you where to go. **Your automations are in
+files.** opens the list of automations that Home Assistant loads from YAML.
+A home without any offers to make the first one.
 
 Under **Scenes**, select a **Managed** scene to edit its YAML draft, or use
 **Spook: New Scene…** and enter a name and the desired entity states.
@@ -144,40 +170,44 @@ in a trusted, linked configuration folder by its explicit scene ID.
 **Inspect only** means Spook cannot verify an editable source, as with temporary
 scenes and scenes supplied by another integration.
 
-The home view uses the document’s configured icon when the home supplies it.
+**Home** uses the item’s configured icon when the home supplies it.
 Automations and scripts appear in folders named after their Home Assistant
-categories. Unassigned files stay directly under **Automations** or **Scripts**.
-Drag a file onto a category to move it. Drop it back on **Automations** or
-**Scripts** to remove its category. You can also right-click the file and
+categories. Items without a category stay directly under **Automations** or **Scripts**.
+Drag an item onto a category to move it. Drop it back on **Automations** or
+**Scripts** to remove its category. You can also right-click the item and
 choose **Change Category…**. The filename and open tabs stay the same.
 Older versions of Spook can show a flat list.
 
-Choose **Group Home Files By… → Labels** to see a file under each of its
-labels. Labels with the same name share a folder. Files without labels stay
+Choose **Group Home By… → Labels** to see an item under each of its
+labels. Labels with the same name share a folder. Items without labels stay
 at the top level. Use **Change Labels…** to edit membership. Switch back to
-**Categories** to move files by dragging them.
+**Categories** to move items by dragging them.
 
 Search by category name in **Spook: Open by Name…**, **Spook: Open Automation** or
-**Spook: Open Script**. Each picker lists pinned files first, followed by
-up to ten recent files. Names come from the connected home.
+**Spook: Open Script**. Each picker lists pinned items first, followed by
+up to ten recent ones. Names come from the connected home.
 
-Right-click a file and choose **Pin Home File** to keep a shortcut in
-**Pinned** above the category folders. You can also run the command while
-editing a saved Home Assistant document. Both locations open the same draft.
+**Recently opened** has the last five items you opened in this home, above
+the folders. The list stays as it is while you work. It catches up when you
+refresh the view or come back to it.
+
+Right-click an item and choose **Pin in Home** to keep a shortcut in
+**Pinned** at the top. You can also run the command while
+editing a saved item. Both locations open the same draft.
 Pins use the entity ID or dashboard path and stay on this device, up to 30
 per home. Renaming a title keeps the shortcut. If an ID changes outside
-Spook, use **Spook: Unpin Home File** to remove the old ID. Signing out clears
+Spook, use **Spook: Unpin in Home** to remove the old ID. Signing out clears
 that home's pins and saved watches on this device. Forgetting the home on
 desktop does the same. Disconnecting keeps them for your next connection.
 
 Right-click **Automations** or **Scripts** and choose **New Folder…** to
-create a Home Assistant category, even before assigning a document. Each
+create a Home Assistant category, even before assigning an item. Each
 category belongs to one of these two folders. Categories cannot be nested.
 
 Use **+** on a category to start a blank draft there, or right-click it to
 start from a blueprint. The draft remembers the folder across restarts.
-On first save, Spook creates the document and then assigns its category.
-If the folder was renamed or removed, the document stays saved. Use
+On first save, Spook creates the item and then assigns its category.
+If the folder was renamed or removed, the item stays saved. Use
 **Change Category** to choose another folder.
 
 Right-click a category folder to rename it, change its icon or delete it.
@@ -191,11 +221,11 @@ edits first because Home Assistant tracks the icon and YAML together.
 
 Right-click a managed automation or script and choose **Change Labels…** to
 review its labels. Check or uncheck labels, then choose **OK**.
-These are labels assigned directly to the document. Use the filter in the
-home view menu to find documents by name, ID, category, label or status.
+These are labels assigned directly to the item. Use **Filter Home…** in the
+view menu to find items by name, ID, filename, category, label or status.
 The filter only affects this view.
 
-The picker distinguishes managed documents from YAML files. For file-backed
+The picker distinguishes managed items from YAML files. For file-backed
 items, link the folder containing your Home Assistant configuration. Spook
 opens the matching automation ID, original script key or dashboard filename
 declared under `lovelace.dashboards` in `configuration.yaml`. If the match is
@@ -207,7 +237,7 @@ Blueprint…** or **New Script from Blueprint…**. Pick a blueprint to open a
 local YAML draft with the cursor at the first blank input. Edit the alias
 and fill in the values directly, or use **Quick Fix** on an input to pick a
 value. Optional inputs use the blueprint defaults. **Save to Home Assistant**
-(⌘S or Ctrl+S) creates the document. Auto Save keeps it local. To abandon
+(⌘S or Ctrl+S) creates the item. Auto Save keeps it local. To abandon
 the draft, use **Revert Local Changes**. The blueprint can set the
 automation’s startup state unless you override it in YAML.
 
@@ -231,7 +261,7 @@ again after making changes. Includes, secrets and aliases are unsupported.
 
 Select the ghost in the Activity Bar to investigate repairs, logs and
 automation runs, watch live values or browse the catalog and icons.
-Select the house to edit documents, explore devices and entities, navigate
+Select the house to edit items, explore devices and entities, navigate
 the current document and recover local drafts.
 
 The house and the ghost appear before you connect. Turn off
@@ -285,6 +315,9 @@ instances, select an input to jump to its key. The view stops following
 entity states when hidden. A pinned section follows insertions above it.
 If an edit removes or splits the section, the view releases the pin.
 
+The welcome note of Spook is a note, not a problem. It has its own icon and
+comes after the repairs, and does not count as one.
+
 Use **Group repairs…** in the filter menu to group issues by severity or
 by the affected entity, dashboard or YAML file. For issues without an
 identified object, look under the integration or **Other repairs**.
@@ -334,8 +367,14 @@ Assistant is not configured to emit system log events.
 In **Devices and Entities**, use **Group Entities By…** to browse by domain, label or
 location. The location tree shows floors and areas with their configured
 icons. Floors start at ground level and go up, followed by basement levels
-from the nearest down. Expand an area to find its devices. Unassigned
-devices and entities appear last.
+from the nearest down. Areas without a floor are under **Other areas**. A
+home without floors starts with its areas. Expand an area to find its devices.
+Devices and entities without an area appear last, under **Not in an area**.
+
+The states of the entities you can see follow your home, in the words Home
+Assistant uses. Hover over an entity for the value to use in YAML. Spook
+follows up to 1,000 entities at once and says so when more are open. Updates
+pause while the view is hidden.
 
 Select a device name to see its entities, icons and live states.
 Device and entity tabs show the floor and area under the name when assigned.
@@ -355,7 +394,7 @@ keys to inspect changes. Unknown and unavailable periods appear as gaps.
 The chart keeps up to 2,000 readings. Live updates pause when you hide
 the tab and resume when you return.
 
-The **Used in** badge counts saved documents with direct references.
+The **Used in** badge counts saved items with direct references.
 A **+** indicates partial results. Select the tab to see matches in saved Home Assistant automations,
 scripts and dashboards. Compatible homes also include scene membership
 for entities. Device searches match the device ID itself. Select a result
@@ -403,10 +442,10 @@ link button on a device opens the same page directly. On older homes,
   by integration name or ID in the entity picker. Inspect attributes, copy a state or template, find references or follow
   a recorded run. With History available, see up to 100 significant state
   changes from the last three hours.
-- Use **Spook: Toggle Entity Watch** to keep an eye on up to 50 entities per
+- Use **Spook: Watch or Stop Watching an Entity** to keep an eye on up to 50 entities per
   home. Spook remembers the IDs and subscribes to their states while the
   **Watch** view is visible. Signing out or forgetting the home clears its
-  watched entity IDs. Use **Refresh Entities** for a fresh snapshot of the rest.
+  watched entity IDs. Use **Refresh Entities** to load the whole list again.
 - With focus in **Watch**, use the arrow keys to move between rows.
   Screen reader labels include the entity name, literal ID and reading.
   Temporary template watches are numbered so their source stays out of
@@ -417,7 +456,7 @@ link button on a device opens the same page directly. On older homes,
   templates appear at the end until you save or remove them.
 - Right-click an automation or script in **Home Assistant** and choose
   **Add to Watch**. You can also run the command from a saved managed
-  document. **Watch** shows whether an automation is enabled or a script
+  item. **Watch** shows whether an automation is enabled or a script
   is running, plus the last trigger time when available. Choose **Open
   Definition** on a watched row to return to its YAML. With a linked
   configuration folder, you can also jump from Watch to the YAML for a
@@ -431,7 +470,7 @@ link button on a device opens the same page directly. On older homes,
   In local configuration files, **Find All References** (Shift+F12) also
   works offline and includes unsaved edits.
 - In a managed or linked automation or script, place the cursor on an action
-  or its target and run **Spook: Explain Target…**. Spook sends the target
+  or its target and run **Spook: Show Which Entities This Reaches…**. Spook sends the target
   to Home Assistant to show which entities it includes or excludes before
   action-specific filtering. This does not execute the action. If part of
   the target is a template, Spook sends only literal IDs and marks the
@@ -512,9 +551,11 @@ When a writable remote file is active, the status bar shows **Save →** or
 **Auto Save →** followed by the destination home. Both write directly to that
 home. Auto Save on a managed draft keeps the changes local.
 
-If Explorer has no shared files, choose **Show Setup Example** to see a
+If Explorer has no shared files, **Spook: Open Remote Configuration…** says
+why: there is no `spook-workspace.json` yet, it cannot be read, or it shares
+nothing. Choose **Show Setup Example** to see a
 minimal sharing list. After configuring the home, choose **Retry**. Choose
-**Browse Managed Items** to work on UI-managed documents independently.
+**Show Home** to work on UI-managed items independently.
 
 To enable file sharing, put a file named `spook-workspace.json` beside
 `configuration.yaml` on your home. List each file you want to share.
@@ -647,7 +688,7 @@ or starts an app for you.
 ## Open shared YAML files
 
 In a trusted workspace, connect as an administrator and choose **Spook: Open
-Shared YAML File…** in the Command Palette or the home view
+Shared YAML File…** in the Command Palette or the **Home**
 menu. Select a file to read its source, including comments and whitespace.
 The editor opens it read-only. Use **Refresh Shared YAML Files** to check
 for changes. Returning focus to the window also requests a refresh.
@@ -1021,7 +1062,7 @@ Spook downloads catalogs and requests details for known actions, platforms
 and icons. Checks send the automation, script or template you work on to the linked home
 when you open or change it, including unsaved edits. Turn off `spook.checks.askHome` to stop them.
 Live results send supported triggers, conditions and template expressions. Set
-`spook.live.feedback` to `off` to stop those. Running **Explain Target…** sends the selected target’s
+`spook.live.feedback` to `off` to stop those. Running **Show Which Entities This Reaches…** sends the selected target’s
 literal IDs, including unsaved edits, to the linked home. Secret values stay local.
 Saving still writes to the file. **Spook: Unlink Configuration from Home
 Assistant…** removes the folder link even when disconnected.
@@ -1056,6 +1097,11 @@ text. Spook skips unsafe edits, including anchors, aliases, merge keys
 and multiple YAML documents. Select complete lines for range formatting.
 
 ### Use Spook alongside other YAML extensions
+
+Home Assistant Config Helper checks every file in its own language mode, and
+Spook checks the same Home Assistant files. When that happens, Spook says once
+how to see each problem only once: disable Config Helper for that workspace.
+It disables nothing itself.
 
 Choose **Spook: Format Home Assistant YAML** to format the current file once,
 even when another extension is your default formatter. This command works
@@ -1171,12 +1217,12 @@ leaves the enclosing template block’s identifier alone.
 
 ## Search a home
 
-Select the magnifying glass in the home view or run
+Select the magnifying glass in **Home** or run
 **Spook: Search Text in Home Files…**. Enter a word, entity ID or field such as
 `mode: queued`. Select a result to open the file at the match. You can
 also select text in a draft and right-click to search for it.
 
-Run **Spook: Find Entity References…** from the Command Palette, an editor
+Run **Spook: Find Where an Entity Is Used…** from the Command Palette, an editor
 or an entity’s context menu in **Devices and Entities**. Choose an entity by name or ID
 if the cursor is elsewhere. **Blueprint input** marks entity and target
 values confirmed by a blueprint selector, including inputs in separate
@@ -1209,14 +1255,15 @@ local. Turn off `spook.checks.askHome` in user settings to search only your
 files. A workspace cannot change this setting.
 
 Right-click
-an item in the home view and choose **Find Uses of This Document** to look for
+an item in **Home** and choose **Find Where This Is Used** to look for
 its entity ID or dashboard path.
 
 Text search ignores case. Entity references use exact IDs and skip YAML
 comments. Dynamic expressions can still hide dependencies. Saved file
 search requires `editor.search` and returns up to 100 files or 2 MiB per
 query. Spook shows up to 500 managed matches, 1,000 linked locations and
-500 X-ray results. The picker names the sources it could not read and
+500 X-ray results. A picker that stops at one of these limits says so in
+its title, like **First 500**. It names the sources it could not read and
 offers **Try Again**.
 
 ## Check and repair targets
@@ -1228,10 +1275,10 @@ Editors that support **Paste As…** can also offer it there. Spook
 removes duplicates and preserves YAML indentation. A single ID works too.
 Use ordinary paste to keep the original text.
 
-Run **Spook: Check Home Targets** from the Command Palette or the
+Run **Spook: Find Missing Entities, Devices and Areas** from the Command Palette or the
 Home Assistant view menu. Spook checks managed automations, scripts and
-dashboards, including unopened documents. Open drafts take precedence
-over saved versions. Filter the list by ID, status or document, then
+dashboards, including unopened items. Open drafts take precedence
+over saved versions. Filter the list by ID, status or item, then
 select a result to jump to the target.
 
 Missing and disabled targets appear first. Availability notes cover
@@ -1263,18 +1310,19 @@ Checks cover literal entity, device, area, floor and label IDs in supported
 fields. They skip templates, blueprints and custom card configuration.
 A missing ID means it was absent from the registry and live states when
 checked. The home check requires `editor.audit` and reads up to 500 managed
-documents or 4 MiB. It shows up to 1,000 findings and flags partial results.
+items or 4 MiB. It shows up to 1,000 findings, says when there are more,
+and flags partial results.
 
 ### Replace a target across files
 
 Place the cursor on a literal entity, area, device, floor or label ID and run
-**Spook: Replace Target Across Files…**. Choose a replacement from the connected
+**Spook: Replace an Entity, Device or Area Across Files…**. Choose a replacement from the connected
 home. With no files checked, highlight a file and press Enter to preview its
 changes. Choose **Back to Review** to return to the same file and filter.
 You can also use a file’s diff button at any time. Check the files you want
 to edit, press Enter and confirm to apply one workspace edit.
 
-Starting in a managed draft searches the home's managed documents and open
+Starting in a managed draft searches the home's managed items and open
 drafts. Reopen any closed local draft first to include its unpublished edits.
 Save each changed draft to publish it. Starting in a linked configuration
 searches the linked folders for that home. **Auto Save can write linked files
@@ -1290,8 +1338,8 @@ If a selected file changes before applying, start a new review.
 You can restart Home Assistant while you work. When the connection drops,
 the sidebar, your open tabs and what you selected stay where they are.
 Spook says once, above the first view on screen, that it is reconnecting and
-from what time the information is. States in the lists read **Was on**
-instead of **on**. When the home is back, everything refreshes in place.
+from what time the information is. States in the lists read **Was On**
+instead of **On**. When the home is back, everything refreshes in place.
 
 Spook keeps trying, with pauses that grow to a minute, and tries at once
 when you return to the window. After a minute without an answer, the status
@@ -1304,8 +1352,9 @@ back. Spook never does that for you.
 
 On desktop, Spook reuses your saved OAuth session to reconnect. In a trusted
 workspace with a folder, it also remembers the last home you connected to
-when the window reloads. Automatic connections require HTTPS or loopback.
-For a home on plain HTTP, or with a pasted access token, choose
+when the window reloads. Automatic connections require HTTPS, loopback, or a
+home on plain HTTP that you let Spook remember. For another home on plain
+HTTP, or with a pasted access token, choose
 **Spook: Try Again** yourself. Disconnect to stop automatic reconnection.
 Disconnecting, signing out or switching homes clears what the sidebar showed
 and closes the remote files without unsaved changes.
@@ -1337,6 +1386,9 @@ first. Spook asks before changing accounts. In Studio Code Server, this
 check identifies the app’s Home Assistant account. Anyone with access to
 the same editor profile and workspace can still open local drafts offline.
 Use separate operating system accounts on shared computers.
+
+The number on the house in the Activity Bar is how many drafts are not in
+Home Assistant yet. It counts them for every home in this workspace.
 
 Run **Spook: Show Local Drafts** to see unpublished work in the sidebar.
 Expand a home and select a draft to reopen it. **Unsaved changes** means
@@ -1406,7 +1458,7 @@ Assistant and may include sensitive data. Closing the last draft tab,
 disconnecting or turning off `spook.drafts.undoSave` clears this history.
 Close any open comparison tabs separately.
 
-Run **Spook: Review Previous Revision**, or select the message about your save
+Run **Spook: Undo Last Save…**, or select the message about your save
 in the status bar, to compare the saved configuration with its predecessor. Choose **Restore Locally** to bring it back as a
 draft. Spook rechecks the saved revision before restoring. Review the
 result, then save separately to publish it.
@@ -1414,7 +1466,7 @@ result, then save separately to publish it.
 If Home Assistant stores a change but reloading fails, the same command
 works independently of this setting. Spook keeps the previous revision in
 local recovery when the draft still matches what you submitted. Reopen
-the document if you closed it while saving.
+the item if you closed it while saving.
 
 Spook marks comments, anchors and directives in managed drafts as you type.
 Home Assistant saves the parsed values and can change the formatting. A
@@ -1464,7 +1516,7 @@ still use VS Code’s normal behavior.
 
 ## Changes from Home Assistant
 
-When you edit a managed document elsewhere, Spook checks visible tabs
+When you edit a managed item elsewhere, Spook checks visible tabs
 on Home Assistant reload and update events. It also checks when a tab
 becomes visible, VS Code regains focus or the home reconnects.
 
@@ -1489,7 +1541,7 @@ publish. If either version changes during review, start again from the draft.
 
 ## Create and duplicate
 
-Use **New** in the home view or the Open list, or run **Spook: New Automation**,
+Use **New** in **Home** or the Open list, or run **Spook: New Automation**,
 **Spook: New Script** or **Spook: New Dashboard**. Spook opens a local YAML
 draft. Type over the selected name or view title. **Duplicate as New Draft**
 starts a separate local copy, including unsaved edits.
@@ -1720,7 +1772,7 @@ Comments are local to the draft because Home Assistant stores structured data.
 
 The Problems panel shows local syntax and structure checks as you type, except
 for the line you are still writing.
-Home Assistant validates the configuration on save. These managed checks apply to Spook documents. For ordinary files, see
+Home Assistant validates the configuration on save. These managed checks apply to Spook drafts. For ordinary files, see
 [Navigate configuration files](#navigate-configuration-files).
 
 - Hover over a swatch to edit a quoted hex color or an `rgb_color` list
@@ -1982,7 +2034,7 @@ locate it in the draft or compare changed YAML. On a step that called a
 script or automation, **Follow called run** opens the linked recording
 when Home Assistant still has it.
 
-Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft
+Use **Spook: Find Runs That Used This Entity (Traces)…** on an entity ID in a draft
 or right-click a row in **Entities** or **Watch**. Run the command elsewhere
 to pick an entity from the connected home.
 Spook searches up to 250 recent automation and script traces on that home.
@@ -2683,7 +2735,8 @@ close it or choose **Spook: Start Live Checks in File**.
 By default, a mark on the line shows a result. A trigger that is listening, or
 a condition that waits for its first verdict, says so on hover. Set
 `spook.live.feedback` to `all` to see those on the line too, or to
-`off` to stop observing drafts and files. Use **Show or
+`off` to stop observing drafts and files. The marks of **Spook: Try the Hallway**
+stay, because they never leave VS Code. Use **Show or
 Focus Hover** for a text description of a mark. High contrast themes
 also show pass and fail labels. A trigger shows its last firing time.
 Set `workbench.reduceMotion` to `off` to also flash the trigger block.
@@ -2738,6 +2791,7 @@ Expand a section to inspect request categories, subscriptions or editor access.
 **Test Connection** refreshes the same tab. Switching homes or disconnecting closes it.
 It stays open when the connection drops.
 **Reconnect** stays on that home.
+**Where things go** says what leaves VS Code and where it goes.
 Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
 forget a session. Signing out revokes the session in Home Assistant. Forgetting
 removes it from this device only. Other desktop windows using that saved
@@ -2762,10 +2816,34 @@ only these counts, timings and fixed group names. No home or account
 details, YAML, entity IDs or error messages are included. Reconnecting
 starts a fresh session.
 
+Run **Spook: Report a Problem…** when something is not right, or choose it at
+the end of Connection Details. It opens a tab with the exact text it would
+copy: versions, where VS Code runs, what your Spook can do and the last lines
+of the log. Read it, then choose **Copy and Open the Issue Form**, or **Copy**
+to use it elsewhere. Spook sends nothing itself.
+
+The log is under **Output → Spook**. It records connecting and losing the
+connection, versions, requests that failed or took longer than five seconds,
+and how long they took. Each line comes from a fixed list and takes only
+numbers, versions and words Spook knows. Tokens, addresses, names, entity IDs,
+states and YAML cannot get into it.
+
+When a feature needs a newer Spook in Home Assistant, Spook names the feature
+and offers **Open Update**, which opens the updates of that home. It asks once
+per connection. After that, the status bar says it.
+
 Choose a signed-in home, select a nearby Home Assistant instance or enter
-a URL. Desktop discovery queries `_home-assistant._tcp.local` for a few
+an address, such as `homeassistant.local:8123` or `192.168.1.10:8123`.
+Without a scheme, Spook uses HTTP for a private IPv4 address, a `.local`
+hostname and a name without a dot, and HTTPS for everything else. You can also
+paste the address of a page. If it has a path, Spook asks whether the home is
+at that path. It shows the address before it connects. Desktop discovery queries `_home-assistant._tcp.local` for a few
 seconds when the picker or trusted welcome tab opens. If multicast is unavailable, you can
 still use saved homes or enter an address.
+
+Before it opens your browser, the desktop checks whether the home answers. If
+it does not, choose **Try Again**, or **Change Address…** to correct what you
+typed.
 
 Sign in as an administrator in your browser. Desktop VS Code receives the
 one-time authorization code on a temporary loopback port. Each home URL
@@ -2775,7 +2853,12 @@ and select the home whose session you want to revoke. In **Connection Details**,
 the displayed desktop login across windows without another home picker.
 
 Desktop prefers HTTPS and asks before using unencrypted HTTP on a private
-IPv4 address or `.local` hostname. Check the address before signing in.
+IPv4 address, a `.local` hostname or a name without a dot. Check the address
+before signing in. **Connect and Remember for This Home** keeps your answer
+with the saved sign-in, for that home only. Spook then connects and reconnects
+to it without asking. Others on the network may read the sign-in, and another
+network can have a home with the same name. Signing out or forgetting the home
+forgets this choice.
 The browser and the desktop extension host must share the same loopback interface. In VS Code for the web, Spook opens Home Assistant sign-in using the
 editor’s callback URL. Use HTTPS or localhost. Refresh tokens stay in memory
 for that tab. Switch homes or sign out within the tab. Spook can reconnect
@@ -2797,6 +2880,10 @@ to select the built-in connection. Spook keeps your existing folder.
 The app credential stays in the extension host and is used only for the
 Supervisor WebSocket. A previously selected home or an explicit disconnect
 takes precedence over automatic connection.
+
+The configuration folder in Studio is the home itself, so saving a file there
+writes to it. The status bar shows **Save → your home** or **Auto Save → your
+home** while such a file is in front of you, also without a connection.
 
 When you open Studio through Home Assistant Ingress, choose **Studio Code
 Server** for the home hosting the app. It uses Supervisor directly and
@@ -3635,6 +3722,8 @@ Changing this preview leaves the upstream Studio app unchanged.
 - `src/desktop.ts` adds OAuth, discovery and saved sessions from `src/desktop/`.
 - `src/connection/` manages the selected home and connection lifetime.
 - `src/protocol/` authenticates the socket, negotiates compatibility and matches replies.
+- `src/log.ts` has every line Spook can log. A new line or word goes in its lists, so nothing private can get in.
+- `src/editor/too-old.ts` names what an older Spook cannot do. Use `requireSpook` for a new capability.
 - `src/editor/documents.ts` wires editor features to the connected home.
 
 The shared sidebar uses native views. Each feature owns its tree and its

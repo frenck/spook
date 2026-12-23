@@ -56,3 +56,20 @@ test("cancelled audits do not report stale results", async () => {
     undefined,
   );
 });
+
+test("a full audit is limited, not partly read", async () => {
+  const many = (count: number) => ({
+    files: Array.from({ length: count }, (_, i) =>
+      card("board-" + i, "sensor.gone_" + i),
+    ),
+    truncated: false,
+  });
+  const full = await auditTargets(many(1001), [], inventory, () => false);
+  assert.equal(full?.findings.length, 1000);
+  assert.equal(full?.limited, true);
+  assert.equal(full?.truncated, false);
+
+  const fits = await auditTargets(many(1000), [], inventory, () => false);
+  assert.equal(fits?.findings.length, 1000);
+  assert.equal(fits?.limited, false);
+});

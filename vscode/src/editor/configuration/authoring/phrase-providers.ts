@@ -13,6 +13,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { ConfigurationFile } from "../file-providers.ts";
+import { firstOf } from "../../first-of.ts";
 import { projectUri } from "../workspace.ts";
 import { phraseContext, phraseOptions } from "./phrases.ts";
 
@@ -92,10 +93,11 @@ export function registerPhrases(local: ConfigurationFile) {
           .appendText(name)
           .appendMarkdown("  \n")
           .appendText(detail);
-        for (const row of sources.slice(0, 5))
-          body
-            .appendMarkdown("  \n")
-            .appendText(row.path + " · " + t("line {0}", row.line + 1));
+        const places = sources.map(
+          (row) => row.path + " · " + t("line {0}", row.line + 1),
+        );
+        for (const place of firstOf(places, 5))
+          body.appendMarkdown("  \n").appendText(place);
         if (match.limited)
           body
             .appendMarkdown("\n\n")

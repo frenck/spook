@@ -11,7 +11,7 @@ import {
 
 export type FilePins = Pick<
   ReturnType<typeof recentDocuments>,
-  "pins" | "setPinned"
+  "list" | "pins" | "setPinned"
 >;
 
 export function registerFilePins(
@@ -31,10 +31,10 @@ export function registerFilePins(
         void window.showErrorMessage(
           pinned && store.pins(remote.home).length >= pinLimit
             ? t(
-                "This home has {0} pinned files. Use Unpin Home File to make room.",
+                "This home has {0} pinned items. Use Unpin in Home to make room.",
                 pinLimit,
               )
-            : t("Could not update pinned files on this device."),
+            : t("Could not update pinned items on this device."),
         );
       return;
     }
@@ -52,7 +52,7 @@ export function registerFilePins(
     const refs = store.pins(remote.home);
     if (!refs.length) {
       void window.showInformationMessage(
-        t("No files are pinned for this home."),
+        t("No items are pinned for this home."),
       );
       return;
     }
@@ -69,7 +69,7 @@ export function registerFilePins(
         };
       }),
       {
-        title: t("Unpin Home File") + " · " + remote.name,
+        title: t("Unpin in Home") + " · " + remote.name,
         placeHolder: t("Remove a shortcut from this device"),
       },
     );

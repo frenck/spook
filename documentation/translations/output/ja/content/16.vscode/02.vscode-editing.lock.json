@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "6003ebea2eae45c8",
-      "source": "363b48d8d5c4d190",
+      "hash": "cde7727bc696d57a",
+      "source": "2037fba1fa6e1172",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -65,12 +65,14 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "bc47101fa4c68e51",
-      "source": "760e3f3363294ea0",
+      "hash": "41209afbc9e2b3f4",
+      "source": "f73b395049a37119",
       "glossary": {
         "action": "アクション",
+        "area": "エリア",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "device": "デバイス",
         "entity": "エンティティ",
         "script": "スクリプト",
         "state": "状態"
@@ -80,8 +82,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "c2478adf00ae6c26",
-      "source": "efadb5739c815fdd",
+      "hash": "334037abeb2e7c2a",
+      "source": "6840a68f977b5ca8",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -105,8 +107,8 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "684efbd02fda7158",
-      "source": "1718a000dfcb29e9",
+      "hash": "9aae35b816cd0772",
+      "source": "424aabb5d87d1801",
       "glossary": {
         "automation": "オートメーション",
         "sidebar": "サイドバー",

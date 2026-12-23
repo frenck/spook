@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { SpookTooOld } from "../too-old.ts";
 import { window, Selection } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -99,8 +100,7 @@ export async function captureScene(
       return;
     }
   }
-  if (!canCreate(remote, "scene"))
-    throw new Error(t("Update Spook and reconnect to create a scene."));
+  if (!canCreate(remote, "scene")) throw new SpookTooOld(remote, "create");
   const plan = starter("scene");
   return { ...plan, text: mergeScene(plan.text, captured) };
 }

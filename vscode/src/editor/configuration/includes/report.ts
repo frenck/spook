@@ -16,6 +16,7 @@ import {
   type ConfigurationSource,
   type configurationProjects,
 } from "../workspace.ts";
+import { firstOf } from "../../first-of.ts";
 import { affectedFiles } from "./affected.ts";
 import type { Finding } from "./audit.ts";
 
@@ -99,18 +100,23 @@ export function includeSummary(link: Link, findings: Finding[]) {
     const files = issue.locations.slice(0, 3).map((site) => site.path);
     if (issue.locations.length > 3) files.push("…");
     messages.add(issue.message + " " + files.join(", "));
-    if (messages.size === 3) break;
   }
-  return [...messages];
+  return firstOf([...messages], 3);
 }
 
 type Choice = QuickPickItem & { site: Site };
+const choiceLimit = 1000;
+
 function choices(data: Project) {
   const items: Choice[] = [];
   const affected = affectedFiles(data);
   let partial = false;
+  let limited = false;
   function add(site: Site, message: string, label: string, owner?: string) {
-    if (items.length >= 1000) return;
+    if (items.length === choiceLimit) {
+      limited = true;
+      return;
+    }
     const context = affected(owner ?? site.path, owner !== undefined);
     partial ||= context.partial;
     const line = data.linePos(site.path, site.start)?.line;
@@ -122,7 +128,6 @@ function choices(data: Project) {
     });
   }
   for (const issue of data.includeProblems.local) {
-    if (items.length >= 1000) break;
     add(issue, issue.message, "$(error) " + issue.label);
   }
   for (const [path, links] of data.links) {
@@ -142,7 +147,9 @@ function choices(data: Project) {
     for (const site of issue.locations)
       add(site, issue.message, "$(warning) " + label, issue.source);
   }
-  return { items, partial };
+  // The project stops collecting at the same number.
+  limited ||= items.length === choiceLimit && data.includeProblems.partial;
+  return { items, partial, limited };
 }
 
 export function registerIncludeCheck(
@@ -161,7 +168,7 @@ export function registerIncludeCheck(
     }
     if (!source.current() || editor !== window.activeTextEditor) return;
     const { data, folder } = source;
-    const { items, partial } = choices(data);
+    const { items, partial, limited } = choices(data);
     if (!items.length) {
       if (data.limited)
         void window.showWarningMessage(
@@ -181,7 +188,15 @@ export function registerIncludeCheck(
       return;
     }
     const choice = await window.showQuickPick(items, {
-      title: `${t("Configuration includes")} · ${folder.name}${data.limited || data.includeProblems.partial || partial || items.length === 1000 ? " · " + t("Partial results") : ""}`,
+      title: [
+        t("Configuration includes"),
+        folder.name,
+        limited && t("First {0}. There are more.", items.length),
+        (data.limited || data.includeProblems.partial || partial) &&
+          t("Partial results"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       placeHolder: t("Choose a problem to open its source"),
       matchOnDescription: true,
       matchOnDetail: true,

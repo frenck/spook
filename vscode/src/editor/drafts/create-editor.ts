@@ -1,4 +1,6 @@
 import { t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
+import { SpookTooOld } from "../too-old.ts";
 import { captureScene } from "./scene-capture-editor.ts";
 import { prepareBlueprint } from "../blueprints/create.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -68,10 +70,7 @@ export function registerCreation(
   ) {
     const remote = current() ?? (category ? undefined : await select());
     if (!remote || current() !== remote) return;
-    if (!canCreate(remote, kind))
-      throw new Error(
-        t("Update Spook and reconnect to create a {0}.", t(kind)),
-      );
+    if (!canCreate(remote, kind)) throw new SpookTooOld(remote, "create");
     let plan;
     if (fromBlueprint && kind !== "dashboard" && kind !== "scene") {
       const picked = await prepareBlueprint(
@@ -106,11 +105,7 @@ export function registerCreation(
           if (plan && current() === remote)
             await open(remote.home, "scene", plan, remote);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not capture scene."),
-          );
+          showFailure(error, t("Could not capture scene."));
         }
       },
     ),
@@ -144,11 +139,7 @@ export function registerCreation(
           try {
             await create(kind, id !== command, category);
           } catch (error) {
-            void window.showErrorMessage(
-              error instanceof Error
-                ? error.message
-                : t("Could not create document."),
-            );
+            showFailure(error, t("Could not create the item."));
           }
         }),
       );

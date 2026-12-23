@@ -14,3 +14,9 @@ actions:
 Survolez **light.turn_on** pour découvrir le rôle de l’action, puis **brightness_pct** pour voir la plage de valeurs. Remplacez l’entité de l’exemple par une entité de votre maison.
 
 Appuyez sur **F12** sur un chemin d’inclusion pour ouvrir le fichier, même hors connexion.
+
+## Voir les vérifications en direct
+
+Vérifiez une condition avec les données du domicile pendant la modification. Le couloir affiche 12 lx, sous le seuil de 20 lx.
+
+![Automatisation du couloir dans VS Code avec luminosité actuelle et condition satisfaite](../../showcase/hallway.png)

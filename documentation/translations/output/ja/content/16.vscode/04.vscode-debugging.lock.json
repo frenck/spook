@@ -73,8 +73,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "152434dab4d88be5",
-      "source": "5bf5ba200b9d1af0",
+      "hash": "2ee49bf21e091329",
+      "source": "4b6982657ad77cb6",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -84,8 +84,8 @@
         "sidebar": "サイドバー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "pausing-a-run",

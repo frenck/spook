@@ -37,6 +37,12 @@ EXTENSION = "spook.vsix"
 ICON = "dist/spook.png"
 RECORD = "release.json"
 
+# Higher than a minor or patch number of a release will ever get.
+BETA_OFFSET = 1_000_000
+
+# The heading in vscode/CHANGELOG.md that packaging replaces with the version.
+UNRELEASED = "## Unreleased\n"
+
 # What Home Assistant is told to load has to be in the zip, at the path Spook
 # serves it from. The panel links its stylesheet, which links the fonts: a
 # panel without them looks broken, not empty. The compressed copies too: Home
@@ -71,9 +77,29 @@ def release_version(tag: str) -> str | None:
 
 
 def editor_version(tag: str) -> str | None:
-    """Use SemVer for sideloaded betas so the final release sorts above them."""
+    """Give the extension a version the Marketplace accepts.
+
+    A stable release keeps its own. The Marketplace takes three plain numbers
+    and nothing else, so a beta needs one of its own: above every release that
+    came before, below the release it leads to. For 6.2.0.beta1 that is
+    6.1.1000001, and for 7.0.0.beta1 it is 6.1000000.1. VS Code then moves
+    somebody from the beta to the release without being asked.
+
+    A beta of a patch release has no number left to sit on: nothing fits
+    between 6.2.0 and 6.2.1.
+    """
     version = release_version(tag)
-    return version.replace(".beta", "-beta.") if version else None
+    if version is None:
+        return None
+    base, _, beta = version.partition(".beta")
+    if not beta:
+        return base
+    major, minor, patch = map(int, base.split("."))
+    if patch:
+        return None
+    if minor:
+        return f"{major}.{minor - 1}.{BETA_OFFSET + int(beta)}"
+    return f"{major - 1}.{BETA_OFFSET}.{beta}" if major else None
 
 
 def contract() -> dict[str, int | str]:
@@ -111,17 +137,26 @@ def digest(path: Path) -> str:
 
 
 def changelog(tag: str) -> str:
-    """Point the editor's Changelog tab at the shared GitHub release."""
+    """Fill in the version for the editor's Changelog tab.
+
+    A release that has nothing under Unreleased still gets its own heading, with
+    the link to what changed in the integration and the extension.
+    """
     version = release_version(tag)
     if version is None:
         msg = "Expected a stable or beta release tag"
         raise ValueError(msg)
-    return (
-        f"# Spook {version}\n\n"
+    release = (
+        f"## {version}\n\n"
         f"[Release notes for the Home Assistant integration and VS Code extension]"
         f"(https://github.com/frenck/spook/releases/tag/{tag}"
         "?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)\n"
     )
+    text = (EDITOR / "CHANGELOG.md").read_text(encoding="utf-8")
+    if UNRELEASED in text:
+        return text.replace(UNRELEASED, release, 1)
+    title, heading, older = text.partition("\n## ")
+    return f"{title}\n{release}{heading}{older}"
 
 
 def image_base(tag: str) -> str:
@@ -143,6 +178,9 @@ def build_extension(version: str, tag: str) -> None:
     if stable_version(tag) and os.environ.get("GITHUB_EVENT_NAME") == "release":
         build.extend(["--", "--marketplace"])
     subprocess.run(build, cwd=EDITOR, check=True)  # noqa: S603
+    # The Marketplace and VS Code read the channel from this mark, not from the
+    # version.
+    channel = [] if stable_version(tag) else ["--pre-release"]
     notes = DIST / "CHANGELOG.md"
     notes.write_text(changelog(tag), encoding="utf-8")
     try:
@@ -159,6 +197,7 @@ def build_extension(version: str, tag: str) -> None:
                 "dist/CHANGELOG.md",
                 "--out",
                 str(DIST / EXTENSION),
+                *channel,
             ],
             cwd=EDITOR,
             check=True,
@@ -190,7 +229,7 @@ def package(tag: str) -> None:
     version = release_version(tag)
     editor = editor_version(tag)
     if version is None or editor is None:
-        msg = f"Expected a stable or beta tag like v6.1.1, got {tag}"
+        msg = f"Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1, got {tag}"
         raise ValueError(msg)
     if json.loads(CONTRACT.read_text()) != contract():
         msg = "Run python3 script/editor_package.py --generate"
@@ -330,8 +369,10 @@ def verify_icon(root: ET.Element, ns: str) -> None:
         raise ValueError(msg)
 
 
-def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
-    """Require the single VSIX identity emitted by vsce for this release."""
+def verify_identity(
+    extension: ZipFile, expected: dict[str, str], *, beta: bool
+) -> None:
+    """Require the single VSIX identity and channel of this release."""
     limit = 64 * 1024
     try:
         with extension.open("extension.vsixmanifest") as manifest:
@@ -362,10 +403,13 @@ def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
     attributes.pop("Language", None)
     if attributes != expected:
         raise ValueError(msg)
-    markers = root.findall(
-        f"{ns}Metadata/{ns}Properties/{ns}Property[@Id='Microsoft.VisualStudio.Code.PreRelease']"
-    )
-    if markers:
+    markers = [
+        marker.get("Value")
+        for marker in root.findall(
+            f"{ns}Metadata/{ns}Properties/{ns}Property[@Id='Microsoft.VisualStudio.Code.PreRelease']"
+        )
+    ]
+    if markers != (["true"] if beta else []):
         msg = "Incorrect VSIX pre-release channel"
         raise ValueError(msg)
     verify_icon(root, ns)
@@ -452,6 +496,7 @@ def verify_extension(
     verify_identity(
         extension,
         {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
+        beta=tag is not None and stable_version(tag) is None,
     )
     verify_listing(extension, tag or f"v{version}")
     brand = ROOT / "custom_components/spook/brand/icon.png"
@@ -481,6 +526,8 @@ def verify_extension(
             raise ValueError(msg)
 
     media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
+    # A page of the tour shows it, and the manifest only names the page.
+    media.add("showcase/hallway.png")
     media.update(
         f"media/happy-{mode}.{kind}"
         for mode in ("light", "dark")
@@ -509,7 +556,7 @@ def verify(tag: str) -> None:
     version = release_version(tag)
     editor = editor_version(tag)
     if version is None or editor is None:
-        msg = f"Expected a stable or beta tag like v6.1.1, got {tag}"
+        msg = f"Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1, got {tag}"
         raise ValueError(msg)
     with (
         ZipFile(DIST / INTEGRATION) as integration,
@@ -608,7 +655,10 @@ if __name__ == "__main__":
     if args.generate:
         CONTRACT.write_text(json.dumps(contract(), indent=2) + "\n")
     elif args.classify:
-        found = release_version(args.classify)
+        # Without a version for the extension, the integration ships alone.
+        found = (
+            release_version(args.classify) if editor_version(args.classify) else None
+        )
         stable = stable_version(args.classify) is not None
         sys.stdout.write(f"stable={str(stable).lower()}\n")
         sys.stdout.write(f"paired={'false' if found is None else 'true'}\n")
@@ -619,6 +669,6 @@ if __name__ == "__main__":
         verify(args.verify)
         verify_record(args.verify)
     else:
-        if release_version(args.tag) is None:
-            parser.error("Expected a stable or beta tag like v6.1.1")
+        if editor_version(args.tag) is None:
+            parser.error("Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1")
         package(args.tag)

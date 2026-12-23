@@ -47,7 +47,7 @@ export async function checkMovieNight(page, home) {
     await target("light.hallway").click();
     await page.keyboard.press("End");
     await page.keyboard.press("ArrowLeft");
-    await command("Replace Target Across Files");
+    await command("Replace an Entity, Device or Area Across Files");
     await rows.filter({ hasText: "light.hallway →" }).first().waitFor();
     await input.fill("light.movie_room");
     await rows

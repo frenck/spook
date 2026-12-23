@@ -48,6 +48,57 @@ function networkFailure(error: unknown) {
   }
 }
 
+function eitherCause(error: unknown, check: (error: unknown) => boolean) {
+  return check(error) || (error instanceof Error && check(error.cause));
+}
+
+const silent = new Set([
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "EHOSTDOWN",
+  "EHOSTUNREACH",
+  "ENETDOWN",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+// Nobody there, as far as this machine can tell.
+export function noAnswer(error: unknown) {
+  return eitherCause(
+    error,
+    (cause) =>
+      cause instanceof Error &&
+      (cause.name === "TimeoutError" ||
+        ("code" in cause && silent.has(String(cause.code)))),
+  );
+}
+
+// Another address, or the same one a little later, can make the difference.
+export function worthAnotherTry(error: unknown) {
+  return (
+    noAnswer(error) ||
+    eitherCause(error, (cause) => !!networkFailure(cause)) ||
+    (error instanceof Error &&
+      "code" in error &&
+      (error.code === "disconnected" || error.code === "timeout"))
+  );
+}
+
+// Look whether somebody answers before a browser opens on a page that never
+// loads. An answer or a failure that says nothing certain is no reason to stop.
+export async function lookForHome(
+  home: string,
+  probe: ConnectionProbe,
+  signal: AbortSignal,
+) {
+  const result = await probe(home, signal).catch((error: unknown) => {
+    if (!signal.aborted && worthAnotherTry(error)) throw error;
+  });
+  if (result === "unavailable") throw editorError("disconnected");
+}
+
 // Never echo an arbitrary message, even on an error with a familiar code.
 // Fetch can include the request URL in an exception or its cause.
 export async function connectionFailure(

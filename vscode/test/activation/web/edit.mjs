@@ -38,7 +38,7 @@ function watchRelease(page, url) {
   const { version, editor_version: editor } = JSON.parse(
     readFileSync("dist/release.json", "utf8"),
   );
-  assert.match(editor, /^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$/);
+  assert.match(editor, /^\d+\.\d+\.\d+$/);
   const endpoint = url.replace("http:", "ws:") + "/api/websocket";
   let extension, integration, connected;
   function message(payload) {
@@ -96,6 +96,12 @@ function watchRelease(page, url) {
   };
 }
 
+// Opening a file reveals its row, which can scroll the shortcuts out of sight.
+async function topOfHome(page, command) {
+  await command("Focus on Home View", "Home Assistant: ");
+  await page.keyboard.press("Home");
+}
+
 async function checkSidebarKeyboard(page, command, picker) {
   async function invoke(name) {
     await command(
@@ -118,7 +124,7 @@ async function checkSidebarKeyboard(page, command, picker) {
   });
   await home.and(page.locator(":focus")).waitFor();
   const { keyboard } = page;
-  const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
+  const unassigned = home.getByRole("treeitem", { name: /^Not in an area,/ });
   await unassigned.waitFor();
   // A reconnect can refresh the root rows while the folder is opening.
   const expanded = unassigned.and(page.locator('[aria-expanded="true"]'));
@@ -147,7 +153,7 @@ async function checkSidebarKeyboard(page, command, picker) {
   assert.ok(id);
   assert.equal(await home.getAttribute("aria-activedescendant"), id);
 
-  await menuAction(page, "Toggle Entity Watch");
+  await menuAction(page, "Watch or Stop Watching an Entity");
   const watch = page.getByRole("tree", { name: "Watch", exact: true });
   await page
     .locator(".sidebar .pane:focus-within .pane-header")
@@ -236,7 +242,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   const firstConnection = verifyRelease();
   // The first command must resume after browser sign-in, even in an empty window.
   await picker
-    .getByText(/Open Document · Test Home/)
+    .getByText(/Open Item · Test Home/)
     .first()
     .waitFor();
   console.log("Resumed Open after re-enabling Spook in the disposable home");
@@ -454,7 +460,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       await line.filter({ hasText: "states('automation." }).first().click();
       await page.keyboard.press("End");
       for (const char of `smoke') }}"`) await page.keyboard.press("ArrowLeft");
-      await command("Find Entity References");
+      await command("Find Where an Entity Is Used");
       const hit = picker
         .locator(".monaco-list-row:visible")
         .filter({ hasText: "script.browser_smoke" })
@@ -818,8 +824,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       );
     }
     if (kind === "Automation") {
-      await command("Pin Home File");
-      await command("Focus on Home View", "Home Assistant: ");
+      await command("Pin in Home");
+      await topOfHome(page, command);
       await page
         .locator(".monaco-list-row:visible")
         .filter({ hasText: /^Pinned/ })
@@ -864,7 +870,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await matches.filter({ hasText: "Pinned" }).first().waitFor();
   assert.equal(await matches.count(), 1);
   await page.keyboard.press("Escape");
-  await command("Focus on Home View", "Home Assistant: ");
+  await topOfHome(page, command);
   const homeRows = page.locator(".monaco-list-row:visible");
   const pinned = homeRows.filter({ hasText: /^Pinned/ }).first();
   await pinned.waitFor();
@@ -882,13 +888,22 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .filter({ hasText: "Updated" })
     .first()
     .waitFor();
+  // An editor that still takes the focus closes the menu. Open it again then.
   async function watchAction(row, label) {
-    await row.click({ button: "right" });
-    await page
+    const action = page
       .locator(".monaco-menu:visible")
       .getByText(label, { exact: true })
-      .first()
-      .hover();
+      .first();
+    for (let attempt = 0; ; attempt++) {
+      await row.click({ button: "right" });
+      try {
+        await action.hover({ timeout: 5000 });
+        break;
+      } catch (error) {
+        if (attempt === 2 || error.name !== "TimeoutError") throw error;
+        await page.keyboard.press("Escape");
+      }
+    }
     await page.keyboard.press("Enter");
   }
   await watchAction(shortcut, "Add to Watch");
@@ -915,7 +930,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   }
   await watchAction(watched, "Remove from Watch");
   await watched.waitFor({ state: "hidden" });
-  await command("Focus on Home View", "Home Assistant: ");
+  await topOfHome(page, command);
   await pinned.waitFor();
   console.log(
     "Watched a pinned automation, reopened its definition and removed only the watch",
@@ -923,7 +938,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await shortcut.click({ button: "right" });
   await page
     .locator(".monaco-menu:visible")
-    .getByText("Unpin Home File", { exact: true })
+    .getByText("Unpin in Home", { exact: true })
     .first()
     .hover();
   await page.keyboard.press("Enter");
@@ -931,7 +946,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await command("View: Close Editor", "");
   console.log("Verified pinned file, picker and Explorer after reconnect");
   async function groupBy(mode) {
-    await command("Group Home Files By…");
+    await command("Group Home By…");
     await picker.getByText(mode, { exact: true }).click();
     await picker.waitFor({ state: "hidden" });
   }
@@ -944,9 +959,11 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await group.waitFor();
   if ((await group.getAttribute("aria-expanded")) !== "true")
     await group.locator(".monaco-tl-twistie").click();
-  await homeRows
-    .filter({ hasText: "Browser smoke" })
-    .filter({ hasText: /(^|[^.])browser_smoke\.yaml/ })
+  // The filename is only spoken. Skip the shortcut to the same file on top.
+  await page
+    .getByRole("treeitem", {
+      name: /^Browser smoke, automation, (?!.*Recently opened).*browser_smoke\.yaml/,
+    })
     .first()
     .waitFor();
   await groupBy("Categories");
@@ -1013,7 +1030,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .first();
   await movie.click();
   await lines.filter({ hasText: "alias: Movie night" }).first().waitFor();
-  await command("Pin Home File");
+  await command("Pin in Home");
   async function checkPin() {
     await command("Open Script");
     await picker.locator("input").first().fill("script.movie_night");
@@ -1072,7 +1089,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   assert.equal(revocations, 1);
   await signIn();
   await picker
-    .getByText(/Open Document · Test Home/)
+    .getByText(/Open Item · Test Home/)
     .first()
     .waitFor();
   await picker.locator("input").first().fill("script.movie_night");

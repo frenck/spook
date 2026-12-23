@@ -19,7 +19,11 @@ import { connectionUI } from "./desktop/connections/ui.ts";
 import { connectionFailure } from "./connection/diagnosis.ts";
 import { discover } from "./desktop/discovery.ts";
 import { pickHome } from "./desktop/picker.ts";
-import { homeURL, plainLAN, studioHome } from "./connection/home.ts";
+import { homeURL, studioHome } from "./connection/home.ts";
+import { plainHome } from "./connection/reconnect.ts";
+import { manualAddress } from "./connection/address.ts";
+import type { ConnectingNotice } from "./connection/connecting.ts";
+import { confirmPlainHTTP } from "./desktop/plain-http.ts";
 import {
   commands,
   env,
@@ -37,30 +41,27 @@ export function activate(context: ExtensionContext) {
   const inStudio = studioHost(process.env);
   const studio = studioConnection(process.env, () => workspace.isTrusted);
   const homes = new Homes(context.secrets);
-  async function confirmNetwork(home: string) {
-    if (!plainLAN(new URL(home))) return true;
-    return (
-      (await window.showWarningMessage(
-        t("Connect to {0} over unencrypted HTTP?", home),
-        {
-          modal: true,
-          detail: t(
-            "Only continue on a trusted network. Others on the network may be able to read your credentials. Use HTTPS when available.",
-          ),
-        },
-        t("Connect"),
-      )) !== undefined
-    );
+  async function allowsHTTP(home: string) {
+    return !!(await homes.get(home))?.allowsHTTP;
   }
   async function signIn(
     address: string,
     name?: string,
     signal?: AbortSignal,
     stage?: (session: PendingLogin) => void,
+    notice?: ConnectingNotice,
   ) {
     const home = homeURL(address);
     if (inStudio) return studioSignIn(home, signal);
-    if (!(await confirmNetwork(home))) return;
+    const known = await homes.get(home);
+    let allows = known?.allowsHTTP;
+    if (plainHome(home) && !allows) {
+      notice?.hide();
+      const choice = await confirmPlainHTTP(home, true);
+      if (choice === "no") return;
+      allows = choice === "always";
+      notice?.show();
+    }
     signal?.throwIfAborted();
     const saved = await homes.get(home);
     signal?.throwIfAborted();
@@ -70,6 +71,8 @@ export function activate(context: ExtensionContext) {
       if (token) {
         if ((await homes.get(home))?.refreshToken !== saved.refreshToken)
           return;
+        if (allows && !saved.allowsHTTP)
+          await homes.allowHTTP(home, saved.refreshToken);
         return {
           token,
           watch: sessionWatch(context.secrets, homes, home, saved.refreshToken),
@@ -78,6 +81,7 @@ export function activate(context: ExtensionContext) {
       if (!(await homes.forget(home, saved.refreshToken))) return;
     }
     signal?.throwIfAborted();
+    notice?.hide();
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
@@ -108,6 +112,7 @@ export function activate(context: ExtensionContext) {
           const accept = async () => {
             await homes.update(home, {
               name: name ?? saved?.name,
+              ...(allows && { allowsHTTP: true }),
               ...login.session,
             });
             return sessionWatch(
@@ -161,8 +166,19 @@ export function activate(context: ExtensionContext) {
     signIn,
     discoverHomes: inStudio ? undefined : discover,
     savedHomes,
-    pick: async () => pickHome(await savedHomes()),
+    pick: async () =>
+      pickHome(
+        await savedHomes(),
+        inStudio ? "studio" : "desktop",
+        inStudio ? undefined : discover,
+      ),
+    allowsHTTP,
+    inStudio,
+    askAddress: (home) => manualAddress(home, inStudio ? "studio" : "desktop"),
     async refresh(home, signal) {
+      // Another network can have a home with the same name. Never send it a
+      // saved sign-in by itself, unless somebody allowed that.
+      if (plainHome(home) && !(await allowsHTTP(home))) return;
       let watch: ReturnType<typeof sessionWatch> | undefined;
       const token = await refreshSaved(homes, home, signal, (saved) => {
         watch = sessionWatch(context.secrets, homes, home, saved.refreshToken);
@@ -175,7 +191,9 @@ export function activate(context: ExtensionContext) {
     homes,
     ui: connectionUI,
     revoke,
-    confirmNetwork,
+    confirmNetwork: async (home: string) =>
+      (await allowsHTTP(home)) ||
+      (await confirmPlainHTTP(home, false)) !== "no",
     disconnect,
     depart,
     clearPins: (home: string) => clearHomePins(context, home),

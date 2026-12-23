@@ -3,7 +3,12 @@ import type { SecretStorage } from "vscode";
 import type { Home } from "../connection/home.ts";
 import type { Session } from "./oauth.ts";
 
-type Saved = Home & Session;
+type Saved = Home &
+  Session & {
+    // Somebody allowed plain HTTP for this home for good. It lives with the
+    // sign-in, so signing out or forgetting the home forgets it too.
+    allowsHTTP?: boolean;
+  };
 export const sessionKey = "spook.session";
 type Storage = Pick<SecretStorage, "get" | "store" | "delete">;
 let writes = Promise.resolve();
@@ -70,11 +75,23 @@ export class Homes {
     await writes;
     return (await this.all()).find((entry) => entry.home === home);
   }
-  update(home: string, session?: Session & { name?: string }) {
+  update(home: string, session?: Session & Pick<Saved, "name" | "allowsHTTP">) {
     return this.change(async (entries) => {
       const others = entries.filter((entry) => entry.home !== home);
       if (session) others.unshift({ ...session, home });
       await this.save(others);
+    });
+  }
+
+  allowHTTP(home: string, expectedRefreshToken: string) {
+    return this.change(async (entries) => {
+      const entry = entries.find(
+        (item) =>
+          item.home === home && item.refreshToken === expectedRefreshToken,
+      );
+      if (!entry) return;
+      entry.allowsHTTP = true;
+      await this.save(entries);
     });
   }
 

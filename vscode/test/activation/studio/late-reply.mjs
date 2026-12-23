@@ -41,13 +41,13 @@ export async function checkLateReply(page, home, journal) {
     appendFileSync(journal, "release\n");
     await page
       .getByText(
-        /did not confirm that it loaded.*Simulated reload failure.*Review Previous Revision/,
+        /did not confirm that it loaded.*Simulated reload failure.*Undo Last Save/,
       )
       .first()
       .waitFor();
 
     await reopen(submitted);
-    await command("Spook: Review Previous Revision");
+    await command("Spook: Undo Last Save");
     const diff = page
       .locator(".tab.active")
       .filter({ hasText: "Saved ↔ Previous" });

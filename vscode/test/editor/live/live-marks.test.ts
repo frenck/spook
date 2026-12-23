@@ -159,3 +159,13 @@ test("a mark from another day has its date", () => {
   assert.doesNotMatch(recent.earlier!, new RegExp(`${today.getFullYear()}`));
   assert.match(aged.earlier!, /2020/);
 });
+
+test("a practice mark says practice, also while the text has edits", () => {
+  const { lines } = liveMarks([passes], {
+    ...options,
+    practice: true,
+    local: true,
+    file: true,
+  });
+  assert.equal(lines[0].description, "Practice · Condition passes");
+});

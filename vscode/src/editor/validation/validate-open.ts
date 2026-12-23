@@ -1,4 +1,5 @@
 import { pluralKey, t } from "../../i18n.ts";
+import { tellTooOld } from "../open-update.ts";
 import {
   commands,
   ProgressLocation,
@@ -60,9 +61,7 @@ export function registerValidateOpen(
 
   async function validate(remote: Remote) {
     if (!remote.client.result.capabilities.includes("editor.validate")) {
-      void window.showErrorMessage(
-        t("Update Spook in Home Assistant and reconnect to validate drafts."),
-      );
+      void tellTooOld(remote, "validate");
       return;
     }
     const tabs = openDrafts(remote.home, lookup);

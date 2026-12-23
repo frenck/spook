@@ -119,10 +119,12 @@ async function checkSharedUndo(page, line, tabs) {
   await folder.waitFor();
   if ((await folder.getAttribute("aria-expanded")) !== "true")
     await folder.locator(".monaco-tl-twistie").click();
-  await rows
-    .filter({ hasText: "Browser smoke" })
-    .filter({ hasText: /(^|[^.])browser_smoke\.yaml/ })
-    .first()
+  // The row in its folder, not the shortcut in Recently opened.
+  await page
+    .locator(".sidebar")
+    .getByRole("treeitem", {
+      name: /^Browser smoke, automation,(?!.*Recently opened).*browser_smoke\.yaml/,
+    })
     .click();
   await tabs.waitFor();
   await line(marker).click();

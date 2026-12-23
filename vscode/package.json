@@ -69,29 +69,37 @@
         "description": "%walkthrough.description%",
         "steps": [
           {
+            "id": "connect",
+            "title": "%walkthrough.connect.title%",
+            "description": "%walkthrough.connect.description%",
+            "media": {
+              "markdown": "%walkthrough.connect.markdown%"
+            },
+            "completionEvents": [
+              "onContext:spook.connected"
+            ]
+          },
+          {
             "id": "open",
             "title": "%walkthrough.open.title%",
             "description": "%walkthrough.open.description%",
             "media": {
               "markdown": "%walkthrough.open.markdown%"
-            }
+            },
+            "completionEvents": [
+              "onContext:spook.tour.opened"
+            ]
           },
           {
-            "id": "edit",
-            "title": "%walkthrough.edit.title%",
-            "description": "%walkthrough.edit.description%",
+            "id": "change",
+            "title": "%walkthrough.change.title%",
+            "description": "%walkthrough.change.description%",
             "media": {
-              "markdown": "%walkthrough.edit.markdown%"
-            }
-          },
-          {
-            "id": "live",
-            "title": "%walkthrough.live.title%",
-            "description": "%walkthrough.live.description%",
-            "media": {
-              "image": "showcase/hallway.png",
-              "altText": "%walkthrough.live.alt%"
-            }
+              "markdown": "%walkthrough.change.markdown%"
+            },
+            "completionEvents": [
+              "onContext:spook.tour.changed"
+            ]
           },
           {
             "id": "save",
@@ -99,7 +107,10 @@
             "description": "%walkthrough.save.description%",
             "media": {
               "markdown": "%walkthrough.save.markdown%"
-            }
+            },
+            "completionEvents": [
+              "onContext:spook.tour.saved"
+            ]
           }
         ]
       }
@@ -268,7 +279,7 @@
         "command": "spook.automationTimeline",
         "title": "%command.spook.automationTimeline%",
         "category": "Spook",
-        "icon": "$(history)"
+        "icon": "$(beaker)"
       },
       {
         "command": "spook.renameExplorerDocument",
@@ -385,6 +396,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.reportProblem",
+        "title": "%command.spook.reportProblem%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.openDocument",
         "title": "%command.spook.openDocument%",
         "category": "Spook"
@@ -393,7 +409,7 @@
         "command": "spook.localDrafts",
         "title": "%command.spook.localDrafts%",
         "category": "Spook",
-        "icon": "$(history)"
+        "icon": "$(go-to-file)"
       },
       {
         "command": "spook.revertLocal",
@@ -665,7 +681,7 @@
         "command": "spook.unpinDocument",
         "title": "%command.spook.unpinDocument%",
         "category": "Spook",
-        "icon": "$(close)"
+        "icon": "$(pinned)"
       },
       {
         "command": "spook.groupHomeFiles",
@@ -726,7 +742,7 @@
         "command": "spook.entityReferences",
         "title": "%command.spook.entityReferences%",
         "category": "Spook",
-        "icon": "$(symbol-reference)"
+        "icon": "$(references)"
       },
       {
         "command": "spook.replaceAcrossFiles",
@@ -829,6 +845,16 @@
         "title": "%command.spook.explainTarget%",
         "category": "Spook",
         "icon": "$(target)"
+      },
+      {
+        "command": "spook.turnOnAutomation",
+        "title": "%command.spook.turnOnAutomation%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.turnOffAutomation",
+        "title": "%command.spook.turnOffAutomation%",
+        "category": "Spook"
       },
       {
         "command": "spook.watchDocument",
@@ -970,7 +996,7 @@
       {
         "command": "spook.filterActions",
         "title": "%command.spook.filterActions%",
-        "icon": "$(filter)",
+        "icon": "$(search)",
         "category": "Spook"
       },
       {
@@ -1172,7 +1198,7 @@
         "command": "spook.pinWatchTemplate",
         "title": "%command.spook.pinWatchTemplate%",
         "category": "Spook",
-        "icon": "$(pin)"
+        "icon": "$(save)"
       },
       {
         "command": "spook.renameWatchTemplate",
@@ -1326,6 +1352,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.tryHallway",
+        "title": "%command.spook.tryHallway%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.showLiveChecks",
         "title": "%command.spook.showLiveChecks%",
         "category": "Spook"
@@ -1401,7 +1432,7 @@
         },
         {
           "command": "spook.askCopilot",
-          "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && resourceFilename != secrets.yaml && resourceFilename != secrets.yml && (resourceScheme == spook || resourceScheme == spook-trace || resourceScheme == spook-saved || resourceScheme == spook-shared || spook.configurationFile || editorLangId == spook-jinja)"
+          "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && resourceFilename != secrets.yaml && resourceFilename != secrets.yml && !spook.practice && (resourceScheme == spook || resourceScheme == spook-trace || resourceScheme == spook-saved || resourceScheme == spook-shared || spook.configurationFile || editorLangId == spook-jinja)"
         },
         {
           "command": "spook.reviewProposal",
@@ -1710,6 +1741,14 @@
         {
           "command": "spook.compareTarget",
           "when": "!spook.newDraft && (spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/(dashboards|scenes)\\/[^\\/]+[.]yaml$/))"
+        },
+        {
+          "command": "spook.turnOnAutomation",
+          "when": "spook.connected && spook.automationState == off"
+        },
+        {
+          "command": "spook.turnOffAutomation",
+          "when": "spook.connected && spook.automationState == on"
         },
         {
           "command": "spook.watchDocument",
@@ -2041,7 +2080,7 @@
         },
         {
           "command": "spook.showLiveChecks",
-          "when": "spook.connected && config.spook.live.feedback != off && (spook.fileChecks || (resourceScheme == spook && !(resourcePath =~ /\\/(dashboards|scenes)\\/[^\\/]+[.]yaml$/)))"
+          "when": "resourceScheme == spook-practice || (spook.connected && config.spook.live.feedback != off && (spook.fileChecks || (resourceScheme == spook && !(resourcePath =~ /\\/(dashboards|scenes)\\/[^\\/]+[.]yaml$/))))"
         },
         {
           "command": "spook.startFileChecks",
@@ -2259,7 +2298,7 @@
       "editor/context": [
         {
           "command": "spook.askCopilot",
-          "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && resourceFilename != secrets.yaml && resourceFilename != secrets.yml && (resourceScheme == spook || resourceScheme == spook-trace || resourceScheme == spook-saved || resourceScheme == spook-shared || spook.configurationFile || editorLangId == spook-jinja)",
+          "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && resourceFilename != secrets.yaml && resourceFilename != secrets.yml && !spook.practice && (resourceScheme == spook || resourceScheme == spook-trace || resourceScheme == spook-saved || resourceScheme == spook-shared || spook.configurationFile || editorLangId == spook-jinja)",
           "group": "spook@9"
         },
         {
@@ -2657,38 +2696,48 @@
           "group": "1_create"
         },
         {
+          "command": "spook.turnOnAutomation",
+          "when": "view == spook.home && spook.connected && viewItem =~ /^spook\\.document(\\.pinned)?\\.off$/",
+          "group": "0_state"
+        },
+        {
+          "command": "spook.turnOffAutomation",
+          "when": "view == spook.home && spook.connected && viewItem =~ /^spook\\.document(\\.pinned)?\\.on$/",
+          "group": "0_state"
+        },
+        {
           "command": "spook.watchDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/",
           "group": "1_pin@2"
         },
         {
           "command": "spook.pinDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.(on|off))?$/",
           "group": "1_pin"
         },
         {
           "command": "spook.unpinDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)\\.pinned$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)\\.pinned(\\.(on|off))?$/",
           "group": "1_pin"
         },
         {
           "command": "spook.duplicateDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/",
           "group": "2_manage@1"
         },
         {
           "command": "spook.renameExplorerDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?$/ && isWorkspaceTrusted && spook.connected",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/ && isWorkspaceTrusted && spook.connected",
           "group": "2_manage@2"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/",
           "group": "3_delete"
         },
         {
           "command": "spook.findUses",
-          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?$/",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument|sceneDocument)(\\.pinned)?(\\.(on|off))?$/",
           "group": "1_search"
         },
         {
@@ -2813,17 +2862,17 @@
         },
         {
           "command": "spook.changeCategory",
-          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canCategorize",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/ && spook.canCategorize",
           "group": "2_spook@1"
         },
         {
           "command": "spook.changeLabels",
-          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canLabel",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/ && spook.canLabel",
           "group": "2_spook@2"
         },
         {
           "command": "spook.changeIcon",
-          "when": "view == spook.home && ((viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canChangeIcon) || (viewItem =~ /^spook\\.dashboardDocument(\\.pinned)?$/ && spook.canChangeDashboardIcon))",
+          "when": "view == spook.home && ((viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/ && spook.canChangeIcon) || (viewItem =~ /^spook\\.dashboardDocument(\\.pinned)?$/ && spook.canChangeDashboardIcon))",
           "group": "2_spook@3"
         },
         {
@@ -3870,6 +3919,7 @@
   "activationEvents": [
     "onFileSystem:spook",
     "onFileSystem:spook-config",
+    "onFileSystem:spook-practice",
     "onUri",
     "onStartupFinished"
   ]

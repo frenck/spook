@@ -76,7 +76,7 @@ test("Used in rejects invalid document identities and unnegotiated search", asyn
   );
   const home = remote([]);
   home.client.result.capabilities.length = 0;
-  await assert.rejects(usedIn(home, id, false), /Update Spook/);
+  await assert.rejects(usedIn(home, id, false), /newer Spook/);
 });
 
 test("scene evidence points at the exact quoted member key", () => {

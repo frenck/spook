@@ -510,7 +510,7 @@ export function draftEdits({
       if (folder && !assigned)
         void window.showWarningMessage(
           t(
-            "Created {0} on {1}, but couldn't confirm its category “{2}”. Refresh the home view and use Change Category if needed.",
+            "Created {0} on {1}, but couldn't confirm its category “{2}”. Refresh Home and use Change Category if needed.",
             created.ref.id,
             remote.name,
             folder.name,
@@ -590,16 +590,10 @@ export function draftEdits({
             ? " " +
               (closed
                 ? t(
-                    "Reopen the document and run {0}",
-                    t(
-                      "Spook: Review Previous Revision to compare and restore locally.",
-                    ),
+                    "Reopen the item and run Spook: Undo Last Save… to compare and restore locally.",
                   )
                 : t(
-                    "Run {0}",
-                    t(
-                      "Spook: Review Previous Revision to compare and restore locally.",
-                    ),
+                    "Run Spook: Undo Last Save… to compare and restore locally.",
                   ))
             : "";
         void window.showWarningMessage(

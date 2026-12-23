@@ -229,12 +229,12 @@ test("hiding the welcome does not hide Repairs and Logs", () => {
   assert.equal(diagnostics, when(spookHomeAssistant, "spook.entities"));
 });
 
-test("restore previous revision is titled for review", () => {
+test("the way back from a save is named after what it does", () => {
   const entry = manifest.contributes.commands.find(
     (item) => item.command === "spook.restorePrevious",
   );
   assert.ok(entry, "spook.restorePrevious");
-  assert.equal(english(entry.title), "Review Previous Revision");
+  assert.equal(english(entry.title), "Undo Last Save…");
 });
 
 test("the previous revision is only offered when there is one", () => {
@@ -557,6 +557,24 @@ test("a recorded run keeps both comparisons in the menu of its toolbar", () => {
   }
 });
 
+test("the practice hallway offers its live checks, and nothing for Copilot", () => {
+  const practice = {
+    resourceScheme: "spook-practice",
+    "spook.practice": true,
+  };
+  assert.ok(offers("commandPalette", "showLiveChecks", practice));
+
+  // A practice run opens in the same view as a recorded one.
+  const run = { resourceScheme: "spook-trace", isWorkspaceTrusted: true };
+  for (const menu of ["commandPalette", "editor/context"] as const) {
+    assert.ok(offers(menu, "askCopilot", run), menu);
+    assert.ok(
+      !offers(menu, "askCopilot", { ...run, "spook.practice": true }),
+      menu,
+    );
+  }
+});
+
 test("right-click in the text is about the text, not about managing the document", () => {
   const document = draft("/Home/automations/hall.yaml", {
     "spook.canCategorize": true,
@@ -655,4 +673,66 @@ test("a linked blueprint offers an explanation, and no check it has to refuse", 
     assert.ok(!offers("commandPalette", command, blueprint), command);
   for (const menu of ["commandPalette", "editor/context"] as const)
     assert.ok(offers(menu, "explainTarget", blueprint), menu);
+});
+
+test("a row offers what changes its automation, and keeps its other actions", () => {
+  const offered = (viewItem: string, connected = true) =>
+    menus["view/item/context"]
+      .filter(({ when }) =>
+        applies(when, {
+          view: "spook.home",
+          viewItem,
+          "spook.connected": connected,
+          isWorkspaceTrusted: true,
+        }),
+      )
+      .map(({ command }) => command);
+  const switches = ["spook.turnOnAutomation", "spook.turnOffAutomation"];
+  const others = (viewItem: string) =>
+    offered(viewItem).filter((command) => !switches.includes(command));
+
+  for (const pinned of ["", ".pinned"]) {
+    const row = "spook.document" + pinned;
+    const plain = offered(row);
+    assert.ok(plain.length > 4);
+    assert.ok(!plain.some((command) => switches.includes(command)));
+    assert.deepEqual(others(row + ".on"), plain);
+    assert.deepEqual(others(row + ".off"), plain);
+    assert.ok(offered(row + ".off").includes("spook.turnOnAutomation"));
+    assert.ok(!offered(row + ".off").includes("spook.turnOffAutomation"));
+    assert.ok(offered(row + ".on").includes("spook.turnOffAutomation"));
+    assert.ok(!offered(row + ".off", false).includes("spook.turnOnAutomation"));
+  }
+  expectPalette(
+    "spook.turnOnAutomation",
+    "spook.connected && spook.automationState == off",
+  );
+});
+
+test("an icon means one thing, wherever a command shows it", () => {
+  const meanings: Record<string, RegExp> = {
+    "$(search)": /^(Find|Search) /,
+    "$(filter)": /^Filter /,
+    "$(eye)": /\bWatch\b/,
+    "$(pin)": /^Pin /,
+    "$(pinned)": /^Unpin /,
+    "$(history)": /Runs|Undo Last Save/,
+  };
+  const titled = manifest.contributes.commands.flatMap((item) =>
+    "icon" in item && typeof item.icon === "string"
+      ? [{ icon: item.icon, title: english(item.title) ?? item.title }]
+      : [],
+  );
+  for (const { icon, title } of titled)
+    if (icon in meanings) assert.match(title, meanings[icon], icon);
+
+  // And the other way around, for the words that have one icon.
+  for (const { icon, title } of titled)
+    for (const [word, expected] of [
+      ["Filter ", "$(filter)"],
+      ["Pin ", "$(pin)"],
+      ["Unpin ", "$(pinned)"],
+      ["Find Where", "$(references)"],
+    ])
+      if (title.startsWith(word)) assert.equal(icon, expected, title);
 });

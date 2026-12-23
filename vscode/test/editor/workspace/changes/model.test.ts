@@ -133,7 +133,7 @@ test("prioritize unconfirmed creations, then changed and replaced originals befo
   assert.match(b.description, /Changed in Home Assistant · Kept as a draft/);
   assert.equal(c.revisionState, "replaced");
   assert.match(c.description, /Replaced in Home Assistant/);
-  assert.match(c.detail, /different document/);
+  assert.match(c.detail, /different item/);
 });
 
 test("explicit checks replace stale conflict hints without claiming local edits are saved remotely", () => {

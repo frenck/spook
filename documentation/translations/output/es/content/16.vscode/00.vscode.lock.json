@@ -47,26 +47,53 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "54641df42fb2a70c",
-      "source": "dd9dccee96b93982",
+      "hash": "3e2dab341acec500",
+      "source": "3bcfc5662e503e49",
       "glossary": {
         "automation": "automatización",
         "dashboard": "panel de control",
         "scene": "escena",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "where-your-data-goes",
+      "hash": "2ec3b91bfa5ccab3",
+      "source": "49569ea59724e8ef",
+      "glossary": {
+        "blueprint": "plano",
+        "entity": "entidad",
+        "icon": "icono",
+        "integration": "integración",
+        "issue": "problema",
+        "state": "estado",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "when-something-is-not-right",
+      "hash": "0f5e7c7fedf0c4a6",
+      "source": "1532988d40c3200f",
+      "glossary": {
+        "issue": "problema"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "where-to-start",
-      "hash": "4a38790806b9c531",
-      "source": "44d6af82528e5f4f",
+      "hash": "8a012f130a44991d",
+      "source": "80821f2ea0f6a57e",
       "glossary": {
         "automation": "automatización",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "helper": "ayudante",
         "logs": "registros",
         "repair": "reparación",
         "scene": "escena",
@@ -74,8 +101,8 @@
         "state": "estado",
         "template": "plantilla"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

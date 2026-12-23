@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import {
   isMap,
   isScalar,
@@ -29,7 +30,11 @@ export type SearchFile = {
 };
 export type SearchMode = "text" | "reference" | "dashboard";
 // Failed: part of the home gave no answer at all, so asking again can help.
-export type SearchResults = ReturnType<typeof searchFiles> & {
+// Limited: more matches than the list holds, which is not a gap in the reading.
+export type SearchResults = {
+  hits: { file: SearchFile; match: SearchMatch }[];
+  truncated: boolean;
+  limited?: boolean;
   failed?: boolean;
 };
 
@@ -38,10 +43,7 @@ export async function savedFiles(
   query: string,
   includeScenes = false,
 ) {
-  if (!remote.client.result.capabilities.includes("editor.search"))
-    throw new Error(
-      t("Update Spook in Home Assistant and reconnect to search managed YAML."),
-    );
+  requireSpook(remote, "editor.search", "search");
   if (!query.trim() || query.length > 200 || /[\r\n]/.test(query))
     throw new Error(
       t("Enter a search term of up to 200 characters on one line."),
@@ -62,13 +64,13 @@ export function readFiles(result: unknown) {
     !Array.isArray(result.files) ||
     typeof result.truncated !== "boolean"
   )
-    throw new Error(t("Invalid document list from Home Assistant."));
+    throw new Error(t("Invalid item list from Home Assistant."));
   // Validate addresses exactly as we do for the virtual filesystem.
   new WorkspaceIndex(result.files);
   const files: SearchFile[] = result.files.map(
     ({ kind, id, key, config, revision }) => {
       if (!mapping(config) || typeof revision !== "string" || !revision)
-        throw new Error(t("Invalid document from Home Assistant."));
+        throw new Error(t("Invalid item from Home Assistant."));
       const name =
         config[
           kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias"
@@ -154,10 +156,10 @@ export function searchFiles(
   mode: SearchMode,
   limit = 500,
   scriptAction?: string | null,
-) {
+): SearchResults {
   const files = overlayFiles(saved.files, open);
   let truncated = saved.truncated;
-  const hits = [];
+  const hits: SearchResults["hits"] = [];
   let remaining = limit;
   for (const file of files) {
     const budget = remaining + 1;
@@ -179,7 +181,7 @@ export function searchFiles(
         )
           continue;
       }
-      if (!remaining) return { hits, truncated: true };
+      if (!remaining) return { hits, truncated: true, limited: true };
       hits.push({ file, match });
       remaining--;
     }

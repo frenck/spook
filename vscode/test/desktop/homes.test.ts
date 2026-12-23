@@ -85,6 +85,23 @@ test("concurrent changes to different homes keep all updates in order", async ()
   assert.deepEqual(await first.list(), [{ home: a, name: "Kitchen" }]);
 });
 
+test("the plain HTTP choice lives and dies with the sign-in", async () => {
+  const homes = new Homes(storage());
+  const home = "http://homeassistant.local:8123/";
+  await homes.update(home, kitchen);
+  await homes.allowHTTP(home, "another-token");
+  assert.equal((await homes.get(home))?.allowsHTTP, undefined);
+  await homes.allowHTTP(home, kitchen.refreshToken);
+  await homes.rename(home, "Kitchen");
+  assert.equal((await homes.get(home))?.allowsHTTP, true);
+  // Pickers only need to know what a home is called.
+  assert.deepEqual(await homes.list(), [{ home, name: "Kitchen" }]);
+
+  await homes.forget(home);
+  await homes.update(home, kitchen);
+  assert.equal((await homes.get(home))?.allowsHTTP, undefined);
+});
+
 test("conditional forget checks the token after a queued replacement", async () => {
   const homes = new Homes(storage());
   const home = "https://kitchen.example/";

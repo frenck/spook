@@ -171,6 +171,10 @@ export async function checkAccessibleChecks(page) {
     exact: true,
   });
   await draft.waitFor();
+  await page
+    .getByRole("tree", { name: "Local Drafts", exact: true })
+    .and(page.locator(":focus"))
+    .waitFor();
   await keyboard.press("Home");
   await keyboard.press("ArrowDown");
   await waitForActiveOption(draft);

@@ -1,3 +1,4 @@
+import { t } from "../../i18n.ts";
 import { resolvePath } from "../configuration/paths.ts";
 
 // Home Assistant config errors and YAML parser marks both count from one.
@@ -5,7 +6,9 @@ import { resolvePath } from "../configuration/paths.ts";
 export type YamlLocation = { path: string; line: number; section?: string };
 
 export function locationLabel({ path, line, section }: YamlLocation) {
-  return section ? path + " · " + section + ":" : path + ", line " + line;
+  return section
+    ? path + " · " + section + ":"
+    : t("{0}, line {1}", path, line);
 }
 
 const mark =

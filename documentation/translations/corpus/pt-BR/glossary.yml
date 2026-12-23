@@ -364,3 +364,8 @@ pages:
     Happiness: Happiness
   10.dashboards/12.happiness-card.md:
     Happiness: Happiness
+  16.vscode/10.vscode-config-helper.md:
+    # Config Helper has English commands. Disable is next to Extensions, which
+    # stays English on every page.
+    Disable: Disable
+    Restart Home Assistant: Restart Home Assistant

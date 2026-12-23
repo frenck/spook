@@ -215,7 +215,10 @@ test("dirty managed drafts offer publishing only on their own home", () => {
     sync.changeHome(connected(home, capabilities));
     assert.equal(status.command, undefined);
     assert.match(status.text, /Save unavailable/);
-    assert.match(status.tooltip, /Update Spook on home\.example:8123/);
+    assert.match(
+      status.tooltip,
+      /needs a newer Spook in Home Assistant: editing items/,
+    );
   }
   workspace.fs.isWritableFileSystem = () => false;
   try {

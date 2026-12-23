@@ -333,3 +333,8 @@ pages:
     Settings: Settings
     User: User
     Problems: Problems
+  16.vscode/10.vscode-config-helper.md:
+    # The commands of Config Helper are English too.
+    Disable: Disable
+    Problems: Problems
+    Restart Home Assistant: Restart Home Assistant

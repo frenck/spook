@@ -53,7 +53,7 @@ const revisions = {
   ],
   replaced: [
     "Replaced in Home Assistant",
-    t("A different document now uses this ID in Home Assistant."),
+    t("A different item now uses this ID in Home Assistant."),
   ],
   inaccessible: [
     "No longer editable",
@@ -106,7 +106,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
     creationPending && t("Check Home Assistant before creating another copy."),
     revision?.[1],
     blockedOriginal(revisionState) &&
-      t("Duplicate this draft to keep your edits in a new document."),
+      t("Duplicate this draft to keep your edits in a new item."),
     identifier,
     dirty
       ? t("This editor has unsaved changes.")

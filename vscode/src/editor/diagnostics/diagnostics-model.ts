@@ -25,7 +25,8 @@ const maximumMessages = 5;
 const messageLimit = 2000;
 const exceptionLimit = 12_000;
 
-export type Severity = "critical" | "error" | "warning";
+// Home Assistant has nothing below a warning. A note is only there to be read.
+export type Severity = "critical" | "error" | "warning" | "note";
 
 export interface Repair {
   key: string;
@@ -108,6 +109,7 @@ const severityRank: Record<Severity, number> = {
   critical: 3,
   error: 2,
   warning: 1,
+  note: 0,
 };
 
 function text(value: unknown) {
@@ -181,7 +183,9 @@ export function integrationOptions(repairs: Repair[], logs: LogEntry[]) {
   return [...options.values()].sort((a, b) => compareText(a.domain, b.domain));
 }
 
-function severity(value: unknown): Severity {
+function severity(domain: string, issueId: string, value: unknown): Severity {
+  // Spook says hello after it is installed. That is not something to repair.
+  if (domain === "spook" && issueId === "welcome") return "note";
   return value === "critical" || value === "error" ? value : "warning";
 }
 
@@ -292,7 +296,7 @@ export function parseRepairs(
       domain: redact(issueDomain || domain),
       issueId: redact(issueId),
       objectLabel: repairObject(values, location),
-      severity: severity(item.severity),
+      severity: severity(domain, issueId, item.severity),
       title: clip(
         redact(
           filledTitle && !filledTitle.includes("{")
@@ -398,7 +402,8 @@ export function visibleRepairs(repairs: Repair[], filters: Filters) {
     (repair) =>
       (!filters.integration || repair.integration === filters.integration) &&
       (filters.ignored || !repair.ignored) &&
-      (!filters.errorsOnly || repair.severity !== "warning") &&
+      (!filters.errorsOnly ||
+        severityRank[repair.severity] >= severityRank.error) &&
       matches(
         searchable([repair.title, repair.domain, repair.issueId]),
         filters.text,
@@ -453,11 +458,16 @@ export function logPeriodCounts(
 
 export function repairsSummary(
   repairs: Repair[],
-  shown: number,
+  visible: Repair[],
   filters: Filters,
 ) {
   const ignored = repairs.filter((repair) => repair.ignored).length;
-  const parts = [shown.toLocaleString(displayLocale)];
+  const shown = visible.filter(({ severity }) => severity !== "note").length;
+  const parts = [
+    shown || filtered(filters)
+      ? shown.toLocaleString(displayLocale)
+      : t("All clear"),
+  ];
   if (ignored && filters.ignored)
     parts.push(t("{0} ignored", ignored.toLocaleString(displayLocale)));
   else if (ignored)
@@ -564,7 +574,9 @@ export function severityLabel(severity: Severity) {
     ? t("Critical")
     : severity === "error"
       ? t("Error")
-      : t("Warning");
+      : severity === "warning"
+        ? t("Warning")
+        : t("Note");
 }
 
 // Only translate known log levels. A custom logger can supply arbitrary text.

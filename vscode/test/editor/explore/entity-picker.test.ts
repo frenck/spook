@@ -278,3 +278,18 @@ test("entity shortcuts use the editor language", async (t) => {
   h.controller.abort();
   await h.result;
 });
+
+test("the title says when typing more shows more", async () => {
+  const many = Array.from({ length: 251 }, (_, i) => ({
+    ...script,
+    id: "script.night_" + i,
+    name: "Night " + i,
+  }));
+  const h = open([], false, many);
+  const title = () => (h.picker as { title?: string }).title;
+  assert.equal(title(), "Find entity · Home · First 250. Type more.");
+  h.type("night 25");
+  assert.equal(title(), "Find entity · Home");
+  h.controller.abort();
+  await h.result;
+});

@@ -1,4 +1,8 @@
-import { summarizeChanges, type ChangeRow } from "./step-changes.ts";
+import {
+  moreVariables,
+  summarizeChanges,
+  type ChangeRow,
+} from "./step-changes.ts";
 import { locale, t } from "../../i18n.ts";
 import {
   QuickPickItemKind,
@@ -57,7 +61,8 @@ function choices(history: Run[]) {
 
 export function registerHistory(
   context: ExtensionContext,
-  current: () => Remote | undefined,
+  // The connected home, or the one a recorded run belongs to.
+  current: (home: string) => Remote | undefined,
   reopen: ReopenDraft,
   sourceUri: (
     home: string,
@@ -72,14 +77,14 @@ export function registerHistory(
     exclude?: Run,
     purpose = "Choose a run to inspect its recorded YAML",
   ): Promise<Recording | undefined> {
-    const remote = current();
+    const remote = current(target.home);
     if (!remote || remote.home !== target.home)
       throw new Error(
         t("Connect to the home that owns this {0} first.", t(target.domain)),
       );
     const { domain, key } = target;
     const fields = { domain, item_id: key };
-    const stale = () => doc.isClosed || current() !== remote;
+    const stale = () => doc.isClosed || current(target.home) !== remote;
     if (stale()) return;
     const result = await remote.client
       .request("trace/list", fields)
@@ -144,12 +149,9 @@ export function registerHistory(
       run.id,
       (step, variables, config) => {
         if (budget.remaining <= 0) return;
-        const rows = summarizeChanges(
-          variables,
-          config,
-          step.path,
-          budget,
-        ).slice(0, 8);
+        const all = summarizeChanges(variables, config, step.path, budget);
+        const rows = all.slice(0, 8);
+        if (all.length > rows.length) rows.push(moreVariables(rows.length));
         if (rows.length) changes.set(step, rows);
         budget.remaining -= rows.length;
       },
@@ -182,7 +184,7 @@ export function registerHistory(
     reopen,
     choose,
     async (doc, source, step, direct) => {
-      const remote = current();
+      const remote = current(source.home);
       if (!remote || remote.home !== source.home)
         throw new Error(t("Connect to the original home to follow this run."));
       const link = await chooseLinkedRun(
@@ -190,12 +192,12 @@ export function registerHistory(
         doc,
         source,
         step,
-        current,
+        () => current(source.home),
         direct,
       );
-      if (!link || current() !== remote || doc.isClosed) return;
+      if (!link || current(source.home) !== remote || doc.isClosed) return;
       const recording = await loadMatch(remote, link, () => !doc.isClosed);
-      if (!recording || doc.isClosed || current() !== remote) return;
+      if (!recording || doc.isClosed || current(source.home) !== remote) return;
       if (link.relation === "caller" && !calls(recording.steps, link, source))
         throw new Error(t("The recorded call is no longer available."));
       await show(recording, link.relation === "caller" ? link.call : undefined);
@@ -221,12 +223,12 @@ export function registerHistory(
     valid = () => true,
   ) {
     const source = await sourceUri(remote.home, { kind: domain, id }, key);
-    if (remote !== current() || !valid()) return;
+    if (remote !== current(remote.home) || !valid()) return;
     return load(
       remote,
       { source, domain, key, id, home: remote.home },
       run,
-      () => current() !== remote || !valid(),
+      () => current(remote.home) !== remote || !valid(),
     );
   }
 
@@ -237,7 +239,7 @@ export function registerHistory(
     valid = () => true,
   ) {
     const recording = await loadMatch(remote, match, valid);
-    if (recording && remote === current() && valid())
+    if (recording && remote === current(remote.home) && valid())
       await show(recording, visit);
   }
   return { history, open, choose, snapshot: show.snapshot };

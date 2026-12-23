@@ -1,4 +1,6 @@
 import { countText, t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
+import { requireSpook } from "../too-old.ts";
 import { completionPosition } from "../completion/action-position.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { directScript } from "../scripts/identities.ts";
@@ -177,6 +179,7 @@ export function registerSearch(
   }
 
   async function search(remote: Remote, query: string, mode: SearchMode) {
+    requireSpook(remote, "editor.search", "search");
     return window.withProgress(
       {
         location: ProgressLocation.Window,
@@ -204,7 +207,13 @@ export function registerSearch(
     { typed, again }: { typed?: boolean; again?: () => Promise<void> } = {},
   ) {
     if (current() !== remote) return;
-    const { hits, truncated } = result;
+    const { hits, truncated, limited } = result;
+    const found = limited
+      ? typed
+        ? t("First {0}. Narrow your search.", hits.length)
+        : t("First {0}. There are more.", hits.length)
+      : countText(hits.length, "{0} match", "{0} matches") +
+        (truncated ? " · " + t("Partial results") : "");
     const retry = result.failed ? again : undefined;
     if (!hits.length) {
       if (retry) {
@@ -235,8 +244,8 @@ export function registerSearch(
         again: true,
       });
     const picked = await window.showQuickPick(rows, {
-      title: `${remote.name} · ${query} · ${countText(hits.length, "{0} match", "{0} matches")}${truncated ? " · " + t("Partial results") : ""}`,
-      placeHolder: t("Filter by line, document ID or dashboard path"),
+      title: [remote.name, query, found].join(" · "),
+      placeHolder: t("Filter by line, item ID or dashboard path"),
       matchOnDescription: true,
     });
     if (!picked || current() !== remote) return;
@@ -393,7 +402,7 @@ export function registerSearch(
           detail: [entity.state, entity.unit].filter(Boolean).join(" "),
         })),
         {
-          title: t("Find entity references") + " · " + remote.name,
+          title: t("Find where an entity is used") + " · " + remote.name,
           placeHolder: t("Choose an entity by name or ID"),
           matchOnDescription: true,
         },
@@ -516,10 +525,7 @@ export function registerSearch(
       try {
         await action(node);
       } catch (error) {
-        if (current() === remote)
-          void window.showErrorMessage(
-            error instanceof Error ? error.message : t("Search failed."),
-          );
+        if (current() === remote) showFailure(error, t("Search failed."));
       }
     });
   }

@@ -699,7 +699,7 @@ test("closing the followed document empties the view", async (t) => {
   assert.deepEqual(h.roots(), []);
   assert.equal(
     h.tree.message,
-    "Open a managed document or a linked configuration file.",
+    "Open an item from Home or a linked configuration file.",
   );
   assert.equal(h.tree.description, undefined);
 });
@@ -786,7 +786,7 @@ test("a resolver that fails is treated as nothing to follow", async (t) => {
   assert.deepEqual(h.roots(), []);
   assert.equal(
     h.tree.message,
-    "Open a managed document or a linked configuration file.",
+    "Open an item from Home or a linked configuration file.",
   );
 });
 

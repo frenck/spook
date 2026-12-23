@@ -10,7 +10,7 @@ export function reportHost(check, extension, editor, server) {
   if (
     !versions.every(
       (value) =>
-        typeof value === "string" && /^\d+\.\d+\.\d+(?:-insider|-beta\.[1-9]\d*)?$/.test(value),
+        typeof value === "string" && /^\d+\.\d+\.\d+(?:-insider)?$/.test(value),
     )
   )
     throw new Error("Missing or invalid tested host version");

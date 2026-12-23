@@ -59,6 +59,7 @@ async function viewer(
   visit?: RecordedVisit,
   choose?: Parameters<typeof registerTraceViewer>[2],
   changes?: Recording["changes"],
+  home = "home",
 ) {
   type Marker = { gutterIconPath?: string };
   const decorated = new Map<Marker, string[]>();
@@ -101,7 +102,7 @@ async function viewer(
     current,
   );
   const recording = {
-    home: "home",
+    home,
     domain: "script",
     key: "test",
     source: { path: "/test.yaml" },
@@ -429,6 +430,27 @@ test("Copilot lens selects the failed visit once per line", async () => {
     commands.executeCommand = (...args: unknown[]) => calls.push(args);
     await commands["spook.traceStepLens"](...lenses[0].command.arguments);
     assert.deepEqual(calls, [["spook.askCopilot", doc.uri]]);
+  } finally {
+    workspace.isTrusted = false;
+  }
+});
+
+test("a practice run has no Copilot, because no connected home holds it", async () => {
+  workspace.isTrusted = true;
+  workspace.getConfiguration = () => ({ get: () => false });
+  const failed = { path: "action/0", time: 1, failed: true, outcome: "Failed" };
+  const explains = async (home: string) => {
+    await viewer([failed], undefined, undefined, undefined, undefined, home);
+    return languages
+      .lenses(window.activeTextEditor.document)
+      .some(
+        ({ command }: import("vscode").CodeLens) =>
+          command?.arguments?.[2] === "explain",
+      );
+  };
+  try {
+    assert.equal(await explains("home"), true);
+    assert.equal(await explains("practice"), false);
   } finally {
     workspace.isTrusted = false;
   }

@@ -435,7 +435,7 @@ test("ignore late drawings after a search or disposal and return only safe previ
 
 test("report unavailable catalogs and ignore stale refreshes", async () => {
   for (const [data, expected] of [
-    [{}, /Update Spook/],
+    [{}, /newer Spook/],
     [{ iconCatalog: async () => [] }, /no icons/],
     [
       {

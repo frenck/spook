@@ -1,4 +1,5 @@
 import { serverText, t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
 import { syntaxFixes } from "./modern-syntax.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -78,12 +79,7 @@ async function validateConfig(
   text: string,
   config: Record<string, unknown>,
 ) {
-  if (!remote.client.result.capabilities.includes("editor.validate"))
-    throw new Error(
-      t(
-        "Update Spook in Home Assistant and reconnect to validate this configuration.",
-      ),
-    );
+  requireSpook(remote, "editor.validate", "validate");
   const result = await remote.client.request<unknown>("spook/editor/validate", {
     kind,
     ...(key !== undefined && { key }),

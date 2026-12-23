@@ -1,4 +1,5 @@
 import { countText, t } from "../../i18n.ts";
+import { tooOldMessage } from "../too-old.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconBrowser } from "./icon-browser.ts";
@@ -32,7 +33,7 @@ export function gallery(
     browser = undefined;
     let message: string | undefined;
     if (!home.iconCatalog) {
-      message = t("Update Spook and reconnect to browse icons.");
+      message = tooOldMessage("icons");
     } else {
       const icons = await home.iconCatalog(force).catch(() => undefined);
       if (disposed || version !== revision) return;

@@ -123,3 +123,20 @@ test("localized sorting uses the original names while search ignores accents", (
   assert.deepEqual(sorted("sv"), ["Zebra", "Åland"]);
   assert.deepEqual(sorted("en"), ["Åland", "Zebra"]);
 });
+
+test("a full list says there is more, an exact fit does not", () => {
+  const many = Array.from({ length: 251 }, (_, i) =>
+    leaf("light.lamp_" + i, "Lamp " + i),
+  );
+  const last = leaf("light.zebra", "Zebra");
+  const ask = (leaves: Leaf[], query: string) =>
+    entitySearch(leaves, () => "")(query).more;
+
+  for (const query of ["", "lamp", "light lamp"]) {
+    assert.equal(ask(many, query), true, query);
+    assert.equal(ask(many.slice(0, 250), query), false, query);
+  }
+  // What does not match is not more of the same.
+  assert.equal(ask([...many.slice(0, 250), last], "light lamp"), false);
+  assert.equal(ask(many, "lamp 7"), false);
+});

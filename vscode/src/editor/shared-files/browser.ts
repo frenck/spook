@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
 import {
   commands,
   Disposable,
@@ -65,12 +66,7 @@ export function registerSharedBrowser(
       });
       if (picked && active()) await files.open(remote, picked.path);
     } catch (error) {
-      if (active())
-        void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not open shared YAML."),
-        );
+      if (active()) showFailure(error, t("Could not open shared YAML."));
     }
   }
   let timer: ReturnType<typeof setTimeout> | undefined;

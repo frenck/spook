@@ -11,6 +11,8 @@ export type LiveMarkOptions = {
   // The buffer holds unsaved or local changes, not what the home runs.
   local: boolean;
   file?: boolean;
+  // A made-up home, which says so on every mark.
+  practice?: boolean;
   // Auto leaves the OS preference to the workbench, which does not
   // expose the resolved value to extension hosts.
   reduceMotion: "on" | "off" | "auto" | undefined;
@@ -95,11 +97,13 @@ export function liveMarks(
       continue;
     }
 
-    const draft = options.local
-      ? t("Draft") + " · "
-      : options.file
-        ? t("File") + " · "
-        : "";
+    const draft = options.practice
+      ? t("Practice") + " · "
+      : options.local
+        ? t("Draft") + " · "
+        : options.file
+          ? t("File") + " · "
+          : "";
     const description = draft + words;
     if (tone === "pass" || tone === "fail") {
       lines.push({

@@ -17,6 +17,7 @@ import {
   repairDescription,
   repairDetails,
   repairsSummary,
+  repairTooltip,
   visibleLogs,
   visibleRepairs,
 } from "../../../src/editor/diagnostics/diagnostics-model.ts";
@@ -117,11 +118,42 @@ test("repairs sort by severity, then newest, and honor filters", () => {
   ]);
   assert.deepEqual(ids({ ...noFilters, errorsOnly: true }), ["critical"]);
   assert.deepEqual(ids({ ...noFilters, text: " NEW " }), ["new_warning"]);
-  assert.equal(repairsSummary(all, 3, noFilters), "3 · 1 ignored hidden");
   assert.equal(
-    repairsSummary(all, 4, { ...noFilters, ignored: true }),
+    repairsSummary(all, visibleRepairs(all, noFilters), noFilters),
+    "3 · 1 ignored hidden",
+  );
+  assert.equal(
+    repairsSummary(all, all, { ...noFilters, ignored: true }),
     "4 · 1 ignored",
   );
+});
+
+test("the welcome of Spook is a note below the repairs, not one of them", () => {
+  const [welcome, ...rest] = parseRepairs({
+    issues: [
+      {
+        domain: "spook",
+        issue_id: "welcome",
+        severity: "warning",
+        created: "2026-03-01T00:00:00Z",
+      },
+      { domain: "other", issue_id: "welcome", severity: "warning" },
+      { domain: "spook", issue_id: "automation_gone", severity: "warning" },
+    ],
+  })!;
+  assert.equal(welcome.severity, "note");
+  assert.deepEqual(
+    rest.map((repair) => repair.severity),
+    ["warning", "warning"],
+  );
+  const all = [welcome, ...rest];
+  assert.equal(visibleRepairs(all, noFilters).at(-1), welcome);
+  assert.ok(
+    !visibleRepairs(all, { ...noFilters, errorsOnly: true }).includes(welcome),
+  );
+  assert.equal(repairsSummary(all, all, noFilters), "2");
+  assert.equal(repairsSummary([welcome], [welcome], noFilters), "All clear");
+  assert.match(repairTooltip(welcome), /^Note · spook$/m);
 });
 
 test("log entries are parsed, redacted and given stable unique keys", () => {

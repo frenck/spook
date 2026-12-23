@@ -60,6 +60,13 @@ test("Studio keeps a saved browser path prefix without prompting or rewriting it
 
 test("Studio saves a manually entered browser prefix in user settings", async () => {
   const h = studio(undefined, "https://example.org/proxy/home");
+  window.showQuickPick = async (items: { label: string }[]) => {
+    assert.deepEqual(
+      items.map(({ label }) => label),
+      ["https://example.org/", "https://example.org/proxy/home/"],
+    );
+    return items[1];
+  };
   await openHome(studioHome);
   assert.deepEqual(h.writes, [
     ["browserUrl", "https://example.org/proxy/home/", true],

@@ -1,6 +1,9 @@
 import { compareText, t } from "../../i18n.ts";
 import { displayName } from "../../connection/home.ts";
-import { draftTitle, maxTitleSourceLength } from "../workspace/changes/title.ts";
+import {
+  draftTitle,
+  maxTitleSourceLength,
+} from "../workspace/changes/title.ts";
 import {
   Draft,
   identity,
@@ -30,7 +33,7 @@ export async function restoreDraft(
 ) {
   const { home, ref, key } = address;
   if ((await identity(home, ref.kind, key)) !== authority)
-    throw new Error(t("This tab does not match the saved document."));
+    throw new Error(t("This tab does not match the saved item."));
   // A new tab's ref is a display label. It cannot identify a remote document.
   if (key.startsWith("new:")) {
     if (
@@ -48,7 +51,7 @@ export async function restoreDraft(
   const item = await api.open(home, ref);
   if (item.key !== key)
     throw new Error(
-      t("This document was replaced. Open it again from Home Assistant."),
+      t("This item was replaced. Open it again from Home Assistant."),
     );
   return new Draft(home, ref, item, snapshot);
 }
@@ -158,42 +161,44 @@ export async function localDrafts(
   // Limit concurrent secret reads when a workspace has many historical tabs.
   for (let i = 0; i < addresses.length; i += recoveryBatchSize) {
     await Promise.all(
-      addresses.slice(i, i + recoveryBatchSize).map(async ({ home, ref, key }) => {
-        const id = await identity(home, ref.kind, key);
-        if (seen.has(id)) return;
-        seen.add(id);
-        try {
-          const cached = cache?.get(id);
-          if (cached !== undefined) {
-            if (cached) found.push(cached);
-            return;
+      addresses
+        .slice(i, i + recoveryBatchSize)
+        .map(async ({ home, ref, key }) => {
+          const id = await identity(home, ref.kind, key);
+          if (seen.has(id)) return;
+          seen.add(id);
+          try {
+            const cached = cache?.get(id);
+            if (cached !== undefined) {
+              if (cached) found.push(cached);
+              return;
+            }
+            const snapshot = readSnapshot(await read(id));
+            if (!snapshot || snapshot.text === snapshot.base) {
+              cache?.set(id, null);
+              return;
+            }
+            const entry: LocalDraft = {
+              id,
+              home,
+              ref,
+              key,
+              dirty: false,
+              ...(cache && {
+                name: draftTitle(snapshot.text, ref.kind),
+                hasOriginal: snapshot.base !== undefined,
+                revision: snapshot.revision,
+              }),
+              ...(key.startsWith("new:") && snapshot.revision === "creating"
+                ? { creationPending: true }
+                : {}),
+            };
+            found.push(entry);
+            cache?.set(id, entry);
+          } catch {
+            unreadable++;
           }
-          const snapshot = readSnapshot(await read(id));
-          if (!snapshot || snapshot.text === snapshot.base) {
-            cache?.set(id, null);
-            return;
-          }
-          const entry: LocalDraft = {
-            id,
-            home,
-            ref,
-            key,
-            dirty: false,
-            ...(cache && {
-              name: draftTitle(snapshot.text, ref.kind),
-              hasOriginal: snapshot.base !== undefined,
-              revision: snapshot.revision,
-            }),
-            ...(key.startsWith("new:") && snapshot.revision === "creating"
-              ? { creationPending: true }
-              : {}),
-          };
-          found.push(entry);
-          cache?.set(id, entry);
-        } catch {
-          unreadable++;
-        }
-      }),
+        }),
     );
   }
   found.sort(

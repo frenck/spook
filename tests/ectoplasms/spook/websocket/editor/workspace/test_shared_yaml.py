@@ -178,7 +178,7 @@ async def test_configuration_workspace(
         "# Original\r\nscript: !include scripts.yaml\nhttp:\n  password: !secret abc\n"
     )
     (tmp_path / name).write_bytes(raw.encode())
-    assert (await ask(client, listing))["result"] == {"files": None}
+    assert (await ask(client, listing))["result"] == {"files": None, "missing": True}
     paths = [name, "packages/porch.yaml"]
     manifest.write_text(json.dumps({"files": paths}))
     assert (await ask(client, listing))["result"] == {"files": paths}

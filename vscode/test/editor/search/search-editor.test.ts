@@ -431,7 +431,7 @@ test("managed searches trust the blueprint selector even for an input named enti
     const text = host();
     await text.runManaged(provider);
     assert.deepEqual(text.requests, []);
-    if (!provider) assert.match(text.titles[0], /Find entity references/);
+    if (!provider) assert.match(text.titles[0], /Find where an entity is used/);
 
     const entity = host();
     entity.input.id = id;

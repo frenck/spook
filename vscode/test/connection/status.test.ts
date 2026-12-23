@@ -13,10 +13,11 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const firstMcpSetup=()=>()=>{},showAgentTools=()=>{};
-  export const window={}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
+  export const version="1.130.0",Uri={},studioSaveStatus=()=>{},noneFound=(kind,home)=>["none",kind,home].join(" ");
+  export const window={createOutputChannel:()=>({info(){},warn(){},dispose(){}})}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
   export const session={}, noop=()=>{};
   export function connectionController(context,host,folder,display){
-    return { session, select:async()=>session.current, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
+    return { session, select:async(home,options)=>{session.again=options?.again;return session.current}, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
   }
   export function registerMcp(){return {update:noop}}
   export function registerDocuments(context,api){session.choose=api.choose;return {updateLiveHome:(remote,away)=>session.live.push([remote,away]),hasDrafts:async()=>false}}
@@ -24,7 +25,7 @@ const stub =
   export function documentChoices(remote,kind){
     return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
   }
-  export const sidebarWelcome=()=>({}),welcomePage=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
+  export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
     showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
     registerWebSignOut=noop, newCommand=noop,workspaceLabel=name=>name,workspaceHome=()=>session.folder,
     chooseHomeWorkspace=noop;
@@ -39,7 +40,9 @@ const hooks = registerHooks({
         ![
           "./i18n.ts",
           "./connection/menu.ts",
+          "./log.ts",
           "./connection/details/commands.ts",
+          "./connection/details/problem.ts",
           "./connection/home.ts",
           "./connection/away.ts",
           "./editor/drafts/api.ts",
@@ -56,6 +59,7 @@ type Item = QuickPickItem & { command?: string };
 function start(home = "https://home.example/", desktop = true) {
   session.tabs = [];
   session.live = [];
+  session.welcome = [];
   session.tries = 0;
   const requests: string[] = [];
   session.current = {
@@ -234,7 +238,7 @@ test("Open and direct pickers keep save guidance separate from the disappearing 
       },
     ) => {
       assert.deepEqual(rows, choices);
-      const label = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
+      const label = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
       assert.equal(
         options.title,
         "Open " + label + " · Lake house (home.example)",
@@ -368,6 +372,36 @@ test("the status bar says how the reconnecting goes, and trying again is one sel
   session.display(session.current);
   assert.equal(status.text, "$(remote) Lake house");
   assert.equal(context("notAnswering"), false);
+});
+
+test("Welcome is told about every change, in the same words as the rest", () => {
+  start();
+  const remote = session.current;
+  const away = {
+    home: remote.home,
+    name: remote.name,
+    since: 1,
+    state: "reconnecting",
+  };
+  session.display(undefined, away);
+  session.display(undefined, { ...away, state: "unanswered" });
+  session.display();
+  assert.deepEqual(session.welcome, [
+    [remote, undefined],
+    [undefined, away],
+    [undefined, { ...away, state: "unanswered" }],
+    [undefined, undefined],
+  ]);
+});
+
+test("trying again after a failed connection ends like connecting does", async () => {
+  const { executed } = start();
+  session.mounts = 0;
+  await commands.executeCommand("spook.connect");
+  assert.equal(session.mounts, 1);
+  await session.again({ home: session.current.home });
+  assert.equal(session.mounts, 2);
+  assert.deepEqual(executed, ["spook.connect"]);
 });
 
 test("a goodbye takes the views away, also while the home is away", () => {

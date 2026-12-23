@@ -164,7 +164,7 @@ export async function organizeHome(
     const inherit = kind === "entity" && registry.membership(kind, id)?.device;
     const clear = {
       id: null,
-      label: inherit ? t("Use device area") : t("Unassigned"),
+      label: inherit ? t("Use device area") : t("Not in an area"),
     };
     let area;
     if (to) {

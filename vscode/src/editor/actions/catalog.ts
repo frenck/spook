@@ -23,11 +23,11 @@ export const labels = {
 export function unavailableEntry(scope: Kind) {
   switch (scope) {
     case "trigger":
-      return t("This trigger is unavailable. Refresh the catalog.");
+      return t("This trigger is unavailable. Refresh the Catalog.");
     case "condition":
-      return t("This condition is unavailable. Refresh the catalog.");
+      return t("This condition is unavailable. Refresh the Catalog.");
     case "action":
-      return t("This action is unavailable. Refresh the catalog.");
+      return t("This action is unavailable. Refresh the Catalog.");
   }
 }
 

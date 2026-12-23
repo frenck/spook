@@ -110,7 +110,7 @@ test("a failed reload never repeats the write, and older integrations receive no
   });
   await assert.rejects(
     createDocument(remote, "automation", "Test", {}),
-    /Update Spook/,
+    /newer Spook/,
   );
   await assert.rejects(createDocument(remote, "script", "Test", {}), /Created/);
   assert.equal(calls.length, 1);

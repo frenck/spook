@@ -130,7 +130,7 @@ export function registerActionBrowser(
         row.description,
       );
       row.iconPath = new ThemeIcon(
-        { trigger: "zap", condition: "filter", action: "play" }[node.scope],
+        { trigger: "zap", condition: "checklist", action: "play" }[node.scope],
       );
       return row;
     }
@@ -238,7 +238,7 @@ export function registerActionBrowser(
       },
     },
   });
-  view.message = t("Connect to Home Assistant to browse the catalog.");
+  view.message = t("Connect to Home Assistant to browse the Catalog.");
 
   function redraw(query: string, delay = 0) {
     ++generation;
@@ -342,7 +342,7 @@ export function registerActionBrowser(
       if (!home) return;
       const version = generation;
       const query = await window.showInputBox({
-        title: t("Search the Home Assistant Catalog"),
+        title: t("Search the Catalog"),
         placeHolder: t(
           "Search triggers, conditions and actions by name, integration or description",
         ),
@@ -420,7 +420,7 @@ export function registerActionBrowser(
       resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined
-        : t("Connect to Home Assistant to browse the catalog.");
+        : t("Connect to Home Assistant to browse the Catalog.");
       redraw(returned ? filter : "");
     },
     refresh: () => redraw(filter, 250),

@@ -1,14 +1,11 @@
+import { activityWord, runsReported, type Activity } from "./activity.ts";
 import { documentIcon } from "./icons/document-icon.ts";
 import { compareText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentCategories } from "./document-categories.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
-import {
-  documentCatalog,
-  documentStatus,
-  type CatalogDocument,
-} from "./document-picker.ts";
+import { documentCatalog, type CatalogDocument } from "./document-picker.ts";
 
 const folders = {
   automation: "Automations",
@@ -27,7 +24,9 @@ export type ExplorerFile = {
   configuredIcon?: string;
   traceKey?: string;
   savedKey?: string;
+  // One word about it, for as long as nothing changes.
   status?: string;
+  activity?: Activity;
   generated?: boolean;
   inspect?: boolean;
   sceneFile?: { key?: string };
@@ -57,26 +56,38 @@ function fallbackIcon(kind: DocumentKind, state?: string) {
             : "file-code";
 }
 
+// What changed about automations and scripts. Only has what did.
+export type ExplorerStates = Map<string, Activity>;
+
 export function applyExplorerStates(
-  folders: ExplorerFolder[],
-  states: Map<string, string>,
+  files: Iterable<ExplorerFile>,
+  states: ExplorerStates,
 ) {
   const changed: ExplorerFile[] = [];
-  function patch(file: ExplorerFile) {
+  for (const file of files) {
     const { id, kind } = file.ref;
-    const state = states.get(id);
-    if (state === undefined) return;
+    const news = states.get(id);
+    if (!news || (kind !== "automation" && kind !== "script")) continue;
+    file.activity = { ...file.activity, ...news };
+    const { state } = file.activity;
     file.icon = documentIcon(kind, state, file.configuredIcon);
     file.fallback = fallbackIcon(kind, state);
-    file.status = documentStatus(kind, state);
+    file.status = activityWord(kind, file.activity);
     changed.push(file);
   }
-  for (const folder of folders) {
-    if (folder.kind !== "automation" && folder.kind !== "script") continue;
-    folder.children.forEach(patch);
-    for (const category of folder.categories) category.children.forEach(patch);
-  }
   return changed;
+}
+
+// The word somebody can search for. How long ago it ran is gone in a minute.
+export function searchableStatus({ status, activity }: ExplorerFile) {
+  return status ?? (activity?.ran === null ? t("Never ran") : undefined);
+}
+
+export function explorerFiles(folders: readonly ExplorerFolder[]) {
+  return folders.flatMap((folder) => [
+    ...folder.children,
+    ...folder.categories.flatMap((category) => category.children),
+  ]);
 }
 
 function file(
@@ -86,6 +97,7 @@ function file(
     id,
     label,
     state,
+    runs,
     icon,
     configuredIcon,
     traceKey,
@@ -93,6 +105,7 @@ function file(
     dashboardSource,
   }: CatalogDocument,
 ): ExplorerFile {
+  const activity = { state, ...runs };
   return {
     remote,
     ref: { kind, id },
@@ -125,7 +138,8 @@ function file(
           ? t("Stored strategy · Generated views")
           : dashboardSource === "unverified"
             ? t("Dashboard source unverified")
-            : documentStatus(kind, state),
+            : activityWord(kind, activity),
+    ...((kind === "automation" || kind === "script") && { activity }),
     labels: ownership?.labels,
   };
 }
@@ -179,10 +193,9 @@ export async function explorerFolders(
     if (kind !== "dashboard" && kind !== "scene")
       for (const category of registry?.[kind] ?? []) groupFor(category);
     const children: ExplorerFile[] = [];
-    const files = documents.filter(
-      (doc) =>
-        doc.kind === kind &&
-        (kind === "scene" || doc.ownership?.source !== "file"),
+    const all = documents.filter((doc) => doc.kind === kind);
+    const files = all.filter(
+      (doc) => kind === "scene" || doc.ownership?.source !== "file",
     );
     for (const doc of files) {
       const entry = file(remote, doc);
@@ -200,6 +213,8 @@ export async function explorerFolders(
       label: t(folders[kind]),
       unavailable: missing.includes(kind),
       count: files.length,
+      // They are somewhere, just not in this list.
+      inFiles: all.length - files.length,
       categories: [...groups.values()].sort(
         (a, b) => compareText(a.label, b.label) || compareText(a.id, b.id),
       ),
@@ -228,17 +243,18 @@ export type ExplorerFolder = Awaited<
   ReturnType<typeof explorerFolders>
 >[number];
 
-export function pinnedFiles(
+// Shortcuts only hold a reference. What they show comes from the home.
+function referredFiles(
   roots: readonly ExplorerFolder[],
-  pins: readonly DocumentRef[],
+  refs: readonly DocumentRef[],
+  accepts: (file: ExplorerFile) => boolean,
 ): ExplorerFile[] {
-  if (!pins.length) return [];
+  if (!refs.length) return [];
   const key = ({ kind, id }: DocumentRef) => kind + ":" + id;
   const available = new Map<string, ExplorerFile>();
   function index(files: ExplorerFile[]) {
     for (const file of files)
-      if (!file.generated && !file.inspect && !file.sceneFile)
-        available.set(key(file.ref), file);
+      if (accepts(file)) available.set(key(file.ref), file);
   }
   for (const root of roots) {
     if (root.unavailable) continue;
@@ -246,14 +262,40 @@ export function pinnedFiles(
     for (const category of root.categories) index(category.children);
   }
   const result: ExplorerFile[] = [];
-  for (const pin of pins) {
-    const id = key(pin);
+  for (const ref of refs) {
+    const id = key(ref);
     const file = available.get(id);
     if (!file) continue;
     result.push(file);
     available.delete(id);
   }
   return result;
+}
+
+export function pinnedFiles(
+  roots: readonly ExplorerFolder[],
+  pins: readonly DocumentRef[],
+) {
+  return referredFiles(
+    roots,
+    pins,
+    (file) => !file.generated && !file.inspect && !file.sceneFile,
+  );
+}
+
+export const recentRows = 5;
+
+// What is pinned already has a place at the top.
+export function recentFiles(
+  roots: readonly ExplorerFolder[],
+  recent: readonly DocumentRef[],
+  pinned: readonly ExplorerFile[],
+) {
+  return referredFiles(
+    roots,
+    recent,
+    (file) => !file.generated && !file.inspect && !pinned.includes(file),
+  ).slice(0, recentRows);
 }
 
 // Keep file objects and the full tree intact for reveal, refresh and clear.
@@ -266,7 +308,7 @@ export function filterExplorer(roots: ExplorerFolder[], query: string) {
       file.label,
       file.ref.id,
       file.filename,
-      file.status,
+      searchableStatus(file),
       category?.label,
       category?.id,
       file.labels?.join(" "),
@@ -292,7 +334,7 @@ export function filterExplorer(roots: ExplorerFolder[], query: string) {
 
 const documentDomain = /^(automation|script|scene)\./;
 
-function affectsDocuments(event: unknown, states: Map<string, string>) {
+function affectsDocuments(event: unknown, states: ExplorerStates) {
   if (!mapping(event)) return false;
   if (
     mapping(event.a) &&
@@ -310,8 +352,12 @@ function affectsDocuments(event: unknown, states: Map<string, string>) {
     const added = delta["+"];
     const removed = delta["-"];
     if (mapping(added)) {
-      if (!id.startsWith("scene.") && typeof added.s === "string")
-        states.set(id, added.s);
+      const news: Activity = {
+        ...(typeof added.s === "string" && { state: added.s }),
+        ...runsReported(added.a),
+      };
+      if (!id.startsWith("scene.") && Object.keys(news).length)
+        states.set(id, news);
       if (mapping(added.a) && ("icon" in added.a || "friendly_name" in added.a))
         return true;
     }
@@ -327,7 +373,7 @@ export async function subscribeExplorerStates(
   remote: Remote,
   active: () => boolean,
   refresh: () => void,
-  patch: (states: Map<string, string>) => void,
+  patch: (states: ExplorerStates) => void,
 ) {
   let initial = true;
   try {
@@ -341,7 +387,7 @@ export async function subscribeExplorerStates(
           initial = false;
           if (mapping(event) && mapping(event.a)) return;
         }
-        const states = new Map<string, string>();
+        const states = new Map() as ExplorerStates;
         if (affectsDocuments(event, states)) refresh();
         else if (states.size) patch(states);
       },
@@ -368,11 +414,16 @@ export async function subscribeExplorerStates(
 
 type State = {
   state?: unknown;
-  attributes?: { friendly_name?: unknown; icon?: unknown };
+  attributes?: {
+    friendly_name?: unknown;
+    icon?: unknown;
+    current?: unknown;
+    last_triggered?: unknown;
+  };
 };
 export function affectsExplorer(
   event: unknown,
-  patch?: (states: Map<string, string>) => void,
+  patch?: (states: ExplorerStates) => void,
 ) {
   const data = (
     event as {
@@ -392,9 +443,21 @@ export function affectsExplorer(
     before.attributes?.friendly_name !== after.attributes?.friendly_name
   )
     return true;
-  if (data.entity_id.startsWith("scene.") || before.state === after.state)
+  if (
+    data.entity_id.startsWith("scene.") ||
+    (before.state === after.state &&
+      before.attributes?.current === after.attributes?.current &&
+      before.attributes?.last_triggered === after.attributes?.last_triggered)
+  )
     return false;
   if (!patch || typeof after.state !== "string") return true;
-  patch(new Map([[data.entity_id, after.state]]));
+  patch(
+    new Map([
+      [
+        data.entity_id,
+        { state: after.state, ...runsReported(after.attributes) },
+      ],
+    ]),
+  );
   return false;
 }

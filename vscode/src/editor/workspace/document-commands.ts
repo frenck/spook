@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
 import { commands, Uri, window, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
@@ -80,9 +81,7 @@ async function reportError(
     }
     return;
   }
-  void window.showErrorMessage(
-    error instanceof Error ? error.message : t("Could not edit this draft."),
-  );
+  showFailure(error, t("Could not edit this draft."));
 }
 
 export function documentCommands(

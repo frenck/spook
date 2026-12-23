@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
-import { documentChoices } from "../../../src/editor/workspace/document-picker.ts";
+import {
+  documentChoices,
+  noneFound,
+} from "../../../src/editor/workspace/document-picker.ts";
 
 const all = [
   "automation.open",
@@ -51,7 +54,7 @@ test("unified search reads states once, distinguishes duplicate names and sorts 
     items.map((item) => item.description),
     [
       "Dashboard · alpha-view",
-      "Automation · automation.hall · Disabled",
+      "Automation · automation.hall · Off",
       "Script · script.hall · Running",
       "Dashboard · yaml-view",
       "",
@@ -74,7 +77,7 @@ test("only request and offer supported kinds", async () => {
     (await documentChoices(remote)).items.map((item) => item.id),
     ["alpha-view", "yaml-view"],
   );
-  await assert.rejects(documentChoices(remote, "script"), /Update Spook/);
+  await assert.rejects(documentChoices(remote, "script"), /newer Spook/);
   assert.deepEqual(calls, ["lovelace/dashboards/list"]);
 });
 
@@ -198,7 +201,7 @@ test("category names are searchable without changing IDs or loading metadata for
   const { items } = await documentChoices(remote);
   assert.equal(
     items.find((i) => i.id === "automation.hall")?.description,
-    "Automation · Evening lights · automation.hall · Disabled",
+    "Automation · Evening lights · automation.hall · Off",
   );
   assert.equal(
     items.find((i) => i.id === "script.hall")?.description,
@@ -229,7 +232,7 @@ test("script and automation categories use a shared snapshot when supported", as
   assert.equal(requests, 1);
   assert.equal(
     items.find((i) => i.id === "automation.hall")?.description,
-    "Automation · Lighting · automation.hall · Disabled",
+    "Automation · Lighting · automation.hall · Off",
   );
   assert.equal(
     items.find((i) => i.id === "script.hall")?.description,
@@ -368,7 +371,7 @@ test("pins precede recent choices once, in pin order and within the selected kin
     [
       "Script · script.hall · Running · $(pinned) Pinned",
       "Dashboard · alpha-view · $(pinned) Pinned",
-      "Automation · automation.hall · Disabled · $(history) Recent",
+      "Automation · automation.hall · Off · $(history) Recent",
       "Dashboard · yaml-view",
       "",
     ],
@@ -405,6 +408,15 @@ test("pins for documents now owned by YAML files leave normal file choices in pl
   );
   assert.ok(items.every((item) => !item.description.includes("Pinned")));
   assert.deepEqual(items[2].file, { key: "original" });
+});
+
+test("an empty answer names the kind that was asked for", () => {
+  assert.equal(noneFound("scene", "House"), "No scenes found in House.");
+  assert.equal(
+    noneFound("dashboard", "House"),
+    "No dashboards found in House.",
+  );
+  assert.equal(noneFound(undefined, "House"), "No items found in House.");
 });
 
 test("the picker translates ownership and missing documents without changing Explorer's kind identifiers", async () => {

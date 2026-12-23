@@ -251,7 +251,7 @@ function linked(kind: "automation" | "script", stale = false) {
 
 for (const kind of ["automation", "script"] as const) {
   test(
-    "Explain Target in a linked " +
+    "Showing what a target reaches in a linked " +
       kind +
       " sends only static IDs and reveals templates at file positions",
     async () => {
@@ -288,7 +288,7 @@ for (const kind of ["automation", "script"] as const) {
   );
 
   test(
-    "Explain Target stops if the linked " +
+    "Showing what a target reaches stops if the linked " +
       kind +
       " changes while loading entities",
     async () => {

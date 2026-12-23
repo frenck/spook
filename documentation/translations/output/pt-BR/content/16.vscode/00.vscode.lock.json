@@ -47,26 +47,52 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "bc9f32af0450c306",
-      "source": "dd9dccee96b93982",
+      "hash": "c7b0e60e0fb2048d",
+      "source": "3bcfc5662e503e49",
       "glossary": {
         "automation": "automação",
         "dashboard": "dashboard",
         "scene": "cena",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "where-your-data-goes",
+      "hash": "57eb288ceac98849",
+      "source": "49569ea59724e8ef",
+      "glossary": {
+        "blueprint": "blueprint",
+        "entity": "entidade",
+        "icon": "ícone",
+        "integration": "integração",
+        "issue": "problema",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "when-something-is-not-right",
+      "hash": "0f5e7c7fedf0c4a6",
+      "source": "1532988d40c3200f",
+      "glossary": {
+        "issue": "problema"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "where-to-start",
-      "hash": "2f2f301834a46226",
-      "source": "44d6af82528e5f4f",
+      "hash": "c9a3f7ea7043fbfa",
+      "source": "80821f2ea0f6a57e",
       "glossary": {
         "automation": "automação",
         "condition": "condição",
         "dashboard": "dashboard",
         "device": "dispositivo",
+        "helper": "helper",
         "logs": "logs",
         "repair": "reparo",
         "scene": "cena",
@@ -74,8 +100,8 @@
         "state": "estado",
         "template": "template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

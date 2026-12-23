@@ -1,4 +1,6 @@
 import { countText, t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
+import { SpookTooOld } from "../too-old.ts";
 import {
   commands,
   ProgressLocation,
@@ -36,11 +38,7 @@ export function registerAudit(
         !data.supportsTargets ||
         !remote.client.result.capabilities.includes("editor.audit")
       )
-        throw new Error(
-          t(
-            "Update Spook in Home Assistant and reconnect to check targets across this home.",
-          ),
-        );
+        throw new SpookTooOld(remote, "audit");
       const result = await window.withProgress(
         {
           location: ProgressLocation.Notification,
@@ -71,18 +69,25 @@ export function registerAudit(
         },
       );
       if (!result || current() !== remote) return;
-      const { findings, skipped, truncated } = result;
+      const { findings, skipped, limited, truncated } = result;
       const partial = [
-        truncated ? "Partial results" : "",
-        skipped ? `${skipped} invalid drafts skipped` : "",
+        truncated && t("Partial results"),
+        skipped &&
+          countText(
+            skipped,
+            "{0} invalid draft skipped",
+            "{0} invalid drafts skipped",
+          ),
       ]
         .filter(Boolean)
         .join(" · ");
       if (!findings.length) {
         void window.showInformationMessage(
           [
-            "No issues found in the supported targets checked on " +
+            t(
+              "No issues found in the supported targets checked on {0}",
               remote.name,
+            ),
             partial,
           ]
             .filter(Boolean)
@@ -116,12 +121,18 @@ export function registerAudit(
       const picked = await window.showQuickPick(rows, {
         title: [
           remote.name,
-          countText(findings.length, "{0} target issue", "{0} target issues"),
+          limited
+            ? t("First {0}. There are more.", findings.length)
+            : countText(
+                findings.length,
+                "{0} target issue",
+                "{0} target issues",
+              ),
           partial,
         ]
           .filter(Boolean)
           .join(" · "),
-        placeHolder: t("Filter by target, status or document"),
+        placeHolder: t("Filter by target, status or item"),
         matchOnDescription: true,
         matchOnDetail: true,
       });
@@ -134,11 +145,7 @@ export function registerAudit(
       );
     } catch (error) {
       if (current() === remote)
-        void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not check Home Assistant targets."),
-        );
+        showFailure(error, t("Could not check Home Assistant targets."));
     }
   });
 }

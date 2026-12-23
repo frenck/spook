@@ -390,7 +390,9 @@ export function registerEntities(
           : pickEntity(
               remote.name,
               catalog.entities.values(),
-              mode === "watch" ? t("Toggle watch") : t("Find entity"),
+              mode === "watch"
+                ? t("Watch or stop watching an entity")
+                : t("Find entity"),
               controller.signal,
               mode === "find"
                 ? { remote, local: actions.hasFolders() }
@@ -429,7 +431,7 @@ export function registerEntities(
     if (remote !== current()) return;
     if (!selected)
       throw new Error(
-        t("Open a managed document or a linked configuration file."),
+        t("Open an item from Home or a linked configuration file."),
       );
     const { source, offset } = selected;
     const { text, kind } = selected.source;

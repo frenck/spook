@@ -90,7 +90,7 @@ export async function checkBlueprint(page, home) {
   await filled.click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
-  await command("Find Entity References…");
+  await command("Find Where an Entity Is Used…");
   const managed = rows.filter({ hasText: "Line " });
   await managed
     .filter({ hasText: "automation.porch_motion" })

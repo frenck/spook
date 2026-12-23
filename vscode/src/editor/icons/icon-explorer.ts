@@ -1,4 +1,5 @@
 import { iconPage } from "./icon-page.ts";
+import { tooOldMessage } from "../too-old.ts";
 import { t } from "../../i18n.ts";
 import {
   ColorThemeKind,
@@ -79,7 +80,7 @@ export function registerIconExplorer(
           generation,
           sets: [],
           message: home
-            ? t("Update Spook and reconnect to browse icons.")
+            ? tooOldMessage("icons")
             : t("Connect to Home Assistant to browse icons."),
         });
         return;
@@ -134,7 +135,7 @@ export function registerIconExplorer(
       ) {
         void window.showInformationMessage(
           t(
-            "Open a managed document or a configuration file linked to this home.",
+            "Open an item from Home or a configuration file linked to this home.",
           ),
         );
         return;

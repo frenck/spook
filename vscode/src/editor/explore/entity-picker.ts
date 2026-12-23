@@ -2,7 +2,7 @@ import { t } from "../../i18n.ts";
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { domainName } from "../home/domain-names.ts";
-import { entitySearch } from "./entity-search.ts";
+import { entitySearch, pickerLimit } from "./entity-search.ts";
 import { pickerFeed } from "./picker-feed.ts";
 import {
   window,
@@ -88,7 +88,6 @@ export async function pickEntity(
   const picker = window.createQuickPick<Item>();
   const buttons = find && shortcuts(find);
 
-  picker.title = title + " · " + home;
   picker.placeholder = t(
     "Filter by entity ID, name, alias, location, label or state",
   );
@@ -109,6 +108,13 @@ export async function pickEntity(
         alwaysShow: true,
       };
     });
+    picker.title = [
+      title,
+      home,
+      query.more && t("First {0}. Type more.", pickerLimit),
+    ]
+      .filter(Boolean)
+      .join(" · ");
     picker.keepScrollPosition = refresh;
     picker.items = items;
     const selected = active && items.find((item) => item.leaf.id === active);

@@ -2,7 +2,8 @@ import { compareNames } from "../../i18n.ts";
 import { domainName } from "../home/domain-names.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
-const limit = 250;
+export const pickerLimit = 250;
+const limit = pickerLimit;
 
 function fold(value: string) {
   return value
@@ -41,6 +42,7 @@ export function entitySearch(
     const prefix: Row[] = [];
     const other: Row[] = [];
     const nearby: Row[] = [];
+    let more = false;
 
     function matches({ index, leaf }: Row) {
       let state: string | undefined;
@@ -63,11 +65,17 @@ export function entitySearch(
 
     for (const row of rows) {
       if (row.id === term || row.name === term) {
+        if (exact.length === limit) {
+          more = true;
+          break;
+        }
         exact.push(row);
-        if (exact.length === limit) break;
       } else if (row.id.startsWith(term) || row.name.startsWith(term)) {
         if (prefix.length < limit) prefix.push(row);
-        if (!term && prefix.length === limit) break;
+        else {
+          more = true;
+          if (!term) break;
+        }
       } else if (exact.length + prefix.length + other.length < limit) {
         // Later exact and prefix hits can still displace earlier rows. Once
         // full, no lower-ranked match can enter the live subscription.
@@ -80,12 +88,17 @@ export function entitySearch(
           oneMissingWord(row.index)
         )
           nearby.push(row);
+      } else if (!more) {
+        // The list is full. Look on until one match shows there is more.
+        more = matches(row);
       }
     }
     // Hold the subscription steady until the query changes. Otherwise an
     // entity leaving the results could never reappear on its next update.
-    const candidates = exact.concat(prefix, other, nearby).slice(0, limit);
+    const found = exact.concat(prefix, other);
+    const candidates = found.concat(nearby).slice(0, limit);
     return {
+      more: more || found.length > limit,
       catalogSize: rows.length,
       follow: candidates.map((row) => row.leaf),
       results: () => candidates.filter(matches).map((row) => row.leaf),

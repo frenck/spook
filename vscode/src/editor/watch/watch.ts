@@ -82,7 +82,7 @@ export function registerWatch(
             ? t("Resume to send this template to Home Assistant.")
             : row.result?.tooltip;
           item.iconPath = new ThemeIcon(
-            row.paused ? "debug-pause" : row.name ? "pinned" : "code",
+            row.paused ? "debug-pause" : row.name ? "eye" : "code",
           );
           item.contextValue = row.paused
             ? "spook.watchPaused"
@@ -358,7 +358,7 @@ export function registerWatch(
     if (!editor || /(?:^|\/)secrets\.ya?ml$/i.test(editor.document.uri.path)) {
       void window.showInformationMessage(
         t(
-          "Open a template in a managed document or linked configuration file.",
+          "Open a template in an item from Home or a linked configuration file.",
         ),
       );
       return;

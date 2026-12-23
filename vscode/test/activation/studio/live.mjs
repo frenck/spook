@@ -110,9 +110,11 @@ export async function checkLive(page) {
   console.log("Suggested another light inside an expand list");
   async function pin(id) {
     await views.filter({ hasText: "sequence:" }).first().click();
-    await command("Toggle Entity Watch");
+    await command("Watch or Stop Watching an Entity");
     await picker
-      .getByText("Toggle watch · Test Home", { exact: true })
+      .getByText("Watch or stop watching an entity · Test Home", {
+        exact: true,
+      })
       .waitFor();
     await input.fill(id);
     await rows.filter({ hasText: id }).first().click();
@@ -165,7 +167,7 @@ export async function checkLive(page) {
   );
   await page.keyboard.press("ArrowDown");
   await focusedWatch(
-    /Hallway motion, input_boolean\.hallway_motion, (on|off), Watched/,
+    /Hallway motion, input_boolean\.hallway_motion, (On|Off), Watched/,
   );
   console.log("Verified spoken Watch names and keyboard navigation");
   await watchMenu(motion, "Move Watch Up");
@@ -259,7 +261,7 @@ export async function checkLive(page) {
   await lines.filter({ hasText: "extra_light" }).first().click();
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
-  await command("Explain Target");
+  await command("Show Which Entities This Reaches");
   await rows
     .filter({ hasText: "light.hallway" })
     .filter({ hasText: "Included by" })

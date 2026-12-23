@@ -1,0 +1,60 @@
+import { t } from "../i18n.ts";
+import type { Remote } from "../connection/session.ts";
+
+// What an older Spook in Home Assistant cannot do yet. Each has to read well
+// after "This needs a newer Spook in Home Assistant:".
+const features = {
+  handoff: "opening an item from Home Assistant",
+  open: "opening your automations, scripts, scenes and dashboards",
+  create: "creating items",
+  edit: "editing items",
+  rename: "renaming items",
+  delete: "deleting items",
+  category: "changing categories",
+  categoryFolder: "editing category folders",
+  icon: "changing icons",
+  labels: "changing labels",
+  files: "opening the files on your home",
+  sharedFiles: "opening shared YAML files",
+  search: "searching your home",
+  audit: "finding missing entities, devices and areas",
+  dashboardLinks: "checking dashboard links",
+  validate: "checking your YAML in Home Assistant",
+  templates: "checking templates",
+  inspect: "inspecting an item",
+  cardPreview: "previewing a card",
+  icons: "browsing icons",
+  xray: "X-ray",
+  esphome: "finding ESPHome devices",
+  entityRuns: "finding runs that used an entity",
+  linkedRuns: "following a run to another run",
+};
+export type Feature = keyof typeof features;
+
+// One short line. An empty view shows it for as long as it is true.
+export function tooOldMessage(feature: Feature) {
+  return t(
+    "This needs a newer Spook in Home Assistant: {0}.",
+    t(features[feature]),
+  );
+}
+
+export class SpookTooOld extends Error {
+  readonly remote: Remote;
+  readonly feature: Feature;
+
+  constructor(remote: Remote, feature: Feature) {
+    super(tooOldMessage(feature));
+    this.remote = remote;
+    this.feature = feature;
+  }
+}
+
+export function requireSpook(
+  remote: Remote,
+  capability: string,
+  feature: Feature,
+) {
+  if (!remote.client.result.capabilities.includes(capability))
+    throw new SpookTooOld(remote, feature);
+}

@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { SpookTooOld } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
 import { blueprintInputs } from "../blueprints/submission.ts";
 import { canCreate, createDocument } from "./create.ts";
@@ -71,8 +72,7 @@ export async function firstSave(
         "Creation was already attempted. Check Home Assistant before starting another copy.",
       ),
     );
-  if (!canCreate(remote, draft.kind))
-    throw new Error(t("Update Spook and reconnect to create this document."));
+  if (!canCreate(remote, draft.kind)) throw new SpookTooOld(remote, "create");
   const plan = await submission(remote, draft, submitted, details);
   if (!plan) return;
   const { name, config, path } = plan;

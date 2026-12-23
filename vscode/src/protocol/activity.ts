@@ -14,7 +14,7 @@ export type ActivitySnapshot = {
   }[];
 };
 
-type Outcome = "success" | "failed" | "timeout" | "disconnected";
+export type Outcome = "success" | "failed" | "timeout" | "disconnected";
 
 const streams = new Map([
   ["subscribe_trigger", "Triggers"],
@@ -96,6 +96,14 @@ export const activityGroups: readonly string[] = Object.freeze([
   "Other",
 ]);
 
+export function requestGroup(type: string) {
+  return (
+    rules.find(([, prefixes]) =>
+      prefixes.some((prefix) => type.startsWith(prefix)),
+    )?.[0] ?? "Other"
+  );
+}
+
 type Sample = {
   label: string;
   duration: number;
@@ -144,11 +152,7 @@ export function activity() {
 
   return {
     start(type: string) {
-      return begin(
-        rules.find(([, prefixes]) =>
-          prefixes.some((prefix) => type.startsWith(prefix)),
-        )?.[0] ?? "Other",
-      );
+      return begin(requestGroup(type));
     },
     snapshot(): ActivitySnapshot {
       const groups = new Map<string, Sample[]>();

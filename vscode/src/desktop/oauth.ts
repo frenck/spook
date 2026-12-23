@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { homeURL } from "../connection/home.ts";
+import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import type { Homes } from "./homes.ts";
 
@@ -191,7 +192,18 @@ export async function authorize(
       server.on("request", (req, res) => {
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("Referrer-Policy", "no-referrer");
-        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        // The server stops once this is over, so let the page arrive first.
+        function answer(result: CallbackResult, done?: () => void) {
+          const { policy, html } = callbackPage(result);
+          if (done) res.once("close", done);
+          res
+            .writeHead(result === "signedIn" ? 200 : 400, {
+              "Content-Security-Policy": policy,
+            })
+            .end(html);
+        }
         const prefix = "/callback?";
         const result =
           req.method === "GET" &&
@@ -200,18 +212,14 @@ export async function authorize(
             ? parseCallback(req.url.slice(prefix.length), state)
             : undefined;
         if (!result) {
-          res.writeHead(400).end(t("Invalid callback."));
+          answer("unknown");
           return;
         }
         if ("error" in result) {
-          res.writeHead(400).end(t("Sign-in cancelled. Return to VS Code."));
-          reject(new Error(t("Sign-in denied")));
+          answer("denied", () => reject(new Error(t("Sign-in denied"))));
           return;
         }
-        res.end(
-          t("Return to VS Code to finish signing in. You can close this tab."),
-        );
-        resolve(result.code);
+        answer("signedIn", () => resolve(result.code));
       });
       open(login.href).then((ok) => {
         if (!ok) reject(new Error(t("Browser did not open")));

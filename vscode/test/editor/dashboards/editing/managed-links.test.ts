@@ -141,7 +141,7 @@ test("incomplete searches or unreadable local copies cannot produce partial edit
       };
     if (reason === "unreadable") copies.set("broken", undefined);
     if (reason === "invalid") copies.set("saved", "views: [");
-    await assert.rejects(collect(), /Update Spook|Could not/);
+    await assert.rejects(collect(), /newer Spook|Could not/);
     assert.deepEqual(opened, []);
   }
 });

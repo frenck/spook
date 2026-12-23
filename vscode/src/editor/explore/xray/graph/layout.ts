@@ -136,6 +136,7 @@ const script = () => `
     const button = event.target.closest("button[data-action]");
     if (!button || button.getAttribute("aria-disabled") === "true") return;
     const { action, key } = button.dataset;
+    remember(action);
     vscode.postMessage(key === undefined ? { action } : { action, key });
   });
 
@@ -146,18 +147,31 @@ const script = () => `
       button.setAttribute("aria-disabled", String(data.offline));
   });
 
-  // Every answer is a new page. Bring back the filter and scroll of the same
-  // subject.
+  // Every answer is a new page. Bring back the filter, scroll and focus of the
+  // same subject.
   const subject = document.body.dataset.subject;
   const saved = vscode.getState();
   const search = document.querySelector("input");
-  const remember = () =>
-    vscode.setState({ subject, query: search?.value ?? "", scroll: window.scrollY });
+  const remember = pressed =>
+    vscode.setState({ subject, query: search?.value ?? "", scroll: window.scrollY, pressed });
   function restore() {
-    if (saved?.subject === subject) window.scrollTo(0, saved.scroll);
-    window.addEventListener("scroll", remember);
+    if (saved?.subject === subject) {
+      window.scrollTo(0, saved.scroll);
+      if (saved.pressed === "refresh") focusRefresh();
+    }
+    window.addEventListener("scroll", () => remember());
     vscode.postMessage({ action: "ready" });
   }
+
+  // Whoever went back to the editor in the meantime keeps the focus there.
+  function focusRefresh() {
+    remember();
+    const refresh = document.querySelector("nav [data-action=refresh]");
+    const focus = () => refresh.focus({ preventScroll: true });
+    if (document.hasFocus()) focus();
+    else window.addEventListener("focus", focus, { once: true });
+  }
+
   if (!search) return restore();
   const status = document.querySelector("#matches");
   const branches = Array.from(document.querySelectorAll("section"), section => ({

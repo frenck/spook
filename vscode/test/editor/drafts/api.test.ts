@@ -111,11 +111,11 @@ test("compatible older integrations cannot receive unsupported commands", () => 
   );
   assert.throws(
     () => api.open(remote.home, entityReference("automation.hall")),
-    /Update Spook/,
+    /newer Spook/,
   );
   assert.throws(
     () => api.save(remote.home, "automation", "id", "revision", {}),
-    /Update Spook/,
+    /newer Spook/,
   );
   assert.deepEqual(calls, []);
 });
@@ -141,11 +141,11 @@ test("script operations use their own capabilities and never fall back to automa
   );
   assert.throws(
     () => api.open(remote.home, entityReference("script.hall")),
-    /Update Spook/,
+    /newer Spook/,
   );
   assert.throws(
     () => api.save(remote.home, "script", "hall", "rev", {}),
-    /Update Spook/,
+    /newer Spook/,
   );
   assert.deepEqual(calls, []);
   remote.client.result.capabilities.push("script.open", "script.save");
@@ -190,7 +190,7 @@ test("dashboard picker excludes YAML and invalid paths and opens by URL path", a
   await api.open(remote.home, { kind: "dashboard", id: "test-home" });
   assert.throws(
     () => api.save(remote.home, "dashboard", "key", "rev", {}),
-    /Update Spook/,
+    /newer Spook/,
   );
   assert.deepEqual(calls, [
     { type: "spook/editor/open_dashboard", fields: { url_path: "test-home" } },

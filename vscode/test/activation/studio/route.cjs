@@ -47,7 +47,7 @@ function denying() {
   return journalText()?.startsWith("deny\n");
 }
 const validVersion = (value) =>
-  typeof value === "string" && /^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*|\.beta[1-9]\d*)?$/.test(value);
+  typeof value === "string" && /^\d+\.\d+\.\d+(?:\.beta[1-9]\d*)?$/.test(value);
 function frame(data) {
   try {
     return JSON.parse(data);

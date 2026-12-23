@@ -1,4 +1,6 @@
 import { compareText, t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
+import { requireSpook } from "../too-old.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import { displayName, homeHost, studioHome } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -83,7 +85,7 @@ async function applyCategory(
   const id = expected.entity_id;
   const unconfirmed = new Error(
     t(
-      "Could not confirm the category of {0} on {1}. Refresh the home view before trying again.",
+      "Could not confirm the category of {0} on {1}. Refresh Home before trying again.",
       id,
       address,
     ),
@@ -98,7 +100,7 @@ async function applyCategory(
     throw registryChangeError(
       error,
       t(
-        "The document or categories changed in Home Assistant. Refresh and choose again.",
+        "The item or categories changed in Home Assistant. Refresh and choose again.",
       ),
       unconfirmed,
     );
@@ -168,17 +170,11 @@ export function registerCategoryChange(
     destination?: Category | null,
   ) {
     const remote = current();
-    if (
-      !remote ||
-      !remote.client.result.capabilities.includes("editor.change_category")
-    ) {
-      void window.showInformationMessage(
-        t(
-          "Connect to a home with a version of Spook that supports category changes.",
-        ),
-      );
+    if (!remote) {
+      void window.showInformationMessage(t("Connect to Home Assistant first."));
       return;
     }
+    requireSpook(remote, "editor.change_category", "category");
     const target = registryTarget(source, remote, lookup);
     if (!target) return;
     const { node, uri, draft, ref } = target;
@@ -196,7 +192,7 @@ export function registerCategoryChange(
     if (!available || !target.matches(available))
       throw new Error(
         t(
-          "This document has changed. Refresh the home view or reload the document before changing its category.",
+          "This item has changed. Refresh Home or reload the item before changing its category.",
         ),
       );
     const { categories, ...expected } = available;
@@ -212,7 +208,7 @@ export function registerCategoryChange(
         const folder = ref.kind === "automation" ? "Automations" : "Scripts";
         void window.showInformationMessage(
           t(
-            "No {0} categories exist on {1}. Right-click {2} in the home view and choose New Folder.",
+            "No {0} categories exist on {1}. Right-click {2} in Home and choose New Folder.",
             t(ref.kind),
             host,
             t(folder),
@@ -234,9 +230,7 @@ export function registerCategoryChange(
       destination === null ? null : findFolder(categories, destination);
     if (selected === undefined)
       throw new Error(
-        t(
-          "This folder changed in Home Assistant. Refresh the home view and try again.",
-        ),
+        t("This folder changed in Home Assistant. Refresh Home and try again."),
       );
     if (selected?.id === expected.current?.id) return;
     if (dropped) {
@@ -265,11 +259,7 @@ export function registerCategoryChange(
     try {
       await change(source, destination);
     } catch (error) {
-      void window.showErrorMessage(
-        error instanceof Error
-          ? error.message
-          : t("Could not change this category."),
-      );
+      showFailure(error, t("Could not change this category."));
     }
   }
 

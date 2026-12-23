@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -13,12 +14,9 @@ const unavailable = () =>
 export class SharedFileRevoked extends Error {}
 
 function requireCapability(remote: Remote, configuration: boolean) {
-  if (
-    !remote.client.result.capabilities.includes(
-      configuration ? "editor.configuration_files" : "editor.shared_yaml",
-    )
-  )
-    throw new Error(t("Update Spook and reconnect to browse shared YAML."));
+  if (configuration)
+    requireSpook(remote, "editor.configuration_files", "files");
+  else requireSpook(remote, "editor.shared_yaml", "sharedFiles");
 }
 
 async function request(
@@ -67,16 +65,30 @@ export async function listGrants(
   includeRevisions = false,
 ): Promise<{
   files: string[] | null;
+  // The home has no sharing settings yet. Without it, a home without files
+  // has settings nobody can read, or an integration that cannot tell.
+  missing?: boolean;
   writable: string[];
   directories: string[];
   created: Map<string, string>;
   fileRevisions?: Map<string, string>;
 }> {
-  const result = await request(remote, undefined, configuration, includeRevisions);
+  const result = await request(
+    remote,
+    undefined,
+    configuration,
+    includeRevisions,
+  );
   if (mapping(result)) {
     const { files } = result;
     if (files === null)
-      return { files: null, writable: [], directories: [], created: new Map() };
+      return {
+        files: null,
+        missing: result.missing === true,
+        writable: [],
+        directories: [],
+        created: new Map(),
+      };
     if (
       Array.isArray(files) &&
       files.length <= 128 &&

@@ -72,7 +72,7 @@ test("Explorer groups searchable documents by kind and keeps stable filenames an
     files.map((f) => [f.label, f.filename, f.status]),
     [
       ["Alarm", "a.yaml", "Unavailable"],
-      ["Evening", "hall.yaml", "Disabled"],
+      ["Evening", "hall.yaml", "Off"],
       ["Evening", "script.hall.yaml", "Running"],
       ["Control", "dashboard.my-dash.yaml", undefined],
     ],
@@ -138,7 +138,7 @@ test("group only listed automations and scripts and preserve filenames, status a
   );
   const [hall] = automations.categories[0].children;
   assert.equal(hall.filename, "hall.yaml");
-  assert.equal(hall.status, "Disabled");
+  assert.equal(hall.status, "Off");
   assert.deepEqual(hall.ref, { kind: "automation", id: "automation.hall" });
   assert.equal(scripts.count, 1);
   assert.equal(scripts.children.length, 0);
@@ -214,7 +214,7 @@ test("filter across category, label, name, status, filename and entity ID withou
   file.labels = ["Downstairs hall"];
   const matches = filterExplorer(
     roots,
-    " LIGHTING  Evening downstairs automation.hall disabled hall.yaml ",
+    " LIGHTING  Evening downstairs automation.hall off hall.yaml ",
   );
   assert.equal(matches.length, 1);
   assert.equal(matches[0].count, 1);
@@ -322,20 +322,29 @@ test("filter document changes at the home and ignore initial and irrelevant pack
       },
     },
   } as unknown as Remote;
+  const heard: unknown[] = [];
   await subscribeExplorerStates(
     remote,
     () => active,
     () => count++,
-    (states) => assert.deepEqual([...states], [["automation.hall", "off"]]),
+    (states) => heard.push(...states),
   );
   receive({ a: { "automation.hall": {} } });
   receive({ c: { "scene.hall": { "+": { s: "today" } } } });
   receive({ c: { "script.hall": { "+": { a: { current: 1 } } } } });
   receive({ r: ["sensor.unrelated"] });
   assert.equal(count, 0);
+  assert.deepEqual(heard.splice(0), [["script.hall", { busy: true }]]);
   receive({ a: { "scene.hall": {} } });
   receive({ r: ["script.hall"] });
   receive({ c: { "automation.hall": { "+": { s: "off" } } } });
+  receive({
+    c: { "automation.hall": { "+": { a: { last_triggered: "now" } } } },
+  });
+  assert.deepEqual(heard, [
+    ["automation.hall", { state: "off" }],
+    ["automation.hall", { ran: "now" }],
+  ]);
   receive({
     c: { "scene.hall": { "+": { a: { friendly_name: "Evening" } } } },
   });
@@ -397,13 +406,13 @@ test("Dutch statuses are searchable without changing Explorer icons", async (con
     ),
     [
       ["automation.a", "warning", "Niet beschikbaar"],
-      ["automation.hall", "circle-slash", "Uitgeschakeld"],
+      ["automation.hall", "circle-slash", "Uit"],
       ["script.hall", "play-circle", "Actief"],
       ["my-dash", "dashboard", undefined],
     ],
   );
   assert.deepEqual(
-    filterExplorer(roots, "uitgeschakeld").flatMap((root) =>
+    filterExplorer(roots, "uit").flatMap((root) =>
       root.children.map((item) => item.ref.id),
     ),
     ["automation.hall"],

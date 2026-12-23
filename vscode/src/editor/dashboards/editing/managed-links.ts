@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.ts";
+import { requireSpook } from "../../too-old.ts";
 import { workspace, type TextDocument } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
@@ -17,12 +18,7 @@ export async function managedLinks(
   { lookup, referenceUri, dashboardCopies }: Files,
   current: () => boolean,
 ): Promise<TextDocument[]> {
-  if (!remote.client.result.capabilities.includes("editor.search"))
-    throw new Error(
-      t(
-        "Update Spook in Home Assistant and reconnect to check dashboard links.",
-      ),
-    );
+  requireSpook(remote, "editor.search", "dashboardLinks");
   if (
     [...path].length > 200 ||
     !/^\/[a-z0-9_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)?$/u.test(path) ||

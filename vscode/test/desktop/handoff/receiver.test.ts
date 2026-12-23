@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
+import type { HandoffConnection } from "../../../src/connection/handoff.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { DocumentRef } from "../../../src/editor/drafts/draft.ts";
 
@@ -140,7 +141,13 @@ function remote(
 
 // Registers the receiver against a fresh editor. `state.current` is what the
 // receiver sees as the connected home, and a test may swap it mid-flight.
-function setup(t: TestContext, initial?: Remote) {
+function setup(
+  t: TestContext,
+  initial?: Remote,
+  connection: HandoffConnection = {
+    connect: () => assert.fail("already connected"),
+  },
+) {
   editor.handler = undefined;
   editor.registrations = 0;
   editor.messages = [];
@@ -178,6 +185,7 @@ function setup(t: TestContext, initial?: Remote) {
     async (home, ref, key) => {
       opened.push({ remote: home, ref, key });
     },
+    connection,
   );
 
   return { context, state, opened, logged };
@@ -408,14 +416,117 @@ test("rejects a URI given as a bare string or an empty object", async (t) => {
   assertNoPrompt();
 });
 
-test("does nothing useful without a connected home", async (t) => {
-  const output = setup(t, undefined);
+const porch = {
+  kind: "automation",
+  id: "automation.porch_lights",
+  key: storageKey,
+};
+
+test("connects first, then opens that one item once", async (t) => {
+  const house = remote("House", () => porch);
+  let asked = 0;
+  const output = setup(t, undefined, {
+    async connect() {
+      asked++;
+      output.state.current = house.home;
+      return house.home;
+    },
+  });
+
+  await deliver(uri());
+
+  assert.equal(asked, 1);
+  assert.deepEqual(house.requests, [
+    { type: "spook/editor/redeem", fields: { ticket } },
+  ]);
+  assert.deepEqual(output.opened, [
+    {
+      remote: house.home,
+      ref: { kind: "automation", id: "automation.porch_lights" },
+      key: storageKey,
+    },
+  ]);
+  assert.deepEqual(editor.messages, []);
+  assertNothingLeaked(output, ticket, storageKey);
+});
+
+test("waits for the home that VS Code connects to by itself", async (t) => {
+  const house = remote("House", () => porch);
+  const returning = deferred<void>();
+  const output = setup(t, undefined, {
+    startup: () => returning.promise,
+    connect: () => assert.fail("nobody has to choose a home"),
+  });
+
+  const delivered = deliver(uri());
+  await settle();
+  assert.deepEqual(house.requests, []);
+
+  output.state.current = house.home;
+  returning.resolve();
+  await delivered;
+
+  assert.equal(house.requests.length, 1);
+  assert.equal(output.opened.length, 1);
+});
+
+test("a cancelled sign-in opens nothing and says so", async (t) => {
+  const output = setup(t, undefined, { connect: async () => undefined });
 
   await deliver(uri());
 
   assert.deepEqual(output.opened, []);
-  assertNoPrompt();
+  assert.equal(editor.messages.length, 1);
+  assert.match(editor.messages[0], /not connected.*did not open/);
   assertNothingLeaked(output, ticket);
+});
+
+test("a home that stays away longer than the link lasts brings up no question", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const returning = deferred<void>();
+  const output = setup(t, undefined, {
+    startup: () => returning.promise,
+    connect: () => assert.fail("asked after the link ran out"),
+  });
+
+  const delivered = deliver(uri());
+  t.mock.timers.tick(60_000);
+  returning.resolve();
+  await delivered;
+
+  assert.deepEqual(output.opened, []);
+  assert.equal(editor.messages.length, 1);
+  assertNothingLeaked(output, ticket);
+});
+
+test("signing in to another home opens nothing there and says so", async (t) => {
+  // A home does not know the ticket of another one.
+  const cabin = remote("Cabin", () => null);
+  const output = setup(t, undefined, {
+    async connect() {
+      output.state.current = cabin.home;
+      return cabin.home;
+    },
+  });
+
+  await deliver(uri());
+
+  assert.equal(cabin.requests.length, 1);
+  assert.deepEqual(output.opened, []);
+  assert.equal(editor.messages.length, 1);
+  assert.match(editor.messages[0], /another home/);
+  assertNothingLeaked(output, ticket);
+});
+
+test("an invalid URI never asks to connect", async (t) => {
+  setup(t, undefined, {
+    startup: () => assert.fail("waited for a home"),
+    connect: () => assert.fail("asked for a home"),
+  });
+
+  for (const [, parts] of invalid) await deliver(uri(parts));
+
+  assert.deepEqual(editor.messages, []);
 });
 
 test("does not redeem when the home lacks the handoff capability", async (t) => {
@@ -636,6 +747,7 @@ test("a failed open leaks neither ticket nor key", async (t) => {
     async (_home, _ref, key) => {
       throw new Error("could not open " + key + " from " + ticket);
     },
+    { connect: () => assert.fail("already connected") },
   );
 
   await deliver(uri());

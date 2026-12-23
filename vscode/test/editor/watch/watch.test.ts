@@ -82,6 +82,8 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
   let visibility!: () => void;
   const view = {
     visible: false,
+    onDidExpandElement() {},
+    onDidCollapseElement() {},
     onDidChangeVisibility(run: () => void) {
       visibility = run;
     },

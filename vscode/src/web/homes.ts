@@ -17,7 +17,7 @@ export async function pickWebHome(sessions: WebSessions) {
     if (!choice) return;
     if (choice.home) return { home: choice.home };
   }
-  const home = await manualAddress();
+  const home = await manualAddress("", "web");
   return home ? { home } : undefined;
 }
 
@@ -64,9 +64,7 @@ export function registerWebSignOut(
           ]);
           if (cleared.status === "rejected")
             void window.showWarningMessage(
-              t(
-                "Could not clear pinned documents or saved watches for this home.",
-              ),
+              t("Could not clear pinned items or saved watches for this home."),
             );
           if (revoked.status === "rejected")
             void window.showWarningMessage(

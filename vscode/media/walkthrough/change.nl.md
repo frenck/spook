@@ -14,3 +14,9 @@ actions:
 Beweeg de muis over **light.turn_on** om te zien wat de actie doet en over **brightness_pct** om het bereik te zien. Vervang de entiteit uit het voorbeeld door een entiteit uit je huis.
 
 Druk op **F12** op een include-pad om het bestand te openen, ook offline.
+
+## Livecontroles bekijken
+
+Controleer een voorwaarde tijdens het bewerken met gegevens van je huis. Hier is de lichtsterkte in de gang 12 lx, onder de grens van 20 lx.
+
+![Gangautomatisering in VS Code met de actuele lichtsterkte en een vervulde voorwaarde](../../showcase/hallway.png)

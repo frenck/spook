@@ -29,7 +29,7 @@ export async function managedCounterpart(
   if (!selected.id)
     return {
       message: t(
-        "This definition has no saved automation ID or script key to match. Choose the managed item from Home Assistant.",
+        "This definition has no saved automation ID or script key to match. Choose the item in Home.",
       ),
     };
   const { kind, id } = selected;
@@ -39,9 +39,7 @@ export async function managedCounterpart(
     )
   )
     return {
-      message: t(
-        "Several definitions share this ID. Choose the managed item from Home Assistant.",
-      ),
+      message: t("Several definitions share this ID. Choose the item in Home."),
     };
   if (!remote.client.result.capabilities.includes("editor.files"))
     return {

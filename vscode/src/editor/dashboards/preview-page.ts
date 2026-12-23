@@ -1,5 +1,15 @@
 import { htmlText, scriptValue } from "../../webview-text.ts";
 import { t, locale } from "../../i18n.ts";
+
+// A card keeps room for its words. In a narrow panel the last ones of a row go
+// to the next, instead of all of them becoming one letter wide.
+const narrowest = "110px";
+
+function columns(count: number) {
+  const share = `(100% - ${(count - 1) * 12}px) / ${count}`;
+  return `.cols${count}{grid-template-columns:repeat(auto-fill,minmax(max(min(100%,${narrowest}),${share}),1fr))}`;
+}
+
 export function previewPage() {
   const nonce = crypto.randomUUID();
   return `<!doctype html>
@@ -19,7 +29,7 @@ button[aria-pressed=true] {border-bottom-color:var(--vscode-focusBorder);font-we
 button:focus-visible {outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}
 button:hover {background:var(--vscode-list-hoverBackground)}
 main {columns:300px;column-gap:14px}
-section {min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--vscode-panel-border);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
+section {box-sizing:border-box;min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--vscode-panel-border);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
 main>section {break-inside:avoid;margin-bottom:14px}
 .row,.heading,.vertical-stack,.horizontal-stack,.grid {border:0;background:none;padding:0}
 .row {display:flex;padding:5px 0}
@@ -27,10 +37,12 @@ main>section {break-inside:avoid;margin-bottom:14px}
 strong {color:var(--vscode-textLink-foreground);font-size:1.5em}
 .row strong {font-size:1em}
 .markdown div {white-space:pre-wrap;line-height:1.5}
-.horizontal-stack {grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.horizontal-stack {display:flex;flex-wrap:wrap}
+.horizontal-stack>* {flex:1 1 ${narrowest}}
+.horizontal-stack>h2 {flex-basis:100%}
 .glance {grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr))}
 h2 {grid-column:1/-1}
-${Array.from({ length: 12 }, (_, i) => ".cols" + (i + 1) + "{grid-template-columns:repeat(" + (i + 1) + ",minmax(0,1fr))}").join("")}
+${Array.from({ length: 12 }, (_, i) => columns(i + 1)).join("")}
 </style></head>
 <body><header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
 <p>${htmlText("Read-only layout preview. Markdown and templates appear as text. Actions, visibility rules, themes and custom cards do not run.")}</p>

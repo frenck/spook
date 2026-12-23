@@ -1600,6 +1600,40 @@ test("repair and log actions open authenticated integrated tabs with fixed desti
   assert.deepEqual(h.external, []);
 });
 
+test("one dry line below All clear, only when there really is nothing", async () => {
+  const h = host();
+  let issues: unknown[] = [];
+  h.answers.set("repairs/list_issues", () => ({ issues }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const lines = () => h.rows(h.roots()[0]).map((row) => h.describe(row).label);
+  assert.equal(h.describe(h.roots()[0]).description, "All clear");
+  assert.deepEqual(lines(), ["Nothing haunting you right now"]);
+  assert.equal(h.describe(h.rows(h.roots()[0])[0]).command, undefined);
+
+  h.picks.push("Hide warnings");
+  await h.command("spook.filterDiagnostics")();
+  assert.equal(h.describe(h.roots()[0]).description, "Nothing matches");
+  assert.deepEqual(lines(), []);
+  h.picks.push("Clear filters");
+  await h.command("spook.filterDiagnostics")();
+
+  issues = [{ domain: "a", issue_id: "b", ignored: true }];
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  assert.deepEqual(lines(), [], "an ignored repair is still a repair");
+
+  h.answers.set("repairs/list_issues", () => {
+    throw new Error("no answer");
+  });
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  assert.equal(h.describe(h.roots()[0]).description, "Unavailable");
+  assert.deepEqual(lines(), []);
+  h.dispose();
+});
+
 test("the welcome repair shows its localized confirmation and submits it once", async () => {
   const h = host();
   let resolved = false;
@@ -1636,12 +1670,16 @@ test("the welcome repair shows its localized confirmation and submits it once", 
   h.show(true);
   await h.settle();
   const row = h.rows(h.roots()[0])[0];
-  await h.command("spook.showDiagnostic")(
-    ...h.describe(row).command!.arguments,
-  );
+  const shown = h.describe(row);
+  assert.equal((shown.iconPath as { id: string }).id, "info");
+  assert.match(shown.accessibilityInformation!.label, /^note, /);
+  assert.equal(h.describe(h.roots()[0]).description, "All clear");
+  await h.command("spook.showDiagnostic")(...shown.command!.arguments);
   await h.settle();
+  assert.match(h.panel.webview.html, /<main class="note">/);
   assert.match(h.panel.webview.html, /Open now: 7/);
   assert.match(h.panel.webview.html, /Begrepen/);
+  assert.doesNotMatch(h.panel.webview.html, /goOn/);
   assert.doesNotMatch(
     h.panel.webview.html,
     /Fix with Copilot|aaaaaaaaaaaaaaaa/,
@@ -1653,6 +1691,23 @@ test("the welcome repair shows its localized confirmation and submits it once", 
     ["a".repeat(32), {}],
   ]);
   assert.match(h.panel.webview.html, /Done!/);
+  assert.match(h.panel.webview.html, /goOn/);
   assert.doesNotMatch(h.panel.webview.html, /data-action="submit"/);
+  h.dispose();
+});
+
+test("a group of notes has its own translated name", async (context) => {
+  useDutch(context);
+  const h = host();
+  h.answers.set("repairs/list_issues", () => ({
+    issues: [{ domain: "spook", issue_id: "welcome", is_fixable: true }],
+  }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  h.picks.push("Groep reparaties…", "Per ernst");
+  await h.command("spook.filterDiagnostics")();
+  const [group] = h.rows(h.roots()[0]);
+  assert.equal(h.describe(group).label, "Notities");
   h.dispose();
 });

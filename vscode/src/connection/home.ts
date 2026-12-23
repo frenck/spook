@@ -8,10 +8,18 @@ export function homeHost(home: string) {
 
 export type Home = { home: string; name?: string };
 
+export function loopback({ hostname }: URL) {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+}
+
+// A name without a dot only resolves through the network somebody is on, so it
+// is as local as `.local` is. With a dot at the end it is a name on the internet.
 export function plainLAN(url: URL) {
   return (
     url.protocol === "http:" &&
+    !loopback(url) &&
     (url.hostname.endsWith(".local") ||
+      /^[^.:[\]]+$/.test(url.hostname) ||
       /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(
         url.hostname,
       ))
@@ -49,8 +57,7 @@ export function homeURL(address: string): string {
       String.fromCharCode(parseInt(hex, 16)),
     );
   }
-  const local =
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || plainLAN(url);
+  const local = loopback(url) || plainLAN(url);
   if (
     (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
     url.username ||

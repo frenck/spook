@@ -506,7 +506,7 @@ async function screenshots(language) {
         // The welcome page, the first thing after connecting.
         await closeEditors();
         await run(titles["command.spook.showWelcome"]);
-        await webview(messages["Welcome to Spook"]);
+        await webview(messages["Open an Automation…"]);
         await wide("welcome", editors, Infinity);
 
         // The whole window, for the home page: the house sidebar next to

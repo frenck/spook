@@ -1,4 +1,5 @@
 import { momentText, t } from "../../../../i18n.ts";
+import { tellTooOld } from "../../../open-update.ts";
 import { htmlText } from "../../../../webview-text.ts";
 import {
   ViewColumn,
@@ -90,9 +91,7 @@ export function registerGraph(context: ExtensionContext) {
     let { remote } = options;
     if (!current(remote) || !validLinkId(kind, id)) return;
     if (!remote.client.result.capabilities.includes("xray.browse")) {
-      void window.showInformationMessage(
-        t("Update Spook and reconnect to browse X-ray."),
-      );
+      void tellTooOld(remote, "xray");
       return;
     }
     const view = show();

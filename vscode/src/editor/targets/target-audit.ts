@@ -23,15 +23,12 @@ export async function auditTargets(
   const files = overlayFiles(saved.files, open);
   const findings: Finding[] = [];
   let skipped = 0;
-  let truncated = saved.truncated;
+  let limited = false;
   for (const [index, file] of files.entries()) {
     if (index && index % 10 === 0)
       await new Promise((resolve) => setTimeout(resolve, 0));
     if (cancelled()) return;
-    if (findings.length >= 1000) {
-      truncated = true;
-      break;
-    }
+    if (limited) break;
     const refs = scanTargets(file.text, file.ref.kind);
     if (!refs) {
       skipped++;
@@ -44,7 +41,7 @@ export async function auditTargets(
     let next = file.text.indexOf("\n");
     for (const issue of issues) {
       if (findings.length >= 1000) {
-        truncated = true;
+        limited = true;
         break;
       }
       while (next >= 0 && next < issue.ref.start) {
@@ -58,5 +55,5 @@ export async function auditTargets(
   findings.sort(
     (a, b) => Number(needsRepair(b.issue)) - Number(needsRepair(a.issue)),
   );
-  return { findings, skipped, truncated };
+  return { findings, skipped, limited, truncated: saved.truncated };
 }

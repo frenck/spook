@@ -47,26 +47,53 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "e8f19fa77f6d7bfb",
-      "source": "dd9dccee96b93982",
+      "hash": "d71b0ca9f8437a0a",
+      "source": "3bcfc5662e503e49",
       "glossary": {
         "automation": "automatisation",
         "dashboard": "tableau de bord",
         "scene": "scène",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "where-your-data-goes",
+      "hash": "65d8c90c4d87daef",
+      "source": "49569ea59724e8ef",
+      "glossary": {
+        "blueprint": "blueprint",
+        "entity": "entité",
+        "icon": "icône",
+        "integration": "intégration",
+        "issue": "problème",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "when-something-is-not-right",
+      "hash": "ecee23aa454b19af",
+      "source": "1532988d40c3200f",
+      "glossary": {
+        "issue": "problème"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "where-to-start",
-      "hash": "8f04cea72cef9362",
-      "source": "44d6af82528e5f4f",
+      "hash": "b6c1a828494dfd0d",
+      "source": "80821f2ea0f6a57e",
       "glossary": {
         "automation": "automatisation",
         "condition": "condition",
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "helper": "entrée",
         "logs": "journaux",
         "repair": "correction",
         "scene": "scène",
@@ -74,8 +101,8 @@
         "state": "état",
         "template": "modèle"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

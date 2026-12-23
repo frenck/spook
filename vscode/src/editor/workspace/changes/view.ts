@@ -21,6 +21,7 @@ import {
 import type { LocalDraft } from "../../drafts/restore.ts";
 import type { DraftFiles } from "../draft-files.ts";
 import { draftGroups } from "./model.ts";
+import { rowPreview } from "../preview.ts";
 import { monitorDrafts } from "./monitor.ts";
 
 type Home = ReturnType<typeof draftGroups>[number];
@@ -43,6 +44,7 @@ export function registerLocalDrafts(
   let rows = new Map<number, Row>();
   let next = 0;
   const handles = new WeakMap<Row, number>();
+  const preview = rowPreview();
   const view = window.createTreeView<Home | Row>("spook.localChanges", {
     treeDataProvider: {
       onDidChangeTreeData: change.event,
@@ -127,16 +129,30 @@ export function registerLocalDrafts(
           rows.set(next, row);
         }
       view.description = found.length ? String(found.length) : undefined;
-      view.message = unreadable
-        ? t(
-            "Some recovery copies could not be read. Refresh to retry or choose Open Local Draft… to review missing copies.",
-          )
-        : found.length
-          ? undefined
-          : t("No local drafts in this workspace.");
+      // Drafts that could not be read are still there, so the number stays.
+      if (found.length || !unreadable) view.badge = badge(found.length);
+      // After any message, VS Code hides the list while it opens for the first
+      // time, and the focus is lost. So wait until there is somebody to read it.
+      if (view.visible)
+        view.message = unreadable
+          ? t(
+              "Some recovery copies could not be read. Refresh to retry or choose Open Local Draft… to review missing copies.",
+            )
+          : found.length
+            ? undefined
+            : t("No local drafts in this workspace.");
       change.fire();
     },
   );
+  function badge(value: number) {
+    if (!value) return;
+    const tooltip = countText(
+      value,
+      "{0} draft is not in Home Assistant yet",
+      "{0} drafts are not in Home Assistant yet",
+    );
+    return { value, tooltip };
+  }
   function invalidate() {
     generation++;
     checked.clear();
@@ -175,14 +191,11 @@ export function registerLocalDrafts(
         );
     }
   }
-  function visible(show: boolean) {
-    if (!show) {
-      invalidate();
-      cache = new Map();
-      groups = [];
-      rows.clear();
-    }
-    monitor.visible(show);
+  // Another window may have changed the drafts that this one has read before.
+  function reread() {
+    invalidate();
+    cache = new Map();
+    monitor.refresh();
   }
   function changed(uri: Uri) {
     if (uri.scheme === "spook") {
@@ -226,9 +239,13 @@ export function registerLocalDrafts(
         );
       };
       if (!valid()) return monitor.refresh();
+      if (!action)
+        return await preview(entry.id, (preview) =>
+          Promise.resolve(window.showTextDocument(doc, { preview })),
+        );
       await window.showTextDocument(doc, { preview: false });
       // Reuse the normal document commands, including their busy and confirmation checks.
-      if (action && valid() && window.activeTextEditor?.document === doc)
+      if (valid() && window.activeTextEditor?.document === doc)
         await commands.executeCommand("spook." + action, doc.uri);
     } catch {
       void window.showWarningMessage(
@@ -242,7 +259,9 @@ export function registerLocalDrafts(
     change,
     monitor,
     { dispose: invalidate },
-    view.onDidChangeVisibility(({ visible: show }) => visible(show)),
+    view.onDidChangeVisibility(({ visible }) => {
+      if (visible) reread();
+    }),
     files.onDraftChange(changed),
     workspace.onDidChangeTextDocument(({ document }) => changed(document.uri)),
     workspace.onDidOpenTextDocument((doc) => changed(doc.uri)),
@@ -262,11 +281,7 @@ export function registerLocalDrafts(
     commands.registerCommand("spook.resolveLocalDraft", (row: Row) =>
       open(row, "resolveChanges"),
     ),
-    commands.registerCommand("spook.refreshLocalChanges", () => {
-      invalidate();
-      cache = new Map();
-      monitor.refresh();
-    }),
+    commands.registerCommand("spook.refreshLocalChanges", reread),
     commands.registerCommand("spook.reopenLocal", (handle: number) =>
       open(rows.get(handle)),
     ),
@@ -280,7 +295,8 @@ export function registerLocalDrafts(
       open(row, "revertLocal"),
     ),
   );
-  visible(view.visible);
+  // The badge counts from the start, also when nobody opens this view.
+  monitor.refresh();
   return {
     refresh() {
       invalidate();

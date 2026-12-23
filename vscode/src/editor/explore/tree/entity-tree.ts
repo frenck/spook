@@ -18,7 +18,11 @@ import type { HomeData } from "../../home/home-data.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
 import { display } from "../inspection/attributes.ts";
-import { reading, watchReading } from "../../watch/reading.ts";
+import {
+  spokenReading,
+  watchReading,
+  type StateLabel,
+} from "../../watch/reading.ts";
 import { definitionSource } from "../../navigation/entities/identity.ts";
 import { documentIcons } from "../../workspace/icons/document-icons.ts";
 import {
@@ -28,6 +32,8 @@ import {
   type Grouping,
 } from "./inventory.ts";
 import { entityDrag, type LocationDrop } from "./entity-drop.ts";
+import { liveLimit, openRows } from "./open-rows.ts";
+import { rowPace } from "./row-pace.ts";
 import { watchList } from "./watch.ts";
 
 type Catalog = ReturnType<typeof inventory>;
@@ -149,7 +155,24 @@ function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
       node = children(node).find((row) => contains(row.value));
     return node;
   }
-  return { roots: top, leaves, nodes, children, find, visible };
+
+  // What VS Code asked for and did not close since, from top to bottom.
+  const open = new Set<Node>();
+  function shown() {
+    const ids = new Set<string>();
+    function walk(rows: Node[]) {
+      for (const node of rows) {
+        const { value } = node;
+        if (value.kind !== "entity") {
+          if (open.has(node)) walk(children(node));
+        } else if (!value.disabled) ids.add(value.id);
+      }
+    }
+    walk(top);
+    return ids;
+  }
+
+  return { roots: top, leaves, nodes, children, find, visible, open, shown };
 }
 
 // Translation responses expire independently of the entity and registry caches.
@@ -191,7 +214,21 @@ export function entityTree(
   let past = false;
   let data: HomeData | undefined;
   let generation = 0;
+  let label: StateLabel | undefined;
+  // What the last read of the home had to say, if anything.
+  let trouble: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const pace = rowPace((ids) => {
+    if (!view.visible) return;
+    const rows = ids.flatMap((id) => tree.leaves.get(id) ?? []);
+    if (rows.length) changes.fire(rows);
+  });
+  const rows = openRows(
+    () => tree.shown(),
+    (id) => catalog?.entities.get(id)?.entity,
+    touch,
+    tell,
+  );
   const watched = watchList(context.globalState, redraw);
   const watchChanges = new EventEmitter<void>();
   let watchVisible = false;
@@ -204,19 +241,32 @@ export function entityTree(
     if (valid(node)) return id;
   }
 
+  // Rows on the screen and watched rows are newer than the last read.
+  function current(id: string) {
+    const states = watched.states();
+    if (states.has(id)) return states.get(id);
+    return rows.has(id) ? rows.entity(id) : catalog?.entities.get(id)?.entity;
+  }
+
+  function heard(id: string) {
+    return watched.states().has(id) || rows.has(id);
+  }
+
+  function withState(item: Leaf): Leaf {
+    if (!heard(item.id)) return item;
+    const entity = current(item.id);
+    return { ...item, entity, name: entity?.name ?? item.name };
+  }
+
   function leaf(id: string): Leaf | undefined {
     const item = catalog?.entities.get(id);
-    if (!watched.ids().includes(id)) return item;
+    if (!watched.ids().includes(id)) return item && withState(item);
     const integrations = watchRegistry?.lookup("entity", id)?.integrations;
-    const pin: Leaf = {
+    return withState({
       ...(item ?? { id, kind: "entity", name: id, search: id, labels: [] }),
       source: definitionSource(id, integrations),
       integrations,
-    };
-    const states = watched.states();
-    if (!states.has(id)) return pin;
-    const entity = states.get(id);
-    return { ...pin, entity, name: entity?.name ?? pin.name };
+    });
   }
 
   // Watch can be visible without Entities. Its live feed already has the
@@ -293,10 +343,13 @@ export function entityTree(
     const state =
       pins.get(entry.id) === node
         ? wasState(
-            watchReading(entry),
+            watchReading(entry, label),
             !!entry.entity && watched.status() === "past",
           )
-        : wasState(reading(entry), past && !!entry.entity && !entry.disabled);
+        : wasState(
+            spokenReading(entry, label),
+            past && !!entry.entity && !entry.disabled,
+          );
     row.description = entry.hidden ? t("{0} · Hidden", state) : state;
     row.accessibilityInformation = accessible(
       name,
@@ -309,7 +362,7 @@ export function entityTree(
       : !entry.entity || entry.entity.state === "unavailable"
         ? "warning"
         : pinned
-          ? "pinned"
+          ? "eye"
           : "symbol-property";
     row.tooltip = cardMarkdown(targetCard("entity", entry, entry.entity));
     if (selected(node))
@@ -360,16 +413,49 @@ export function entityTree(
       getParent: (node) => (valid(node) ? node.parent : undefined),
       getChildren(node) {
         if (!node) return tree.roots;
-        return valid(node) ? tree.children(node) : [];
+        if (!valid(node)) return [];
+        openBranch(node, true);
+        return tree.children(node);
       },
     },
   });
 
   const voice = sidebarVoice(view, 1, () => tree.roots.length > 0);
 
-  // Refresh only watched rows during a burst of state changes. A full
+  function tell() {
+    const news = [
+      trouble,
+      rows.limited() &&
+        t(
+          "The first {0} open entities are live. The rest is from the last refresh.",
+          liveLimit.toLocaleString(locale),
+        ),
+      rows.failed() &&
+        t("Could not follow the states. Refresh to see new ones."),
+    ];
+    voice.say(news.filter(Boolean).join(" ") || undefined);
+  }
+
+  function openBranch(node: Node, open: boolean) {
+    if (!tree.nodes.has(node) || node.value.kind === "entity") return;
+    if (tree.open.has(node) === open) return;
+    if (open) tree.open.add(node);
+    else tree.open.delete(node);
+    rows.moved();
+  }
+
+  // Refresh only rows that changed during a burst of state changes. A full
   // refresh would disturb expansion, selection and drag operations.
-  function redraw() {
+  function redraw(ids: readonly string[] = watched.ids()) {
+    redrawPins();
+    touch(ids);
+  }
+
+  function touch(ids: readonly string[]) {
+    if (view.visible) pace.touch(ids.filter((id) => tree.leaves.has(id)));
+  }
+
+  function redrawPins() {
     const ids = watched.ids();
     if (ids.length !== pins.size || ids.some((id) => !pins.has(id))) {
       pins.clear();
@@ -383,11 +469,7 @@ export function entityTree(
       watchChanges.fire();
       return;
     }
-    if (
-      (!view.visible && !watchVisible && !exclusions.has("unavailable")) ||
-      timer
-    )
-      return;
+    if ((!watchVisible && !exclusions.has("unavailable")) || timer) return;
     timer = setTimeout(() => {
       timer = undefined;
       watchChanges.fire();
@@ -398,19 +480,12 @@ export function entityTree(
             return regroup();
         }
       }
-      if (!view.visible || !pins.size) return;
-      const updated = [...pins.keys()].flatMap(
-        (id) => tree.leaves.get(id) ?? [],
-      );
-      if (updated.length) changes.fire(updated);
     }, 150);
   }
 
   function matches(entry: Leaf, key: (typeof filters)[number]["key"]) {
     if (key !== "unavailable") return !!entry[key];
-    const states = watched.states();
-    const entity = states.has(entry.id) ? states.get(entry.id) : entry.entity;
-    return entity?.state === "unavailable";
+    return current(entry.id)?.state === "unavailable";
   }
 
   function include(entry: Leaf) {
@@ -433,6 +508,7 @@ export function entityTree(
           )
         : active?.name;
     changes.fire(undefined);
+    rows.moved();
   }
 
   async function filter() {
@@ -503,8 +579,9 @@ export function entityTree(
       source.targets(),
       source.entities(),
       source.domainTitles(),
+      source.stateLabels?.(),
     ])
-      .then(([registry, states, titles]) => {
+      .then(([registry, states, titles, labels]) => {
         if (request !== pending?.result || source !== data) return;
         if (!view.visible && !pending.explicit) {
           // A reveal can join before finally runs. Never share a skipped load.
@@ -522,22 +599,25 @@ export function entityTree(
           previousRegistry = registry;
           previous = states;
           past = false;
+          label = labels;
           catalog = inventory(registry, states, titles);
+          rows.reread();
           regroup();
           if (registry?.complete) onCatalog?.(catalog);
           if (watchVisible && pins.size) watchChanges.fire();
         }
         previousTitles = titles;
-        voice.say(
-          registry?.complete
-            ? undefined
-            : t("Entity registry information is incomplete."),
-        );
+        trouble = registry?.complete
+          ? undefined
+          : t("Entity registry information is incomplete.");
+        tell();
         return catalog;
       })
       .catch((error) => {
-        if (request === pending?.result && view.visible)
-          voice.say(t("Could not load entities. Refresh to try again."));
+        if (request === pending?.result && view.visible) {
+          trouble = t("Could not load entities. Refresh to try again.");
+          tell();
+        }
         throw error;
       })
       .finally(() => {
@@ -554,6 +634,7 @@ export function entityTree(
   }
   function visibility() {
     welcomeVisible?.(view.visible);
+    rows.show(view.visible);
     if (view.visible) void refresh();
   }
   context.subscriptions.push(
@@ -563,9 +644,13 @@ export function entityTree(
     watched,
     watchChanges,
     view.onDidChangeVisibility(visibility),
+    view.onDidExpandElement(({ element }) => openBranch(element, true)),
+    view.onDidCollapseElement(({ element }) => openBranch(element, false)),
     {
       dispose() {
         clearTimeout(timer);
+        pace.clear();
+        rows.connect(undefined, false);
         data = undefined;
         active = away = undefined;
         pending = undefined;
@@ -679,6 +764,7 @@ export function entityTree(
         pending = undefined;
         watchRequest = undefined;
         watched.lose();
+        rows.lose();
         // Only the text of the states changes. The rows stay where they are.
         changes.fire(undefined);
         watchChanges.fire();
@@ -700,11 +786,15 @@ export function entityTree(
         // The rows wait for the fresh ones to take over.
         past = true;
         watched.connect(remote);
+        rows.connect(remote, true);
         void refresh();
         return;
       }
       past = false;
       generation++;
+      pace.clear();
+      rows.connect(remote, false);
+      label = trouble = undefined;
       catalog = undefined;
       tree = hierarchy([]);
       pins.clear();

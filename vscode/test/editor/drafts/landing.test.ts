@@ -59,10 +59,13 @@ function fixture(t: TestContext) {
   t.after(() => {
     window.activeTextEditor = undefined;
   });
+  // Whether it said that the automation is off, each time that it changed.
+  const told: boolean[] = [];
   const landing = saveLanding(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => current,
     () => draft as Draft,
+    () => told.push(landing.saysOff(doc)),
   );
   function save(kind: DocumentKind, extra: Partial<Landed> = {}) {
     landing.show({
@@ -82,14 +85,14 @@ function fixture(t: TestContext) {
     current = next;
     landing.refresh();
   }
-  return { save, connect, remote, draft, doc, subscriptions };
+  return { save, connect, remote, draft, doc, subscriptions, told };
 }
 
 const says = (state: string) => ({ a: { "automation.hallway": { s: state } } });
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test("a saved automation is on or off once the home says so", async (t) => {
-  const { save, subscriptions } = fixture(t);
+  const { save, subscriptions, told } = fixture(t);
   save("automation");
   assert.equal(status.visible, true);
   assert.equal(status.text, "$(check) Saved Hallway lighting to My Home.");
@@ -104,15 +107,19 @@ test("a saved automation is on or off once the home says so", async (t) => {
   );
   follow.listener({ c: { "automation.hallway": { "+": { s: "off" } } } });
   assert.match(status.text, /It is off\.$/);
+  assert.equal(told.at(-1), true);
   assert.match(status.accessibilityInformation.label, /home\.example.*is off/);
   follow.listener(says("unavailable"));
   assert.match(status.text, /My Home\.$/);
 
   t.mock.timers.tick(9_999);
   assert.equal(status.visible, true);
+  assert.equal(told.at(-1), false);
+  follow.listener(says("off"));
   t.mock.timers.tick(1);
   assert.equal(status.visible, false);
   assert.equal(follow.stopped, true);
+  assert.deepEqual(told.slice(-2), [true, false]);
 });
 
 test("a lost connection takes the state away, but not the save", async (t) => {

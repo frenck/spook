@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { yamlLocations } from "../../../src/editor/diagnostics/locations.ts";
+import { useDutch } from "../../dutch.ts";
+import {
+  locationLabel,
+  yamlLocations,
+} from "../../../src/editor/diagnostics/locations.ts";
 
 test("preserve one-based configuration marks in report order and deduplicate parser context", () => {
   assert.deepEqual(
@@ -79,4 +83,11 @@ test("bound the number of distinct locations per report", () => {
     yamlLocations(texts).map((item) => item.line),
     [1, 2, 3, 4, 5, 6, 7, 8],
   );
+});
+
+test("the place of a mistake is in the language of the editor", (context) => {
+  const place = { path: "packages/a.yaml", line: 6 };
+  assert.equal(locationLabel(place), "packages/a.yaml, line 6");
+  useDutch(context);
+  assert.equal(locationLabel(place), "packages/a.yaml, regel 6");
 });

@@ -10,7 +10,8 @@ export const probeWebSocket: ConnectionProbe = async (home, signal) => {
   const url = new URL(endpoint(home));
   url.protocol = url.protocol === "wss:" ? "https:" : "http:";
   const transport = url.protocol === "https:" ? https : http;
-  const timeout = AbortSignal.timeout(3000);
+  // Looking up a .local name alone can take five seconds.
+  const timeout = AbortSignal.timeout(10_000);
   return new Promise((resolve, reject) => {
     const request = transport.get(url, {
       agent: false,

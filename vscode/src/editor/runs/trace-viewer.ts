@@ -1,4 +1,5 @@
 import { locale, t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
 import {
   CodeLens,
   EventEmitter,
@@ -20,12 +21,14 @@ import {
 } from "vscode";
 import { outcomeLabel, detailLabel } from "./presentation.ts";
 import { accessible } from "../accessibility.ts";
+import { firstOf } from "../first-of.ts";
 import {
   registerTraceNavigation,
   type MatchesDraft,
   type ReopenDraft,
 } from "./trace-navigation.ts";
 import type { Remote } from "../../connection/session.ts";
+import { practiceHome } from "../practice/hallway.ts";
 import { stepChanges, type ChangeRow } from "./step-changes.ts";
 import type { RecordedInputs } from "./input-diff.ts";
 import { registerRunDiff } from "./run-diff.ts";
@@ -88,7 +91,8 @@ export function registerTraceViewer(
     direct?: boolean,
   ) => Promise<void>,
   matches: MatchesDraft,
-  current: () => Remote | undefined = () => undefined,
+  // The connected home, or the one a recorded run belongs to.
+  current: (home: string) => Remote | undefined = () => undefined,
 ) {
   const compare = registerRunDiff(context);
   const lensesChanged = new EventEmitter<void>();
@@ -190,10 +194,11 @@ export function registerTraceViewer(
           hover
             .appendMarkdown("  \n")
             .appendText(row.label + " = " + row.description);
-          for (const child of row.children?.slice(0, 3) ?? [])
-            hover
-              .appendMarkdown("  \n")
-              .appendText("  ↳ " + child.label + " = " + child.description);
+          const children = (row.children ?? []).map(
+            (child) => child.label + " = " + child.description,
+          );
+          for (const child of firstOf(children, 3))
+            hover.appendMarkdown("  \n").appendText("  ↳ " + child);
         }
       }
       if (!changes?.length) {
@@ -210,10 +215,11 @@ export function registerTraceViewer(
               ),
             )
             .appendMarkdown("**");
-          for (const row of snapshot.changes!.get(previous)!.slice(0, 4))
-            hover
-              .appendMarkdown("  \n")
-              .appendText(row.label + " = " + row.description);
+          const rows = snapshot
+            .changes!.get(previous)!
+            .map((row) => row.label + " = " + row.description);
+          for (const row of firstOf(rows, 4))
+            hover.appendMarkdown("  \n").appendText(row);
         }
       }
       const row: DecorationOptions = {
@@ -424,7 +430,9 @@ export function registerTraceViewer(
           ],
         }),
     );
+    // Copilot reads a run through the connected home, which this is not.
     if (
+      snapshot.home !== practiceHome &&
       workspace.isTrusted &&
       !workspace.getConfiguration("chat").get("disableAIFeatures", false)
     ) {
@@ -493,7 +501,7 @@ export function registerTraceViewer(
         return window.showInformationMessage(
           t("Home Assistant recorded no steps for this run."),
         );
-      const remote = current();
+      const remote = current(s.home);
       if (!remote || remote.home !== s.home)
         return window.showInformationMessage(
           t("Connect to the original home to inspect recorded variables."),
@@ -506,7 +514,7 @@ export function registerTraceViewer(
         })
         .catch(() => undefined);
       if (
-        remote !== current() ||
+        remote !== current(s.home) ||
         window.activeTextEditor !== editor ||
         editor.document.isClosed ||
         snapshots.get(editor.document.uri.toString()) !== s ||
@@ -608,11 +616,7 @@ export function registerTraceViewer(
         try {
           await follow(editor.document, snapshot, snapshot.steps[index], true);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not follow this call."),
-          );
+          showFailure(error, t("Could not follow this call."));
         }
       },
     ),
@@ -620,21 +624,17 @@ export function registerTraceViewer(
       try {
         await follow(editor.document, s, s.steps[s.index]);
       } catch (error) {
-        void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not follow this run."),
-        );
+        showFailure(error, t("Could not follow this run."));
       }
     }),
     command("compareRuns", async (editor, s) => {
       try {
-        const remote = current();
+        const remote = current(s.home);
         const other = await choose(editor.document, s, s.run);
         if (
           other &&
           remote &&
-          remote === current() &&
+          remote === current(s.home) &&
           remote.home === s.home &&
           !editor.document.isClosed &&
           window.activeTextEditor === editor &&

@@ -53,8 +53,8 @@
     },
     {
       "id": "the-ghost",
-      "hash": "fc0446f1e513b6a5",
-      "source": "b53733175d9f4e99",
+      "hash": "86398b0b22775d1c",
+      "source": "ffc412cc99e3c1ea",
       "glossary": {
         "Icons": "Ícones",
         "action": "ação",
@@ -71,13 +71,13 @@
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "devices-and-entities",
-      "hash": "936f9e215d7b9e07",
-      "source": "23d19c5a503498c5",
+      "hash": "662628e67b5d110c",
+      "source": "af138180c8bd28c2",
       "glossary": {
         "area": "área",
         "attribute": "atributo",
@@ -90,13 +90,13 @@
         "script": "script",
         "state": "estado"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "finding-things",
-      "hash": "48a3f2be01772b1c",
-      "source": "2ca8b299463fb111",
+      "hash": "e7949810a7856cbe",
+      "source": "00b59dc6c2889e17",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -113,8 +113,8 @@
     },
     {
       "id": "repairs-and-logs",
-      "hash": "35218df1dbb5c3d7",
-      "source": "9a78296e6a2dd506",
+      "hash": "b5f3efc34781537b",
+      "source": "5e730a14391939a5",
       "glossary": {
         "automation": "automação",
         "dashboard": "dashboard",
@@ -123,8 +123,8 @@
         "repair": "reparo",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "a-terminal-on-your-home",

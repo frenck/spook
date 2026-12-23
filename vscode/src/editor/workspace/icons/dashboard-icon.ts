@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.ts";
+import { requireSpook } from "../../too-old.ts";
 import { homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
@@ -21,8 +22,7 @@ function requireDashboard(remote: Remote, draft: Draft) {
     throw new Error(
       t("Save or reload your local draft before changing the icon."),
     );
-  if (!remote.client.result.capabilities.includes("dashboard.icon"))
-    throw new Error(t("Update Spook and reconnect to change dashboard icons."));
+  requireSpook(remote, "dashboard.icon", "icon");
 }
 
 function conflict() {

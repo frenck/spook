@@ -9,10 +9,16 @@ export type OpenSaved = (
   ref: DocumentRef,
   key: string,
 ) => Promise<unknown>;
+export type HandoffConnection = {
+  // Settles when connecting by itself has worked or stopped making sense.
+  startup?: () => Promise<unknown>;
+  connect: () => Promise<Remote | undefined>;
+};
 export type RegisterHandoff = (
   context: ExtensionContext,
   current: () => Remote | undefined,
   open: OpenSaved,
+  connection: HandoffConnection,
 ) => void | ((remote?: Remote) => void);
 
 function destination(value: unknown) {
@@ -63,7 +69,7 @@ export async function redeem(
   if (current())
     void window.showWarningMessage(
       t(
-        "Could not open this saved item. Check that you’re connected as the same user on the same home and try again from Home Assistant.",
+        "Could not open this saved item. The link may have run out, or you’re connected to another home or as another user. Check that, then select Open in VS Code in Home Assistant again.",
       ),
     );
 }

@@ -780,8 +780,8 @@ test("late reload failure directs the user to reopen only when recovery survived
     await f.save();
     assert.deepEqual(f.calls, ["stage", "closed", "disposed"]);
     assert.equal(warnings.length, 1);
-    assert.equal(warnings[0].includes("Reopen the document"), updated);
-    assert.equal(warnings[0].includes("Review Previous Revision"), updated);
+    assert.equal(warnings[0].includes("Reopen the item"), updated);
+    assert.equal(warnings[0].includes("Undo Last Save…"), updated);
   }
 });
 

@@ -115,7 +115,7 @@ export function debugAdapter(
       finish();
       void window.showWarningMessage(
         t(
-          "The paused action could not be verified against the saved document. Debugging ended. Check the run in Home Assistant.",
+          "The paused action could not be verified against the saved item. Debugging ended. Check the run in Home Assistant.",
         ),
       );
       return;
@@ -320,7 +320,7 @@ export function debugAdapter(
       return reply();
     }
     if (!attached)
-      return reply(undefined, t("Attach to the saved document first."));
+      return reply(undefined, t("Attach to the saved item first."));
     try {
       switch (command) {
         case "configurationDone":
@@ -351,7 +351,7 @@ export function debugAdapter(
               return {
                 verified: false,
                 message: t(
-                  "Choose an unconditional breakpoint on an action line in the attached document.",
+                  "Choose an unconditional breakpoint on an action line in the attached automation or script.",
                 ),
               };
             paths.add(path);

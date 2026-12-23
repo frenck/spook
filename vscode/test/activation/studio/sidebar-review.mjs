@@ -46,7 +46,7 @@ export async function checkOrganize(page, home) {
   }
   await runCommand(page, "Home Assistant: Focus on Devices and Entities View");
   await page
-    .getByRole("treeitem", { name: /Unassigned/ })
+    .getByRole("treeitem", { name: /Not in an area/ })
     .first()
     .waitFor();
   await runCommand(page, "Spook: New Floor");
@@ -93,7 +93,7 @@ export async function checkOrganize(page, home) {
     name: "Devices and Entities",
     exact: true,
   });
-  const group = tree.getByRole("treeitem", { name: /^Unassigned,/ });
+  const group = tree.getByRole("treeitem", { name: /^Not in an area,/ });
   await group.locator(".monaco-tl-twistie").click();
   await group.and(page.locator('[aria-expanded="true"]')).waitFor();
   await tree.and(page.locator(":focus")).waitFor();
@@ -198,7 +198,7 @@ export async function checkOrganize(page, home) {
       .toBeNull();
     if ((await group.getAttribute("aria-expanded")) === "true")
       await group.locator(".monaco-tl-twistie").click();
-    console.log("Dragged the light back to Unassigned");
+    console.log("Dragged the light back out of its area");
     await observer.request("config/area_registry/delete", {
       area_id: "demo_room",
     });
@@ -234,7 +234,8 @@ async function checkDocumentRename(page, home) {
     const row = page
       .getByRole("treeitem", { name: new RegExp("^" + before + ",") })
       .and(page.locator(".focused"));
-    await arrowDownTo(page, row, 8);
+    // What was opened recently comes first, and can be the same file.
+    await arrowDownTo(page, row, 16);
     await page.keyboard.press("F2");
     await expect(input).toHaveValue(before);
     await input.fill(after);

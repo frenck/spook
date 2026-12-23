@@ -1,4 +1,5 @@
 import { countText, t } from "../../i18n.ts";
+import { tellTooOld } from "../open-update.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import {
   CodeAction,
@@ -78,10 +79,7 @@ export function registerTemplateChecks(
       return;
     }
     if (!home.client.result.capabilities.includes("template.check")) {
-      if (explicit)
-        void window.showWarningMessage(
-          t("Update Spook and reconnect to check templates."),
-        );
+      if (explicit) void tellTooOld(home, "templates");
       return;
     }
     // The server cannot read an unfinished line either. What it said about the

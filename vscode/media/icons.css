@@ -22,7 +22,7 @@ footer {
   align-items: center;
 }
 header {
-  grid-template-columns: minmax(0, 1fr) minmax(72px, 33%);
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 [role="status"] {
   grid-column: 1/-1;
@@ -56,6 +56,7 @@ select {
     --vscode-dropdown-border,
     var(--vscode-contrastBorder, transparent)
   );
+  max-width: 45vw;
   text-overflow: ellipsis;
 }
 button,
@@ -92,7 +93,7 @@ section {
 }
 [role="option"][aria-selected="true"] {
   background: var(--vscode-list-inactiveSelectionBackground);
-  border-color: var(--vscode-focusBorder);
+  border: 2px solid var(--vscode-focusBorder);
 }
 [role="option"] img {
   width: 26px;

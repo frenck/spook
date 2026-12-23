@@ -1,4 +1,6 @@
 import { t } from "../../../i18n.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { displayName, homeHost } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -17,7 +19,7 @@ export function registerFolderEdits(
   refresh: () => void,
 ) {
   const changed = t(
-    "This folder changed in Home Assistant. Refresh the home view and try again.",
+    "This folder changed in Home Assistant. Refresh Home and try again.",
   );
   const nonempty = t(
     "Only empty folders can be deleted. Move the items out of this category in Home Assistant first.",
@@ -25,14 +27,11 @@ export function registerFolderEdits(
 
   async function edit(change: Change, folder?: ExplorerCategory) {
     const remote = current();
-    if (!remote?.client.result.capabilities.includes("editor.edit_category")) {
-      void window.showInformationMessage(
-        t(
-          "Connect to a home with a version of Spook that supports editing category folders.",
-        ),
-      );
+    if (!remote) {
+      void window.showInformationMessage(t("Connect to Home Assistant first."));
       return;
     }
+    requireSpook(remote, "editor.edit_category", "categoryFolder");
     if (
       folder?.remote !== remote ||
       folder.kind !== "category" ||
@@ -40,7 +39,7 @@ export function registerFolderEdits(
       !Array.isArray(folder.children)
     ) {
       void window.showInformationMessage(
-        t("Select an automation or script category in the home view."),
+        t("Select an automation or script category in Home."),
       );
       return;
     }
@@ -115,7 +114,7 @@ export function registerFolderEdits(
 
     const unconfirmed = new Error(
       t(
-        "Could not confirm the folder change on {0}. Refresh the home view before trying again.",
+        "Could not confirm the folder change on {0}. Refresh Home before trying again.",
         host,
       ),
     );
@@ -177,11 +176,7 @@ export function registerFolderEdits(
         try {
           await edit(change, folder);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not edit this folder."),
-          );
+          showFailure(error, t("Could not edit this folder."));
         }
       },
     );

@@ -122,7 +122,7 @@ export async function checkLayout(page) {
     name: "Devices and Entities",
     exact: true,
   });
-  const unassigned = home.getByRole("treeitem", { name: /^Unassigned,/ });
+  const unassigned = home.getByRole("treeitem", { name: /^Not in an area,/ });
   await unassigned.waitFor();
   // The tree ignores keys until the focus from the command reaches it. Start at
   // the top: an earlier check can leave this folder open, with rows below it.
@@ -148,7 +148,7 @@ export async function checkLayout(page) {
     await selected.getAttribute("id"),
   );
 
-  await menuAction(page, "Toggle Entity Watch");
+  await menuAction(page, "Watch or Stop Watching an Entity");
   await watch.waitFor();
   const tree = page.getByRole("tree", { name: "Watch", exact: true });
   const pin = tree.getByRole("treeitem", {

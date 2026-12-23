@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import {
   commands,
   env,
@@ -40,25 +41,15 @@ export function registerInspection(
     const remote = current();
     if (!remote || remote.home !== draft.home)
       throw new Error(t("Connect to the home that owns this draft first."));
-    if (!remote.client.result.capabilities.includes("editor.inspect"))
-      throw new Error(t("Update Spook in Home Assistant to use inspection."));
+    requireSpook(remote, "editor.inspect", "inspect");
     const client = remote.client;
     const kind = draft.kind;
-    if (
-      kind === "script" &&
-      !client.result.capabilities.includes("script.inspect")
-    )
-      throw new Error(t("Update Spook in Home Assistant to inspect scripts."));
-    if (
-      preview &&
-      (kind !== "dashboard" ||
-        !client.result.capabilities.includes("editor.preview_card"))
-    )
-      throw new Error(
-        t(
-          "Open a dashboard with a version of Spook that supports card previews.",
-        ),
-      );
+    if (kind === "script") requireSpook(remote, "script.inspect", "inspect");
+    if (preview) {
+      if (kind !== "dashboard")
+        throw new Error(t("Open a dashboard to preview a card."));
+      requireSpook(remote, "editor.preview_card", "cardPreview");
+    }
     stop();
     const id = generation;
     inspected = doc;

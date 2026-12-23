@@ -1,4 +1,6 @@
 import { countText, t } from "../../../i18n.ts";
+import { tellTooOld } from "../../open-update.ts";
+import { SpookTooOld } from "../../too-old.ts";
 import {
   commands,
   ProgressLocation,
@@ -232,6 +234,10 @@ export function registerReplacement(
         try {
           await replace(...args);
         } catch (error) {
+          if (error instanceof SpookTooOld) {
+            void tellTooOld(error.remote, error.feature);
+            return;
+          }
           void window.showWarningMessage(
             error instanceof Error
               ? error.message

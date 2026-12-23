@@ -126,6 +126,6 @@ test("do not send drafts across homes, without capability or with broken YAML", 
   );
   await assert.rejects(validateDraft(remote, draft, "["));
   remote.client.result.capabilities = [];
-  await assert.rejects(validateDraft(remote, draft, text), /Update Spook/);
+  await assert.rejects(validateDraft(remote, draft, text), /newer Spook/);
   assert.equal(calls, 0);
 });

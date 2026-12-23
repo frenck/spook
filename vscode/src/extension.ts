@@ -1,7 +1,9 @@
 import "./initialize-i18n.ts";
 import { t } from "./i18n.ts";
+import { note, openLog } from "./log.ts";
 import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
 import { welcomePage } from "./connection/welcome.ts";
+import { manualAddress } from "./connection/address.ts";
 import { accountGuard } from "./connection/account.ts";
 import { awayNotice, awayState, type Away } from "./connection/away.ts";
 import { registerWebHandoff } from "./web/handoff.ts";
@@ -14,6 +16,11 @@ import { registerMcp } from "./connection/mcp/provider.ts";
 import { openHomeTab } from "./connection/integrated-browser.ts";
 import { openHome } from "./connection/browser.ts";
 import { registerConnectionDetails } from "./connection/details/commands.ts";
+import {
+  connectionFacts,
+  registerProblemReport,
+  whereItRuns,
+} from "./connection/details/problem.ts";
 import {
   connectionController,
   type ConnectionHost,
@@ -28,7 +35,11 @@ import {
 } from "vscode";
 import type { Remote } from "./connection/session.ts";
 import { homeHost, studioHome, type Home } from "./connection/home.ts";
-import { documentChoices } from "./editor/workspace/document-picker.ts";
+import { studioSaveStatus } from "./editor/shared-files/save-status.ts";
+import {
+  documentChoices,
+  noneFound,
+} from "./editor/workspace/document-picker.ts";
 import { newCommand } from "./editor/drafts/create-editor.ts";
 import {
   workspaceHome,
@@ -53,6 +64,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   status.name = t("Spook connection");
   status.command = "spook.connection";
   const version: string = context.extension.packageJSON.version;
+  const output = window.createOutputChannel("Spook", { log: true });
+  const surroundings = whereItRuns(version, !!host.inStudio);
+  context.subscriptions.push(output, openLog(output));
+  note("started", surroundings);
+  if (host.inStudio) studioSaveStatus(context);
 
   const {
     session,
@@ -110,6 +126,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       (home) => forget(home),
     ),
   );
+  const welcome = welcomePage(context, host, connect);
   const terminal = host.registerTerminal?.(
     context,
     () => session.current,
@@ -141,6 +158,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     disconnect,
     host.savedSignOut,
   );
+  registerProblemReport(context, () => session.current, surroundings);
 
   function details(remote: Remote) {
     const { client, home } = remote;
@@ -193,15 +211,23 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     );
   }
 
+  // A drop is noted where its reason is known.
+  function noteConnection(remote?: Remote, away?: Away) {
+    if (remote) note("connected", connectionFacts(remote));
+    else if (!away && (shown || lost)) note("disconnected", {});
+  }
+
   let firstConnection = true;
   let shown: Remote | undefined;
   let lost: Away | undefined;
   function display(remote?: Remote, away?: Away) {
     showStatus(remote, away);
     updateDetails(remote, away);
+    welcome.update(remote, away);
     // Trying again, or finishing the start, moves nothing else on the screen.
     const waiting = !remote && away && (lost || away.since === undefined);
     const started = remote && remote === shown;
+    if (!waiting && !started) noteConnection(remote, away);
     shown = remote;
     lost = away;
     if (waiting || started) return updateLiveHome(remote, away);
@@ -285,12 +311,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       if (!items.length) return;
     }
     if (!items.length) {
-      void window.showInformationMessage(
-        t("No {0} found in {1}.", kind ? kind + "s" : "documents", remote.name),
-      );
+      void window.showInformationMessage(noneFound(kind, remote.name));
       return;
     }
-    const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
+    const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
     // Newer hosts keep the prompt visible while filtering. Older hosts
     // ignore it, so keep the title and search placeholder self-contained.
     const options = {
@@ -329,7 +353,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     // the workspace, and an unanswered new-window offer must not block a switch.
     if (selecting) return;
     selecting = true;
-    const remote = await select(requested).finally(() => {
+    const remote = await select(requested, { again: connect }).finally(() => {
       selecting = false;
     });
     if (!remote || !host.canRestoreWorkspace) return;
@@ -438,8 +462,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       linked,
       recent,
       host.registerHandoff,
-      sidebarWelcome(context, disconnected, welcomePage(context, host, connect))
-        .visible,
+      sidebarWelcome(context, disconnected, welcome.show).visible,
     );
   start();
   return { disconnect, depart };
@@ -459,6 +482,7 @@ export function activate(context: ExtensionContext) {
     },
     savedHomes: async () => sessions.homes().map((home) => ({ home })),
     pick: () => pickWebHome(sessions),
+    askAddress: (home) => manualAddress(home, "web"),
     refresh: async (home, signal) =>
       access(home, await sessions.resume(home, signal)),
   });

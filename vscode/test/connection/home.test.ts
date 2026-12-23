@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   confirmationAddress,
   endpoint,
+  homeURL,
+  plainLAN,
   studioHome,
 } from "../../src/connection/home.ts";
 
@@ -23,6 +25,32 @@ test("construct the socket URL and reject unsafe public addresses", () => {
   ]) {
     assert.throws(() => endpoint(address));
   }
+});
+
+test("plain HTTP stays on the network somebody is on", () => {
+  for (const address of [
+    "http://homeassistant:8123",
+    "http://ha",
+    "http://homeassistant.local",
+    "http://192.168.1.10:8123",
+  ]) {
+    assert.equal(homeURL(address), new URL(address).href);
+    // These are asked about first, unlike a loopback address.
+    assert.ok(plainLAN(new URL(address)), address);
+  }
+  assert.ok(!plainLAN(new URL("http://localhost:8123")));
+  assert.ok(!plainLAN(new URL("https://homeassistant:8123")));
+
+  // A dot at the end makes a name absolute, so it leaves the network. Numbers
+  // are addresses in disguise.
+  for (const address of [
+    "http://homeassistant.",
+    "http://home.example",
+    "http://1572395022",
+    "http://0x5db8d70e",
+    "http://[2001:db8::1]:8123",
+  ])
+    assert.throws(() => homeURL(address), /Invalid/, address);
 });
 
 test("do not turn private ingress paths into connection endpoints", () => {

@@ -15,6 +15,7 @@ node --test test/activation/activate.test.cjs test/activation/host-report.test.m
   test/activation/studio/rollback.test.mjs test/activation/studio/route.test.mjs
 npx --no-install playwright install chromium --only-shell
 node test/activation/localized-layout.mjs
+node test/activation/panel-zoom.mjs
 
 # All Web checks on one runner share the same local port.
 check_host() {
@@ -42,6 +43,7 @@ if [[ "${1-all}" == minimum ]]; then exit 0; fi
 timeout --kill-after=30s 5m xvfb-run -a node test/activation/locales.mjs
 timeout --kill-after=10s 2m node test/activation/web/locales.mjs
 timeout --kill-after=10s 5m npm run test:lost-connection
+timeout --kill-after=10s 2m node test/activation/web/practice.mjs
 
 # Studio uses its own pinned build, independent of the desktop version.
 export SPOOK_CODE_SERVER_ROOT="${RUNNER_TEMP:?}/code-server"

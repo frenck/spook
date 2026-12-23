@@ -32,7 +32,7 @@ import { createOutlineView, revealCommand } from "./view.ts";
 // Typing and moving the cursor settle before the YAML is read again.
 const settle = 300;
 
-const noDocument = t("Open a managed document or a linked configuration file.");
+const noDocument = t("Open an item from Home or a linked configuration file.");
 const nothingFound = t("No triggers, entities or dependencies found yet.");
 const noStates = t("Entity states are not available.");
 
@@ -391,7 +391,7 @@ export function registerOutline(
     ) {
       void window.showInformationMessage(
         t(
-          "Open a managed document or a linked configuration file to pin its outline.",
+          "Open an item from Home or a linked configuration file to pin its outline.",
         ),
       );
       return;

@@ -45,6 +45,7 @@ export function saveLanding(
   context: ExtensionContext,
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
+  changed: () => void = () => {},
 ) {
   const status = window.createStatusBarItem(
     "spook.saved",
@@ -62,6 +63,7 @@ export function saveLanding(
     landed = state = undefined;
     unfollow();
     status.hide();
+    changed();
   }
 
   function unfollow() {
@@ -114,13 +116,25 @@ export function saveLanding(
         : "");
     status.command = undo
       ? {
-          title: t("Review Previous Revision"),
+          title: t("Undo Last Save…"),
           command: "spook.restorePrevious",
           arguments: [doc.uri],
         }
       : undefined;
     status.accessibilityInformation = accessible(status.tooltip);
     status.show();
+    changed();
+  }
+
+  function saysOff(doc: TextDocument) {
+    return (
+      landed?.doc === doc &&
+      landed.loaded &&
+      !landed.newer &&
+      landed.ref.kind === "automation" &&
+      landed.remote === current() &&
+      state === "off"
+    );
   }
 
   // Following starts after the save, so an earlier state never counts.
@@ -168,5 +182,5 @@ export function saveLanding(
     window.onDidChangeActiveTextEditor(display),
     { dispose: clear },
   );
-  return { show, refresh: display };
+  return { show, refresh: display, saysOff };
 }

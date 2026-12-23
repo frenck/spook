@@ -76,7 +76,7 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
       if (pinned && current.length >= pinLimit)
         throw new Error(
           t(
-            "This home already has {0} pinned documents. Unpin one first.",
+            "This home already has {0} pinned items. Unpin one first.",
             pinLimit,
           ),
         );

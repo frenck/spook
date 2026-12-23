@@ -66,6 +66,7 @@ function fixture(
     label: kind,
     unavailable: false,
     count: 2,
+    inFiles: 0,
     categories: [source, destination],
     children: [b],
   };

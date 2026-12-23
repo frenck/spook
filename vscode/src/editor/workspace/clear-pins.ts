@@ -13,5 +13,5 @@ export async function clearHomePins(context: ExtensionContext, home: string) {
     templatePins(context.secrets).clear(home),
   ]);
   if (results.some((result) => result.status === "rejected"))
-    throw new Error(t("Could not clear pinned documents or saved watches."));
+    throw new Error(t("Could not clear pinned items or saved watches."));
 }

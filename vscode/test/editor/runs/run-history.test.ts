@@ -64,6 +64,8 @@ function host() {
     options: {} as QuickPickOptions,
     afterPick: () => {},
     afterRead: () => {},
+    // Homes that are there next to the connected one.
+    homes: {} as Record<string, object>,
   };
   const source = {
     home: "house",
@@ -108,7 +110,7 @@ function host() {
   };
   const args = [
     {},
-    () => current,
+    (home: string) => state.homes[home] ?? current,
     () => assert.fail("Unexpected reopen"),
     async () => source.source,
   ] as unknown as Parameters<typeof registerHistory>;
@@ -118,6 +120,8 @@ function host() {
     calls,
     state,
     doc,
+    remote,
+    openRun: api.open,
     switchHome: () => {
       current = { ...remote, home: "other" };
     },
@@ -187,4 +191,48 @@ test("a full trace supersedes the status from the picker", async () => {
   const recording = await h.compare(latest);
   assert.equal(recording.run.outcome, "Failed");
   assert.equal(recording.run.finish, midnight + 302);
+});
+
+test("a run of a home beside the connection opens, and survives a switch of that connection", async () => {
+  const h = host();
+  const practice = { ...h.remote, home: "practice" };
+  const match = { domain: "automation", key: "42", id: "hall", run: short };
+  type Args = Parameters<typeof h.openRun>;
+  const open = () => h.openRun(...([practice, match] as unknown as Args));
+
+  await open();
+  assert.deepEqual(window.shown, [], "It is not the connected home.");
+
+  h.state.homes = { practice };
+  h.state.afterRead = h.switchHome;
+  await open();
+  assert.deepEqual(window.shown, [["short", undefined]]);
+});
+
+test("a step with many variables says the hover has only the first ones", async () => {
+  const path = "action/0";
+  const variables = (count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => ["lux_" + i, i]),
+    );
+  for (const count of [8, 9]) {
+    const h = host();
+    h.state.full = {
+      ...entry("short", midnight + 2, 300),
+      config: { actions: [{ delay: 1 }] },
+      trace: {
+        [path]: [
+          {
+            path,
+            timestamp: new Date(midnight + 3).toISOString(),
+            changed_variables: variables(count),
+          },
+        ],
+      },
+    };
+    const { changes } = await h.compare(latest);
+    const [rows] = [...changes.values()] as { label: string }[][];
+    assert.equal(rows.length, count);
+    assert.equal(rows.at(-1)!.label, count > 8 ? "More variables" : "lux_7");
+  }
 });

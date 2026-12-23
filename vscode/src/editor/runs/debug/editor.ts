@@ -27,7 +27,7 @@ const remedies = {
   runs: ["Show Recorded Runs (Traces)…", "spook.runHistory"],
   compare: ["Compare with Saved", "spook.compareDocument"],
   resolve: ["Resolve Changes…", "spook.resolveChanges"],
-  open: ["Open Managed Item…", "spook.openDocument"],
+  open: ["Open by Name…", "spook.openDocument"],
   connect: ["Connect…", "spook.connect"],
 } as const;
 

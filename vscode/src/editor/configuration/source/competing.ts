@@ -10,6 +10,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import { accessible } from "../../accessibility.ts";
+import { firstOf } from "../../first-of.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { managedEdits, managedFile } from "./managed-edits.ts";
@@ -131,7 +132,7 @@ export function registerCompetingEdits(
       "Home Assistant rewrites this file when you publish a managed draft. Review local drafts before editing here.",
     );
     status.text = "$(warning) " + warning;
-    status.tooltip = [guidance, ...edits.slice(0, 5)].join("\n");
+    status.tooltip = [guidance, ...firstOf(edits, 5)].join("\n");
     status.accessibilityInformation = accessible(warning, guidance);
     status.command = "spook.localDrafts";
     status.show();

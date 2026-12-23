@@ -73,7 +73,7 @@ export async function checkListing(page, version) {
     .toBeGreaterThan(0);
   await listing.getByText("Changelog", { exact: true }).click();
   await content
-    .getByRole("heading", { name: "Spook " + integration, exact: true })
+    .getByRole("heading", { name: integration, exact: true })
     .waitFor();
   const link = content.getByRole("link", {
     name: /Release notes for the Home Assistant integration/,
@@ -115,16 +115,24 @@ async function checkWalkthrough(page) {
       .toContain(name);
   };
   await heading("Where do you edit today?");
-  const save = page
-    .getByText("Know where Save writes", { exact: true })
-    .first();
+  const save = page.getByText("Save your change", { exact: true }).first();
   await save.waitFor();
-  await page.getByText("Explore your YAML", { exact: true }).first().click();
+  await page.getByText("Open an automation", { exact: true }).first().click();
+  await heading("Pick a view in the Activity Bar");
+  await page.getByText("Change something", { exact: true }).first().click();
   await heading("Try a light action");
-  await page.getByText("See live checks", { exact: true }).first().click();
-  const screenshot = page.locator('img[alt^="A hallway automation"]');
   await expect
-    .poll(() => screenshot.evaluate((img) => img.naturalWidth))
+    .poll(async () => {
+      const widths = await Promise.all(
+        page.frames().map((frame) =>
+          frame
+            .locator('img[alt^="A hallway automation"]')
+            .evaluateAll((images) => images.map((img) => img.naturalWidth))
+            .catch(() => []),
+        ),
+      );
+      return Math.max(0, ...widths.flat());
+    })
     .toBeGreaterThan(0);
   await save.click();
   await heading("Check the destination");

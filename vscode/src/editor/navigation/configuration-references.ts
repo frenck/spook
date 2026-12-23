@@ -49,6 +49,8 @@ type Choice = QuickPickItem & {
   };
 };
 
+const referenceLimit = 1000;
+
 type Projects = ReturnType<typeof configurationProjects>;
 type Linked = (folder: WorkspaceFolder) => boolean;
 type Current = () => boolean;
@@ -127,7 +129,12 @@ export async function linkedReferences(
   current: Current,
   includeRoles = false,
   live?: Live,
-): Promise<{ hits: Hit[]; truncated: boolean; current: Current }> {
+): Promise<{
+  hits: Hit[];
+  truncated: boolean;
+  limited?: boolean;
+  current: Current;
+}> {
   const hits: Hit[] = [];
   if (!workspace.isTrusted || !current())
     return { hits, truncated: false, current };
@@ -139,11 +146,11 @@ export async function linkedReferences(
   const checks = result.groups.map((group) => group.valid);
   const valid = () =>
     workspace.isTrusted && current() && checks.every((check) => check());
-  let truncated = result.partial;
+  let limited = false;
   collect: for (const { folder, matches, data } of result.groups) {
     for (const { path, start, end, action } of matches) {
-      if (hits.length >= 1000) {
-        truncated = true;
+      if (hits.length >= referenceLimit) {
+        limited = true;
         break collect;
       }
       const role = includeRoles
@@ -175,7 +182,12 @@ export async function linkedReferences(
   }
   if ((lookup && !(await lookup.valid())) || !valid())
     return { hits: [], truncated: true, current: () => false };
-  return { hits, truncated, current: valid };
+  return {
+    hits,
+    truncated: result.partial || limited,
+    limited,
+    current: valid,
+  };
 }
 
 // Resolve from the linked folders, even when the editor has no active document.
@@ -204,14 +216,17 @@ export async function showConfigurationReferences(
   )
     return;
   const items: Choice[] = [];
-  let { partial } = result;
+  const { partial } = result;
+  let shown = 0;
+  let limited = false;
   for (const { folder, valid, matches } of result.groups) {
     let file: string | undefined;
     for (const { path, start, end, action } of matches) {
-      if (items.length >= 1000) {
-        partial = true;
+      if (shown === referenceLimit) {
+        limited = true;
         break;
       }
+      shown++;
       if (file !== path) {
         file = path;
         items.push({
@@ -242,12 +257,18 @@ export async function showConfigurationReferences(
   if (!items.length) {
     void window.showInformationMessage(
       t("No references to {0} found in linked files.", id) +
-        (partial ? t(" Only part of the configuration was checked.") : ""),
+        (partial ? " " + t("Only part of the configuration was checked.") : ""),
     );
     return;
   }
   const picked = await window.showQuickPick(items, {
-    title: t("Linked configuration") + " · " + id,
+    title: [
+      t("Linked configuration"),
+      id,
+      limited && t("First {0}. There are more.", shown),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     placeHolder: partial
       ? t("Partial results · Search by file or line")
       : t("Search by file or line"),

@@ -133,6 +133,13 @@ export function stepChanges(
   );
 }
 
+export function moreVariables(shown: number): ChangeRow {
+  return {
+    label: t("More variables"),
+    description: t("Showing the first {0} entries", shown),
+  };
+}
+
 export function summarizeChanges(
   variables: unknown,
   config: unknown,
@@ -146,10 +153,7 @@ export function summarizeChanges(
   for (const [name, data] of Object.entries(variables)) {
     if (name === "this" || name === "context") continue;
     if (rows.length >= 100) {
-      rows.push({
-        label: t("More variables"),
-        description: t("Showing the first 100 entries"),
-      });
+      rows.push(moreVariables(100));
       break;
     }
     if (!isSafeVariableName(name)) {

@@ -4,20 +4,22 @@ export async function checkStudioSignIn(page, workbench = page) {
   const picker = workbench.locator(".quick-input-widget");
   const input = picker.locator("input").first();
   const rows = picker.locator(".monaco-list-row:visible");
-  // Cancel before choosing a sign-in method. The following checks
-  // must still use the original Supervisor connection.
+  // An address without a home behind it stops before any sign-in. The following
+  // checks must still use the original Supervisor connection.
   await runCommand(page, "Spook: Connect to Home Assistant", { workbench });
   await picker.filter({ hasText: "Enter Home Assistant URL" }).waitFor();
   await input.fill("https://example.invalid/");
   await rows.first().filter({ hasText: "Enter Home Assistant URL" }).waitFor();
   await page.keyboard.press("Enter");
-  const warning = workbench
-    .locator(".monaco-dialog-box:visible")
-    .filter({ hasText: "Studio Code Server cannot receive" });
-  await warning.getByRole("button", { name: /Paste Access Token/ }).waitFor();
-  await warning.getByRole("button", { name: /Open Security Page/ }).waitFor();
-  await page.keyboard.press("Escape");
-  await warning.waitFor({ state: "hidden" });
+  const notice = workbench
+    .locator(".notification-list-item:visible")
+    .filter({ hasText: "No answer from example.invalid" });
+  await notice.getByRole("button", { name: "Try Again" }).waitFor();
+  await notice.getByRole("button", { name: "Change Address…" }).waitFor();
+  await runCommand(page, "Notifications: Clear All Notifications", {
+    workbench,
+  });
+  await notice.waitFor({ state: "hidden" });
   await picker.waitFor({ state: "hidden" });
 }
 

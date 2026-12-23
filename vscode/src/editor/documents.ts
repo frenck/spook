@@ -8,6 +8,7 @@ import { registerDashboardPreview } from "./dashboards/preview.ts";
 import { repairSelection } from "./diagnostics/repair-selection.ts";
 import { previousRevisions } from "./drafts/previous.ts";
 import { registerReview } from "../reviews/prompt.ts";
+import { registerConfigHelperHint } from "./configuration/config-helper.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
 import { registerEntitySummary } from "./navigation/entities/summary.ts";
 import { registerInspectionActions } from "./templates/inspection-actions.ts";
@@ -60,6 +61,7 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import { followTour } from "../connection/tour.ts";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects, folderOf } from "./configuration/workspace.ts";
@@ -106,6 +108,8 @@ import { registerDefinitions } from "./navigation/definitions.ts";
 import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
 import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
+import { practiceHome, practiceRemote } from "./practice/hallway.ts";
+import { practiceUri, registerPractice } from "./practice/practice.ts";
 import type { RunSource } from "./runs/trace-viewer.ts";
 import { impactLocations } from "./search/impact-locations.ts";
 import { managedCounterpart } from "./runs/debug/counterpart.ts";
@@ -133,6 +137,7 @@ import {
   openCommand,
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
+import { registerAutomationSwitch } from "./workspace/switch-automation.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { finishesLines } from "./yaml/line-end/typing.ts";
 import { registerAfterEnter } from "./yaml/typing/after-enter.ts";
@@ -188,6 +193,10 @@ export function registerDocuments(
       },
       true,
     );
+  registerConfigHelperHint(
+    context,
+    async (doc) => !!(await projects.get(doc))?.current(),
+  );
   const refreshNavigation = registerNavigationChecks(context, projects, lookup);
   function refreshConfiguration() {
     refreshNavigation();
@@ -278,14 +287,15 @@ export function registerDocuments(
   const updateTree = registerExplorer(
     context,
     lookup,
-    openReference,
+    (remote, ref, preview) =>
+      openReference(remote, ref, undefined, undefined, { preview }),
     recent,
     moveFile,
     (remote, id) => entities.addWatch(remote, id),
     (remote, id) => showGeneratedDashboard(remote, id, current),
     (remote, id) => entities.inspectReference(remote, id),
-    async (remote, ref, file) => {
-      await openSelection({ home: remote.home, ref, file });
+    async (remote, ref, file, preview) => {
+      await openSelection({ home: remote.home, ref, file }, undefined, preview);
     },
   );
 
@@ -450,10 +460,17 @@ export function registerDocuments(
   );
   const recordings = registerHistory(
     context,
-    current,
-    reopenDraft,
-    sourceUri,
+    // A practice run has its own home, next to any connection.
+    (home) => (home === practiceHome ? practiceRemote : connected),
+    (recording) =>
+      recording.home === practiceHome
+        ? practice.open()
+        : reopenDraft(recording),
+    async (home, ref, key) =>
+      home === practiceHome ? practiceUri() : sourceUri(home, ref, key),
     (doc, recording) => {
+      if (recording.home === practiceHome)
+        return doc.uri.toString() === recording.source.toString();
       const draft = lookup(doc.uri);
       return (
         !!draft &&
@@ -465,6 +482,12 @@ export function registerDocuments(
         draft.ref.id === recording.id
       );
     },
+  );
+  const practice = registerPractice(
+    context,
+    current,
+    recordings.open,
+    (uri) => recordings.snapshot(uri)?.home === practiceHome,
   );
   const refreshTimeline = registerRunTimeline(
     context,
@@ -503,6 +526,7 @@ export function registerDocuments(
   async function openSelection(
     selection: NonNullable<Awaited<ReturnType<EditorAPI["choose"]>>>,
     valid: () => boolean = () => true,
+    preview = false,
   ) {
     const { home, ref } = selection;
     const remote = connected;
@@ -510,7 +534,7 @@ export function registerDocuments(
     if (selection.generated && ref.kind === "dashboard")
       return showGeneratedDashboard(remote, ref.id, current);
     if (!selection.file) {
-      await openReference(remote, ref, undefined, valid);
+      await openReference(remote, ref, undefined, valid, { preview });
       return;
     }
     const location = await linked.source(remote, ref, selection.file.key);
@@ -518,7 +542,7 @@ export function registerDocuments(
     if (location) {
       await window.showTextDocument(location.uri, {
         selection: location.range,
-        preview: false,
+        preview,
       });
       void recent.record(home, ref);
       return;
@@ -538,14 +562,17 @@ export function registerDocuments(
       await commands.executeCommand("spook.linkConfiguration");
   }
 
-  const updateHandoff = handoff?.(context, current, openReference);
+  const updateHandoff = handoff?.(context, current, openReference, {
+    startup,
+    connect: select,
+  });
 
   async function openReference(
     remote: Remote,
     ref: DocumentRef,
     expectedKey?: string,
     valid: () => boolean = () => true,
-    reveal = true,
+    reveal: false | { preview: boolean } = { preview: false },
   ) {
     if (!remote || connected !== remote || !valid()) return;
     const item = await takingItsTime(api.open(remote.home, ref));
@@ -556,7 +583,7 @@ export function registerDocuments(
     if (connected !== remote || !valid()) return;
     const doc = await files.openRegistered(uri);
     if (connected !== remote || !valid()) return;
-    if (reveal) await window.showTextDocument(doc, { preview: false });
+    if (reveal) await window.showTextDocument(doc, reveal);
     return doc;
   }
 
@@ -610,7 +637,7 @@ export function registerDocuments(
         ref,
         renameTarget?.savedKey,
         undefined,
-        !renameTarget,
+        renameTarget ? false : undefined,
       ),
     sync.display,
     linked.activeConfiguration,
@@ -623,9 +650,20 @@ export function registerDocuments(
     );
   const revisions = previousRevisions(lookup, sync.display);
   context.subscriptions.push(revisions);
-  const landing = saveLanding(context, current, lookup);
+  const landing = saveLanding(context, current, lookup, () =>
+    automationSwitch.display(),
+  );
+  const automationSwitch = registerAutomationSwitch(
+    context,
+    current,
+    lookup,
+    landing.saysOff,
+  );
   const { save, compare, reload, restorePrevious, seeChange } = draftEdits({
-    landed: landing.show,
+    landed(save) {
+      tour.published();
+      landing.show(save);
+    },
     keepPrevious: revisions.keepPrevious,
     dataFor,
     globalState: context.globalState,
@@ -916,6 +954,8 @@ export function registerDocuments(
       ? !!lookup(doc.uri)
       : doc.languageId === "spook-yaml" || !!(await projects.get(doc));
 
+  const tour = followTour(context, recognized);
+
   // First, so it knows of every edit before the helpers below look at one.
   const own = ownChanges(context.globalState);
   const lines = finishesLines(resolveTemplate, own);
@@ -1100,6 +1140,7 @@ export function registerDocuments(
     refreshOutline(lost);
     sync.changeHome(remote);
     landing.refresh();
+    automationSwitch.refresh();
     validation.refresh();
     fileValidation.reset();
     targets.update();
@@ -1131,6 +1172,7 @@ export function registerDocuments(
         sync.refresh(type, event);
       });
     live.changeHome(remote, !!lost);
+    practice.homeChanged();
     yaml.changeHome(remote);
   }
   return {

@@ -14,6 +14,7 @@ export function initializeTranslations(language: string, api: typeof l10n) {
   pluralRules = undefined;
   numbers = undefined;
   textOrder = nameOrder = undefined;
+  ago = undefined;
 }
 
 // Modules can be loaded before the extension host supplies its display language.
@@ -95,4 +96,24 @@ export function momentText(at: number, now = Date.now()) {
     timeStyle: "short",
     ...(day(at) !== day(now) && { dateStyle: "medium" }),
   }).format(at);
+}
+
+const agoSteps = [
+  ["year", 365 * 1440],
+  ["month", 30 * 1440],
+  ["day", 1440],
+  ["hour", 60],
+  ["minute", 1],
+] as const;
+let ago: Intl.RelativeTimeFormat | undefined;
+
+// Say how long ago something was. This is true for a minute at most.
+export function agoText(at: number, now = Date.now()) {
+  const minutes = Math.floor((now - at) / 60_000);
+  const step = agoSteps.find(([, size]) => minutes >= size);
+  if (!step) return t("Just now");
+
+  const [unit, size] = step;
+  ago ??= new Intl.RelativeTimeFormat(locale, { style: "short" });
+  return ago.format(-Math.floor(minutes / size), unit);
 }

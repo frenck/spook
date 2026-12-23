@@ -42,6 +42,8 @@ export type Node = {
   locations?: YamlLocation[];
   summary?: string;
   label?: string;
+  // One dry line for a home without repairs.
+  quiet?: string;
   severity?: Severity;
   unavailable?: string;
 };
@@ -54,6 +56,7 @@ const severityLabels: Record<Severity, string> = {
   critical: "Critical",
   error: "Errors",
   warning: "Warnings",
+  note: "Notes",
 };
 
 function objectLabel(item: Repair) {
@@ -67,11 +70,19 @@ const tones: Record<Severity, string> = {
   critical: "problemsErrorIcon.foreground",
   error: "problemsErrorIcon.foreground",
   warning: "problemsWarningIcon.foreground",
+  note: "problemsInfoIcon.foreground",
+};
+
+const severityIcons: Record<Severity, string> = {
+  critical: "error",
+  error: "error",
+  warning: "warning",
+  note: "info",
 };
 
 function severityIcon(severity: Severity) {
   return new ThemeIcon(
-    severity === "warning" ? "warning" : "error",
+    severityIcons[severity],
     new ThemeColor(tones[severity]),
   );
 }
@@ -148,11 +159,20 @@ export function diagnosticNodes(
         }),
       );
     }
+    // Not when something is only hidden: then there is something after all.
+    if (!repairs.items.length && !filtered(filters))
+      rows.push(
+        node({
+          kind: "repairs",
+          id: "repairs/quiet",
+          quiet: t("Nothing haunting you right now"),
+        }),
+      );
     roots.push(
       node({
         kind: "repairs",
         id: "repairs",
-        summary: repairsSummary(repairs.items, shown.length, filters),
+        summary: repairsSummary(repairs.items, shown, filters),
         rows,
       }),
     );
@@ -190,6 +210,8 @@ export function diagnosticNodes(
 export function groupItem(group: Node, filters: Filters) {
   const label = group.label ?? t(groupLabels[group.kind]);
   const empty = !group.rows?.length;
+  const clear =
+    group.kind === "repairs" && !!group.rows?.every(({ quiet }) => quiet);
   const item = new TreeItem(
     label,
     empty
@@ -204,7 +226,9 @@ export function groupItem(group: Node, filters: Filters) {
     item.description = count.toLocaleString(locale);
     item.accessibilityInformation = accessible(
       label,
-      countText(count, "{0} repair", "{0} repairs"),
+      group.severity === "note"
+        ? countText(count, "{0} note", "{0} notes")
+        : countText(count, "{0} repair", "{0} repairs"),
     );
     item.iconPath = group.severity
       ? severityIcon(group.severity)
@@ -221,16 +245,22 @@ export function groupItem(group: Node, filters: Filters) {
     return item;
   }
   item.iconPath = new ThemeIcon(
-    empty ? "pass" : group.kind === "repairs" ? "tools" : "output",
+    empty || clear ? "pass" : group.kind === "repairs" ? "tools" : "output",
   );
   item.description = empty
     ? filtered(filters)
       ? t("Nothing matches")
       : group.kind === "repairs"
-        ? t("All clear")
+        ? group.summary
         : t("Nothing to report")
     : group.summary;
   item.accessibilityInformation = accessible(label, item.description);
+  return item;
+}
+
+export function quietItem(node: Node) {
+  const item = new TreeItem(node.quiet ?? "");
+  item.id = node.id;
   return item;
 }
 
@@ -260,7 +290,7 @@ export function rowItem(leaf: Node) {
     item.contextValue =
       (repair.link ? "spook.repairWithLink" : "spook.repair") + suffix;
     item.iconPath = repair.ignored
-      ? new ThemeIcon("eye-closed")
+      ? new ThemeIcon("bell-slash")
       : severityIcon(repair.severity);
     return item;
   }

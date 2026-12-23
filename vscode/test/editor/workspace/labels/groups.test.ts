@@ -17,7 +17,7 @@ function file(id: string, label: string, labels?: string[]): ExplorerFile {
     labels,
     icon: "mdi:lamp",
     fallback: "zap",
-    status: "Disabled",
+    status: "Off",
     traceKey: id,
   };
 }
@@ -29,6 +29,7 @@ function folder(children: ExplorerFile[]): ExplorerFolder {
     children,
     categories: [],
     count: children.length,
+    inFiles: 0,
     unavailable: false,
   };
 }

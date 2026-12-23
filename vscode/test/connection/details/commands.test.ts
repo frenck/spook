@@ -1,7 +1,9 @@
 import { detailsHost } from "./panel.ts";
+import { pageScript } from "../../editor/page-script.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { studioHome } from "../../../src/connection/home.ts";
@@ -348,4 +350,58 @@ test("web, Studio and unsaved logins only offer Disconnect", async () => {
     assert.deepEqual(h.disconnected, [h.state.current.home]);
     assert.deepEqual(h.signedOut, []);
   }
+});
+
+test("details say where things go and lead to the report", async () => {
+  const h = host();
+  await h.show();
+  const [, places] = h.html().split("<h2>Where things go</h2>");
+  assert.match(
+    places,
+    /Everything goes to your own home\. Nothing goes to anybody else\./,
+  );
+  assert.match(places, /<dt>Copilot<\/dt><dd>That is different/);
+  await h.send("reportProblem");
+  assert.deepEqual(h.executed, ["spook.reportProblem"]);
+});
+
+test("a new report gives the button that was used its focus back, once the page has it", async () => {
+  const h = host();
+  function run() {
+    const focused: string[] = [];
+    const buttons = [
+      ...h.html().matchAll(/<button[^>]*data-action="(\w+)"/g),
+    ].map(([, action]) => ({
+      dataset: { action },
+      addEventListener() {},
+      focus: () => focused.push(action),
+    }));
+    let focus = () => {};
+    runInNewContext(pageScript(h.html()), {
+      acquireVsCodeApi: () => ({ postMessage() {} }),
+      addEventListener(type: string, fn: () => void, options: object) {
+        assert.equal(type, "focus");
+        assert.deepEqual({ ...options }, { once: true });
+        focus = fn;
+      },
+      document: {
+        querySelectorAll: () => buttons,
+        querySelector: () => ({
+          dataset: { used: /data-used="([^"]*)"/.exec(h.html())![1] },
+        }),
+      },
+    });
+    // Nothing moves while somebody is in an editor.
+    assert.deepEqual(focused, []);
+    focus();
+    return focused;
+  }
+  await h.show();
+  assert.deepEqual(run(), []);
+  await h.send("test");
+  assert.deepEqual(run(), ["test"]);
+  await h.send("<script>");
+  await h.show();
+  assert.deepEqual(run(), []);
+  assert.doesNotMatch(h.html(), /data-used="<script>/);
 });

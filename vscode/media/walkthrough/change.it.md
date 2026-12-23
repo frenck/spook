@@ -14,3 +14,9 @@ actions:
 Passa il puntatore su **light.turn_on** per vedere cosa fa l’azione e su **brightness_pct** per vedere l’intervallo di valori. Sostituisci l’entità di esempio con una della tua casa.
 
 Premi **F12** su un percorso di inclusione per aprire il file anche offline.
+
+## Vedi verifiche in tempo reale
+
+Verifica una condizione con i dati della casa mentre modifichi. Il corridoio misura 12 lx, sotto la soglia di 20 lx.
+
+![Automazione corridoio in VS Code con luminosità attuale e condizione soddisfatta](../../showcase/hallway.png)

@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "b6d27c574ae95a7c",
-      "source": "363b48d8d5c4d190",
+      "hash": "0b3049445f34fb9f",
+      "source": "2037fba1fa6e1172",
       "glossary": {
         "Automations": "Automatisierungen",
         "Scripts": "Skripte",
@@ -64,12 +64,14 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "e8679c6b972c0e2a",
-      "source": "760e3f3363294ea0",
+      "hash": "bf03d05e8ed2c762",
+      "source": "f73b395049a37119",
       "glossary": {
         "action": "Aktion",
+        "area": "Bereich",
         "automation": "Automation",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "entity": "Entität",
         "script": "Skript",
         "state": "Zustand"
@@ -79,8 +81,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "d2341db5978d4445",
-      "source": "efadb5739c815fdd",
+      "hash": "98b886b691781a9d",
+      "source": "6840a68f977b5ca8",
       "glossary": {
         "Automations": "Automatisierungen",
         "Scripts": "Skripte",
@@ -104,8 +106,8 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "d13d7f7ca8fe7ca5",
-      "source": "1718a000dfcb29e9",
+      "hash": "a9985716664202c5",
+      "source": "424aabb5d87d1801",
       "glossary": {
         "automation": "Automation",
         "sidebar": "Seitenleiste"

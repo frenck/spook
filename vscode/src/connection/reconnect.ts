@@ -3,14 +3,33 @@ import { SetupRequired } from "../protocol/setup.ts";
 import { homeURL, plainLAN, type Home } from "./home.ts";
 import type { Remote } from "./session.ts";
 
-export function resumable(address?: string) {
+// Homes on plain HTTP that somebody allowed for good. The choice is kept with
+// the sign-in, so this only holds what was read from there.
+const allowed = new Set<string>();
+
+export function allowPlainHTTP(home: string, allow: boolean) {
+  if (allow) allowed.add(home);
+  else allowed.delete(home);
+}
+
+function savedAddress(address?: string) {
   if (!address) return;
   try {
-    const home = homeURL(address);
-    if (!plainLAN(new URL(home))) return home;
+    return homeURL(address);
   } catch {
     // Invalid workspace state is never a reason to prompt for credentials.
   }
+}
+
+export function resumable(address?: string) {
+  const home = savedAddress(address);
+  if (home && (!plainLAN(new URL(home)) || allowed.has(home))) return home;
+}
+
+// A home that can only connect by itself when somebody allowed it.
+export function plainHome(address?: string) {
+  const home = savedAddress(address);
+  if (home && plainLAN(new URL(home))) return home;
 }
 
 // A folder link identifies one exact home, including any URL path prefix.

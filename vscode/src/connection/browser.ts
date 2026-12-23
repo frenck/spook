@@ -1,5 +1,5 @@
 import { t } from "../i18n.ts";
-import { env, Uri, workspace } from "vscode";
+import * as vscode from "vscode";
 import { homeURL, IngressAddressError, studioHome } from "./home.ts";
 import { manualAddress } from "./address.ts";
 
@@ -7,13 +7,13 @@ import { manualAddress } from "./address.ts";
 // Only a user setting may provide the app's public browser address.
 export async function browserHome(home: string) {
   if (home !== studioHome) return homeURL(home);
-  const settings = workspace.getConfiguration("spook.studio");
+  const settings = vscode.workspace.getConfiguration("spook.studio");
   const saved = settings.get<string>("browserUrl");
   const address =
     saved ||
     (await manualAddress(
       "",
-      true,
+      "desktop",
       t(
         "Enter the Home Assistant address you use in your browser. Spook saves it in your user settings for Studio Code Server links.",
       ),
@@ -53,6 +53,6 @@ export async function browserHome(home: string) {
 export async function openHome(home: string) {
   const base = await browserHome(home);
   if (!base) return;
-  if (!(await env.openExternal(Uri.parse(base))))
+  if (!(await vscode.env.openExternal(vscode.Uri.parse(base))))
     throw new Error(t("Could not open Home Assistant in your browser."));
 }

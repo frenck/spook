@@ -42,7 +42,14 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
     hasOriginal: true,
     ...overrides,
   };
-  const state = { reads: 0, opened: 0, key: entry.key };
+  const state = {
+    reads: 0,
+    opened: 0,
+    key: entry.key,
+    previews: [] as boolean[],
+    found: [entry],
+    unreadable: 0,
+  };
   const doc = { uri: "spook://test", isDirty: true };
   const view: any = {
     visible: false,
@@ -54,7 +61,9 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
     view.provider = config.treeDataProvider;
     return view;
   };
-  window.showTextDocument = () => {
+  window.activeTextEditor = undefined;
+  window.showTextDocument = (_: unknown, options: { preview: boolean }) => {
+    state.previews.push(options.preview);
     window.activeTextEditor = { document: doc };
     state.opened++;
   };
@@ -71,7 +80,7 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
       onDraftChange: () => {},
       localChanges: async () => {
         state.reads++;
-        return { found: [entry], unreadable: 0 };
+        return { found: state.found, unreadable: state.unreadable };
       },
       lookup: () => ({
         home: entry.home,
@@ -93,7 +102,13 @@ async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
       },
     },
   );
-  assert.equal(state.reads, 0);
+  await tick();
+  assert.deepEqual(view.badge, {
+    value: 1,
+    tooltip: "1 draft is not in Home Assistant yet",
+  });
+  assert.equal(state.reads, 1);
+  assert.ok(!("message" in view), "A hidden list has nobody to talk to");
   view.visible = true;
   view.visibility({ visible: true });
   await tick();
@@ -129,6 +144,39 @@ test("open, compare and discard use the selected document and existing command g
     ["spook.revertLocal", "spook://test"],
   ]);
 });
+test("the badge counts the drafts while the view is hidden", async () => {
+  const { view, state, command } = await host();
+  const [entry] = state.found;
+  view.visible = false;
+  view.visibility({ visible: false });
+  state.found = [entry, { ...entry, id: "other", key: "other" }];
+  await command("refreshLocalChanges");
+  await tick();
+  assert.deepEqual(view.badge, {
+    value: 2,
+    tooltip: "2 drafts are not in Home Assistant yet",
+  });
+  // Nobody knows how many there are when the drafts could not be read.
+  state.found = [];
+  state.unreadable = 2;
+  await command("refreshLocalChanges");
+  await tick();
+  assert.equal(view.badge.value, 2);
+  state.unreadable = 0;
+  await command("refreshLocalChanges");
+  await tick();
+  assert.equal(view.badge, undefined);
+});
+
+test("looking at a draft opens a preview, and selecting it again keeps the tab", async () => {
+  const { row, item, state, command } = await host();
+  const [handle] = item.command.arguments;
+  await command("reopenLocal", handle);
+  await command("reopenLocal", handle);
+  await command("compareLocalDraft", row);
+  assert.deepEqual(state.previews, [true, false, false]);
+});
+
 test("announce draft identities once and keep private recovery keys out of spoken statuses", async () => {
   const dashboard = await host({
     ref: { kind: "dashboard", id: "hall-overview" },
@@ -159,16 +207,14 @@ test("announce draft identities once and keep private recovery keys out of spoke
   }
 });
 
-test("ignore forged, hidden, replaced and stale selections", async () => {
-  const { row, item, calls, state, view, command } = await host();
+test("ignore forged, replaced and stale selections", async () => {
+  const { row, item, calls, state, command } = await host();
   await command("discardLocalDraft", { ...row });
   state.key = "other";
   await command("compareLocalDraft", row);
   await tick();
   state.key = row.entry.key;
   await command("reopenLocal", ...item.command.arguments);
-  view.visibility({ visible: false });
-  await command("discardLocalDraft", row);
   assert.equal(state.opened, 0);
   assert.deepEqual(calls, []);
 });

@@ -14,3 +14,9 @@ actions:
 Pasa el cursor por **light.turn_on** para ver qué hace la acción y por **brightness_pct** para ver su intervalo. Sustituye la entidad del ejemplo por una de tu casa.
 
 Pulsa **F12** en una ruta de inclusión para abrir el archivo, incluso sin conexión.
+
+## Ver comprobaciones en vivo
+
+Comprueba una condición con datos de tu hogar al editar. El pasillo marca 12 lx, por debajo del umbral de 20 lx.
+
+![Automatización del pasillo en VS Code con iluminancia actual y condición cumplida](../../showcase/hallway.png)

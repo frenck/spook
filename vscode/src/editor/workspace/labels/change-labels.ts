@@ -1,4 +1,6 @@
 import { compareText, t } from "../../../i18n.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
 import { displayName, homeHost, studioHome } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -17,7 +19,7 @@ async function applyLabels(
 ) {
   const unconfirmed = new Error(
     t(
-      "Could not confirm the labels for {0} on {1}. Refresh the home view before trying again.",
+      "Could not confirm the labels for {0} on {1}. Refresh Home before trying again.",
       expected.entity_id,
       address,
     ),
@@ -32,7 +34,7 @@ async function applyLabels(
     throw registryChangeError(
       error,
       t(
-        "The document or labels changed in Home Assistant. Refresh and choose again.",
+        "The item or labels changed in Home Assistant. Refresh and choose again.",
       ),
       unconfirmed,
     );
@@ -47,14 +49,11 @@ export function registerLabelChange(
 ) {
   async function change(source?: ExplorerFile | Uri) {
     const remote = current();
-    if (!remote?.client.result.capabilities.includes("editor.change_labels")) {
-      void window.showInformationMessage(
-        t(
-          "Connect to a home with a version of Spook that supports label changes.",
-        ),
-      );
+    if (!remote) {
+      void window.showInformationMessage(t("Connect to Home Assistant first."));
       return;
     }
+    requireSpook(remote, "editor.change_labels", "labels");
     const target = registryTarget(source, remote, lookup);
     if (!target) return;
     const { node, uri, draft, ref } = target;
@@ -67,7 +66,7 @@ export function registerLabelChange(
     if (!options || !target.matches(options.expected))
       throw new Error(
         t(
-          "This document or its labels changed. Refresh the home view or reload the document before changing labels.",
+          "This item or its labels changed. Refresh Home or reload the item before changing labels.",
         ),
       );
     const { expected, available } = options;
@@ -126,11 +125,7 @@ export function registerLabelChange(
         try {
           await change(source);
         } catch (error) {
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not change these labels."),
-          );
+          showFailure(error, t("Could not change these labels."));
         }
       },
     ),

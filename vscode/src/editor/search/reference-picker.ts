@@ -17,7 +17,12 @@ type LinkedHit = {
   role?: string;
   valid?: (text: string) => Promise<boolean>;
 };
-type Linked = { hits: LinkedHit[]; truncated: boolean; failed?: boolean };
+type Linked = {
+  hits: LinkedHit[];
+  truncated: boolean;
+  limited?: boolean;
+  failed?: boolean;
+};
 type Choice = QuickPickItem & {
   managed?: SearchResults["hits"][number];
   linked?: LinkedHit;
@@ -164,14 +169,24 @@ export async function pickReference(
         })),
     );
   }
-  const incomplete = [
-    linked.truncated && t("linked files"),
-    managed.truncated && t("managed YAML"),
-    xray.truncated && "X-ray",
-  ].filter(Boolean);
-  const partial = incomplete.length
-    ? t("Partial results") + " · " + incomplete.join(", ")
-    : "";
+  // A list that is full and a source nobody could read are not the same.
+  const sources = [
+    { ...linked, name: t("linked files") },
+    { ...managed, name: t("managed YAML") },
+    { ...xray, name: "X-ray" },
+  ];
+  const incomplete = sources
+    .filter((source) => source.truncated && !source.limited)
+    .map(({ name }) => name);
+  const partial = [
+    ...sources
+      .filter((source) => source.limited)
+      .map(({ name, hits }) => t("First {0} from {1}", hits.length, name)),
+    incomplete.length && t("Partial results"),
+    incomplete.join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const nothing = nothingFound(id, home, managed, linked, xray);
   if (!rows.length) {
     if (!nothing.failed) {

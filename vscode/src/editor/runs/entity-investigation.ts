@@ -1,4 +1,6 @@
 import { locale, t } from "../../i18n.ts";
+import { showFailure } from "../open-update.ts";
+import { requireSpook } from "../too-old.ts";
 import { commands, window, type Uri, type ExtensionContext } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { display } from "../explore/inspection/attributes.ts";
@@ -72,12 +74,7 @@ export function registerEntityInvestigation(
 ) {
   async function investigate(remote: Remote, id: string) {
     if (remote !== current()) return;
-    if (!remote.client.result.capabilities.includes("entity.runs"))
-      throw new Error(
-        t(
-          "Update Spook in Home Assistant and reconnect to search recorded runs by entity.",
-        ),
-      );
+    requireSpook(remote, "entity.runs", "entityRuns");
     const result = await remote.client.request("spook/editor/entity_runs", {
       entity_id: id,
     });
@@ -191,7 +188,7 @@ export function registerEntityInvestigation(
               description: name ? id : undefined,
             })),
             {
-              title: t("Find recorded runs") + " · " + remote.name,
+              title: t("Find runs that used an entity") + " · " + remote.name,
               placeHolder: t("Choose an entity by name or ID"),
               matchOnDescription: true,
             },
@@ -200,11 +197,7 @@ export function registerEntityInvestigation(
         await investigate(remote, entity.id);
       } catch (error) {
         if (current() === remote)
-          void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not search recorded runs."),
-          );
+          showFailure(error, t("Could not search recorded runs."));
       }
     }),
   );

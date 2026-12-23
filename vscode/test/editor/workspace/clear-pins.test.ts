@@ -33,7 +33,7 @@ test("failed pin cleanup waits for pending watches and never exposes storage err
     settled = true;
   });
   const checked = assert.rejects(result, {
-    message: "Could not clear pinned documents or saved watches.",
+    message: "Could not clear pinned items or saved watches.",
   });
   await started;
   await new Promise((resolve) => setImmediate(resolve));

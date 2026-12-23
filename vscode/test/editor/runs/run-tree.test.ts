@@ -66,9 +66,9 @@ test("the runs view groups only automations without requesting traces until expa
   assert.equal(category.label, "Lighting");
   const [file] = category.children;
   assert.equal(file.icon, "mdi:lamp");
-  assert.equal(file.status, "Enabled");
+  assert.equal(file.status, undefined);
   assert.ok("ref" in other);
-  assert.equal(other.status, "Disabled");
+  assert.equal(other.status, "Off");
   assert.deepEqual(await recentRuns(other), [
     { message: "An automation ID is required to record runs." },
   ]);

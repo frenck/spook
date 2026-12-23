@@ -50,10 +50,7 @@ def _preview_config(text: str, version: str) -> str:
     actual = [
         line for line in lines if line.partition(":")[0].rstrip().strip("'\"") in keys
     ]
-    if (
-        sorted(actual) != sorted(required)
-        or release.editor_version(version.replace("-beta.", ".beta")) != version
-    ):
+    if sorted(actual) != sorted(required) or release.stable_version(version) != version:
         msg = "Unexpected Studio app identity, boot setting, version or access"
         raise ValueError(msg)
     return "\n".join(replacements.get(line, line) for line in lines) + "\n"

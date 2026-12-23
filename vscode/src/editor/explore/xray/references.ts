@@ -39,6 +39,7 @@ function routes(through: unknown) {
 export type XrayReferences = {
   hits: Hit[];
   truncated: boolean;
+  limited?: boolean;
   // The question itself got no answer. Asking again can help.
   failed?: boolean;
   // What Home Assistant says it did not read, in words.
@@ -109,7 +110,8 @@ export async function xrayReferences(
           continue;
         const key = kind + "/" + target;
         if (seen.has(key)) continue;
-        if (hits.length >= 500) return { hits, truncated: true, unread };
+        if (hits.length >= 500)
+          return { hits, truncated: true, limited: true, unread };
         seen.add(key);
         hits.push({
           name: ids.length === 1 ? displayName(row.name, target) : target,

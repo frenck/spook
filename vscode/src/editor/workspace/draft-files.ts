@@ -45,9 +45,7 @@ const decode = new TextDecoder("utf-8", { fatal: true });
 
 function readonlyOperation(): never {
   throw FileSystemError.NoPermissions(
-    t(
-      "Use the Home view in the Home Assistant sidebar to manage these documents.",
-    ),
+    t("Use Home in the Home Assistant sidebar to manage these items."),
   );
 }
 
@@ -569,7 +567,7 @@ export function registerFiles(
     const registered = storage.tab(tabKey(uri));
     if (pending && registered && registered.key !== key)
       throw new Error(
-        t("This draft was already created. Open its saved document instead."),
+        t("This draft was already created. Open its saved item instead."),
       );
     if (!files.has(uri.toString())) {
       paths.set(id, uri);

@@ -61,7 +61,6 @@ for(const token of ext.packageJSON.contributes.semanticTokenTypes){
   assert.equal(token.description,manifest["token."+token.id]);
 }
 for (const step of ext.packageJSON.contributes.walkthroughs[0].steps) {
-  if (step.media.image) continue;
   assert.equal(step.media.markdown,manifest["walkthrough."+step.id+".markdown"]);
   assert.ok(require("node:fs").existsSync(require("node:path").join(ext.extensionPath,step.media.markdown)));
 }

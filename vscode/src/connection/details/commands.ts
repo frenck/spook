@@ -26,6 +26,7 @@ export function registerConnectionDetails(
         remote: Remote;
         report?: Awaited<ReturnType<typeof connectionReport>>;
         signOut?: SavedSignOut;
+        used?: string;
       }
     | undefined;
   let away: Away | undefined;
@@ -42,7 +43,7 @@ export function registerConnectionDetails(
 
   function render() {
     if (!active?.report) return;
-    const { panel, remote, report, signOut } = active;
+    const { panel, remote, report, signOut, used } = active;
     panel.webview.html = detailsPage(
       remote,
       // The rest of the report is about the home, and still true.
@@ -53,6 +54,7 @@ export function registerConnectionDetails(
       context.extension.packageJSON.version,
       // Signing out from here needs the session this page was made for.
       !!signOut && !away,
+      used,
     );
   }
 
@@ -100,12 +102,18 @@ export function registerConnectionDetails(
         enableCommandUris: false,
       },
     );
-    const opened = { panel, remote };
+    const opened: NonNullable<typeof active> = { panel, remote };
     active = opened;
     panel.onDidDispose(() => {
       if (active === opened) active = undefined;
     });
-    const actions = new Set(["connect", "openHome", "reconnect", "mcpStatus"]);
+    const actions = new Set([
+      "connect",
+      "openHome",
+      "reconnect",
+      "mcpStatus",
+      "reportProblem",
+    ]);
     const displayed = () =>
       active === opened &&
       panel.visible &&
@@ -113,6 +121,7 @@ export function registerConnectionDetails(
       (!!away || current() === opened.remote);
     panel.webview.onDidReceiveMessage(async (action: unknown) => {
       if (typeof action !== "string" || !displayed()) return;
+      opened.used = action;
       const { client, home } = opened.remote;
       if (action === "disconnect") return disconnect(home);
       if (action === "signOut") {

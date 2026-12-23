@@ -106,6 +106,7 @@ module.exports = {
         return idle({ visible: false });
       },
       createStatusBarItem: () => idle(),
+      createOutputChannel: () => idle({ info() {}, warn() {} }),
     }),
     languages: idle({
       createDiagnosticCollection: () => idle(),

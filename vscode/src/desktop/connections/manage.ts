@@ -107,7 +107,7 @@ async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
   } catch {
     deps.ui.warn(
       t(
-        "Could not clear pinned documents or saved watches for {0} on this device.",
+        "Could not clear pinned items or saved watches for {0} on this device.",
         home,
       ),
     );

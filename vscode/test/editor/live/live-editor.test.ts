@@ -5,6 +5,7 @@ import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { lineEnds } from "../../../src/editor/live/line-ends.ts";
+import { practiceText } from "../../../src/editor/practice/hallway.ts";
 
 const api =
   "data:text/javascript," +
@@ -57,6 +58,7 @@ function setup(editors: unknown[], feedback = "all") {
       config = fn;
     },
     onDidCloseTextDocument: idle,
+    onDidOpenTextDocument: idle,
     onDidChangeTextDocument: idle,
     onDidSaveTextDocument: idle,
   });
@@ -679,3 +681,163 @@ for (const [goodbye, next] of [
     assert.deepEqual(h.icons(), {});
     h.live.changeHome();
   });
+
+function practiceEditor(feedback: string) {
+  let text = practiceText();
+  type Mark = {
+    title: string;
+    facts: { label: string; value: string }[];
+    line: number;
+  };
+  const hovers = new Map<unknown, Mark[]>();
+  const editor = {
+    document: {
+      uri: { scheme: "spook-practice", path: "/hall.yaml" },
+      isDirty: false,
+      getText: () => text,
+      get lineCount() {
+        return text.split("\n").length;
+      },
+      lineAt: (line: number) => ({
+        range: {
+          line,
+          union() {
+            return this;
+          },
+        },
+      }),
+    },
+    setDecorations(
+      kind: unknown,
+      marks: { hoverMessage?: Hover; range: { line: number } }[],
+    ) {
+      hovers.set(
+        kind,
+        marks.flatMap(({ hoverMessage, range }) =>
+          hoverMessage
+            ? { ...JSON.parse(hoverMessage.value), line: range.line }
+            : [],
+        ),
+      );
+    },
+  };
+  setup([editor], feedback);
+  let edited!: (event: unknown) => void;
+  workspace.onDidChangeTextDocument = (fn: typeof edited) => {
+    edited = fn;
+  };
+  const document = {} as Record<"close" | "open", (doc: unknown) => void>;
+  workspace.onDidCloseTextDocument = (fn: typeof document.close) => {
+    document.close = fn;
+  };
+  workspace.onDidOpenTextDocument = (fn: typeof document.open) => {
+    document.open = fn;
+  };
+
+  const live = registerLiveEditor(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => undefined,
+    async () => undefined,
+    lineEnds(),
+  );
+  return {
+    live,
+    editor,
+    shown: () => [...hovers.values()].flat(),
+    changeLanguage() {
+      document.close(editor.document);
+      document.open(editor.document);
+    },
+    edit(next: string) {
+      const line = text.split("\n").findIndex((row) => /above|below/.test(row));
+      const range = { start: { line }, end: { line } };
+      text = next;
+      edited({ document: editor.document, contentChanges: [{ range, text }] });
+    },
+  };
+}
+
+test("the practice condition is checked without a home and with live feedback off", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const feedback of ["all", "off"]) {
+    const h = practiceEditor(feedback);
+    h.live.changeHome();
+    await Promise.resolve();
+    const line = practiceText()
+      .split("\n")
+      .findIndex((row) => row.includes("condition: numeric_state"));
+
+    const [fail, ...rest] = h.shown();
+    assert.deepEqual(rest, []);
+    assert.equal(fail.line, line);
+    // Not "now": what a practice home reads never changes.
+    assert.equal(fail.title, "Practice · Condition does not pass");
+    assert.deepEqual(fail.facts, [
+      { label: "Hallway illuminance", value: "12 lx" },
+      {
+        label: "Live check",
+        value:
+          "Practice home. Its sensors have fixed values. Nothing is switched or saved.",
+      },
+    ]);
+
+    h.edit(practiceText().replace("above: 20", "below: 20"));
+    t.mock.timers.tick(250);
+    await Promise.resolve();
+    assert.deepEqual(
+      h.shown().map(({ title }) => title),
+      ["Practice · Condition passes"],
+    );
+
+    // What it cannot decide gets no mark, not a wrong one or one that waits.
+    h.edit(practiceText().replace("above: 20", "above: sensor.kitchen"));
+    t.mock.timers.tick(250);
+    await Promise.resolve();
+    assert.deepEqual(h.shown(), []);
+  }
+});
+
+test("the practice mark survives the document getting its language", async () => {
+  const h = practiceEditor("all");
+  h.live.changeHome();
+  await Promise.resolve();
+  const before = h.shown();
+  assert.equal(before.length, 1);
+
+  h.changeLanguage();
+  await Promise.resolve();
+  assert.deepEqual(h.shown(), before);
+});
+
+test("a connection that comes, drops, changes or goes leaves the practice marks alone", async () => {
+  const h = practiceEditor("all");
+  const asked: string[] = [];
+  const remote = (home: string) =>
+    ({
+      home,
+      client: {
+        async subscribe(type: string) {
+          asked.push(type);
+          return () => {};
+        },
+      },
+    }) as unknown as Remote;
+  h.live.changeHome();
+  await Promise.resolve();
+  const before = h.shown();
+  assert.equal(before.length, 1);
+
+  const moves = [
+    () => h.live.changeHome(remote("home")),
+    () => h.live.changeHome(undefined, true),
+    () => h.live.changeHome(remote("home")),
+    () => h.live.changeHome(remote("other")),
+    () => h.live.changeHome(),
+  ];
+  for (const move of moves) {
+    move();
+    await Promise.resolve();
+    assert.deepEqual(h.shown(), before);
+  }
+  assert.deepEqual(asked, [], "A real home never hears of the practice one.");
+});

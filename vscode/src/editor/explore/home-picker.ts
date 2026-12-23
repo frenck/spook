@@ -172,7 +172,9 @@ export async function searchHome(
             picker.title =
               display(query) +
               " · " +
-              (found.more ? t("First 100 results") : display(remote.name));
+              (found.more
+                ? t("First {0}. Narrow your search.", 100)
+                : display(remote.name));
             picker.placeholder = t(
               "Filter results or select a group to browse its entities",
             );

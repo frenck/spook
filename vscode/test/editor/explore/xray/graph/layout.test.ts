@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { pageScript } from "../../../page-script.ts";
 import { graphHtml } from "../../../../../src/editor/explore/xray/graph/layout.ts";
 import type {
   GraphModel,
@@ -121,4 +123,62 @@ test("an empty graph is only empty after a complete answer", () => {
   assert.match(empty("read"), /No relationships found\./);
   assert.doesNotMatch(empty("partial"), /No relationships found/);
   assert.match(empty("partial"), /Nothing found in what Spook could read\./);
+});
+
+test("Refresh keeps the focus, also in the new page that answers it", () => {
+  type Listener = (event?: unknown) => void;
+  let state: unknown;
+
+  // Every answer replaces the page. Only the state goes along.
+  function answer(subject: string, focused: boolean) {
+    const listeners = new Map<string, Listener>();
+    let returned = 0;
+    const listen = (name: string, handler: Listener) =>
+      listeners.set(name, handler);
+    runInNewContext(pageScript(graphHtml({ ...model, groups: [] }, "abc")), {
+      acquireVsCodeApi: () => ({
+        postMessage() {},
+        getState: () => state,
+        setState: (next: unknown) => (state = next),
+      }),
+      document: {
+        body: { dataset: { subject } },
+        hasFocus: () => focused,
+        querySelector: (selector: string) =>
+          selector === "input" ? null : { focus: () => returned++ },
+        addEventListener: listen,
+      },
+      window: { scrollY: 0, scrollTo() {}, addEventListener: listen },
+    });
+    return {
+      returned: () => returned,
+      comeBack: () => listeners.get("focus")?.(),
+      press: (action: string) =>
+        listeners.get("click")!({
+          target: {
+            closest: () => ({ dataset: { action }, getAttribute: () => null }),
+          },
+        }),
+    };
+  }
+
+  const first = answer("light.hall", true);
+  assert.equal(first.returned(), 0);
+  first.press("refresh");
+  const second = answer("light.hall", true);
+  assert.equal(second.returned(), 1);
+
+  // A page that comes back without a press leaves the focus alone.
+  assert.equal(answer("light.hall", true).returned(), 0);
+
+  // Somebody typing in the editor by now is not pulled out of it.
+  second.press("refresh");
+  const away = answer("light.hall", false);
+  assert.equal(away.returned(), 0);
+  away.comeBack();
+  assert.equal(away.returned(), 1);
+
+  // Another subject starts at the top.
+  away.press("open");
+  assert.equal(answer("light.kitchen", true).returned(), 0);
 });

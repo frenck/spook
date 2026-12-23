@@ -405,6 +405,7 @@ test("cap collected locations across linked folders", async () => {
   assert.equal(result.hits.length, 1000);
   assert.equal(result.hits.at(-1)?.folder, "B");
   assert.equal(result.truncated, true);
+  assert.equal(result.limited, true);
 });
 
 test("picker roles reuse indexed offsets without rereading linked files", async () => {

@@ -1,4 +1,5 @@
 import { compareText, t } from "../../i18n.ts";
+import { tellTooOld } from "../open-update.ts";
 import { window, workspace, type WorkspaceFolder } from "vscode";
 import { devices } from "./devices.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -29,7 +30,7 @@ export function firmwareNavigation(
     const remote = current();
     if (!remote || !workspace.isTrusted) return;
     if (!remote.client.result.capabilities.includes("editor.esphome")) {
-      notify(t("Update Spook and reconnect to find ESPHome devices."));
+      void tellTooOld(remote, "esphome");
       return;
     }
     const roots = () =>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { useDutch } from "../../dutch.ts";
 import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext } from "vscode";
@@ -25,7 +25,7 @@ export const window={
   },
   onDidChangeActiveTextEditor(run){window.activate=run},
 };
-export class EventEmitter {fire(){}}
+export class EventEmitter {fire(rows){window.fired.push(rows)}}
 export class DataTransferItem {}
 export class ThemeIcon { constructor(id){ this.id = id } static Folder = new ThemeIcon("folder") }
 export class TreeItem {constructor(label,state){this.label=label;this.state=state}}
@@ -43,10 +43,16 @@ const { registerExplorer } =
   await import("../../../src/editor/workspace/home-explorer.ts");
 hooks.deregister();
 
+// A view that somebody looks at has a clock running.
+let leave: (() => void) | undefined;
+afterEach(() => leave?.());
+
 function explorer(
   lookup: Parameters<typeof registerExplorer>[1] = () => undefined,
 ) {
   window.renames = [];
+  window.fired = [];
+  window.activeTextEditor = undefined;
   const values = new Map<string, unknown>();
   const extension = {
     subscriptions: [],
@@ -62,11 +68,14 @@ function explorer(
   const generated: string[] = [];
   const inspected: string[] = [];
   const opened: string[] = [];
+  const previews: boolean[] = [];
   const update = registerExplorer(
     extension,
     lookup,
-    async (_, ref) => {
+    async (_, ref, preview) => {
       opened.push(ref.id);
+      previews.push(preview);
+      window.activeTextEditor = { document: ref.id };
     },
     recent,
     undefined,
@@ -83,6 +92,7 @@ function explorer(
       opened.push(ref.id + "/" + file.key);
     },
   );
+  leave = () => update();
   return {
     update,
     recent,
@@ -90,6 +100,7 @@ function explorer(
     generated,
     inspected,
     opened,
+    previews,
     tree: window.view.treeDataProvider,
   };
 }
@@ -277,11 +288,11 @@ test("pins use distinct tree nodes with the same open command and filter without
   assert.notEqual(shortcut.id, original.id);
   assert.match(
     original.accessibilityInformation.label,
-    /script, Idle, Pinned, script.hall.yaml/,
+    /^script.hall, script, Pinned, script.hall.yaml$/,
   );
   assert.match(
     shortcut.accessibilityInformation.label,
-    /script, Idle, Pinned shortcut, script.hall.yaml/,
+    /^script.hall, script, Pinned shortcut, script.hall.yaml$/,
   );
   assert.equal(shortcut.command.command, "spook.openExplorerFile");
   assert.deepEqual(shortcut.command, original.command);
@@ -356,8 +367,8 @@ test("screen readers distinguish identically named managed rows and announce ava
   assert.deepEqual(
     items.map((item) => [item.label, item.description]),
     [
-      ["Hall", "hall.yaml"],
-      ["Hall", "script.hall.yaml"],
+      ["Hall", "Unavailable"],
+      ["Hall", "Running"],
     ],
   );
 });
@@ -1002,7 +1013,7 @@ test("screen readers announce localized kinds and status while command targets r
   const item = await tree.getTreeItem(file);
   assert.equal(
     item.accessibilityInformation.label,
-    "Hall, automatisering, Uitgeschakeld, hall.yaml",
+    "Hall, automatisering, Uit, hall.yaml",
   );
   assert.equal(item.command.arguments[1].kind, "automation");
 });
@@ -1049,6 +1060,254 @@ test("script updates patch the catalog even during initial load and preserve cus
   send({ c: { "script.hall": { "+": { s: "off" } } } });
   t.mock.timers.tick(1000);
   await setImmediate();
-  assert.equal(hall.status, "Idle");
+  assert.equal(hall.status, undefined);
   assert.equal(requests, 1);
+});
+
+// A home with one automation, that can also tell about a change.
+function busyHome(attributes: Record<string, unknown>, capabilities = []) {
+  let send!: (event: unknown) => void;
+  const remote = {
+    name: "House",
+    home: "https://house.example/",
+    client: {
+      result: { capabilities: ["automation.open", ...capabilities] },
+      async request() {
+        return ["hall", "attic"].map((id) => ({
+          entity_id: "automation." + id,
+          state: "on",
+          attributes,
+        }));
+      },
+      async subscribe(type: string, _: unknown, run: typeof send) {
+        if (type === "subscribe_entities") {
+          send = run;
+          run({ a: {} });
+        }
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  const news = (id: string, added: unknown) =>
+    send({ c: { ["automation." + id]: { "+": added } } });
+  return { remote, news };
+}
+
+test("a row says when it last ran, follows along, and only draws what changed", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 3_600_000 });
+  const { update, tree } = explorer();
+  const { remote, news } = busyHome({
+    current: 0,
+    last_triggered: new Date(0).toISOString(),
+  });
+  update(remote);
+  await setImmediate();
+  const [attic, hall] = tree.getChildren(tree.getChildren()[0]);
+  const describe = async (row: unknown) =>
+    (await tree.getTreeItem(row)).description;
+  assert.equal(await describe(hall), "1 hr. ago");
+  assert.equal(await describe(attic), "1 hr. ago");
+  const item = await tree.getTreeItem(hall);
+  assert.match(item.tooltip, /hall\.yaml · Last ran: /);
+  assert.equal(item.contextValue, "spook.document.on");
+
+  window.fired = [];
+  news("hall", { a: { current: 1, last_triggered: new Date().toISOString() } });
+  assert.deepEqual(window.fired, [[hall]]);
+  assert.equal(await describe(hall), "Running");
+  news("hall", { a: { current: 0 } });
+  assert.equal(await describe(hall), "Just now");
+  // Running again within the minute looks the same.
+  window.fired = [];
+  news("hall", { a: { last_triggered: new Date().toISOString() } });
+  assert.deepEqual(window.fired, []);
+
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(window.fired, [[hall]]);
+  assert.equal(await describe(hall), "1 min. ago");
+
+  news("hall", { s: "off" });
+  const off = await tree.getTreeItem(hall);
+  assert.equal(off.description, "Off");
+  assert.equal(off.contextValue, "spook.document.off");
+
+  // Nobody looks, so the clock stops too.
+  window.view.show(false);
+  window.fired = [];
+  t.mock.timers.tick(600_000);
+  assert.deepEqual(window.fired, []);
+});
+
+test("pins and recent files follow the state without drawing the whole tree", async () => {
+  const { update, tree, recent } = explorer();
+  const { remote, news } = busyHome({ current: 0, last_triggered: null });
+  await recent.setPinned(
+    remote.home,
+    { kind: "automation", id: "automation.hall" },
+    true,
+  );
+  update(remote);
+  await setImmediate();
+  const [pins, folder] = tree.getChildren();
+  const [pin] = tree.getChildren(pins);
+  const row = tree
+    .getChildren(folder)
+    .find((file: { ref: { id: string } }) => file.ref.id === "automation.hall");
+  for (const file of [pin, row])
+    assert.equal((await tree.getTreeItem(file)).description, "Never ran");
+  window.fired = [];
+  news("hall", { s: "off" });
+  assert.equal(window.fired.length, 1);
+  assert.deepEqual(new Set(window.fired[0]), new Set([pin, row]));
+  const item = await tree.getTreeItem(pin);
+  assert.equal(item.description, "Off");
+  assert.equal(item.contextValue, "spook.document.pinned.off");
+});
+
+test("a home that is away offers no switch and says when it ran", async () => {
+  const { update, tree } = explorer();
+  const { remote } = busyHome({ last_triggered: "2020-01-01T12:00:00Z" });
+  update(remote);
+  await setImmediate();
+  const { home, name } = remote;
+  update(undefined, undefined, { home, name, since: 0, state: "unanswered" });
+  const [row] = tree.getChildren(tree.getChildren()[0]);
+  const item = await tree.getTreeItem(row);
+  assert.equal(item.contextValue, "spook.document");
+  assert.match(item.description, /^Ran .*2020/);
+});
+
+test("looking opens a preview, and the same row again keeps the tab", async () => {
+  const { update, tree, opened, previews } = explorer();
+  update(busyHome({}).remote);
+  await setImmediate();
+  const [attic, hall] = tree.getChildren(tree.getChildren()[0]);
+  const select = async (row: unknown) => {
+    const { command } = await tree.getTreeItem(row);
+    return handlers.get(command.command)(...command.arguments);
+  };
+  await select(hall);
+  await select(hall);
+  await select(attic);
+  await select(hall);
+  assert.deepEqual(previews, [true, false, true, true]);
+  // Another tab came to the front, so this is a new look.
+  window.activeTextEditor = { document: "something else" };
+  await select(hall);
+  assert.equal(previews.at(-1), true);
+  // A double select does not wait for the home.
+  window.activeTextEditor = { document: "something else" };
+  previews.length = 0;
+  await Promise.all([select(attic), select(attic)]);
+  assert.deepEqual(previews, [true, false]);
+  assert.equal(opened.length, 7);
+});
+
+test("recently opened files stay in place until somebody looks again", async () => {
+  const { update, tree, recent } = explorer();
+  const { remote } = busyHome({});
+  const ref = (id: string) =>
+    ({ kind: "automation", id: "automation." + id }) as const;
+  await recent.record(remote.home, ref("gone"));
+  await recent.record(remote.home, ref("hall"));
+  update(remote);
+  await setImmediate();
+  const ids = () => {
+    const group = tree
+      .getChildren()
+      .find((node: { kind?: string }) => node.kind === "recent");
+    return group?.children
+      .map((file: { ref: { id: string } }) => file.ref.id)
+      .join();
+  };
+  assert.equal(ids(), "automation.hall");
+  const [group] = tree.getChildren();
+  const [row] = tree.getChildren(group);
+  const item = await tree.getTreeItem(row);
+  assert.equal(item.id, "recent/automation/automation.hall");
+  assert.match(item.accessibilityInformation.label, /Recently opened/);
+  assert.equal(tree.getParent(row), group);
+
+  await recent.record(remote.home, ref("attic"));
+  update(remote);
+  await setImmediate();
+  assert.equal(ids(), "automation.hall", "nothing moves under the mouse");
+  window.view.show(false);
+  window.view.show(true);
+  await setImmediate();
+  assert.equal(ids(), "automation.attic,automation.hall");
+
+  // What is pinned already has a place at the top.
+  await handlers.get("spook.pinDocument")(tree.getChildren()[0].children[0]);
+  assert.deepEqual(
+    tree.getChildren().map((node: { kind: string }) => node.kind),
+    ["pinned", "recent", "automation", "scene"],
+  );
+  assert.equal(ids(), "automation.hall");
+  window.showInputBox = async () => "hall";
+  await handlers.get("spook.filterExplorer")();
+  assert.equal(ids(), undefined);
+  handlers.get("spook.clearExplorerFilter")();
+});
+
+test("an empty folder helps, unless reading failed or a filter hides it all", async () => {
+  const { update, tree } = explorer();
+  const answers = {
+    get_states: [{ entity_id: "automation.hall", state: "on" }] as unknown,
+    "spook/editor/ownership": [
+      { entity_id: "automation.hall", ownership: "file" },
+    ],
+    "lovelace/dashboards/list": [] as unknown,
+  };
+  const remote = {
+    name: "House",
+    home: "https://house.example/",
+    client: {
+      result: {
+        capabilities: [
+          "editor.ownership",
+          "automation.open",
+          "script.open",
+          "script.create",
+          "script.save",
+        ],
+      },
+      async request(type: keyof typeof answers) {
+        if (!answers[type]) throw new Error("no answer");
+        return answers[type];
+      },
+      async subscribe() {
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  update(remote);
+  await setImmediate();
+  const rows = async () => {
+    const result: unknown[] = [];
+    for (const folder of tree.getChildren())
+      for (const row of tree.getChildren(folder)) {
+        const item = await tree.getTreeItem(row);
+        result.push([folder.kind, item.label, item.command.command]);
+        assert.equal(tree.getParent(row), folder);
+        assert.equal((await tree.getTreeItem(folder)).description, undefined);
+      }
+    return result;
+  };
+  assert.deepEqual(await rows(), [
+    ["automation", "Your automations are in files.", "spook.openAutomation"],
+    ["script", "Make your first script", "spook.newScript"],
+  ]);
+
+  window.showInputBox = async () => "missing";
+  await handlers.get("spook.filterExplorer")();
+  assert.deepEqual(tree.getChildren(), []);
+  assert.match(window.view.message, /No matching/);
+  handlers.get("spook.clearExplorerFilter")();
+
+  answers.get_states = undefined;
+  await handlers.get("spook.refreshExplorer")();
+  assert.deepEqual(await rows(), []);
+  const [folder] = tree.getChildren();
+  assert.match((await tree.getTreeItem(folder)).description, /^Unavailable/);
 });

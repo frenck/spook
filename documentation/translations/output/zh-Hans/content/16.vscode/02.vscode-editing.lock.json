@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "0549f4a823ae71cd",
-      "source": "363b48d8d5c4d190",
+      "hash": "6982b4e74f750dc8",
+      "source": "2037fba1fa6e1172",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -65,12 +65,14 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "3206f56961f43a9e",
-      "source": "760e3f3363294ea0",
+      "hash": "1575b7a395b6650a",
+      "source": "f73b395049a37119",
       "glossary": {
         "action": "动作",
+        "area": "区域",
         "automation": "自动化",
         "dashboard": "仪表盘",
+        "device": "设备",
         "entity": "实体",
         "script": "脚本",
         "state": "状态"
@@ -80,8 +82,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "200b6d5f6560716c",
-      "source": "efadb5739c815fdd",
+      "hash": "172ba721d095fa5b",
+      "source": "6840a68f977b5ca8",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -105,8 +107,8 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "e041179cb636299a",
-      "source": "1718a000dfcb29e9",
+      "hash": "c5626137311b5821",
+      "source": "424aabb5d87d1801",
       "glossary": {
         "automation": "自动化",
         "sidebar": "侧边栏",

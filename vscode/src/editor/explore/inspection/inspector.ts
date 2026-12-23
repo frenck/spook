@@ -87,8 +87,8 @@ function choices(
     {
       action: "watch",
       label: pinned
-        ? "$(pinned) " + t("Remove from watch list")
-        : "$(pin) " + t("Add to watch list"),
+        ? "$(eye-closed) " + t("Remove from watch list")
+        : "$(eye) " + t("Add to watch list"),
     },
     { action: "reveal", label: "$(list-tree) " + t("Reveal in entity tree") },
   );
@@ -129,7 +129,7 @@ function choices(
   if (capabilities.includes("entity.runs") && leaf.entity)
     items.push({
       action: "runs",
-      label: "$(debug-alt) " + t("Find recorded runs…"),
+      label: "$(debug-alt) " + t("Find runs that used this entity…"),
     });
   if (leaf.entity && !leaf.disabled)
     items.push({

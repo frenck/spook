@@ -755,6 +755,7 @@ def test_registry_rejects_beta(registry: str) -> None:
         ("v6.2.0.beta1", "false", "true"),
         ("v6.2.0", "false", "true"),
         ("v6.2.0.rc1", "true", "false"),
+        ("v6.2.1.beta1", "true", "false"),
         ("v6.2.0", "true", None),
     ],
 )

@@ -20,20 +20,27 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import type { DocumentRef, Draft } from "../drafts/draft.ts";
+import type { DocumentKind, DocumentRef, Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { documentIcons } from "./icons/document-icons.ts";
 import { categoryCommand, documentCategories } from "./document-categories.ts";
+import { canCreate } from "../drafts/create.ts";
+import { activityText, lastRunText } from "./activity.ts";
+import { rowPreview } from "./preview.ts";
 import {
   affectsCategories,
   applyExplorerStates,
   subscribeExplorerStates,
+  explorerFiles,
   explorerFolders,
   filterExplorer,
   pinnedFiles,
+  recentFiles,
+  searchableStatus,
   type ExplorerCategory,
   type ExplorerFile,
   type ExplorerFolder,
+  type ExplorerStates,
 } from "./explorer-model.ts";
 
 async function loadCategories(remote: Remote) {
@@ -45,13 +52,28 @@ async function loadCategories(remote: Remote) {
   return { assignments, folders: { automation, script } };
 }
 
-type PinnedGroup = {
-  kind: "pinned";
+// Copies of rows that are also somewhere below.
+type Shortcuts = {
+  kind: "pinned" | "recent";
   label: string;
   remote: Remote;
   children: ExplorerFile[];
 };
-type Node = PinnedGroup | ExplorerFile | ExplorerFolder | ExplorerCategory;
+// Says what to do about an empty folder.
+type Hint = {
+  kind: "hint";
+  scope: DocumentKind;
+  remote: Remote;
+  label: string;
+  icon: string;
+  command: string;
+};
+type Root = ExplorerFolder & { hint?: Hint | undefined };
+type Node = Shortcuts | Hint | ExplorerFile | Root | ExplorerCategory;
+
+function areShortcuts(node: Node): node is Shortcuts {
+  return "kind" in node && (node.kind === "pinned" || node.kind === "recent");
+}
 
 const folderIcons = {
   automation: ["mdi:robot", "zap"],
@@ -60,26 +82,79 @@ const folderIcons = {
   scene: ["mdi:palette", "symbol-color"],
 } as const;
 
+function openInstead(kind: DocumentKind) {
+  switch (kind) {
+    case "automation":
+      return [t("Your automations are in files."), "spook.openAutomation"];
+    case "script":
+      return [t("Your scripts are in files."), "spook.openScript"];
+    case "dashboard":
+      return [t("Your dashboards are in files."), "spook.openDashboard"];
+    case "scene":
+      // Scenes from files are in the folder itself.
+      return;
+  }
+}
+
+function makeFirst(kind: DocumentKind) {
+  switch (kind) {
+    case "automation":
+      return [t("Make your first automation"), "spook.newAutomation"];
+    case "script":
+      return [t("Make your first script"), "spook.newScript"];
+    case "dashboard":
+      return [t("Make your first dashboard"), "spook.newDashboard"];
+    case "scene":
+      return [t("Make your first scene"), "spook.newScene"];
+  }
+}
+
+// Only for a folder that was read, and that is really empty.
+function emptyHint(folder: ExplorerFolder): Hint | undefined {
+  const { kind: scope, remote } = folder;
+  if (folder.unavailable || folder.count) return;
+
+  const elsewhere = folder.inFiles ? openInstead(scope) : undefined;
+  const suggestion =
+    elsewhere ?? (canCreate(remote, scope) ? makeFirst(scope) : undefined);
+  if (!suggestion) return;
+
+  const [label, command] = suggestion;
+  const icon = elsewhere ? "go-to-file" : "add";
+  return { kind: "hint", scope, remote, label, icon, command };
+}
+
 async function treeItem(
   node: Node,
   generation: number,
   filtered: boolean,
   resolveIcon: ReturnType<typeof documentIcons>,
   pinned: boolean,
-  shortcut: boolean,
+  shortcut: Shortcuts["kind"] | undefined,
   byLabel: boolean,
   away: Away | undefined,
 ) {
+  if ("command" in node) {
+    const item = new TreeItem(node.label);
+    item.id = node.scope + "/hint";
+    item.iconPath = new ThemeIcon(node.icon);
+    item.command = { command: node.command, title: node.label };
+    return item;
+  }
   if ("children" in node) {
+    const hint = "categories" in node ? node.hint : undefined;
+    const open = filtered || areShortcuts(node) || hint;
     const item = new TreeItem(
       node.label,
-      filtered || node.kind === "pinned"
+      open
         ? TreeItemCollapsibleState.Expanded
         : TreeItemCollapsibleState.Collapsed,
     );
-    if (node.kind === "pinned") {
-      item.id = "pinned";
-      item.iconPath = new ThemeIcon("pinned");
+    if (areShortcuts(node)) {
+      item.id = node.kind;
+      item.iconPath = new ThemeIcon(
+        node.kind === "pinned" ? "pinned" : "history",
+      );
       item.description = String(node.children.length);
       return item;
     }
@@ -109,12 +184,14 @@ async function treeItem(
       item.contextValue = `spook.${node.kind}Folder`;
     item.description = node.unavailable
       ? t("Unavailable · Refresh to retry")
-      : String(node.count);
+      : hint
+        ? undefined
+        : String(node.count);
     return item;
   }
   const item = new TreeItem(node.label);
   if (node.ref.kind === "scene") {
-    item.id = (shortcut ? "pinned/" : "") + "scene/" + node.ref.id;
+    item.id = (shortcut ? shortcut + "/" : "") + "scene/" + node.ref.id;
     item.description = node.inspect
       ? t("Inspect only")
       : node.sceneFile
@@ -136,10 +213,13 @@ async function treeItem(
     };
     return item;
   }
-  const status = node.status && wasState(node.status, !!away);
+  const { activity } = node;
+  const status = activity
+    ? activityText(node.ref.kind, activity, !!away)
+    : node.status && wasState(node.status, !!away);
   item.id =
     (shortcut
-      ? "pinned/"
+      ? shortcut + "/"
       : node.labelGroup
         ? "label/" + JSON.stringify(node.labelGroup) + "/"
         : "") +
@@ -151,31 +231,45 @@ async function treeItem(
       ? "spook.dashboardDocument"
       : "spook.document";
   if (pinned) item.contextValue += ".pinned";
+  // Nobody can turn an automation on or off in a home that is away.
+  if (
+    node.ref.kind === "automation" &&
+    !away &&
+    (activity?.state === "on" || activity?.state === "off")
+  )
+    item.contextValue += "." + activity.state;
   if (node.generated) item.contextValue = "spook.generatedDashboard";
-  item.description = node.generated
-    ? t("Generated ↗")
-    : node.ref.kind === "dashboard" && status
-      ? status
-      : node.filename;
+  item.description = node.generated ? t("Generated ↗") : status;
   item.accessibilityInformation = {
     label: [
       node.label,
       t(node.ref.kind),
       status,
-      shortcut ? t("Pinned shortcut") : pinned && t("Pinned"),
+      shortcut === "pinned"
+        ? t("Pinned shortcut")
+        : shortcut === "recent"
+          ? t("Recently opened")
+          : pinned && t("Pinned"),
       !node.generated && node.filename,
       node.labels?.length && t("Labels") + " · " + node.labels.join(", "),
     ]
       .filter(Boolean)
       .join(", "),
   };
-  item.tooltip = [node.label, node.ref.id, status, node.labels?.join(", ")]
+  item.tooltip = [
+    node.label,
+    node.ref.id,
+    !node.generated && node.filename,
+    node.status && wasState(node.status, !!away),
+    activity && lastRunText(activity, !!away),
+    node.labels?.join(", "),
+  ]
     .filter(Boolean)
     .join(" · ");
   item.iconPath = await resolveIcon(node.icon, node.fallback);
   item.command = {
     command: "spook.openExplorerFile",
-    title: t("Open"),
+    title: t("Open {0}", node.label),
     arguments: [generation, node.ref],
   };
   return item;
@@ -184,7 +278,11 @@ async function treeItem(
 export function registerExplorer(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
-  open: (remote: Remote, ref: DocumentRef) => Promise<unknown>,
+  open: (
+    remote: Remote,
+    ref: DocumentRef,
+    preview: boolean,
+  ) => Promise<unknown>,
   store: FilePins,
   move?: Parameters<typeof categoryDrag>[1],
   watchDocument?: (remote: Remote, id: string) => Promise<void>,
@@ -194,6 +292,7 @@ export function registerExplorer(
     remote: Remote,
     ref: DocumentRef,
     file: { key?: string },
+    preview: boolean,
   ) => Promise<void>,
 ) {
   const change = new EventEmitter<Node[] | undefined>();
@@ -204,11 +303,19 @@ export function registerExplorer(
   let resolveIcon = documentIcons(undefined);
   let generation = 0;
   let cached: ExplorerFolder[] = [];
-  let roots: ExplorerFolder[] = [];
-  let pinned: PinnedGroup | undefined;
+  let roots: Root[] = [];
+  let pinned: Shortcuts | undefined;
+  let recent: Shortcuts | undefined;
+  // Kept from when somebody last looked. Following every document that opens
+  // would move the rows under the mouse.
+  let recentRefs: DocumentRef[] = [];
+  let recentHome: string | undefined;
   let originals = new Set<DocumentRef>();
   let byLabel = false;
   let filter = "";
+  // What the rows on the screen say, to only draw the ones that changed.
+  const drawn = new WeakMap<ExplorerFile, string>();
+  const preview = rowPreview();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
   let revision = 0;
@@ -225,16 +332,25 @@ export function registerExplorer(
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {
-        if (!node) return [...(pinned ? [pinned] : []), ...roots];
+        if (!node)
+          return [
+            ...(pinned ? [pinned] : []),
+            ...(recent ? [recent] : []),
+            ...roots,
+          ];
         if (!belongs(node) || !("children" in node)) return [];
-        return node.kind === "category" || node.kind === "pinned"
-          ? node.children
-          : [...node.categories, ...node.children];
+        if (!("categories" in node)) return node.children;
+        return [
+          ...(node.hint ? [node.hint] : []),
+          ...node.categories,
+          ...node.children,
+        ];
       },
       getParent(node) {
         if (!belongs(node)) return;
         if ("ref" in node) {
-          if (pinned?.children.includes(node)) return pinned;
+          const shortcuts = shortcutsOf(node);
+          if (shortcuts) return shortcuts;
           const root = roots.find((folder) => folder.kind === node.ref.kind);
           return (
             root?.categories.find((group) => group.children.includes(node)) ??
@@ -244,18 +360,21 @@ export function registerExplorer(
 
         if (node.kind === "category")
           return roots.find((folder) => folder.categories.includes(node));
+        if (node.kind === "hint")
+          return roots.find((folder) => folder.hint === node);
         return;
       },
       async getTreeItem(node) {
         if (!belongs(node)) return new TreeItem(node.label);
         const expected = generation;
-        const shortcut = "ref" in node && !!pinned?.children.includes(node);
+        const shortcut = "ref" in node ? shortcutsOf(node)?.kind : undefined;
+        if ("ref" in node) drawn.set(node, reading(node));
         const item = await treeItem(
           node,
           expected,
           !!filter,
           resolveIcon,
-          shortcut || ("ref" in node && originals.has(node.ref)),
+          "ref" in node && originals.has(node.ref),
           shortcut,
           byLabel,
           away,
@@ -268,6 +387,34 @@ export function registerExplorer(
   // Rows stay usable while a new connection to the same home loads fresh ones.
   function belongs(node: Node) {
     return !!current && node.remote.home === current.home;
+  }
+
+  function shortcutsOf(file: ExplorerFile) {
+    return [pinned, recent].find((group) => group?.children.includes(file));
+  }
+
+  // Everything about a row that changes while somebody looks at it.
+  function reading({ ref, activity }: ExplorerFile) {
+    return activity
+      ? activity.state + " " + activityText(ref.kind, activity)
+      : "";
+  }
+
+  // Pins, recent files and label groups are copies of the rows in the folders.
+  function allFiles() {
+    return new Set([
+      ...explorerFiles(cached),
+      ...explorerFiles(roots),
+      ...(pinned?.children ?? []),
+      ...(recent?.children ?? []),
+    ]);
+  }
+
+  function drawChanged() {
+    const changed = [...allFiles()].filter(
+      (file) => drawn.has(file) && drawn.get(file) !== reading(file),
+    );
+    if (changed.length) change.fire(changed);
   }
 
   const view = window.createTreeView("spook.home", options);
@@ -288,14 +435,14 @@ export function registerExplorer(
     const folder = roots.find((node) => node.kind === draft.kind);
     if (!folder) return;
     const matches = (child: ExplorerFile) => child.ref.id === draft.ref.id;
-    // Keep the occurrence the user opened, including a pinned shortcut.
+    // Keep the occurrence the user opened, including a shortcut.
     const [selected] = view.selection;
     let file =
       selected &&
       "ref" in selected &&
       selected.ref.kind === draft.kind &&
       matches(selected) &&
-      (pinned?.children.includes(selected) ||
+      (shortcutsOf(selected) ||
         folder.categories.some((group) => group.children.includes(selected)))
         ? selected
         : folder.children.find(matches);
@@ -324,8 +471,11 @@ export function registerExplorer(
 
     roots = filterExplorer(cached, filter).map((root) => ({ ...root }));
     const matches = current ? pinnedFiles(roots, store.pins(current.home)) : [];
+    const opened = filter ? [] : recentFiles(roots, recentRefs, matches);
     originals = new Set(matches.map((file) => file.ref));
     if (byLabel) roots = groupByLabel(roots);
+    if (!filter)
+      roots = roots.map((root) => ({ ...root, hint: emptyHint(root) }));
     pinned =
       current && matches.length
         ? {
@@ -333,6 +483,15 @@ export function registerExplorer(
             label: t("Pinned"),
             remote: current,
             children: matches.map((file) => ({ ...file })),
+          }
+        : undefined;
+    recent =
+      current && opened.length
+        ? {
+            kind: "recent",
+            label: t("Recently opened"),
+            remote: current,
+            children: opened.map((file) => ({ ...file })),
           }
         : undefined;
     const description = current
@@ -344,22 +503,24 @@ export function registerExplorer(
       message(
         roots.length
           ? undefined
-          : t("No matching documents. Change or clear the filter."),
+          : t("No matching items. Change or clear the filter."),
       );
     change.fire(undefined);
   }
 
   // A state packet may arrive after get_states but before the other catalog
   // requests resolve. Replay it onto that result before displaying it.
-  let pendingStates: Map<string, string> | undefined;
-  function patchStates(states: Map<string, string>) {
+  let pendingStates: ExplorerStates | undefined;
+  function patchStates(states: ExplorerStates) {
     if (pendingStates)
-      for (const [id, state] of states) pendingStates.set(id, state);
-    const changed = applyExplorerStates(cached, states);
-    if (!changed.length) return;
-    // Status text is searchable, and label groups and pins use copied rows.
-    if (filter || byLabel || pinned) redraw();
-    else change.fire(changed);
+      for (const [id, news] of states)
+        pendingStates.set(id, { ...pendingStates.get(id), ...news });
+    const words = () => explorerFiles(cached).map(searchableStatus).join("\n");
+    const before = filter && words();
+    applyExplorerStates(allFiles(), states);
+    // A filter also looks at the status, so other rows may match now.
+    if (filter && words() !== before) redraw();
+    else drawChanged();
   }
 
   async function refresh() {
@@ -379,7 +540,8 @@ export function registerExplorer(
         true,
       );
       if (revision !== pending) return;
-      if (pendingStates.size) applyExplorerStates(folders, pendingStates);
+      if (pendingStates.size)
+        applyExplorerStates(explorerFiles(folders), pendingStates);
       cached = folders;
 
       message(undefined);
@@ -435,8 +597,11 @@ export function registerExplorer(
         () => undefined,
       ),
     );
+    // How long ago something ran changes without any news from the home.
+    const minute = setInterval(drawChanged, 60_000);
     return () => {
       stopped = true;
+      clearInterval(minute);
       for (const subscription of subscriptions)
         void subscription.then((stop) => stop?.());
     };
@@ -480,9 +645,15 @@ export function registerExplorer(
       }
     }
     if (remote && view.visible) {
+      if (recentHome !== remote.home) takeRecent(remote);
       stopWatching ??= watch(remote);
       void refresh();
     }
+  }
+
+  function takeRecent({ home }: Remote) {
+    recentHome = home;
+    recentRefs = store.list(home);
   }
 
   function byLabelOff() {
@@ -494,7 +665,7 @@ export function registerExplorer(
   function contains(file: ExplorerFile) {
     return (
       file.remote === current &&
-      (pinned?.children.includes(file) ||
+      (!!shortcutsOf(file) ||
         roots.some(
           (folder) =>
             folder.children.includes(file) ||
@@ -506,7 +677,12 @@ export function registerExplorer(
   }
 
   // An open file is right here. Anything else has to come from the home.
-  async function openWhileAway(home: string, ref: DocumentRef, away: Away) {
+  async function openWhileAway(
+    home: string,
+    ref: DocumentRef,
+    away: Away,
+    preview: boolean,
+  ) {
     const doc = workspace.textDocuments.find((open) => {
       const draft = lookup(open.uri);
       return (
@@ -515,8 +691,30 @@ export function registerExplorer(
         draft.ref.id === ref.id
       );
     });
-    if (doc) await window.showTextDocument(doc, { preview: false });
+    if (doc) await window.showTextDocument(doc, { preview });
     else await tellAway(away);
+  }
+
+  async function openFile(ref: DocumentRef, preview: boolean) {
+    if (!current) return;
+    if (away) return openWhileAway(current.home, ref, away, preview);
+    if (
+      ref.kind === "dashboard" &&
+      roots.some((root) =>
+        root.children.some((file) => file.ref === ref && file.generated),
+      )
+    )
+      return showGenerated?.(current, ref.id);
+    if (ref.kind === "scene") {
+      const scene = roots
+        .find((root) => root.kind === "scene")
+        ?.children.find((item) => item.ref.id === ref.id);
+      if (!scene) return;
+      if (scene.inspect) return inspectScene?.(current, ref.id);
+      if (scene.sceneFile)
+        return openSceneFile?.(current, ref, scene.sceneFile, preview);
+    }
+    await open(current, ref, preview);
   }
 
   registerFilePins(
@@ -543,6 +741,7 @@ export function registerExplorer(
     change,
     window.onDidChangeActiveTextEditor(revealActive),
     view.onDidChangeVisibility(() => {
+      if (!view.visible) recentHome = undefined;
       if (current && !away && view.visible !== !!stopWatching)
         update(current, paths);
     }),
@@ -550,27 +749,10 @@ export function registerExplorer(
       "spook.openExplorerFile",
       async (expected: number, ref: DocumentRef) => {
         if (expected !== generation || !current) return;
-        if (away) return openWhileAway(current.home, ref, away);
         try {
-          if (
-            ref.kind === "dashboard" &&
-            roots.some((root) =>
-              root.children.some((file) => file.ref === ref && file.generated),
-            )
-          ) {
-            await showGenerated?.(current, ref.id);
-            return;
-          }
-          if (ref.kind === "scene") {
-            const scene = roots
-              .find((root) => root.kind === "scene")
-              ?.children.find((item) => item.ref.id === ref.id);
-            if (!scene) return;
-            if (scene.inspect) return await inspectScene?.(current, ref.id);
-            if (scene.sceneFile)
-              return await openSceneFile?.(current, ref, scene.sceneFile);
-          }
-          await open(current, ref);
+          await preview([current.home, ref.kind, ref.id].join(" "), (preview) =>
+            openFile(ref, preview),
+          );
         } catch (error) {
           void window.showErrorMessage(
             error instanceof Error
@@ -687,7 +869,7 @@ export function registerExplorer(
       if (!current) return;
       const expected = generation;
       const query = await window.showInputBox({
-        title: t("Filter Home Assistant Documents"),
+        title: t("Filter Home"),
         placeHolder: t("Name, ID, filename, status, category or label"),
         value: filter,
         validateInput: (text) =>
@@ -700,6 +882,7 @@ export function registerExplorer(
     commands.registerCommand("spook.refreshExplorer", () => {
       if (away) return commands.executeCommand("spook.tryAgain");
       categories = undefined;
+      if (current) takeRecent(current);
       return refresh();
     }),
     {

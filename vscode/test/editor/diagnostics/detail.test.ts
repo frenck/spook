@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { detailHtml } from "../../../src/editor/diagnostics/detail.ts";
+import type { RepairStep } from "../../../src/editor/diagnostics/repair-flow.ts";
+import { pageScript } from "../page-script.ts";
 
 test("repair prose renders lists and inline code without trusting integration markup", () => {
   const html = detailHtml(
@@ -54,4 +56,59 @@ test("multiline log messages and tracebacks remain literal and selectable", () =
   assert.match(html, /&lt;button&gt;error/);
   assert.match(html, /1 occurrence</);
   assert.doesNotMatch(html, /data-action="learn"/);
+});
+
+test("a repair goes on where somebody was, without taking the focus from elsewhere", () => {
+  const item = {
+    key: "test",
+    severity: "warning" as const,
+    domain: "hall",
+    issueId: "lamp",
+    title: "Lamp",
+    fixable: true,
+    ignored: false,
+  };
+  function focused(flow: RepairStep, answered: boolean, inFront: boolean) {
+    const html = detailHtml(
+      { type: "repair", item },
+      false,
+      1,
+      false,
+      false,
+      undefined,
+      flow,
+      answered,
+    );
+    const went: string[] = [];
+    let later: (() => void) | undefined;
+    new Function(
+      "acquireVsCodeApi",
+      "document",
+      "addEventListener",
+      pageScript(html),
+    )(
+      () => ({}),
+      {
+        hasFocus: () => inFront,
+        querySelectorAll: () => [],
+        querySelector: (selector: string) => ({
+          focus: () => went.push(selector),
+        }),
+      },
+      (_: string, listener: () => void) => (later = listener),
+    );
+    if (!inFront) {
+      assert.deepEqual(went, []);
+      later?.();
+    }
+    return went;
+  }
+  const step = { title: "Pick a lamp", submit: "Next" };
+  assert.deepEqual(focused(step, true, true), [".flow"]);
+  assert.deepEqual(focused(step, true, false), [".flow"]);
+  assert.deepEqual(focused({ finished: true }, true, true), [".flow"]);
+  // Cancelled, so back to where it started.
+  assert.deepEqual(focused({}, true, true), ["[data-action=repair]"]);
+  // Opening a repair leaves the focus at the top.
+  assert.deepEqual(focused(step, false, true), []);
 });

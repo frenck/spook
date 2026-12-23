@@ -49,6 +49,7 @@ import {
   diagnosticNodes,
   groupItem,
   rowIntegration,
+  quietItem,
   rowItem,
   type Node,
   type Kind,
@@ -182,6 +183,7 @@ export function registerDiagnostics(
       },
       getTreeItem(element) {
         if (!valid(element)) return new TreeItem(t("Disconnected"));
+        if (element.quiet) return quietItem(element);
         return element.row ? rowItem(element) : groupItem(element, filters);
       },
     },
@@ -389,11 +391,7 @@ export function registerDiagnostics(
     step = undefined;
   }
   function welcome(leaf: Node) {
-    const target =
-      leaf.row?.type === "repair"
-        ? repairTargets.get(leaf.row.item)
-        : undefined;
-    return target?.domain === "spook" && target.issueId === "welcome";
+    return leaf.row?.type === "repair" && leaf.row.item.severity === "note";
   }
   function ready(leaf: Node) {
     return (
@@ -404,7 +402,7 @@ export function registerDiagnostics(
       repairTargets.has(leaf.row.item)
     );
   }
-  async function advance(leaf: Node, values?: unknown) {
+  async function advance(leaf: Node, values?: unknown, answered = true) {
     if (!current?.repairRequest || leaf.row?.type !== "repair" || !ready(leaf))
       return;
     const remote = current;
@@ -420,10 +418,10 @@ export function registerDiagnostics(
     )
       return;
     step = result;
-    paint(leaf);
+    paint(leaf, answered);
     if (result.finished) void refresh();
   }
-  function paint(leaf: Node) {
+  function paint(leaf: Node, answered = false) {
     if (!panel || !leaf.row) return;
     selection = leaf;
     const locations = leaf.locations;
@@ -437,6 +435,7 @@ export function registerDiagnostics(
         ? locations[0].path + " · " + t("Line {0}", locations[0].line)
         : undefined,
       step ?? (ready(leaf) ? {} : undefined),
+      answered,
     );
   }
 
@@ -503,7 +502,7 @@ export function registerDiagnostics(
         switch (message.action) {
           case "cancel":
             resetFlow();
-            paint(live);
+            paint(live, true);
             return;
           case "submit":
           case "repair": {
@@ -523,7 +522,7 @@ export function registerDiagnostics(
               selected.row.item.created !== live.row.item.created
             ) {
               resetFlow();
-              paint(live);
+              paint(live, true);
               return;
             }
             if (message.action === "repair") {
@@ -614,7 +613,7 @@ export function registerDiagnostics(
       panel.reveal();
     }
     paint(leaf);
-    if (welcome(leaf)) void advance(leaf);
+    if (welcome(leaf)) void advance(leaf, undefined, false);
   }
 
   async function openYaml(source?: Node) {

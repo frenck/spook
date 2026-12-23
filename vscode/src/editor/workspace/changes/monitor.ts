@@ -6,14 +6,13 @@ export function monitorDrafts(
   read: () => Promise<{ found: LocalDraft[]; unreadable: boolean | number }>,
   publish: (result: Result) => void,
 ) {
-  let shown = false;
   let disposed = false;
   let reading = false;
   let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function load() {
-    if (reading || !shown || disposed) return;
+    if (reading || disposed) return;
     reading = true;
     const version = revision;
     let result: Result;
@@ -33,7 +32,7 @@ export function monitorDrafts(
     revision++;
     clearTimeout(timer);
     timer = undefined;
-    if (!shown || disposed) return;
+    if (disposed) return;
     if (debounce)
       timer = setTimeout(() => {
         timer = undefined;
@@ -45,11 +44,6 @@ export function monitorDrafts(
   return {
     refresh: () => schedule(),
     changed: () => schedule(true),
-    visible(show: boolean) {
-      if (shown === show || disposed) return;
-      shown = show;
-      schedule();
-    },
     dispose() {
       disposed = true;
       schedule();

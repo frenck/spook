@@ -95,6 +95,7 @@ VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
   <Metadata>
     <Identity Language="en-US" Id="spook" Version="{version}" Publisher="frenck" />
     <Icon>extension/dist/spook.png</Icon>
+    <Properties>{channel}</Properties>
   </Metadata>
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Services.Icons.Default"
@@ -105,6 +106,7 @@ VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
            Path="extension/changelog.md" Addressable="true" />
   </Assets>
 </PackageManifest>"""
+PREVIEW = '<Property Id="Microsoft.VisualStudio.Code.PreRelease" Value="true" />'
 
 
 def write_markdown(extension: ZipFile, version: str, without: str | None) -> None:
@@ -133,12 +135,13 @@ def write_skill(extension: ZipFile, without: str | None) -> None:
             extension.write(page, "extension/" + name)
 
 
-def write_extension(
+def write_extension(  # noqa: PLR0913  # pylint: disable=too-many-arguments
     tmp_path: Path,
     version: str,
     protocol: int = 1,
     *,
     release: str | None = None,
+    beta: bool = False,
     without: str | None = None,
 ) -> None:
     """Write a VSIX like the one the build makes."""
@@ -146,7 +149,7 @@ def write_extension(
         if without != "extension.vsixmanifest":
             extension.writestr(
                 "extension.vsixmanifest",
-                VSIX_MANIFEST.format(version=version),
+                VSIX_MANIFEST.format(version=version, channel=PREVIEW if beta else ""),
             )
         manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
         manifest["version"] = version
@@ -304,9 +307,10 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "media/fail.svg",
         "media/spook.svg",
         "media/home-assistant.svg",
+        "media/walkthrough/connect.md",
         "media/walkthrough/open.md",
         "media/walkthrough/open.nl.md",
-        "media/walkthrough/edit.md",
+        "media/walkthrough/change.md",
         "showcase/hallway.png",
         "media/walkthrough/save.md",
         "media/icons.css",
@@ -349,7 +353,7 @@ def test_verify_missing_extension_file(checkout: Path, missing: str) -> None:
 def test_verify_identity(tmp_path: Path, before: str, after: str) -> None:
     """Reject missing, conflicting or ambiguous VSIX identities."""
     write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
-    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    xml = VSIX_MANIFEST.format(version="1.2.3", channel="").replace(before, after)
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
         with pytest.raises(ValueError, match="Invalid VSIX identity"):
@@ -374,7 +378,7 @@ def test_verify_identity(tmp_path: Path, before: str, after: str) -> None:
 def test_verify_icon(tmp_path: Path, before: str, after: str) -> None:
     """Reject missing, conflicting or ambiguous Marketplace icon references."""
     write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
-    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    xml = VSIX_MANIFEST.format(version="1.2.3", channel="").replace(before, after)
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
         with pytest.raises(ValueError, match="Invalid VSIX icon"):
@@ -406,7 +410,7 @@ def test_verify_markdown_asset(
         f'<Asset Type="Microsoft.VisualStudio.Services.Content.{kind}"\n'
         f'           Path="extension/{name}.md" Addressable="true" />'
     )
-    xml = VSIX_MANIFEST.format(version="1.2.3").replace(
+    xml = VSIX_MANIFEST.format(version="1.2.3", channel="").replace(
         before.format(asset=asset, name=name), after.format(asset=asset, name=name)
     )
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
@@ -512,21 +516,57 @@ def test_verify_duplicate_extension_entry(tmp_path: Path) -> None:
 
 
 def test_beta_pair(checkout: Path) -> None:
-    """A sideloaded beta has a SemVer version and links to the original tag."""
-    write_integration(checkout, "1.2.3.beta1")
-    write_extension(checkout, "1.2.3-beta.1", release="1.2.3.beta1")
-    editor_package.verify("v1.2.3.beta1")
-    write_extension(checkout, "1.2.3")
+    """A beta has a number of its own and links to the original tag."""
+    write_integration(checkout, "1.2.0.beta1")
+    write_extension(checkout, "1.1.1000001", release="1.2.0.beta1", beta=True)
+    editor_package.verify("v1.2.0.beta1")
+    write_extension(checkout, "1.2.0", beta=True)
     with pytest.raises(ValueError, match="Incorrect VSIX version"):
-        editor_package.verify("v1.2.3.beta1")
+        editor_package.verify("v1.2.0.beta1")
+
+
+@pytest.mark.parametrize(
+    ("tag", "version", "beta"),
+    [("v1.2.0.beta1", "1.1.1000001", False), ("v1.2.0", "1.2.0", True)],
+)
+def test_verify_channel(checkout: Path, tag: str, version: str, *, beta: bool) -> None:
+    """A beta without its mark reaches everybody, and a release with it nobody."""
+    release = tag.removeprefix("v")
+    write_integration(checkout, release)
+    write_extension(checkout, version, release=release, beta=beta)
+    with pytest.raises(ValueError, match="pre-release channel"):
+        editor_package.verify(tag)
 
 
 def test_editor_version() -> None:
     """Stable releases keep their exact version, including patch releases."""
-    assert editor_package.editor_version("v6.2.0.beta1") == "6.2.0-beta.1"
-    assert editor_package.editor_version("v6.2.0.beta100") == "6.2.0-beta.100"
+    assert editor_package.editor_version("v6.2.0.beta1") == "6.1.1000001"
+    assert editor_package.editor_version("v6.2.0.beta100") == "6.1.1000100"
+    assert editor_package.editor_version("v7.0.0.beta2") == "6.1000000.2"
+    assert editor_package.editor_version("v6.2.1.beta1") is None
+    assert editor_package.editor_version("v0.0.0.beta1") is None
     assert editor_package.editor_version("v6.2.0") == "6.2.0"
     assert editor_package.editor_version("v6.2.1") == "6.2.1"
+
+
+def test_editor_versions_follow_the_releases() -> None:
+    """A beta replaces the release before it, and the release replaces the beta."""
+    releases = [
+        "v6.1.0",
+        "v6.1.9",
+        "v6.2.0.beta1",
+        "v6.2.0.beta2",
+        "v6.2.0",
+        "v6.2.1",
+        "v7.0.0.beta1",
+        "v7.0.0.beta11",
+        "v7.0.0",
+    ]
+    versions = [
+        tuple(map(int, str(editor_package.editor_version(tag)).split(".")))
+        for tag in releases
+    ]
+    assert versions == sorted(set(versions))
 
 
 def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -557,7 +597,7 @@ def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     ("tag", "event", "marketplace"),
     [
         ("v1.2.3", "release", True),
-        ("v1.2.3.beta1", "release", False),
+        ("v1.2.0.beta1", "release", False),
         ("v1.2.3", "", False),
     ],
 )
@@ -588,6 +628,7 @@ def test_build_extension_removes_changelog_on_failure(
         editor_package.build_extension(editor_package.editor_version(tag), tag)
 
     assert ("--marketplace" in commands[0]) is marketplace
+    assert ("--pre-release" in commands[1]) is ("beta" in tag)
 
     assert [command[2] for command in commands] == ["build", "package"]
     assert not notes.exists()
@@ -700,6 +741,38 @@ def test_verify_archives_rejects_invalid_tag() -> None:
     """Reject a non-release tag before looking for archives."""
     with pytest.raises(ValueError, match="stable"):
         editor_package.verify_archives("latest")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "# Changelog\n\n## Unreleased\n\nNew.\n\n## 6.0.0\n\nOld.\n",
+            ["# Changelog", "## 6.1.0", "[Release notes", "New.", "## 6.0.0", "Old."],
+        ),
+        (
+            "# Changelog\n\n## 6.0.0\n\nOld.\n",
+            ["# Changelog", "## 6.1.0", "[Release notes", "## 6.0.0", "Old."],
+        ),
+    ],
+)
+def test_changelog_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, expected: list[str]
+) -> None:
+    """The released version heads the changelog, also without anything new in it."""
+    monkeypatch.setattr(editor_package, "EDITOR", tmp_path)
+    (tmp_path / "CHANGELOG.md").write_text(text)
+    blocks = editor_package.changelog("v6.1.0").strip().split("\n\n")
+    assert all(
+        block.startswith(start) for block, start in zip(blocks, expected, strict=True)
+    )
+
+
+def test_changelog_source() -> None:
+    """What the extension does stands in the changelog of the checkout."""
+    text = (editor_package.EDITOR / "CHANGELOG.md").read_text()
+    assert text.startswith("# Changelog\n")
+    assert text.count(editor_package.UNRELEASED) <= 1
 
 
 @pytest.mark.parametrize("tag", ["v6.1.0", "V6.1.0", "6.1.0"])

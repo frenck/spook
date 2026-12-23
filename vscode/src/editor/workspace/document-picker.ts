@@ -1,10 +1,12 @@
 import { compareText, t } from "../../i18n.ts";
+import { SpookTooOld } from "../too-old.ts";
 import {
   dashboardSources,
   type DashboardSource,
   documentOwnership,
   type Ownership,
 } from "./ownership.ts";
+import { activityWord, runsReported, type Activity } from "./activity.ts";
 import { documentIcon } from "./icons/document-icon.ts";
 import { documentCategories } from "./document-categories.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -37,14 +39,6 @@ const icons = {
   scene: "symbol-color",
 };
 
-export function documentStatus(kind: DocumentKind, state: string | undefined) {
-  if (state === "unavailable") return t("Unavailable");
-  if (kind === "scene") return;
-  if (state === "on") return t(kind === "script" ? "Running" : "Enabled");
-  if (state === "off") return t(kind === "script" ? "Idle" : "Disabled");
-  return undefined;
-}
-
 export type DocumentChoice = {
   label: string;
   description: string;
@@ -60,6 +54,7 @@ export type CatalogDocument = {
   id: string;
   label: string;
   state: string | undefined;
+  runs?: Activity;
   icon: string;
   configuredIcon?: string;
   ownership?: Ownership;
@@ -108,10 +103,7 @@ export async function documentCatalog(
       (!only || kind === only) &&
       client.result.capabilities.includes(kind + ".open"),
   );
-  if (!kinds.length)
-    throw new Error(
-      t("Update Spook in Home Assistant and reconnect to open documents."),
-    );
+  if (!kinds.length) throw new SpookTooOld(remote, "open");
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
   const verify =
@@ -135,7 +127,7 @@ export async function documentCatalog(
   const missing: DocumentKind[] = [];
   const values = new Map<
     string,
-    { state?: unknown; icon?: unknown; traceKey?: unknown }
+    { state?: unknown; icon?: unknown; traceKey?: unknown; runs?: Activity }
   >();
   if (states.status === "fulfilled" && Array.isArray(states.value))
     for (const entry of states.value) {
@@ -147,6 +139,7 @@ export async function documentCatalog(
           state: entry.state,
           icon: entry.attributes?.icon,
           traceKey: entry.attributes?.id,
+          runs: runsReported(entry.attributes),
         });
     }
   const dashboardIcons = new Map<string, unknown>();
@@ -215,6 +208,7 @@ export async function documentCatalog(
               ? owners.value.get(id)
               : undefined,
         state: typeof entry?.state === "string" ? entry.state : undefined,
+        ...(entry && "runs" in entry && { runs: entry.runs }),
         icon: documentIcon(kind, entry?.state, entry?.icon),
         ...(typeof entry?.icon === "string" && { configuredIcon: entry.icon }),
         traceKey:
@@ -250,15 +244,24 @@ export async function documentChoices(
   );
   const items: DocumentChoice[] = [];
   function add(doc: CatalogDocument, badge?: string) {
-    const { kind, id, label, state, ownership, traceKey, dashboardSource } =
-      doc;
+    const {
+      kind,
+      id,
+      label,
+      state,
+      runs,
+      ownership,
+      traceKey,
+      dashboardSource,
+    } = doc;
     items.push({
       label: `$(${icons[kind]}) ${label}`,
       description: [
         t(names[kind]),
         categories.get(id)?.name,
         id,
-        documentStatus(kind, state),
+        // The same word as in the sidebar. Being on is nothing to tell.
+        activityWord(kind, { state, ...runs }),
         badge,
       ]
         .filter(Boolean)
@@ -327,4 +330,20 @@ export async function documentChoices(
       }
     }),
   };
+}
+
+// Say which kind there is none of. The whole home being empty is another answer.
+export function noneFound(kind: DocumentKind | undefined, home: string) {
+  switch (kind) {
+    case "automation":
+      return t("No automations found in {0}.", home);
+    case "script":
+      return t("No scripts found in {0}.", home);
+    case "scene":
+      return t("No scenes found in {0}.", home);
+    case "dashboard":
+      return t("No dashboards found in {0}.", home);
+    default:
+      return t("No items found in {0}.", home);
+  }
 }

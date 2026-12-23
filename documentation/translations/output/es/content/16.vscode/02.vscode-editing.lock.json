@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "d6e6833dea7e5323",
-      "source": "363b48d8d5c4d190",
+      "hash": "37932a67f7fe85b8",
+      "source": "2037fba1fa6e1172",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
@@ -65,12 +65,14 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "d0f98aa93f2e5f17",
-      "source": "760e3f3363294ea0",
+      "hash": "3212242fadcc72b8",
+      "source": "f73b395049a37119",
       "glossary": {
         "action": "acción",
+        "area": "área",
         "automation": "automatización",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "entity": "entidad",
         "script": "script",
         "state": "estado",
@@ -81,8 +83,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "f0a146bd1b43d105",
-      "source": "efadb5739c815fdd",
+      "hash": "98bb3f56fec7e5e8",
+      "source": "6840a68f977b5ca8",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
@@ -106,12 +108,13 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "88f57c526ceaeea3",
-      "source": "1718a000dfcb29e9",
+      "hash": "1d23a4565ed3294c",
+      "source": "424aabb5d87d1801",
       "glossary": {
         "automation": "automatización",
         "sidebar": "panel lateral",
-        "list": "lista"
+        "list": "lista",
+        "number": "número"
       },
       "model": "manual",
       "date": "2026-12-23"

@@ -328,3 +328,29 @@ test("floors follow levels up from ground, then down into basements, before unas
     ],
   );
 });
+
+test("without floors the rooms come first, and no group is empty", () => {
+  const areas = [
+    { id: "porch", name: "Porch" },
+    { id: "kitchen", name: "Kitchen" },
+  ];
+  const entities = [{ id: "light.table", area_id: "kitchen" }];
+
+  const flat = inventory(targetRegistry({ areas, entities }), []);
+  assert.deepEqual(
+    flat.roots.map((row) => [row.kind, row.name, row.count]),
+    [
+      ["area", "Kitchen", 1],
+      ["area", "Porch", 0],
+    ],
+  );
+
+  const floors = [{ id: "ground", name: "Ground floor" }];
+  const { roots } = inventory(targetRegistry({ floors, areas, entities }), [
+    { id: "sensor.other", state: "0" },
+  ]);
+  assert.deepEqual(
+    roots.map((row) => row.name),
+    ["Ground floor", "Other areas", "Not in an area"],
+  );
+});

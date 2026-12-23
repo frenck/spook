@@ -2,6 +2,7 @@ import type { SetupHandler } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connectEditor } from "../../src/protocol/client.ts";
+import { openLog } from "../../src/log.ts";
 
 const contract = {
   protocol_min: 1,
@@ -853,4 +854,40 @@ test("a failed probe send closes the idle connection once", async (t) => {
   t.mock.timers.tick(45_000);
   assert.equal(s.closed(), 1);
   assert.equal(s.notified(), 1);
+});
+
+test("the log has failed and slow requests, without what was asked or answered", async (t) => {
+  const lines: string[] = [];
+  const log = openLog({
+    info: (text) => lines.push(text),
+    warn: (text) => lines.push(text),
+  });
+  t.after(() => log.dispose());
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+
+  const h = session();
+  const client = await h.connect();
+  const quick = client.request("get_config");
+  h.success(2, {});
+  await quick;
+  assert.deepEqual(lines, []);
+
+  const slow = client.request("trace/get", { item_id: "light.hallway" });
+  now = 6200;
+  h.success(3, {});
+  await slow;
+  const failed = assert.rejects(client.request("private/light.hallway"));
+  now = 6300;
+  h.failure(4, "unknown_command");
+  await failed;
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /: trace\/get took 6200 ms$/);
+  assert.equal(lines[1], "Other: other failed: unknown_command, after 100 ms");
+
+  // What was still open when the connection went has no line of its own.
+  const open = assert.rejects(client.request("get_states"));
+  client.close();
+  await open;
+  assert.equal(lines.length, 2);
 });

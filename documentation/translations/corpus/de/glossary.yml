@@ -319,3 +319,8 @@ pages:
   16.vscode/04.vscode-debugging.md:
     Timeline: Zeitachse
     Continue: Weiter
+  16.vscode/10.vscode-config-helper.md:
+    # Config Helper has English commands. Disable is next to Extensions, which
+    # stays English on every page.
+    Disable: Disable
+    Restart Home Assistant: Restart Home Assistant

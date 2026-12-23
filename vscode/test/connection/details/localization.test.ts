@@ -22,7 +22,7 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
   initializeTranslations("ja", {
     t: (key: string) => labels[key] ?? key,
   } as typeof l10n);
-  const welcome = welcomeHtml("nonce", "source", (name) => name, true);
+  const welcome = welcomeHtml("nonce", "source", (name) => name, "desktop");
   assert.match(welcome, /base-uri 'none'/);
   assert.match(welcome, /form-action 'none'/);
   const remote = {
@@ -53,11 +53,15 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
 });
 
 test("light high contrast shows only the light ghost", () => {
-  const welcome = welcomeHtml("nonce", "source", (name) => name, true);
-  const dark = [...welcome.matchAll(/body:is\(([^{}]*)\) \.dark/g)];
+  const welcome = welcomeHtml("nonce", "source", (name) => name, "desktop");
+  const dark = [
+    ...welcome.matchAll(
+      /body(?:\.vscode-reduce-motion)?:is\(([^{}]*?)\) \.dark/g,
+    ),
+  ];
 
   // VS Code puts both contrast classes on the page in a light contrast theme.
-  assert.equal(dark.length, 2);
+  assert.equal(dark.length, 3);
   for (const [, themes] of dark)
     assert.equal(
       themes,

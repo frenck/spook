@@ -164,7 +164,7 @@ test("pin storage errors warn without undoing sign out", async () => {
   };
   await signOutHome(deps);
   assert.equal(await homes.get(address), undefined);
-  assert.match(log[0], /^warn: .*pinned documents/);
+  assert.match(log[0], /^warn: .*pinned items/);
   assert.doesNotMatch(log.join(" "), /private storage details/);
 });
 

@@ -80,18 +80,28 @@ import { sectionProblems } from "./section-problems.ts";
 import { configurationYaml } from "./sections.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
+import { firstOf } from "../first-of.ts";
 
 function range(doc: TextDocument, ref: { start: number; end: number }) {
   return new Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
 }
 
-const descriptions: Record<string, string> = {
-  "!include": "Load one YAML file.",
-  "!include_dir_named": "Use each YAML filename as a key in a mapping.",
-  "!include_dir_merge_named": "Merge the mappings in these files.",
-  "!include_dir_list": "Load each nonempty file as one list item.",
-  "!include_dir_merge_list": "Combine the lists in these files.",
-};
+function describe(tag: string) {
+  switch (tag) {
+    case "!include":
+      return t("Load one YAML file.");
+    case "!include_dir_named":
+      return t("Use each YAML filename as a key in a mapping.");
+    case "!include_dir_merge_named":
+      return t("Merge the mappings in these files.");
+    case "!include_dir_list":
+      return t("Load each nonempty file as one list item.");
+    case "!include_dir_merge_list":
+      return t("Combine the lists in these files.");
+    default:
+      return "";
+  }
+}
 
 function card(link: Link, limited: boolean, warnings: string[]) {
   const body = new MarkdownString("", true);
@@ -101,22 +111,26 @@ function card(link: Link, limited: boolean, warnings: string[]) {
       link.tag +
       "**\n\n",
   );
-  body.appendText(descriptions[link.tag]);
+  body.appendText(describe(link.tag));
   for (const path of link.targets.slice(0, 6)) {
     body.appendMarkdown("\n\n$(file) ");
     body.appendText(path);
   }
   if (link.targets.length > 6)
-    body.appendText(" and " + (link.targets.length - 6) + " more");
+    body
+      .appendMarkdown("\n\n")
+      .appendText(t("… {0} more", link.targets.length - 6));
   for (const warning of warnings) {
     body.appendMarkdown("\n\n$(warning) ");
     body.appendText(warning);
   }
   if (link.problem || limited) {
     body.appendMarkdown("\n\n$(warning) ");
-    body.appendText(link.problem ?? "Only part of this project was checked.");
+    body.appendText(
+      link.problem ?? t("Only part of the configuration was checked."),
+    );
   } else if (!link.targets.length)
-    body.appendMarkdown("\n\nNo YAML files found.");
+    body.appendMarkdown("\n\n").appendText(t("No YAML files found."));
   return body;
 }
 
@@ -522,9 +536,12 @@ export function registerConfiguration(
         if (source && link)
           return new Hover(
             card(link, source.data.limited, [
-              ...(source.data.includeProblems.nested.get(link) ?? [])
-                .slice(0, 3)
-                .map((issue) => issue.path + " · " + issue.message),
+              ...firstOf(
+                (source.data.includeProblems.nested.get(link) ?? []).map(
+                  (issue) => issue.path + " · " + issue.message,
+                ),
+                3,
+              ),
               ...includeSummary(link, source.data.findings),
             ]),
             range(doc, link),

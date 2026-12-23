@@ -450,3 +450,8 @@ pages:
   # Views and buttons of VS Code itself, as its Spanish language pack names them.
   16.vscode/04.vscode-debugging.md:
     Timeline: Línea de tiempo
+  16.vscode/10.vscode-config-helper.md:
+    # Config Helper has English commands. Disable is next to Extensions, which
+    # stays English on every page.
+    Disable: Disable
+    Restart Home Assistant: Restart Home Assistant

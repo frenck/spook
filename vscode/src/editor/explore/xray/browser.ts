@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.ts";
+import { tellTooOld } from "../../open-update.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -31,9 +32,7 @@ export async function browseXray(
 ): Promise<string | undefined> {
   if (!validLinkId("entity", id) || !current()) return;
   if (!remote.client.result.capabilities.includes("xray.browse")) {
-    void window.showInformationMessage(
-      t("Update Spook and reconnect to browse X-ray."),
-    );
+    void tellTooOld(remote, "xray");
     return;
   }
   const path: (Focus & { label: string })[] = [

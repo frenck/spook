@@ -315,3 +315,18 @@ test("busy results coalesce repaints, keep selection and cancel pending paints o
   t.mock.timers.tick(100);
   assert.equal(picker.items, latest);
 });
+
+test("only a list the home cut short says so", async () => {
+  for (const more of [true, false]) {
+    const { picker, controller, result, reply } = open();
+    picker.type("hall");
+    reply({ ...response, more });
+    await picker.accept();
+    assert.equal(
+      (picker as { title?: string }).title,
+      more ? "hall · First 100. Narrow your search." : "hall · Home",
+    );
+    controller.abort();
+    await result;
+  }
+});

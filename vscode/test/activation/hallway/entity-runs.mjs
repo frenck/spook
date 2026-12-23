@@ -15,7 +15,7 @@ export async function checkEntityRuns(page) {
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  await command("Spook: Find Recorded Runs for Entity");
+  await command("Spook: Find Runs That Used This Entity (Traces)");
 
   // At 30 lx the condition blocked the action. The latest actual target is
   // the earlier 12 lx run after saving the change from 100% to 10%.
@@ -72,7 +72,7 @@ export async function checkRepeatVisits(page, home) {
     .filter({ hasText: /Finished.*\d+\/\d+.*Action reached/ });
   let previous;
   for (const visit of [1, 2]) {
-    await runCommand(page, "Spook: Find Recorded Runs for Entity");
+    await runCommand(page, "Spook: Find Runs That Used This Entity (Traces)");
     await rows.filter({ hasText: "input_boolean.sleep_mode" }).first().click();
     await rows
       .filter({ hasText: "script.visit_example" })

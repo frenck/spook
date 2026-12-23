@@ -3,9 +3,19 @@ import {
   activity,
   subscriptionGroup,
   subscriptionGroups,
+  requestGroup,
   type ActivitySnapshot,
+  type Outcome,
 } from "./activity.ts";
 import { mapping } from "./values.ts";
+import { note, type Reason } from "../log.ts";
+import {
+  createCommands,
+  deleteCommands,
+  openCommands,
+  optionalReads,
+  saveCommands,
+} from "./requests.ts";
 import {
   diagnoseSetup,
   SetupRequired,
@@ -74,7 +84,7 @@ const guidance = {
   uncertain_save:
     "The save could not be confirmed. Compare with saved before trying again.",
   error: "Home Assistant could not complete the request. Check its logs.",
-};
+} satisfies Partial<Record<Reason, string>>;
 
 export function editorError(code: string) {
   const key = Object.hasOwn(guidance, code)
@@ -82,91 +92,6 @@ export function editorError(code: string) {
     : "error";
   return Object.assign(new Error(t(guidance[key])), { code: key });
 }
-
-// A slow inspector or completion request must not interrupt a concurrent save.
-const optionalReads = new Set([
-  "supervisor/ingress/info",
-  "supervisor/ingress/session",
-  "config/entity_registry/get",
-  "config_entries/get",
-  "device_automation/condition/list",
-  "device_automation/trigger/list",
-  "explain_target",
-  "get_services_for_target",
-  "get_triggers_for_target",
-  "get_conditions_for_target",
-  "frontend/get_icons",
-  "frontend/get_themes",
-  "frontend/get_translations",
-  "auth/current_user",
-  "get_config",
-  "get_services",
-  "get_states",
-  "history/history_during_period",
-  "lovelace/dashboards/list",
-  "manifest/get",
-  "repairs/list_issues",
-  "spook/agent_tools/list",
-  "spook/editor/ownership",
-  "spook/editor/action_schema",
-  "spook/editor/audit",
-  "spook/editor/automation_categories",
-  "spook/editor/find",
-  "spook/editor/esphome_nodes",
-  "spook/editor/files",
-  "spook/editor/shared_yaml",
-  "spook/editor/redeem",
-  "blueprint/list",
-  "spook/editor/category_options",
-  "spook/editor/icon_options",
-  "spook/editor/label_options",
-  "config/category_registry/list",
-  "spook/editor/document_categories",
-  "spook/editor/entity_runs",
-  "spook/editor/icons",
-  "spook/editor/linked_runs",
-  "spook/editor/mdi_paths",
-  "spook/editor/platform_schema",
-  "spook/editor/browser",
-  "spook/editor/point",
-  "spook/editor/preview_card",
-  "spook/editor/search",
-  "spook/editor/dashboard_routes",
-  "spook/editor/dashboard_sources",
-  "spook/editor/structure",
-  "spook/editor/target_registry",
-  "spook/editor/template_functions",
-  "spook/editor/validate",
-  "spook/template/check",
-  "spook/template/format",
-  "spook/xray/impact",
-  "spook/xray/reach",
-  "system_log/list",
-  "trace/get",
-  "trace/list",
-]);
-
-const openCommands = new Set([
-  "spook/editor/open_automation",
-  "spook/editor/open_script",
-  "spook/editor/open_scene",
-  "spook/editor/open_dashboard",
-  "spook/editor/rename_dashboard",
-  "spook/editor/dashboard_icon",
-]);
-const createCommands = new Set([
-  "spook/editor/create_automation",
-  "spook/editor/create_script",
-  "spook/editor/create_scene",
-  "spook/editor/create_dashboard",
-]);
-
-const deleteCommands = new Set([
-  "spook/editor/delete_automation",
-  "spook/editor/delete_script",
-  "spook/editor/delete_scene",
-  "spook/editor/delete_dashboard",
-]);
 
 function requestError(type: string, fallback: string) {
   if (deleteCommands.has(type)) return editorError("uncertain_delete");
@@ -178,13 +103,6 @@ function requestError(type: string, fallback: string) {
   if (createCommands.has(type)) return editorError("uncertain_create");
   return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
 }
-
-const saveCommands = new Set([
-  "spook/editor/save_automation",
-  "spook/editor/save_script",
-  "spook/editor/save_scene",
-  "spook/editor/save_dashboard",
-]);
 
 function validReload(value: object) {
   return (
@@ -252,10 +170,26 @@ function validResult(type: string, value: unknown) {
 
 interface Pending {
   type: string;
-  finish: ReturnType<ReturnType<typeof activity>["start"]>;
+  finish(outcome: Outcome, reason?: string): void;
   resolve(value: unknown): void;
   reject(error: Error): void;
   timer: ReturnType<typeof setTimeout>;
+}
+
+// The log has what went wrong, and what somebody had to wait for. A lost
+// connection has its own line, not one for everything that was still open.
+const slow = 5_000;
+function noteRequest(
+  type: string,
+  outcome: Outcome,
+  reason: string | undefined,
+  milliseconds: number,
+) {
+  const request = { request: type, group: requestGroup(type), milliseconds };
+  if (outcome === "success") {
+    if (milliseconds >= slow) note("requestSlow", request);
+  } else if (outcome !== "disconnected")
+    note("requestFailed", { ...request, reason: reason ?? outcome });
 }
 
 const idleInterval = 45_000;
@@ -396,7 +330,7 @@ export async function connectEditor(
     }
     pending.delete(message.id);
     clearTimeout(entry.timer);
-    entry.finish(message.success ? "success" : "failed");
+    entry.finish(message.success ? "success" : "failed", message.error?.code);
     if (message.success) {
       entry.resolve(message.result);
       return;
@@ -458,9 +392,14 @@ export async function connectEditor(
         () => expire(id, type),
         type === "marketplace/repository/install" ? 120_000 : 30_000,
       );
+      const started = performance.now();
+      const count = stats.start(type);
       pending.set(id, {
         type,
-        finish: stats.start(type),
+        finish(outcome, reason) {
+          count(outcome);
+          noteRequest(type, outcome, reason, performance.now() - started);
+        },
         timer,
         resolve: (value) => resolve(value as T),
         reject,

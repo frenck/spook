@@ -60,7 +60,7 @@ test("delete and rename refuse a different home, an unsupported command or a loc
     /Connect/,
   );
   remote.client.result.capabilities.pop();
-  assert.throws(() => deleteDocument(remote, draft), /Update/);
+  assert.throws(() => deleteDocument(remote, draft), /newer Spook/);
   draft.text += "# pending";
   assert.throws(() => requireSaved(remote, draft, "rename"), /local draft/);
   assert.throws(() => deleteDocument(remote, draft), /local draft/);

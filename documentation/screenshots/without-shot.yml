@@ -389,6 +389,9 @@ content/16.vscode/08.vscode-copilot.md:
 content/16.vscode/09.vscode-settings.md:
   "*": Tables of settings.
 
+content/16.vscode/10.vscode-config-helper.md:
+  "*": What to do and which command does the same, in words.
+
 content/data/snippets/weekday-morning.md:
   "*": Code, shown on the pages that use it.
 

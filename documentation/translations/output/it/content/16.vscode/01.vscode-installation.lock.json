@@ -41,21 +41,24 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "43697044251aa674",
-      "source": "c14dd9403e949692",
+      "hash": "ae040431e0d91bff",
+      "source": "d2ace12ae6853033",
       "glossary": {
         "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
         "restart": "riavviare",
-        "sidebar": "barra laterale",
+        "scene": "scena",
+        "script": "script",
         "list": "lista"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "next-time",
-      "hash": "558d04b010f14101",
-      "source": "029449112b9397e7",
+      "hash": "d6f0de1f8ec5de0e",
+      "source": "f1cfd4e75683ed4d",
       "glossary": {
         "restart": "riavviare",
         "sidebar": "barra laterale"
@@ -65,11 +68,11 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "31ae1f74d6601090",
-      "source": "93c03d8ae8321252",
+      "hash": "cadae73a340ea250",
+      "source": "69d55d1c98c6288c",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "in-your-browser",
@@ -81,15 +84,15 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "c6c93ecbf2614569",
-      "source": "9b64842384388bf7",
+      "hash": "880cfd5d12a25b92",
+      "source": "be3d99f234ad1542",
       "glossary": {
         "automation": "automazione",
         "dashboard": "plancia",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "looking-the-part",

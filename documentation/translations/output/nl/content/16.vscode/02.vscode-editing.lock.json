@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "85458cf6f9345e08",
-      "source": "363b48d8d5c4d190",
+      "hash": "6d63c4d302433350",
+      "source": "2037fba1fa6e1172",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -64,12 +64,14 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "f812895a6facfadb",
-      "source": "760e3f3363294ea0",
+      "hash": "42116d827d411e34",
+      "source": "f73b395049a37119",
       "glossary": {
         "action": "actie",
+        "area": "ruimte",
         "automation": "automatisering",
         "dashboard": "dashboard",
+        "device": "apparaat",
         "entity": "entiteit",
         "script": "script",
         "state": "status"
@@ -79,8 +81,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "f0af2ea60b8b5d5d",
-      "source": "efadb5739c815fdd",
+      "hash": "2e0d17c7f04c9a00",
+      "source": "6840a68f977b5ca8",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -104,8 +106,8 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "0266ca99e5d95838",
-      "source": "1718a000dfcb29e9",
+      "hash": "3c4efd01b2e0f8e0",
+      "source": "424aabb5d87d1801",
       "glossary": {
         "automation": "automatisering",
         "sidebar": "zijbalk"

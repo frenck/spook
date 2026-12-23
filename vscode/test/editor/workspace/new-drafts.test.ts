@@ -503,3 +503,13 @@ test("reopening a newer remote revision retires an obsolete undo copy", async ()
   workspace.close(opened);
   assert.equal(await restarted.hasDrafts(home), false);
 });
+
+test("looking at a document and closing it again leaves no draft behind", async () => {
+  const { files, secrets } = fixture();
+  const uri = await files.attach(home, ref, item);
+  const doc = await files.openRegistered(uri);
+  assert.deepEqual((await files.localChanges()).found, []);
+  workspace.close(doc);
+  assert.deepEqual((await files.localChanges()).found, []);
+  assert.equal(secrets.size, 0);
+});

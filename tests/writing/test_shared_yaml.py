@@ -80,6 +80,26 @@ def test_workspace_revisions(root: Path) -> None:
     assert _FILE not in snapshot()
 
 
+def test_missing_workspace_manifest(root: Path) -> None:
+    """A home that never shared files differs from one with broken settings."""
+    assert workspace_grants(root) == {"files": None, "missing": True}
+    manifest = root / "spook-workspace.json"
+    manifest.write_text("{}")
+    assert workspace_grants(root) == {"files": None}
+
+    # The manifest is there, only the folder it names is not.
+    manifest.write_text(json.dumps({"files": [], "managed_directories": ["packages"]}))
+    assert workspace_grants(root) == {"files": None}
+
+    # A link is something to look at, also when it points nowhere.
+    manifest.unlink()
+    manifest.symlink_to(root / "elsewhere.json")
+    assert workspace_grants(root) == {"files": None}
+
+    # Without a configuration folder, nothing is known about the manifest.
+    assert workspace_grants(root / "elsewhere") == {"files": None}
+
+
 def test_grants(root: Path) -> None:
     """List only exact grants, in order, and read the original text."""
     paths = [

@@ -27,7 +27,7 @@ function validReference({ kind, id }: DocumentRef) {
 
 export function filePath(ref: DocumentRef): string {
   if (!validReference(ref))
-    throw new Error(t("Invalid Home Assistant document reference."));
+    throw new Error(t("Invalid Home Assistant item reference."));
   return `/${ref.kind}s/${documentFilename(ref)}`;
 }
 
@@ -58,14 +58,14 @@ export class WorkspaceIndex {
         continue;
       }
       if (typeof item?.key !== "string" || !item.key.trim())
-        throw new Error(t("Missing Home Assistant document key."));
+        throw new Error(t("Missing Home Assistant item key."));
       const { kind, id, key } = item;
       const ref = { kind, id };
       const path = filePath(ref);
       if (kind === "scene" && includeScenes === false)
         throw new Error(t("Unexpected scene in the Home Assistant file list."));
       if (kind === "dashboard" && key !== id)
-        throw new Error(t("Dashboard path and document key do not match."));
+        throw new Error(t("Dashboard path and item key do not match."));
       const identity = kind + ":" + key;
       if (this.files.has(path) || identities.has(identity))
         throw new Error(t("Ambiguous Home Assistant file list."));

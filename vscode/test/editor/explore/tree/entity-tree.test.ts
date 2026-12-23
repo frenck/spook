@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import type { ExtensionContext, TreeItem } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
@@ -73,7 +73,14 @@ function host(
   let visibility!: () => void;
   let revealed: unknown;
   const changes: unknown[] = [];
+  const branches: Record<string, (event: { element: unknown }) => void> = {};
   const view = {
+    onDidExpandElement(run: (event: { element: unknown }) => void) {
+      branches.expand = run;
+    },
+    onDidCollapseElement(run: (event: { element: unknown }) => void) {
+      branches.collapse = run;
+    },
     focus: undefined as unknown,
     selection: [] as unknown[],
     visible: false,
@@ -107,8 +114,11 @@ function host(
     undefined,
     onCatalog,
   );
-  const subscriptions: { send: (event: unknown) => void; stopped: boolean }[] =
-    [];
+  const subscriptions: {
+    ids: string[];
+    send: (event: unknown) => void;
+    stopped: boolean;
+  }[] = [];
   const remote = (name: string) =>
     ({
       name,
@@ -116,10 +126,10 @@ function host(
       client: {
         async subscribe(
           _: string,
-          __: unknown,
+          { entity_ids: ids }: { entity_ids: string[] },
           send: (event: unknown) => void,
         ) {
-          const sub = { send, stopped: false };
+          const sub = { ids, send, stopped: false };
           subscriptions.push(sub);
           return () => {
             sub.stopped = true;
@@ -140,6 +150,7 @@ function host(
     changes,
     subscriptions,
     revealed: () => revealed,
+    branches,
     view,
     visible(value: boolean) {
       view.visible = value;
@@ -626,7 +637,7 @@ test("filtering unavailable entities tracks live Watch changes without removing 
     "1",
   );
   assert.equal(tree.selected(pin), "switch.one");
-  assert.equal(provider.getTreeItem(pin).description, "unavailable");
+  assert.equal(provider.getTreeItem(pin).description, "Unavailable");
   assert.equal(feed.stopped, false);
   feed.send({ c: { "switch.one": { "+": { s: "on" } } } });
   t.mock.timers.tick(250);
@@ -767,7 +778,7 @@ test("reveal uses Watch changes before the debounced tree redraw", async (t) => 
 });
 
 test("live updates only invalidate expanded label copies and reveal follows display order", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const h = host(new Map([["spook.entityGrouping", "label"]]));
   const { tree, provider } = h;
   tree.connect(h.remote("house"), h.data);
@@ -794,8 +805,11 @@ test("live updates only invalidate expanded label copies and reveal follows disp
   assert.equal(provider.getParent(first), lighting);
   assert.equal(provider.getChildren(lighting)[0], first);
   assert.equal(provider.getTreeItem(first).description, "off");
+  const before = h.changes.at(-1);
   feed.send({ c: { "switch.one": { "+": { s: "on" } } } });
   t.mock.timers.tick(250);
+  assert.equal(h.changes.at(-1), before, "a row rests before the next change");
+  t.mock.timers.tick(2000);
   assert.deepEqual(h.changes.at(-1), [second, first]);
 });
 
@@ -965,4 +979,105 @@ test("entity rows use Home Assistant domain and state icons when there is no ove
   await h.tree.reveal("switch.one");
   const icon = (await h.provider.getTreeItem(h.revealed())).iconPath;
   assert.ok(icon && typeof icon === "object" && "dark" in icon);
+});
+
+async function openedPanel(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = host();
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), {
+    ...h.data,
+    stateLabels: async () => (_, state) =>
+      ({ on: "Aan", off: "Uit" })[state as "on"],
+  });
+  h.visible(true);
+  await tree.load();
+  const [floor] = provider.getChildren();
+  const [area] = provider.getChildren(floor);
+  const [device] = provider.getChildren(area);
+  const [one, two] = provider.getChildren(device);
+  h.changes.length = 0;
+  t.mock.timers.tick(250);
+  await Promise.resolve();
+  return { ...h, floor, area, device, one, two };
+}
+
+test("only rows in open branches of a visible tree are live, in the words of the home", async (t) => {
+  const h = await openedPanel(t);
+  const { provider, subscriptions, one, two } = h;
+  const text = (node: unknown) => provider.getTreeItem(node).description;
+  assert.equal(subscriptions.length, 1, "one subscription for all of them");
+  assert.deepEqual(subscriptions[0].ids, ["switch.one", "switch.two"]);
+  assert.equal(text(one), "Uit");
+
+  subscriptions[0].send({
+    a: { "switch.one": { s: "off" }, "switch.two": { s: "off" } },
+  });
+  t.mock.timers.tick(150);
+  assert.deepEqual(h.changes, [[two]], "only the row that changed is drawn");
+  assert.equal(text(two), "Uit");
+  assert.equal(h.tree.leaf("switch.two")?.entity?.state, "off");
+
+  h.branches.collapse({ element: h.area });
+  t.mock.timers.tick(250);
+  assert.equal(subscriptions[0].stopped, true);
+  assert.equal(subscriptions.length, 1, "nothing is open, so nothing is asked");
+  assert.equal(text(two), "Uit", "what was heard last is not taken back");
+
+  h.branches.expand({ element: h.area });
+  t.mock.timers.tick(250);
+  await Promise.resolve();
+  assert.equal(subscriptions.length, 2);
+  h.visible(false);
+  assert.equal(subscriptions[1].stopped, true);
+});
+
+test("a busy row is drawn at most every two seconds, and always ends up right", async (t) => {
+  const h = await openedPanel(t);
+  const [feed] = h.subscriptions;
+  feed.send({ a: { "switch.one": { s: "off" }, "switch.two": { s: "on" } } });
+  t.mock.timers.tick(150);
+  h.changes.length = 0;
+  for (let i = 0; i < 40; i++) {
+    feed.send({
+      c: { "switch.one": { "+": { s: i % 2 ? "off" : "on", lc: i } } },
+    });
+    t.mock.timers.tick(100);
+  }
+  assert.equal(h.changes.length, 2);
+  assert.ok(h.changes.every((rows) => Array.isArray(rows)));
+  t.mock.timers.tick(2000);
+  assert.equal(h.changes.length, 3);
+  assert.equal(h.provider.getTreeItem(h.one).description, "Uit");
+});
+
+test("live rows say what was when the home is away, and follow again when it is back", async (t) => {
+  const h = await openedPanel(t);
+  const { tree, provider } = h;
+  h.subscriptions[0].send({
+    a: { "switch.one": { s: "on" }, "switch.two": { s: "on" } },
+  });
+  const home = "https://house.test/";
+  tree.connect(undefined, undefined, {
+    home,
+    name: "house",
+    since: 0,
+    state: "reconnecting",
+  });
+  assert.equal(provider.getTreeItem(h.one).description, "Was Aan");
+  t.mock.timers.tick(5000);
+  assert.equal(h.subscriptions.length, 1);
+
+  tree.connect(h.remote("house"), h.data);
+  assert.equal(provider.getTreeItem(h.one).description, "Was Aan");
+  await tree.load();
+  assert.equal(provider.getTreeItem(h.one).description, undefined);
+  let node = provider.getChildren()[0];
+  for (let depth = 0; depth < 3; depth++) [node] = provider.getChildren(node);
+  assert.equal(provider.getTreeItem(node).description, "off");
+  t.mock.timers.tick(250);
+  assert.equal(h.subscriptions.length, 2);
+
+  tree.connect();
+  assert.equal(tree.leaf("switch.one"), undefined);
 });

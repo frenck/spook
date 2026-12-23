@@ -43,13 +43,19 @@ test("show an absolute localized trigger date and time independent of row age", 
   ]) {
     const row = leaf(domain, "off", { last_triggered: triggered });
     assert.equal(
-      watchReading(row, time),
+      watchReading(row, undefined, time),
       status + " · Last triggered " + local,
     );
-    assert.equal(watchReading(row, time + 86400000), watchReading(row, time));
+    assert.equal(
+      watchReading(row, undefined, time + 86400000),
+      watchReading(row, undefined, time),
+    );
     // The home's clock may run a little ahead, but not by an hour.
-    assert.equal(watchReading(row, time - 5000), watchReading(row, time));
-    assert.equal(watchReading(row, time - 3_600_000), status);
+    assert.equal(
+      watchReading(row, undefined, time - 5000),
+      watchReading(row, undefined, time),
+    );
+    assert.equal(watchReading(row, undefined, time - 3_600_000), status);
     assert.equal(
       watchReading(leaf(domain, "off", { last_triggered: "invalid" })),
       status,

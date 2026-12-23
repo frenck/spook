@@ -141,7 +141,7 @@ export function documentManagement(
     if (result?.deleted !== true)
       throw new Error(
         t(
-          "Could not confirm deletion of {0}. Refresh the home view before trying again.",
+          "Could not confirm deletion of {0}. Refresh Home before trying again.",
           ref.id,
         ),
       );

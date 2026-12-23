@@ -96,7 +96,7 @@ export function draftDeparture(
     if (writes.has(home)) {
       void window.showWarningMessage(
         t(
-          "A document is being updated on this home. Wait for it to finish, then try again.",
+          "An item is being updated on this home. Wait for it to finish, then try again.",
         ),
       );
       return;

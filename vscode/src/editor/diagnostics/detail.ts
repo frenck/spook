@@ -69,7 +69,9 @@ function attribute(value: unknown) {
 function form(step: RepairStep) {
   if (step.fallback)
     return (
-      '<p role="status">' + htmlText("Continue in Home Assistant") + "</p>"
+      '<p class="flow" role="status" tabindex="-1">' +
+      htmlText("Continue in Home Assistant") +
+      "</p>"
     );
   const fields = (step.fields ?? []).map((field) => {
     if (field.key === "next_step_id" && field.options) {
@@ -139,7 +141,7 @@ function form(step: RepairStep) {
     );
   });
   return (
-    '<div class="flow" role="status">' +
+    '<div class="flow" role="status" tabindex="-1">' +
     (step.title ? "<h2>" + inline(step.title) + "</h2>" : "") +
     paragraphs(step.description ?? "") +
     (step.errors ?? [])
@@ -158,6 +160,8 @@ export function detailHtml(
   showCopilot = false,
   location?: string,
   flow?: RepairStep,
+  // Somebody did something on the page before this one, in the same repair.
+  answered = false,
 ) {
   const nonce = crypto.randomUUID();
   const repair = row.type === "repair" ? row.item : undefined;
@@ -205,6 +209,11 @@ export function detailHtml(
           field(htmlText("Last seen"), stamp(row.item.last)),
           field(htmlText("Occurrences"), row.item.count.toLocaleString(locale)),
         ];
+  // The whole page is new. Go on where they were, at the step that came next.
+  const next =
+    flow?.submit || flow?.finished || flow?.fallback
+      ? ".flow"
+      : "[data-action=repair]";
   return `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
@@ -213,8 +222,8 @@ export function detailHtml(
 <body><main class="${severity}">
 <header><span class="severity"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
 ${severity === "warning" ? '<path d="M10 2 19 18H1Z"/>' : '<circle cx="10" cy="10" r="8"/>'}
-<path d="M10 7v5m0 1.5V15"/></svg>${escape(log ? levelLabel(log.level) : severityLabel(severity))}</span>
-<span>${repair ? htmlText("Repair") : htmlText("Log entry")}</span>
+${severity === "note" ? '<path d="M10 9v5m0-8.5V7"/>' : '<path d="M10 7v5m0 1.5V15"/>'}</svg>${escape(log ? levelLabel(log.level) : severityLabel(severity))}</span>
+${severity === "note" ? "" : `<span>${repair ? htmlText("Repair") : htmlText("Log entry")}</span>`}
 <span>${escape(row.type === "repair" ? row.item.domain : (row.item.integration ?? row.item.logger))}</span>
 ${repair?.ignored ? `<span>${htmlText("Ignored")}</span>` : ""}
 ${log ? `<span>${escape(countText(log.count, "{0} occurrence", "{0} occurrences"))}</span>` : ""}
@@ -235,6 +244,14 @@ ${log?.exception ? `<details open><summary>${htmlText("Traceback")}</summary><pr
 <section><h2>${repair ? htmlText("Repair details") : htmlText("Log details")}</h2><dl>${fields.join("")}</dl></section>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi();
+${
+  answered
+    ? `const goOn=()=>document.querySelector("${next}")?.focus();
+// Never take the focus from another editor. It may come back later.
+if(document.hasFocus())goOn();
+else addEventListener("focus",goOn,{once:true});`
+    : ""
+}
 for(const button of document.querySelectorAll('button'))button.addEventListener('click',()=>{
   const action=button.dataset.action;
   const inputs=[...document.querySelectorAll(".flow input,.flow select")];
@@ -249,6 +266,7 @@ const styles = `
 body{color:var(--vscode-editor-foreground);background:var(--vscode-editor-background);padding:0}
 main{max-width:760px;margin:auto;padding:clamp(24px,6vw,72px) clamp(18px,5vw,56px);overflow-wrap:anywhere;--tone:var(--vscode-editorError-foreground);--line:var(--vscode-widget-border,var(--vscode-panel-border))}
 .warning{--tone:var(--vscode-editorWarning-foreground)}
+.note{--tone:var(--vscode-editorInfo-foreground)}
 header,nav,.severity{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header,dt{color:var(--vscode-descriptionForeground)}
 header span+span{border-left:1px solid var(--line);padding-left:12px;margin-left:4px}

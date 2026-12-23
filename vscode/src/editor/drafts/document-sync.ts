@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { tooOldMessage } from "../too-old.ts";
 import {
   commands,
   window,
@@ -69,11 +70,10 @@ export function documentSync(
       status.text = "$(lock) " + t("Save unavailable");
       status.tooltip = supported
         ? t("This draft is read-only.")
-        : t(
-            "Update Spook on {0} and reconnect to save this {1}. Your edits stay local.",
-            host,
-            t(draft.kind),
-          );
+        : [
+            tooOldMessage(draft.isNew ? "create" : "edit"),
+            t("Your edits stay local."),
+          ].join("\n");
       status.command = undefined;
       return;
     }
@@ -184,8 +184,8 @@ export function documentSync(
         : "$(warning) " + t("No longer editable");
       status.tooltip =
         (replaced
-          ? t("Another document now uses this ID.")
-          : t("Home Assistant can no longer open this document for editing.")) +
+          ? t("Another item now uses this ID.")
+          : t("Home Assistant can no longer open this item for editing.")) +
         " " +
         t(
           "Select to duplicate your YAML as a new local draft. Save the copy to create it in Home Assistant.",

@@ -75,8 +75,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "7023dd11bd699748",
-      "source": "c55d24f9807b6ff4",
+      "hash": "18ec6ae601c49b30",
+      "source": "18936e0588c0a2ed",
       "glossary": {
         "Enter": "Entrée",
         "automation": "automatisation",
@@ -102,19 +102,19 @@
     },
     {
       "id": "what-does-this-target-hit",
-      "hash": "69ae9944774ea158",
-      "source": "fc991614acaa044a",
+      "hash": "0a9fd94795317110",
+      "source": "8a8c57b700d1a6c6",
       "glossary": {
         "action": "action",
         "list": "liste"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "bdd4da9fa8507cb7",
-      "source": "07014962aab5d03b",
+      "hash": "2bb0d4f7c9af8527",
+      "source": "0bdc3c871e127b68",
       "glossary": {
         "automation": "automatisation",
         "entity": "entité",
@@ -122,8 +122,8 @@
         "sidebar": "barre latérale",
         "template": "modèle"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "what-goes-where",

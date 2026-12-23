@@ -1,6 +1,7 @@
 import { locale, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Leaf } from "../explore/tree/inventory.ts";
+import type { Entity } from "../home/entities.ts";
 
 export function reading(leaf: Leaf) {
   if (leaf.disabled) return t("Disabled");
@@ -14,20 +15,35 @@ export function reading(leaf: Leaf) {
   );
 }
 
+export type StateLabel = (entity: Entity, state: string) => string | undefined;
+
+// The words Home Assistant uses itself. YAML needs the raw value, so whoever
+// shows this keeps that one close.
+export function spokenReading(leaf: Leaf, label?: StateLabel) {
+  const { entity } = leaf;
+  if (leaf.disabled || !entity) return reading(leaf);
+  if (entity.state === "unavailable") return t("Unavailable");
+  if (entity.state === "unknown") return t("Unknown");
+  return label?.(entity, entity.state) ?? reading(leaf);
+}
+
 // The clock of the home can run a little ahead of this one.
 const clockDifference = 5 * 60_000;
 
 let dateTime: Intl.DateTimeFormat | undefined;
 
-export function watchReading(leaf: Leaf, now = Date.now()): string {
+export function watchReading(
+  leaf: Leaf,
+  label?: StateLabel,
+  now = Date.now(),
+): string {
   const domain = leaf.id.split(".")[0];
-  if (domain !== "automation" && domain !== "script") return reading(leaf);
+  if (domain !== "automation" && domain !== "script")
+    return spokenReading(leaf, label);
   if (leaf.disabled) return t("Disabled in registry");
-  const entity = leaf.entity;
-  if (!entity) return reading(leaf);
-  if (entity.state === "unavailable") return t("Unavailable");
-  if (entity.state === "unknown") return t("Unknown");
-  if (entity.state !== "on" && entity.state !== "off") return reading(leaf);
+  const { entity } = leaf;
+  if (entity?.state !== "on" && entity?.state !== "off")
+    return spokenReading(leaf, label);
 
   const active = entity.state === "on";
   const status =

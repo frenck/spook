@@ -353,3 +353,18 @@ test("Check Includes keeps the root when a shared error has many parents", async
     /Included by configuration\.yaml, .* and 3 more\./,
   );
 });
+
+test("Check Includes says when there are more problems than the list holds", async () => {
+  const broken = (count: number) => ({
+    [configuration]: Array.from(
+      { length: count },
+      (_, i) => `key${i}: !include`,
+    ).join("\n"),
+  });
+  const full = await picker(undefined, broken(1001));
+  assert.equal(full.picks.length, 1000);
+  assert.match(full.title, /First 1000\. There are more\./);
+  const fits = await picker(undefined, broken(1000));
+  assert.equal(fits.picks.length, 1000);
+  assert.doesNotMatch(fits.title, /First/);
+});

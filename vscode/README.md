@@ -19,6 +19,8 @@ AI can write your automations. Spook shows whether they are right: in your home,
 
 **Edit remote files without SSH or Samba.** Run **Spook: Open Remote Configuration…** to browse the actual YAML files your home shares in Explorer. Save writable files directly to your home, including through Auto Save. Use the Home Assistant sidebar for UI-managed items and the Spook sidebar for repairs, logs and runs.
 
+No home at hand? Run **Spook: Try the Hallway** to find the mistake in a practice automation, with a live check and a recorded run. It connects to nothing and saves nothing.
+
 Already in Home Assistant? Choose **Open in VS Code** in the full YAML editor to jump straight to the saved item.
 
 ## Why did the hallway light turn on?
@@ -35,6 +37,15 @@ Follow a recorded run to the exact line where a condition passed or stopped the 
 Open a Home Assistant automation in a trusted workspace and ask Copilot Chat “Could this leave the light on after sunrise?” Spook gives Copilot editing instructions, guided workflows and tools to check a suggestion, and none of those need a connection to your home. When you ask it to propose a change, you review the diff before you apply it, but an agent you let change your home can also save there directly.
 
 [Read more about Copilot and Spook](https://spook.boo/vscode-copilot?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+
+## Where your data goes
+
+Everything goes to your own home. Nothing goes to anybody else.
+
+- **Copilot** is different: what you ask it, and what it reads from your home, goes to the service behind your chat.
+- **Links** open in your browser, and only when you select them.
+
+**Spook: Connection Details** says the same, and [the website](https://spook.boo/vscode?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode) has the details. Something not right? **Spook: Report a Problem…** shows you what it would copy, and sends nothing.
 
 ## Prefer your own YAML files?
 

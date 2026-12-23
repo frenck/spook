@@ -1,13 +1,33 @@
 import { t } from "../../i18n.ts";
+import { tellTooOld } from "../../editor/open-update.ts";
 import { env, window, type ExtensionContext, type Uri } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { redeem, type OpenSaved } from "../../connection/handoff.ts";
+import {
+  redeem,
+  type HandoffConnection,
+  type OpenSaved,
+} from "../../connection/handoff.ts";
+import { takingItsTime } from "../../editor/taking-its-time.ts";
+
+// Home Assistant forgets a ticket after this long.
+const lifetime = 60_000;
 
 export function registerHandoff(
   context: ExtensionContext,
   current: () => Remote | undefined,
   open: OpenSaved,
+  { startup, connect }: HandoffConnection,
 ) {
+  async function connectFirst() {
+    const arrived = Date.now();
+    // A link can start VS Code, whose own home then connects by itself.
+    if (startup) await takingItsTime(startup());
+    const remote = current();
+    if (remote) return remote;
+    // Do not start asking when there is nothing left to open.
+    if (Date.now() - arrived < lifetime) return connect();
+  }
+
   context.subscriptions.push(
     window.registerUriHandler({
       async handleUri(uri: Uri) {
@@ -20,19 +40,17 @@ export function registerHandoff(
         )
           return;
         // The URI never chooses an address, a credential or a document.
-        const remote = current();
+        const remote = current() ?? (await connectFirst());
         if (!remote) {
           void window.showInformationMessage(
             t(
-              "Connect to the same Home Assistant in VS Code, then open the saved item again from Home Assistant.",
+              "VS Code is not connected, so the saved item did not open. Connect to the same home, then select Open in VS Code in Home Assistant again.",
             ),
           );
           return;
         }
         if (!remote.client.result.capabilities.includes("editor.handoff")) {
-          void window.showInformationMessage(
-            t("Update Spook and reconnect to open items from Home Assistant."),
-          );
+          void tellTooOld(remote, "handoff");
           return;
         }
         await redeem(

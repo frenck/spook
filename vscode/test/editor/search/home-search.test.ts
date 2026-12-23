@@ -66,7 +66,7 @@ test("reject bad results, duplicate identities and missing capabilities", async 
   }
   const old = remote([]);
   old.client.result.capabilities = [];
-  await assert.rejects(savedFiles(old, "script.wake"), /Update Spook/);
+  await assert.rejects(savedFiles(old, "script.wake"), /newer Spook/);
   for (const query of ["", "   ", "multiple\nlines", "a".repeat(201)])
     await assert.rejects(savedFiles(remote([]), query), /200/);
 });
@@ -224,4 +224,14 @@ test("deletion never says no references when only part of the YAML was searched"
   const part = await deletionImpact(remote([], true), ref, "wake");
   assert.match(part.detail, /^Nothing found in the part/);
   assert.doesNotMatch(part.detail, /No literal references/);
+});
+
+test("a full list and a home that could not be read are told apart", async () => {
+  const all = await savedFiles(remote([script, automation]), "script.wake");
+  assert.equal(searchFiles(all, [], "script.wake", "text", 1).limited, true);
+  assert.ok(!searchFiles(all, [], "script.wake", "text", 2).limited);
+  assert.ok(
+    !searchFiles({ ...all, truncated: true }, [], "script.wake", "text")
+      .limited,
+  );
 });

@@ -1,31 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { initializeTranslations } from "../../src/i18n.ts";
-import { welcomeHtml } from "../../src/connection/welcome-html.ts";
-import { page as inspection } from "../../src/editor/explore/inspection/page.ts";
+import { fillPanel, localizedPages, openPanel } from "./panel-pages.mjs";
 
-import { detailsPage } from "../../src/connection/details/page.ts";
-import { connectionReport } from "../../src/connection/details/report.ts";
-import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
-import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
-import { iconPage } from "../../src/editor/icons/icon-page.ts";
-import { inputPage } from "../../src/editor/templates/input-page.ts";
-import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
-const longName = "Canal House · Upstairs hallway and staircase lighting";
-const sensor = {
-  name: longName,
-  id: "sensor.upstairs_hallway_temperature_and_humidity_monitor",
-};
-const remote = {
-  name: longName,
-  home: "https://example.test/",
-  client: {
-    result: { capabilities: ["script.open"] },
-    request: async () => ({}),
-    activity: () => ({ count: 9, groups: [] }),
-  },
-};
 const browser = await chromium.launch();
 try {
   for (const language of [
@@ -39,183 +15,16 @@ try {
     "pt-br",
     "zh-cn",
   ]) {
-    const bundle = JSON.parse(
-      readFileSync(
-        new URL(
-          "../../l10n/bundle.l10n" +
-            (language === "en" ? "" : "." + language) +
-            ".json",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    );
-    initializeTranslations(language, {
-      bundle,
-      t: (key, ...args) =>
-        (bundle[key] ?? key).replace(/\{(\d+)\}/g, (_, index) => args[index]),
-    });
-    const pages = {
-      connection: detailsPage(
-        remote,
-        await connectionReport(remote),
-        true,
-        "1.0",
-        true,
-      ),
-      repairForm: detailHtml(
-        {
-          type: "repair",
-          item: {
-            key: "test",
-            severity: "warning",
-            domain: "spook",
-            issueId: "demo",
-            title: "Repair",
-            fixable: true,
-            ignored: false,
-          },
-        },
-        false,
-        3,
-        false,
-        true,
-        undefined,
-        {
-          submit: bundle.Submit,
-          fields: [
-            {
-              key: "next_step_id",
-              label: bundle.Repair,
-              required: true,
-              type: "select",
-              options: [{ label: longName, value: "configure" }],
-            },
-          ],
-        },
-      ),
-      repair: detailHtml(
-        {
-          type: "repair",
-          item: {
-            key: "test",
-            severity: "warning",
-            domain: "http",
-            issueId: "http_config",
-            title: "HTTP configuration",
-            description: "Check `configuration.yaml`",
-            fixable: false,
-            ignored: false,
-          },
-        },
-        false,
-        1,
-        false,
-        true,
-        "scripts.yaml · Line 12",
-      ),
-      log: detailHtml(
-        {
-          type: "log",
-          item: {
-            key: "group",
-            logger: "test.integration",
-            level: "ERROR",
-            count: 3,
-            messages: ["First failure", "Second failure"],
-            exception: "Traceback",
-          },
-        },
-        false,
-        2,
-        false,
-        true,
-      ),
-      dashboard: previewPage(),
-      template: inputPage(remote.name, "{{ trigger.entity_id }}", true),
-      graph: graphHtml(
-        {
-          title: "Hallway climate",
-          subtitle: "sensor.hallway_temperature",
-          notes: [],
-          coverage: "partial",
-          retry: true,
-          back: true,
-          inspect: true,
-          groups: [
-            {
-              label: bundle.Automations,
-              rows: [
-                {
-                  key: "one",
-                  ...sensor,
-                  kind: "entity",
-                  evidence: "Hallway lighting",
-                  missing: false,
-                },
-              ],
-            },
-          ],
-        },
-        "graph",
-      ),
-      icons: iconPage(
-        "https://media.test",
-        (file) => "https://media.test/" + file,
-        true,
-      ),
-      sidebar: iconPage(
-        "https://media.test",
-        (file) => "https://media.test/" + file,
-        false,
-      ),
-      welcome: welcomeHtml("layout", "data:", () => "data:,", true),
-      entity: inspection(
-        "Canal House",
-        longName,
-        sensor.id,
-        [sensor],
-        false,
-        false,
-        "Ground floor › Hallway",
-      ),
-      device: inspection(
-        "Canal House",
-        longName,
-        "a".repeat(32),
-        [sensor],
-        true,
-        false,
-        "Ground floor › Hallway",
-      ),
-    };
+    const { bundle, pages } = await localizedPages(language);
     for (const [view, html] of Object.entries(pages)) {
-      const tab = await browser.newPage();
-      const errors = [];
-      tab.on("pageerror", (error) => errors.push(error.message));
-      await tab.evaluate(() => {
-        window.acquireVsCodeApi = () => ({
-          postMessage(message) {
-            window.lastMessage = message;
-          },
-          getState() {},
-          setState() {},
-        });
-      });
-      await tab.route("https://media.test/**", (route) => {
-        const file = new URL(route.request().url()).pathname;
-        assert.ok(["/icons.js", "/icons.css"].includes(file));
-        return route.fulfill({
-          path: new URL("../../media" + file, import.meta.url).pathname,
-        });
-      });
-      await tab.setContent(html);
+      const { tab, errors } = await openPanel(browser, html);
       assert.equal(
         await tab.locator("html").getAttribute("lang"),
         Intl.getCanonicalLocales(language)[0],
       );
       const heading = {
         welcome: "Welcome to Spook",
+        connected: "Welcome to Spook",
         dashboard: "Dashboard preview",
         icons: "Icons",
       }[view];
@@ -231,95 +40,12 @@ try {
           await tab.locator("input").getAttribute("placeholder"),
           bundle["Search icons"],
         );
-      await tab.evaluate(
-        ({ view, sensor, longName, countLabel }) => {
-          const send = (data) =>
-            window.dispatchEvent(new MessageEvent("message", { data }));
-          if (view === "welcome") {
-            send({
-              id: 1,
-              name: longName,
-              address: "https://canal-house.example.test:8123/",
-              nearby: true,
-            });
-          } else if (view === "icons" || view === "sidebar") {
-            send({
-              type: "reset",
-              generation: 1,
-              home: "one",
-              sets: ["mdi", "spook"],
-            });
-            send({
-              type: "results",
-              generation: 1,
-              request: window.lastMessage.request,
-              offset: 0,
-              total: 2,
-              countLabel,
-              items: [
-                { id: "mdi:home-thermometer-outline", keywords: [] },
-                { id: "mdi:lamp", keywords: [] },
-              ],
-            });
-          } else if (view === "device" || view === "entity") {
-            send({
-              values: ["19.4 °C"],
-              status: "Live",
-              hours: 3,
-              device: true,
-              rows: [["Device", longName]],
-              attributes: [
-                {
-                  key: "friendly_name",
-                  label: "friendly_name",
-                  description: longName,
-                },
-              ],
-            });
-            send({
-              usage: [{ kind: "Automation", label: longName }],
-              version: 1,
-            });
-            send({
-              usageIcons: [{ viewBox: "0 0 24 24", path: "M1 1L12 12Z" }],
-              version: 1,
-            });
-            if (view === "entity")
-              send({
-                history: {
-                  start: 0,
-                  end: 3600000,
-                  unit: "°C",
-                  items: [
-                    { timestamp: 0, state: "19" },
-                    { timestamp: 1800000, state: "19.4" },
-                  ],
-                },
-              });
-          } else if (view === "dashboard") {
-            send({
-              model: {
-                title: longName,
-                tabs: ["Home", longName],
-                index: 0,
-                cards: [{ kind: "row", id: sensor.id }],
-              },
-              values: [[sensor.id, { name: longName, value: "19.4 °C" }]],
-              status: "Live",
-            });
-          }
-        },
-        {
-          view,
-          sensor,
-          longName,
-          countLabel: bundle["{0} icons"].replace("{0}", "2"),
-        },
-      );
+      await fillPanel(tab, view, bundle);
       const populated = {
         icons: "[role=option]",
         sidebar: "[role=option]",
-        welcome: "#nearby button",
+        welcome: "#nearby button:visible",
+        connected: "#tryAgain:visible",
         dashboard: "main strong",
         device: ".member b",
         entity: "#facts dd",

@@ -1,4 +1,5 @@
 import { compareText, t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
@@ -78,12 +79,7 @@ export function editorAPI(
           homeHost(home),
         ),
       );
-    if (!active.client.result.capabilities.includes(capability))
-      throw new Error(
-        t(
-          "Update Spook in Home Assistant and reconnect to edit this document.",
-        ),
-      );
+    requireSpook(active, capability, "edit");
     return active.client;
   }
   return {

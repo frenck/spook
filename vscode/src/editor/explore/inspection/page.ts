@@ -74,7 +74,7 @@ ${leaf.source === "helper" ? `<button id="manage-helper" data-action="helper" hi
 <header><h2>${htmlText("Saved references")}</h2><button data-action="usage">${htmlText("Refresh")}</button></header>
 <p>${description}</p>
 <p id="summary" role="status">${htmlText("Finding references…")}</p><div id="matches"></div>
-${device ? "" : `<nav>${folders ? `<button data-action="local">${htmlText("Find references in folder…")}</button>` : ""}<button data-action="runs">${htmlText("Find recorded runs…")}</button></nav>`}
+${device ? "" : `<nav>${folders ? `<button data-action="local">${htmlText("Find references in folder…")}</button>` : ""}<button data-action="runs">${htmlText("Find runs that used this entity…")}</button></nav>`}
 </section>
 </main>
 <script nonce="${nonce}">

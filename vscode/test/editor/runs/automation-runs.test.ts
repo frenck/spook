@@ -293,7 +293,7 @@ test("select a filter without eager trace requests, show safe run details and re
   assert.equal(item.label, "Conditions not met");
   assert.match(item.description, /state of light.hall/);
   assert.match(item.description, /2\s*s/);
-  assert.equal(item.iconPath.id, "filter");
+  assert.equal(item.iconPath.id, "circle-outline");
   window.showQuickPick = () => undefined;
   await commands["spook.filterAutomationRuns"]();
   assert.equal(h.view.description, "Home · Conditions not met");
