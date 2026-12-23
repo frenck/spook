@@ -8,6 +8,7 @@ its event, the way it does both.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -24,7 +25,10 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.recorder_database import value_history
+from custom_components.spook.recorder_database import (
+    value_history,
+    value_history_cache,
+)
 from custom_components.spook.recorder_database.history import HistoryNotKnownError
 from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 from custom_components.spook.recorder_database.value_history_cache import (
@@ -41,6 +45,8 @@ from tests.recorder_database.conftest import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
@@ -189,6 +195,64 @@ async def test_read_again_when_the_recorder_has_new_statistics(
 
     assert reads == 1
     assert entry.async_answer(LAST_BLOCK).now.highest is not None
+    release()
+
+
+@pytest.mark.parametrize(
+    "end",
+    [
+        pytest.param(LAST_BLOCK + timedelta(minutes=10), id="short"),
+        # The first 5 minutes of today: without them there is nothing at all.
+        pytest.param(local(date(2026, 6, 18)) + timedelta(minutes=5), id="empty"),
+    ],
+)
+async def test_statistics_that_come_in_during_a_read(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, end: datetime
+) -> None:
+    """Test a read that missed the new statistics by a moment is done again.
+
+    It asked just before the recorder was done, and is still on its way when
+    the recorder says so. Nothing else would read again for 5 minutes.
+    """
+    entry, release = await async_use_value_history(hass, TEMPERATURE, TODAY, None)
+    assert await async_setup_component(hass, "sensor", {})
+    freezer.move_to(end - timedelta(minutes=4))
+    hass.states.async_set(
+        TEMPERATURE,
+        "19",
+        {
+            "device_class": "temperature",
+            "state_class": "measurement",
+            "unit_of_measurement": "°C",
+        },
+    )
+    await async_wait_recording_done(hass)
+
+    now = end + timedelta(seconds=3)
+    freezer.move_to(now)
+    asked = asyncio.Event()
+    arrives = asyncio.Event()
+    original = value_history_cache.async_read_values
+
+    async def _slow(*args: Any) -> Any:
+        try:
+            return await original(*args)
+        finally:
+            asked.set()
+            await arrives.wait()
+
+    with patch.object(value_history_cache, "async_read_values", _slow):
+        with pytest.raises(HistoryNotKnownError):
+            entry.async_answer(now)
+        await asked.wait()
+
+        do_adhoc_statistics(hass)
+        await async_wait_recording_done(hass)
+        hass.bus.async_fire(EVENT_RECORDER_5MIN_STATISTICS_GENERATED)
+        arrives.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.async_answer(now).now.end == end
     release()
 
 
