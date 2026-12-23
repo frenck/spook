@@ -28,23 +28,24 @@
     },
     {
       "id": "live-feedback",
-      "hash": "6d2453540d83f17a",
-      "source": "9277943c8b5593df",
+      "hash": "44bd21d386e7a67c",
+      "source": "02503cc84e358e84",
       "glossary": {
         "condition": "Bedingung",
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "checks-while-you-type",
-      "hash": "f5b16f3334bf19ec",
-      "source": "5a09f7c0d7047b45",
+      "hash": "828f320670af5f93",
+      "source": "03882ea52264f2a9",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
+        "blueprint": "Blueprint",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "script": "Skript",
@@ -52,60 +53,69 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "messages-beside-the-line",
-      "hash": "aacc06d7c5eabfcd",
-      "source": "4e71d81ecec785fd",
+      "hash": "4226780b7833bb83",
+      "source": "c1bb07093692bb76",
       "glossary": {
         "Problems": "Probleme"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
-      "id": "how-it-looks",
-      "hash": "82f4b71c5747af67",
-      "source": "4f84231202034c33",
-      "glossary": {
-        "icon": "Symbol"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "files-and-formatting",
-      "hash": "e45f88775e529186",
-      "source": "050122ace7c0affc",
+      "id": "while-you-type",
+      "hash": "21a40de19def3391",
+      "source": "0909599065a93f96",
       "glossary": {
         "Enter": "Eingabe",
-        "area": "Bereich",
         "attribute": "Attribut",
         "automation": "Automation",
         "dashboard": "Dashboard",
-        "device": "Gerät",
-        "entity": "Entität",
-        "entity ID": "Entitäts-ID",
-        "floor": "Etage",
-        "label": "Label",
         "script": "Skript",
         "state": "Zustand",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
+    },
+    {
+      "id": "how-it-looks",
+      "hash": "6833d0f51811c553",
+      "source": "804018f2fe6e1e47",
+      "glossary": {
+        "area": "Bereich",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "icon": "Symbol",
+        "label": "Label"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "files-and-formatting",
+      "hash": "b6b1c95b5e26f244",
+      "source": "fdfb3d007e060c84",
+      "glossary": {
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "c896d20102d3ce03",
-      "source": "d5ca21b3a73884e9",
+      "hash": "fb991fc37c742c55",
+      "source": "4681fd2dcba7513e",
       "glossary": {
         "dashboard": "Dashboard"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "debugging",
@@ -120,21 +130,21 @@
     },
     {
       "id": "copilot",
-      "hash": "0fa2043615fa2ac6",
-      "source": "d3600d002859fc38",
+      "hash": "e83a6f0ecfbc2edd",
+      "source": "32736b5574a65512",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "415145c455057c5d",
-      "source": "4890dd354a29df8d",
+      "hash": "634d85d546d469a2",
+      "source": "36ddfaa5c22d7777",
       "glossary": {
         "sidebar": "Seitenleiste"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "the-rest",

@@ -17,21 +17,21 @@
     },
     {
       "id": "intro",
-      "hash": "5d34cbe8bb68a6ca",
-      "source": "0bc8ed3550ba43b6",
+      "hash": "e4b0ad59b78eddc4",
+      "source": "b72433af4990ccf4",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
         "scene": "场景",
         "script": "脚本"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "opening-one",
-      "hash": "d937203e0aa4a9a7",
-      "source": "ee032919f856f0c2",
+      "hash": "0549f4a823ae71cd",
+      "source": "363b48d8d5c4d190",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -48,25 +48,25 @@
         "sidebar": "侧边栏",
         "list": "列表"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "eeabfa7a50bc8de7",
-      "source": "6f1b66f32439c1f4",
+      "hash": "cfe0495c3c757636",
+      "source": "aa4ac53605128e49",
       "glossary": {
         "File": "文件",
         "Save": "保存",
         "scene": "场景"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
     },
     {
       "id": "check-before-you-save",
-      "hash": "c2a734a74f880426",
-      "source": "1a401e5a479378aa",
+      "hash": "17f68bbf79c959ab",
+      "source": "a3effab8f967747c",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -75,13 +75,13 @@
         "script": "脚本",
         "state": "状态"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "669f324ad654a040",
-      "source": "568a9c0c4f535303",
+      "hash": "200b6d5f6560716c",
+      "source": "efadb5739c815fdd",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -100,20 +100,20 @@
         "sidebar": "侧边栏",
         "state": "状态"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "ff553925cf5d7cd7",
-      "source": "de4736db593a0d17",
+      "hash": "e041179cb636299a",
+      "source": "1718a000dfcb29e9",
       "glossary": {
         "automation": "自动化",
         "sidebar": "侧边栏",
         "list": "列表"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

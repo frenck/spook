@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "7f360ddacc306b91",
-      "source": "dc2b084f295b8a9b",
+      "hash": "35bbd37d48172a35",
+      "source": "a828aa71f06bcac4",
       "glossary": {
         "Enter": "Invio",
         "action": "azione",
@@ -58,7 +58,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
     },
     {
       "id": "hover-for-the-answer",
@@ -127,16 +127,17 @@
     },
     {
       "id": "what-goes-where",
-      "hash": "29878dc0449b844f",
-      "source": "78304aa9bd3c06da",
+      "hash": "e21720fd11db303b",
+      "source": "899ad380e5b12979",
       "glossary": {
         "action": "azione",
         "condition": "condizione",
         "template": "modello",
-        "trigger": "attivazione"
+        "trigger": "attivazione",
+        "list": "lista"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

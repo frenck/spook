@@ -38,16 +38,16 @@
     },
     {
       "id": "asking-about-what-is-in-front-of-you",
-      "hash": "6dbf57a586acaba3",
-      "source": "7a0f33a084956d0d",
+      "hash": "bfcbc1076102e3f1",
+      "source": "0764378e8a51ec8f",
       "glossary": {
         "entity": "entidad",
         "entity ID": "ID de entidad",
         "logs": "registros",
         "repair": "reparación"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "guided-workflows",
@@ -62,8 +62,8 @@
     },
     {
       "id": "checks-copilot-can-run",
-      "hash": "124cca0a8e00aec4",
-      "source": "c99ad867c8b7e054",
+      "hash": "fba24451013e05cc",
+      "source": "16c3af4ec3427502",
       "glossary": {
         "entity": "entidad",
         "restart": "reiniciar",
@@ -71,8 +71,8 @@
         "trigger": "disparador",
         "tools": "herramientas"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "reviewing-a-suggestion",

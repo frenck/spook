@@ -66,8 +66,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "41cec5eb5c25537d",
-      "source": "16c3b1de6b92b811",
+      "hash": "025a130b7c6e122e",
+      "source": "457a4ba9fe25504e",
       "glossary": {
         "automation": "オートメーション",
         "blueprint": "ブループリント",
@@ -84,20 +84,20 @@
         "trigger ID": "トリガー ID"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
     },
     {
       "id": "check-reload-restart",
-      "hash": "b304e759c6796b49",
-      "source": "670133459c7fead6",
+      "hash": "f4d17adcc136d86c",
+      "source": "5e75777b23dba996",
       "glossary": {
         "automation": "オートメーション",
         "restart": "再起動",
         "script": "スクリプト",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "next-to-other-yaml-extensions",

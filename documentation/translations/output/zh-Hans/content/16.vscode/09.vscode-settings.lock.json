@@ -29,24 +29,25 @@
     },
     {
       "id": "live-feedback",
-      "hash": "8b96814e656919cc",
-      "source": "9277943c8b5593df",
+      "hash": "0efa7f5e91a54934",
+      "source": "02503cc84e358e84",
       "glossary": {
         "condition": "条件",
         "template": "模板",
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "checks-while-you-type",
-      "hash": "c73ec38184c9a80c",
-      "source": "5a09f7c0d7047b45",
+      "hash": "09bda9892578be84",
+      "source": "03882ea52264f2a9",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "dashboard": "仪表盘",
         "device": "设备",
         "script": "脚本",
@@ -54,61 +55,70 @@
         "template": "模板",
         "trigger": "触发条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "messages-beside-the-line",
-      "hash": "412aa6c9a3d813f0",
-      "source": "4e71d81ecec785fd",
+      "hash": "9c322858047ab7ef",
+      "source": "c1bb07093692bb76",
       "glossary": {
         "Problems": "问题"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
-      "id": "how-it-looks",
-      "hash": "4b230c2d72bff2b7",
-      "source": "4f84231202034c33",
-      "glossary": {
-        "icon": "图标"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "files-and-formatting",
-      "hash": "aa0313b6b6c1da4c",
-      "source": "050122ace7c0affc",
+      "id": "while-you-type",
+      "hash": "6d19492ffd2b3210",
+      "source": "0909599065a93f96",
       "glossary": {
         "Enter": "Enter",
-        "area": "区域",
         "attribute": "属性",
         "automation": "自动化",
         "dashboard": "仪表盘",
-        "device": "设备",
-        "entity": "实体",
-        "entity ID": "实体标识符",
-        "floor": "楼层",
-        "label": "标签",
         "script": "脚本",
         "state": "状态",
         "template": "模板",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
+    },
+    {
+      "id": "how-it-looks",
+      "hash": "afe428fc75320067",
+      "source": "804018f2fe6e1e47",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "icon": "图标",
+        "label": "标签"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "files-and-formatting",
+      "hash": "b8d98f68add37738",
+      "source": "fdfb3d007e060c84",
+      "glossary": {
+        "template": "模板"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "d21913f450d3f120",
-      "source": "d5ca21b3a73884e9",
+      "hash": "b4f20160f2f6ab99",
+      "source": "4681fd2dcba7513e",
       "glossary": {
         "dashboard": "仪表盘"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "debugging",
@@ -123,21 +133,21 @@
     },
     {
       "id": "copilot",
-      "hash": "0fa2043615fa2ac6",
-      "source": "d3600d002859fc38",
+      "hash": "e83a6f0ecfbc2edd",
+      "source": "32736b5574a65512",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "606175d34e0243f2",
-      "source": "4890dd354a29df8d",
+      "hash": "8e1f1de69238f530",
+      "source": "36ddfaa5c22d7777",
       "glossary": {
         "sidebar": "侧边栏"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "the-rest",

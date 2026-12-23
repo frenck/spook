@@ -27,8 +27,8 @@
     },
     {
       "id": "opening-a-run",
-      "hash": "24838e4a334ee50c",
-      "source": "0ce2f91c250bfae3",
+      "hash": "da5bb6bc25d7c0e3",
+      "source": "fba19acae4f8c272",
       "glossary": {
         "Timeline": "Chronologie",
         "action": "action",
@@ -39,8 +39,8 @@
         "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "going-through-it",
@@ -105,15 +105,15 @@
     },
     {
       "id": "what-if-it-restarts-halfway",
-      "hash": "2cd734b31110de9c",
-      "source": "a8e31df2e341ca7f",
+      "hash": "11f86f3cc006172b",
+      "source": "0e6b689d897f3a66",
       "glossary": {
         "automation": "automatisation",
         "restart": "redémarrer",
         "trigger": "déclencheur"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

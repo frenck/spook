@@ -17,21 +17,21 @@
     },
     {
       "id": "intro",
-      "hash": "d9bd7a7c91e23308",
-      "source": "0bc8ed3550ba43b6",
+      "hash": "492e7b4c455cefec",
+      "source": "b72433af4990ccf4",
       "glossary": {
         "automation": "automação",
         "dashboard": "dashboard",
         "scene": "cena",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "opening-one",
-      "hash": "568da8c5f8a49a8a",
-      "source": "ee032919f856f0c2",
+      "hash": "8603afb4e07a0870",
+      "source": "363b48d8d5c4d190",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -47,25 +47,25 @@
         "script": "script",
         "sidebar": "barra lateral"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "1fd598f290ba31da",
-      "source": "6f1b66f32439c1f4",
+      "hash": "5a31ea735d502370",
+      "source": "aa4ac53605128e49",
       "glossary": {
         "File": "Arquivo",
         "Save": "Salvar",
         "scene": "cena"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
     },
     {
       "id": "check-before-you-save",
-      "hash": "a8614a52b7705e84",
-      "source": "1a401e5a479378aa",
+      "hash": "861b28e1fa40d06f",
+      "source": "a3effab8f967747c",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -74,13 +74,13 @@
         "script": "script",
         "state": "estado"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "b2dad4053affc385",
-      "source": "568a9c0c4f535303",
+      "hash": "78fb891c697050ba",
+      "source": "efadb5739c815fdd",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -99,19 +99,19 @@
         "sidebar": "barra lateral",
         "state": "estado"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "9f56e86e7babb9aa",
-      "source": "de4736db593a0d17",
+      "hash": "fa782efc0d780b9b",
+      "source": "1718a000dfcb29e9",
       "glossary": {
         "automation": "automação",
         "sidebar": "barra lateral"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }

@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "fd24b248876b805a",
-      "source": "dc2b084f295b8a9b",
+      "hash": "320cf84c5a88523b",
+      "source": "a828aa71f06bcac4",
       "glossary": {
         "Enter": "Enter",
         "action": "动作",
@@ -57,7 +57,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-23"
     },
     {
       "id": "hover-for-the-answer",
@@ -125,16 +125,17 @@
     },
     {
       "id": "what-goes-where",
-      "hash": "ae8c74449d0c1a49",
-      "source": "78304aa9bd3c06da",
+      "hash": "b3d589b492cf743a",
+      "source": "899ad380e5b12979",
       "glossary": {
         "action": "动作",
         "condition": "条件",
         "template": "模板",
-        "trigger": "触发条件"
+        "trigger": "触发条件",
+        "list": "列表"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-23"
     }
   ]
 }
