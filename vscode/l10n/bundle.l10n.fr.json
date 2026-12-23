@@ -4157,6 +4157,7 @@
   "This is how it was around {0}.": "Voilà comment c’était autour de {0}.",
   "This is how it was at {0}.": "Dernières données reçues : {0}.",
   "This is practice. Nothing was saved, not in a home and not on this computer.": "Ceci est un exercice. Rien n’a été enregistré, ni dans un domicile ni sur cet ordinateur.",
+  "This is the first part of what Home Assistant wrote, because it is very long. It can hold a code or a token, so read it before you share it. Copy takes only this part.": "Voici la première partie de ce que Home Assistant a écrit, car c’est très long. Cela peut contenir un code ou un jeton, alors lisez-le avant de le partager. « Copier » ne prend que cette partie.",
   "This is wider than saving one item. Home Assistant checks the configuration first and reloads nothing when it is not valid. Entities of the reloaded integrations can be briefly unavailable.": "Cela va au-delà de l'enregistrement d'un seul élément. Home Assistant vérifie d'abord la configuration et ne recharge rien si elle n'est pas valide. Les entités des intégrations rechargées peuvent être brièvement indisponibles.",
   "This item changed in Home Assistant. Reload it before continuing.": "Cet élément a été modifié dans Home Assistant. Rechargez-le avant de continuer.",
   "This item has changed. Refresh Home or reload the item before changing its category.": "Cet élément a été modifié. Actualisez Domicile ou rechargez l’élément avant de changer sa catégorie.",

@@ -4157,6 +4157,7 @@
   "This is how it was around {0}.": "This is how it was around {0}.",
   "This is how it was at {0}.": "This is how it was at {0}.",
   "This is practice. Nothing was saved, not in a home and not on this computer.": "This is practice. Nothing was saved, not in a home and not on this computer.",
+  "This is the first part of what Home Assistant wrote, because it is very long. It can hold a code or a token, so read it before you share it. Copy takes only this part.": "This is the first part of what Home Assistant wrote, because it is very long. It can hold a code or a token, so read it before you share it. Copy takes only this part.",
   "This is wider than saving one item. Home Assistant checks the configuration first and reloads nothing when it is not valid. Entities of the reloaded integrations can be briefly unavailable.": "This is wider than saving one item. Home Assistant checks the configuration first and reloads nothing when it is not valid. Entities of the reloaded integrations can be briefly unavailable.",
   "This item changed in Home Assistant. Reload it before continuing.": "This item changed in Home Assistant. Reload it before continuing.",
   "This item has changed. Refresh Home or reload the item before changing its category.": "This item has changed. Refresh Home or reload the item before changing its category.",

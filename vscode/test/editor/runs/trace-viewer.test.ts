@@ -703,6 +703,15 @@ test("the full error is read when somebody asks, with a warning, and copied only
   await commands["spook.showFullError"]();
   assert.equal(env.copied, "token hunter2");
 
+  // Nobody could read the end of this one, so it is not copied either.
+  const long = "x".repeat(5000) + "token hunter3";
+  answer = { trace: { "action/0": [{ timestamp: at, error: long }] } };
+  await commands["spook.showFullError"]();
+  const { detail } = shown.at(-1)!;
+  assert.match(detail!, /^This is the first part of what Home Assistant wrote/);
+  assert.ok(detail!.endsWith("\n\n" + env.copied));
+  assert.doesNotMatch(env.copied!, /hunter3/);
+
   answer = { trace: {} };
   await commands["spook.showFullError"]();
   assert.match(shown.at(-1)!.message, /recorded no error/);

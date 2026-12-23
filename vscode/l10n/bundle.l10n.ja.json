@@ -4157,6 +4157,7 @@
   "This is how it was around {0}.": "{0} ごろの状態です。",
   "This is how it was at {0}.": "{0} 時点の内容です。",
   "This is practice. Nothing was saved, not in a home and not on this computer.": "これは練習です。ホームにも、このコンピューターにも、何も保存していません。",
+  "This is the first part of what Home Assistant wrote, because it is very long. It can hold a code or a token, so read it before you share it. Copy takes only this part.": "とても長いため、これは Home Assistant が書いた内容の最初の部分です。コードやトークンが含まれることがあるため、共有する前に読んでください。「コピー」でコピーされるのはこの部分だけです。",
   "This is wider than saving one item. Home Assistant checks the configuration first and reloads nothing when it is not valid. Entities of the reloaded integrations can be briefly unavailable.": "これは1つの項目を保存する以上の範囲です。Home Assistant は設定を最初に確認し、有効でない場合は再読み込みを行いません。再読み込みされる統合のエンティティは一時的に利用できない場合があります。",
   "This item changed in Home Assistant. Reload it before continuing.": "この項目は Home Assistant で変更されました。続けて前に進む前に、再読み込みしてください。",
   "This item has changed. Refresh Home or reload the item before changing its category.": "この項目は変更されています。カテゴリーを変更する前に、「ホーム」を更新するか項目を再読み込みしてください。",

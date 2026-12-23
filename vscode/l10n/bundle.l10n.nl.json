@@ -4157,6 +4157,7 @@
   "This is how it was around {0}.": "Zo was het rond {0}.",
   "This is how it was at {0}.": "Dit is de stand van {0}.",
   "This is practice. Nothing was saved, not in a home and not on this computer.": "Dit is een oefening. Er is niets opgeslagen, niet in een huis en niet op deze computer.",
+  "This is the first part of what Home Assistant wrote, because it is very long. It can hold a code or a token, so read it before you share it. Copy takes only this part.": "Dit is het eerste deel van wat Home Assistant schreef, omdat het erg lang is. Er kan een code of een token in staan, dus lees het voordat je het deelt. Kopiëren neemt alleen dit deel mee.",
   "This is wider than saving one item. Home Assistant checks the configuration first and reloads nothing when it is not valid. Entities of the reloaded integrations can be briefly unavailable.": "Dit gaat verder dan één item opslaan. Home Assistant controleert eerst de configuratie en herlaadt niets als deze ongeldig is. Entiteiten van de herladen integraties kunnen tijdelijk onbeschikbaar zijn.",
   "This item changed in Home Assistant. Reload it before continuing.": "Dit item is gewijzigd in Home Assistant. Laad het opnieuw voor je doorgaat.",
   "This item has changed. Refresh Home or reload the item before changing its category.": "Dit item is gewijzigd. Vernieuw Huis of laad het item opnieuw voordat je de categorie wijzigt.",
