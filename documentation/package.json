@@ -20,7 +20,7 @@
   "dependencies": {
     "@iconify-json/circle-flags": "1.2.15",
     "@iconify-json/mdi": "1.2.3",
-    "@nuxt/content": "3.17.0",
+    "@nuxt/content": "3.17.1",
     "@nuxt/image": "2.2.1",
     "@nuxt/ui": "4.13.3",
     "@nuxtjs/i18n": "10.8.0",
