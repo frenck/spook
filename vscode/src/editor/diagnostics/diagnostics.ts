@@ -171,6 +171,16 @@ export function registerDiagnostics(
     );
   }
 
+  // VS Code shows a new list a moment after it is made. What somebody selects
+  // until then is still about the same repair or log. Not for a line in a file:
+  // that can be another one by now.
+  function latest(node: Node | undefined) {
+    if (!node) return;
+    const { id, generation: made } = node;
+    for (const now of parents.keys())
+      if (now.id === id && now.generation === made && valid(now)) return now;
+  }
+
   const view = window.createTreeView<Node>("spook.diagnostics", {
     treeDataProvider: {
       onDidChangeTreeData: change.event,
@@ -640,8 +650,9 @@ export function registerDiagnostics(
     if (location && live()) await openLocation(location, live);
   }
 
-  async function copy(element?: Node) {
-    if (!valid(element)) return;
+  async function copy(selected?: Node) {
+    const element = latest(selected);
+    if (!element) return;
     const text = details(element);
     if (text === undefined) return;
     return copyText(text);
@@ -685,8 +696,9 @@ export function registerDiagnostics(
     }
   }
 
-  async function openInHome(element?: Node) {
-    if (element && !valid(element)) return;
+  async function openInHome(selected?: Node) {
+    const element = latest(selected);
+    if (selected && !element) return;
     if (away) return tellAway(away);
     const request = clearRepairHint();
     const remote = current;
@@ -715,16 +727,16 @@ export function registerDiagnostics(
     );
   }
 
-  async function openIntegration(element?: Node) {
-    const path = valid(element) && element.row && rowIntegration(element.row);
+  async function openIntegration(selected?: Node) {
+    const element = latest(selected);
+    const path = element?.row && rowIntegration(element.row);
     if (path) await openHomePage(path);
   }
 
-  async function openLink(element?: Node) {
+  async function openLink(selected?: Node) {
+    const element = latest(selected);
     const link =
-      valid(element) && element.row?.type === "repair"
-        ? element.row.item.link
-        : undefined;
+      element?.row?.type === "repair" ? element.row.item.link : undefined;
     if (link)
       await openExternal(referral(link), t("Could not open this link."));
   }
@@ -930,9 +942,9 @@ export function registerDiagnostics(
     commands.registerCommand("spook.filterDiagnostics", filter),
     commands.registerCommand("spook.showDiagnostic", show),
     commands.registerCommand("spook.openReportedYaml", openYaml),
-    commands.registerCommand("spook.askAboutDiagnostic", (element?: Node) => {
-      if (!valid(element) || !element.row) return;
-      const row = element.row;
+    commands.registerCommand("spook.askAboutDiagnostic", (selected?: Node) => {
+      const row = latest(selected)?.row;
+      if (!row) return;
       return prepareQuestion(
         t("Explain this Home Assistant problem and suggest a fix"),
         ...diagnosticSummary(row),

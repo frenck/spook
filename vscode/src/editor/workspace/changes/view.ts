@@ -44,6 +44,9 @@ export function registerLocalDrafts(
   let rows = new Map<number, Row>();
   let next = 0;
   const handles = new WeakMap<Row, number>();
+  // The same draft keeps its handle. VS Code shows a new list a moment after
+  // it is made, and what somebody selects until then has to work as well.
+  const known = new Map<string, number>();
   const preview = rowPreview();
   const view = window.createTreeView<Home | Row>("spook.localChanges", {
     treeDataProvider: {
@@ -125,8 +128,10 @@ export function registerLocalDrafts(
       rows = new Map();
       for (const group of groups)
         for (const row of group.children) {
-          handles.set(row, ++next);
-          rows.set(next, row);
+          const handle = known.get(row.entry.id) ?? ++next;
+          known.set(row.entry.id, handle);
+          handles.set(row, handle);
+          rows.set(handle, row);
         }
       view.description = found.length ? String(found.length) : undefined;
       // Drafts that could not be read are still there, so the number stays.
@@ -204,14 +209,15 @@ export function registerLocalDrafts(
     }
   }
   async function open(
-    row: Row | undefined,
+    selected: Row | undefined,
     action?:
       | "revertLocal"
       | "compareDocument"
       | "resolveChanges"
       | "duplicateDocument",
   ) {
-    if (!row || rows.get(handles.get(row)!) !== row) return;
+    const row = selected && rows.get(handles.get(selected)!);
+    if (!row) return;
     try {
       const { entry } = row;
       if (action === "duplicateDocument" && entry.key.startsWith("new:"))

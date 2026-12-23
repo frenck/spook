@@ -481,6 +481,27 @@ test("a slow answer from the previous home never reaches the tree", async () => 
   );
 });
 
+test("a menu still works when the list was made again while it was open", async () => {
+  const h = host();
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const old = h.roots().map((root) => h.rows(root)[0]);
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  assert.notEqual(h.rows(h.roots()[0])[0], old[0]);
+
+  for (const row of old) await h.command("spook.copyDiagnostic")(row);
+  assert.equal(h.clipboard.length, 2);
+
+  // What is not there any more has nothing to copy.
+  h.answers.set("system_log/list", () => []);
+  await h.command("spook.refreshDiagnostics")();
+  await h.settle();
+  await h.command("spook.copyDiagnostic")(old[1]);
+  assert.equal(h.clipboard.length, 2);
+});
+
 test("click commands from before a home switch do nothing", async () => {
   const h = host();
   h.update(h.remote("first"));

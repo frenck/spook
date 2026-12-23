@@ -207,16 +207,31 @@ test("announce draft identities once and keep private recovery keys out of spoke
   }
 });
 
-test("ignore forged, replaced and stale selections", async () => {
+test("ignore forged and replaced selections, and drafts that are gone", async () => {
   const { row, item, calls, state, command } = await host();
   await command("discardLocalDraft", { ...row });
   state.key = "other";
   await command("compareLocalDraft", row);
   await tick();
   state.key = row.entry.key;
+  state.found = [];
+  await command("refreshLocalChanges");
+  await tick();
+  await command("compareLocalDraft", row);
   await command("reopenLocal", ...item.command.arguments);
   assert.equal(state.opened, 0);
   assert.deepEqual(calls, []);
+});
+
+test("a selection still counts when the list was made again in the meantime", async () => {
+  const { row, item, calls, state, command } = await host();
+  state.found = [{ ...row.entry }];
+  await command("refreshLocalChanges");
+  await tick();
+  await command("compareLocalDraft", row);
+  await command("reopenLocal", ...item.command.arguments);
+  assert.equal(state.opened, 2);
+  assert.deepEqual(calls, [["spook.compareDocument", "spook://test"]]);
 });
 
 test("an explicit check refreshes the list without opening or writing, and resolves only on request", async () => {

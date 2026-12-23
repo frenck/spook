@@ -410,6 +410,11 @@ export function registerConfiguration(
         if (folderOf(doc.uri)) void check(doc);
     }, 350);
   }
+  function start() {
+    for (const doc of workspace.textDocuments)
+      if (folderOf(doc.uri)) void providers.open(doc);
+    refresh();
+  }
   function changed(uri: Uri, editing = false) {
     const folder = folderOf(uri);
     if (!folder) return;
@@ -454,11 +459,11 @@ export function registerConfiguration(
       providers.dispose();
       projects.invalidate();
       problems.clear();
-      refresh();
+      start();
     }),
     workspace.onDidGrantWorkspaceTrust(() => {
       watchers.refresh();
-      refresh();
+      start();
     }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.checks")) refresh();
@@ -466,6 +471,7 @@ export function registerConfiguration(
     workspace.onDidOpenTextDocument((doc) => {
       if (doc.isDirty) buffers.edit(doc);
       else if (folderOf(doc.uri)) refresh();
+      if (folderOf(doc.uri)) void providers.open(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       release(doc);
@@ -640,7 +646,7 @@ export function registerConfiguration(
       '"',
     ),
   );
-  refresh();
+  start();
   return {
     recheck() {
       releaseAll();

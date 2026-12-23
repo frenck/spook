@@ -139,7 +139,18 @@ export function fileProviders(
       ),
     );
   }
+  // Somebody may type right after opening a file. The debounced check starts
+  // over with every key, and until it runs the file would have no providers.
+  async function open(doc: TextDocument) {
+    let version: number;
+    do {
+      version = doc.version;
+      const source = await projects.get(doc);
+      if (source) return update(doc, source);
+    } while (!doc.isClosed && doc.version !== version);
+  }
   return {
+    open,
     update,
     remove(doc: TextDocument) {
       // A language switch closes and reopens the same live document. Honor

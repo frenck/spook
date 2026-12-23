@@ -45,7 +45,11 @@ const { registerFormatting } =
   await import("../../../src/editor/yaml/format-provider.ts");
 hooks.deregister();
 
-function host() {
+function host(
+  get: (
+    doc: TextDocument,
+  ) => Promise<ConfigurationSource | undefined> = async () => undefined,
+) {
   const events = new Set<(event: unknown) => void>();
   let format = "all";
   const selected: string[] = [];
@@ -101,7 +105,7 @@ function host() {
     };
   }
   const providers = fileProviders(
-    {} as Parameters<typeof fileProviders>[0],
+    { get } as unknown as Parameters<typeof fileProviders>[0],
     async () => undefined,
   );
   function open(path: string, languageId = "yaml") {
@@ -227,5 +231,55 @@ test("an unrelated file or a manual language change before recognition never tri
     folder: "second" as unknown as ConfigurationSource["folder"],
   });
   assert.deepEqual(selected, ["configuration.yaml"]);
+  providers.dispose();
+});
+
+test("a file gets its providers while somebody is already typing in it", async () => {
+  const doc = {
+    uri: { path: "automations.yaml", scheme: "file" },
+    languageId: "spook-yaml",
+    isClosed: false,
+    version: 1,
+  };
+  let scans = 0;
+  const { providers, active } = host(async () => {
+    // The first two scans are out of date before they finish.
+    if (++scans < 3) {
+      doc.version++;
+      return;
+    }
+    return {
+      folder: "home",
+      path: "automations.yaml",
+    } as unknown as ConfigurationSource;
+  });
+
+  await providers.open(doc as unknown as TextDocument);
+  assert.equal(scans, 3);
+  assert.deepEqual([...active], ["home/Document", "home/DocumentRange"]);
+  providers.dispose();
+});
+
+test("an unrelated file and a closed file are not scanned again", async () => {
+  const doc = {
+    uri: { path: "compose.yaml", scheme: "file" },
+    languageId: "yaml",
+    isClosed: false,
+    version: 1,
+  };
+  let scans = 0;
+  const { providers, active } = host(async () => {
+    scans++;
+    if (doc.isClosed) doc.version++;
+    return undefined;
+  });
+
+  await providers.open(doc as unknown as TextDocument);
+  assert.equal(scans, 1);
+
+  doc.isClosed = true;
+  await providers.open(doc as unknown as TextDocument);
+  assert.equal(scans, 2);
+  assert.equal(active.size, 0);
   providers.dispose();
 });
