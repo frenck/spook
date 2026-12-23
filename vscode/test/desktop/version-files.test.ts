@@ -120,7 +120,7 @@ test("signing out deletes the history of that home and its key", async (t) => {
   await store.forget(home);
   assert.equal((await files()).length, 1);
   assert.ok(!values.get(historyKey)!.includes(key));
-  assert.ok(!values.get(historyKey)!.includes(home));
+  assert.deepEqual(Object.keys(JSON.parse(values.get(historyKey)!)), [other]);
   assert.deepEqual(await kept(store), []);
   assert.deepEqual(await kept(store, item("hall", other)), ["r2"]);
 

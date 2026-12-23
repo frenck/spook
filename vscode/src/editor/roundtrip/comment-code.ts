@@ -30,7 +30,14 @@ const reminders = new Set([
 const toolComment =
   /^#\s*(?:#?(?:end)?region\b|yamllint\b|yaml-language-server\b|prettier-ignore|cspell|spell-?checker|vim?:|-\*-|noqa\b|!)/i;
 
-const id = /^[a-z0-9_]+(?:[._][a-z0-9_]+)+$/;
+// An ID like light.hall or turn_on. Two checks, because one expression for both
+// takes minutes on a long line of underscores.
+const idWords = /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/;
+const joined = /.[._]./;
+
+function isId(word: string) {
+  return idWords.test(word) && joined.test(word);
+}
 
 // Whether this reads as YAML or a template that somebody switched off, and not
 // as something somebody wrote for people. In doubt it is code: leaving a
@@ -55,7 +62,7 @@ function codeLine(line: string, ownKeys: Set<string>): boolean {
   if (/\w\(\s*['"]/.test(line.replace(/\{\{.*?\}\}/g, ""))) return true;
 
   if (/^(?:true|false|null|on|off|yes|no)$/i.test(line)) return true;
-  if (line.split(/[\s,]+/).every((word) => id.test(word))) return true;
+  if (line.split(/[\s,]+/).every(isId)) return true;
 
   const pair = /^("[^"]*"|'[^']*'|[^\s:]+)\s*:(?:\s+(.*))?$/.exec(line);
   return !!pair && codePair(pair[1], pair[2] ?? "", ownKeys);

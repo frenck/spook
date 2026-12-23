@@ -113,6 +113,15 @@ for (const comment of switchedOff)
     assert.deepEqual(noteOffers(step(comment), "automation"), []);
   });
 
+// Took minutes once, on a line people draw between two parts of their YAML.
+test("a long divider is read at once", () => {
+  const started = performance.now();
+  noteOffers(step("# " + "_".repeat(200) + " Morning"), "automation");
+  noteOffers(step("# " + "_".repeat(200) + "!"), "automation");
+  noteOffers(step("# " + "a.".repeat(200) + "!"), "automation");
+  assert.ok(performance.now() - started < 1000);
+});
+
 test("the note goes behind what the step is", () => {
   assert.equal(
     kept(step("# Turn on the light")),
