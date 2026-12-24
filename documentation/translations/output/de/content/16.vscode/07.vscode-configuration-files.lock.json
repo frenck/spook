@@ -15,44 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "107fc9a7fc7f0f97",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "e3fe89d37dca457c",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "Blueprint",
         "dashboard": "Dashboard"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "68ce332fdd4daad8",
-      "source": "b11fa5a7ed8db221",
+      "hash": "fd3632e8b0ea0e02",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "Automation",
-        "condition": "Bedingung",
-        "template": "Template"
+        "condition": "Bedingung"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "0f89ee8f71569de8",
-      "source": "3774e396aa5ef415",
+      "hash": "68d574f9b0def96f",
+      "source": "766099f0a04b121f",
       "glossary": {
+        "AI agent": "KI-Agent",
+        "device": "Gerät",
+        "integration": "Integration",
         "label": "Label"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -68,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "ffdb9c10f25a3a29",
-      "source": "457a4ba9fe25504e",
+      "hash": "8c2ce89278b99297",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "Probleme",
         "automation": "Automation",
         "blueprint": "Blueprint",
         "device": "Gerät",
@@ -85,12 +88,12 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "1f11628ac8e054c0",
-      "source": "0fe27ca5c01ef111",
+      "hash": "b56130a3d4ba7f6a",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "Automation",
         "dashboard": "Dashboard",
@@ -98,7 +101,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

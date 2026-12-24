@@ -19,6 +19,8 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
+const { flowRequests } =
+  await import("../../src/protocol/onboarding/config-flow.ts");
 const { setup } = await import("../../src/connection/onboarding.ts");
 hooks.deregister();
 
@@ -27,7 +29,7 @@ function session() {
   const catalog = marketplace();
   const handle = setup(
     "https://home.example/",
-    () => "secret",
+    flowRequests("https://home.example/", () => "secret"),
     version,
     controller.signal,
   );

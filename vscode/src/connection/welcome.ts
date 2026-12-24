@@ -27,7 +27,7 @@ const offers = {
   openScript: "script.open",
   openScene: "scene.open",
   openDashboard: "dashboard.open",
-  openWorkspace: "editor.configuration_files",
+  openConfigurationFolder: "editor.folder",
 };
 
 export function welcomePage(
@@ -280,9 +280,8 @@ export function welcomePage(
     });
     webview.html = welcomeHtml(
       crypto.randomUUID(),
-      webview.cspSource,
-      (file) => webview.asWebviewUri(Uri.joinPath(media, file)).toString(),
       host.inStudio ? "studio" : host.desktop ? "desktop" : "web",
+      webview,
     );
   }
   return { show, update };

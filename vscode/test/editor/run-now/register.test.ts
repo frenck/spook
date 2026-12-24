@@ -3,12 +3,16 @@ import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
+import { answerBoxes, type Box } from "./boxes.ts";
 
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const commands = {}, window = {}, workspace = {}, env = {};
   export const ProgressLocation = { Window: 10 };
+  export const InputBoxValidationSeverity = { Info: 1 };
+  export const QuickInputButtons = { Back: { tooltip: "Back" } };
+  export class ThemeIcon {}
   export class Uri {}
 `);
 const { commands, window, workspace } = await import(stub);
@@ -93,6 +97,10 @@ type Setup = {
   kind?: string;
   selected?: () => unknown;
   inFile?: () => unknown;
+  // The fields of the script, as Home Assistant tells them of the action.
+  fields?: () => Raw;
+  // What somebody does in the box of a field.
+  act?: (box: Box, index: number) => void;
 };
 
 const press = ({ text, buttons }: Asked) =>
@@ -113,6 +121,8 @@ function setup({
     key: "hall",
   }),
   inFile = () => undefined,
+  fields = () => ({}),
+  act = (box) => box.enter(),
 }: Setup = {}) {
   const asked: Asked[] = [];
   const sent: Raw[] = [];
@@ -154,6 +164,7 @@ function setup({
     asked.push(one);
     return select(one);
   };
+  const boxes = answerBoxes(window, act);
   window.showWarningMessage = message;
   window.showInformationMessage = message;
   window.showErrorMessage = message;
@@ -174,6 +185,16 @@ function setup({
     inFile: async () => inFile(),
     hasLocalChanges: async () => edited,
     current: () => connection.now,
+    homeData: () => ({
+      actions: async () => ({
+        services: {
+          script: {
+            hall: { fields: fields() },
+            packaged: { fields: fields() },
+          },
+        },
+      }),
+    }),
     away: () => undefined,
     nameOf: (id: string) => (id.endsWith(".hall") ? "Hall" : undefined),
     async open(
@@ -187,7 +208,7 @@ function setup({
     },
   } as unknown as Parameters<typeof registerRunNow>[0]);
 
-  return { asked, sent, looked, ran, opened, connection, run };
+  return { asked, sent, looked, ran, opened, connection, boxes, run };
 }
 
 // The list of entities is only there once somebody opened it.
@@ -665,23 +686,44 @@ test("one in a YAML file that is not loaded does not run", async () => {
   }
 });
 
-test("a script in a YAML file that needs values has no editor to offer", async () => {
-  const { asked, sent, run } = setup({
+// A script whose walk turns on the light somebody fills in.
+const lights: Raw = {
+  lamp: { name: "Lamp", required: true, selector: { text: {} } },
+  level: {
+    name: "Level",
+    default: 40,
+    selector: { number: { min: 1, max: 100 } },
+  },
+  note: {},
+};
+const scripted = (more: Raw = {}, names = Object.keys(lights)) => ({
+  ...unlocks(),
+  kind: "script",
+  entity_id: "script.hall",
+  name: "Hall",
+  fields: names.map((field) => ({ field, required: false, given: false })),
+  ...more,
+});
+
+test("a script in a YAML file is asked about here, with no other place to go", async () => {
+  const { boxes, looked, sent, run } = setup({
     inFile: () => inFile(undefined, "script"),
-    looks: [
-      {
-        ...loaded(),
-        kind: "script",
-        entity_id: "script.hall",
-        fields: [{ field: "who", name: null, required: true, given: false }],
-      },
-    ],
+    looks: [{ ...loaded(), ...scripted({}, ["lamp"]), saved: undefined }],
+    fields: () => ({ lamp: lights.lamp }),
+    act: (box) => {
+      box.type("desk");
+      box.enter();
+    },
   });
   await run();
-  assert.deepEqual(asked, [
-    { text: "Hall needs a value for who.", detail: undefined, buttons: [] },
-  ]);
-  assert.deepEqual(sent, []);
+
+  assert.deepEqual(
+    boxes.map(({ buttons }) => buttons),
+    [[]],
+  );
+  assert.deepEqual(looked.at(-1)?.variables, { lamp: "desk" });
+  assert.deepEqual(sent[0].variables, { lamp: "desk" });
+  assert.equal(sent[0].loaded, true);
 });
 
 test("says why one in a file cannot be found, and asks nothing", async () => {
@@ -693,34 +735,183 @@ test("says why one in a file cannot be found, and asks nothing", async () => {
   assert.deepEqual([looked, sent], [[], []]);
 });
 
-test("a script that needs values is not run, and can be opened elsewhere", async () => {
-  const script = {
-    ...unlocks(),
-    kind: "script",
-    entity_id: "script.hall",
-    fields: [
-      { field: "who", name: "Who to tell", required: true, given: false },
-      { field: "how", name: null, required: true, given: false },
-      { field: "why", name: "Why", required: false, given: false },
-    ],
-  };
-  const { asked, sent, ran, run } = setup({
-    kind: "script",
-    looks: [script],
-    select: ({ buttons }) => buttons[0],
+const script: Setup = {
+  kind: "script",
+  looks: [scripted()],
+  fields: () => lights,
+};
+
+test("asks for the fields of a script, shows them, and runs with exactly those", async () => {
+  const { asked, boxes, looked, sent, run } = setup({
+    ...script,
+    act: (box, index) => {
+      if (!index) box.type("desk");
+      box.enter();
+    },
   });
   await run();
-  await turn();
-  assert.match(
-    asked[0].text,
-    /^Hall needs a value for Who to tell,? and how\.$/,
+
+  assert.deepEqual(
+    boxes.map(({ title }) => title),
+    ["Hall · Lamp · 1 of 3", "Hall · Level · 2 of 3", "Hall · note · 3 of 3"],
   );
-  assert.deepEqual(asked[0].buttons, ["Open in Home Assistant"]);
-  assert.deepEqual(sent, []);
+  assert.equal(
+    asked[0].detail,
+    "Lamp: desk\nLevel: 40\nLeft empty: note\n\nUnlocks Front door",
+  );
+  // Once to know the fields, once with them, and once after the yes.
+  const variables = { lamp: "desk", level: 40 };
+  assert.deepEqual(
+    looked.map((question) => question.variables),
+    [undefined, variables, variables],
+  );
+  assert.deepEqual(sent, [
+    { kind: "script", key: "hall", revision: "one", variables },
+  ]);
+});
+
+test("closing any of the questions runs nothing", async () => {
+  for (const at of [0, 1, 2]) {
+    const { asked, boxes, sent, run } = setup({
+      ...script,
+      act(box, index) {
+        if (index === at) return box.close();
+        if (!index) box.type("desk");
+        box.enter();
+      },
+    });
+    await run();
+    assert.equal(boxes.length, at + 1);
+    assert.deepEqual([asked, sent], [[], []]);
+  }
+});
+
+test("a script with fields can be opened in Home Assistant instead", async () => {
+  const { asked, boxes, sent, ran, run } = setup({
+    ...script,
+    act: (box) => box.press(box.buttons[0]),
+  });
+  await run();
+
+  assert.equal(boxes.length, 1);
+  assert.equal(boxes[0].buttons[0].tooltip, "Open in Home Assistant");
+  assert.deepEqual([asked, sent], [[], []]);
   assert.deepEqual(
     ran.map(([name]) => name),
     ["spook.openInHomeAssistant"],
   );
+});
+
+test("asks for the fields again when the script changed in between", async () => {
+  const two = {
+    lamp: lights.lamp,
+    room: { name: "Room", required: true, selector: { text: {} } },
+  };
+  let changed = false;
+  const { asked, boxes, sent, run } = setup({
+    ...script,
+    looks: [
+      () =>
+        changed
+          ? scripted({ saved: { ...saved, revision: "two" } }, Object.keys(two))
+          : scripted(),
+    ],
+    fields: () => (changed ? two : lights),
+    act(box) {
+      if (box.title.includes("Lamp") && !box.value) box.type("desk");
+      if (box.title.includes("Room")) box.type("attic");
+      box.enter();
+    },
+    select(asked) {
+      changed = true;
+      return press(asked);
+    },
+  });
+  await run();
+
+  // What was typed for the lamp is still there.
+  assert.deepEqual(
+    boxes.slice(3).map(({ title, value }) => [title, value]),
+    [
+      ["Hall · Lamp · 1 of 2", "desk"],
+      ["Hall · Room · 2 of 2", "attic"],
+    ],
+  );
+  assert.match(asked[1].detail!, /^This changed while you were looking\./);
+  assert.match(asked[1].detail!, /Lamp: desk\nRoom: attic/);
+  assert.deepEqual(sent, [
+    {
+      kind: "script",
+      key: "hall",
+      revision: "two",
+      variables: { lamp: "desk", room: "attic" },
+    },
+  ]);
+});
+
+test("a connection that is lost between two fields runs nothing", async () => {
+  const { asked, boxes, connection, sent, run } = setup({
+    ...script,
+    act(box) {
+      connection.lose();
+      box.type("desk");
+      box.enter();
+    },
+  });
+  await run();
+
+  assert.equal(boxes.length, 1);
+  assert.deepEqual(texts(asked), [
+    "Hall was not run: the connection to your home changed. Try again.",
+  ]);
+  assert.deepEqual(sent, []);
+});
+
+test("a password is never shown, and is what the script gets", async () => {
+  const code = {
+    name: "Code",
+    required: true,
+    selector: { text: { type: "password" } },
+  };
+  const { asked, boxes, sent, run } = setup({
+    ...script,
+    looks: [scripted({}, ["code"])],
+    fields: () => ({ code }),
+    act(box) {
+      box.type("hunter2");
+      box.enter();
+    },
+  });
+  await run();
+
+  assert.equal(boxes[0].password, true);
+  assert.match(asked[0].detail!, /^Code: filled in, and not shown here$/m);
+  assert.doesNotMatch(JSON.stringify(asked), /hunter2/);
+  assert.deepEqual(sent[0].variables, { code: "hunter2" });
+});
+
+test("does not guess at fields it cannot read", async () => {
+  const { asked, boxes, sent, run } = setup({ ...script, fields: () => ({}) });
+  await run();
+  assert.deepEqual(texts(asked), [
+    "Spook could not read the fields of Hall. Try again.",
+  ]);
+  assert.deepEqual([boxes, sent], [[], []]);
+});
+
+test("asks for the fields also when Spook cannot tell what the script does", async () => {
+  const { asked, sent, run } = setup({
+    ...script,
+    looks: [nothing("too_slow", { kind: "script" })],
+    act(box, index) {
+      if (!index) box.type("desk");
+      box.enter();
+    },
+  });
+  await run();
+  assert.match(asked[0].detail!, /^Lamp: desk\nLevel: 40/);
+  assert.match(asked[0].detail!, /Spook cannot tell what this does\./);
+  assert.deepEqual(sent[0].variables, { lamp: "desk", level: 40 });
 });
 
 test("a script has no conditions to ask about", async () => {

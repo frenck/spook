@@ -42,21 +42,22 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "ead5fe507e568b8c",
-      "source": "e17f87e2d57d861c",
+      "hash": "7bd99d5aff72fe1e",
+      "source": "363dc718717b02ec",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "blueprint": "蓝图",
         "dashboard": "仪表盘",
         "device": "设备",
+        "helper": "辅助元素",
         "script": "脚本",
         "state": "状态",
         "template": "模板",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "messages-beside-the-line",
@@ -87,8 +88,8 @@
     },
     {
       "id": "how-it-looks",
-      "hash": "afe428fc75320067",
-      "source": "804018f2fe6e1e47",
+      "hash": "5bb3147ec4c31bde",
+      "source": "dbd94859e151c647",
       "glossary": {
         "area": "区域",
         "device": "设备",
@@ -98,17 +99,17 @@
         "label": "标签"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "files-and-formatting",
-      "hash": "b8d98f68add37738",
-      "source": "fdfb3d007e060c84",
+      "hash": "f95ceb771eb3226e",
+      "source": "87999bfa2ec6fca6",
       "glossary": {
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-dashboards",

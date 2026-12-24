@@ -197,12 +197,13 @@ def write_extension(  # noqa: PLR0913  # pylint: disable=too-many-arguments
                 for page in (editor_package.EDITOR / "media/walkthrough").glob("*.md")
             ),
             "showcase/hallway.png",
-            "media/icons.css",
             "media/icons.js",
-            "media/happy-dark.gif",
-            "media/happy-dark.svg",
-            "media/happy-light.gif",
-            "media/happy-light.svg",
+            *(
+                f"media/{ghost.name}"
+                for kind in ("gif", "svg")
+                for ghost in (editor_package.EDITOR / "media").glob(f"*-*.{kind}")
+                if ghost.stem.endswith(("-dark", "-light"))
+            ),
             "syntaxes/custom-template.tmLanguage.json",
             "syntaxes/jinja.tmLanguage.json",
             "syntaxes/jinja-language-configuration.json",
@@ -313,12 +314,15 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "media/walkthrough/change.md",
         "showcase/hallway.png",
         "media/walkthrough/save.md",
-        "media/icons.css",
         "media/icons.js",
+        "media/asleep-dark.gif",
+        "media/celebrating-light.gif",
         "media/happy-dark.gif",
         "media/happy-dark.svg",
         "media/happy-light.gif",
         "media/happy-light.svg",
+        "media/looking-dark.svg",
+        "media/puzzled-light.svg",
         "syntaxes/custom-template.tmLanguage.json",
         "syntaxes/jinja.tmLanguage.json",
         "syntaxes/jinja-language-configuration.json",

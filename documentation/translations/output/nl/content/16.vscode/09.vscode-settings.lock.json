@@ -40,21 +40,22 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "80b2a843aa11c7c7",
-      "source": "e17f87e2d57d861c",
+      "hash": "db8882441cf1ac14",
+      "source": "363dc718717b02ec",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "helper": "helper",
         "script": "script",
         "state": "status",
         "template": "template",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "messages-beside-the-line",
@@ -84,8 +85,8 @@
     },
     {
       "id": "how-it-looks",
-      "hash": "d62f952b16ad4207",
-      "source": "804018f2fe6e1e47",
+      "hash": "04f71dfd2c216b6e",
+      "source": "dbd94859e151c647",
       "glossary": {
         "area": "ruimte",
         "device": "apparaat",
@@ -95,17 +96,17 @@
         "label": "label"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "files-and-formatting",
-      "hash": "a507933d017874cc",
-      "source": "fdfb3d007e060c84",
+      "hash": "5e72004a6148d105",
+      "source": "87999bfa2ec6fca6",
       "glossary": {
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-dashboards",

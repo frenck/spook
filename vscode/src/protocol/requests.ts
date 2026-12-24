@@ -1,4 +1,5 @@
 // A slow inspector or completion request must not interrupt a concurrent save.
+// Neither does a file that takes long: what became of it is looked up.
 export const optionalReads = new Set([
   "supervisor/ingress/info",
   "supervisor/ingress/session",
@@ -30,7 +31,15 @@ export const optionalReads = new Set([
   "spook/editor/find",
   "spook/editor/esphome_nodes",
   "spook/editor/files",
-  "spook/editor/shared_yaml",
+  "spook/editor/fill_in_blueprint",
+  "spook/editor/folder_change",
+  "spook/editor/folder_list",
+  "spook/editor/folder_look",
+  "spook/editor/folder_read",
+  "spook/editor/folder_search",
+  "spook/editor/folder_upload",
+  "spook/editor/folder_write",
+  "spook/editor/helper_hints",
   "spook/editor/redeem",
   "blueprint/list",
   "spook/editor/category_options",
@@ -67,6 +76,12 @@ export const optionalReads = new Set([
   "system_log/list",
   "trace/get",
   "trace/list",
+]);
+
+// Installing something, or copying and deleting a folder with a lot in it.
+export const longCommands = new Set([
+  "marketplace/repository/install",
+  "spook/editor/folder_change",
 ]);
 
 export const openCommands = new Set([
@@ -117,6 +132,7 @@ export const requestNames: readonly string[] = [
   "spook/editor/change_icon",
   "spook/editor/change_ignored",
   "spook/editor/change_labels",
+  "spook/editor/create_helper",
   "spook/editor/edit_category",
   "spook/editor/run_now",
   "spook/editor/web_listen",

@@ -17,6 +17,13 @@ import {
 function document(root: WorkspaceFolder) {
   return { ...root, getText: () => "", version: 1 };
 }
+const configurationFolder = (name: string) => {
+  const root = folder(name, "spook-config");
+  return {
+    ...root,
+    uri: { ...root.uri, toString: () => "spook-config://" + name + "/" + name },
+  } as WorkspaceFolder;
+};
 const first = document(folder("house"));
 const second = document(folder("cabin", "vscode-remote"));
 const house = { home: "https://example.test/house/", name: "House" } as Remote;
@@ -55,7 +62,12 @@ function host(
       },
       current: () => true,
     }) as unknown as ConfigurationSource;
+  // Which home a configuration folder is from is known on this computer only.
+  const roots = mounted
+    ? [{ home: house.home, uri: mounted.uri.toString() }]
+    : [];
   const context = {
+    globalState: { get: () => roots },
     workspaceState: {
       get: (name: string) => state.get(name),
       update: (name: string, home: string) => state.set(name, home),
@@ -99,7 +111,6 @@ function host(
       resumed.push(home);
       return (remote = home === house.home ? house : cabin);
     },
-    mounted && { home: house.home, root: mounted.uri },
   );
   return {
     state,
@@ -376,7 +387,7 @@ test("advertise linked dashboard target checks only on readable views", async ()
 
 test("a mounted Home Assistant file has no folder linking action", async () => {
   const h = host();
-  const mounted = document(folder("remote", "spook-config"));
+  const mounted = document(configurationFolder("remote"));
   workspace.workspaceFolders = [mounted];
   window.activeTextEditor = { document: mounted };
   await h.binding.refresh();
@@ -385,7 +396,7 @@ test("a mounted Home Assistant file has no folder linking action", async () => {
 });
 
 test("mounted YAML gets live data only from the registered home and matching workspace", async () => {
-  const mounted = document(folder("remote", "spook-config"));
+  const mounted = document(configurationFolder("remote"));
   const h = host(undefined, false, house, mounted);
   workspace.workspaceFolders = [mounted];
   window.activeTextEditor = { document: mounted };
@@ -393,7 +404,7 @@ test("mounted YAML gets live data only from the registered home and matching wor
   assert.ok(h.binding.matches(h.source(mounted)));
   assert.match(h.status.detail, /Suggestions from example.test/);
   assert.equal(h.status.command, undefined);
-  assert.ok(!h.binding.linked(folder("other", "spook-config")));
+  assert.ok(!h.binding.linked(configurationFolder("other")));
   workspace.isTrusted = false;
   assert.ok(!h.binding.linked(mounted));
   const other = host(undefined, false, cabin, mounted);

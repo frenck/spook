@@ -160,10 +160,7 @@ export function expandBlueprint(
     const combined = { ...substitute(body, values), ...overrides };
     delete combined.blueprint;
     delete combined.use_blueprint;
-    const text = yamlText(combined, {
-      lineWidth: 0,
-      compat: "yaml-1.1",
-    });
+    const text = yamlText(combined, { lineWidth: 0 });
     if (text.length > 512_000) return { problem: tooLarge };
     return { text };
   } catch (error) {

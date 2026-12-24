@@ -103,8 +103,8 @@
     },
     {
       "id": "why-is-this-on",
-      "hash": "186a5049f6ca1cf4",
-      "source": "387ff84099bbab6e",
+      "hash": "4770f220474f5499",
+      "source": "4ad709a625c8d41d",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -116,7 +116,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "why-did-this-not-run",
@@ -213,8 +213,8 @@
     },
     {
       "id": "running-it-now",
-      "hash": "16cbbc58d80c8482",
-      "source": "8d66ae12c549f73c",
+      "hash": "903e63cfb401c0b5",
+      "source": "43b90d3da71f11b7",
       "glossary": {
         "Open in Home Assistant": "在 Home Assistant 中打开",
         "action": "动作",

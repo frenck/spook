@@ -12,6 +12,7 @@ import { note, type Reason } from "../log.ts";
 import {
   createCommands,
   deleteCommands,
+  longCommands,
   openCommands,
   optionalReads,
   saveCommands,
@@ -367,6 +368,7 @@ export async function connectEditor(
       type !== "spook/editor/change_icon" &&
       type !== "spook/editor/change_ignored" &&
       type !== "spook/editor/change_labels" &&
+      type !== "spook/editor/create_helper" &&
       type !== "spook/editor/run_now" &&
       type !== "config/category_registry/create" &&
       !optionalReads.has(type) &&
@@ -392,7 +394,7 @@ export async function connectEditor(
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(
         () => expire(id, type),
-        type === "marketplace/repository/install" ? 120_000 : 30_000,
+        longCommands.has(type) ? 120_000 : 30_000,
       );
       const started = performance.now();
       const count = stats.start(type);

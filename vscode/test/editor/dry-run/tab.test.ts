@@ -409,3 +409,67 @@ test("another automation starts over, with nothing pretended", async (context) =
   assert.equal(h.view().really, false);
   assert.equal(h.requests[1].assume, undefined);
 });
+
+const cannotTell = (code: string) => ({
+  ...lights(),
+  run: undefined,
+  problem: { code, facts: {} },
+});
+
+test("Spook looks while it asks, and only a run nobody can tell puzzles it", async (context) => {
+  const h = editor(context);
+  await h.ask(h.draft(text));
+  assert.equal(h.view().mood, "looking");
+  await h.answer(cannotTell("not_told"));
+  assert.equal(h.view().mood, "puzzled");
+  await h.send({ action: "again" });
+  await h.answer(lights());
+  assert.equal(h.view().mood, undefined);
+
+  // A mistake is somebody's own, and a lost connection is no fun either.
+  await h.send({ action: "again" });
+  await h.answer(cannotTell("invalid_no_reason"));
+  assert.equal(h.view().mood, undefined);
+  const lost = editor(context);
+  await lost.ask(lost.draft(text));
+  await lost.connect(undefined, lost.remote().home);
+  assert.equal(lost.view().mood, undefined);
+});
+
+test("the main button is the one next to what changed", async (context) => {
+  const h = editor(context);
+  const doc = h.draft(text);
+  await h.ask(doc);
+  assert.equal(h.view().main, "");
+  await h.answer(lights());
+  assert.equal(h.view().main, "", "an answer has no next step of its own");
+
+  await h.type(doc, "delay: 5", "delay: 6");
+  await h.wait(300);
+  assert.equal(h.view().main, "again");
+  await h.send({
+    action: "change",
+    key: "state light.hallway",
+    value: "on",
+  });
+  assert.equal(h.view().hint, true);
+  assert.equal(h.view().main, "again-with");
+
+  const asks = editor(context);
+  await asks.ask(asks.draft(text));
+  await asks.answer({
+    ...cannotTell("devices_not_loaded"),
+    not_loaded: [
+      { domain: "hue", name: "Philips Hue", steps: [], saved_steps: [] },
+    ],
+  });
+  assert.equal(asks.view().main, "devices");
+
+  const failed = editor(context);
+  await failed.ask(failed.draft(text));
+  await failed.answer(new Error("Boo"));
+  assert.deepEqual(
+    [failed.view().mood, failed.view().main],
+    [undefined, "again"],
+  );
+});

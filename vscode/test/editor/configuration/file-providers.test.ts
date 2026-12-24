@@ -24,7 +24,8 @@ const api =
     register as registerScriptCompletion, register as registerConfigurationVariables,
     register as registerConfigurationTriggers, register as registerConfigurationSyntax,
     register as registerCallHierarchy, register as registerIntegrationFixes,
-    register as registerMigrationFixes,
+    register as registerMigrationFixes, register as registerQuoteFixes,
+    register as registerMistakeFixes, register as fileMistakes,
   };
 `);
 const { workspace, languages, commands } = await import(api);

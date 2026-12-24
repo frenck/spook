@@ -80,6 +80,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
                 labels=sorted(entry.labels),
                 disabled=entry.disabled,
                 hidden=entry.hidden,
+                category=entry.entity_category,
                 integrations=[entry.platform],
             )
             for entry in er.async_get(hass).entities.values()
@@ -89,6 +90,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
                 device.id,
                 name=device.name_by_user or device.name or device.id,
                 area_id=dr.async_get_effective_area_id(hass, device),
+                parent_id=getattr(device, "parent_device_id", None),
                 labels=sorted(device.labels),
                 disabled=device.disabled,
                 integrations=_integrations(hass, device),

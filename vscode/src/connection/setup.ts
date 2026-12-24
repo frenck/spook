@@ -53,9 +53,20 @@ export async function offerSetup(
   );
   if (!current()) return false;
   if (choice !== action) return choice === retry;
-  const base = await browserHome(home);
-  if (!base || !current()) return false;
-  const opened = await env.openExternal(Uri.parse(new URL(path, base).href));
+  let opened: boolean;
+  try {
+    const base = await browserHome(home);
+    if (!base || !current()) return false;
+    opened = await env.openExternal(Uri.parse(new URL(path, base).href));
+  } catch {
+    if (current())
+      void window.showErrorMessage(
+        t(
+          "Could not open Spook settings. Check the Home Assistant browser address.",
+        ),
+      );
+    return false;
+  }
   if (!current()) return false;
   if (!opened) {
     void window.showErrorMessage(

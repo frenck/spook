@@ -1,18 +1,71 @@
 import { t } from "../../i18n.ts";
 import { SpookTooOld } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
+import { mapping } from "../../protocol/values.ts";
+import { renderOnce } from "../templates/render.ts";
 import type { DocumentKind, ManagedDocument } from "./draft.ts";
 
 type Config = ManagedDocument["config"];
 
+function plain(name: string) {
+  return name.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
+}
+
 export function dashboardPath(name: string) {
-  const slug = name
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/\p{M}/gu, "")
+  const slug = plain(name)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+  // A title can be nothing but an emoji.
+  if (!slug) return "new-dashboard";
   return slug.includes("-") ? slug : "dashboard-" + slug;
+}
+
+// How long somebody waits for a suggestion, before the next question comes
+// without the help of their home.
+const suggestsWithin = 3000;
+
+// The letters of most languages are not in a path. Home Assistant can write
+// them in a to z, the way it does for the ID of an entity.
+async function spelledOut({ client }: Remote, name: string) {
+  if (!/[^\p{ASCII}\P{L}]/u.test(plain(name))) return;
+  const output = await renderOnce(
+    client,
+    "{{ title | slugify('-') }}",
+    suggestsWithin,
+    undefined,
+    { title: name },
+  );
+  if (!("result" in output)) return;
+  const slug = String(output.result);
+  // This is what it makes of a title it cannot write at all.
+  if (slug !== "unknown" && /^[a-z0-9-]+$/.test(slug)) return slug;
+}
+
+// Every page of the home has a path, and a dashboard cannot take one of them.
+async function takenPaths({ client }: Remote) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), suggestsWithin);
+  });
+  const panels = await Promise.race([
+    client.request("get_panels").catch(() => undefined),
+    late,
+  ]);
+  clearTimeout(timer);
+  return new Set(mapping(panels) ? Object.keys(panels) : []);
+}
+
+// The path to start with for a dashboard with this title. Without an answer of
+// the home it is what the title itself gives.
+export async function suggestedPath(remote: Remote, name: string) {
+  const [spelled, taken] = await Promise.all([
+    spelledOut(remote, name),
+    takenPaths(remote),
+  ]);
+  const path = dashboardPath(spelled ?? name);
+  let free = path;
+  for (let number = 2; taken.has(free); number++) free = `${path}-${number}`;
+  return free;
 }
 
 export function newConfig(

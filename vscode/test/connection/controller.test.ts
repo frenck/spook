@@ -15,8 +15,9 @@ const api =
   export const commands = { registerCommand() {}, executeCommand() {} };
   export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
   export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
+  export const FileSystemError = {};
   export const Uri = {
-    parse: value => value,
+    parse: value => value.startsWith("spook-config:") ? { with: () => value } : value,
     joinPath: (uri, name) => ({ ...uri, path: uri.path + "/" + name })
   };
 `);
@@ -35,6 +36,7 @@ hooks.deregister();
 function start({
   saved,
   mounted,
+  beside,
   trusted = true,
   roots = ["file"],
   stat = async (path) => ({ type: path.endsWith(".HA_VERSION") ? 0 : 1 }),
@@ -44,6 +46,7 @@ function start({
 }: {
   saved?: string;
   mounted?: string;
+  beside?: string;
   trusted?: boolean;
   roots?: string[];
   read?: () => Promise<string>;
@@ -59,7 +62,7 @@ function start({
     grant = listener;
   };
   workspace.workspaceFolders = roots.map((scheme, i) => ({
-    uri: { scheme, path: "/" + i, toString: () => scheme + ":/" + i },
+    uri: { scheme, path: "/" + i, toString: () => scheme + ":///" + i },
   }));
   workspace.fs = {
     stat(uri: Uri) {
@@ -76,6 +79,11 @@ function start({
     extensionUri: {},
     subscriptions: [],
     workspaceState: { get: () => saved, update() {} },
+    // The home of the configuration folder next to the others in this window.
+    globalState: {
+      get: (_: string, none: unknown) =>
+        beside ? [{ home: beside, uri: "spook-config:///1" }] : none,
+    },
   } as unknown as ExtensionContext;
   const controller = connectionController(
     context,
@@ -149,8 +157,15 @@ test("saved state and mounted homes take precedence over discovery", async () =>
     [{ saved: studioHome }, [studioHome]],
     [{ mounted: home }, [home]],
     [{ mounted: home, saved: studioHome }, []],
+    [{ beside: home, roots: ["file", "spook-config"] }, [home]],
+    // Somebody disconnected here, or chose another home.
+    [{ beside: home, roots: ["file", "spook-config"], saved: "" }, []],
+    [
+      { beside: home, roots: ["file", "spook-config"], saved: studioHome },
+      [studioHome],
+    ],
   ] as const) {
-    const controller = start(options);
+    const controller = start({ ...options } as Parameters<typeof start>[0]);
     await controller.startup();
     assert.deepEqual(controller.calls, expected);
   }
@@ -248,7 +263,7 @@ test("inactive Studio integration offers a check without blocking startup or ope
   assert.deepEqual(controller.calls, [studioHome]);
 });
 
-test("Studio startup offers setup once and waits for explicit setup and retry", async () => {
+test("Studio offers setup once somebody connects, and waits for explicit setup and retry", async () => {
   const links: string[] = [];
   workspace.getConfiguration = () => ({
     get: () => "https://home.example/ha/",
@@ -271,11 +286,15 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
   let attempts = 0;
   const controller = start({
     async studio() {
-      if (++attempts === 1) throw new SetupRequired("unconfigured");
+      if (++attempts <= 2) throw new SetupRequired("unconfigured");
       return { home: studioHome, client: { close() {} } } as Remote;
     },
   });
   await controller.startup();
+  assert.equal(attempts, 1);
+  assert.equal(notices.length, 0);
+  const connecting = controller.select({ home: studioHome });
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(notices.length, 1);
   assert.match(
     notices[0].message,
@@ -288,12 +307,12 @@ test("Studio startup offers setup once and waits for explicit setup and retry", 
   assert.deepEqual(links, [
     "https://home.example/ha/config/integrations/dashboard/add?domain=spook",
   ]);
-  assert.equal(attempts, 1);
+  assert.equal(attempts, 2);
   assert.equal(notices.length, 2);
   assert.deepEqual(notices[1].actions, ["Retry Connection"]);
   choose("Retry Connection");
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(attempts, 2);
+  await connecting;
+  assert.equal(attempts, 3);
   assert.equal(controller.session.current?.home, studioHome);
   assert.equal(notices.length, 2);
 });

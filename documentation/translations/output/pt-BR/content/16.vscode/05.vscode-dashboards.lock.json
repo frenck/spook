@@ -25,16 +25,16 @@
     },
     {
       "id": "opening-one",
-      "hash": "736726683bc341ed",
-      "source": "a92ab5d5d034c871",
+      "hash": "0c0e0f6da5026f88",
+      "source": "258ac796c25e9796",
       "glossary": {
         "Dashboards": "Dashboards",
         "automation": "automação",
         "dashboard": "dashboard",
         "sidebar": "barra lateral"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "writing-cards",

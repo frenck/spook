@@ -96,12 +96,14 @@ module.exports = function savedLogin(t, h, root) {
       await wait(50);
 
     assert.equal(h.context.get("spook.connected"), true);
+    const listening = listeners.size;
     login.name = "second";
     await notify();
     assert.equal(closes, 0);
     login.refreshToken = "new";
     await notify();
-    assert.equal(listeners.size, 0);
+    // Only the one of this sign-in is gone.
+    assert.equal(listeners.size, listening - 1);
     assert.equal(h.context.get("spook.connected"), false);
     assert.equal(opens, 1);
     assert.equal(closes, 1);

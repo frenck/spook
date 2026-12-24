@@ -6,7 +6,7 @@
 
 ## Datei aus dem Explorer
 
-**Speichern und automatisches Speichern** schreiben direkt in die Datei. In einem entfernten Konfigurationsarbeitsbereich änderst du die Datei in deinem Zuhause, in einem verknüpften lokalen Ordner die lokale Kopie.
+**Speichern und automatisches Speichern** schreiben direkt in die Datei. Im Konfigurationsordner deines Zuhauses änderst du die Datei in deinem Zuhause, in einem verknüpften lokalen Ordner die lokale Kopie.
 
 ## Prüfungen vor dem Speichern
 

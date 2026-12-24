@@ -4,7 +4,7 @@ import test from "node:test";
 import type { ExtensionContext, Uri } from "vscode";
 import { parse } from "yaml";
 import type { Remote } from "../../../../src/connection/session.ts";
-import { sharedBlueprint } from "../../../../src/editor/blueprints/preview/source.ts";
+import { homeBlueprint } from "../../../../src/editor/blueprints/preview/source.ts";
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 
 const api =
@@ -89,25 +89,29 @@ const automation: CompletionSource = {
   current: () => true,
 };
 
-test("a managed draft previews shared YAML and clears it on a home switch", async () => {
+test("a managed draft previews a blueprint of its home and clears it on a home switch", async () => {
   const requests: unknown[] = [];
   const remote = {
     client: {
-      result: { capabilities: ["editor.shared_yaml"] },
+      result: { capabilities: ["editor.folder"] },
       async request(...args: unknown[]) {
         requests.push(args);
-        return { text: definition };
+        return {
+          marker: "one",
+          size: definition.length,
+          data: Buffer.from(definition).toString("base64"),
+        };
       },
     },
   } as unknown as Remote;
   const { run, read, clear, warnings, opened } = host({
     ...automation,
-    readBlueprint: sharedBlueprint(remote),
+    readBlueprint: homeBlueprint(remote),
   });
   await run();
   assert.deepEqual(requests, [
     [
-      "spook/editor/shared_yaml",
+      "spook/editor/folder_read",
       { path: "blueprints/automation/author/test.yaml" },
     ],
   ]);

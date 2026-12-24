@@ -6,7 +6,7 @@
 
 ## Archivo abierto desde el Explorador
 
-**Guardar y Autoguardado** escriben directamente en el archivo. En un espacio de trabajo de configuración remota, se modifica el archivo de tu casa. En una carpeta local vinculada, se modifica tu copia local.
+**Guardar y Autoguardado** escriben directamente en el archivo. En la carpeta de configuración de tu casa, se modifica el archivo de tu casa. En una carpeta local vinculada, se modifica tu copia local.
 
 ## Qué se comprueba antes de guardar
 

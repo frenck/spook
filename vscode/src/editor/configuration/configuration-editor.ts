@@ -10,12 +10,13 @@ import { registerTemplateImports } from "../templates/import-navigation.ts";
 import { scriptLookup } from "../navigation/script-lookup.ts";
 import { registerConfigurationFolder } from "./add-folder.ts";
 import { registerDashboardLinks } from "../dashboards/route-references.ts";
+import { fileMistakes } from "./file-mistakes.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
 import { anchorProblems, anchors } from "../yaml/anchors/index.ts";
 import { hasYamlExtension } from "../yaml/anchors/navigation.ts";
-import { syntaxProblems } from "../yaml/syntax-problems.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { originalMessages, syntaxProblems } from "../yaml/syntax-problems.ts";
+import { calmProblems, evidence } from "../validation/calm/calm-problems.ts";
 import {
   includeDiagnostics,
   includeSummary,
@@ -77,6 +78,7 @@ import { registerPathCommands } from "../navigation/path-commands.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
 import { sectionProblems } from "./section-problems.ts";
+import { quoteProblems, quotesCode } from "./quotes/problems.ts";
 import { configurationYaml } from "./sections.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import { configuration, type Link } from "./project.ts";
@@ -238,13 +240,16 @@ export function registerConfiguration(
         ),
       );
     const syntax = configurationYaml(doc);
-    const { errors } = syntax;
-    if (errors.length) {
+    const mistakes = fileMistakes(doc, source);
+    if (mistakes.length) {
       const length = doc.getText().length;
       for (const {
-        pos: [start, end],
+        start,
+        end,
         message,
-      } of errors) {
+        original,
+        evidence: below,
+      } of mistakes) {
         const first = Math.max(0, Math.min(start, length - 1));
         const issue = new Diagnostic(
           new Range(
@@ -255,6 +260,8 @@ export function registerConfiguration(
           DiagnosticSeverity.Error,
         );
         issue.code = "yaml.syntax";
+        if (original) originalMessages.set(issue, original);
+        if (below) evidence.set(issue, below);
         diagnostics.push(issue);
       }
     } else {
@@ -383,6 +390,15 @@ export function registerConfiguration(
             : DiagnosticSeverity.Error,
         );
         item.code = problem.code;
+        diagnostics.push(item);
+      }
+      for (const problem of quoteProblems(doc, area, domain)) {
+        const item = new Diagnostic(
+          range(doc, problem),
+          problem.message,
+          DiagnosticSeverity.Warning,
+        );
+        item.code = quotesCode;
         diagnostics.push(item);
       }
       diagnostics.push(

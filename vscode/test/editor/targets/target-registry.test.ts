@@ -232,3 +232,42 @@ test("context fields follow the effective area and only include named relationsh
     "floor_name",
   ]);
 });
+
+test("a target reaches what Home Assistant gives it, not everything in it", () => {
+  const small = targetRegistry({
+    entities: [
+      { id: "light.lamp", device_id: "lamp" },
+      { id: "light.hidden", device_id: "lamp", hidden: true },
+      { id: "light.setting", device_id: "lamp", category: "config" },
+      { id: "light.off", device_id: "lamp", disabled: true },
+      { id: "light.elsewhere", device_id: "lamp", area_id: "hall" },
+      { id: "switch.part", device_id: "part" },
+    ],
+    devices: [
+      { id: "lamp", area_id: "study", labels: ["work"] },
+      { id: "part", parent_id: "lamp", area_id: "hall" },
+    ],
+    areas: [{ id: "study", floor_id: "up" }, { id: "hall" }],
+    floors: [{ id: "up" }],
+    labels: [{ id: "work" }],
+  });
+  assert.deepEqual(small.reach!("area", "study"), ["light.lamp"]);
+  assert.deepEqual(small.reach!("floor", "up"), ["light.lamp"]);
+  assert.deepEqual(small.reach!("area", "hall"), [
+    "light.elsewhere",
+    "switch.part",
+  ]);
+  // A device takes its parts along, wherever those are.
+  const device = ["light.lamp", "light.elsewhere", "switch.part"];
+  assert.deepEqual(small.reach!("device", "lamp"), device);
+  assert.deepEqual(small.reach!("label", "work"), device);
+  assert.deepEqual(
+    small.reach!("area", "study", { hidden: true, secondary: true }),
+    ["light.lamp", "light.hidden", "light.setting"],
+  );
+  assert.equal(small.reach!("area", "gone"), undefined);
+  assert.equal(
+    targetRegistry({ areas: [{ id: "hall" }] }).reach?.("area", "hall"),
+    undefined,
+  );
+});

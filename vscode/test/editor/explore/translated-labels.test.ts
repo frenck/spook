@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
 import { env, inspectEntity, pickEntity, window } from "./quick-pick-host.ts";
+import { answerLists } from "./quick-pick.ts";
 
 const lamp: Leaf = {
   kind: "entity",
@@ -91,11 +92,10 @@ test("Find Entity matches the same row by translated domain or literal ID", asyn
 test("inspector pairs translated integration and domain names with literal IDs", async () => {
   const items: Choice[] = [];
   let title = "";
-  window.showQuickPick = (picks: Choice[], options: { title: string }) => {
+  answerLists(window, (picks: Choice[], list) => {
     items.push(...picks);
-    title = options.title;
-    return undefined;
-  };
+    title = list.title!;
+  });
   env.clipboard.writeText = () => {};
   const remote = {
     name: "Home",

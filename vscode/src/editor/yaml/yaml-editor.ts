@@ -12,7 +12,7 @@ import { noteProblems } from "../roundtrip/keep-notes.ts";
 import { registerNotes } from "../roundtrip/note-provider.ts";
 import { callProblems } from "../templates/calls/problems.ts";
 import { originalMessages, syntaxProblems } from "./syntax-problems.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { calmProblems, evidence } from "../validation/calm/calm-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
@@ -49,6 +49,8 @@ import { registerInputFixes } from "../validation/input-fixes.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerOutline } from "../navigation/outline-provider.ts";
+import { registerMistakeFixes } from "./mistakes/fixes.ts";
+import { yamlMistakes } from "./mistakes/mistakes.ts";
 import { diagnostics, isFieldError } from "./diagnostics.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { registerFormatting } from "./format-provider.ts";
@@ -196,7 +198,8 @@ export function registerYamlEditor(
     if (cancelled()) return;
     // An unfinished line can hide whole sections. Nothing is known about the
     // others then, so what they showed stays.
-    if (configurationYaml(doc).errors.length) return;
+    if (configurationYaml(doc).errors.length || source.mistakes().length)
+      return;
     const data = source.data;
     if (!data) {
       capabilities.set(doc);
@@ -311,6 +314,10 @@ export function registerYamlEditor(
     registerSelection(),
     registerInputFixes(resolve),
     registerNotes(lookup),
+    registerMistakeFixes({ scheme: "spook" }, (doc) => {
+      const draft = lookup(doc.uri);
+      return draft && yamlMistakes(doc.getText(), draft.kind);
+    }),
     registerTargetPicker(resolve),
     registerScriptCalls(resolve),
     registerFormatting(lookup, () => connected, projects),
@@ -438,6 +445,7 @@ function diagnosticsFor(doc: TextDocument) {
       end,
       message,
       original,
+      evidence: below,
       code,
       gone,
     }: {
@@ -446,6 +454,7 @@ function diagnosticsFor(doc: TextDocument) {
       message: string;
       code?: string;
       original?: string;
+      evidence?: number;
       gone?: Missing;
     },
     severity: DiagnosticSeverity,
@@ -456,6 +465,7 @@ function diagnosticsFor(doc: TextDocument) {
       severity,
     );
     if (original) originalMessages.set(issue, original);
+    if (below) evidence.set(issue, below);
     issue.source = "Spook";
     if (gone) sayMissing(issue, gone);
     if (code) issue.code = code;

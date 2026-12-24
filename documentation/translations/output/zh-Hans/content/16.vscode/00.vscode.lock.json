@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "a799a8e073b3ae32",
-      "source": "4c0cd4bc80a7758c",
+      "hash": "1330b518523f3ada",
+      "source": "4a5da2a89027b8a0",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -56,22 +56,23 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "8035c2d87b20d721",
-      "source": "49569ea59724e8ef",
+      "hash": "b2804665ea163dd8",
+      "source": "b992494a484ebdd8",
       "glossary": {
         "blueprint": "蓝图",
         "entity": "实体",
         "icon": "图标",
         "integration": "集成",
         "issue": "问题",
-        "state": "状态"
+        "state": "状态",
+        "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "when-something-is-not-right",

@@ -1,5 +1,8 @@
 import type { Remote } from "../../connection/session.ts";
 import { registerIntegrationFixes } from "./authoring/integration-fixes.ts";
+import { registerQuoteFixes } from "./quotes/fixes.ts";
+import { registerMistakeFixes } from "../yaml/mistakes/fixes.ts";
+import { fileMistakes } from "./file-mistakes.ts";
 import { registerMigrationFixes } from "./authoring/migration-fixes.ts";
 import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
 import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
@@ -123,6 +126,11 @@ export function fileProviders(
       Disposable.from(
         registerAuthoring(local, live),
         registerIntegrationFixes(local),
+        registerQuoteFixes(local),
+        registerMistakeFixes(local.selector, async (target) => {
+          const latest = await local.source(target);
+          return latest && fileMistakes(target, latest);
+        }),
         registerMigrationFixes(local, live),
         registerAliasCompletion(local),
         registerAnchorNavigation(local),

@@ -1,5 +1,8 @@
+import type { Webview } from "vscode";
 import { locale, t } from "../../../../i18n.ts";
 import { htmlText, scriptValue } from "../../../../webview-text.ts";
+import { drawGhost } from "../../../../pages/ghost.ts";
+import { styles } from "../../../../pages/styles.ts";
 import type { SideName } from "../relationships.ts";
 import type { GraphModel, GraphRow, GraphSide } from "./model.ts";
 
@@ -26,7 +29,7 @@ function card(row: GraphRow) {
         ${row.id === row.name ? "" : `<code>${escape(row.id)}</code>`}
         ${row.evidence ? `<span class="detail">${escape(row.evidence)}</span>` : ""}
       </button>
-      ${row.source ? `<button class="source" data-action="source" data-key="${key}" aria-label="${htmlText("Show in YAML for {0}", row.name)}">${htmlText("Show in YAML")}</button>` : ""}
+      ${row.source ? `<button class="source link" data-action="source" data-key="${key}" aria-label="${htmlText("Show in YAML for {0}", row.name)}">${htmlText("Show in YAML")}</button>` : ""}
     </div>
   </li>`;
 }
@@ -59,7 +62,7 @@ function column(name: SideName, title: string, side: GraphSide) {
   return `<section aria-labelledby="${name}">
     <h2><span id="${name}">${escape(title)}</span>${counted ? ` <small>${count}</small>` : ""}</h2>
     ${side.notes.length ? `<p class="notes">${side.notes.map(escape).join(" ")}</p>` : ""}
-    ${side.retry ? `<button class="retry" data-action="refresh">${htmlText("Try Again")}</button>` : ""}
+    ${side.retry ? `<button data-action="refresh">${htmlText("Try Again")}</button>` : ""}
     ${
       groups.length
         ? groups
@@ -76,40 +79,9 @@ function column(name: SideName, title: string, side: GraphSide) {
   </section>`;
 }
 
-const styles = `
-:root {
-  --accent: var(--vscode-textLink-foreground);
-  --muted: var(--vscode-descriptionForeground);
-}
-body { padding: 0 1rem 2rem; overflow-wrap: anywhere; }
-[hidden] { display: none !important; }
-button, input {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--vscode-contrastBorder, transparent);
-  border-radius: 4px;
-  padding: .4rem .6rem;
-  cursor: pointer;
-}
-button:enabled:hover { background: var(--vscode-toolbar-hoverBackground); }
-:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem;
-  padding: .8rem 0;
-  align-items: center;
-}
-input {
-  cursor: text;
-  flex: 1 1 14rem;
-  min-width: 0;
-  background: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
-  border-color: var(--vscode-contrastBorder, var(--vscode-input-border, transparent));
-}
-input::placeholder { color: var(--vscode-input-placeholderForeground); }
+const graphStyles = `
+main > nav { margin-bottom: 12px; }
+input { flex: 1 1 14rem; }
 .status { min-height: 1.5em; margin: 0 0 .8rem; }
 .status p { margin: 0; }
 .columns {
@@ -120,29 +92,23 @@ input::placeholder { color: var(--vscode-input-placeholderForeground); }
 }
 /* What it is about stays in sight along a long list. */
 header {
+  display: block;
   position: sticky;
   top: .8rem;
-  box-sizing: border-box;
   padding: .7rem 1rem;
   border: 1px solid var(--accent);
   border-left-width: 4px;
   background: var(--vscode-textBlockQuote-background);
   border-radius: 6px;
 }
-h1, h2, h3 { margin: 0; font-weight: 600; }
-h1, .subject { font-size: 1.25em; }
-.subject { display: none; margin: 0 0 .4rem; font-weight: 600; }
-.link {
-  margin: .5rem 0 0 -.6rem;
-  text-align: left;
-  color: var(--accent);
-}
-code, .detail { display: block; color: var(--muted); margin-top: .25rem; }
-code { font: .94em var(--vscode-editor-font-family); }
+header .top { flex-wrap: wrap; }
+header .top > :first-child { flex: 1 1 12rem; }
+header .link { margin: .4rem 0 0 -4px; }
+.subject { display: none; margin: 0 0 .4rem; color: inherit; }
+code, .detail { display: block; padding: 0; color: var(--muted); background: none; margin-top: .25rem; }
 .notes, #connection, strong { color: var(--vscode-editorWarning-foreground); }
 h2, h3 { display: flex; align-items: center; gap: .5rem; }
-h2 { font-size: 1.15em; }
-h3 { font-size: 1em; margin-top: 1.1rem; }
+h3 { margin-top: 1.1rem; }
 small {
   color: var(--vscode-badge-foreground);
   background: var(--vscode-badge-background);
@@ -161,27 +127,21 @@ ul {
   display: flex;
   flex-direction: column;
   height: 100%;
-  box-sizing: border-box;
   background: var(--vscode-editorWidget-background);
   border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, currentColor));
   border-radius: 6px;
 }
-.node { flex: 1; text-align: left; padding: .65rem .8rem; border: 0; overflow-wrap: anywhere; }
-.node:disabled { cursor: default; }
+/* The button is the card itself. */
+.node { flex: 1; text-align: start; padding: .65rem .8rem; border: 0; color: inherit; background: none; font-weight: inherit; }
 .node:enabled:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-list-hoverForeground); }
 .kind { display: block; text-transform: uppercase; letter-spacing: .07em; font-size: .82em; color: var(--accent); margin-bottom: .3rem; }
-.retry { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
-.source { color: var(--accent); align-self: start; margin: 0 .2rem .2rem; }
-[aria-disabled=true] { color: var(--vscode-disabledForeground); border-style: dashed; cursor: default; }
+.source { align-self: start; margin: 0 .5rem .3rem; }
 /* Too narrow for three columns: the same order from top to bottom, with the
    name of what it is about above it. */
 @media (max-width: 600px) {
   .columns { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
   .subject { display: block; }
   header { position: static; }
-}
-@media (max-width: 400px) {
-  body { padding-inline: .5rem; }
 }
 `;
 
@@ -303,32 +263,65 @@ const script = () => `
 })();
 `;
 
-export function graphHtml(model: GraphModel, nonce: string): string {
+function pageHead(
+  token: string,
+  title: string,
+  style: string,
+  ghost?: ReturnType<typeof drawGhost>,
+) {
+  return `<meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${token}'; script-src 'nonce-${token}';${ghost?.policy ?? ""}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X-ray · ${escape(title)}</title>
+  <style nonce="${token}">${styles}${style}</style>`;
+}
+
+// What there is to see until the home told what it knows.
+export function readingHtml(title: string, nonce: string, webview?: Webview) {
+  const ghost = drawGhost(webview, ["looking"], "looking");
+  return `<!doctype html>
+<html lang="${escape(locale)}">
+<head>
+  ${pageHead(escape(nonce), title, "", ghost)}
+</head>
+<body><main class="wide">
+  <div class="nothing"><p role="status">${htmlText("Reading relationships…")}</p>${ghost.html}</div>
+</main></body>
+</html>`;
+}
+
+export function graphHtml(
+  model: GraphModel,
+  nonce: string,
+  webview?: Webview,
+): string {
   const token = escape(nonce);
-  const filter = [model.uses, model.usedBy].some(({ groups }) =>
+  const sides = [model.uses, model.usedBy];
+  const filter = sides.some(({ groups }) =>
     groups.some(({ rows }) => rows.length),
   );
+  // Only when all of it was read, there is really nothing.
+  const ghost =
+    !filter && sides.every(({ coverage }) => coverage === "read")
+      ? drawGhost(webview, ["asleep"], "asleep")
+      : undefined;
   const view = model.view
     ? ` data-view="${escape(JSON.stringify(model.view))}"`
     : "";
   return `<!doctype html>
 <html lang="${escape(locale)}">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${token}'; script-src 'nonce-${token}'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>X-ray · ${escape(model.title)}</title>
-  <style nonce="${token}">${styles}</style>
+  ${pageHead(token, model.title, graphStyles, ghost)}
 </head>
 <body data-subject="${escape(model.subtitle)}"${view}>
+  <main class="wide">
   <nav aria-label="X-ray">
     ${model.back ? `<button data-action="back">← ${htmlText("Back")}</button>` : ""}
     <button data-action="refresh">${htmlText("Refresh")}</button>
     ${model.inspect ? `<button data-action="inspect">${htmlText("Inspect entity")}</button>` : ""}
     ${filter ? `<input type="search" aria-label="${htmlText("Filter relationships")}" aria-keyshortcuts="/" placeholder="${htmlText("Filter by name, ID or role (/)")}" />` : ""}
   </nav>
-  <main>
-    <p class="subject" tabindex="-1">${escape(model.title)}</p>
+    <p class="subject title" tabindex="-1">${escape(model.title)}</p>
     <div class="status">
       <p id="connection" role="status"></p>
       <p id="matches" role="status"></p>
@@ -337,8 +330,10 @@ export function graphHtml(model: GraphModel, nonce: string): string {
       ${column("uses", t("Uses"), model.uses)}
       <header>
         <h1 tabindex="-1">${escape(model.title)}</h1>
-        ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
-        ${model.panel ? `<button class="link" data-action="panel">${htmlText("Open in Spook’s X-ray")}</button>` : ""}
+        <div class="top"><div>
+          ${model.subtitle ? `<code>${escape(model.subtitle)}</code>` : ""}
+          ${model.panel ? `<button class="link" data-action="panel">${htmlText("Open in Spook’s X-ray")}</button>` : ""}
+        </div>${ghost?.html ?? ""}</div>
       </header>
       ${column("usedBy", t("Used by"), model.usedBy)}
     </div>

@@ -6,7 +6,7 @@
 
 ## Bestand uit de Verkenner
 
-**Opslaan en automatisch opslaan** schrijven rechtstreeks naar het bestand. In een werkruimte met een externe configuratie wijzigt dit het bestand op je huis. In een gekoppelde lokale map wijzigt het je lokale kopie.
+**Opslaan en automatisch opslaan** schrijven rechtstreeks naar het bestand. In de configuratiemap van je huis wijzigt dit het bestand in je huis. In een gekoppelde lokale map wijzigt het je lokale kopie.
 
 ## Controles voordat je opslaat
 

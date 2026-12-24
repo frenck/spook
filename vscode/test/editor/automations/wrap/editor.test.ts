@@ -85,8 +85,17 @@ function open(initial = original) {
   window.showInformationMessage = (message: string) => messages.push(message);
   window.showTextDocument = async () => {};
   window.showInputBox = async () => "Two waits";
-  const openNew = async (_: string, __: string, script: string) => {
+  const calledAs: unknown[] = [];
+  const openNew = async (
+    _home: string,
+    _kind: string,
+    script: string,
+    _label: string,
+    _category: undefined,
+    id: string,
+  ) => {
     created.push(script);
+    calledAs.push(id);
     return {};
   };
   registerStepWrapping(
@@ -94,7 +103,7 @@ function open(initial = original) {
     () => ({ home: "home" }) as never,
     openNew as never,
   );
-  return { doc, messages, created, state, text: () => text };
+  return { doc, messages, created, calledAs, state, text: () => text };
 }
 
 const lastTwo = { start: original.indexOf("- delay: 2"), end: original.length };
@@ -136,13 +145,15 @@ test("a selection of whole lines offers every block", async () => {
 });
 
 test("steps move to a script, and a call takes their place", async () => {
-  const { doc, created, messages, text } = open();
+  const { doc, created, calledAs, messages, text } = open();
   await commands["spook.moveStepsToScript"](doc, lastTwo);
   assert.deepEqual(parse(created[0]).sequence, [{ delay: 2 }, { delay: 3 }]);
   assert.deepEqual(parse(text()), {
     actions: [{ delay: 1 }, { action: "script.two_waits" }],
   });
-  assert.match(messages[0], /Publish script\.two_waits first/);
+  // The draft of the script keeps this, for when its name changes.
+  assert.deepEqual(calledAs, ["two_waits"]);
+  assert.match(messages[0], /script\.two_waits is a draft too\..*saves both/);
 });
 
 test("a name that is taken or a changed draft moves nothing", async () => {

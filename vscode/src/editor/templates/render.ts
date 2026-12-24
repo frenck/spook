@@ -2,7 +2,7 @@ import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 
-type Listeners = {
+export type Listeners = {
   all: boolean;
   entities: string[];
   domains: string[];
@@ -12,7 +12,7 @@ type Listeners = {
 export type Rendered =
   { result: unknown; listeners?: Listeners } | { error: string };
 
-function listenersOf(value: unknown): Listeners | undefined {
+export function listenersOf(value: unknown): Listeners | undefined {
   if (!mapping(value)) return;
   const { all, entities, domains, time } = value;
   if (

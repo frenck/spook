@@ -1,4 +1,4 @@
-import { syntaxMessage } from "./syntax-message.ts";
+import { yamlMistakes } from "./mistakes/mistakes.ts";
 import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 import type { DocumentKind } from "../drafts/draft.ts";
@@ -9,6 +9,7 @@ type Problem = {
   message: string;
   code?: string;
   original?: string;
+  evidence?: number;
 };
 
 export function diagnostics(
@@ -17,16 +18,24 @@ export function diagnostics(
   doc = parseDocument(text, { stringKeys: true, prettyErrors: false }),
 ): Problem[] {
   const problems: Problem[] = [];
-  function report(start: number, end: number, message: string, code?: string) {
+  function report(
+    start: number,
+    end: number,
+    message: string,
+    more: Partial<Problem> = {},
+  ) {
     // At EOF the YAML parser may point one character past the document.
     start = Math.max(0, Math.min(start, text.length - 1));
     end = Math.min(text.length, Math.max(start + 1, end));
-    problems.push({ start, end, message, ...(code && { code }) });
+    problems.push({ start, end, message, ...more });
   }
-  for (const { pos, message, code } of doc.errors) {
-    const localized = syntaxMessage(code, message);
-    report(pos[0], pos[1], localized, "yaml.syntax");
-    if (localized !== message) problems[problems.length - 1].original = message;
+  for (const mistake of yamlMistakes(text, kind, doc)) {
+    const { start, end, message, original, evidence } = mistake;
+    report(start, end, message, {
+      code: "yaml.syntax",
+      ...(original && { original }),
+      ...(evidence && { evidence }),
+    });
   }
   for (const { pos, message } of doc.warnings) report(pos[0], pos[1], message);
   if (problems.length) return problems;

@@ -1,145 +1,161 @@
-import { t } from "../../i18n.ts";
 import type { SecretStorage } from "vscode";
 import { mapping } from "../../protocol/values.ts";
 
-export type TemplatePin = { name: string; template: string };
+export type TemplatePin = {
+  template: string;
+  name?: string;
+  paused?: boolean;
+  // Fingerprints of the accounts that agreed to send this template.
+  accounts?: string[];
+};
 
-const limit = 10;
-const writes = new WeakMap<SecretStorage, Promise<void>>();
+// With trouble, these are not what is stored. They last as long as the window.
+export type Kept = { pins: TemplatePin[]; trouble?: "read" | "store" };
+
+export const limit = 10;
+const prefix = "spook.templatePins:";
+
+// Signing out and Watch have a store of their own, on top of the same secrets.
+type Shared = { writes: Promise<void>; seen: Map<string, Kept> };
+const shared = new WeakMap<SecretStorage, Shared>();
 
 async function storageKey(home: string) {
   const bytes = new TextEncoder().encode(home);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return (
-    "spook.templatePins:" +
+    prefix +
     Array.from(new Uint8Array(digest), (byte) =>
       byte.toString(16).padStart(2, "0"),
     ).join("")
   );
 }
 
+export function plainName(name: string) {
+  return (
+    !!name.trim() &&
+    name.trim().length <= 64 &&
+    !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(name)
+  );
+}
+
+export function canWatch(template: unknown): template is string {
+  return (
+    typeof template === "string" &&
+    template.length <= 4096 &&
+    /\{[{%#]/.test(template) &&
+    !/!secret\b/i.test(template)
+  );
+}
+
 function checked(value: unknown): TemplatePin {
+  if (!mapping(value)) throw new Error("Not a template watch");
+  const { template, name, paused, accounts = [] } = value;
   if (
-    !mapping(value) ||
-    typeof value.name !== "string" ||
-    !value.name.trim() ||
-    value.name.length > 64 ||
-    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(value.name)
+    !canWatch(template) ||
+    (name !== undefined && (typeof name !== "string" || !plainName(name))) ||
+    (paused !== undefined && typeof paused !== "boolean") ||
+    !Array.isArray(accounts) ||
+    !accounts.every((id) => typeof id === "string" && /^\w{1,64}$/.test(id))
   )
-    throw new Error(
-      t("Choose a single-line watch name of up to 64 characters."),
-    );
-  const { template } = value;
-  if (
-    typeof template !== "string" ||
-    template.length > 4096 ||
-    !/\{[{%#]/.test(template) ||
-    /!secret\b/i.test(template)
-  )
-    throw new Error(
-      t("Choose a template of up to 4096 characters without secrets."),
-    );
+    throw new Error("Not a template watch");
   // A Watch row can also hold a rendered value. Never persist that value.
-  return { name: value.name.trim(), template };
+  return {
+    template,
+    ...(name && { name: name.trim() }),
+    ...(paused && { paused }),
+    ...(accounts.length && { accounts }),
+  };
+}
+
+function checkedList(values: unknown) {
+  if (!Array.isArray(values) || values.length > limit)
+    throw new Error("Not a list of template watches");
+  const pins = values.map(checked);
+  if (new Set(pins.map((pin) => pin.template)).size !== pins.length)
+    throw new Error("The same template twice");
+  return pins;
 }
 
 export function templatePins(secrets: SecretStorage) {
-  async function read(key: string): Promise<TemplatePin[]> {
-    const raw = await secrets.get(key);
-    if (raw === undefined) return [];
+  let known = shared.get(secrets);
+  if (!known) {
+    known = { writes: Promise.resolve(), seen: new Map() };
+    shared.set(secrets, known);
+  }
+  const state = known;
+
+  async function read(key: string): Promise<Kept> {
+    const before = state.seen.get(key);
+    // This window has changes that are not stored.
+    if (before?.trouble) return before;
     try {
-      const values: unknown = JSON.parse(raw);
-      if (Array.isArray(values) && values.length <= limit) {
-        const pins = values.map(checked);
-        if (new Set(pins.map((pin) => pin.template)).size === pins.length)
-          return pins;
-      }
+      const raw = await secrets.get(key);
+      const pins = raw === undefined ? [] : checkedList(JSON.parse(raw));
+      state.seen.set(key, { pins });
+      return { pins };
     } catch {
-      // JSON parse errors can contain private template fragments.
+      // The error can contain private template fragments.
+      return { pins: before?.pins ?? [], trouble: "read" };
     }
-    throw new Error(t("The saved template watches could not be read."));
   }
 
-  // Sign-out and Watch may have separate stores backed by the same secrets.
   // Queue before hashing so a later clear cannot overtake a pending save.
-  function change<T>(home: string, mutate: (key: string) => PromiseLike<T>) {
-    const pending = writes.get(secrets) ?? Promise.resolve();
-    const result = pending.then(() => storageKey(home)).then(mutate);
-    writes.set(
-      secrets,
-      result.then(
-        () => {},
-        () => {},
-      ),
+  function enqueue<T>(home: string, work: (key: string) => PromiseLike<T>) {
+    const result = state.writes.then(() => storageKey(home)).then(work);
+    state.writes = result.then(
+      () => {},
+      () => {},
     );
     return result;
   }
 
   async function list(home: string) {
-    await writes.get(secrets);
+    await state.writes;
     return read(await storageKey(home));
   }
 
-  // Compare against the name the user saw, then return the stored name.
-  // Another window may have removed or renamed this watch during the prompt.
-  async function save(home: string, pin: TemplatePin, previous?: string) {
-    const next = checked(pin);
-    return change(home, async (key) => {
-      const pins = await read(key);
-      const index = pins.findIndex((item) => item.template === next.template);
-      const current = pins[index]?.name;
-      if (current !== previous || current === next.name) return current;
-      if (index >= 0) {
-        pins[index] = next;
-      } else {
-        if (pins.length >= limit)
-          throw new Error(
-            t("Remove a saved template before saving more than 10."),
-          );
-        pins.push(next);
-      }
-      await secrets.store(key, JSON.stringify(pins));
-      return next.name;
-    });
-  }
-
-  async function remove(home: string, pin: TemplatePin) {
-    const target = checked(pin);
-    return change(home, async (key) => {
-      const pins = await read(key);
-      const index = pins.findIndex((item) => item.template === target.template);
-      if (pins[index]?.name !== target.name) return pins[index]?.name;
-      pins.splice(index, 1);
-      if (pins.length) await secrets.store(key, JSON.stringify(pins));
-      else await secrets.delete(key);
-    });
-  }
-
-  function move(
+  // Another window can have changed the list, so `edit` gets what is stored
+  // now, and changes only what it is about. Without a return value, nothing
+  // changes. What cannot be read is never written over.
+  function change(
     home: string,
-    template: string,
-    direction: -1 | 1,
-    expected: readonly string[],
-  ): Promise<boolean> {
-    const order = [...expected];
-    return change(home, async (key) => {
-      const pins = await read(key);
-      if (
-        pins.length !== order.length ||
-        pins.some((pin, index) => pin.template !== order[index])
-      )
-        return false;
-      const index = order.indexOf(template);
-      const next = index + direction;
-      if (index < 0 || !pins[next]) return false;
-      [pins[index], pins[next]] = [pins[next], pins[index]];
-      await secrets.store(key, JSON.stringify(pins));
-      return true;
+    edit: (pins: readonly TemplatePin[]) => TemplatePin[] | undefined,
+    current: () => boolean = () => true,
+  ): Promise<Kept | undefined> {
+    return enqueue(home, async (key) => {
+      const kept = await read(key);
+      if (!current()) return;
+      const edited = edit(kept.pins);
+      if (!edited) return kept;
+
+      const pins = checkedList(edited);
+      let { trouble } = kept;
+      if (!trouble)
+        try {
+          if (pins.length) await secrets.store(key, JSON.stringify(pins));
+          else await secrets.delete(key);
+        } catch {
+          trouble = "store";
+        }
+      const next = { pins, ...(trouble && { trouble }) };
+      state.seen.set(key, next);
+      return next;
     });
   }
 
   function clear(home: string) {
-    return change(home, (key) => secrets.delete(key));
+    return enqueue(home, (key) => {
+      state.seen.delete(key);
+      return secrets.delete(key);
+    });
   }
-  return { list, save, remove, move, clear };
+
+  // Also hears this window itself.
+  function onChange(run: () => void) {
+    return secrets.onDidChange(({ key }) => {
+      if (key.startsWith(prefix)) run();
+    });
+  }
+
+  return { list, change, clear, onChange };
 }

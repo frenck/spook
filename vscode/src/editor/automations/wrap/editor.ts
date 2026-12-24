@@ -202,7 +202,14 @@ export function registerStepWrapping(
         doc.positionAt(source.start + steps.end),
       );
       // Only take the steps away once they are safe in their new draft.
-      const created = await openNew(draft.home, "script", script, name.trim());
+      const created = await openNew(
+        draft.home,
+        "script",
+        script,
+        name.trim(),
+        undefined,
+        id,
+      );
       const replaced =
         source.current() &&
         (await editor.edit((edit) => edit.replace(span, call)));
@@ -212,7 +219,10 @@ export function registerStepWrapping(
       });
       void window.showInformationMessage(
         replaced
-          ? t("Publish {0} first. The other draft calls it.", "script." + id)
+          ? t(
+              "{0} is a draft too. Save the draft that calls it, and Spook saves both.",
+              "script." + id,
+            )
           : t("The steps are still in the other draft, because it changed."),
       );
     },

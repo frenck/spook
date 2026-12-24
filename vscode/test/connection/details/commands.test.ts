@@ -279,7 +279,7 @@ test("empty sessions omit latency and a stale selection never writes the clipboa
   assert.equal(writes, 0);
 });
 
-test("details explain missing shared YAML and host-specific navigation", async () => {
+test("details explain a missing configuration folder and host-specific navigation", async () => {
   for (const desktop of [true, false]) {
     const h = host(undefined, desktop);
     const capabilities = h.state.current.client.result.capabilities;
@@ -292,7 +292,7 @@ test("details explain missing shared YAML and host-specific navigation", async (
         .split("Supported by this Spook version")[1]
         .split("</details>")[0];
     assert.match(missing(), /Spook updates and reconnect/);
-    assert.match(missing(), /browse shared YAML/);
+    assert.match(missing(), /open the configuration folder/);
     assert.equal(
       supported().includes("open items from Home Assistant"),
       desktop,
@@ -302,14 +302,17 @@ test("details explain missing shared YAML and host-specific navigation", async (
       !desktop,
     );
     capabilities.push(
-      "editor.shared_yaml",
+      "editor.folder",
       "editor.find",
       "editor.esphome",
       "editor.web_handoff",
     );
     await h.show();
-    assert.doesNotMatch(missing(), /browse shared YAML|<dt>Navigation/);
-    assert.match(supported(), /browse shared YAML/);
+    assert.doesNotMatch(
+      missing(),
+      /open the configuration folder|<dt>Navigation/,
+    );
+    assert.match(supported(), /open the configuration folder/);
     assert.match(
       supported(),
       /search Home Assistant by synonym and location, find ESPHome devices, open items from Home Assistant/,

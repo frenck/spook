@@ -7,6 +7,9 @@ import {
 } from "../../../src/editor/diagnostics/repair-flow.ts";
 import { repairRequests } from "../../../src/protocol/repair-flow.ts";
 import { detailHtml } from "../../../src/editor/diagnostics/detail.ts";
+import { useMedia, webview } from "../../pages/pages.ts";
+
+useMedia();
 
 const prefix = "component.spook.issues.example.fix_flow.";
 const [repair] = parseRepairs(
@@ -83,6 +86,30 @@ test("menu and form use the registry owner, reject forged choices and preserve t
     [id, { next_step_id: "configure" }],
     [id, { count: 2, enabled: false, mode: "b" }],
   ]);
+});
+test("only a repair that was made is one to be happy about", async () => {
+  const end = async (step: object) =>
+    repairFlow(repair, async () => ({ ...base, ...step }))!.advance();
+  const page = (step: Awaited<ReturnType<typeof end>>) =>
+    detailHtml(
+      { type: "repair", item: repair },
+      false,
+      1,
+      false,
+      false,
+      undefined,
+      step,
+      false,
+      webview,
+    );
+  const made = await end({ type: "create_entry" });
+  assert.equal(made?.done, true);
+  assert.match(page(made), /celebrating/);
+
+  const off = await end({ type: "abort", reason: "manage" });
+  assert.equal(off?.finished, true);
+  assert.equal(off?.done, false);
+  assert.doesNotMatch(page(off), /class="ghost|celebrating/);
 });
 test("unsupported forms are released and never submitted", async () => {
   const calls: unknown[] = [];

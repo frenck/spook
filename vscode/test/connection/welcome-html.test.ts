@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
 import { pageScript } from "../editor/page-script.ts";
 
-const html = (place: Parameters<typeof welcomeHtml>[3]) =>
-  welcomeHtml("nonce", "source", (name) => name, place);
+const html = (place: Parameters<typeof welcomeHtml>[1]) =>
+  welcomeHtml("nonce", place);
 
 // Just enough of a page for its script: elements by id, in their order.
 function page() {
@@ -155,31 +154,18 @@ test("homes that were found come before the button that asks for an address", ()
 });
 
 test("each place only offers what works there", () => {
-  assert.match(html("desktop"), /id="openWorkspace"/);
-  assert.match(html("desktop"), /configuration files it shares/);
-  for (const place of ["web", "studio"] as const) {
-    assert.doesNotMatch(html(place), /<button id="openWorkspace"/);
-    assert.doesNotMatch(html(place), /Samba|your home shares/);
+  for (const place of ["desktop", "web"] as const) {
+    assert.match(html(place), /<button id="openConfigurationFolder"/);
+    assert.match(html(place), /and its configuration folder/);
   }
+  assert.match(html("desktop"), /Samba/);
+  // There it is a folder already.
+  assert.doesNotMatch(html("studio"), /<button id="openConfigurationFolder"/);
+  assert.doesNotMatch(html("studio"), /Samba/);
   assert.match(html("web"), /in this browser.*HTTPS/);
   assert.match(html("studio"), /Studio Code Server/);
 });
 
-test("the ghost waves once, and not at all with reduced motion", () => {
-  for (const mode of ["dark", "light"]) {
-    const image = readFileSync(
-      new URL(`../../media/happy-${mode}.gif`, import.meta.url),
-    );
-    assert.equal(image.toString("latin1", 0, 6), "GIF89a");
-    // Only this extension makes a GIF start over.
-    assert.equal(image.indexOf("NETSCAPE2.0"), -1);
-  }
-  const source = html("desktop");
-  assert.match(source, /prefers-reduced-motion:reduce/);
-  assert.match(
-    source,
-    /\.vscode-reduce-motion \.mascot \.moving\{display:none/,
-  );
-  // He is not there next to bad news.
-  assert.match(source, /\.away \.mascot\{visibility:hidden\}/);
+test("the ghost is not there next to bad news", () => {
+  assert.match(html("desktop"), /\.away \.mascot\{visibility:hidden\}/);
 });

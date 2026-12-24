@@ -15,46 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "60ab057ed4500d6a",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "c65eae1774426a04",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "ブループリント",
-        "dashboard": "ダッシュボード",
-        "list": "リスト"
+        "dashboard": "ダッシュボード"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "ccc25ec93f692ddf",
-      "source": "b11fa5a7ed8db221",
+      "hash": "3008eb181a33d643",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "オートメーション",
-        "condition": "条件",
-        "template": "テンプレート"
+        "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "8698e11775cf2c91",
-      "source": "3774e396aa5ef415",
+      "hash": "cf1a0a67199eb2d6",
+      "source": "766099f0a04b121f",
       "glossary": {
-        "label": "ラベル",
-        "list": "リスト"
+        "AI agent": "AIエージェント",
+        "device": "デバイス",
+        "integration": "統合",
+        "label": "ラベル"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -70,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "025a130b7c6e122e",
-      "source": "457a4ba9fe25504e",
+      "hash": "6b2a8dbf04168053",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "問題",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "cover": "カバー",
@@ -88,12 +89,12 @@
         "trigger ID": "トリガー ID"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "9f689f11fd428b12",
-      "source": "0fe27ca5c01ef111",
+      "hash": "4f3843eba0ca9c10",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -102,7 +103,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

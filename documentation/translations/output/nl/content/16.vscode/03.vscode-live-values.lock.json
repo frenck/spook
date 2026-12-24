@@ -36,12 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "9324fe7e5019c5f8",
-      "source": "058ebdba18d3317f",
+      "hash": "4cd1eee031728f3d",
+      "source": "c64e3631d83f14aa",
       "glossary": {
         "Enter": "Enter",
         "action": "actie",
         "area": "ruimte",
+        "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
         "custom integration": "aangepaste integratie",
@@ -56,7 +57,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "hover-for-the-answer",
@@ -92,42 +93,53 @@
     },
     {
       "id": "templates-with-their-result",
-      "hash": "1e5a026b83d06722",
-      "source": "07ed3b7e68098fc6",
-      "glossary": {
-        "template": "template"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "what-does-this-target-hit",
-      "hash": "3ac13c0fa3061d31",
-      "source": "8a8c57b700d1a6c6",
-      "glossary": {
-        "action": "actie"
-      },
-      "model": "manual",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "keep-an-eye-on-it",
-      "hash": "0dd2c740e6d0ba32",
-      "source": "0bdc3c871e127b68",
+      "hash": "0277820184f9ff11",
+      "source": "9752d53068b80bd0",
       "glossary": {
         "automation": "automatisering",
         "entity": "entiteit",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "03d90061955c5b10",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "a1da13ef99453e47",
+      "source": "9c63c20486222ea8",
+      "glossary": {
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "restart": "herstarten",
         "script": "script",
         "sidebar": "zijbalk",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-goes-where",
-      "hash": "91b0a068be5619b8",
-      "source": "899ad380e5b12979",
+      "hash": "17187c7c6805d646",
+      "source": "96db5669a7a7d035",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
@@ -135,7 +147,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

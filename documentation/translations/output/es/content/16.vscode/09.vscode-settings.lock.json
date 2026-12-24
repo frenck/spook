@@ -42,21 +42,22 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "f0ed3510d1fc0cbd",
-      "source": "e17f87e2d57d861c",
+      "hash": "ab4a7fc0d77bcc04",
+      "source": "363dc718717b02ec",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
         "blueprint": "plano",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "helper": "ayudante",
         "script": "script",
         "state": "estado",
         "template": "plantilla",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "messages-beside-the-line",
@@ -88,8 +89,8 @@
     },
     {
       "id": "how-it-looks",
-      "hash": "4bfaa7101a4dc227",
-      "source": "804018f2fe6e1e47",
+      "hash": "7c20b0940dedb674",
+      "source": "dbd94859e151c647",
       "glossary": {
         "area": "área",
         "device": "dispositivo",
@@ -99,17 +100,17 @@
         "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "files-and-formatting",
-      "hash": "e9b70c4d25bfa1d9",
-      "source": "fdfb3d007e060c84",
+      "hash": "6eab35c020433b25",
+      "source": "87999bfa2ec6fca6",
       "glossary": {
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-dashboards",

@@ -232,3 +232,13 @@ test("the page is in the language of the editor and lets nothing in", (context) 
   assert.match(html, /&lt;Home&gt;/);
   assert.doesNotMatch(html, /Ask Again|Values It Looked At|Put Back|Check Any/);
 });
+
+test("one main button, and no button of the answer joins it", () => {
+  const h = page();
+  h.show();
+  assert.deepEqual(h.main(), []);
+  for (const main of ["devices", "again-with", "again", ""]) {
+    h.show({ main });
+    assert.deepEqual(h.main(), main ? [main] : []);
+  }
+});

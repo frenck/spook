@@ -9,6 +9,7 @@ import {
   type WebviewPanel,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { ghostFolder } from "../../pages/ghost.ts";
 import type { CompletionSource, ResolveSource } from "../completion/source.ts";
 import { outlineStates } from "../outline/states.ts";
 import type { States } from "../outline/view.ts";
@@ -38,7 +39,7 @@ export function registerDashboardPreview(
         "spook.dashboardPreview",
         t("Dashboard preview"),
         { viewColumn: ViewColumn.Beside, preserveFocus: true },
-        { enableScripts: true, localResourceRoots: [] },
+        { enableScripts: true, localResourceRoots: ghostFolder() },
       );
       open = panel;
       // The view somebody chose. Its name finds it back when views move.
@@ -246,7 +247,7 @@ export function registerDashboardPreview(
         feed.stop();
         for (const listener of subscriptions) listener.dispose();
       });
-      panel.webview.html = previewPage();
+      panel.webview.html = previewPage(panel.webview);
     }),
   );
   return (home?: string) => changeHome?.(home);

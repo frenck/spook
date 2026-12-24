@@ -1,11 +1,14 @@
 import { scalarAt } from "./template-position.ts";
 
-type Token = { value: string; start: number };
+export type Token = { value: string; start: number };
 type Target = { path: string; macro?: string };
-const identifier = /^[_\p{ID_Start}][_\p{ID_Continue}]*$/u;
+export const identifier = /^[_\p{ID_Start}][_\p{ID_Continue}]*$/u;
 
 // Keep string literals intact, including delimiters that look like tags.
-function* tags(source: string) {
+// Returns whether it got to the end. Halfway a word, the rest is unknown.
+export function* tags(
+  source: string,
+): Generator<{ statement: boolean; words: Token[] }, boolean> {
   const open = /\{[#%{]/g;
   const token =
     /\s+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[_\p{ID_Start}][_\p{ID_Continue}]*|./suy;
@@ -13,7 +16,7 @@ function* tags(source: string) {
   while ((match = open.exec(source))) {
     if (match[0] === "{#") {
       const end = source.indexOf("#}", open.lastIndex);
-      if (end < 0) return;
+      if (end < 0) return false;
       open.lastIndex = end + 2;
       continue;
     }
@@ -24,7 +27,7 @@ function* tags(source: string) {
     while (!source.startsWith(close, token.lastIndex)) {
       const start = token.lastIndex;
       const value = token.exec(source)?.[0];
-      if (!value || value === '"' || value === "'") return;
+      if (!value || value === '"' || value === "'") return false;
       if (!/^\s/.test(value)) words.push({ value, start });
     }
     open.lastIndex = token.lastIndex + 2;
@@ -32,15 +35,23 @@ function* tags(source: string) {
     if (statement && words[0]?.value === "raw") {
       const end = /\{%[-+]?\s*endraw\s*[-+]?%\}/g;
       end.lastIndex = open.lastIndex;
-      if (!end.test(source)) return;
+      if (!end.test(source)) return false;
       open.lastIndex = end.lastIndex;
       continue;
     }
     yield { statement, words };
   }
+  return true;
 }
 
-function literal(value: string) {
+export function readsToTheEnd(source: string) {
+  const words = tags(source);
+  let step = words.next();
+  while (!step.done) step = words.next();
+  return step.value;
+}
+
+export function templatePath(value: string) {
   if (!/^['"]/.test(value)) return;
   const path = value.slice(1, -1);
   if (
@@ -74,7 +85,7 @@ export function importedTemplate(
     if (!tag) continue;
     if (tag.start > at) return;
     if (statement && (tag.value === "from" || tag.value === "import")) {
-      const path = file && literal(file.value);
+      const path = file && templatePath(file.value);
       const namespace = tag.value === "import";
       if (!path || op?.value !== (namespace ? "as" : "import")) continue;
       if (selected(file)) return { path };

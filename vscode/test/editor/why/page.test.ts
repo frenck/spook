@@ -66,8 +66,8 @@ test("an answer is text, with a name for everything that can be chosen", () => {
   h.press(name);
   h.press(line);
   assert.deepEqual(h.sent.slice(1), [
-    { target: 0, version: 1 },
-    { target: 1, version: 1 },
+    { target: 0, version: 1, scroll: 0 },
+    { target: 1, version: 1, scroll: 0 },
   ]);
 });
 
@@ -88,6 +88,53 @@ test("the focus only moves when somebody went on, or lost where they were", () =
   assert.equal(focus(), h.get("heading"));
 });
 
+test("Back goes to what somebody left from, as far down as they were", () => {
+  const h = page();
+  h.show();
+  h.scroll(240);
+  h.press(h.buttons()[1]);
+  assert.deepEqual(h.sent.at(-1), { target: 1, version: 1, scroll: 240 });
+
+  h.show({ version: 2, rows: [], back: true });
+  h.scroll(0);
+  h.get("back").focus();
+  h.show({ version: 3, focus: false, left: { target: 1, scroll: 240 } });
+  assert.equal(focus(), h.buttons()[1]);
+  assert.equal(h.scroll(), 240);
+
+  h.show({ version: 4, focus: false, left: { action: "time", scroll: 12 } });
+  assert.equal(focus(), h.get("time"));
+  assert.equal(h.scroll(), 12);
+
+  // It is not there any more, so the answer starts at its top.
+  h.show({
+    version: 5,
+    focus: false,
+    rows: [],
+    left: { target: 1, scroll: 240 },
+  });
+  assert.equal(focus(), h.get("heading"));
+  assert.equal(h.scroll(), 0);
+});
+
+test("Back in a tab that is not in front takes the focus from nobody", () => {
+  const h = page();
+  h.leave();
+  h.show({ focus: false, left: { target: 1, scroll: 240 } });
+  assert.equal(focus(), undefined);
+  assert.equal(h.scroll(), 240);
+});
+
+test("the one main button follows what there is to do", () => {
+  const h = page();
+  assert.deepEqual(h.main(), []);
+  h.show({ main: "again" });
+  assert.deepEqual(h.main(), ["again"]);
+  h.show({ main: "" });
+  assert.deepEqual(h.main(), []);
+  assert.equal(h.get("again").hidden, false, "it stays where it is");
+});
+
 test("without a connection only the way back works, and buttons stay in reach", () => {
   const h = page();
   h.show({ offline: true, back: true, other: true });
@@ -100,7 +147,7 @@ test("without a connection only the way back works, and buttons stay in reach", 
     h.press(button);
   }
   h.press(h.get("back"));
-  assert.deepEqual(h.sent.slice(1), [{ action: "back" }]);
+  assert.deepEqual(h.sent.slice(1), [{ action: "back", scroll: 0 }]);
 
   h.show({ asking: true });
   assert.equal(off(h.get("again")), "true");

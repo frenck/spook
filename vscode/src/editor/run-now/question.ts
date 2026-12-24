@@ -105,10 +105,12 @@ export function question(about: {
   // What runs, next to what somebody has here: the saved version without their
   // edits, or what is loaded, which can be older than the file.
   runs?: "without_edits" | "loaded";
+  // What a script gets, a line for each of its fields.
+  values?: string[];
   // Off to compare two questions without how long the delays take.
   clock?: boolean;
 }): string {
-  const { kind, answer, conditions, runs, clock = true } = about;
+  const { kind, answer, conditions, runs, values = [], clock = true } = about;
   const first = [
     runs === "without_edits" &&
       t("Runs the saved version, without your changes."),
@@ -130,6 +132,7 @@ export function question(about: {
 
   const groups = [
     first,
+    values,
     ...(answer ? runLines(answer, clock) : [[anything(kind)]]),
   ];
   return groups

@@ -14,6 +14,7 @@ import {
 } from "vscode";
 import { t } from "../../i18n.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { isDocOfLink } from "../hover/linked-doc.ts";
 import { keepNotes, leftAlone, offersIn } from "./keep-notes.ts";
 import { noteCode } from "./losses.ts";
 import type { NoteOffer } from "./notes.ts";
@@ -95,8 +96,8 @@ export function registerNotes(lookup: Lookup): Disposable {
     commands.registerCommand(
       keepAsNote,
       async (uri: unknown, version: unknown, start: unknown) => {
-        const doc = workspace.textDocuments.find(
-          (doc) => doc.uri.toString() === uri,
+        const doc = workspace.textDocuments.find((doc) =>
+          isDocOfLink(uri, doc),
         );
         const draft = doc && lookup(doc.uri);
         // An edit moves things around, so an older offer no longer counts.

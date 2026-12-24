@@ -14,7 +14,7 @@ import {
 } from "vscode";
 import { confirmationAddress, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { HomeWorkspace } from "../workspace/home-workspace.ts";
+import { configurationHome } from "../workspace/home-workspace.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
 import type {
@@ -65,7 +65,6 @@ export function registerBindings(
   select: () => Promise<Remote | undefined>,
   changed: () => void,
   connectLinked: (home: string) => Promise<Remote | undefined>,
-  mountedWorkspace?: HomeWorkspace,
 ) {
   // Keep the choice outside versioned workspace settings. A checkout must
   // never decide which home's data is available in its editors.
@@ -73,9 +72,7 @@ export function registerBindings(
 
   const linkedHome = (folder: WorkspaceFolder) =>
     folder.uri.scheme === "spook-config"
-      ? mountedWorkspace?.root.toString() === folder.uri.toString()
-        ? mountedWorkspace.home
-        : undefined
+      ? configurationHome(context, folder.uri)?.home
       : state.get<string>(bindingKey(folder));
   const offer = linkOffer(
     context,
@@ -213,7 +210,7 @@ export function registerBindings(
           )
         : t("Connect to {0} to resume suggestions.", homeHost(home))
       : mounted
-        ? t("These files are shared by Home Assistant.")
+        ? t("These files are on the home itself.")
         : t("Link this folder to use suggestions from Home Assistant.");
     status.detail = [
       scope,
@@ -250,7 +247,10 @@ export function registerBindings(
       (operation !== "resume" || linkedHome(source.folder) !== current()?.home)
     )
       return source.folder;
-    const folders = workspace.workspaceFolders ?? [];
+    // The configuration folder of a home belongs to that home already.
+    const folders = (workspace.workspaceFolders ?? []).filter(
+      (folder) => folder.uri.scheme !== "spook-config",
+    );
     const valid = await Promise.all(folders.map(isConfigurationFolder));
     const choices = folders.flatMap((folder, i) => {
       const home = linkedHome(folder);

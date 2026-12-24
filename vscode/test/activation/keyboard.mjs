@@ -43,10 +43,11 @@ export async function arrowDownTo(page, row, limit) {
 export async function focusSidebarViews(page) {
   const picker = page.locator(".quick-input-widget");
   const header = page.locator(".sidebar .pane:focus-within .pane-header");
-  for (const [container, views] of Object.entries(manifest.contributes.views)) {
-    const category = manifest.contributes.viewsContainers.activitybar.find(
-      (item) => item.id === container,
-    ).title;
+  // The view in Explorer only shows while a configuration folder waits.
+  for (const container of manifest.contributes.viewsContainers.activitybar) {
+    const category = container.title;
+    const views = manifest.contributes.views[container.id];
+
     for (const { id, name: key, type } of views) {
       const name = messages[key.slice(1, -1)];
       const title = category + ": Focus on " + name + " View";

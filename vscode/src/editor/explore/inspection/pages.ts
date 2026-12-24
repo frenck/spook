@@ -1,6 +1,7 @@
 import { countText, locale, momentText, t } from "../../../i18n.ts";
 import type { Destination } from "../../../connection/entity-link.ts";
 import { env, window, type WebviewPanel } from "vscode";
+import { ghostFolder } from "../../../pages/ghost.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { domainName } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
@@ -102,7 +103,11 @@ export function livePages(
       type,
       title,
       window.activeTextEditor?.viewColumn ?? 1,
-      { enableScripts: true, enableCommandUris: false, localResourceRoots: [] },
+      {
+        enableScripts: true,
+        enableCommandUris: false,
+        localResourceRoots: ghostFolder(),
+      },
     );
     panels.set(key, { remote, panel, update, refresh, reconnect });
     // The connection dropped. The page keeps what it had and waits.
@@ -556,6 +561,7 @@ export function livePages(
         device,
         actions.folders(),
         [target.floorName, target.areaName].filter(Boolean).join(" › "),
+        panel.webview,
       );
     }
     loadPage();

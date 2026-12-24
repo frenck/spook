@@ -199,9 +199,7 @@ test("show capability matches without hiding unknown or already written targets"
     areas.map((i) => i.label),
     ["garage", "yard"],
   );
-  assert.match(areas[0].detail!, /1 of 2 match/);
-  const [area] = await read(target + "area_id: |garage", "garage");
-  assert.equal(area.card?.facts?.[0].value, "1 of 2 match");
+  assert.match(areas[0].detail!, /· 1 cover$/);
   assert.equal(
     (await read(target + "entity_id: |cover.open", "cover.open")).length,
     1,

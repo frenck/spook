@@ -22,6 +22,13 @@ class Element {
   value = "";
   tag: string;
   id: string;
+  // The names in className, like a page keeps them.
+  classList = {
+    toggle: (name: string, on: boolean) => {
+      const names = this.className.split(" ").filter((one) => one !== name);
+      this.className = [...names, ...(on ? [name] : [])].join(" ").trim();
+    },
+  };
   listeners = new Map<string, (event: object) => void>();
   constructor(tag: string, id = "") {
     this.tag = tag;
@@ -121,9 +128,16 @@ export function fakePage(html: string) {
   };
 
   focused = undefined;
+  let inFront = true;
   const sent: unknown[] = [];
   let click!: (event: { target: Node }) => void;
-  let receive!: (event: { data: unknown }) => void;
+  const receivers: ((event: { data: unknown }) => void)[] = [];
+  const window = {
+    scrollY: 0,
+    scrollTo: (_: number, y: number) => (window.scrollY = y),
+    addEventListener: (_: string, run: (typeof receivers)[number]) =>
+      receivers.push(run),
+  };
   new Function("acquireVsCodeApi", "document", "window", pageScript(html))(
     () => ({ postMessage: (message: unknown) => sent.push(message) }),
     {
@@ -137,18 +151,28 @@ export function fakePage(html: string) {
             className.split(" ").includes(name.replace(/^\./, "")),
           ),
       addEventListener: (_: string, run: typeof click) => (click = run),
-      hasFocus: () => true,
+      hasFocus: () => inFront,
       get activeElement() {
         return focused;
       },
     },
-    { addEventListener: (_: string, run: typeof receive) => (receive = run) },
+    window,
   );
   return {
     sent,
+    leave: () => (inFront = false),
     get,
     buttons: () => get("answer").all("button"),
     press: (target: Node) => click({ target }),
-    receive: (data: object) => receive({ data: structuredClone(data) }),
+    receive: (data: object) => {
+      for (const run of receivers) run({ data: structuredClone(data) });
+    },
+    scroll: (y?: number) => (window.scrollY = y ?? window.scrollY),
+    // The buttons that stand out. There is never more than one in sight.
+    main: () =>
+      body
+        .all("button")
+        .filter((button) => button.className.split(" ").includes("primary"))
+        .map(({ id }) => id),
   };
 }

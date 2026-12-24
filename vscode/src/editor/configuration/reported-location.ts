@@ -63,7 +63,7 @@ export async function openReportedLocation(
       }
       void window.showInformationMessage(
         t(
-          "Check that Home Assistant shares this YAML file or link its configuration folder.",
+          "Spook could not open this file on the home. Open its configuration folder, or link a folder of your own.",
         ),
       );
       return;

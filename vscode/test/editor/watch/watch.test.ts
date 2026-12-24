@@ -35,6 +35,8 @@ const hooks = registerHooks({
   },
 });
 const { registerWatch } = await import("../../../src/editor/watch/watch.ts");
+const { clearHomePins } =
+  await import("../../../src/editor/workspace/clear-pins.ts");
 const { entityTree } =
   await import("../../../src/editor/explore/tree/entity-tree.ts");
 hooks.deregister();
@@ -50,24 +52,53 @@ function selection(start: number, end = start) {
   };
 }
 
-function host(text = "{{ states('light.hall') }}", start = 0) {
-  const storage = new Map<string, unknown>();
-  const secrets = new Map<string, string>();
-  let onRead: (() => void) | undefined;
-  const context = {
-    subscriptions: [],
-    secrets: {
+// What VS Code keeps, shared by the windows on this computer.
+function keychain(kept = new Map<string, string>()) {
+  const heard = new Set<(event: { key: string }) => void>();
+  const tell = (key: string) => {
+    for (const listener of heard) listener({ key });
+  };
+  return {
+    kept,
+    window: () => ({
       async get(key: string) {
-        onRead?.();
-        return secrets.get(key);
+        return kept.get(key);
       },
       async store(key: string, value: string) {
-        secrets.set(key, value);
+        kept.set(key, value);
+        tell(key);
       },
       async delete(key: string) {
-        secrets.delete(key);
+        kept.delete(key);
+        tell(key);
       },
-    },
+      onDidChange(listener: (event: { key: string }) => void) {
+        heard.add(listener);
+        return { dispose: () => void heard.delete(listener) };
+      },
+    }),
+  };
+}
+
+// Reading and writing takes a few turns, and hashes the home first.
+async function settled() {
+  for (let i = 0; i < 20; i++) {
+    await crypto.subtle.digest("SHA-256", new Uint8Array());
+    await setImmediate();
+  }
+}
+
+function host(
+  text = "{{ states('light.hall') }}",
+  start = 0,
+  { chain = keychain(), account = "a1", answers = true, connected = true } = {},
+) {
+  const storage = new Map<string, unknown>();
+  const secrets = chain.kept;
+  const safe = chain.window();
+  const context = {
+    subscriptions: [],
+    secrets: safe,
     globalState: {
       get: (key: string) => storage.get(key),
       async update(key: string, value: unknown) {
@@ -82,6 +113,7 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
   let visibility!: () => void;
   const view = {
     visible: false,
+    message: undefined as string | undefined,
     onDidExpandElement() {},
     onDidCollapseElement() {},
     onDidChangeVisibility(run: () => void) {
@@ -112,6 +144,11 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
   const source = { text, start, current: () => true, data: {} as HomeData };
   workspace.isTrusted = true;
   workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
+  let trusted!: () => void;
+  workspace.onDidGrantWorkspaceTrust = (run: () => void) => {
+    trusted = run;
+    return { dispose() {} };
+  };
   window.activeTextEditor = {
     document: {
       uri: { path: "/test.yaml", toString: () => "file:///test.yaml" },
@@ -130,10 +167,11 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     async () => source,
     () => links.active,
   );
-  function connect(home: string, data?: HomeData) {
+  function connect(home: string, data?: HomeData, as = account) {
     active = {
       home,
       name: home,
+      account: as,
       client: {
         result: { capabilities: ["script.open"] },
         async subscribe(
@@ -143,6 +181,8 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
         ) {
           const feed = { type, fields, send, stopped: false };
           feeds.push(feed);
+          if (type === "render_template" && !answers)
+            await new Promise(() => {});
           return () => {
             feed.stopped = true;
           };
@@ -152,8 +192,39 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     tree.connect(active, data);
     watch.update(active);
   }
-  connect("house");
+  if (connected) connect("house");
+  const rows = () => provider.getChildren();
+  const drawn = () =>
+    Promise.all(rows().map((row) => provider.getTreeItem(row)));
   return {
+    safe,
+    context,
+    view,
+    rows,
+    drawn,
+    async described() {
+      return (await drawn()).map((item) => item.description);
+    },
+    // Adds the template of the editor, as somebody would.
+    async add(template?: string) {
+      if (template) {
+        source.text = template;
+        window.activeTextEditor.selection = selection(
+          start,
+          start + template.length,
+        );
+      }
+      await handlers["spook.watchTemplate"]();
+      return rows().at(-1);
+    },
+    rendered: () =>
+      feeds
+        .filter((feed) => feed.type === "render_template")
+        .map((feed) => (feed.fields as { template: string }).template),
+    trust() {
+      workspace.isTrusted = true;
+      trusted();
+    },
     tree,
     links,
     watch,
@@ -171,15 +242,9 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
       tree.connect();
       watch.update();
     },
-    async reconnect(home: string) {
-      // Lookup hashes the home asynchronously before reading SecretStorage.
-      const read = new Promise<void>((resolve) => {
-        onRead = resolve;
-      });
-      connect(home);
-      await read;
-      onRead = undefined;
-      await setImmediate();
+    async reconnect(home: string, as?: string) {
+      connect(home, undefined, as);
+      await settled();
     },
     feeds,
     storage,
@@ -260,75 +325,81 @@ test("Watch announces the actual feed status and available entity actions once",
   assert.doesNotMatch(await label(), /Running/);
 });
 
-test("template labels distinguish temporary watches without reading source or tooltip details", async () => {
+test("a template without a name is announced by its place, never by its source or details", async () => {
   const h = host("{{ private_name }}");
   h.visible(true);
-  await h.handlers["spook.watchTemplate"]();
-  const [row] = h.provider.getChildren();
+  const row = await h.add();
   const label = async () =>
     (await h.provider.getTreeItem(row)).accessibilityInformation!.label;
-  assert.equal(
-    await label(),
-    "Temporary template 1, Connecting…, Save Template Watch",
-  );
+  assert.equal(await label(), "Template 1, Connecting…, Pause Template Watch");
   h.feeds[0].send({ result: { location: "Private room" } });
-  assert.equal(
-    await label(),
-    "Temporary template 1, 1 field, Save Template Watch",
-  );
+  assert.equal(await label(), "Template 1, 1 field, Pause Template Watch");
   h.feeds[0].send({ result: "{{ private_name }}" });
-  assert.doesNotMatch(await label(), /private_name/);
+  assert.equal(
+    await label(),
+    "Template 1, Rendered text, Pause Template Watch",
+  );
   h.feeds[0].send({ error: "Private error" });
-  assert.equal(
-    await label(),
-    "Temporary template 1, Unavailable, Save Template Watch",
-  );
+  assert.equal(await label(), "Template 1, Unavailable, Pause Template Watch");
+
   window.showInputBox = () => "Hall";
-  await h.handlers["spook.pinWatchTemplate"](row);
+  await h.handlers["spook.renameWatchTemplate"](row);
   h.feeds[0].send({ result: 12 });
-  assert.equal(await label(), "Hall, saved template, 12, Pause Template Watch");
+  assert.equal(await label(), "Hall, Template, 12, Pause Template Watch");
   await h.handlers["spook.pauseWatchTemplate"](row);
-  assert.equal(
-    await label(),
-    "Hall, saved template, Paused, Resume Template Watch",
-  );
+  assert.equal(await label(), "Hall, Template, Paused, Resume Template Watch");
 });
 
-test("selected templates require trust and consent, never persist, and discard late results", async () => {
+test("adding asks once, says that it stays, and needs trust", async () => {
   const h = host();
-  const add = h.handlers["spook.watchTemplate"];
   workspace.isTrusted = false;
-  await add();
+  await h.add();
   workspace.isTrusted = true;
   window.activeTextEditor.document.uri.path = "/secrets.yaml";
-  await add();
+  await h.add();
   window.activeTextEditor.document.uri.path = "/script.yaml";
-  window.showInformationMessage = () => undefined;
-  await add();
-  assert.deepEqual(h.provider.getChildren(), []);
-  window.showInformationMessage = () => "Watch";
-  await add();
-  await add();
-  assert.equal(h.storage.size, 0);
+  const asked: string[] = [];
+  window.showInformationMessage = (
+    message: string,
+    { detail }: { detail: string },
+  ) => void asked.push(message + " " + detail);
+  await h.add();
+  assert.deepEqual(h.rows(), []);
   assert.equal(h.secrets.size, 0);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /^Send this template to house/);
+  assert.match(asked[0], /until you remove it or sign out/);
+  assert.match(asked[0], /goes on after a restart/);
+
+  let prompts = 0;
+  window.showInformationMessage = () => {
+    prompts++;
+    return "Watch";
+  };
+  await h.add();
+  await h.add();
+  assert.equal(prompts, 1);
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.secrets.size, 1);
+  assert.equal(h.storage.size, 0);
+});
+
+test("a closed list asks nothing, and a late result is not shown", async () => {
+  const h = host();
+  await h.add();
   assert.equal(h.feeds.length, 0);
   h.visible(true);
   assert.equal(h.feeds.length, 1);
   const [feed] = h.feeds;
   assert.equal(feed.type, "render_template");
-  const [row] = h.provider.getChildren();
   feed.send({ result: "on" });
-  assert.equal((await h.provider.getTreeItem(row)).description, "on");
+  assert.deepEqual(await h.described(), ["on"]);
+  await settled();
   h.visible(false);
   assert.ok(feed.stopped);
   h.visible(true);
   feed.send({ result: "stale" });
-  assert.equal((await h.provider.getTreeItem(row)).description, "Connecting…");
-  h.connect("other");
-  assert.ok(h.feeds[1].stopped);
-  assert.deepEqual(h.provider.getChildren(), []);
-  h.connect("house");
-  assert.deepEqual(h.provider.getChildren(), []);
+  assert.deepEqual(await h.described(), ["Connecting…"]);
 });
 
 test("watch decodes the whole scalar at a linked cursor and preserves explicit fragments", async () => {
@@ -350,13 +421,14 @@ test("watch decodes the whole scalar at a linked cursor and preserves explicit f
   const end = start + fragment.length;
   editor.selection = selection(start, end);
   await add({ ...guard, end });
+  await settled();
   assert.deepEqual(
     h.feeds.map((feed) => feed.fields),
     ["Hall " + fragment, fragment].map((template) => ({
       template,
       strict: true,
       report_errors: true,
-      timeout: 1,
+      timeout: 2,
     })),
   );
   assert.equal(h.storage.size, 0);
@@ -377,7 +449,7 @@ test("the right-click menu watches the template in its own file only", async () 
   await add(file("file:///test.yaml"));
   assert.deepEqual(
     h.feeds.map((feed) => feed.fields),
-    [{ template: "{{ 1 }}", strict: true, report_errors: true, timeout: 1 }],
+    [{ template: "{{ 1 }}", strict: true, report_errors: true, timeout: 2 }],
   );
 });
 
@@ -483,118 +555,399 @@ test("cursor watch skips comments, secrets, non-templates and oversized scalars"
   }
 });
 
-test("named templates stay private to their home and restore paused until explicitly resumed", async () => {
-  const h = host();
-  h.visible(true);
-  await h.handlers["spook.watchTemplate"]();
-  const [session] = h.provider.getChildren();
-  assert.equal(
-    (await h.provider.getTreeItem(session)).contextValue,
-    "spook.watchTemplate",
+test("ten watches are back and running after a restart, in their order, and a paused one stays paused", async () => {
+  const chain = keychain();
+  const before = host(undefined, 0, { chain });
+  before.visible(true);
+  const templates = Array.from({ length: 10 }, (_, i) => `{{ ${i} }}`);
+  for (const template of templates) await before.add(template);
+  window.showInputBox = () => "Second";
+  await before.handlers["spook.renameWatchTemplate"](before.rows()[1]);
+  await before.handlers["spook.pauseWatchTemplate"](before.rows()[2]);
+  await before.handlers["spook.moveWatchDown"](before.rows()[0]);
+  before.feeds.at(-1)!.send({ result: "private result" });
+  assert.doesNotMatch(JSON.stringify([...chain.kept]), /private result/);
+
+  let messages = 0;
+  const after = host(undefined, 0, { chain });
+  window.showInformationMessage = () => void messages++;
+  after.visible(true);
+  await settled();
+  const order = [1, 0, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => templates[i]);
+  assert.deepEqual(
+    (await after.drawn()).map((item) => item.label),
+    ["Second", ...order.slice(1)],
   );
-  let prompts = 0;
-  window.showInputBox = async () => {
-    prompts++;
-    return "Hall light";
-  };
-  h.feeds[0].send({ result: "private result" });
-  await h.handlers["spook.pinWatchTemplate"](session);
-  assert.equal(prompts, 1);
-  assert.equal(h.storage.size, 0);
-  assert.ok(h.secrets.size);
-  const [saved] = h.provider.getChildren();
-  const item = await h.provider.getTreeItem(saved);
-  assert.equal(item.label, "Hall light");
-  assert.equal(item.contextValue, "spook.watchSaved");
-  assert.equal(h.feeds.length, 1);
-  assert.doesNotMatch(JSON.stringify([...h.secrets]), /private result/);
+  assert.deepEqual(
+    after.rendered(),
+    order.filter((_, i) => i !== 2),
+  );
+  assert.equal(messages, 0);
+  const items = await after.drawn();
+  assert.equal(items[2].description, "Paused");
+  assert.equal(items[2].contextValue, "spook.watchPaused");
+  assert.equal(items[0].contextValue, "spook.watchTemplate");
 
-  await h.reconnect("apartment");
-  assert.ok(h.feeds[0].stopped);
-  assert.deepEqual(h.provider.getChildren(), []);
-  await h.reconnect("house");
-  const [restored] = h.provider.getChildren();
-  assert.ok(restored);
-  const paused = await h.provider.getTreeItem(restored);
-  assert.equal(paused.label, "Hall light");
-  assert.equal(paused.description, "Paused");
-  assert.equal(paused.contextValue, "spook.watchPaused");
-  h.visible(false);
-  h.visible(true);
-  assert.equal(h.feeds.length, 1);
-
-  const resume = h.handlers["spook.resumeWatchTemplate"];
-  window.showInformationMessage = () => undefined;
-  await resume(restored);
-  assert.equal(h.feeds.length, 1);
-  window.showInformationMessage = (...args: unknown[]) => {
-    assert.ok(args.includes("Resume"));
-    return "Resume";
-  };
-  await resume(restored);
-  assert.equal(h.feeds.length, 2);
-  assert.deepEqual(h.feeds[1].fields, h.feeds[0].fields);
-  await h.handlers["spook.pauseWatchTemplate"](restored);
-  assert.ok(h.feeds[1].stopped);
-  assert.equal((await h.provider.getTreeItem(restored)).description, "Paused");
-
-  await h.handlers["spook.removeWatch"](restored);
-  assert.equal(h.secrets.size, 0);
-  assert.deepEqual(h.provider.getChildren(), []);
-  await h.reconnect("apartment");
-  await h.reconnect("house");
-  assert.deepEqual(h.provider.getChildren(), []);
-  assert.equal(h.feeds.length, 2);
-  assert.equal(h.storage.size, 0);
+  await after.handlers["spook.resumeWatchTemplate"](after.rows()[2]);
+  await settled();
+  assert.equal(after.rendered().at(-1), templates[2]);
+  assert.equal(messages, 0);
 });
 
-test("a stale rename cannot recreate a deleted watch or keep its feed running", async () => {
+test("a list that is closed at the start reads nothing, and starts when it opens", async () => {
+  const chain = keychain();
+  await host(undefined, 0, { chain }).add();
+  const h = host(undefined, 0, { chain, connected: false });
+  h.safe.get = async () => assert.fail("unexpected read");
+  await h.reconnect("house");
+  assert.deepEqual(h.rows(), []);
+  h.safe.get = chain.window().get;
+  h.visible(true);
+  await settled();
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.feeds.length, 1);
+});
+
+test("watches belong to one home, and come back with it", async () => {
   const h = host();
   h.visible(true);
-  await h.handlers["spook.watchTemplate"]();
-  const [row] = h.provider.getChildren();
-  window.showInputBox = () => "Hall";
-  await h.handlers["spook.pinWatchTemplate"](row);
-  window.showInputBox = () => {
-    h.secrets.clear();
-    return "New name";
+  await h.add();
+  await h.reconnect("apartment");
+  assert.ok(h.feeds[0].stopped);
+  assert.deepEqual(h.rows(), []);
+  assert.equal(h.feeds.length, 1);
+  await h.reconnect("house");
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.feeds.length, 2);
+  await h.handlers["spook.removeWatch"](h.rows()[0]);
+  assert.ok(h.feeds[1].stopped);
+  assert.equal(h.secrets.size, 0);
+  await h.reconnect("apartment");
+  await h.reconnect("house");
+  assert.deepEqual(h.rows(), []);
+});
+
+test("another account on the same home has to resume a template first", async () => {
+  const h = host();
+  h.visible(true);
+  await h.add();
+  const kept = [...h.secrets.values()][0];
+  await h.reconnect("house", "b2");
+  assert.ok(h.feeds[0].stopped);
+  assert.equal(h.feeds.length, 1);
+  const [item] = await h.drawn();
+  assert.equal(item.description, "Paused · Added with another account");
+  assert.equal(item.contextValue, "spook.watchPaused");
+  // Whoever says yes can see to what.
+  assert.match(String(item.tooltip), /light\.hall/);
+  assert.equal([...h.secrets.values()][0], kept);
+
+  // Nothing changed for the account that added it.
+  await h.reconnect("house", "a1");
+  assert.equal(h.feeds.length, 2);
+  await h.reconnect("house", "b2");
+  await h.handlers["spook.resumeWatchTemplate"](h.rows()[0]);
+  await settled();
+  assert.equal(h.feeds.length, 3);
+  await h.reconnect("house", "a1");
+  assert.equal(h.feeds.length, 4);
+});
+
+test("an empty name shows the template again, and a cancelled one changes nothing", async () => {
+  const h = host("{{ 1 }}");
+  h.visible(true);
+  const row = await h.add();
+  const rename = h.handlers["spook.renameWatchTemplate"];
+  const label = async () => (await h.provider.getTreeItem(row)).label;
+  let validate!: (value: string) => string | undefined;
+  window.showInputBox = (options: { validateInput: typeof validate }) => {
+    validate = options.validateInput;
+    return " Hall ";
   };
+  await rename(row);
+  assert.equal(await label(), "Hall");
+  assert.equal(validate(""), undefined);
+  assert.ok(validate("$(key)"));
+  window.showInputBox = () => undefined;
+  await rename(row);
+  assert.equal(await label(), "Hall");
+  window.showInputBox = () => " ";
+  await rename(row);
+  assert.equal(await label(), "{{ 1 }}");
+  assert.doesNotMatch([...h.secrets.values()][0], /name/);
+  assert.equal(h.feeds.length, 1);
+});
+
+test("an untrusted workspace reads and sends nothing until it is trusted", async () => {
+  const chain = keychain();
+  await host(undefined, 0, { chain }).add();
+  const h = host(undefined, 0, { chain });
+  workspace.isTrusted = false;
+  h.visible(true);
+  await settled();
+  assert.deepEqual(h.rows(), []);
+  assert.equal(h.feeds.length, 0);
+  h.trust();
+  await settled();
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.feeds.length, 1);
+});
+
+test("two windows show the same list, and neither brings something back", async () => {
+  const chain = keychain();
+  const left = host(undefined, 0, { chain });
+  const right = host(undefined, 0, { chain });
+  left.visible(true);
+  right.visible(true);
+  await settled();
+  const labels = async (h: typeof left) =>
+    (await h.drawn()).map((item) => item.label);
+  async function both(expected: string[]) {
+    await settled();
+    assert.deepEqual(await labels(left), expected);
+    assert.deepEqual(await labels(right), expected);
+  }
+
+  await left.add("{{ 1 }}");
+  await both(["{{ 1 }}"]);
+  window.activeTextEditor.selection = selection(0, 7);
+  await right.add("{{ 2 }}");
+  await left.add("{{ 3 }}");
+  await both(["{{ 1 }}", "{{ 2 }}", "{{ 3 }}"]);
+  const running = left.feeds.length;
+
+  window.showInputBox = () => "Two";
+  await right.handlers["spook.renameWatchTemplate"](right.rows()[1]);
+  await left.handlers["spook.moveWatchUp"](left.rows()[1]);
+  await both(["Two", "{{ 1 }}", "{{ 3 }}"]);
+
+  // At the same time, about different rows.
+  await Promise.all([
+    left.handlers["spook.removeWatch"](left.rows()[1]),
+    settled().then(() =>
+      right.handlers["spook.pauseWatchTemplate"](right.rows()[0]),
+    ),
+  ]);
+  await both(["Two", "{{ 3 }}"]);
+  assert.equal((await left.drawn())[0].description, "Paused");
+  // What goes on did not start again.
+  assert.equal(left.feeds.length, running);
+  assert.equal(left.feeds.at(-1)!.stopped, false);
+});
+
+test("a rename of a watch that is gone or has a new name changes nothing", async () => {
   const messages: string[] = [];
-  window.showInformationMessage = (message: string) => messages.push(message);
+  for (const [there, message] of [
+    [false, /removed elsewhere/],
+    [true, /renamed elsewhere/],
+  ] as const) {
+    const h = host("{{ 1 }}");
+    h.visible(true);
+    const row = await h.add();
+    const [[key, raw]] = h.secrets;
+    const elsewhere = JSON.stringify([
+      { ...JSON.parse(raw)[0], name: "Other window" },
+    ]);
+    window.showInputBox = () => {
+      // This window did not hear of the change yet.
+      if (there) h.secrets.set(key, elsewhere);
+      else h.secrets.delete(key);
+      return "Mine";
+    };
+    window.showInformationMessage = (text: string) => messages.push(text);
+    await h.handlers["spook.renameWatchTemplate"](row);
+    assert.match(messages.pop()!, message);
+    assert.equal(h.secrets.get(key), there ? elsewhere : undefined);
+    assert.deepEqual(
+      (await h.drawn()).map((item) => item.label),
+      there ? ["Other window"] : [],
+    );
+    await settled();
+    assert.equal(h.feeds[0].stopped, !there);
+  }
+});
+
+test("signing out during a save leaves nothing behind", async () => {
+  const h = host();
+  h.visible(true);
+  await settled();
+  const { store } = h.safe;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  h.safe.store = async (key, value) => {
+    await pending;
+    await store(key, value);
+  };
+  const adding = h.handlers["spook.watchTemplate"]();
+  await settled();
+  h.disconnect();
+  const cleared = clearHomePins(h.context, "house");
+  release();
+  await Promise.all([adding, cleared]);
+  await settled();
+  assert.equal(h.secrets.size, 0);
+  assert.deepEqual(h.rows(), []);
+  assert.equal(h.feeds.length, 0);
+  await h.reconnect("house");
+  assert.deepEqual(h.rows(), []);
+});
+
+test("a rename that was open during signing out writes nothing", async () => {
+  const h = host();
+  h.visible(true);
+  const row = await h.add();
+  window.showInputBox = async () => {
+    h.disconnect();
+    await clearHomePins(h.context, "house");
+    h.connect("house");
+    await settled();
+    return "Hall";
+  };
   await h.handlers["spook.renameWatchTemplate"](row);
   assert.equal(h.secrets.size, 0);
-  assert.deepEqual(h.provider.getChildren(), []);
-  assert.ok(h.feeds[0].stopped);
-  assert.match(messages[0], /removed elsewhere/);
+  assert.deepEqual(h.rows(), []);
 });
 
-test("stale rename and removal refresh the saved name before allowing a retry", async () => {
-  for (const command of ["spook.renameWatchTemplate", "spook.removeWatch"]) {
-    const h = host();
-    h.visible(true);
-    await h.handlers["spook.watchTemplate"]();
-    const [row] = h.provider.getChildren();
-    window.showInputBox = () => "Hall";
-    await h.handlers["spook.pinWatchTemplate"](row);
-    const [[key, raw]] = h.secrets;
-    const renamed = raw.replace("Hall", "Other window");
-    h.secrets.set(key, renamed);
-    window.showInputBox = () => "My window";
-    const messages: string[] = [];
-    window.showInformationMessage = (message: string) => messages.push(message);
-    await h.handlers[command](row);
-    assert.equal(h.secrets.get(key), renamed);
-    assert.equal((await h.provider.getTreeItem(row)).label, "Other window");
-    assert.match(messages[0], /renamed elsewhere/);
-    await h.handlers[command](row);
-    if (command === "spook.removeWatch") {
-      assert.equal(h.secrets.size, 0);
-      assert.ok(h.feeds[0].stopped);
-    } else {
-      assert.equal(h.secrets.get(key), raw.replace("Hall", "My window"));
-      assert.equal((await h.provider.getTreeItem(row)).label, "My window");
-    }
+test("watches that cannot be read are not written over, and the list says so", async () => {
+  const chain = keychain();
+  await host(undefined, 0, { chain }).add();
+  const [key] = chain.kept.keys();
+  chain.kept.set(key, "private{");
+
+  const h = host("{{ 1 }}", 0, { chain });
+  h.visible(true);
+  await settled();
+  assert.match(h.view.message!, /could not be read/);
+  assert.doesNotMatch(h.view.message!, /private/);
+  await h.add();
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.feeds.length, 1);
+  assert.equal(chain.kept.get(key), "private{");
+  assert.match(h.view.message!, /lasts until you close this window/);
+});
+
+test("reading is tried again with the next connection", async () => {
+  const chain = keychain();
+  await host(undefined, 0, { chain }).add();
+  const h = host(undefined, 0, { chain });
+  const { get } = h.safe;
+  h.safe.get = async () => {
+    throw new Error("locked");
+  };
+  h.visible(true);
+  await settled();
+  assert.match(h.view.message!, /could not be read/);
+  h.safe.get = get;
+  h.drop();
+  await h.reconnect("house");
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.view.message, undefined);
+});
+
+test("a browser without a place for secrets keeps watches until the tab closes", async () => {
+  const h = host();
+  h.safe.store = async () => {
+    throw new Error("private");
+  };
+  h.visible(true);
+  const row = await h.add();
+  h.feeds[0].send({ result: 1 });
+  assert.match(h.view.message!, /could not store your template watches/);
+  await h.handlers["spook.pauseWatchTemplate"](row);
+  h.drop();
+  await h.reconnect("house");
+  assert.deepEqual(await h.described(), ["Paused"]);
+  assert.match(h.view.message!, /could not store your template watches/);
+  assert.equal(h.secrets.size, 0);
+});
+
+test("a template that never ends does not hold up nine quick ones, and has a minute of rest", async (t) => {
+  const chain = keychain();
+  const before = host(undefined, 0, { chain });
+  const templates = Array.from({ length: 10 }, (_, i) => `{{ ${i} }}`);
+  for (const template of templates) await before.add(template);
+
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const h = host(undefined, 0, { chain, answers: false });
+  h.visible(true);
+  await settled();
+  // The first one is busy, and the others do not start at the same moment.
+  assert.deepEqual(h.rendered(), templates.slice(0, 1));
+  for (let i = 1; i < 10; i++) {
+    t.mock.timers.tick(499);
+    await settled();
+    assert.equal(h.rendered().length, i);
+    t.mock.timers.tick(1);
+    await settled();
+    assert.equal(h.rendered().length, i + 1);
   }
+  assert.deepEqual(h.rendered(), templates);
+});
+
+test("heavy templates run once a minute, say so, and do not run more by closing the list", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const h = host("{{ 1 }}");
+  h.visible(true);
+  await h.add();
+  t.mock.timers.tick(1000);
+  h.feeds[0].send({ result: 1 });
+  await settled();
+  assert.ok(h.feeds[0].stopped);
+  assert.deepEqual(await h.described(), ["1 · Once a minute"]);
+  const [slow] = await h.drawn();
+  assert.match(String(slow.tooltip), /takes long, so it runs once a minute/);
+  assert.match(slow.accessibilityInformation!.label, /Once a minute/);
+
+  t.mock.timers.tick(30_000);
+  h.visible(false);
+  h.visible(true);
+  await settled();
+  assert.equal(h.feeds.length, 1);
+  assert.deepEqual(await h.described(), ["1 · Once a minute"]);
+  t.mock.timers.tick(29_999);
+  assert.equal(h.feeds.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(h.feeds.length, 2);
+
+  // Quick this time, so it goes on as the others do.
+  h.feeds[1].send({ result: 2 });
+  await settled();
+  assert.equal(h.feeds[1].stopped, false);
+  assert.deepEqual(await h.described(), ["2"]);
+
+  // Home Assistant has its own limit for one that listens to everything.
+  const all = { all: true, entities: [], domains: [], time: false };
+  h.feeds[1].send({ result: 3, listeners: all });
+  await settled();
+  assert.equal(h.feeds[1].stopped, false);
+  assert.deepEqual(await h.described(), ["3 · Once a minute"]);
+  assert.match(
+    String((await h.drawn())[0].tooltip),
+    /listens to everything, so it runs once a minute at most/,
+  );
+  h.visible(false);
+  assert.ok(h.feeds[1].stopped);
+  t.mock.timers.tick(120_000);
+  assert.equal(h.feeds.length, 2);
+  h.visible(true);
+  assert.equal(h.feeds.length, 3);
+  assert.deepEqual(await h.described(), ["Connecting…"]);
+});
+
+test("pausing a heavy one ends its rest, and resuming starts it right away", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const h = host("{{ 1 }}");
+  h.visible(true);
+  const row = await h.add();
+  t.mock.timers.tick(2000);
+  h.feeds[0].send({ result: 1 });
+  await h.handlers["spook.pauseWatchTemplate"](row);
+  t.mock.timers.tick(120_000);
+  assert.equal(h.feeds.length, 1);
+  await h.handlers["spook.resumeWatchTemplate"](row);
+  assert.equal(h.feeds.length, 2);
 });
 
 test("watch preserves linked section breaks and omits synthetic final newlines", async () => {
@@ -612,7 +965,7 @@ test("watch preserves linked section breaks and omits synthetic final newlines",
       template: ending ? "{{ name }}\n" : "{{ name }}",
       strict: true,
       report_errors: true,
-      timeout: 1,
+      timeout: 2,
     });
   }
 });
@@ -758,39 +1111,50 @@ test("watches stay while the home is away, say what was, and go on when it is ba
   assert.deepEqual(h.provider.getChildren(), []);
 });
 
-test("saved templates keep their order and pause state without sending another render", async () => {
-  const h = host("{{ 1 }}");
+test("moving a template keeps its result, and stops at the edges", async () => {
+  const h = host();
   h.visible(true);
-  const add = async (n: number) => {
-    h.source.text = "{{ " + n + " }}";
-    await h.handlers["spook.watchTemplate"]();
-    return h.provider.getChildren().at(-1);
-  };
-  const first = await add(1);
-  const second = await add(2);
-  const third = await add(3);
-  window.showInputBox = () => "Second";
-  await h.handlers["spook.pinWatchTemplate"](second);
-  window.showInputBox = () => "First";
-  await h.handlers["spook.pinWatchTemplate"](first);
-  assert.deepEqual(h.provider.getChildren(), [second, first, third]);
+  const first = await h.add("{{ 1 }}");
+  const second = await h.add("{{ 2 }}");
+  h.feeds[0].send({ result: "one" });
+  await h.handlers["spook.moveWatchUp"](second);
+  assert.deepEqual(h.rows(), [second, first]);
+  assert.equal((await h.described())[1], "one");
+  await h.handlers["spook.moveWatchUp"](second);
+  await h.handlers["spook.moveWatchDown"](first);
+  assert.deepEqual(h.rows(), [second, first]);
+  assert.equal(h.feeds.length, 2);
+  assert.equal(h.feeds[0].stopped, false);
+});
+
+test("watches can be paused, resumed and removed while the home is away", async () => {
+  const h = host();
+  h.visible(true);
+  const first = await h.add("{{ 1 }}");
+  await h.add("{{ 2 }}");
+  await h.add("{{ 3 }}");
+  const third = h.rows()[2];
+  await h.handlers["spook.pauseWatchTemplate"](third);
+  await settled();
+  for (const feed of h.feeds) feed.send({ result: "on" });
+  h.drop();
   await h.handlers["spook.pauseWatchTemplate"](first);
-  await h.handlers["spook.moveWatchDown"](second);
-  await h.handlers["spook.moveWatchUp"](third);
-  assert.deepEqual(h.provider.getChildren(), [first, second, third]);
-  assert.equal((await h.provider.getTreeItem(first)).description, "Paused");
-  assert.equal(h.feeds.length, 3);
-  assert.equal(h.feeds[1].stopped, false);
-  assert.equal(h.storage.size, 0);
-  await h.reconnect("apartment");
+  await h.handlers["spook.resumeWatchTemplate"](third);
+  await h.handlers["spook.removeWatch"](h.rows()[1]);
+  assert.deepEqual(await h.described(), ["Paused", "Disconnected"]);
+  const asked = h.feeds.length;
   await h.reconnect("house");
-  const items = await Promise.all(
-    h.provider.getChildren().map((row) => h.provider.getTreeItem(row)),
-  );
-  assert.deepEqual(
-    items.map((item) => item.label),
-    ["First", "Second"],
-  );
-  assert.ok(items.every((item) => item.description === "Paused"));
-  assert.equal(h.feeds.length, 3);
+  assert.deepEqual(h.rendered().slice(asked), ["{{ 3 }}"]);
+});
+
+test("a lost connection is not a mistake in the template", async () => {
+  const h = host();
+  h.visible(true);
+  await h.add();
+  h.feeds[0].send({ result: "warm" });
+  h.drop();
+  assert.deepEqual(await h.described(), ["Was warm"]);
+  h.visible(false);
+  h.visible(true);
+  assert.deepEqual(await h.described(), ["Was warm"]);
 });

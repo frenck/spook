@@ -9,12 +9,21 @@ import {
 } from "../completion/completion-items.ts";
 import { compact, targetCard } from "../hover/hover-card.ts";
 import { deviceAdvisory, type Inventory } from "./target-health.ts";
+import { used } from "./reach/count.ts";
+import {
+  selectorFilter,
+  stepFilter,
+  type StepFilter,
+} from "./reach/step-filter.ts";
+import { countWords } from "./reach/words.ts";
 import { entityMatch } from "./entity-filter.ts";
 import { entityDomains, type Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { InputFields } from "../validation/input-schema.ts";
 import { targetFields, type TargetContext } from "./target-position.ts";
 import type { Target, TargetKind } from "./target-registry.ts";
+
+type Registry = Inventory["registry"];
 
 function registryItem(target: Target, quote: string): Suggestion {
   const { id, name, detail, search, disabled } = target;
@@ -28,29 +37,29 @@ function registryItem(target: Target, quote: string): Suggestion {
   };
 }
 
-function groupMatches(
-  inventory: Inventory,
+// Nothing in it can be used, whatever else there is to know about it. An empty
+// area may be waiting for its first lamp.
+function useless(
+  registry: Registry,
   kind: TargetKind,
-  target: Target,
+  id: string,
   selector: unknown,
+  states?: Inventory["states"],
 ) {
-  const { registry, states } = inventory;
-  const ids = registry.members?.(kind, target.id);
-  if (!ids?.length) return;
-  let matches = 0;
-  let unknown = 0;
-  let total = 0;
-  for (const id of ids) {
-    const entry = registry.lookup("entity", id);
-    if (entry?.disabled) continue;
-    total++;
-    const state = states.get(id);
-    const result = state ? entityMatch(selector, state, entry) : "unknown";
-    if (result === "yes") matches++;
-    if (result === "unknown") unknown++;
-  }
-  if (!total || unknown === total) return;
-  return { matches, unknown, total };
+  const members = (registry.members?.(kind, id) ?? []).filter(
+    (member) => !registry.lookup("entity", member)?.disabled,
+  );
+  return (
+    !!members.length &&
+    members.every(
+      (member) =>
+        entityMatch(
+          selector,
+          states?.get(member) ?? { id: member, state: "" },
+          registry.lookup("entity", member),
+        ) === "no",
+    )
+  );
 }
 
 async function groupItems(
@@ -58,6 +67,7 @@ async function groupItems(
   kind: TargetKind,
   quote: string,
   selector: unknown,
+  filter: StepFilter | undefined,
   hover?: string,
 ) {
   const registry = await data.targets();
@@ -68,40 +78,35 @@ async function groupItems(
       ? [selected]
       : []
     : registry.list(kind, entityDomains(selector));
-  const filter = mapping(selector) && selector.entity;
   const inventory =
     groups.length &&
     registry.complete &&
-    registry.members &&
-    (filter || kind === "device")
+    (filter?.needsStates || kind === "device")
       ? await data.inventory().catch(() => undefined)
       : undefined;
+  const states =
+    inventory?.registry === registry ? inventory.states : undefined;
   const items: Suggestion[] = [];
   for (const group of groups) {
     if (!hover && group.disabled) continue;
     const item = registryItem(group, quote);
     if (hover) item.card = targetCard(kind, group);
-    if (inventory?.registry === registry) {
-      const advisory = kind === "device" && deviceAdvisory(inventory, group.id);
-      if (advisory) {
-        item.detail = [item.detail, advisory].filter(Boolean).join(" · ");
-        if (item.card) item.card.value = advisory;
-      }
-      const counts = filter
-        ? groupMatches(inventory, kind, group, selector)
-        : undefined;
-      if (counts) {
-        const { matches, total, unknown } = counts;
-        if (!hover && !matches && !unknown) continue;
-        const summary =
-          `${matches} of ${total} match` +
-          (unknown ? ` · ${unknown} unknown` : "");
-        item.detail = [item.detail, summary].filter(Boolean).join(" · ");
-        if (item.card)
-          item.card.facts = [
-            { label: t("Registered entities"), value: summary },
-          ];
-      }
+    const advisory =
+      states &&
+      kind === "device" &&
+      deviceAdvisory({ registry, states }, group.id);
+    if (advisory) {
+      item.detail = [item.detail, advisory].filter(Boolean).join(" · ");
+      if (item.card) item.card.value = advisory;
+    }
+    if (!hover && filter) {
+      if (useless(registry, kind, group.id, selector, states)) continue;
+      const members = registry.reach?.(kind, group.id, filter);
+      const reached = members && used(members, filter, registry, states);
+      if (reached)
+        item.detail = [item.detail, countWords(reached)]
+          .filter(Boolean)
+          .join(" · ");
     }
     items.push(item);
   }
@@ -162,7 +167,10 @@ export async function targetItems(
   selector?: unknown,
   hover?: string,
 ): Promise<Suggestion[]> {
-  if (kind !== "entity") return groupItems(data, kind, quote, selector, hover);
+  if (kind !== "entity") {
+    const filter = selector ? selectorFilter(selector) : undefined;
+    return groupItems(data, kind, quote, selector, filter, hover);
+  }
   const [registry, states] = await Promise.all([
     data.targets(),
     data.entities(),
@@ -290,7 +298,15 @@ export async function targetSuggestions(
     return items;
   }
   const kind = context.field.slice(0, -3) as TargetKind;
-  const items = await targetItems(data, kind, quote, meta?.target, hover);
+  // Somebody who leaves things out can have a reason for each of them.
+  const filter =
+    scope === "dashboard" || context.exclude
+      ? undefined
+      : await stepFilter(data, { scope, name });
+  const items =
+    kind === "entity"
+      ? await targetItems(data, kind, quote, meta?.target, hover)
+      : await groupItems(data, kind, quote, meta?.target, filter, hover);
   return hover || !existing.length
     ? items
     : items.filter((item) => !existing.includes(item.label));

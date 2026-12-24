@@ -15,44 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "65934ce3a474ff21",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "1ab386bf348b8441",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "blueprint",
         "dashboard": "dashboard"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "215ced4f1ae36603",
-      "source": "b11fa5a7ed8db221",
+      "hash": "37f80c54bb2f0b47",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "automatisering",
-        "condition": "voorwaarde",
-        "template": "template"
+        "condition": "voorwaarde"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "364a310d47909065",
-      "source": "3774e396aa5ef415",
+      "hash": "220491e2cc6cbf2d",
+      "source": "766099f0a04b121f",
       "glossary": {
+        "AI agent": "AI-agent",
+        "device": "apparaat",
+        "integration": "integratie",
         "label": "label"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -68,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "15768456fddfe102",
-      "source": "457a4ba9fe25504e",
+      "hash": "087d07cedef34c78",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "Problemen",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "cover": "bedekking",
@@ -86,12 +89,12 @@
         "trigger ID": "trigger-ID"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "e24f7ee3d176975b",
-      "source": "0fe27ca5c01ef111",
+      "hash": "b31ad2a14ea023bb",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "automatisering",
         "dashboard": "dashboard",
@@ -99,7 +102,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

@@ -866,6 +866,12 @@ def _rendered_in_yaml(found: _InYaml, config: Any) -> list[_Template]:
     return kept
 
 
+def templates_rendered_in_yaml(text: str) -> tuple[list[_Template], Any]:
+    """Return the templates of YAML that Home Assistant renders, and the YAML read."""
+    found, config = read_yaml(text)
+    return _rendered_in_yaml(found, config), config
+
+
 def _each_use(templates: list[_Template]) -> list[_Template]:
     """Return a template for each use of one, with what it is given there.
 

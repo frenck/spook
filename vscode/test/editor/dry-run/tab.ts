@@ -65,6 +65,8 @@ export type View = {
     input?: { as: string };
   }[];
   really: boolean;
+  mood?: string;
+  main: string;
   asking: boolean;
   offline: boolean;
 };

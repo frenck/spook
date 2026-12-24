@@ -3,6 +3,8 @@ import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { tellAway } from "../away-notice.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import {
@@ -18,8 +20,10 @@ import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import type { savedItems } from "../workspace/open-in-home-assistant.ts";
 import { runOnce, type Outcome } from "./answer.ts";
+import { askFields, type Before, type Filled } from "./ask-fields.ts";
+import { scriptField, type ScriptField } from "./fields.ts";
 import { delaysOf } from "./lines.ts";
-import { question, type Conditions } from "./question.ts";
+import { question, type Conditions, type Told } from "./question.ts";
 
 // Going to the run by itself is only for somebody who is still there, right
 // after the button. Later it would take the screen from what they do now.
@@ -41,6 +45,7 @@ type Host = ReturnType<typeof savedItems> & {
     target: Uri | ExplorerFile | undefined,
   ) => Promise<FileItem | { refused: string } | undefined>;
   current: () => Remote | undefined;
+  homeData: () => HomeData | undefined;
   away: () => Away | undefined;
   nameOf: (id: string) => string | undefined;
   open: (
@@ -118,14 +123,18 @@ export function registerRunNow(host: Host): Disposable {
     });
   }
 
+  function openInHomeAssistant(remote: Remote, item: Item) {
+    return commands.executeCommand("spook.openInHomeAssistant", {
+      remote,
+      ref: item.ref,
+      savedKey: item.key,
+    });
+  }
+
   function offerHomeAssistant(remote: Remote, item: Item, text: string) {
     const open = t("Open in Home Assistant");
     offer(window.showWarningMessage(text, open), open, () =>
-      commands.executeCommand("spook.openInHomeAssistant", {
-        remote,
-        ref: item.ref,
-        savedKey: item.key,
-      }),
+      openInHomeAssistant(remote, item),
     );
   }
 
@@ -231,6 +240,29 @@ export function registerRunNow(host: Host): Disposable {
     return says === "skipped" ? "unknown" : says;
   }
 
+  // The fields of a script, as Home Assistant tells everybody who can call it.
+  // The walk has them in the order of the script. Without one, they are asked
+  // for all the same.
+  async function fieldsOf(
+    home: HomeData,
+    key: string,
+    name: string,
+    told: Told | undefined,
+  ): Promise<ScriptField[]> {
+    const { services } = await home.actions();
+    const found = actionMetadata(services, "script." + key)?.fields;
+    const known = mapping(found) ? found : {};
+    const keys = told?.fields.map((field) => field.key) ?? Object.keys(known);
+    return keys.map((field) => {
+      const metadata = known[field];
+      if (!mapping(metadata))
+        throw new Error(
+          t("Spook could not read the fields of {0}. Try again.", name),
+        );
+      return scriptField(field, metadata);
+    });
+  }
+
   // Runs one item, after a question that says what that does. Every step that
   // is not sure ends it.
   async function ask(remote: Remote, picked: Item | FileItem) {
@@ -240,6 +272,10 @@ export function registerRunNow(host: Host): Disposable {
     const lost = () => host.current() !== remote;
     let name = inFile?.name ?? host.nameOf(item.ref.id) ?? item.ref.id;
     let check_devices = false;
+    // What the script gets. It is about the fields somebody was asked for, and
+    // gone when this is over.
+    let filled: (Filled & { fields: string }) | undefined;
+    const before = new Map<string, Before>();
 
     // What it does now. Nothing back means that somebody was told why not.
     async function look(): Promise<Asked | undefined> {
@@ -252,6 +288,7 @@ export function registerRunNow(host: Host): Disposable {
           trigger: { by_hand: true },
           skip_conditions: true,
           check_devices,
+          ...(filled && { variables: filled.variables }),
         }),
         // Run skips the conditions at the top. Only what they say now is
         // of use, and only an automation has them.
@@ -293,14 +330,31 @@ export function registerRunNow(host: Host): Disposable {
       }
 
       const told = answer.told === "run" ? answer : undefined;
-      const fields = told?.fields.filter(
-        ({ required, given }) => required && !given,
-      );
-      if (fields?.length) {
-        const names = fields.map((field) => field.name ?? field.key);
-        const text = t("{0} needs a value for {1}.", name, listText(names));
-        if (inFile) return void window.showWarningMessage(text);
-        return void offerHomeAssistant(remote, item, text);
+      if (kind === "script" && told?.fields.length !== 0) {
+        const home = host.homeData();
+        const fields =
+          home &&
+          (await fieldsOf(home, key, name, told).catch((error) => {
+            if (!lost()) throw error;
+          }));
+        if (!fields || lost()) return;
+
+        const asks = JSON.stringify(fields);
+        if (fields.length && filled?.fields !== asks) {
+          const answers = await askFields({
+            name,
+            fields,
+            home,
+            before,
+            lost,
+            elsewhere: inFile
+              ? undefined
+              : () => void openInHomeAssistant(remote, item),
+          });
+          if (!answers) return;
+          filled = { ...answers, fields: asks };
+          return look();
+        }
       }
 
       const edited = !inFile && (await host.hasLocalChanges(item));
@@ -308,6 +362,7 @@ export function registerRunNow(host: Host): Disposable {
         kind,
         answer: told,
         conditions: checked,
+        values: filled?.lines,
         // Left out only when Home Assistant itself says that they are the same.
         runs:
           inFile && !loaded?.same
@@ -359,6 +414,7 @@ export function registerRunNow(host: Host): Disposable {
           key,
           revision: now.revision,
           ...(inFile && { loaded: true as const }),
+          ...(filled && { variables: filled.variables }),
         }),
       );
       // Saved or loaded by somebody else in the last moment.

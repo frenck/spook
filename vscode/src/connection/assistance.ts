@@ -79,7 +79,6 @@ export async function showAssistance(
   const instructions =
     yaml ||
     shared ||
-    scheme === "spook-shared" ||
     scheme === "spook-saved" ||
     doc?.languageId === "spook-jinja";
   const matching = new Set(trusted ? topics : []);

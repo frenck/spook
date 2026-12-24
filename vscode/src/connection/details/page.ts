@@ -8,7 +8,8 @@ import {
   type connectionReport,
   featureGroups,
 } from "./report.ts";
-import { styles } from "./styles.ts";
+import { styles } from "../../pages/styles.ts";
+import { connectionStyles } from "./styles.ts";
 
 type Row = { label: string; description: string };
 function rows(entries: Row[]) {
@@ -77,23 +78,25 @@ export function detailsPage(
   const missing = groups(false);
   const supported = groups(true);
   const ok = report.latency !== undefined;
+  // The likely next step: into the home, or back to it.
+  const main = (yes: boolean) => (yes ? ' class="primary"' : "");
   return `<!doctype html>
 <html lang="${escape(locale)}"><head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${local("Connection Details")}</title><style nonce="${nonce}">${styles}</style></head>
+<title>${local("Connection Details")}</title><style nonce="${nonce}">${styles}${connectionStyles}</style></head>
 <body><main data-used="${escape(used)}">
-<header class="top"><span class="kicker">${local("Connection Details")}</span><button data-action="test" data-testing="${local("Testing…")}">${local("Test Connection")}</button></header>
+<header><span class="kicker">${local("Connection Details")}</span><button data-action="test" data-testing="${local("Testing…")}">${local("Test Connection")}</button></header>
 <div class="hero">
   ${homeAssistantLogo.replace("<svg ", '<svg class="mark" aria-hidden="true" ')}
   <div class="identity"><h1>${escape(remote.name)}</h1><span>${studio ? "Studio Code Server" : escape(home)}</span></div>
   <div class="state ${ok ? "" : "failed"}" role="status">${escape(report.status)}</div>
 </div>
 <nav aria-label="${local("Connection controls")}">
-  <button class="primary" data-action="openHome">${local("Open Home Assistant")} ↗</button>
+  <button${main(ok)} data-action="openHome">${local("Open Home Assistant")} ↗</button>
   <button data-action="connect">${local("Switch Home…")}</button>
-  <button data-action="reconnect">${local("Reconnect")}</button>
+  <button${main(!ok)} data-action="reconnect">${local("Reconnect")}</button>
   <button data-action="disconnect" title="${local("Close this connection and keep any saved sign-in")}">${local("Disconnect")}</button>
 </nav>
 <div class="overview">

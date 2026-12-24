@@ -65,7 +65,7 @@ function checkNumber(value: unknown, settings: Record<string, unknown>) {
 
 const registrySelectors = new Set(["device", "area", "floor", "label"]);
 
-function check(
+export function check(
   type: string,
   settings: Record<string, unknown>,
   value: unknown,

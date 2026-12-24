@@ -21,7 +21,7 @@ shift
 if [[ $# != 1 ]]; then echo "Expected exactly one editor test" >&2; exit 2; fi
 case "${1:-}" in
   test/activation/desktop.mjs) editor=Desktop; set -- "$1" --connected ;;
-  configuration) editor="Remote configuration"; set -- test/activation/desktop.mjs --configuration ;;
+  configuration) editor="Configuration folder"; set -- test/activation/desktop.mjs --configuration ;;
   test/activation/web/edit.mjs) editor=Web; set -- "$1" ;;
   *) echo "Expected a connected editor test" >&2; exit 2 ;;
 esac

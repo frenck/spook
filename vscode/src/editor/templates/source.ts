@@ -1,12 +1,20 @@
+import { scratchFolder, scratchScheme } from "../scratchpad/address.ts";
 import { yamlSelector, type CompletionSource } from "../completion/source.ts";
 import { jinjaPosition, scalarAt } from "./template-position.ts";
 
 // Macros other templates import. Home Assistant reads them from this folder.
-export const jinjaFiles = [{ pattern: "**/custom_templates/**/*.jinja" }];
+// A scratch is a template as well, without a file.
+export const jinjaFiles = [
+  { pattern: "**/custom_templates/**/*.jinja" },
+  { scheme: scratchScheme },
+];
 export const templateSelector = [...yamlSelector, ...jinjaFiles];
 
 export function isJinjaFile(path: string) {
-  return /\/custom_templates\/.*\.jinja$/.test(path);
+  return (
+    /\/custom_templates\/.*\.jinja$/.test(path) ||
+    path.startsWith(scratchFolder)
+  );
 }
 
 type Source = Pick<CompletionSource, "text" | "jinja">;

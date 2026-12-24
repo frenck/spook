@@ -525,11 +525,12 @@ def verify_extension(
             msg = f"Incorrect VSIX theme: {theme['path']}"
             raise ValueError(msg)
 
-    media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
+    media = {"media/pass.svg", "media/fail.svg", "media/icons.js"}
     # A page of the tour shows it, and the manifest only names the page.
     media.add("showcase/hallway.png")
     media.update(
-        f"media/happy-{mode}.{kind}"
+        f"media/{mood}-{mode}.{kind}"
+        for mood in ("asleep", "celebrating", "happy", "looking", "puzzled")
         for mode in ("light", "dark")
         for kind in ("gif", "svg")
     )

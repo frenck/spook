@@ -141,12 +141,14 @@ test("the edited step is compared with the same step as saved", () => {
   assert.deepEqual(compareTargetsAt(saved, draft, draft.indexOf("study")), {
     before: { area_id: ["hall"] },
     after: { area_id: ["hall", "study"] },
+    step: { scope: "action", name: "light.turn_on" },
   });
   assert.deepEqual(
     compareTargetsAt(saved, draft, draft.indexOf("switch.turn_off")),
     {
       before: { entity_id: ["switch.fan"] },
       after: { entity_id: ["switch.fan"] },
+      step: { scope: "action", name: "switch.turn_off" },
     },
   );
 });
@@ -158,6 +160,7 @@ test("a saved step without a target reached nothing", () => {
   assert.deepEqual(compareTargetsAt(before, draft, draft.indexOf("hall")), {
     before: undefined,
     after: { area_id: ["hall"] },
+    step: { scope: "action", name: "light.turn_on" },
   });
 });
 

@@ -36,12 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "7602ba006a56e74d",
-      "source": "058ebdba18d3317f",
+      "hash": "c02648b70ba793ce",
+      "source": "c64e3631d83f14aa",
       "glossary": {
         "Enter": "Enter",
         "action": "アクション",
         "area": "エリア",
+        "automation": "オートメーション",
         "blueprint": "ブループリント",
         "condition": "条件",
         "custom integration": "カスタム統合",
@@ -57,7 +58,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "hover-for-the-answer",
@@ -94,43 +95,55 @@
     },
     {
       "id": "templates-with-their-result",
-      "hash": "6b83acf8b4f734c4",
-      "source": "07ed3b7e68098fc6",
-      "glossary": {
-        "template": "テンプレート"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "what-does-this-target-hit",
-      "hash": "247e471d8bb91c77",
-      "source": "8a8c57b700d1a6c6",
-      "glossary": {
-        "action": "アクション",
-        "list": "リスト"
-      },
-      "model": "manual",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "keep-an-eye-on-it",
-      "hash": "2cdc49ace1d106b8",
-      "source": "0bdc3c871e127b68",
+      "hash": "eef2db5c9e099e82",
+      "source": "9752d53068b80bd0",
       "glossary": {
         "automation": "オートメーション",
         "entity": "エンティティ",
-        "script": "スクリプト",
-        "sidebar": "サイドバー",
+        "state": "状態",
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "c4d5b8520bf745a1",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "condition": "条件",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "2c28643851220399",
+      "source": "9c63c20486222ea8",
+      "glossary": {
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "what-goes-where",
-      "hash": "caf7481742e5c657",
-      "source": "899ad380e5b12979",
+      "hash": "b8e0a6d0e24ddd72",
+      "source": "96db5669a7a7d035",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
@@ -139,7 +152,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

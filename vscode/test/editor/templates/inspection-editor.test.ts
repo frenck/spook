@@ -90,12 +90,6 @@ function host(
       ...source,
       current: () => true,
     }),
-    async () => ({
-      domain: "automation",
-      clock: {},
-      inputs: new Map([["trigger.platform", "state"]]),
-      run: { start: 0, id: "run", outcome: "Finished", failed: false },
-    }),
   );
   const render = commands["spook.renderTemplate"] as (
     guard?: unknown,
@@ -123,6 +117,7 @@ test("manual previews explain missing run context even when a fallback succeeds"
     assert.match(text, /runs no actions/);
     assert.match(text, kind === "script" ? /script inputs/ : /trigger data/);
     assert.match(text, /action responses/);
+    assert.match(text, /Try in Scratchpad/);
     assert.match(text, /recorded run/);
     assert.match(text, /Text\n\nnone$/);
   }
@@ -205,18 +200,6 @@ test("the right-click menu renders the template in its own file only", async () 
   h.subscriptions[0]({ result: "1" });
   await pending;
   assert.equal(h.opened.length, 1);
-
-  let panels = 0;
-  window.createWebviewPanel = () => {
-    panels++;
-    return {
-      webview: { html: "", onDidReceiveMessage() {} },
-      onDidDispose() {},
-      dispose() {},
-    };
-  };
-  await commands["spook.renderTemplateWithInputs"](Uri.parse("spook://test"));
-  assert.equal(panels, 1);
 });
 
 test("inspect and render use the actual line break between linked sections", async () => {
@@ -256,62 +239,22 @@ test("inspect and render use the actual line break between linked sections", asy
   }
 });
 
-test("review recorded inputs, edit them and render only while the original source is current", async () => {
-  const expression = "{{ trigger.platform }} </script>";
-  const h = host({ kind: "automation" }, expression);
-  const responses: { sample?: string; result: string }[] = [];
-  let receive!: (message: unknown) => Promise<void>;
-  const webview = {
-    html: "",
-    postMessage(data: (typeof responses)[number]) {
-      responses.push(data);
-    },
-    onDidReceiveMessage(handler: typeof receive) {
-      receive = handler;
-    },
-  };
-  window.createWebviewPanel = () => ({
-    webview,
-    onDidDispose() {},
-    dispose() {},
-  });
-  await commands["spook.renderTemplateWithInputs"]();
-  assert.match(webview.html, /base-uri 'none'/);
-  assert.match(webview.html, /form-action 'none'/);
-  assert.ok(webview.html.includes("&lt;/script&gt;"));
-  await receive({ action: "load" });
-  assert.deepEqual(JSON.parse(responses[0].sample!), {
-    trigger: { platform: "state" },
-  });
-  for (const text of [
-    "false",
-    "null",
-    "[]",
-    "{",
-    '{"n":1e999}',
-    " ".repeat(33000) + "{}",
-  ]) {
-    await receive({ action: "render", text });
-    assert.match(responses.at(-1)!.result, /JSON object/);
+test("a scratch renders whole or in part, with its sample values", async () => {
+  const text = "{% set a = 1 %}\n{{ a + trigger.n }}";
+  const samples = { trigger: { n: 2 } };
+  const part = text.indexOf("trigger.n");
+  for (const [start, end, expected] of [
+    [3, 3, text],
+    [part, part + 9, "{{ trigger.n }}"],
+    [text.indexOf("{{"), text.length, "{{ a + trigger.n }}"],
+  ] as const) {
+    const h = host({ jinja: true, text, samples }, expected);
+    Object.assign(h.editor.selection, { start, end, isEmpty: start === end });
+    const pending = h.render();
+    await Promise.resolve();
+    h.subscriptions[0]({ result: 3 });
+    await pending;
+    assert.deepEqual((h.sent[0] as { variables: unknown }).variables, samples);
+    assert.equal(h.opened.length, 1);
   }
-  assert.equal(h.sent.length, 0);
-  const variables = { trigger: { platform: "time" } };
-  const action = { action: "render", text: JSON.stringify(variables) };
-  const pending = receive(action);
-  assert.deepEqual(h.sent, [
-    {
-      template: expression,
-      strict: true,
-      report_errors: true,
-      timeout: 2,
-      variables,
-    },
-  ]);
-  h.subscriptions[0]({ result: "time" });
-  await pending;
-  assert.match(responses.at(-1)!.result, /Text\n\ntime/);
-  h.document.version++;
-  await receive(action);
-  assert.equal(h.sent.length, 1);
-  assert.match(responses.at(-1)!.result, /changed/);
 });

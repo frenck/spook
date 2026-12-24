@@ -7,6 +7,7 @@ import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import { attributes, attributeTemplate, display } from "./attributes.ts";
 import { recentStates, historyHours } from "./history.ts";
 import type { Leaf } from "../tree/inventory.ts";
+import { pickFrom, type Spot } from "../spot-picker.ts";
 
 type Action =
   | "explain"
@@ -158,33 +159,44 @@ export async function inspectAttributes(
     void window.showInformationMessage(t("No current attributes for {0}.", id));
     return;
   }
-  const picked = await window.showQuickPick(items, {
-    title: t("Attributes") + " · " + id,
-    placeHolder: t("Search by name or value, then choose what to copy"),
-    matchOnDescription: true,
-  });
-  if (!current()) return;
-  if (!picked) return "back" as const;
-  const template = attributeTemplate(id, picked.name);
-  const choice = await window.showQuickPick(
-    [
+  let spot: Spot | undefined;
+  while (true) {
+    const picked = await pickFrom(
+      items,
       {
-        label: "$(copy) " + t("Copy attribute name"),
-        detail: picked.label,
-        text: picked.name,
+        title: t("Attributes") + " · " + id,
+        placeholder: t("Search by name or value, then choose what to copy"),
+        matchOnDescription: true,
       },
-      {
-        label: "$(symbol-snippet) " + t("Copy template"),
-        detail: display(template, 180),
-        text: template,
-      },
-    ],
-    { title: id + " · " + picked.label },
-  );
-  if (!current()) return;
-  if (!choice) return "back" as const;
-  await env.clipboard.writeText(choice.text);
-  window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
+      ({ name }) => name,
+      spot,
+    );
+    if (!current()) return;
+    if (!picked) return "back" as const;
+    spot = picked.spot;
+    const { label, name } = picked.item;
+    const template = attributeTemplate(id, name);
+    const choice = await window.showQuickPick(
+      [
+        {
+          label: "$(copy) " + t("Copy attribute name"),
+          detail: label,
+          text: name,
+        },
+        {
+          label: "$(symbol-snippet) " + t("Copy template"),
+          detail: display(template, 180),
+          text: template,
+        },
+      ],
+      { title: id + " · " + label },
+    );
+    if (!current()) return;
+    if (!choice) continue;
+    await env.clipboard.writeText(choice.text);
+    window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
+    return;
+  }
 }
 
 export async function inspectHistory(
@@ -263,14 +275,22 @@ export async function inspectEntity(
     display(card.value ?? "", 48),
     display(remote.name, 48),
   ].join(" · ");
+  let spot: Spot | undefined;
   while (current()) {
-    const choice = await window.showQuickPick(items, {
-      title,
-      placeHolder: t("Choose an entity action"),
-      matchOnDescription: true,
-      matchOnDetail: true,
-    });
-    if (!choice || !current()) return;
+    const picked = await pickFrom(
+      items,
+      {
+        title,
+        placeholder: t("Choose an entity action"),
+        matchOnDescription: true,
+        matchOnDetail: true,
+      },
+      ({ action }) => action,
+      spot,
+    );
+    if (!picked || !current()) return;
+    const { item: choice } = picked;
+    spot = picked.spot;
     if (choice.action === "history" || choice.action === "attributes") {
       const inspect =
         choice.action === "history" ? inspectHistory : inspectAttributes;

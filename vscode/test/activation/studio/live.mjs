@@ -81,19 +81,15 @@ export async function checkLive(page) {
       .hover();
     await page.keyboard.press("Enter");
   }
-  await watchMenu(watch, "Save Template Watch…");
+  await watchMenu(watch, "Rename Template Watch…");
   await input.fill("Temperature check");
   await page.keyboard.press("Enter");
-  const saved = watches.filter({ hasText: "Temperature check" }).first();
-  await watchMenu(saved, "Pause Template Watch");
-  await watchMenu(
-    saved.filter({ hasText: "Paused" }),
-    "Resume Template Watch…",
-  );
-  await modal.getByRole("button", { name: "Resume", exact: true }).click();
-  await watchMenu(saved.filter({ hasText: "unknown" }), "Remove from Watch");
-  await saved.waitFor({ state: "hidden" });
-  console.log("Saved, paused, resumed and removed a named template watch");
+  const named = watches.filter({ hasText: "Temperature check" }).first();
+  await watchMenu(named, "Pause Template Watch");
+  await watchMenu(named.filter({ hasText: "Paused" }), "Resume Template Watch");
+  await watchMenu(named.filter({ hasText: "unknown" }), "Remove from Watch");
+  await named.waitFor({ state: "hidden" });
+  console.log("Named, paused, resumed and removed a template watch");
 
   await openFile(page, "expand_lights.yaml");
   const lamps = views.filter({ hasText: "lamps:" }).first();

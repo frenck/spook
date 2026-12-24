@@ -36,12 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "1dd5cadf3a4d64c5",
-      "source": "058ebdba18d3317f",
+      "hash": "34cf0d4f39af28c7",
+      "source": "c64e3631d83f14aa",
       "glossary": {
         "Enter": "Intro",
         "action": "acción",
         "area": "área",
+        "automation": "automatización",
         "blueprint": "plano",
         "condition": "condición",
         "custom integration": "integración personalizada",
@@ -58,7 +59,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "hover-for-the-answer",
@@ -96,43 +97,56 @@
     },
     {
       "id": "templates-with-their-result",
-      "hash": "dacaf3b1471e0aa3",
-      "source": "07ed3b7e68098fc6",
-      "glossary": {
-        "template": "plantilla"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "what-does-this-target-hit",
-      "hash": "aa8a0aa1aca09e5f",
-      "source": "8a8c57b700d1a6c6",
-      "glossary": {
-        "action": "acción",
-        "list": "lista"
-      },
-      "model": "manual",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "keep-an-eye-on-it",
-      "hash": "13a4064cc3e105d9",
-      "source": "0bdc3c871e127b68",
+      "hash": "b7bac70d75c7e4f5",
+      "source": "9752d53068b80bd0",
       "glossary": {
         "automation": "automatización",
         "entity": "entidad",
-        "script": "script",
-        "sidebar": "panel lateral",
+        "state": "estado",
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "57bee594ceab0fcc",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "condition": "condición",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "81db37071afd27eb",
+      "source": "9c63c20486222ea8",
+      "glossary": {
+        "automation": "automatización",
+        "entity": "entidad",
+        "restart": "reiniciar",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "what-goes-where",
-      "hash": "0107f6acf05cad57",
-      "source": "899ad380e5b12979",
+      "hash": "87e91088d906cc5c",
+      "source": "96db5669a7a7d035",
       "glossary": {
         "action": "acción",
         "condition": "condición",
@@ -141,7 +155,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

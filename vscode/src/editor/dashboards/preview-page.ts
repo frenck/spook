@@ -1,3 +1,6 @@
+import type { Webview } from "vscode";
+import { drawGhost } from "../../pages/ghost.ts";
+import { styles } from "../../pages/styles.ts";
 import { htmlText, scriptValue } from "../../webview-text.ts";
 import { t, locale } from "../../i18n.ts";
 
@@ -10,31 +13,22 @@ function columns(count: number) {
   return `.cols${count}{grid-template-columns:repeat(auto-fill,minmax(max(min(100%,${narrowest}),${share}),1fr))}`;
 }
 
-export function previewPage() {
+export function previewPage(webview?: Webview) {
+  const ghost = drawGhost(webview, ["asleep"], "asleep");
   const nonce = crypto.randomUUID();
   return `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'">
-<style nonce="${nonce}">
-body {padding: 20px; overflow-wrap:anywhere; color:var(--vscode-editor-foreground)}
-h1 {font-size:1.55em;margin:0} h2 {font-size:1.1em;margin:0}
-header,nav,.row {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header,.row {justify-content:space-between}
-#note:not(:empty) {padding:.7em 1em;border:1px solid var(--vscode-inputValidation-warningBorder,var(--vscode-contrastBorder,currentColor));background:var(--vscode-inputValidation-warningBackground,transparent)}
-small,p,.unsupported {color:var(--vscode-descriptionForeground)}
-p {line-height:1.45}
-nav {border-bottom:1px solid var(--vscode-panel-border);margin:18px 0;gap:0}
-button {font:inherit;border:1px solid var(--vscode-contrastBorder,transparent);border-bottom:3px solid var(--vscode-contrastBorder,transparent);padding:10px 14px;background:none;color:inherit;cursor:pointer}
-button[aria-pressed=true] {border-bottom-color:var(--vscode-focusBorder);font-weight:bold}
-button:focus-visible {outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}
-button:hover {background:var(--vscode-list-hoverBackground)}
-main {columns:300px;column-gap:14px}
-section {box-sizing:border-box;min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--vscode-panel-border);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
-main>section {break-inside:avoid;margin-bottom:14px}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';${ghost.policy}">
+<style nonce="${nonce}">${styles}
+small,.unsupported {color:var(--muted)}
+nav {margin:18px 0}
+#cards {columns:300px;column-gap:14px}
+section {min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--line);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
+#cards>section {break-inside:avoid;margin-bottom:14px}
 .row,.heading,.vertical-stack,.horizontal-stack,.grid {border:0;background:none;padding:0}
-.row {display:flex;padding:5px 0}
+.row {display:flex;align-items:center;flex-wrap:wrap;padding:5px 0}
 .unsupported {border-style:dashed}
-strong {color:var(--vscode-textLink-foreground);font-size:1.5em}
+strong {color:var(--accent);font-size:1.5em}
 .row strong {font-size:1em}
 .markdown div {white-space:pre-wrap;line-height:1.5}
 .horizontal-stack {display:flex;flex-wrap:wrap}
@@ -44,12 +38,16 @@ strong {color:var(--vscode-textLink-foreground);font-size:1.5em}
 h2 {grid-column:1/-1}
 ${Array.from({ length: 12 }, (_, i) => columns(i + 1)).join("")}
 </style></head>
-<body><header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
+<body><main class="wide">
+<header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
 <p>${htmlText("Read-only layout preview. Markdown and templates appear as text. Actions, visibility rules, themes and custom cards do not run.")}</p>
-<p id="note" role="status"></p>
-<nav aria-label="${htmlText("Views")}"></nav><main></main>
+<p id="note" class="warning-note" role="status"></p>
+<nav class="tabs" aria-label="${htmlText("Views")}"></nav>
+<div id="cards"></div>
+<div id="empty" class="nothing" hidden><p>${htmlText("No cards to preview in this view.")}</p>${ghost.html}</div>
+</main>
 <script nonce="${nonce}">
-const api=acquireVsCodeApi(), main=document.querySelector("main"), nav=document.querySelector("nav"), statusLine=document.querySelector("#status"), note=document.querySelector("#note");
+const api=acquireVsCodeApi(), cards=document.querySelector("#cards"), empty=document.querySelector("#empty"), nav=document.querySelector("nav"), statusLine=document.querySelector("#status"), note=document.querySelector("#note");
 let shown=false;
 const rows=[];
 function add(parent,tag,text){
@@ -82,24 +80,25 @@ window.addEventListener("message",({data})=>{
   const model=data.model||data.navigation, scroll=window.scrollY;
   const restoreFocus=model&&nav.contains(document.activeElement);
   updateText(note,data.note||"");
+  if(model||data.error)empty.hidden=!data.model||data.model.cards.length>0;
   if(model){
     document.querySelector("h1").textContent=model.title;
-    nav.replaceChildren();main.replaceChildren();rows.length=0;
+    nav.replaceChildren();cards.replaceChildren();rows.length=0;
     model.tabs.forEach((title,i)=>{
       const button=add(nav,"button",title);
+      button.className="tab";
       button.setAttribute("aria-pressed",String(i===model.index));
       button.onclick=()=>api.postMessage(i);
     });
   }
   if(data.error){
     if(!data.navigation)nav.replaceChildren();
-    main.textContent=data.error;rows.length=0;statusLine.textContent="";
+    cards.textContent=data.error;rows.length=0;statusLine.textContent="";
     if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
     return;
   }
   if(data.model){
-    if(!model.cards.length)main.textContent=${scriptValue(t("No cards to preview in this view."))};
-    for(const card of model.cards)draw(main,card);
+    for(const card of model.cards)draw(cards,card);
     // Focus and scroll only once the cards are back: an empty page has no
     // room to stay where somebody was. A hidden page starts over.
     if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});

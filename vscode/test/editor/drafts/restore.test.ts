@@ -313,6 +313,30 @@ test("only new scripts and automations retain a pending category", () => {
   }
 });
 
+test("a new script keeps the ID it is called by until it is in the home", () => {
+  const text = "alias: Lights";
+  const read = (calledAs: unknown) =>
+    readSnapshot(JSON.stringify({ text, revision: "", calledAs }))!;
+
+  const snapshot = read("two_waits");
+  const draft = new Draft(address.home, address.ref, {
+    key: "new:one",
+    snapshot,
+  });
+  assert.equal(draft.calledAs, "two_waits");
+  assert.equal(draft.recovery?.calledAs, "two_waits");
+
+  const saved = new Draft(address.home, address.ref, {
+    key: address.key,
+    snapshot,
+  });
+  assert.equal(saved.calledAs, undefined);
+  for (const wrong of [null, 42, "", "script.two_waits", "$(icon)"]) {
+    assert.equal(read(wrong).text, text);
+    assert.equal(read(wrong).calledAs, undefined);
+  }
+});
+
 test("bad optional category metadata never prevents recovery of the draft", () => {
   for (const pendingCategory of [
     null,

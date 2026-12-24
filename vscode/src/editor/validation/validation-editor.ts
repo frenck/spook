@@ -256,6 +256,17 @@ export function registerValidation(
       remote === current() &&
       draft === lookup(doc.uri);
     try {
+      // Home Assistant sees the same mistake, and says less about it.
+      const mistake = localProblems(doc.getText(), draft.kind).find(
+        ({ code }) => code === "yaml.syntax",
+      );
+      if (mistake && reason === "rejected") {
+        diagnostics.delete(doc.uri);
+        showEveryProblem(doc.uri);
+        void window.showErrorMessage(t("Not saved. {0}", mistake.message));
+        return;
+      }
+      if (mistake) throw new Error(mistake.message);
       const { findings, fixes, truncated } = await validateDraft(
         remote,
         draft,

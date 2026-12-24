@@ -1,12 +1,16 @@
 import type { Remote } from "../../../connection/session.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import { blueprintDomain } from "../../configuration/paths.ts";
-import { readShared } from "../../shared-files/protocol.ts";
+import { readPart } from "../../configuration-folder/protocol.ts";
 
-// Capture the draft's own connection. The server checks the operator's
-// manifest on every read, including after a file has been unshared.
-export function sharedBlueprint(remote: Remote) {
-  return (path: string) => readShared(remote, path);
+// The blueprint of a draft is a file of its home. The home decides each time
+// if VS Code may read those. A blueprint that does not fit in one part is none.
+export function homeBlueprint(remote: Remote) {
+  return async (path: string) => {
+    const { bytes, size } = await readPart(remote, path);
+    if (bytes.length < size) return;
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  };
 }
 
 export async function readDefinition(

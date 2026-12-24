@@ -42,7 +42,7 @@ async function targets(
 
 // The generated document stores JSON-compatible values. Never resolve a
 // custom tag or expand an alias supplied in the single-line YAML editor.
-function yaml(text: string): Answer | undefined {
+export function yaml(text: string): Answer | undefined {
   const doc = parseDocument(text, {
     resolveKnownTags: false,
     prettyErrors: false,

@@ -185,7 +185,7 @@ test("device suggestions and hover distinguish unavailable entities from compati
     item.detail ?? "",
     /enabled entities on this device are unavailable/,
   );
-  assert.match(item.detail ?? "", /1 of 1 match/);
+  assert.match(item.detail ?? "", /· 1 light$/);
   const hover = await describe(data, position, "001");
   assert.match(
     hover?.card?.value ?? "",

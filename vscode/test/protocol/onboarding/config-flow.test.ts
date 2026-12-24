@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { configure } from "../../../src/protocol/onboarding/config-flow.ts";
+import {
+  configure,
+  flowRequests,
+} from "../../../src/protocol/onboarding/config-flow.ts";
 
 const home = "https://example.org/home/";
 const url = home + "api/config/config_entries/flow";
@@ -13,6 +16,7 @@ const form = {
   data_schema: [],
   errors: null,
 };
+const requests = flowRequests(home, () => "secret");
 const created = { ...flow, type: "create_entry", result: { domain: "spook" } };
 
 function server(t: TestContext, ...responses: object[]) {
@@ -34,12 +38,7 @@ test("accept a Home Assistant ULID flow ID", async (t) => {
   const flow_id = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
   const calls = server(t, { ...form, flow_id }, { ...created, flow_id });
   assert.equal(
-    await configure(
-      home,
-      "secret",
-      async () => true,
-      new AbortController().signal,
-    ),
+    await configure(requests, async () => true, new AbortController().signal),
     "created",
   );
   assert.equal(calls[1].url, url + "/" + flow_id);
@@ -49,8 +48,7 @@ test("only submit the empty Spook form after approval", async (t) => {
   const calls = server(t, form, created);
   let count;
   const result = await configure(
-    home,
-    "secret",
+    requests,
     async () => {
       count = calls.length;
       return true;
@@ -83,7 +81,7 @@ for (const reason of ["decline", "disconnect"]) {
       return new Promise<boolean>(() => {});
     };
     assert.equal(
-      await configure(home, "secret", approve, controller.signal),
+      await configure(requests, approve, controller.signal),
       "cancelled",
     );
     assert.deepEqual(
@@ -118,15 +116,15 @@ for (const [description, reply, owned] of [
   ["network failure", new Error("secret"), false],
 ] as const) {
   test("stop before approval for " + description, async (t) => {
-    const requests = server(t, reply);
+    const calls = server(t, reply);
     const approve = t.mock.fn(async () => true);
     assert.equal(
-      await configure(home, "secret", approve, new AbortController().signal),
+      await configure(requests, approve, new AbortController().signal),
       "manual",
     );
     assert.equal(approve.mock.callCount(), 0);
     assert.deepEqual(
-      requests.map((request) => request.method),
+      calls.map((request) => request.method),
       owned ? ["POST", "DELETE"] : ["POST"],
     );
   });
@@ -135,12 +133,22 @@ for (const [description, reply, owned] of [
 test("reject creation responses for a different entry", async (t) => {
   server(t, form, { ...created, result: { domain: "other" } });
   assert.equal(
+    await configure(requests, async () => true, new AbortController().signal),
+    "manual",
+  );
+});
+
+test("without a credential nothing is sent", async (t) => {
+  const calls = server(t, form);
+  const approve = t.mock.fn(async () => true);
+  assert.equal(
     await configure(
-      home,
-      "secret",
-      async () => true,
+      flowRequests(home, () => undefined),
+      approve,
       new AbortController().signal,
     ),
     "manual",
   );
+  assert.equal(approve.mock.callCount(), 0);
+  assert.deepEqual(calls, []);
 });

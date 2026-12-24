@@ -45,6 +45,11 @@ import { pickEntity } from "./entity-picker.ts";
 import { livePages } from "./inspection/pages.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
+import {
+  isPlaceIn,
+  targetPlace,
+  type TargetPlace,
+} from "../targets/names/place.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
 import {
   registerEntityPaste,
@@ -341,11 +346,22 @@ export function registerEntities(
     }
   }
 
-  async function selection() {
-    const editor = window.activeTextEditor;
+  // A link in a hover is about the line it is on, wherever the cursor is. When
+  // that text is gone, the link is about nothing.
+  async function follow(link: TargetPlace) {
+    const editor = window.visibleTextEditors.find(({ document }) =>
+      isPlaceIn(link, document),
+    );
+    return (
+      editor && window.showTextDocument(editor.document, editor.viewColumn)
+    );
+  }
+
+  async function selection(link?: TargetPlace) {
+    const editor = link ? await follow(link) : window.activeTextEditor;
     if (!editor) return;
     const doc = editor.document;
-    const offset = doc.offsetAt(editor.selection.active);
+    const offset = link?.offset ?? doc.offsetAt(editor.selection.active);
     const source = await resolve(doc, offset);
     if (
       !source?.data ||
@@ -485,9 +501,10 @@ export function registerEntities(
   async function documentEntities(
     remote: Remote,
     mode: "list" | "explain" | "compare",
+    link?: TargetPlace,
   ) {
-    const selected = await selection();
-    if (remote !== current()) return;
+    const selected = await selection(link);
+    if (remote !== current() || (link && !selected)) return;
     if (!selected)
       throw new Error(
         t("Open an item from Home or a linked configuration file."),
@@ -693,7 +710,9 @@ export function registerEntities(
       true,
     ),
     command("documentEntities", (remote) => documentEntities(remote, "list")),
-    command("explainTarget", (remote) => documentEntities(remote, "explain")),
+    command("explainTarget", (remote, link) =>
+      documentEntities(remote, "explain", targetPlace(link)),
+    ),
     command("compareTarget", (remote) => documentEntities(remote, "compare")),
     registerEntityDrop(current, resolve),
     registerEntityPaste(resolve),
@@ -717,6 +736,7 @@ export function registerEntities(
     },
     refreshLinks: watch.refreshLinks,
     nameOf: (id: string) => tree.leaf(id)?.name,
+    leaves: async () => (await tree.load())?.entities.values() ?? [],
     async addWatch(remote: Remote, id: string) {
       if (current() !== remote) return;
       await watched.add(id);

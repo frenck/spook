@@ -46,6 +46,7 @@ export function registerYamlPaste(resolve: ResolveSource, own: OwnChanges) {
             end: doc.offsetAt(range.end) - source.start,
           },
           clipboard,
+          doc.uri.scheme === "spook",
         );
         if (!paste) return;
         const whole = !paste.start && paste.end === source.text.length;

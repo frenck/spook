@@ -6,7 +6,11 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const FileType = { File: 1 };
-  export const Uri = { joinPath: (uri, name) => uri.path + "/" + name };
+  export const FileSystemError = {};
+  export const Uri = {
+    joinPath: (uri, name) => uri.path + "/" + name,
+    parse: (value) => ({ with: () => ({ toString: () => value }) }),
+  };
   export const commands = {};
   export const languages = {};
   export const workspace = {};

@@ -42,21 +42,22 @@
     },
     {
       "id": "checks-while-you-type",
-      "hash": "38656e79a558f96a",
-      "source": "e17f87e2d57d861c",
+      "hash": "58d1da8cf8cac225",
+      "source": "363dc718717b02ec",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "blueprint": "blueprint",
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "helper": "entrée",
         "script": "script",
         "state": "état",
         "template": "modèle",
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "messages-beside-the-line",
@@ -88,8 +89,8 @@
     },
     {
       "id": "how-it-looks",
-      "hash": "625674a556da4fdf",
-      "source": "804018f2fe6e1e47",
+      "hash": "ee35b04611d5dc72",
+      "source": "dbd94859e151c647",
       "glossary": {
         "area": "pièce",
         "device": "appareil",
@@ -99,17 +100,17 @@
         "label": "étiquette"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "files-and-formatting",
-      "hash": "3cd0f9b87a7faf20",
-      "source": "fdfb3d007e060c84",
+      "hash": "de435731649876ae",
+      "source": "87999bfa2ec6fca6",
       "glossary": {
         "template": "modèle"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-dashboards",

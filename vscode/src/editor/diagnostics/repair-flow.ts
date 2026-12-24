@@ -28,6 +28,8 @@ export type RepairStep = {
   submit?: string;
   fields?: Field[];
   finished?: boolean;
+  // Finished, and not because it was called off.
+  done?: boolean;
   fallback?: boolean;
 };
 type Target = NonNullable<ReturnType<typeof repairTargets.get>>;
@@ -123,6 +125,7 @@ function describe(
     if (data.next_flow_id || data.next_flow || (!done && !description)) return;
     return {
       finished: true,
+      done,
       description: description ?? t("Repair completed."),
     };
   }

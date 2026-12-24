@@ -50,6 +50,9 @@ export type ParsedFile = {
   named: boolean;
   definitions: ReturnType<typeof entityDefinitions>;
   blueprints: ReturnType<typeof instanceIndex>;
+  // Every script its text names, and whether a template can import a macro.
+  scriptNames: ReadonlySet<string>;
+  macros: boolean;
 } & ReturnType<typeof readTags> &
   ReturnType<typeof configurationIndex>;
 
@@ -210,6 +213,8 @@ export function project(
       ),
       definitions: entityDefinitions(text, area, path),
       blueprints: instanceIndex(text, area ?? "fragment"),
+      scriptNames: new Set(text.match(/\bscript\.[a-z0-9_]+/g)),
+      macros: text.includes(".jinja"),
       ...(text.includes("!include") || text.includes("!secret")
         ? readTags(text, undefined, area ?? "fragment")
         : { includes: [], secrets: [] }),
@@ -587,10 +592,12 @@ export function project(
         const file = parsed.get(path);
         if (!file) return;
         const offset = file.lines.lineStarts[line - 1] + col - 1;
-        return file.roles.get(offset) ??
+        return (
+          file.roles.get(offset) ??
           (overlays.get(path)?.inputs.some((ref) => ref.start === offset)
             ? "Blueprint input"
-            : undefined);
+            : undefined)
+        );
       },
       blueprintEntities(path: string) {
         return overlays.get(path)?.inputs ?? [];
@@ -673,6 +680,15 @@ export function project(
             paths.push(path);
         return paths;
       },
+      // The files worth reading to find who uses something. The revision of one
+      // is another object as soon as its text changes.
+      macroFiles: () =>
+        [...parsed].filter(([, file]) => file.macros).map(([path]) => path),
+      scriptFiles: (ids: string[]) =>
+        [...parsed]
+          .filter(([, file]) => ids.some((id) => file.scriptNames.has(id)))
+          .map(([path]) => path),
+      revision: (path: string): object | undefined => parsed.get(path),
       parents,
       linePos: (path: string, offset: number) =>
         parsed.get(path)?.lines.linePos(offset),

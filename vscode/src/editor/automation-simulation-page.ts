@@ -1,4 +1,5 @@
 import { locale, t } from "../i18n.ts";
+import { styles } from "../pages/styles.ts";
 import { escape, htmlText } from "../webview-text.ts";
 import {
   projectScenario,
@@ -116,34 +117,26 @@ export function simulationPage() {
 <html lang="${escape(locale)}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style nonce="${nonce}">
-body{color:var(--vscode-editor-foreground);background:var(--vscode-editor-background);margin:0;padding:0}
-main{max-width:680px;margin:auto;padding:clamp(16px,5vw,48px);overflow-wrap:anywhere;line-height:1.55}
-h1{font-size:1.65em;margin:0 0 .4em}
-header,p,.time{color:var(--vscode-descriptionForeground)}
-code{background:var(--vscode-textCodeBlock-background);padding:3px 6px;border-radius:4px}
+<style nonce="${nonce}">${styles}
 fieldset{margin:1.5em 0;border:none;padding:0;min-width:0}
 label{display:block;font-weight:600}
-select{display:block;width:100%;margin:.35em 0 1.2em;padding:8px;font:inherit;color:var(--vscode-dropdown-foreground);background:var(--vscode-dropdown-background);border:1px solid var(--vscode-dropdown-border,transparent);border-radius:4px}
-:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:3px}
+select{display:block;width:100%;margin:.35em 0 1.2em}
 output{font-variant-numeric:tabular-nums;font-weight:600}
 input{display:block;cursor:pointer;width:100%;margin:1em 0;accent-color:var(--vscode-focusBorder)}
-#note:not(:empty){padding:.7em 1em;border:1px solid var(--vscode-inputValidation-warningBorder,var(--vscode-contrastBorder,currentColor));color:var(--vscode-inputValidation-warningForeground,var(--vscode-editor-foreground));background:var(--vscode-inputValidation-warningBackground,transparent)}
-aside{padding:1em;border-left:3px solid var(--vscode-focusBorder);background:var(--vscode-textBlockQuote-background)}
 ol{padding:0;list-style:none;margin:1.5em 0}
 li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
-.time{font-variant-numeric:tabular-nums;text-align:right;padding:.7em 0}
-.step{position:relative;padding:.7em 0 .7em 18px;border-left:2px solid var(--vscode-panel-border,currentColor)}
+.time{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding:.7em 0}
+.step{position:relative;padding:.7em 0 .7em 18px;border-left:2px solid var(--line)}
 .step:before{content:"";position:absolute;top:1.12em;left:-6px;background:currentColor;border-radius:50%;width:10px;height:10px}
-.event,.event .time,.second{font-weight:bold;color:var(--vscode-textLink-foreground)}
+.event,.event .time,.second{font-weight:bold;color:var(--accent)}
 .event .step:before{border-radius:0;transform:rotate(45deg)}
-.cancelled .step{text-decoration:line-through;color:var(--vscode-descriptionForeground)}
+.cancelled .step{text-decoration:line-through;color:var(--muted)}
 @media(forced-colors:active){.step:before{border:1px solid CanvasText}}
 </style></head>
 <body><main>
 <h1>${htmlText("Automation simulation")}</h1>
-<header>${htmlText("Run mode")} · <code></code> · ${htmlText("Actions")} · <span id="actions"></span></header>
-<p id="note" role="status"></p>
+<p>${htmlText("Run mode")} · <code></code> · ${htmlText("Actions")} · <span id="actions"></span></p>
+<p id="note" class="warning-note" role="status"></p>
 <p>${htmlText("Local simulation. Conditions pass and service calls finish instantly. No actions run.")}</p>
 <fieldset disabled>
 <label for="event">${htmlText("Event")}</label>
@@ -156,7 +149,7 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 <input id="elapsed" type="range" min="0" step="any">
 <output for="elapsed"></output>
 </fieldset>
-<aside role="status"></aside>
+<aside class="aside" role="status"></aside>
 <ol aria-label="${htmlText("Automation simulation")}"></ol>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi(),eventInput=document.querySelector("select"),elapsed=document.querySelector("input"),list=document.querySelector("ol");

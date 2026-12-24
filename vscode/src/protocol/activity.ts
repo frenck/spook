@@ -45,7 +45,7 @@ const categories = {
     "spook/editor/edit_",
     "spook/editor/dashboard_icon",
     "spook/editor/files",
-    "spook/editor/shared_yaml",
+    "spook/editor/folder_",
     "spook/editor/ownership",
     "config/category_registry/create",
     "lovelace/",

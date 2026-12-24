@@ -141,10 +141,28 @@ function finding(value: unknown, length: number): Finding {
   };
 }
 
-export async function checkTemplates(
+export function checkTemplates(
   client: Pick<EditorClient, "request">,
   text: string,
   kind: DocumentKind,
+) {
+  return check(client, text, "yaml", { kind });
+}
+
+// A template without YAML around it, and the names somebody gives a value.
+export function checkTemplate(
+  client: Pick<EditorClient, "request">,
+  text: string,
+  variables: string[],
+) {
+  return check(client, text, "jinja2", { kind: "tools", variables });
+}
+
+async function check(
+  client: Pick<EditorClient, "request">,
+  text: string,
+  mode: "yaml" | "jinja2",
+  context: { kind: DocumentKind | "tools"; variables?: string[] },
 ): Promise<Finding[]> {
   if (!text.includes("{{") && !text.includes("{%")) return [];
   if (
@@ -154,9 +172,9 @@ export async function checkTemplates(
   )
     throw new Error(t("Spook can check up to 100,000 characters at once."));
   const result = await client.request("spook/template/check", {
-    mode: "yaml",
+    mode,
     text,
-    context: { kind },
+    context,
   });
   if (!mapping(result) || !Array.isArray(result.findings)) invalid();
   return result.findings.map((item) => finding(item, text.length));

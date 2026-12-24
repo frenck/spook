@@ -303,9 +303,55 @@ async def test_a_script_that_needs_fields(
         client, "script", {"alias": "Asks", "fields": fields, "sequence": [HALL]}
     )
 
-    result = (await ask(client, request))["result"]
-    assert result == {"started": False, "because": "needs_fields"}
+    for given in ({}, {"variables": {"room": "Hall"}}):
+        result = (await ask(client, {**request, **given}))["result"]
+        assert result == {"started": False, "because": "needs_fields"}
     assert not calls
+
+
+async def test_a_script_gets_what_was_filled_in(
+    client: MockHAClientWebSocket, calls: list[ServiceCall]
+) -> None:
+    """Run a script with these values, and with no other ones."""
+    fields = {
+        "level": {"required": True},
+        "null": {},
+        "room": {"default": "Attic"},
+    }
+    data = {"brightness": "{{ level }}", "flash": "{{ room is defined }}"}
+    request = await _made(
+        client,
+        "script",
+        {
+            "alias": "Asks",
+            "fields": fields,
+            "sequence": [{**HALL, "data": data}],
+        },
+    )
+
+    # A template in a value is a text. Home Assistant does not work it out.
+    for level in (40, "{{ 1 + 1 }}"):
+        given = {"level": level, "null": "yes"}
+        result = (await ask(client, {**request, "variables": given}))["result"]
+        assert result["started"] is True
+        assert calls.pop().data == {
+            "entity_id": ["light.hall"],
+            "brightness": level,
+            "flash": False,
+        }
+
+
+async def test_an_automation_takes_no_values(
+    client: MockHAClientWebSocket, calls: list[ServiceCall]
+) -> None:
+    """Leave alone what an automation is started with."""
+    request = await _saved(client)
+
+    given = {"variables": {"entity_id": "automation.other"}}
+    result = (await ask(client, {**request, **given}))["result"]
+    assert result["started"] is True
+    assert result["entity_id"] == "automation.hallway"
+    assert len(calls) == 1
 
 
 async def test_no_runs_are_kept(
@@ -435,7 +481,7 @@ async def test_the_connection_is_gone_right_after_it_starts(
 
 
 @pytest.mark.parametrize(
-    "wrong", [{"kind": "scene"}, {"key": ""}, {"revision": ""}, {"variables": {}}]
+    "wrong", [{"kind": "scene"}, {"key": ""}, {"revision": ""}, {"variables": []}]
 )
 async def test_what_it_does_not_take(
     client: MockHAClientWebSocket, calls: list[ServiceCall], wrong: dict[str, Any]

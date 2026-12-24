@@ -6,11 +6,13 @@ import {
   type EditorClient,
 } from "../protocol/client.ts";
 import type { Contract } from "../protocol/compatibility.ts";
-import { endpoint, displayName } from "./home.ts";
+import { endpoint, displayName, homeHost } from "./home.ts";
 export type Remote = {
   home: string;
   name: string;
   client: EditorClient;
+  // Who signed in, as a fingerprint.
+  account?: string;
   repairRequest?: RepairRequest;
   mcpServer?: boolean;
   supervisor?: boolean;
@@ -26,6 +28,7 @@ export type StudioConnection = (
   contract: Contract,
   closed: (reason?: string) => void,
   signal?: AbortSignal,
+  setup?: SetupHandler,
 ) => Promise<Remote>;
 
 export async function connectHome(
@@ -241,6 +244,6 @@ function remoteName(config: unknown, home: string) {
     config && typeof config === "object" && "location_name" in config
       ? config.location_name
       : undefined,
-    new URL(home).host,
+    homeHost(home),
   );
 }

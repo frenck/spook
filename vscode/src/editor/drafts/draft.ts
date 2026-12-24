@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
 import { LineCounter, parseDocument } from "yaml";
 import { mapping } from "../../protocol/values.ts";
-import { yamlText } from "../yaml/write.ts";
+import { quotesLike, yamlText } from "../yaml/write.ts";
 import { sameContent } from "./merge-plan.ts";
 import type { Written } from "./written.ts";
 
@@ -117,6 +117,9 @@ export type Snapshot = Revision & {
   base?: string;
   previous?: Revision;
   pendingCategory?: PendingCategory;
+  // The ID that another draft calls this new script by. Its name can change
+  // before the first save, and then its ID does too.
+  calledAs?: string;
   // When somebody last changed the text. Not there when nobody knows: that is
   // never the same as today.
   edited?: number;
@@ -131,6 +134,7 @@ export class Draft {
   }
   readonly key: string;
   readonly pendingCategory?: PendingCategory;
+  readonly calledAs?: string;
   ref: DocumentRef;
   revision: string;
   text: string;
@@ -166,6 +170,7 @@ export class Draft {
         category
       )
         this.pendingCategory = { id: category.id, name: category.name };
+      if (this.isNew) this.calledAs = item.snapshot.calledAs;
       return;
     }
     if (
@@ -176,7 +181,9 @@ export class Draft {
       recovered = undefined;
     this.reloadPrevious = recovered?.previous;
     this.revision = recovered?.revision ?? item.revision;
-    const saved = render(item.config);
+    const rendered = render(item.config);
+    // A draft from before can have on without quotes. That is no edit.
+    const saved = recovered ? quotesLike(rendered, recovered.text) : rendered;
     this.baseline =
       recovered?.base ?? (this.revision === item.revision ? saved : undefined);
     this.text = recovered?.text ?? saved;
@@ -298,6 +305,7 @@ export class Draft {
           ...(this.pendingCategory && {
             pendingCategory: this.pendingCategory,
           }),
+          ...(this.calledAs && { calledAs: this.calledAs }),
           ...(this.edited !== undefined && { edited: this.edited }),
         };
   }
@@ -345,7 +353,7 @@ export class Draft {
   rebase(item: ManagedDocument, text: string) {
     if (item.key !== this.key)
       throw new Error(t("Cannot merge different documents."));
-    const saved = render(item.config);
+    const saved = quotesLike(render(item.config), text);
     this.reset(
       item,
       text.includes("\r\n") ? saved.replace(/\r?\n/g, "\r\n") : saved,

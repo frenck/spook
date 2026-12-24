@@ -182,3 +182,17 @@ test("steps, text and other rows do not become cards", () => {
     undefined,
   );
 });
+
+test("a paste into a draft gets the quotes that a file needs", () => {
+  const copied = "trigger: state\nto: on\nfrom: 'off'\nenabled: true\n";
+  const text = "triggers:\n  \nactions: []\nmode: on\n";
+  const at = { start: 12, end: 12 };
+  const pasted = (draft: boolean) =>
+    pastedYaml({ text, kind: "automation" }, at, copied, draft)?.text;
+  const row = "- trigger: state\n    to: on\n    from: 'off'\n";
+  assert.equal(pasted(false), row + "    enabled: true");
+  assert.equal(
+    pasted(true),
+    row.replace(": on", ': "on"') + "    enabled: true",
+  );
+});

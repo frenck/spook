@@ -2,6 +2,7 @@ import { repairFlow, type RepairStep } from "./repair-flow.ts";
 import { chatEnabled, prepareQuestion, stageChat } from "../copilot-chat.ts";
 import { compareText, countText, locale, t } from "../../i18n.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
+import { ghostFolder } from "../../pages/ghost.ts";
 import { detailHtml } from "./detail.ts";
 import { referral } from "../../referral.ts";
 import { domainName } from "../home/domain-names.ts";
@@ -446,6 +447,7 @@ export function registerDiagnostics(
         : undefined,
       step ?? (ready(leaf) ? {} : undefined),
       answered,
+      panel.webview,
     );
   }
 
@@ -470,7 +472,7 @@ export function registerDiagnostics(
           viewColumn: ViewColumn.Active,
           preserveFocus: false,
         },
-        { enableScripts: true, localResourceRoots: [] },
+        { enableScripts: true, localResourceRoots: ghostFolder() },
       );
       panel = view;
       view.onDidDispose(() => {

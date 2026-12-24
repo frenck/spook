@@ -51,7 +51,7 @@ module.exports = {
     extensionUri: new Uri(),
     workspaceState: store(),
     globalState: store(),
-    secrets: store(),
+    secrets: idle(store()),
   },
   api: idle({
     extensions: idle({ getExtension: () => undefined }),

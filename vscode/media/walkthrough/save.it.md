@@ -6,7 +6,7 @@ Il **salvataggio automatico** conserva una bozza locale. **Confronta con la vers
 
 ## File aperto da Esplora risorse
 
-Il **salvataggio manuale o automatico** scrive direttamente nel file. In un’area di lavoro di configurazione remota modifica il file della tua casa. In una cartella locale collegata modifica la copia locale.
+Il **salvataggio manuale o automatico** scrive direttamente nel file. Nella cartella di configurazione della tua casa modifica il file della tua casa. In una cartella locale collegata modifica la copia locale.
 
 ## Controlli prima del salvataggio
 

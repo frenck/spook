@@ -152,8 +152,14 @@ function fixture(
     workspace.events.open(doc);
     return {
       save(after: string, reason = manual) {
+        const change = () => workspace.events.change({ document: doc });
         files[path] = after;
+        doc.isDirty = true;
+        change();
         workspace.events.will({ document: doc, reason });
+        // VS Code calls it clean before it says that it was saved.
+        doc.isDirty = false;
+        change();
         workspace.events.save(doc);
       },
     };

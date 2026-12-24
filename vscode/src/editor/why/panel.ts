@@ -1,6 +1,7 @@
 import { ViewColumn, window, type WebviewPanel } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { ghostFolder, type Mood } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
 import { answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -41,7 +42,34 @@ type Told = {
 
 // One question with its last answer. Going back shows it again, as old as it
 // is, without asking.
-type Visit = { question: Question; told?: Told; failed?: string };
+type Visit = {
+  question: Question;
+  told?: Told;
+  failed?: string;
+  left?: Left;
+};
+
+// What somebody chose to go on to the next question, and how far the page was
+// scrolled then.
+type Left = { action?: string; target?: number; scroll: number };
+
+function leftAt({ action, target, scroll }: Record<string, unknown>): Left {
+  return {
+    ...(typeof action === "string" && { action }),
+    ...(typeof target === "number" && { target }),
+    scroll: typeof scroll === "number" ? scroll : 0,
+  };
+}
+
+// The home answered, and it is not known. A home that is too slow, or that does
+// not have it loaded, is no such answer.
+const nobodyKnows = new Set([
+  "no_state",
+  "only_the_last_change",
+  "not_on_record",
+  "no_window",
+  "not_kept",
+]);
 
 type Target = { ask: Question } | { line: Place } | { run: KeptRun };
 
@@ -63,7 +91,11 @@ export function registerWhyPanel(
       "spook.why",
       t("Why"),
       ViewColumn.Beside,
-      { enableScripts: true, enableCommandUris: false, localResourceRoots: [] },
+      {
+        enableScripts: true,
+        enableCommandUris: false,
+        localResourceRoots: ghostFolder(),
+      },
     );
     const before: Visit[] = [];
     let visit: Visit | undefined;
@@ -172,14 +204,33 @@ export function registerWhyPanel(
       return asking ? t("Asking your home…") : from;
     }
 
-    // With `focus`, somebody went to another question in here.
-    function tell(focus = false) {
+    function mood(): Mood | undefined {
+      if (!visit || offline || visit.failed) return;
+      if (!visit.told) return asking ? "looking" : undefined;
+      const { problem } = visit.told.answer;
+      return problem && nobodyKnows.has(problem) ? "puzzled" : undefined;
+    }
+
+    // With an answer, the next step is anybody's guess. Without one it is to
+    // ask again.
+    function mainButton() {
+      if (!visit || asking) return "";
+      const { told } = visit;
+      return !told || told.answer.problem === "too_slow" ? "again" : "";
+    }
+
+    // With `focus`, somebody went to another question in here. With `left`, they
+    // came back to one.
+    function tell(focus = false, left?: Left) {
       if (!visit) return;
       const { question } = visit;
       void panel.webview.postMessage({
         ...drawn,
         version: targets.version,
         focus,
+        left,
+        mood: mood(),
+        main: mainButton(),
         status: statusText(),
         about: aboutText(visit),
         time: periodText(question),
@@ -193,7 +244,7 @@ export function registerWhyPanel(
       });
     }
 
-    function draw(focus = false) {
+    function draw(focus = false, left?: Left) {
       if (!visit) return;
       targets.renew();
       const { heading, rows, notes } = storyOf(visit);
@@ -207,7 +258,7 @@ export function registerWhyPanel(
         rows: rows.map(rowOf),
         notes: zone && visit.told ? [...notes, zone] : notes,
       };
-      tell(focus);
+      tell(focus, left);
     }
 
     async function read({ kind, id, period }: Question): Promise<Told> {
@@ -261,10 +312,11 @@ export function registerWhyPanel(
       draw();
     }
 
-    function go(question: Question) {
-      if (visit) before.push(visit);
+    function go(question: Question, left?: Left) {
+      if (visit) before.push({ ...visit, left });
       if (before.length > 50) before.shift();
       visit = { question };
+      asking = true;
       draw(true);
       void ask(visit);
     }
@@ -275,10 +327,10 @@ export function registerWhyPanel(
       request++;
       asking = false;
       visit = previous;
-      draw(true);
+      draw(!visit.left, visit.left);
     }
 
-    async function changePeriod() {
+    async function changePeriod(left: Left) {
       const from = visit;
       if (!from) return;
       const { question, told } = from;
@@ -288,7 +340,7 @@ export function registerWhyPanel(
         told?.answer.keepDays,
       );
       if (!period || !valid() || visit !== from) return;
-      go({ ...question, period });
+      go({ ...question, period }, left);
     }
 
     async function run(message: unknown) {
@@ -296,21 +348,25 @@ export function registerWhyPanel(
       if (message.action === "ready") return tell();
       if (message.action === "back") return back();
       if (!valid() || !visit) return;
+      const left = leftAt(message);
       switch (message.action) {
         case "again":
           if (!asking) await ask(visit);
           return;
         case "time":
-          if (!asking) await changePeriod();
+          if (!asking) await changePeriod(left);
           return;
         case "other":
           if (!asking)
-            go({ ...visit.question, kind: "whyNot", period: { hours: 24 } });
+            go(
+              { ...visit.question, kind: "whyNot", period: { hours: 24 } },
+              left,
+            );
           return;
       }
       const picked = targets.picked(message);
       if (!picked) return;
-      if ("ask" in picked) go(picked.ask);
+      if ("ask" in picked) go(picked.ask, left);
       else if ("line" in picked)
         await besideAnswer(panel, valid, () =>
           actions.line(remote, picked.line, valid),
@@ -354,7 +410,7 @@ export function registerWhyPanel(
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = whyPage(remote.name);
+    panel.webview.html = whyPage(remote.name, panel.webview);
     return open;
   }
 

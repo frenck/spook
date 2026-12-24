@@ -93,6 +93,15 @@ export function listText(items: string[]) {
   return new Intl.ListFormat(locale).format(items);
 }
 
+// A few by name, and how many more there are.
+export function fewText(items: string[], most = 3) {
+  const more = items.length - most;
+  return listText([
+    ...items.slice(0, most),
+    ...(more > 0 ? [t("{0} more", more)] : []),
+  ]);
+}
+
 // Say from what moment something is. Only another day needs its date. Without
 // a time zone this is the clock of this computer.
 export function momentText(at: number, now = Date.now(), timeZone?: string) {

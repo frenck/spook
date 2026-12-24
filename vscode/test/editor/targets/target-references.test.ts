@@ -247,3 +247,51 @@ test("dashboard refactors leave unsafe or unrelated card options alone", () => {
     [],
   );
 });
+
+test("a target knows its step and what it leaves out", () => {
+  const text = `triggers:
+  - trigger: light.turned_on
+    target: {area_id: hall, exclude: {device_id: [lamp], entity_id: light.a}}
+actions:
+  - action: light.turn_off
+    target: {area_id: study, exclude: {area_id: "{{ room }}"}}
+    data: {entity_id: light.b}
+`;
+  const steps = targetReferences(text, "automation").map(({ id, step }) => [
+    id,
+    step,
+  ]);
+  assert.deepEqual(steps, [
+    [
+      "hall",
+      {
+        scope: "trigger",
+        name: "light.turned_on",
+        excluded: [
+          { kind: "device", id: "lamp" },
+          { kind: "entity", id: "light.a" },
+        ],
+      },
+    ],
+    ["lamp", undefined],
+    ["light.a", undefined],
+    ["study", { scope: "action", name: "light.turn_off", excluded: undefined }],
+    ["light.b", undefined],
+  ]);
+});
+
+test("a button on a dashboard has a step as well", () => {
+  const text = `views:
+  - cards:
+      - type: button
+        tap_action:
+          action: perform-action
+          perform_action: light.turn_off
+          target: {area_id: hall}
+`;
+  assert.deepEqual(targetReferences(text, "dashboard")[0].step, {
+    scope: "action",
+    name: "light.turn_off",
+    excluded: [],
+  });
+});

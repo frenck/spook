@@ -16,6 +16,8 @@ export type CompletionSource = {
   templateFlow?: boolean;
   // The text is a template itself, without YAML around it.
   jinja?: boolean;
+  // What somebody filled in for the names that only a run has.
+  samples?: Record<string, unknown>;
   blueprintInput?: boolean;
   data?: HomeData;
   dashboardThemes?: readonly Theme[];

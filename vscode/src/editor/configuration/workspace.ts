@@ -79,20 +79,15 @@ async function readYaml(
   folder: WorkspaceFolder,
   uri: Uri,
   signal: AbortSignal,
-  grant?: Promise<FileStat | undefined>,
+  known?: Promise<FileStat | undefined>,
 ) {
   check(folder, uri, signal);
-  // The mounted provider checks the grant, path and 512 KiB limit on
-  // every read. A separate stat would fetch the whole grant list per include.
-  // An open buffer bypasses that read, so still check its current grant.
-  if (uri.scheme !== "spook-config" || openDocument(uri)) {
-    const stat = await (grant ?? workspace.fs.stat(uri));
-    if (stat?.type !== FileType.File || stat.size > 1_000_000)
-      throw new Error(t("Cannot inspect this YAML file."));
-    check(folder, uri, signal);
-    const open = openYaml(uri);
-    if (open !== undefined) return open;
-  }
+  const stat = await (known ?? workspace.fs.stat(uri));
+  if (stat?.type !== FileType.File || stat.size > 1_000_000)
+    throw new Error(t("Cannot inspect this YAML file."));
+  check(folder, uri, signal);
+  const open = openYaml(uri);
+  if (open !== undefined) return open;
   const bytes = await workspace.fs.readFile(uri);
   check(folder, uri, signal);
   if (bytes.byteLength > 1_000_000)
@@ -142,10 +137,10 @@ async function load(
   parsed: Map<string, ParsedFile>,
   listings: Map<string, Entry[]>,
 ) {
-  // Only mounted workspaces have bounded grants (128 files) and coalesce
-  // concurrent stat calls into one listing. Keep at most four reads pending
-  // across all nesting levels, and never cache buffer contents.
-  const grants = new Map<string, Promise<FileStat | undefined>>();
+  // Every read of a home crosses the network. Its folder answers a lot of
+  // looks at the same moment with one list, so look ahead. Keep at most four
+  // reads pending across all nesting levels, and never cache buffer contents.
+  const looks = new Map<string, Promise<FileStat | undefined>>();
   const reads = new Map<string, Promise<string | undefined>>();
   async function stat(uri: Uri) {
     try {
@@ -155,16 +150,16 @@ async function load(
     }
   }
   function prefetch(siblings: string[], start: number) {
-    if (reads.has(siblings[start]) || grants.has(siblings[start])) return;
+    if (reads.has(siblings[start]) || looks.has(siblings[start])) return;
     const open = !!openDocument(projectUri(folder, siblings[start]));
     for (let i = start; i < siblings.length; i++) {
       const path = siblings[i];
-      if (parsed.has(path) || reads.has(path) || grants.has(path)) continue;
+      if (parsed.has(path) || reads.has(path) || looks.has(path)) continue;
       const uri = projectUri(folder, path);
       if (signal.aborted || !owns(folder, uri)) break;
       if (!!openDocument(uri) !== open) break;
       if (open) {
-        grants.set(path, stat(uri));
+        looks.set(path, stat(uri));
       } else {
         if (reads.size >= 4) break;
         reads.set(
@@ -176,10 +171,10 @@ async function load(
   }
   async function read(path: string) {
     const uri = projectUri(folder, path);
-    const grant = grants.get(path);
-    grants.delete(path);
+    const known = looks.get(path);
+    looks.delete(path);
     const request = reads.get(path);
-    if (!request) return readYaml(folder, uri, signal, grant);
+    if (!request) return readYaml(folder, uri, signal, known);
     reads.delete(path);
     const text = await request;
     check(folder, uri, signal);
@@ -217,7 +212,7 @@ async function load(
       parsed,
     );
   } finally {
-    grants.clear();
+    looks.clear();
     reads.clear();
   }
 }

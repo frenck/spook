@@ -1,5 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { isAlias, isMap, isNode, isScalar, isSeq } from "yaml";
+import { homeReads } from "../../yaml/home-reads.ts";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
 
@@ -101,6 +102,11 @@ export function scenes({ node, text }: Section): Analysis {
       }
       const state = isMap(value) ? value.get("state", true) : value;
       if (!isNode(state) || state.tag || isAlias(state)) continue;
+      // A number without quotes gets a message of its own, with a fix.
+      if (isScalar(state) && state.type === "PLAIN") {
+        const { type } = homeReads(state.source ?? "");
+        if (type === "number" || type === "date") continue;
+      }
       if (
         !isScalar(state) ||
         !["string", "boolean"].includes(typeof state.value)

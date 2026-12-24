@@ -73,8 +73,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "7507b79220f577ec",
-      "source": "a4a11309a210445a",
+      "hash": "a55573c478e7c4df",
+      "source": "5a0b783255d08fd7",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -82,8 +82,10 @@
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "helper": "辅助元素",
         "script": "脚本",
         "state": "状态",
+        "template": "模板",
         "list": "列表"
       },
       "model": "manual",
@@ -91,8 +93,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "3d2fc48dca9e146d",
-      "source": "440ade836c233d29",
+      "hash": "62213b4d6b91928d",
+      "source": "b08e4151772f0bbd",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -112,7 +114,7 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-that-survive",

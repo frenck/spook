@@ -93,3 +93,13 @@ test("confirmed schema violations are errors, uncertain catalog and value hints 
   for (const code of ["action.unknown", "input.value", undefined])
     assert.equal(isFieldError(code), false, code);
 });
+
+test("a mistake that still parses is told before anything else", () => {
+  const text =
+    "actions:\n  - action: light.turn_on\n    target:\n    area_id: hall\n";
+  const [mistake, ...others] = diagnostics(text, "automation");
+  assert.deepEqual(others, []);
+  assert.equal(mistake.code, "yaml.syntax");
+  assert.equal(mistake.start, text.indexOf("area_id"));
+  assert.match(mistake.message, /It belongs under “target”/);
+});

@@ -2,6 +2,12 @@ import { countText, t } from "../../../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import {
+  stepFilter,
+  usable,
+  type StepFilter,
+} from "../../targets/reach/step-filter.ts";
+import type { TargetStep } from "../../targets/target-references.ts";
 import { display } from "../inspection/attributes.ts";
 import {
   compareTargetsAt,
@@ -22,15 +28,34 @@ function group(label: string, items: Item[]): Item[] {
     : [];
 }
 
-function request(remote: Remote, target: unknown, current: () => boolean) {
-  return remote.client.request("explain_target", { target }).catch((error) => {
-    if (!current()) return;
-    if (error?.code === "unknown_command")
-      throw new Error(
-        t("This version of Home Assistant cannot explain targets."),
-      );
-    throw error;
-  });
+function request(
+  remote: Remote,
+  target: unknown,
+  current: () => boolean,
+  filter?: StepFilter,
+) {
+  return remote.client
+    .request("explain_target", {
+      target,
+      ...(filter?.secondary && { primary_entities_only: false }),
+    })
+    .catch((error) => {
+      if (!current()) return;
+      if (error?.code === "unknown_command")
+        throw new Error(
+          t("This version of Home Assistant cannot explain targets."),
+        );
+      throw error;
+    });
+}
+
+// What the step takes of what its target reaches. Without a home that says so,
+// everything counts and the text says so.
+async function filterFor(
+  data: HomeData | undefined,
+  step: Pick<TargetStep, "scope" | "name">,
+) {
+  return data && stepFilter(data, step).catch(() => undefined);
 }
 
 export async function explainTarget(
@@ -50,7 +75,7 @@ export async function explainTarget(
         "Place the cursor on a target or its action. Aliases and ambiguous selections cannot be explained.",
       ),
     );
-  const { target, unresolved } = preview;
+  const { target, unresolved, step } = preview;
   const lines = [0];
   if (unresolved.length)
     for (const match of text.matchAll(/\n/g)) lines.push(match.index + 1);
@@ -64,8 +89,10 @@ export async function explainTarget(
       location,
     };
   });
+  const filter = await filterFor(data, step);
+  if (!current()) return;
   const [raw, inventory] = await Promise.all([
-    target && request(remote, target, current),
+    target && request(remote, target, current, filter),
     target && data?.inventory().catch(() => undefined),
   ]);
   if (!current()) return;
@@ -86,8 +113,10 @@ export async function explainTarget(
       (target?.name ? display(target.name) + " (" + id + ")" : id)
     );
   }
+  const takes = usable(inventory && filter, inventory);
   const included: Item[] = [];
   const excluded: Item[] = [];
+  const unused: Item[] = [];
   const missing: Item[] = [];
   for (const [id, reasons] of entities) {
     const entity = inventory?.states.get(id);
@@ -100,7 +129,13 @@ export async function explainTarget(
     if (removed)
       detail.push(t("Removed by {0}", reasons.excludes.map(name).join(", ")));
     const title = entity?.name ?? target?.name ?? id;
-    const destination = absent ? missing : removed ? excluded : included;
+    const destination = absent
+      ? missing
+      : removed
+        ? excluded
+        : takes(id)
+          ? included
+          : unused;
     destination.push({
       label: display(title),
       description: [title !== id && id, target?.disabled && t("Disabled")]
@@ -127,6 +162,7 @@ export async function explainTarget(
         pending.length ? t("Possible matches") : t("Included"),
         included,
       ),
+      ...group(t("Not for this step"), unused),
       ...group(t("Excluded"), excluded),
       ...group(t("Missing"), missing),
       ...group(t("No effect"), unmatched),
@@ -148,9 +184,11 @@ export async function explainTarget(
         ? t(
             "Templates can add or remove matches. Select a template to find it in YAML.",
           )
-        : t(
-            "Before action-specific filtering. Select an entity to inspect it.",
-          ),
+        : inventory && filter
+          ? t("Select an entity to inspect it.")
+          : t(
+              "Before action-specific filtering. Select an entity to inspect it.",
+            ),
       matchOnDetail: true,
       matchOnDescription: true,
     },
@@ -185,10 +223,12 @@ export async function compareTarget(
   const comparison = compareTargetsAt(saved, text, offset);
   if ("reason" in comparison) throw new Error(refusals[comparison.reason]);
 
-  const { before, after } = comparison;
+  const { before, after, step } = comparison;
+  const filter = await filterFor(data, step);
+  if (!current()) return;
   const [previous, next, inventory] = await Promise.all([
-    before && request(remote, before, current),
-    request(remote, after, current),
+    before && request(remote, before, current, filter),
+    request(remote, after, current, filter),
     data?.inventory().catch(() => undefined),
   ]);
   if (!current()) return;
@@ -196,6 +236,7 @@ export async function compareTarget(
   const { added, removed, kept } = targetChange(
     before && explanation(previous),
     explanation(next),
+    usable(inventory && filter, inventory),
   );
   if (!added.length && !removed.length) {
     void window.showInformationMessage(
@@ -239,9 +280,14 @@ export async function compareTarget(
         removed.length,
         kept,
       ),
-      placeHolder: t(
-        "Saved version against this draft, before action-specific filtering. Select an entity to inspect it.",
-      ),
+      placeHolder:
+        inventory && filter
+          ? t(
+              "Saved version against this draft. Select an entity to inspect it.",
+            )
+          : t(
+              "Saved version against this draft, before action-specific filtering. Select an entity to inspect it.",
+            ),
       matchOnDescription: true,
     },
   );

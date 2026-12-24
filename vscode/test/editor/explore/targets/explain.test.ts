@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
+import { home } from "../../targets/reach/home.ts";
 
 const api =
   "data:text/javascript," +
@@ -37,13 +38,16 @@ function session(response: unknown = hall) {
       },
     },
   } as unknown as Remote;
-  const picks: { items: { label?: string; kind?: number }[]; title: string }[] =
-    [];
+  const picks: {
+    items: { label?: string; kind?: number }[];
+    title: string;
+    placeHolder: string;
+  }[] = [];
   window.showQuickPick = async (
     items: { label?: string; kind?: number }[],
-    options: { title: string },
+    options: { title: string; placeHolder: string },
   ) => {
-    picks.push({ items, title: options.title });
+    picks.push({ items, ...options });
     return undefined;
   };
   return { remote, calls, picks };
@@ -126,4 +130,92 @@ test("cancelled or stale template picks do not move the cursor", async () => {
     undefined,
     () => assert.fail("stale selection"),
   );
+});
+
+const labels = (items: { label?: string }[]) => items.map(({ label }) => label);
+
+test("only what the step can use is included, the rest says it is not for this step", async () => {
+  const { remote, picks } = session({
+    includes: [
+      {
+        type: "area",
+        id: "living_room",
+        entities: ["light.lamp", "light.all", "switch.strip", "light.attic"],
+      },
+    ],
+    excludes: [],
+  });
+  const text =
+    "sequence: [{action: light.turn_off, target: {area_id: living_room}}]";
+  await explainTarget(
+    remote,
+    text,
+    text.indexOf("living_room"),
+    () => true,
+    home().data,
+  );
+  const [{ items, title, placeHolder }] = picks;
+  assert.deepEqual(labels(items), [
+    "Included",
+    "Lamp",
+    "All lights",
+    "Not for this step",
+    "switch.strip",
+    "light.attic",
+  ]);
+  assert.match(title, /2 included/);
+  assert.equal(placeHolder, "Select an entity to inspect it.");
+
+  // This home does not say what that one takes.
+  const unknown = text.replace("light.turn_off", "custom.quiet");
+  await explainTarget(
+    remote,
+    unknown,
+    unknown.indexOf("living_room"),
+    () => true,
+    home().data,
+  );
+  assert.match(picks[1].title, /4 included/);
+  assert.match(picks[1].placeHolder, /^Before action-specific filtering/);
+});
+
+test("a step that is about settings asks for those as well", async () => {
+  const { remote, calls } = session();
+  const text = `triggers: [{trigger: battery.became_low, target: {area_id: hall}}]
+actions: []`;
+  await explainTarget(
+    remote,
+    text,
+    text.indexOf("hall"),
+    () => true,
+    home().data,
+  );
+  assert.deepEqual(calls, [
+    { target: { area_id: ["hall"] }, primary_entities_only: false },
+  ]);
+});
+
+test("a change of a target only counts what the step can use", async () => {
+  const answers = [
+    ["light.lamp"],
+    ["light.lamp", "light.lamp_ring", "switch.strip"],
+  ];
+  const { remote, picks } = session();
+  remote.client.request = async <T>() =>
+    ({
+      includes: [{ type: "area", id: "x", entities: answers.shift() }],
+      excludes: [],
+    }) as T;
+  const saved =
+    "sequence: [{action: light.turn_off, target: {area_id: living_room}}]";
+  const text = saved.replace("living_room", "[living_room, kitchen]");
+  await compareTarget(
+    remote,
+    saved,
+    text,
+    text.indexOf("kitchen"),
+    () => true,
+    home().data,
+  );
+  assert.deepEqual(labels(picks[0].items), ["Added", "Ring"]);
 });

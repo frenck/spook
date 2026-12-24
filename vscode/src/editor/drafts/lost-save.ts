@@ -185,6 +185,7 @@ export function lostSaves({
         // Being saved does not say that Home Assistant runs it. A dashboard
         // only has to be there.
         loaded: draft.kind === "dashboard",
+        first: path !== undefined,
         checked,
       });
       return "saved";

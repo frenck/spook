@@ -68,8 +68,8 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "05bb2d7078154691",
-      "source": "3daa692bfbc83382",
+      "hash": "25b880c493bbb1df",
+      "source": "c56dbf7c2c97b0c4",
       "glossary": {
         "automation": "automazione",
         "dashboard": "plancia",
@@ -77,7 +77,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "in-your-browser",

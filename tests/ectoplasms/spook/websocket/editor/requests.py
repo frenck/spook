@@ -93,6 +93,21 @@ CHANGE_IGNORED = {
     "findings": [],
     "ignored": True,
 }
+CREATE_HELPER = {
+    "type": "spook/editor/create_helper",
+    "entity_id": "input_boolean.guests",
+    "helper": {"name": "Guests"},
+}
+FILL_IN_BLUEPRINT = {
+    "type": "spook/editor/fill_in_blueprint",
+    "kind": "automation",
+    "config": {"use_blueprint": {"path": "motion.yaml", "input": {}}},
+}
+HELPER_HINTS = {
+    "type": "spook/editor/helper_hints",
+    "kind": "automation",
+    "text": "alias: Hallway",
+}
 DOCUMENT_CATEGORIES = {"type": "spook/editor/document_categories"}
 FILES = {"type": "spook/editor/files"}
 OWNERSHIP = {"type": "spook/editor/ownership"}

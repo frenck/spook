@@ -1,9 +1,9 @@
 import { localScriptFields } from "./script-field.ts";
+import { fileMistakes } from "./file-mistakes.ts";
 import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { templateFlows } from "./template-flows.ts";
 import { templateSource } from "../variables/template-scope.ts";
 import { flowContext } from "./package-scope.ts";
-import { workspaceHome } from "../workspace/home-workspace.ts";
 import { linkedSource } from "./source/linked-source.ts";
 import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -34,7 +34,6 @@ export function registerLinkedEditor(
     select,
     changed,
     connectLinked,
-    workspaceHome(context, "spook-config"),
   );
 
   async function localSource(doc: TextDocument) {
@@ -65,6 +64,7 @@ export function registerLinkedEditor(
       documentEntities: () => source.data.documentEntities(source.path),
       blueprintEntities: () => source.data.blueprintEntities(source.path),
       sections: documentSections(doc, flowContext(source)),
+      mistakes: () => fileMistakes(doc, source),
       authoringArea: source.data.area(source.path),
       current: () =>
         source.current() &&

@@ -103,6 +103,8 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
         base: value.base,
         ...(value.previous && { previous: value.previous }),
         ...(pendingCategory && { pendingCategory }),
+        ...(typeof value.calledAs === "string" &&
+          /^[a-z0-9_]+$/.test(value.calledAs) && { calledAs: value.calledAs }),
         ...(validTime(value.edited) && { edited: value.edited }),
       };
   } catch {

@@ -59,14 +59,6 @@ try {
               join(config, macro),
               "{% macro dim() %}{{ 5 }}{% endmacro %}\n",
             );
-            writeFileSync(
-              join(config, "spook-workspace.json"),
-              JSON.stringify({
-                files: ["configuration.yaml", macro],
-                writable: [macro],
-                managed_directories: ["packages/demo"],
-              }),
-            );
           }
         : undefined,
       "dist/spook.zip",
@@ -136,7 +128,7 @@ try {
   }
   reportHost(
     configuration
-      ? "Desktop remote configuration"
+      ? "Desktop configuration folder"
       : home
         ? "Desktop managed editing"
         : "Desktop offline editing",

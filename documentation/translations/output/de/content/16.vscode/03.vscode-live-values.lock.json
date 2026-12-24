@@ -36,12 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "76d1d0d758cd8d40",
-      "source": "058ebdba18d3317f",
+      "hash": "2dc03b975cf0f4a7",
+      "source": "c64e3631d83f14aa",
       "glossary": {
         "Enter": "Eingabe",
         "action": "Aktion",
         "area": "Bereich",
+        "automation": "Automation",
         "blueprint": "Blueprint",
         "condition": "Bedingung",
         "custom integration": "benutzerdefinierte Integration",
@@ -56,7 +57,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "hover-for-the-answer",
@@ -92,42 +93,53 @@
     },
     {
       "id": "templates-with-their-result",
-      "hash": "99c6847172e3309f",
-      "source": "07ed3b7e68098fc6",
-      "glossary": {
-        "template": "Template"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "what-does-this-target-hit",
-      "hash": "3fea14b562783387",
-      "source": "8a8c57b700d1a6c6",
-      "glossary": {
-        "action": "Aktion"
-      },
-      "model": "manual",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "keep-an-eye-on-it",
-      "hash": "107d8343d0d7c4c1",
-      "source": "0bdc3c871e127b68",
+      "hash": "57594b0fd8a28c15",
+      "source": "9752d53068b80bd0",
       "glossary": {
         "automation": "Automation",
         "entity": "Entität",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "fe9f777b72c31080",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "85b06be8e06b97c9",
+      "source": "9c63c20486222ea8",
+      "glossary": {
+        "automation": "Automation",
+        "entity": "Entität",
+        "restart": "neu starten",
         "script": "Skript",
         "sidebar": "Seitenleiste",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-goes-where",
-      "hash": "9d78489dc182a635",
-      "source": "899ad380e5b12979",
+      "hash": "b8f61b99e080b362",
+      "source": "96db5669a7a7d035",
       "glossary": {
         "action": "Aktion",
         "condition": "Bedingung",
@@ -135,7 +147,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

@@ -5,10 +5,16 @@ import { actionName, actionSteps } from "../completion/action-position.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import {
   explanation,
+  type Explanation,
   parseTargetDocument,
   readTarget,
   targetChange,
 } from "../explore/targets/target-explanation.ts";
+import {
+  stepEvidence,
+  stepFilter,
+  usable,
+} from "../targets/reach/step-filter.ts";
 import { targetFields } from "../targets/target-position.ts";
 import type { Node } from "./nodes.ts";
 
@@ -79,7 +85,8 @@ export async function resolvedTargets(
   let partial = false;
   const children: Node[] = [];
   const steps = [];
-  const requests = new Map<string, NonNullable<ReturnType<typeof selector>>>();
+  const requests = new Map<string, Record<string, unknown>>();
+  const { data } = source;
   for (const step of actionSteps(root)) {
     const name = actionName(step);
     const block = step.get("target", true);
@@ -90,27 +97,44 @@ export async function resolvedTargets(
       partial = true;
       break;
     }
-    const key = JSON.stringify(target, [...targetFields, "exclude"]);
-    requests.set(key, target);
+    const filter =
+      data &&
+      (await stepFilter(data, { scope: "action", name }).catch(
+        () => undefined,
+      ));
+    if (stale()) return;
+    // Two steps with the same target can still see another part of it.
+    const everything = filter?.secondary === true;
+    const key =
+      everything + JSON.stringify(target, [...targetFields, "exclude"]);
+    requests.set(key, {
+      target,
+      ...(everything && { primary_entities_only: false }),
+    });
     const place = {
       start: source.start + block.range[0],
       end: source.start + block.range[1],
     };
-    steps.push({ name, key, target, place });
+    steps.push({ name, key, target, place, filter });
   }
+  const evidence =
+    data &&
+    (await stepEvidence(
+      data,
+      steps.some(({ filter }) => filter?.needsStates),
+    ).catch(() => undefined));
 
   // Probe support once before overlapping up to four distinct lookups.
   const entries = [...requests];
-  const answers = new Map<string, string[]>();
+  const answers = new Map<string, Explanation>();
   while (entries.length) {
     if (stale()) return;
     const batch = entries.splice(0, answers.size ? 4 : 1);
     const results = await Promise.allSettled(
-      batch.map(async ([key, target]) => {
+      batch.map(async ([key, request]) => {
         if (stale()) return;
-        const raw = await remote.client.request("explain_target", { target });
-        if (!stale())
-          answers.set(key, targetChange(undefined, explanation(raw)).added);
+        const raw = await remote.client.request("explain_target", request);
+        if (!stale()) answers.set(key, explanation(raw));
       }),
     );
     if (stale()) return;
@@ -120,9 +144,15 @@ export async function resolvedTargets(
     }
   }
 
-  for (const { name, key, target, place } of steps) {
-    const ids = answers.get(key);
-    if (!ids) continue;
+  // Without what the step can use, this is everything its target reaches.
+  let everything = false;
+  for (const { name, key, target, place, filter } of steps) {
+    const answer = answers.get(key);
+    if (!answer) continue;
+    const known = filter?.needsStates ? evidence?.states : evidence;
+    everything ||= !filter || !known;
+    const takes = usable(known && filter, evidence);
+    const ids = targetChange(undefined, answer, takes).added;
     const id = "resolved-targets/" + children.length;
     const count =
       ids.length > maxEntities
@@ -152,9 +182,13 @@ export async function resolvedTargets(
   return {
     id: "resolved-targets",
     label: t("Resolved targets"),
-    description: partial
-      ? t("Partial · Before action-specific filtering")
-      : t("Before action-specific filtering"),
+    description: everything
+      ? partial
+        ? t("Partial · Before action-specific filtering")
+        : t("Before action-specific filtering")
+      : partial
+        ? t("Partial results")
+        : undefined,
     icon: "target",
     children,
   };

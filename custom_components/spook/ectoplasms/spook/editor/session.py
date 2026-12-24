@@ -34,13 +34,22 @@ LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
 IGNORED: Final = "spook/editor/ignored"
 CHANGE_IGNORED: Final = "spook/editor/change_ignored"
+CREATE_HELPER: Final = "spook/editor/create_helper"
+FILL_IN_BLUEPRINT: Final = "spook/editor/fill_in_blueprint"
+HELPER_HINTS: Final = "spook/editor/helper_hints"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
 WEB_LISTEN: Final = "spook/editor/web_listen"
 WEB_SEND: Final = "spook/editor/web_send"
 HANDOFF: Final = "spook/editor/handoff"
 REDEEM: Final = "spook/editor/redeem"
-SHARED_YAML: Final = "spook/editor/shared_yaml"
+FOLDER_LIST: Final = "spook/editor/folder_list"
+FOLDER_LOOK: Final = "spook/editor/folder_look"
+FOLDER_READ: Final = "spook/editor/folder_read"
+FOLDER_WRITE: Final = "spook/editor/folder_write"
+FOLDER_UPLOAD: Final = "spook/editor/folder_upload"
+FOLDER_CHANGE: Final = "spook/editor/folder_change"
+FOLDER_SEARCH: Final = "spook/editor/folder_search"
 OWNERSHIP: Final = "spook/editor/ownership"
 AUTOMATION_CATEGORIES: Final = "spook/editor/automation_categories"
 OPEN_AUTOMATION: Final = "spook/editor/open_automation"
@@ -119,9 +128,6 @@ def negotiate(
         for command, capability in (
             (DOCUMENT_CATEGORIES, "editor.categories"),
             (FILES, "editor.files"),
-            (SHARED_YAML, "editor.shared_yaml"),
-            (SHARED_YAML, "editor.configuration_files"),
-            (SHARED_YAML, "editor.file_revisions"),
             (OWNERSHIP, "editor.ownership"),
             (SEARCH, "editor.search"),
             (AUDIT, "editor.audit"),
@@ -170,6 +176,9 @@ def negotiate(
             (TARGET_REGISTRY, "target.registry"),
             (ICONS, "icons.catalog"),
             (NOTES, "editor.notes"),
+            (CREATE_HELPER, "editor.create_helper"),
+            (HELPER_HINTS, "editor.helper_hints"),
+            (FILL_IN_BLUEPRINT, "editor.fill_in_blueprint"),
         )
         if command in commands
     ]
@@ -187,6 +196,19 @@ def negotiate(
     ):
         if first in commands and second in commands:
             capabilities.append(capability)
+    if all(
+        command in commands
+        for command in (
+            FOLDER_LIST,
+            FOLDER_LOOK,
+            FOLDER_READ,
+            FOLDER_WRITE,
+            FOLDER_UPLOAD,
+            FOLDER_CHANGE,
+            FOLDER_SEARCH,
+        )
+    ):
+        capabilities.append("editor.folder")
     if "spook/editor/inspect" in commands and "spook/editor/point" in commands:
         capabilities.extend(("editor.inspect", "editor.reveal"))
         if OPEN_SCRIPT in commands:

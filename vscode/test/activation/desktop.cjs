@@ -20,6 +20,7 @@ exports.run = async () => {
     "typing.newLines",
     "drafts.undoSave",
     "debug.enabled",
+    "configurationFolder.hideSystemFiles",
   ]) {
     assert.equal(settings.get(key), true, key);
     assert.equal(settings.inspect(key)?.globalValue, undefined, key);
@@ -234,7 +235,7 @@ async function stageDraft(kind, unchanged, hasCopy) {
 }
 
 async function checkRemoteTemplates(root, folder) {
-  // Seed the disposable server before opening its read-only configuration.
+  // Seed the disposable server before opening its configuration.
   // Only the automatic server check can produce this state suggestion.
   const path = join(root, "server/home/configuration.yaml");
   const script = `
@@ -303,7 +304,9 @@ script remote:
   await checkMacroFile(editor);
   await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
-  console.log("Automatically checked a template in remote configuration YAML");
+  console.log(
+    "Automatically checked a template in YAML of the configuration folder",
+  );
 }
 
 // A file with macros gets the help that templates in YAML have.
@@ -376,7 +379,7 @@ async function checkConfiguration(root, folder) {
   const { workspace, Uri, extensions } = vscode;
   const disk = join(root, "server/home/packages/demo");
   await extensions.getExtension("frenck.spook").activate();
-  await checkTerminal(true);
+  await checkTerminal();
   await checkRemoteTemplates(root, folder);
   const packages = Uri.joinPath(folder, "packages");
   const demo = Uri.joinPath(packages, "demo");
@@ -406,9 +409,7 @@ async function checkConfiguration(root, folder) {
   assert.deepEqual(await fs.readDirectory(demo), [
     ["renamed.yaml", vscode.FileType.File],
   ]);
-  await assert.rejects(async () =>
-    fs.writeFile(Uri.joinPath(demo, "secrets.yaml"), new Uint8Array()),
-  );
+  await checkClosedFiles(root, folder);
   const child = Uri.joinPath(demo, "cinema");
   const moved = Uri.joinPath(child, "lights.yaml");
   await fs.createDirectory(child);
@@ -421,35 +422,52 @@ async function checkConfiguration(root, folder) {
     readFileSync(join(disk, "cinema/lights.yaml"), "utf8"),
     doc.getText(),
   );
-  await assert.rejects(async () =>
-    fs.delete(child, { recursive: true, useTrash: false }),
-  );
   await fs.delete(moved, { useTrash: false });
-  await fs.delete(child, { useTrash: false });
+  await fs.delete(child, { recursive: true, useTrash: false });
   assert.deepEqual(readdirSync(disk), []);
   assert.deepEqual(await fs.readDirectory(demo), []);
   console.log(
     "Created, edited, renamed and deleted real remote YAML in Explorer's file provider",
   );
-  await checkTerminal();
   writeFileSync(join(root, "passed"), vscode.version, { flag: "wx" });
 }
 
-async function checkTerminal(direct = false) {
-  const platform = { darwin: "osx", win32: "windows", linux: "linux" }[
-    process.platform
-  ];
-  const key = "terminal.integrated.defaultProfile." + platform;
-  const profile = vscode.workspace.getConfiguration().inspect(key);
-  assert.equal(profile.globalValue, undefined);
-  if (!direct) assert.equal(profile.workspaceValue, "Home Assistant");
-  // Insiders refreshes contributed profiles on a two-second throttle
-  // after startup. There is no extension API for its profiles-ready event.
-  if (!direct) await new Promise((resolve) => setTimeout(resolve, 4000));
-  assert.equal(vscode.window.terminals.length, 0);
-  await vscode.commands.executeCommand(
-    direct ? "spook.openHomeTerminal" : "workbench.action.terminal.new",
+// The settings and the database of the home are out of sight, and closed, also
+// for somebody who chose to see them.
+async function checkClosedFiles(root, folder) {
+  const { fs } = vscode.workspace;
+  const system = [".HA_VERSION", ".storage", "home-assistant_v2.db"];
+  const shown = async () => {
+    const names = (await fs.readDirectory(folder)).map(([name]) => name);
+    return system.filter((name) => names.includes(name));
+  };
+  assert.deepEqual(await shown(), []);
+  await vscode.workspace
+    .getConfiguration("spook.configurationFolder")
+    .update("hideSystemFiles", false, vscode.ConfigurationTarget.Global);
+  assert.deepEqual(await shown(), system);
+
+  const auth = vscode.Uri.joinPath(folder, ".storage/auth");
+  const before = readFileSync(join(root, "server/home/.storage/auth"), "utf8");
+  await assert.rejects(async () => fs.readFile(auth));
+  await assert.rejects(async () => fs.writeFile(auth, new Uint8Array()));
+  await assert.rejects(async () =>
+    fs.delete(vscode.Uri.joinPath(folder, ".storage"), {
+      recursive: true,
+      useTrash: false,
+    }),
   );
+  await assert.rejects(async () =>
+    fs.readFile(vscode.Uri.joinPath(folder, "home-assistant_v2.db")),
+  );
+  const after = readFileSync(join(root, "server/home/.storage/auth"), "utf8");
+  assert.equal(after, before);
+  console.log("Kept the settings and the database of the home closed");
+}
+
+async function checkTerminal() {
+  assert.equal(vscode.window.terminals.length, 0);
+  await vscode.commands.executeCommand("spook.openHomeTerminal");
   const unavailable = () =>
     vscode.window.terminals.find(
       (t) => t.name === "Home Assistant · Terminal unavailable",
@@ -462,8 +480,5 @@ async function checkTerminal(direct = false) {
   );
   assert.equal(vscode.window.terminals.length, 1);
   unavailable().dispose();
-  console.log(
-    (direct ? "Startup command" : "New Terminal") +
-      " opened the Home Assistant notice without a local shell",
-  );
+  console.log("Opened the Home Assistant notice without a local shell");
 }

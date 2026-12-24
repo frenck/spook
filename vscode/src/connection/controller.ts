@@ -9,7 +9,15 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
-import { SetupRequired, SetupHandled } from "../protocol/setup.ts";
+import {
+  flowRequests,
+  type FlowRequest,
+} from "../protocol/onboarding/config-flow.ts";
+import {
+  SetupRequired,
+  SetupHandled,
+  type SetupHandler,
+} from "../protocol/setup.ts";
 import { offerSetup } from "./setup.ts";
 import { connectingNotice, type ConnectingNotice } from "./connecting.ts";
 import {
@@ -38,7 +46,10 @@ import {
 import { homeHost, homeURL, studioHome, type Home } from "./home.ts";
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
-import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
+import {
+  mountedHome,
+  type HomeWorkspace,
+} from "../editor/workspace/home-workspace.ts";
 import { takingItsTime } from "../editor/taking-its-time.ts";
 
 export type PendingLogin = {
@@ -57,7 +68,6 @@ export type ConnectionHost = {
   savedSignOut?(remote: Remote): SavedSignOut | undefined;
   mcpProxy?: typeof import("../desktop/mcp-proxy.ts").desktopMcp;
   registerTerminal?: typeof import("../desktop/terminal/profile.ts").registerTerminal;
-  canRestoreWorkspace?(home: string): Promise<boolean>;
   socket?: (url: string) => WebSocket;
   registerHandoff?: RegisterHandoff;
   signIn(
@@ -78,6 +88,8 @@ export type ConnectionHost = {
   discoverHomes?(found: (home: Home) => void, finished: () => void): () => void;
   refresh(home: string, signal: AbortSignal): Promise<Access | undefined>;
   studio?: StudioConnection;
+  // Sets up an integration in the home of the app, which has its own route.
+  studioFlow?: FlowRequest;
   // Where earlier versions are kept. Without it, only in memory.
   versions?: VersionStore;
   probe?: ConnectionProbe;
@@ -92,6 +104,14 @@ type Selection = {
 
 // Only while a home is starting, which takes a minute or so.
 const startCheck = 3000;
+
+// Spook is not there yet. Only somebody who asked for the home hears about it.
+function notInstalled(error: unknown) {
+  return (
+    error instanceof SetupRequired &&
+    (error.issue === "missing" || error.issue === "unconfigured")
+  );
+}
 
 // Neither a remote nor an away means there is no home, or a goodbye. The same
 // remote again means that it finished starting.
@@ -173,7 +193,7 @@ export function connectionController(
   let restoring: Promise<Remote | undefined> | undefined;
   // Ends with the retry, or once waiting for the home stops making sense.
   let patience: Promise<Remote | undefined> | undefined;
-  let triedAgain: (() => void) | undefined;
+  let triedAgain: ((ended?: Error) => void) | undefined;
   let interactive: AbortController | undefined;
   let connecting: ConnectingNotice | undefined;
   let selectedHome: string | undefined;
@@ -269,21 +289,10 @@ export function connectionController(
       const current = () =>
         !signal.aborted && !disposed && target === home && !session.current;
       if (error instanceof SetupRequired) {
-        if (error.issue === "unconfigured" && (!startup || home !== studioHome))
-          return;
         if (current())
-          void offerSetup(home, error.issue, current)
-            .then((retry) => {
-              if (retry && current()) void select({ home });
-            })
-            .catch(() => {
-              if (current())
-                void window.showErrorMessage(
-                  t(
-                    "Could not open Spook settings. Check the Home Assistant browser address.",
-                  ),
-                );
-            });
+          void offerSetup(home, error.issue, current).then((retry) => {
+            if (retry && current()) void select({ home });
+          });
         return;
       }
       const message = await connectionFailure(error, home);
@@ -301,7 +310,7 @@ export function connectionController(
     // that something went wrong that Try Again can fix.
     const worthTelling = (error: Error) =>
       error instanceof SetupRequired
-        ? error.issue !== "missing"
+        ? !notInstalled(error)
         : "code" in error &&
           [
             "client_too_old",
@@ -372,7 +381,7 @@ export function connectionController(
         },
       )
       .finally(() => {
-        triedAgain?.();
+        triedAgain?.(ended?.error);
         if (restoring !== restore) return;
         restoring = undefined;
         // It would hold on to the first connection for as long as VS Code runs.
@@ -418,7 +427,9 @@ export function connectionController(
     const change = { title: t("Change Address…") };
     const choice = await window.showErrorMessage(
       message,
-      ...(exact || !host.askAddress ? [retry] : [retry, change]),
+      ...(exact || !host.askAddress || home.home === studioHome
+        ? [retry]
+        : [retry, change]),
     );
     if (!choice || pending || disposed) return;
     if (choice !== change) return void again(home);
@@ -482,17 +493,14 @@ export function connectionController(
       let token = typeof access === "string" ? access : access?.token;
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
-      const steps = token
-        ? setup(home, () => token, version, signal)
-        : undefined;
-      const onboard: typeof steps =
-        steps &&
-        ((...step) => {
-          // This asks its own questions, and can install something.
-          notice.hide();
-          settingUp = true;
-          return steps(...step);
-        });
+      const flow = app ? host.studioFlow : flowRequests(home, () => token);
+      const steps = setup(home, flow, version, signal);
+      const onboard: SetupHandler = (...step) => {
+        // This asks its own questions, and can install something.
+        notice.hide();
+        settingUp = true;
+        return steps(...step);
+      };
       async function renewToken() {
         if (app) return;
         const renewed = login
@@ -507,7 +515,7 @@ export function connectionController(
           const remote = await switchTo(
             (closed) =>
               app
-                ? studio!(version, agreement, closed, signal)
+                ? studio!(version, agreement, closed, signal, onboard)
                 : connectHome(
                     home,
                     token!,
@@ -627,12 +635,14 @@ export function connectionController(
     if (restoring && (!desktop || workspace.isTrusted)) {
       updateAway({ state: away?.state ?? "reconnecting", trying: true });
       reconnect.tryNow();
-      await takingItsTime(
-        new Promise<void>((resolve) => {
+      const ended = await takingItsTime(
+        new Promise<Error | undefined>((resolve) => {
           triedAgain = resolve;
         }),
       );
-      return;
+      // The retry itself says nothing about this, but here somebody asked.
+      if (!notInstalled(ended) || session.current || pending || disposed)
+        return;
     }
     const home = session.current?.home ?? away?.home ?? target;
     if (home) await select({ home });
@@ -677,7 +687,11 @@ export function connectionController(
 
   function restoreStartup(afterTrust = false) {
     if (!canRemember()) return;
-    const saved = context.workspaceState.get<string>(workspaceKey);
+    // VS Code starts over when a second folder joins a window, and that new
+    // window was never connected. The folder of a home still says which home.
+    const saved =
+      context.workspaceState.get<string>(workspaceKey) ??
+      (folder ? undefined : mountedHome(context));
     const plain = plainHome(saved ?? folder?.home);
     if (plain && host.allowsHTTP && (!folder || folder.home === plain)) {
       // Only the saved sign-in knows whether somebody allowed plain HTTP.

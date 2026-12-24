@@ -28,7 +28,8 @@ export class EventEmitter {fire(){}}
 export class Uri {
   static from(fields){return Object.assign(new Uri(),fields)}
   static joinPath(root,...path){return Uri.from({...root,path:[root.path,...path].join("/")})}
-  toString(){return this.scheme+"://"+this.authority+this.path}
+  with(fields){return Uri.from({...this,...fields})}
+  toString(){return this.scheme+"://"+this.authority+this.path+(this.query?"?"+this.query:"")}
 }
 export const window={registerFileDecorationProvider(){},
   showWarningMessage(message){this.messages.push(message)},
@@ -36,7 +37,7 @@ export const window={registerFileDecorationProvider(){},
   setStatusBarMessage(message){this.messages.push(message)},messages:[]};
 export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
-  registerTextDocumentContentProvider(){},
+  registerTextDocumentContentProvider(scheme,provider){this.comparisons=provider},
   onDidOpenTextDocument(listener){this.opened=listener},
   onDidSaveTextDocument(listener){this.saved=listener},
   onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
@@ -46,6 +47,7 @@ export const workspace={
     const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty,getText:()=>text,
       type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc,contentChanges:[{}]})},
       dirty:()=>{doc.isDirty=true;this.typed({document:doc,contentChanges:[]})},
+      back:()=>{text=clean;doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]})},
       // Revert File reads the file while the document is still unsaved.
       revert:async()=>{text=new TextDecoder().decode(await provider().readFile(uri));doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]})},
       async save(){
@@ -552,4 +554,42 @@ test("a new version from Home Assistant is not an edit", async (t) => {
   assert.ok(draft.receive(house.saved(), doc.getText(), false));
   await doc.revert();
   assert.equal(files.lastEdited(doc, draft), undefined);
+});
+
+test("only what somebody changed is a difference with a draft from before", async () => {
+  const house = setup();
+  const trigger = { trigger: "state", entity_id: "light.hall", to: "on" };
+  house.remoteEdit({ alias: "Hall", triggers: [trigger] });
+  const { files } = house.start();
+  const uri: Uri = await files.attach(home, ref, house.saved());
+  const doc = await workspace.openTextDocument(uri);
+  assert.match(doc.getText(), /to: "on"/);
+  const before = doc.getText().replace('"on"', "on");
+  doc.type(before.replace("Hall", "My edit"));
+
+  const read = (saved: Uri) =>
+    workspace.comparisons.provideTextDocumentContent(saved);
+  assert.equal(read(files.comparison(uri, house.saved())), before);
+  // Next to another text, it is that one that counts.
+  assert.equal(
+    read(files.comparison(uri, house.saved(), 'triggers: [{to: "on"}]')),
+    render(house.saved().config),
+  );
+});
+
+test("undoing the typing in a draft from before leaves nothing changed", async () => {
+  const house = setup();
+  const trigger = { trigger: "state", entity_id: "light.hall", to: "on" };
+  house.remoteEdit({ alias: "Hall", triggers: [trigger] });
+  const { uri, backup } = await typedThenReloaded(house);
+  const before = render(house.saved().config).replace('"on"', "on");
+
+  const { files } = house.start();
+  const doc = workspace.document(uri, before, false);
+  doc.type(backup);
+  await settle();
+  await workspace.provider.readFile(uri);
+  doc.back();
+  assert.equal(files.lookup(uri)?.snapshot, undefined);
+  assert.equal(files.lookup(uri)?.text, before);
 });

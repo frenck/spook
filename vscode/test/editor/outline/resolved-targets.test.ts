@@ -7,6 +7,7 @@ import {
   readContent,
 } from "../../../src/editor/outline/content.ts";
 import { indexNodes } from "../../../src/editor/outline/nodes.ts";
+import { home as house } from "../targets/reach/home.ts";
 import { resolvedTargets } from "../../../src/editor/outline/resolved-targets.ts";
 
 const active = () => false;
@@ -236,4 +237,35 @@ test("the shared managed outline retains references and rejects unsafe selectors
     undefined,
   );
   assert.equal(calls.length, 1);
+});
+
+test("count what each step can use, the same as at the end of its line", async () => {
+  const { remote } = home(() => ({
+    includes: [
+      {
+        type: "area",
+        id: "living_room",
+        entities: ["light.lamp", "light.lamp_ring", "switch.strip"],
+      },
+    ],
+    excludes: [],
+  }));
+  const text = `actions:
+  - {action: light.turn_off, target: {area_id: living_room}}
+  - {action: switch.turn_off, target: {area_id: living_room}}`;
+  const known = { ...source(text), data: house().data };
+  const group = await resolvedTargets(remote, known, active);
+  assert.deepEqual(
+    group?.children.map((step) => step.description),
+    ["2 · living_room", "1 · living_room"],
+  );
+  assert.equal(group?.description, undefined);
+
+  const unknown = {
+    ...known,
+    text: text.replace("light.turn_off", "custom.quiet"),
+  };
+  const all = await resolvedTargets(remote, unknown, active);
+  assert.match(all?.children[0].description ?? "", /^3 /);
+  assert.equal(all?.description, "Before action-specific filtering");
 });

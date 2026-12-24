@@ -23,6 +23,8 @@ export type Landed = {
   loaded: boolean;
   // Typing can go on while Home Assistant saves.
   newer: boolean;
+  // It was not in the home before.
+  first?: boolean;
   // The answer got lost, so Spook looked in the home instead.
   checked?: "connected" | "reconnected";
 };
@@ -101,7 +103,7 @@ export function saveLanding(
 
   function display() {
     if (!landed) return;
-    const { doc, remote, name, home, loaded, newer } = landed;
+    const { doc, remote, ref, name, home, loaded, newer, first } = landed;
     const extra = [proof(landed), outcome(landed)];
     const sentence = (name: string, home: string) =>
       [t("Saved {0} to {1}.", name, home), ...extra].filter(Boolean).join(" ");
@@ -109,26 +111,37 @@ export function saveLanding(
     status.text =
       (loaded ? "$(check) " : "$(warning) ") +
       sentence(shorten(name, 40), shorten(home, 24));
-    // Going back works on the editor in front, so only offer it there.
-    const undo =
-      !newer &&
+    // Both work on the editor in front, so only offer them there.
+    const inFront =
       !doc.isClosed &&
       window.activeTextEditor?.document === doc &&
-      current() === remote &&
-      lookup(doc.uri)?.hasPrevious;
-    status.tooltip =
-      sentence(name, `${home} (${homeHost(remote.home)})`) +
-      (undo
-        ? " " +
-          t("Select to see the version before this save, and go back to it.")
-        : "");
+      current() === remote;
+    const undo = inFront && !newer && lookup(doc.uri)?.hasPrevious;
+    // A new dashboard is not in the sidebar. This is the way to it.
+    const view = inFront && first && ref.kind === "dashboard";
+    const open = t("Open in Home Assistant");
+    if (view) status.text += " $(link-external) " + open;
+    status.tooltip = [
+      sentence(name, `${home} (${homeHost(remote.home)})`),
+      undo &&
+        t("Select to see the version before this save, and go back to it."),
+      view && t("Select to open it in Home Assistant."),
+    ]
+      .filter(Boolean)
+      .join(" ");
     status.command = undo
       ? {
           title: t("Undo Last Save…"),
           command: "spook.restorePrevious",
           arguments: [doc.uri],
         }
-      : undefined;
+      : view
+        ? {
+            title: open,
+            command: "spook.openDashboardExternal",
+            arguments: [doc.uri],
+          }
+        : undefined;
     status.accessibilityInformation = accessible(status.tooltip);
     status.show();
     changed();

@@ -22,9 +22,9 @@ function hints(target: string) {
       ${target}
 `;
   return nameHints(text, targetReferences(text, "script"), registry).map(
-    ({ end, name }) => {
+    ({ end, label }) => {
       const line = text.slice(text.lastIndexOf("\n", end - 1) + 1, end);
-      return line.trim() + " → " + name;
+      return line.trim() + " → " + label;
     },
   );
 }

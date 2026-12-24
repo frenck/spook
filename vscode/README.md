@@ -1,7 +1,7 @@
 # Spook for Home Assistant
 
 **Open an empty VS Code window and connect to a remote Home Assistant instance.**
-Edit shared YAML files right in Explorer. Open automations, scripts, scenes and
+Edit the files of its configuration folder right in Explorer. Open automations, scripts, scenes and
 dashboards created in the Home Assistant UI as YAML from the Home Assistant sidebar.
 No SSH, Samba or local copy needed.
 
@@ -17,7 +17,7 @@ AI can write your automations. Spook shows whether they are right: in your home,
 2. Enter your Home Assistant address and sign in as an administrator. Connected editing requires the Spook integration. If it’s missing, Spook can guide you through setup.
 3. Pick an automation, script, scene or dashboard by name. Edit your draft, then use **Spook: Compare with Saved** to review the changes. **Ctrl+S** or **⌘S** saves to Home Assistant. Auto Save keeps your draft local.
 
-**Edit remote files without SSH or Samba.** Run **Spook: Open Remote Configuration…** to browse the actual YAML files your home shares in Explorer. Save writable files directly to your home, including through Auto Save. Use the Home Assistant sidebar for UI-managed items and the Spook sidebar for repairs, logs and runs.
+**Edit the files on your home without SSH or Samba.** Run **Spook: Open Configuration Folder** for the whole configuration folder of your home in Explorer. Open, create, rename, upload and download files. Saving writes directly to your home, also through Auto Save. Use the Home Assistant sidebar for UI-managed items and the Spook sidebar for repairs, logs and runs.
 
 No home at hand? Run **Spook: Try the Hallway** to find the mistake in a practice automation, with a live check and a recorded run. It connects to nothing and saves nothing.
 
@@ -31,6 +31,7 @@ Follow a recorded run to the exact line where a condition passed or stopped the 
 - **Ask why.** Right-click an entity and choose **Why Is It Like This?**, or an automation and choose **Why Did This Not Run?**. The answer comes from the records of your home, with **Show Line** to the action, trigger or condition.
 - **Try it before it counts.** Right-click in an automation or script and choose **What Would This Do Now?** to read what it would do, step by step, with your home as it is or with values you make up. Nothing is switched.
 - **Follow a script call.** Jump from an automation to the script it runs and check the inputs it expects.
+- **See who uses it.** Above a script, a blueprint or a macro stands who uses it, by name when you select it. Change it so that one of them no longer fits, and Spook says so before you save.
 - **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
 - **Run it for real.** Right-click an automation or script, saved or in your own YAML files, and choose **Run Now…**. Spook first says what it does, with every door, lock and alarm by name.
 - **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links.

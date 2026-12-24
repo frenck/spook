@@ -5,11 +5,7 @@ import type { Remote } from "./session.ts";
 
 type Item = QuickPickItem & { command?: string };
 
-export async function homeMenu(
-  remote: Remote,
-  mounted: boolean,
-  desktop: boolean,
-) {
+export async function homeMenu(remote: Remote, desktop: boolean) {
   const items: Item[] = [];
   function section(label: string) {
     items.push({ label: t(label), kind: QuickPickItemKind.Separator });
@@ -20,13 +16,16 @@ export async function homeMenu(
   section("Edit");
   add("openDocument", "go-to-file", "Open by Name…");
   add("showPanel", "layout-sidebar-left", "Show Home Assistant Sidebar");
-  if (!mounted) {
-    if (
-      desktop &&
-      remote.client.result.capabilities.includes("editor.configuration_files")
-    )
-      add("openWorkspace", "root-folder-opened", "Open Remote Configuration…");
-  }
+  // Studio Code Server has the folder itself.
+  if (
+    remote.home !== studioHome &&
+    remote.client.result.capabilities.includes("editor.folder")
+  )
+    add(
+      "openConfigurationFolder",
+      "root-folder-opened",
+      "Open Configuration Folder",
+    );
   add("openAutomation", "file-code", "Open Automation…");
   add("openScript", "file-code", "Open Script…");
   add("openDashboard", "dashboard", "Open Dashboard…");
@@ -35,6 +34,7 @@ export async function homeMenu(
   section("Explore");
   add("findEntity", "search", "Find Entity…");
   add("entities.focus", "list-tree", "Devices and Entities");
+  add("openScratchpad", "beaker", "Open Template Scratchpad");
   add("recentRuns.focus", "history", "Recent Runs");
   add("actions.focus", "list-tree", "Catalog");
   add("icons.focus", "symbol-color", "Icons");

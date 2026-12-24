@@ -342,7 +342,7 @@ function writtenEdit(text: string, place: Place, written: string): Edit {
 
 // Quoted where Home Assistant would read the text as something else.
 function spelledPair(key: string, value: string, indent: number, eol: string) {
-  return yamlText({ [key]: value }, { lineWidth: 0, compat: "yaml-1.1" })
+  return yamlText({ [key]: value }, { lineWidth: 0 })
     .trimEnd()
     .split("\n")
     .map((line, index) => (index && line ? " ".repeat(indent) + line : line))

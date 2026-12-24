@@ -15,46 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "50048ef1447afe92",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "e200ccb57d7272fd",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "plano",
-        "dashboard": "panel de control",
-        "list": "lista"
+        "dashboard": "panel de control"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "d234e31d49247a8f",
-      "source": "b11fa5a7ed8db221",
+      "hash": "f2a56ff00cb7c5b5",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "automatización",
-        "condition": "condición",
-        "template": "plantilla"
+        "condition": "condición"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "154345896d8d252b",
-      "source": "3774e396aa5ef415",
+      "hash": "42b7438067ee9865",
+      "source": "766099f0a04b121f",
       "glossary": {
-        "label": "etiqueta",
-        "list": "lista"
+        "AI agent": "agente de IA",
+        "device": "dispositivo",
+        "integration": "integración",
+        "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -70,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "b7b1809002c6312c",
-      "source": "457a4ba9fe25504e",
+      "hash": "b24aff17f38f11f9",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "Problemas",
         "automation": "automatización",
         "blueprint": "plano",
         "cover": "persiana",
@@ -88,12 +89,12 @@
         "trigger ID": "ID del disparador"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "4e5a00880766241c",
-      "source": "0fe27ca5c01ef111",
+      "hash": "5678b97cbee4dd59",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "automatización",
         "dashboard": "panel de control",
@@ -102,7 +103,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

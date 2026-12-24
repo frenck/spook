@@ -4,6 +4,8 @@ import { window, Selection } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { entityCatalog } from "../home/entities.ts";
+import { leftOut } from "../scenes/left-out.ts";
+import { roomNow } from "../scenes/room.ts";
 import { mergeScene, sceneStates } from "./scene-capture.ts";
 import { starter } from "./starter.ts";
 import { canCreate } from "./create.ts";
@@ -47,7 +49,8 @@ export async function captureScene(
   if (!selected?.length || current() !== remote) return;
 
   // Fetch again after selection. The picker may have been open for minutes.
-  const states = sceneStates(await remote.client.request("get_states"));
+  const latest = await remote.client.request("get_states");
+  const states = sceneStates(latest);
   if (current() !== remote) return;
   const captured = new Map<string, Record<string, unknown>>();
   const missing: string[] = [];
@@ -56,14 +59,12 @@ export async function captureScene(
     if (state) captured.set(id, state);
     else missing.push(id);
   }
-  if (!captured.size)
-    throw new Error(
-      t("None of the selected entities have a current on/off state."),
-    );
-  if (missing.length)
-    void window.showWarningMessage(
-      t("Skipped unavailable entities: {0}", missing.join(", ")),
-    );
+  // What somebody started from can hold more than the list offers.
+  const offered = new Set(choices.map(({ id }) => id));
+  const notOffered = [...preselected].filter((id) => !offered.has(id));
+  const left = leftOut([...notOffered, ...missing], roomNow(latest));
+  if (!captured.size) throw new Error(left);
+  if (left) void window.showWarningMessage(left);
   if (target) {
     const choice = await window.showInformationMessage(
       t("Where should the captured states go?"),

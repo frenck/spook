@@ -7,6 +7,7 @@ import {
   type Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
 import { env, window, inspectEntity } from "../quick-pick-host.ts";
+import { answerLists, type List } from "../quick-pick.ts";
 
 const id = "sensor.hall";
 const leaf: Leaf = {
@@ -21,12 +22,14 @@ const leaf: Leaf = {
 function host(...steps: (string | undefined)[]) {
   const calls: string[][] = [];
   const copied: string[] = [];
-  window.showQuickPick = (items: { action?: string }[]) => {
+  function answer(items: { action?: string }[]) {
     assert.ok(steps.length, "unexpected picker");
     calls.push(items.flatMap((item) => item.action ?? []));
     const action = steps.shift();
     return action && items.find((item) => item.action === action);
-  };
+  }
+  window.showQuickPick = answer;
+  answerLists(window, answer);
   window.setStatusBarMessage = () => {};
   env.clipboard.writeText = (text: string) => copied.push(text);
   const remote = {
@@ -81,10 +84,10 @@ test("cancel a drilldown to return to the inspector, cancel the inspector to clo
 test("a home switch during the picker prevents a stale copy", async () => {
   const { remote, copied } = host("copyState");
   let active = true;
-  window.showQuickPick = () => {
+  answerLists(window, () => {
     active = false;
     return { action: "copyState" };
-  };
+  });
   await inspectEntity(remote, leaf, () => active, false);
   assert.deepEqual(copied, []);
 });
@@ -127,9 +130,9 @@ test("open definitions only for managed entities or explicit local matches", asy
 test("show the owning integration alongside location even without a current state", async () => {
   const { remote } = host();
   const details: string[] = [];
-  window.showQuickPick = (items: { action: string; detail: string }[]) => {
+  answerLists(window, (items: { action: string; detail: string }[]) => {
     details.push(items.find((item) => item.action === "copy")!.detail);
-  };
+  });
   const room = { ...leaf, detail: "Weather station · Patio" };
   await inspectEntity(
     remote,
@@ -173,9 +176,8 @@ test("distinguish a same-name device from the entity and its assigned area", asy
     ],
   });
   const selected = inventory(registry, []).entities.get(id)!;
-  window.showQuickPick = (
-    items: { action: string; detail?: string; description?: string }[],
-  ) => {
+  type Row = { action: string; detail?: string; description?: string };
+  answerLists(window, (items: Row[]) => {
     const details = items.find((row) => row.action === "copy")?.detail;
     assert.equal(
       details,
@@ -184,7 +186,7 @@ test("distinguish a same-name device from the entity and its assigned area", asy
     const open = items.find((row) => row.action === "openDevice");
     assert.equal(open?.description, "Hall · Sensor");
     return open;
-  };
+  });
   assert.equal(
     await inspectEntity(remote, selected, () => true, false),
     "openDevice",
@@ -198,4 +200,60 @@ test("the entity inspector offers Copilot only when enabled", async () => {
     await inspectEntity(remote, leaf, () => true, false, false, false, true),
     "explain",
   );
+});
+
+// What a list started with, and what somebody does in it.
+const startOf = ({ value, activeItems: [row] }: List) => [value, row?.label];
+
+test("Escape goes back to the action it came from, with the same search", async () => {
+  for (const action of ["history", "attributes"]) {
+    const { remote } = host(undefined);
+    const starts: unknown[] = [];
+    let label = "";
+    answerLists(window, (items: { action?: string; label: string }[], list) => {
+      if (!items[0].action) return;
+      starts.push(startOf(list));
+      if (starts.length > 1) return;
+      list.value = "sta";
+      const row = items.find((item) => item.action === action)!;
+      label = row.label;
+      return row;
+    });
+    await inspectEntity(remote, leaf, () => true, false);
+    assert.deepEqual(starts, [
+      ["", undefined],
+      ["sta", label],
+    ]);
+  }
+});
+
+test("Escape from what to copy goes back to the same attribute", async () => {
+  const { remote, copied } = host();
+  const asked: string[] = [];
+  const { client } = remote;
+  const request = client.request.bind(client);
+  client.request = ((type: string) => {
+    asked.push(type);
+    return request(type as never, undefined as never);
+  }) as typeof client.request;
+  const starts: unknown[] = [];
+  answerLists(window, (items: { action?: string; name?: string }[], list) => {
+    if (items[0].action)
+      return starts.length < 3
+        ? items.find((item) => item.action === "attributes")
+        : undefined;
+    starts.push(startOf(list));
+    if (starts.length > 2) return;
+    list.value = "temp";
+    return items.find((item) => item.name === "temperature");
+  });
+  window.showQuickPick = () => undefined;
+  await inspectEntity(remote, leaf, () => true, false);
+  assert.deepEqual(starts, [
+    ["", undefined],
+    ["temp", "temperature"],
+    ["temp", "temperature"],
+  ]);
+  assert.deepEqual(asked, ["get_states"], "the home is not asked again");
+  assert.deepEqual(copied, []);
 });

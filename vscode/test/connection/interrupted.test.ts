@@ -11,6 +11,7 @@ const api =
   encodeURIComponent(`
   export const commands = { registerCommand(name, fn) { commands[name] = fn; }, executeCommand() {} };
   export const env = {}, window = {}, workspace = {};
+  export const FileSystemError = {};
   export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
   export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
 `);

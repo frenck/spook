@@ -67,6 +67,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # Whether that is the one Home Assistant has loaded, for what is
         # written by hand. Else it is the saved one, and has to be loaded.
         vol.Optional("loaded", default=False): bool,
+        # What a script is called with: the fields that were filled in.
+        vol.Optional("variables", default=dict): dict,
     }
 
     @override
@@ -129,11 +131,11 @@ async def _async_start(
             check()
             if entity is None or loaded_entity(hass, domain, key) is not entity:
                 raise _WillNotRunError(_NOT_LOADED)
-            if _needs_fields(entity):
+            if _needs_fields(entity, msg["variables"]):
                 raise _WillNotRunError(_NEEDS_FIELDS)
 
             return entity, hass.async_create_background_task(
-                _async_run(hass, domain, key, entity, context),
+                _async_run(hass, domain, msg, entity, context),
                 f"spook run now {entity.entity_id}",
             )
     except TimeoutError:
@@ -169,24 +171,28 @@ def _check_loaded(
         raise _WillNotRunError(_CHANGED)
 
 
-def _needs_fields(entity: Entity) -> bool:
-    """Return whether a script has fields that have to be filled in."""
+def _needs_fields(entity: Entity, given: dict[str, Any]) -> bool:
+    """Return whether a script has fields left that have to be filled in."""
     fields = (getattr(entity, "raw_config", None) or {}).get(CONF_FIELDS) or {}
     return any(
-        isinstance(about, dict) and about.get("required") is True
-        for about in fields.values()
+        isinstance(about, dict) and about.get("required") is True and name not in given
+        for name, about in fields.items()
     )
 
 
 async def _async_run(
-    hass: HomeAssistant, domain: str, key: str, entity: Entity, context: Context
+    hass: HomeAssistant,
+    domain: str,
+    msg: dict[str, Any],
+    entity: Entity,
+    context: Context,
 ) -> None:
     """Run it the way Run in Home Assistant does, and wait until it is over.
 
     What goes wrong in it, Home Assistant logs, and the run says. There is
     nobody here to tell it to.
     """
-    service, data = key, {}
+    service, data = msg["key"], msg["variables"]
     if domain == AUTOMATION_DOMAIN:
         service = "trigger"
         data = {

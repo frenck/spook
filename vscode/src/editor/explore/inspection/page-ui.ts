@@ -1,37 +1,26 @@
 import { t } from "../../../i18n.ts";
 import { scriptValue } from "../../../webview-text.ts";
 export const inspectionStyles = `
-[hidden]{display:none!important}
 #state{font-size:clamp(26px,4vw,40px);color:var(--accent);font-variant-numeric:tabular-nums}
-.id,.range,.member,dd{display:flex;align-items:center;gap:6px}
+.id,.range,dd{display:flex;align-items:center;gap:6px}
 .id{color:var(--muted)}
-.copy{flex:none;white-space:nowrap;padding:4px;line-height:1;background:transparent;color:inherit}
+.copy{flex:none;white-space:nowrap}
 .copy svg{width:17px;height:17px}
-.tabs{border-bottom:1px solid var(--line);gap:8px}
 .tabs>span{flex:1}
 .location{color:var(--muted);font-size:1.1em;margin:4px 0 8px}
 #usage-count{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:10px;font-size:0.88em;line-height:1.35;font-variant-numeric:tabular-nums;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
-.member{gap:14px}
 .symbol{display:flex;flex:none}
 .member svg{width:24px;height:24px;color:var(--accent)}
-.member span{flex:1;min-width:45%;color:var(--vscode-editor-foreground);overflow-wrap:anywhere}
-[role=tab]{color:var(--muted);background:none;border-radius:0;padding:12px 10px;border-bottom:2px solid var(--vscode-contrastBorder,transparent)}
-[role=tab][aria-selected=true]{border-bottom:4px solid var(--accent);padding-bottom:10px;color:var(--vscode-editor-foreground)}
 .range{gap:2px}
-.range button{padding:3px 10px;background:transparent;color:var(--muted)}
-.range button[aria-pressed=true]{background:var(--tint);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
 .columns{display:grid;grid-template-columns: 2fr 3fr;gap:32px;margin:26px 0;border-block:1px solid var(--line);padding:24px 0}
 .columns section{min-width:0}
 dl div{grid-template-columns:minmax(90px,36%) 1fr;column-gap:12px}
 dd{justify-content:space-between}
-input{max-width:118px;background:var(--vscode-input-background);color:var(--vscode-input-foreground);font:inherit;border:1px solid var(--line);border-radius:4px;padding:4px 8px}
-.member{width:100%;margin-top:8px;justify-content:space-between;padding:12px 16px;text-align:left;background:var(--tint);color:inherit}
-.member small{display:block;color:var(--muted);font-weight:400}
-.member b,.link{color:var(--accent)}
-.link{background:transparent;padding:0;text-align:left}
-#attributes dt,code{font:var(--vscode-editor-font-size) var(--vscode-editor-font-family)}
+#filter{width:118px}
+dd .link{margin-inline-start:-4px}
+.member b{color:var(--accent)}
+#attributes dt{font:var(--vscode-editor-font-size) var(--vscode-editor-font-family)}
 #matches{margin:16px 0}
-[aria-disabled=true],:disabled{color:var(--vscode-disabledForeground);border-style:dashed;cursor:default}
 @media(max-width:730px){.columns{grid-template-columns:1fr}.tabs{padding-bottom:8px}.columns section:last-child{grid-row:1}}
 `;
 
@@ -111,7 +100,7 @@ function updateAttributes(attributes){
       row=node("div","");
       const value=node("dd","");
       const copy=node("button","{{ }}");
-      copy.className="copy";
+      copy.className="copy link";
       copy.title=${scriptValue(t("Copy template for {0}", "{0}"))}.replace("{0}",()=>label);
       copy.setAttribute("aria-label",copy.title);
       copy.onclick=()=>post({attribute:key});
@@ -162,7 +151,7 @@ window.addEventListener("message",({data})=>{
     el("matches").dataset.version=String(data.version);
     el("matches").replaceChildren(...data.usage.map(({label,kind},index)=>{
       const button=node("button","");
-      button.className="member";
+      button.className="row member";
       button.setAttribute("aria-disabled",String(offline));
       const title=node("span",label);
       title.append(node("small",kind));

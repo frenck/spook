@@ -14,8 +14,7 @@ const features = {
   categoryFolder: "editing category folders",
   icon: "changing icons",
   labels: "changing labels",
-  files: "opening the files on your home",
-  sharedFiles: "opening shared YAML files",
+  files: "opening the configuration folder",
   search: "searching your home",
   audit: "finding missing entities, devices and areas",
   dashboardLinks: "checking dashboard links",
@@ -33,6 +32,8 @@ const features = {
   whyNot: "finding out why an automation did not run",
   tryNow: "trying an automation or script before it runs",
   runNow: "running something from here",
+  ownBlueprint: "making an automation or script of a blueprint your own",
+  createHelper: "creating helpers",
 };
 export type Feature = keyof typeof features;
 

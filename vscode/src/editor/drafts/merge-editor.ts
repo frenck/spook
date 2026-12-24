@@ -111,7 +111,7 @@ export function registerMerge(
   api: EditorAPI,
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
-  comparison: (uri: Uri, item: ManagedDocument) => Uri,
+  comparison: (uri: Uri, item: ManagedDocument, beside?: string) => Uri,
   persist: (uri: Uri, draft: Draft) => Promise<void>,
   changed: (doc: TextDocument) => void,
   publish: Publish,
@@ -366,7 +366,7 @@ export function registerMerge(
     try {
       await commands.executeCommand(
         "vscode.diff",
-        comparison(doc.uri, saved),
+        comparison(doc.uri, saved, text),
         uri,
         `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Proposed draft`,
         { preview: false },

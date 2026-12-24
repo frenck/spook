@@ -6,7 +6,7 @@ L’**enregistrement automatique** conserve un brouillon local. **Comparer avec 
 
 ## Fichier ouvert depuis l’Explorateur
 
-L’**enregistrement manuel ou automatique** écrit directement dans le fichier. Dans un espace de travail de configuration distante, cela modifie le fichier de votre maison. Dans un dossier local associé, cela modifie votre copie locale.
+L’**enregistrement manuel ou automatique** écrit directement dans le fichier. Dans le dossier de configuration de votre maison, cela modifie le fichier de votre maison. Dans un dossier local associé, cela modifie votre copie locale.
 
 ## Vérifications avant l’enregistrement
 

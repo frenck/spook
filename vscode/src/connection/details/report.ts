@@ -133,12 +133,13 @@ const features = {
   ],
   Documents: [
     "editor.files",
-    "editor.shared_yaml",
-    "editor.configuration_files",
+    "editor.folder",
     "editor.search",
     "editor.validate",
     "editor.audit",
     "editor.ignored",
+    "editor.fill_in_blueprint",
+    "editor.create_helper",
   ],
   Navigation: ["editor.find", "editor.esphome", "editor.handoff"],
   Categories: [
@@ -156,7 +157,12 @@ const features = {
     "editor.reveal",
     "editor.preview_card",
   ],
-  Templates: ["template.check", "template.format", "template.functions"],
+  Templates: [
+    "template.check",
+    "template.format",
+    "template.functions",
+    "editor.helper_hints",
+  ],
   Suggestions: [
     "action.schema",
     "platform.schema",
@@ -178,8 +184,7 @@ const features = {
 
 const names: Record<string, string> = {
   "editor.files": "workspace files",
-  "editor.configuration_files": "read shared configuration files",
-  "editor.shared_yaml": "browse shared YAML",
+  "editor.folder": "open the configuration folder",
   "editor.find": "search Home Assistant by synonym and location",
   "editor.esphome": "find ESPHome devices",
   "editor.handoff": "open items from Home Assistant",
@@ -191,9 +196,12 @@ const names: Record<string, string> = {
   "editor.change_icon": "change icon",
   "editor.change_labels": "change labels",
   "editor.ignored": "ignore in the whole home",
+  "editor.fill_in_blueprint": "fill in blueprints",
+  "editor.create_helper": "create helpers",
   "editor.inspect": "inspect",
   "script.inspect": "inspect scripts",
   "editor.preview_card": "preview cards",
+  "editor.helper_hints": "suggest helpers of Spook",
   "action.schema": "actions",
   "platform.schema": "platforms",
   "yaml.structure": "YAML structure",

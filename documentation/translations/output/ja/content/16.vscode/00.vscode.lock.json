@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "cb6fc4e8b1cecd7c",
-      "source": "4c0cd4bc80a7758c",
+      "hash": "9992d5b143b45371",
+      "source": "4a5da2a89027b8a0",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -56,22 +56,23 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "412858e2be09bbd8",
-      "source": "49569ea59724e8ef",
+      "hash": "a8e46a868a6751fc",
+      "source": "b992494a484ebdd8",
       "glossary": {
         "blueprint": "ブループリント",
         "entity": "エンティティ",
         "icon": "アイコン",
         "integration": "統合",
         "issue": "問題",
-        "state": "状態"
+        "state": "状態",
+        "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "when-something-is-not-right",

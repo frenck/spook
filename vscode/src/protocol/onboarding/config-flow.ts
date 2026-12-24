@@ -1,35 +1,54 @@
-import { homeURL, studioHome } from "../../connection/home.ts";
 import { mapping } from "../values.ts";
 
+// Starts a setup, takes the next step in it, or without input ends it.
+export type FlowRequest = (
+  flowId: string | undefined,
+  input: object | undefined,
+  signal: AbortSignal,
+) => Promise<unknown>;
+
+// The caller decides where the credential goes. A redirect never does.
+export function flowRequests(
+  base: string,
+  token: () => string | undefined,
+): FlowRequest {
+  const flows = new URL("api/config/config_entries/flow", base).href;
+
+  return async (flowId, input, signal) => {
+    const accessToken = token();
+    if (!accessToken) throw Error();
+
+    const response = await fetch(flowId ? flows + "/" + flowId : flows, {
+      method: input ? "POST" : "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: input && JSON.stringify(input),
+      redirect: "error",
+      credentials: "omit",
+      signal,
+    });
+    return input && response.ok ? response.json() : undefined;
+  };
+}
+
 export async function configure(
-  home: string,
-  token: string,
+  request: FlowRequest,
   approve: () => Promise<boolean>,
   signal: AbortSignal,
 ): Promise<"created" | "cancelled" | "manual"> {
   if (signal.aborted) return "cancelled";
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json",
-  };
-  async function post(url: string, body: object): Promise<unknown> {
-    const response = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      redirect: "error",
-      credentials: "omit",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    });
-    return response.ok ? response.json() : undefined;
-  }
+  const post = (flowId: string | undefined, input: object) =>
+    request(
+      flowId,
+      input,
+      AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    );
 
   let pending: string | undefined;
   try {
-    const base = homeURL(home);
-    if (base === studioHome || !token) return "manual";
-    const url = new URL("api/config/config_entries/flow", base).href;
-    const flow = await post(url, { handler: "spook" });
+    const flow = await post(undefined, { handler: "spook" });
     if (
       !mapping(flow) ||
       flow.handler !== "spook" ||
@@ -39,7 +58,7 @@ export async function configure(
     )
       return "manual";
 
-    pending = url + "/" + flow.flow_id;
+    pending = flow.flow_id;
     // A disabled entry offers a menu to enable it. Leave that to the user.
     if (
       flow.type !== "form" ||
@@ -81,12 +100,8 @@ export async function configure(
   } finally {
     // Cleanup must still work when the connection attempt was cancelled.
     if (pending)
-      await fetch(pending, {
-        method: "DELETE",
-        headers,
-        redirect: "error",
-        credentials: "omit",
-        signal: AbortSignal.timeout(3000),
-      }).catch(() => {});
+      await request(pending, undefined, AbortSignal.timeout(3000)).catch(
+        () => {},
+      );
   }
 }

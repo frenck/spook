@@ -37,6 +37,7 @@ import type { Entity } from "../home/entities.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import { documentFilename } from "../workspace/explorer-model.ts";
+import { configurationHome } from "../workspace/home-workspace.ts";
 import {
   documentQuery,
   savedFiles,
@@ -46,6 +47,14 @@ import {
   type SearchResults,
 } from "./home-search.ts";
 import { entityAt, type SearchMatch } from "./search-matches.ts";
+import type { FolderMatch } from "../configuration-folder/protocol.ts";
+import {
+  folderRows,
+  largeFolders,
+  searchConfigurationFolder,
+  searchesFolder,
+  type FolderResults,
+} from "./folder-search.ts";
 
 function range(match: SearchMatch) {
   return new Range(match.line, match.start, match.line, match.end);
@@ -53,8 +62,16 @@ function range(match: SearchMatch) {
 
 type Hit = SearchResults["hits"][number];
 
+type Row = QuickPickItem & {
+  hit?: Hit;
+  match?: FolderMatch;
+  again?: boolean;
+  // Search with or without the folders that hold what others wrote.
+  switches?: boolean;
+};
+
 function items(hits: Hit[]) {
-  const rows: (QuickPickItem & { hit?: Hit; again?: boolean })[] = [];
+  const rows: Row[] = [];
   let previous: SearchFile | undefined;
   for (const hit of hits) {
     const { file, match } = hit;
@@ -90,6 +107,8 @@ export function registerSearch(
       ReturnType<typeof registerLinkedEditor>,
       "at" | "collectReferences" | "references"
     >;
+    // A file in the configuration folder of the connected home.
+    fileOf: (path: string) => Uri | undefined;
     impact: ReturnType<typeof impactLocations>["locations"];
     selected: (node: unknown) => string | undefined;
     inspect: (
@@ -204,14 +223,12 @@ export function registerSearch(
     remote: Remote,
     query: string,
     result: SearchResults,
-    { typed, again }: { typed?: boolean; again?: () => Promise<void> } = {},
+    { again }: { again?: () => Promise<void> } = {},
   ) {
     if (current() !== remote) return;
     const { hits, truncated, limited } = result;
     const found = limited
-      ? typed
-        ? t("First {0}. Narrow your search.", hits.length)
-        : t("First {0}. There are more.", hits.length)
+      ? t("First {0}. There are more.", hits.length)
       : countText(hits.length, "{0} match", "{0} matches") +
         (truncated ? " · " + t("Partial results") : "");
     const retry = result.failed ? again : undefined;
@@ -227,9 +244,7 @@ export function registerSearch(
       void window.showInformationMessage(
         !truncated
           ? t("No matches in managed YAML on {0}.", remote.name)
-          : typed
-            ? t("No matches in the partial search. Narrow your query.")
-            : t("Nothing found in what Spook could read."),
+          : t("Nothing found in what Spook could read."),
       );
       return;
     }
@@ -481,24 +496,29 @@ export function registerSearch(
     );
   }
 
+  // What a text search leaves out stays the choice for this window.
+  let leaveOut = false;
+
   async function searchHome() {
     const remote = current();
     if (!remote) return;
     const editor = window.activeTextEditor;
     const selected =
       editor &&
-      lookup(editor.document.uri)?.home === remote.home &&
+      (lookup(editor.document.uri)?.home ??
+        configurationHome(context, editor.document.uri)?.home) ===
+        remote.home &&
       editor.selection.isSingleLine
         ? editor.document.getText(editor.selection)
         : "";
     const query = (
       await window.showInputBox({
         title: t("Search Text in Home Files") + " · " + remote.name,
-        prompt: remote.client.result.capabilities.includes(
-          "editor.search_scenes",
-        )
-          ? t("Find text in automations, scripts, scenes and dashboards")
-          : t("Find text in automations, scripts and dashboards"),
+        prompt: searchesFolder(remote)
+          ? t("Find text in what you can edit, and in the configuration folder")
+          : remote.client.result.capabilities.includes("editor.search_scenes")
+            ? t("Find text in automations, scripts, scenes and dashboards")
+            : t("Find text in automations, scripts and dashboards"),
         value: selected,
         validateInput: (value) =>
           value.trim() && value.length <= 200
@@ -511,12 +531,154 @@ export function registerSearch(
   }
 
   async function searchText(remote: Remote, query: string): Promise<void> {
-    const result = await search(remote, query, "text");
-    if (result)
-      await show(remote, query, result, {
-        typed: true,
-        again: () => searchText(remote, query),
+    const [result, folder] = await Promise.all([
+      search(remote, query, "text"),
+      searchesFolder(remote)
+        ? searchConfigurationFolder(
+            context,
+            remote,
+            query,
+            leaveOut ? largeFolders : [],
+          )
+        : undefined,
+    ]);
+    if (result && current() === remote)
+      await showText(remote, query, result, folder);
+  }
+
+  // What a search did not cover, in words. An empty answer means nothing
+  // without them.
+  function gaps(
+    remote: Remote,
+    { failed, truncated, limited }: SearchResults,
+    folder?: FolderResults,
+  ) {
+    return [
+      failed && t("Spook could not read all saved YAML on {0}.", remote.name),
+      !failed &&
+        truncated &&
+        !limited &&
+        t("There can be more in the saved YAML."),
+      folder?.failed &&
+        t(
+          "Spook could not search the configuration folder of {0}.",
+          remote.name,
+        ),
+      folder?.cut && t("There can be more in the configuration folder."),
+      folder?.unread &&
+        countText(
+          folder.unread,
+          "{0} file is too large to search, or could not be read.",
+          "{0} files are too large to search, or could not be read.",
+        ),
+      folder && leaveOut && t("Not searched: {0}.", largeFolders.join(", ")),
+    ].filter((gap): gap is string => !!gap);
+  }
+
+  async function showText(
+    remote: Remote,
+    query: string,
+    result: SearchResults,
+    folder?: FolderResults,
+  ) {
+    const failed = !!result.failed || !!folder?.failed;
+    const partial = failed || result.truncated || folder?.cut || folder?.unread;
+    const missing = gaps(remote, result, folder);
+    const count = result.hits.length + (folder?.matches.length ?? 0);
+    const repeat = () => searchText(remote, query);
+    const switched = async () => {
+      leaveOut = !leaveOut;
+      await repeat();
+    };
+
+    if (!count) {
+      const message = [
+        partial
+          ? t("Nothing found in what Spook could read.")
+          : folder
+            ? t("No matches on {0}.", remote.name)
+            : t("No matches in managed YAML on {0}.", remote.name),
+        ...missing,
+      ].join(" ");
+      const again = t("Try Again");
+      const all = t("Search All Folders");
+      const choice = failed
+        ? await window.showWarningMessage(message, again)
+        : await window.showInformationMessage(
+            message,
+            ...(folder && leaveOut ? [all] : []),
+          );
+      if (current() !== remote) return;
+      if (choice === again) return repeat();
+      if (choice === all) return switched();
+      return;
+    }
+
+    const rows: Row[] = [
+      ...items(result.hits),
+      ...folderRows(folder?.matches ?? []),
+      { label: t("This Search"), kind: QuickPickItemKind.Separator },
+    ];
+    // Last in the list, so Enter goes to the first match and not to these. The
+    // arrow up from the top gets here, also with a filter.
+    if (failed)
+      rows.push({
+        label: "$(refresh) " + t("Try Again"),
+        detail: missing.join(" "),
+        alwaysShow: true,
+        again: true,
       });
+    if (folder)
+      rows.push({
+        label:
+          "$(filter) " +
+          (leaveOut
+            ? t("Search {0} Too", largeFolders.join(", "))
+            : t("Leave Out {0}", largeFolders.join(", "))),
+        detail: failed ? undefined : missing.join(" "),
+        alwaysShow: true,
+        switches: true,
+      });
+    if (rows.at(-1)?.kind === QuickPickItemKind.Separator) rows.pop();
+
+    const picked = await window.showQuickPick(rows, {
+      title: [
+        remote.name,
+        query,
+        result.limited
+          ? t("First {0}. Narrow your search.", count)
+          : countText(count, "{0} match", "{0} matches"),
+        partial && !result.limited && t("Partial results"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      placeHolder: t("Filter by line, name or path"),
+      matchOnDescription: true,
+    });
+    if (!picked || current() !== remote) return;
+    if (picked.again) return repeat();
+    if (picked.switches) return switched();
+    if (picked.hit)
+      return reveal(remote, picked.hit.file, range(picked.hit.match));
+    if (picked.match) await openMatch(remote, query, picked.match);
+  }
+
+  async function openMatch(remote: Remote, query: string, match: FolderMatch) {
+    const uri = sources.fileOf(match.path);
+    if (!uri) return;
+    const doc = await workspace.openTextDocument(uri);
+    if (current() !== remote) return;
+
+    const selection = range(match);
+    const there = doc.getText(selection).toLowerCase() === query.toLowerCase();
+    await window.showTextDocument(doc, {
+      preview: false,
+      selection: there ? selection : undefined,
+    });
+    if (!there)
+      void window.showInformationMessage(
+        t("This file has changed. Search again to find the line."),
+      );
   }
 
   function command(name: string, action: (node?: unknown) => Promise<void>) {

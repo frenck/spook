@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "a1825efded7facac",
-      "source": "4c0cd4bc80a7758c",
+      "hash": "20159afce41ade44",
+      "source": "4a5da2a89027b8a0",
       "glossary": {
         "automation": "Automation",
         "dashboard": "Dashboard",
@@ -56,22 +56,23 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "3d9831ebeac1f49c",
-      "source": "49569ea59724e8ef",
+      "hash": "b7281e25e8d4e26e",
+      "source": "b992494a484ebdd8",
       "glossary": {
         "blueprint": "Blueprint",
         "entity": "Entität",
         "icon": "Symbol",
         "integration": "Integration",
         "issue": "Problem",
-        "state": "Zustand"
+        "state": "Zustand",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "when-something-is-not-right",

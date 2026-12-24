@@ -13,8 +13,15 @@ import type { Remote } from "../../connection/session.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
 import { accessible } from "../accessibility.ts";
-import { templatePins } from "./storage.ts";
-import { watchResult } from "./result.ts";
+import {
+  canWatch,
+  limit,
+  plainName,
+  templatePins,
+  type Kept,
+  type TemplatePin,
+} from "./storage.ts";
+import { templateRunner, type Running } from "./running.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { entityTree } from "../explore/tree/entity-tree.ts";
@@ -26,16 +33,7 @@ import {
 } from "../templates/decoded.ts";
 
 type Entities = ReturnType<typeof entityTree>;
-type Template = {
-  template: string;
-  name?: string;
-  saving?: boolean;
-  paused?: boolean;
-  result?: ReturnType<typeof watchResult>;
-  // This result is from before a lost connection.
-  past?: boolean;
-  cancel?: () => void;
-};
+type Template = Running & TemplatePin;
 type Row = ReturnType<Entities["watchPins"]>[number] | Template;
 
 export function registerWatch(
@@ -48,65 +46,80 @@ export function registerWatch(
   const changes = new EventEmitter<void>();
   const templates = new Set<Template>();
   const pins = templatePins(context.secrets);
+  const runner = templateRunner(() => changes.fire());
   let active: Remote | undefined;
   let away: Away | undefined;
   let loaded: Promise<void> | undefined;
-  let loadFailed = false;
-  function savedTemplates() {
-    return [...templates].filter((row) => row.name);
+  let trouble: Kept["trouble"];
+  // Only the newest list counts: a change here is newer than a read that
+  // started before it.
+  let changed = 0;
+  let reads = 0;
+  let visit = {};
+
+  // Another account did not agree to send this one in its own name.
+  function foreign({ accounts }: Template) {
+    const account = active?.account;
+    return !!account && !accounts?.includes(account);
   }
-  function temporaryTemplates() {
-    return [...templates].filter((row) => !row.name);
+
+  function held(row: Template) {
+    return !!row.paused || foreign(row);
+  }
+
+  function summary(row: Template) {
+    if (row.paused) return t("Paused");
+    if (foreign(row)) return t("Paused · Added with another account");
+    if (row.result)
+      return [
+        wasState(row.result.description, !!row.past),
+        row.heavy && t("Once a minute"),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    return away ? t("Disconnected") : t("Connecting…");
+  }
+
+  function details(row: Template) {
+    const lines = held(row)
+      ? [t("Resume to send this template to Home Assistant.")]
+      : [
+          row.result?.tooltip,
+          row.heavy === "slow" &&
+            t("This template takes long, so it runs once a minute."),
+          row.heavy === "everything" &&
+            t(
+              "This template listens to everything, so it runs once a minute at most.",
+            ),
+        ];
+    // A name does not say what it sends.
+    return [...lines, display(row.template, 1000)].filter(Boolean).join("\n\n");
   }
 
   const view = window.createTreeView<Row>("spook.watch", {
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
       getParent: () => undefined,
-      getChildren: (row) =>
-        row
-          ? []
-          : [...tree.watchPins(), ...savedTemplates(), ...temporaryTemplates()],
+      getChildren: (row) => (row ? [] : [...tree.watchPins(), ...templates]),
       async getTreeItem(row) {
         if ("template" in row) {
           if (!templates.has(row)) return new TreeItem(t("Disconnected"));
           const item = new TreeItem(row.name ?? display(row.template));
-          item.description = row.paused
-            ? t("Paused")
-            : row.result
-              ? wasState(row.result.description, !!row.past)
-              : away
-                ? t("paused")
-                : t("Connecting…");
-          item.tooltip = row.paused
-            ? t("Resume to send this template to Home Assistant.")
-            : row.result?.tooltip;
-          item.iconPath = new ThemeIcon(
-            row.paused ? "debug-pause" : row.name ? "eye" : "code",
-          );
-          item.contextValue = row.paused
+          const description = summary(row);
+          item.description = description;
+          item.tooltip = details(row);
+          item.iconPath = new ThemeIcon(held(row) ? "debug-pause" : "code");
+          item.contextValue = held(row)
             ? "spook.watchPaused"
-            : row.name
-              ? "spook.watchSaved"
-              : "spook.watchTemplate";
-          // Unnamed rows display source. Announce their position instead,
-          // and only the visible summary, never the detailed result tooltip.
+            : "spook.watchTemplate";
+          // A row without a name shows its source. That can be private, and is
+          // no pleasure to listen to, so announce its position instead. And
+          // only the visible summary, never the details.
           item.accessibilityInformation = accessible(
-            row.name
-              ? row.name + ", saved template"
-              : t(
-                  "Temporary template {0}",
-                  temporaryTemplates().indexOf(row) + 1,
-                ),
-            /\{[{%#]/.test(item.description)
-              ? t("Rendered text")
-              : item.description,
-            workspace.isTrusted &&
-              (row.paused
-                ? t("Resume Template Watch")
-                : row.name
-                  ? t("Pause Template Watch")
-                  : t("Save Template Watch")),
+            row.name ?? t("Template {0}", [...templates].indexOf(row) + 1),
+            row.name && t("Template"),
+            /\{[{%#]/.test(description) ? t("Rendered text") : description,
+            held(row) ? t("Resume Template Watch") : t("Pause Template Watch"),
           );
           return item;
         }
@@ -128,17 +141,18 @@ export function registerWatch(
               ? "spook.watchPin.yaml"
               : "spook.watchPin";
         const { states } = tree.watched;
-        let status = tree.watched.status();
+        const status = tree.watched.status();
         // A watch that was added while the home is away has no state yet.
-        if (status === "past" && !states().has(id)) status = "paused";
-        const readable = status === "live" || status === "past";
-        if (!readable) item.description = t(status);
+        const waiting = status === "past" && !states().has(id);
+        const readable = !waiting && (status === "live" || status === "past");
+        const reason = waiting ? t("Disconnected") : t(status);
+        if (!readable) item.description = reason;
         const name =
           typeof item.label === "string" ? item.label : item.label?.label;
         item.accessibilityInformation = accessible(
           readable
             ? item.accessibilityInformation?.label
-            : accessible(name, name !== id && id, t(status)).label,
+            : accessible(name, name !== id && id, reason).label,
           item.command?.title,
           item.contextValue !== "spook.watchPin" && "Open Definition",
         );
@@ -166,8 +180,14 @@ export function registerWatch(
       .filter(Boolean)
       .join(" · ");
     voice.say(
-      loadFailed
-        ? t("Saved template watches could not be read. Reconnect to try again.")
+      trouble
+        ? trouble === "read"
+          ? t(
+              "Your template watches could not be read. What you add now lasts until you close this window.",
+            )
+          : t(
+              "VS Code could not store your template watches. Changes last until you close this window.",
+            )
         : active && !status && !templates.size
           ? t(
               "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor.",
@@ -177,65 +197,65 @@ export function registerWatch(
     changes.fire();
   }
 
-  function start(row: Template) {
+  // Only while somebody can see it, and in the home it belongs to.
+  function follow(row: Template) {
     const remote = active;
-    if (
-      row.paused ||
-      away ||
-      !remote ||
-      !view.visible ||
-      !workspace.isTrusted ||
-      row.cancel
-    )
-      return;
-    let stop: (() => void) | undefined;
-    const cancel = () => {
-      row.cancel = undefined;
-      row.result = undefined;
-      row.past = false;
-      stop?.();
-    };
-    row.cancel = cancel;
-    const valid = () => row.cancel === cancel && current() === remote;
-    function receive(event: unknown) {
-      if (!valid()) return;
-      row.result = watchResult(event);
-      row.past = false;
-      changes.fire();
-    }
-    void remote.client
-      .subscribe(
-        "render_template",
-        {
-          template: row.template,
-          strict: true,
-          report_errors: true,
-          timeout: 1,
-        },
-        receive,
-      )
-      .then(
-        (unsubscribe) => {
-          if (valid()) stop = unsubscribe;
-          else unsubscribe();
-        },
-        () => receive(null),
-      );
+    if (held(row)) return runner.forget(row);
+    // Nothing runs while the home is away, and what is there stays.
+    if (away || !remote || remote !== current() || !workspace.isTrusted) return;
+    if (view.visible) runner.start(row, remote.client);
+    else runner.halt(row);
   }
 
-  function restore(remote: Remote) {
-    return (loaded ??= pins
-      .list(remote.home)
-      .then((saved) => {
-        if (active !== remote || current() !== remote) return;
-        for (const pin of saved) templates.add({ ...pin, paused: true });
-        redraw();
-      })
-      .catch(() => {
-        if (active !== remote || current() !== remote) return;
-        loadFailed = true;
-        redraw();
-      }));
+  // Keep live subscriptions attached to the rows that stay.
+  function show(kept: Kept) {
+    const before = new Map([...templates].map((row) => [row.template, row]));
+    trouble = kept.trouble;
+    templates.clear();
+    for (const { template, name, paused, accounts } of kept.pins) {
+      const row: Template = before.get(template) ?? { template };
+      before.delete(template);
+      Object.assign(row, { name, paused, accounts });
+      templates.add(row);
+    }
+    for (const row of before.values()) runner.forget(row);
+    for (const row of templates) follow(row);
+    redraw();
+  }
+
+  async function read(remote: Remote) {
+    const mine = ++reads;
+    const before = changed;
+    const kept = await pins.list(remote.home);
+    if (mine === reads && before === changed) show(kept);
+  }
+
+  // The list as another window left it.
+  function reread() {
+    if (loaded && active) void read(active);
+  }
+
+  async function change(edit: Parameters<typeof pins.change>[1]) {
+    if (!active) return;
+    const mine = ++changed;
+    const here = visit;
+    const kept = await pins.change(active.home, edit, () => here === visit);
+    if (kept && mine === changed) show(kept);
+  }
+
+  // Changes one row, when it is still there.
+  async function changeRow(
+    row: Template,
+    edit: (pin: TemplatePin) => TemplatePin | undefined,
+  ) {
+    let found = false;
+    await change((pins) => {
+      const pin = pins.find(({ template }) => template === row.template);
+      found = !!pin;
+      const next = pin && edit(pin);
+      return next && pins.map((item) => (item === pin ? next : item));
+    });
+    return found;
   }
 
   function eligible(row?: Row): row is Template {
@@ -250,104 +270,77 @@ export function registerWatch(
     );
   }
 
-  function syncPin(row: Template, saved?: string, expected?: string) {
-    if (!eligible(row)) return;
-    if (saved) {
-      // Newly saved expressions are appended in secret storage.
-      if (!row.name) {
-        templates.delete(row);
-        templates.add(row);
-      }
-      row.name = saved;
-    } else {
-      templates.delete(row);
-      row.cancel?.();
-    }
-    redraw();
-    if (saved !== expected)
-      void window.showInformationMessage(
-        saved
-          ? t(
-              "This template watch was renamed elsewhere. Review its new name and try again.",
-            )
-          : t("This template watch was removed elsewhere."),
-      );
-  }
-
-  async function pin(row?: Row) {
-    if (!eligible(row) || !active) return;
-    const remote = active;
+  async function rename(row: Template) {
+    const here = visit;
     const previous = row.name;
     const name = await window.showInputBox({
-      title: previous ? t("Rename Template Watch") : t("Save Template Watch"),
+      title: t("Rename Template Watch"),
       value: previous,
-      prompt: t(
-        "Save this name and expression in VS Code secret storage for {0}. It will reopen paused.",
-        display(remote.name),
-      ),
+      prompt: t("Leave this empty to show the template instead."),
       placeHolder: t("Hallway lights"),
       validateInput: (value) =>
-        !value.trim() ||
-        value.trim().length > 64 ||
-        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(value)
+        value.trim() && !plainName(value)
           ? t("Enter a plain name of up to 64 characters.")
           : undefined,
     });
-    if (!name?.trim() || !eligible(row) || row.saving || row.name !== previous)
-      return;
-    row.saving = true;
-    try {
-      const saved = await pins.save(
-        remote.home,
-        { name, template: row.template },
-        previous,
+    if (name === undefined || here !== visit) return;
+    if (name.trim() === (previous ?? "")) return;
+
+    let elsewhere = false;
+    const found = await changeRow(row, (pin) => {
+      elsewhere = pin.name !== previous;
+      if (!elsewhere) return { ...pin, name: name.trim() || undefined };
+    });
+    if (here !== visit) return;
+    if (!found)
+      void window.showInformationMessage(
+        t("This template watch was removed elsewhere."),
       );
-      syncPin(row, saved, name.trim());
-    } catch {
-      if (eligible(row))
-        void window.showErrorMessage(t("Could not save this template watch."));
-    } finally {
-      row.saving = false;
-    }
+    else if (elsewhere)
+      void window.showInformationMessage(
+        t(
+          "This template watch was renamed elsewhere. Review its new name and try again.",
+        ),
+      );
   }
 
   async function resume(row?: Row) {
-    if (!eligible(row) || !row.paused || !active) return;
-    if (away) return tellAway(away);
-    const choice = await window.showInformationMessage(
-      t("Resume “{0}” on {1}?", row.name ?? "", display(active.name)),
-      {
-        modal: true,
-        detail:
-          t("This expression will be sent while Watch is visible.") +
-          "\n\n" +
-          row.template,
-      },
-      t("Resume"),
-    );
-    if (!choice || !eligible(row) || !row.paused) return;
-    row.paused = false;
-    start(row);
-    redraw();
+    if (!eligible(row) || !held(row)) return;
+    const account = active?.account;
+    await changeRow(row, (pin) => agreed(pin, account));
   }
 
-  function pause(row?: Row) {
-    if (!eligible(row) || !row.name) return;
+  // The yes is from whoever was signed in at that moment.
+  function agreed(
+    { paused: _, accounts = [], ...pin }: TemplatePin,
+    account?: string,
+  ): TemplatePin {
+    if (!account) return { ...pin, accounts };
+    const others = accounts.filter((id) => id !== account);
+    return { ...pin, accounts: [...others, account].slice(-10) };
+  }
+
+  async function pause(row?: Row) {
+    if (!eligible(row) || held(row)) return;
+    // Stop first. Storing it can wait for something else.
     row.paused = true;
-    row.cancel?.();
-    row.result = undefined;
+    runner.forget(row);
     redraw();
+    await changeRow(row, (pin) => ({ ...pin, paused: true }));
   }
 
   function visibility() {
     tree.watchVisible(view.visible);
     if (view.visible && active && !away && workspace.isTrusted)
-      void restore(active);
-    for (const row of templates) {
-      if (view.visible) start(row);
-      else row.cancel?.();
-    }
+      loaded ??= read(active);
+    for (const row of templates) follow(row);
     redraw();
+  }
+
+  function tellFull() {
+    void window.showInformationMessage(
+      t("Remove a template before watching more than 10."),
+    );
   }
 
   async function addTemplate(guard?: unknown) {
@@ -392,7 +385,7 @@ export function registerWatch(
     const text = selection.isEmpty
       ? decodedTemplate(yaml, offset)?.value
       : selectedTemplate(yaml, offset, end);
-    if (!text || text.length > 4096 || /!secret\b/i.test(text)) {
+    if (!canWatch(text)) {
       void window.showInformationMessage(
         t(
           "Select a template or place the cursor inside one. Watch accepts up to 4096 characters without secrets.",
@@ -400,17 +393,12 @@ export function registerWatch(
       );
       return;
     }
-    await restore(remote);
+    await (loaded ??= read(remote));
     if (!valid()) return;
     const existing = [...templates].find((row) => row.template === text);
-    if (existing?.paused) await resume(existing);
-    if (!existing) {
-      if (templates.size >= 10) {
-        void window.showInformationMessage(
-          t("Remove a template before watching more than 10."),
-        );
-        return;
-      }
+    if (existing) await resume(existing);
+    else {
+      if (templates.size >= limit) return tellFull();
       const choice = await window.showInformationMessage(
         t(
           "Send this template to {0} while Watch is visible?",
@@ -423,22 +411,26 @@ export function registerWatch(
               ? t("Watch uses the entire YAML value.") + " "
               : "") +
             t(
-              "The template stays in memory until you remove it or disconnect.",
+              "It stays in Watch until you remove it or sign out. VS Code keeps its text with your other secrets, so it goes on after a restart. If VS Code cannot keep secrets here, it lasts until you close this window.",
             ),
         },
         t("Watch"),
       );
-      if (
-        !choice ||
-        !valid() ||
-        templates.size >= 10 ||
-        [...templates].some((row) => row.template === text)
-      )
-        return;
-      const row = { template: text };
-      templates.add(row);
-      start(row);
-      redraw();
+      if (!choice || !valid()) return;
+
+      let full = false;
+      await change((pins) => {
+        const pin = agreed(
+          pins.find((item) => item.template === text) ?? { template: text },
+          remote.account,
+        );
+        // Another window can have added it during the question.
+        if (pins.some((item) => item.template === text))
+          return pins.map((item) => (item.template === text ? pin : item));
+        full = pins.length >= limit;
+        return full ? undefined : [...pins, pin];
+      });
+      if (full) return tellFull();
     }
     await commands.executeCommand("spook.watch.focus");
   }
@@ -460,41 +452,15 @@ export function registerWatch(
           await tree.watched.move(id, direction);
         return;
       }
-      if (!eligible(row) || !row.name) return;
-      const saved = savedTemplates();
-      const index = saved.indexOf(row);
-      const next = index + direction;
-      if (!saved[next] || saved.some((item) => item.saving)) return;
-      row.saving = true;
-      try {
-        const moved = await pins.move(
-          remote.home,
-          row.template,
-          direction,
-          saved.map((item) => item.template),
-        );
-        if (active !== remote || !eligible(row)) return;
-        if (!moved) {
-          void window.showInformationMessage(
-            t(
-              "Saved watches changed in another window. Reconnect to refresh Watch.",
-            ),
-          );
-          return;
-        }
-        // Keep live subscriptions and paused rows attached to the same objects.
-        const neighbor = saved[next];
-        if (!templates.has(neighbor)) return;
-        const rows = [...templates];
-        const from = rows.indexOf(row);
-        const to = rows.indexOf(neighbor);
-        [rows[from], rows[to]] = [neighbor, row];
-        templates.clear();
-        for (const item of rows) templates.add(item);
-        redraw();
-      } finally {
-        row.saving = false;
-      }
+      if (!eligible(row)) return;
+      await change((pins) => {
+        const from = pins.findIndex((pin) => pin.template === row.template);
+        const to = from + direction;
+        if (from < 0 || !pins[to]) return;
+        const moved = [...pins];
+        [moved[from], moved[to]] = [pins[to], pins[from]];
+        return moved;
+      });
     } catch {
       if (active === remote && current() === remote)
         void window.showErrorMessage(
@@ -510,23 +476,10 @@ export function registerWatch(
     if (!row || typeof row !== "object" || !remote || !reachable(remote))
       return;
     if ("template" in row) {
-      if (!eligible(row) || row.saving) return;
-      if (!row.name) return syncPin(row);
-      row.saving = true;
-      try {
-        const saved = await pins.remove(remote.home, {
-          name: row.name,
-          template: row.template,
-        });
-        syncPin(row, saved);
-      } catch {
-        if (eligible(row))
-          void window.showErrorMessage(
-            t("Could not remove this saved template watch."),
-          );
-      } finally {
-        row.saving = false;
-      }
+      if (eligible(row))
+        await change((pins) =>
+          pins.filter((pin) => pin.template !== row.template),
+        );
       return;
     }
     const id = tree.selected(row);
@@ -541,9 +494,10 @@ export function registerWatch(
 
   function clear() {
     active = away = undefined;
-    loaded = undefined;
-    loadFailed = false;
-    for (const row of templates) row.cancel?.();
+    loaded = trouble = undefined;
+    changed++;
+    visit = {};
+    for (const row of templates) runner.forget(row);
     templates.clear();
   }
 
@@ -558,13 +512,14 @@ export function registerWatch(
     changes,
     tree.watchChanges(redraw),
     view.onDidChangeVisibility(visibility),
+    workspace.onDidGrantWorkspaceTrust(visibility),
+    pins.onChange(reread),
     commands.registerCommand("spook.watchTemplate", addTemplate),
-    commands.registerCommand("spook.pinWatchTemplate", pin),
     commands.registerCommand("spook.renameWatchTemplate", async (row?: Row) => {
       const item = row ?? (await focusedTreeItem(view));
       if (!item || !workspace.isTrusted) return;
       if ("template" in item) {
-        if (eligible(item) && item.name) await pin(item);
+        if (eligible(item)) await rename(item);
       } else if (tree.selected(item)) {
         await commands.executeCommand("spook.renameRegistryItem", item);
       }
@@ -583,22 +538,17 @@ export function registerWatch(
     update(remote?: Remote, lost?: Away) {
       if (lost && active?.home === lost.home) {
         away = lost;
-        for (const row of templates) {
-          // Its subscription ended with the connection.
-          row.cancel = undefined;
-          row.past = !!row.result;
-        }
+        for (const row of templates) runner.lose(row);
         redraw();
         return;
       }
 
       if (active?.home !== remote?.home) clear();
-      else if (loadFailed) {
-        loaded = undefined;
-        loadFailed = false;
+      else if (active !== remote) {
+        // What could not be read before gets another try.
+        if (trouble) loaded = undefined;
+        for (const row of templates) runner.lose(row);
       }
-      if (active !== remote)
-        for (const row of templates) row.cancel = undefined;
       active = remote;
       away = undefined;
       visibility();

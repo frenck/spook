@@ -2,7 +2,7 @@ import { t } from "../../i18n.ts";
 import { window } from "vscode";
 import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
-import { dashboardPath } from "../drafts/create.ts";
+import { suggestedPath } from "../drafts/create.ts";
 
 // The dashboard registry holds these fields separately from Lovelace YAML.
 export async function dashboardDetails(
@@ -29,13 +29,15 @@ export async function dashboardDetails(
     })
   )?.trim();
   if (!name || !current()) return;
+  const suggested = await suggestedPath(remote, name);
+  if (!current()) return;
   const path = await window.showInputBox({
     title: t("{0} (2 of 2)", title),
     prompt: t(
       "Create “{0}” at this URL path. It stays out of the sidebar.",
       name,
     ),
-    value: dashboardPath(name),
+    value: suggested,
     validateInput: (value) =>
       /^[a-z0-9_-]+-[a-z0-9_-]+$/.test(value)
         ? undefined

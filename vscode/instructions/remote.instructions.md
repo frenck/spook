@@ -1,6 +1,6 @@
 ---
-name: Home Assistant · Remote configuration
-description: Use when working with Home Assistant configuration files mounted through Spook.
+name: Home Assistant · Configuration folder
+description: Use when working in the configuration folder of a home, opened through Spook.
 applyTo: "**/*.yaml,**/*.yml"
 ---
 

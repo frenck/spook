@@ -20,10 +20,12 @@ import type { HomeData } from "../home/home-data.ts";
 import {
   needsRepair,
   availableReplacement,
+  replacements,
   targetIssues,
   type EntityRenames,
   type Inventory,
 } from "./target-health.ts";
+import type { OfferHelper } from "../helpers/create.ts";
 import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
 import { missingItems } from "./missing/items.ts";
 import { placesOf } from "./missing/uses.ts";
@@ -46,6 +48,7 @@ export type TargetSource = {
 export function registerTargetFixes(
   resolve: (doc: TextDocument) => Promise<TargetSource | undefined>,
   renames: () => EntityRenames,
+  offerHelper?: OfferHelper,
 ) {
   const sessions = new WeakMap<HomeData, number>();
   let nextSession = 0;
@@ -316,6 +319,14 @@ export function registerTargetFixes(
               }),
             );
           }
+          const helper =
+            ref.kind === "entity" &&
+            issue.status === "missing" &&
+            !issue.renamedTo
+              ? offerHelper?.(ref.id, replacements(inventory, "entity"))
+              : undefined;
+          if (helper?.first) actions.unshift(helper.action);
+          else if (helper) actions.push(helper.action);
           const missing =
             issue.status === "missing"
               ? missingItems(source, inventory, renames()).length

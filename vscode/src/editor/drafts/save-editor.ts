@@ -12,6 +12,7 @@ import {
 import { preserveBlueprintDefaults } from "../blueprints/submission.ts";
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
+import { savedTogether } from "../automations/wrap/together.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import { keepNotes } from "../roundtrip/keep-notes.ts";
@@ -39,6 +40,7 @@ import { stage } from "./stage.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { fromTheTop } from "../summary/top.ts";
+import { quotesLike } from "../yaml/write.ts";
 
 type Options = {
   globalState: Memento;
@@ -52,6 +54,8 @@ type Options = {
     | "comparison"
     | "originalComparison"
     | "lookup"
+    | "copies"
+    | "reopenLocal"
   >;
   current: () => Remote | undefined;
   keepPrevious?: (doc: TextDocument) => boolean;
@@ -237,7 +241,7 @@ export function draftEdits({
     const before = change.text ?? (await findVersion(draft, change.revision));
     check?.();
 
-    const now = saved ? comparison(doc.uri, saved) : doc.uri;
+    const now = saved ? comparison(doc.uri, saved, before) : doc.uri;
     const nowText = saved ? render(saved.config) : doc.getText();
     const known = before !== undefined;
     // Without the version it started from, the draft itself has to do.
@@ -250,7 +254,12 @@ export function draftEdits({
       });
       check?.();
 
-      const left = known ? files.originalComparison(doc.uri, before) : now;
+      const left = known
+        ? files.originalComparison(
+            doc.uri,
+            saved ? before : quotesLike(before, nowText),
+          )
+        : now;
       const right = known ? now : doc.uri;
       await commands.executeCommand(
         "vscode.diff",
@@ -284,7 +293,7 @@ export function draftEdits({
     const item = await draft.remote(api);
     check();
     const before = doc.getText();
-    const saved = render(item.config);
+    const saved = quotesLike(render(item.config), before);
     const text = before.includes("\r\n")
       ? saved.replace(/\r?\n/g, "\r\n")
       : saved;
@@ -397,14 +406,22 @@ export function draftEdits({
     if (!(await combine(doc, draft))) throw error;
   }
 
+  const together = savedTogether({
+    files,
+    current,
+    save: (doc, draft) => save(doc, draft, undefined, undefined, true),
+  });
+
   // Text that was reviewed and then only had its comments moved needs no
-  // second round of the same questions.
+  // second round of the same questions. `complete` says that what it calls was
+  // taken care of. A new item gives its key.
   async function save(
     doc: TextDocument,
     draft: Draft,
     expected?: string,
     reviewed?: string,
-  ) {
+    complete = false,
+  ): Promise<string | undefined> {
     if (expected !== undefined && expected !== doc.getText())
       throw new Error(
         t(
@@ -433,7 +450,7 @@ export function draftEdits({
       window.setStatusBarMessage(t("There are no edits to save."), 2500);
       return;
     }
-    if (remote?.home !== draft.home) return kept(draft);
+    if (remote?.home !== draft.home) return void kept(draft);
 
     const submitted = doc.getText();
     const version = doc.version;
@@ -508,13 +525,37 @@ export function draftEdits({
         throw new Error(
           t("Could not keep the comments as notes. Nothing was saved."),
         );
-      return save(doc, draft, undefined, moved);
+      return save(doc, draft, undefined, moved, complete);
     }
     if (draft.kind === "scene") {
       check();
       if (!(await confirmSceneReload(remote))) return;
     }
     check();
+    if (!complete && (draft.kind === "automation" || draft.kind === "script")) {
+      const saved = await together.before(
+        { doc, draft, remote, text: submitted },
+        check,
+      );
+      if (!saved) return;
+      if (saved.length) {
+        // The text can have another ID in it by now, and nothing else.
+        const text = doc.getText();
+        let arrived = false;
+        try {
+          const key = await save(doc, draft, undefined, text, true);
+          arrived = lookup(doc.uri) !== draft || draft.original === text;
+          return key;
+        } finally {
+          // Then only the scripts are in the home, and somebody has to know.
+          if (!arrived)
+            void window.showInformationMessage(
+              together.inHomeNow(remote, saved),
+            );
+        }
+      }
+      check();
+    }
     if (draft.isNew) {
       let path: string | undefined;
       let created;
@@ -558,6 +599,8 @@ export function draftEdits({
         { text: submitted, revision: item.revision, config: item.config },
       );
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
+      if (draft.calledAs && item.key !== draft.calledAs)
+        await together.follow(draft.home, draft.calledAs, item.key);
       const folder = draft.pendingCategory;
       const assigned =
         folder &&
@@ -578,6 +621,7 @@ export function draftEdits({
         submitted,
         loaded: true,
         newer: editedSince(lookup(doc.uri), doc, submitted),
+        first: true,
       });
       if (folder && !assigned)
         void window.showWarningMessage(
@@ -588,7 +632,7 @@ export function draftEdits({
             folder.name,
           ),
         );
-      return;
+      return item.key;
     }
     const tracking = files.trackSave(doc.uri, draft);
     let sent = undefined as Pick<Saved, "config" | "before"> | undefined;
@@ -619,7 +663,8 @@ export function draftEdits({
             !!keepPrevious?.(doc),
         );
       } catch (error) {
-        if (hasCode(error, "conflict")) return conflicting(doc, draft, error);
+        if (hasCode(error, "conflict"))
+          return void (await conflicting(doc, draft, error));
         if (hasCode(error, "uncertain_save") && sent) {
           const outcome = await unanswered({
             doc,
@@ -719,7 +764,9 @@ export function draftEdits({
   return {
     compare,
     reload,
-    save,
+    async save(...args: [TextDocument, Draft, string?, string?]) {
+      await save(...args);
+    },
     restorePrevious,
     seeChange,
     // Without the notes: a merge already wrote the text that it saves.

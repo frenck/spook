@@ -61,8 +61,9 @@ const api =
   encodeURIComponent(`
   export const version="1.130.0";
   export const extensions={getExtension:()=>undefined};
- export const QuickPickItemKind={Separator:-1},commands={},workspace={getConfiguration:()=>({get:(_key,fallback)=>fallback}),onDidChangeConfiguration:()=>({dispose(){}})},window={onDidChangeWindowState(){},createOutputChannel:()=>({info(){},warn(){},dispose(){}})},env={},Uri={joinPath:()=>"",parse:value=>value};
- export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
+ export const QuickPickItemKind={Separator:-1},commands={},workspace={getConfiguration:()=>({get:(_key,fallback)=>fallback}),onDidChangeConfiguration:()=>({dispose(){}})},window={tabGroups:{all:[]},onDidChangeWindowState(){},createOutputChannel:()=>({info(){},warn(){},dispose(){}})},env={},Uri={joinPath:()=>"",parse:value=>value};
+ export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1},UIKind={Desktop:1,Web:2};
+ export class TabInputWebview {}
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
  export const registerDocuments=()=>({async hasDrafts(){return false},updateLiveHome(remote){window.current=remote}});
 `);

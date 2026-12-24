@@ -46,6 +46,7 @@ const hooks = registerHooks({
         name !== "./targets/explain.ts" &&
         name !== "../copilot-chat.ts" &&
         name !== "../too-old.ts" &&
+        name !== "../targets/names/place.ts" &&
         name !== "../hover/attribute-link.ts" &&
         name !== "../../protocol/values.ts" &&
         name !== "../scripts/identities.ts" &&
@@ -165,7 +166,10 @@ test("while the home is away, rows still copy and the rest says why it waits", a
   assert.deepEqual(copied, ["light.hall"], "after a goodbye nothing is left");
 });
 
-function linked(kind: "automation" | "script", stale = false) {
+function linked(
+  kind: "automation" | "script",
+  { stale = false, elsewhere = false } = {},
+) {
   const text = [
     ...(kind === "automation"
       ? ["- alias: Before", "  actions: []", "- alias: Evening", "  actions:"]
@@ -183,9 +187,13 @@ function linked(kind: "automation" | "script", stale = false) {
     "          entity_id: '{{ private_entity }}'",
   ].join("\r\n");
   const section = sections(text, kind)[1];
-  const calls = new Map<string, () => Promise<void>>();
-  commands.registerCommand = (id: string, run: () => Promise<void>) =>
-    calls.set(id, run);
+  const target = text.indexOf("hall");
+  const cursor = elsewhere ? text.indexOf("light.turn_on") - 20 : target;
+  const calls = new Map<string, (link?: unknown) => Promise<void>>();
+  commands.registerCommand = (
+    id: string,
+    run: (link?: unknown) => Promise<void>,
+  ) => calls.set(id, run);
   const requests: unknown[] = [];
   const remote = {
     name: "Home",
@@ -203,7 +211,12 @@ function linked(kind: "automation" | "script", stale = false) {
   const rows: QuickPickItem[] = [];
   const revealed: string[] = [];
   const document = {
-    uri: { scheme: "file", path: "/home/" + kind + "s.yaml" },
+    uri: {
+      scheme: "file",
+      path: "/home/" + kind + "s.yaml",
+      toString: () => "file:///my%20home/" + kind + "s.yaml",
+    },
+    version: 3,
     getText: () => text,
     offsetAt: (p: { offset: number }) => p.offset,
     positionAt: (offset: number) => ({
@@ -214,7 +227,7 @@ function linked(kind: "automation" | "script", stale = false) {
   workspace.isTrusted = true;
   window.activeTextEditor = {
     document,
-    selection: { active: document.positionAt(text.indexOf("hall")) },
+    selection: { active: document.positionAt(cursor) },
     revealRange({
       start,
       end,
@@ -225,6 +238,8 @@ function linked(kind: "automation" | "script", stale = false) {
       revealed.push(text.slice(start.offset, end.offset));
     },
   };
+  window.visibleTextEditors = [window.activeTextEditor];
+  window.showTextDocument = async () => window.activeTextEditor;
   window.showErrorMessage = (message: string) => messages.push(message);
   window.showQuickPick = (items: QuickPickItem[]) => {
     rows.push(...items);
@@ -251,6 +266,7 @@ function linked(kind: "automation" | "script", stale = false) {
     requests,
     rows,
     revealed,
+    link: { uri: document.uri.toString(), version: 3, offset: target },
     explain: calls.get("spook.explainTarget")!,
     compare: calls.get("spook.compareTarget")!,
   };
@@ -299,7 +315,7 @@ for (const kind of ["automation", "script"] as const) {
       kind +
       " changes while loading entities",
     async () => {
-      const h = linked(kind, true);
+      const h = linked(kind, { stale: true });
       await h.explain();
       assert.deepEqual(h.messages, []);
       assert.deepEqual(h.requests, []);
@@ -308,6 +324,25 @@ for (const kind of ["automation", "script"] as const) {
     },
   );
 }
+
+test("a link in a hover is about its own line, wherever the cursor is", async () => {
+  const { uri } = linked("automation").link;
+  // This is how VS Code hands over a path with a space in it.
+  for (const written of [uri, decodeURIComponent(uri)]) {
+    const h = linked("automation", { elsewhere: true });
+    await h.explain({ ...h.link, uri: written });
+    assert.deepEqual(h.messages, []);
+    assert.deepEqual(h.requests, [
+      { type: "explain_target", fields: { target: { area_id: ["hall"] } } },
+    ]);
+  }
+});
+
+test("a link to text that changed does not turn to the line of the cursor", async () => {
+  const h = linked("automation");
+  await h.explain({ ...h.link, version: 2 });
+  assert.deepEqual([h.messages, h.requests], [[], []]);
+});
 
 test("Search Home Assistant opens the clicked device only on the originating home", async () => {
   const calls = new Map<string, () => Promise<void>>();

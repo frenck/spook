@@ -20,7 +20,7 @@ exports.activate = async (context) => {
   if (root?.scheme === "spook-config") {
     assert.equal(root.authority, "Canal House");
     await context.globalState.update("spook.workspaceRoots", [
-      { home: session.home, uri: root.toString() },
+      { home: session.home, uri: root.toString(), label: root.authority },
     ]);
   }
   await require("./dist/desktop.cjs").activate(context);

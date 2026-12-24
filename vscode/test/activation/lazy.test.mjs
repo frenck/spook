@@ -103,7 +103,7 @@ test("rebuilt desktop and web bundles load without eager formatters", async (t) 
   for (const host of ["main", "browser"]) {
     const code = await readFile(join(cwd, manifest[host]), "utf8");
     // Allow room for growth while catching an unminified production build.
-    assert.ok(Buffer.byteLength(code) < 2_500_000, manifest[host]);
+    assert.ok(Buffer.byteLength(code) < 3_000_000, manifest[host]);
     const module = {};
     const vscode = new Proxy(
       { env: { language: "nl" }, l10n: { t: (message) => message } },

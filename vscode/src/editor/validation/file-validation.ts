@@ -11,13 +11,23 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { checkSections } from "../configuration/check-sections.ts";
-import { configurationYaml, type Section } from "../configuration/sections.ts";
+import { flowPlaces } from "../configuration/quotes/places.ts";
+import { problemsAt } from "../configuration/quotes/problems.ts";
+import {
+  configurationYaml,
+  sectionMapping,
+  type Section,
+} from "../configuration/sections.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { legacyKey } from "./modern-syntax.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { validateSection } from "./validation.ts";
 
-type Source = { sections: Section[]; current(): boolean };
+type Source = {
+  sections: Section[];
+  mistakes?: () => { start: number; end: number }[];
+  current(): boolean;
+};
 
 export function registerFileValidation(
   context: ExtensionContext,
@@ -83,11 +93,31 @@ export function registerFileValidation(
           );
         return;
       }
-      const { findings, truncated } = await validateSection(home, section);
+      // Home Assistant sees the same mistake, and says less about it.
+      const mistake = source
+        ?.mistakes?.()
+        .find(({ start }) => section.start <= start && start <= section.end);
+      const { findings, truncated } = mistake
+        ? { findings: [], truncated: false }
+        : await validateSection(home, section);
       if (!request.current()) return;
+      const root = sectionMapping(section);
+      const quotes = root ? problemsAt(flowPlaces(root, section.kind)) : [];
+      // A word without its quotes has a message already, with a fix.
+      const told = ({ span }: (typeof findings)[number]) =>
+        quotes.some(
+          ({ start, end }) =>
+            section.start + span.start <= start &&
+            section.start + span.end >= end &&
+            !doc
+              .getText()
+              .slice(section.start + span.start, section.start + span.end)
+              .includes("\n"),
+        );
       // The local cleanup provider already owns legacy syntax and its fixes.
       const items = findings
         .filter((f) => f.severity === "error" || !legacyKey(f.code))
+        .filter((f) => f.severity !== "error" || !told(f))
         .map((f) => {
           const error = f.severity === "error";
           const item = new Diagnostic(
@@ -117,19 +147,23 @@ export function registerFileValidation(
       if (!explicit) return;
 
       showEveryProblem(doc.uri);
-      const first =
-        items.find((i) => i.severity === DiagnosticSeverity.Error) ?? items[0];
+      const first = mistake
+        ? new Range(doc.positionAt(mistake.start), doc.positionAt(mistake.end))
+        : (
+            items.find((i) => i.severity === DiagnosticSeverity.Error) ??
+            items[0]
+          )?.range;
       const editor = window.activeTextEditor;
       if (
         first &&
         editor?.document === doc &&
         doc.offsetAt(editor.selection.active) === offset
       ) {
-        editor.selection = new Selection(first.range.start, first.range.end);
-        editor.revealRange(first.range);
+        editor.selection = new Selection(first.start, first.end);
+        editor.revealRange(first);
       }
       window.setStatusBarMessage(
-        first || truncated
+        first || truncated || quotes.length
           ? t("Spook: See validation findings in Problems")
           : section.kind === "script"
             ? t("Spook: Script passed validation")

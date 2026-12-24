@@ -36,12 +36,13 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "361e09537d0946c3",
-      "source": "058ebdba18d3317f",
+      "hash": "b3fbdfac710794d0",
+      "source": "c64e3631d83f14aa",
       "glossary": {
         "Enter": "Invio",
         "action": "azione",
         "area": "area",
+        "automation": "automazione",
         "blueprint": "progetto",
         "condition": "condizione",
         "custom integration": "integrazione personalizzata",
@@ -58,7 +59,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "hover-for-the-answer",
@@ -96,43 +97,56 @@
     },
     {
       "id": "templates-with-their-result",
-      "hash": "74f6829b642a018f",
-      "source": "07ed3b7e68098fc6",
-      "glossary": {
-        "template": "modello"
-      },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": "what-does-this-target-hit",
-      "hash": "7f9e2cbd46843096",
-      "source": "8a8c57b700d1a6c6",
-      "glossary": {
-        "action": "azione",
-        "list": "lista"
-      },
-      "model": "manual",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "keep-an-eye-on-it",
-      "hash": "e744464ca76737ce",
-      "source": "0bdc3c871e127b68",
+      "hash": "e2ded7a3829afd62",
+      "source": "9752d53068b80bd0",
       "glossary": {
         "automation": "automazione",
         "entity": "entità",
-        "script": "script",
-        "sidebar": "barra laterale",
+        "state": "stato",
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "7c3e3c5cea38822b",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "condition": "condizione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "template": "modello",
+        "trigger": "attivazione",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "d1a7db957e3320f0",
+      "source": "9c63c20486222ea8",
+      "glossary": {
+        "automation": "automazione",
+        "entity": "entità",
+        "restart": "riavviare",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "template": "modello",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "what-goes-where",
-      "hash": "e21720fd11db303b",
-      "source": "899ad380e5b12979",
+      "hash": "6251ffd54eb70e71",
+      "source": "96db5669a7a7d035",
       "glossary": {
         "action": "azione",
         "condition": "condizione",
@@ -141,7 +155,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

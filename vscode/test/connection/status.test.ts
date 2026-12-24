@@ -13,7 +13,7 @@ const stub =
   "data:text/javascript," +
   encodeURIComponent(`
   export const firstMcpSetup=()=>()=>{},showAgentTools=()=>{};
-  export const version="1.130.0",Uri={},studioSaveStatus=()=>{},noneFound=(kind,home)=>["none",kind,home].join(" ");
+  export const version="1.130.0",Uri={joinPath(){}},studioSaveStatus=()=>{},noneFound=(kind,home)=>["none",kind,home].join(" ");
   export const window={createOutputChannel:()=>({info(){},warn(){},dispose(){}})}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
   export const session={}, noop=()=>{}, memoryVersions=noop, versionKeeper=()=>({dispose(){}});
   export function connectionController(context,host,folder,display){
@@ -27,11 +27,10 @@ const stub =
   }
   export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
     showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
-    registerWebSignOut=noop, newCommand=noop,workspaceLabel=name=>name,workspaceHome=()=>session.folder,
-    chooseHomeWorkspace=noop;
-  export function enterHomeWorkspace(){session.mounts++;return session.mounting}
+    registerWebSignOut=noop, newCommand=noop,configurationScheme="spook-config",workspaceHome=()=>session.folder,
+    openConfigurationFolder=(_,remote)=>session.opened.push(remote.home);
 `);
-const { window, workspace, commands, session } = await import(stub);
+const { window, commands, session } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     if (
@@ -41,6 +40,7 @@ const hooks = registerHooks({
           "./i18n.ts",
           "./connection/menu.ts",
           "./log.ts",
+          "./pages/ghost.ts",
           "./connection/details/commands.ts",
           "./connection/details/problem.ts",
           "./connection/home.ts",
@@ -58,6 +58,7 @@ hooks.deregister();
 type Item = QuickPickItem & { command?: string };
 function start(home = "https://home.example/", desktop = true) {
   session.tabs = [];
+  session.opened = [];
   session.live = [];
   session.welcome = [];
   session.tries = 0;
@@ -114,7 +115,6 @@ function start(home = "https://home.example/", desktop = true) {
     } as unknown as ExtensionContext,
     {
       desktop,
-      canRestoreWorkspace: async () => true,
       savedSignOut: (remote: Remote) => async () => {
         signedOut.push(remote);
       },
@@ -292,45 +292,23 @@ test("the sidebar only opens when asked, not after connecting", async () => {
   assert.equal(explorer.length, 1);
 });
 
-test("only explicit Connect enters the workspace, once per concurrent selection", async () => {
-  session.mounts = 0;
+test("only explicit Connect opens the home, once per concurrent selection, and never its folder", async () => {
   start();
   session.display(undefined);
   session.display(session.current);
   session.items = [];
   window.showInformationMessage = () => undefined;
   await session.choose();
-  assert.equal(session.mounts, 0);
+  assert.deepEqual(session.tabs, []);
   await Promise.all([
     commands.executeCommand("spook.connect"),
     commands.executeCommand("spook.connect"),
   ]);
-  assert.equal(session.mounts, 1);
   assert.deepEqual(session.tabs, [session.current.home]);
-});
+  assert.deepEqual(session.opened, []);
 
-test("the account switch guard includes unsaved files only from the mounted home", async () => {
-  const home = "https://example.test/";
-  const uri = {
-    scheme: "spook-config",
-    authority: "home-test",
-    path: "/config/a.yaml",
-  };
-  session.folder = { home, root: { ...uri, path: "/config" } };
-  workspace.textDocuments = [{ uri, isDirty: true }];
-  try {
-    start(home);
-    assert.equal(await session.hasDrafts(home), true);
-    assert.equal(await session.hasDrafts("https://another.test/"), false);
-    workspace.textDocuments = [
-      { uri, isDirty: false },
-      { uri: { ...uri, authority: "other" }, isDirty: true },
-    ];
-    assert.equal(await session.hasDrafts(home), false);
-  } finally {
-    session.folder = undefined;
-    workspace.textDocuments = [];
-  }
+  await commands.executeCommand("spook.openConfigurationFolder");
+  assert.deepEqual(session.opened, [session.current.home]);
 });
 
 test("the status bar says how the reconnecting goes, and trying again is one selection away", async () => {
@@ -396,11 +374,11 @@ test("Welcome is told about every change, in the same words as the rest", () => 
 
 test("trying again after a failed connection ends like connecting does", async () => {
   const { executed } = start();
-  session.mounts = 0;
+  const { home } = session.current;
   await commands.executeCommand("spook.connect");
-  assert.equal(session.mounts, 1);
-  await session.again({ home: session.current.home });
-  assert.equal(session.mounts, 2);
+  assert.deepEqual(session.tabs, [home]);
+  await session.again({ home });
+  assert.deepEqual(session.tabs, [home, home]);
   assert.deepEqual(executed, ["spook.connect"]);
 });
 
@@ -448,16 +426,9 @@ test("a mounted configuration uses one connected indicator and restores the disc
   }
 });
 
-test("the browser opens in the destination workspace only and stays closed on reconnect", async (t) => {
-  t.after(() => {
-    delete session.mounting;
-    delete session.folder;
-  });
+test("the browser opens with the folder of the home and stays closed on reconnect", (t) => {
+  t.after(() => delete session.folder);
   const home = "https://home.example/";
-  start(home);
-  session.mounting = true;
-  await commands.executeCommand("spook.connect");
-  assert.deepEqual(session.tabs, []);
   session.folder = {
     home,
     root: { scheme: "spook-config", authority: "Lake house" },

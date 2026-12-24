@@ -529,6 +529,11 @@ async def test_a_script_that_needs_fields(
     assert result == {"started": False, "because": "needs_fields"}
     assert not any(calls.values())
 
+    given = {"variables": {"who": "Everyone"}}
+    result = (await ask(client, {**_to_run(answer), **given}))["result"]
+    assert result["started"] is True
+    assert calls["notify.phone"][0].data["message"] == "Everyone"
+
 
 async def test_the_text_that_is_loaded(
     client: MockHAClientWebSocket, calls: dict[str, list[ServiceCall]]

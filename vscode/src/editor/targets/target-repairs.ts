@@ -21,6 +21,23 @@ function pairs(id: string) {
   return result;
 }
 
+function likenessOf(one: Set<string>, other: Set<string>) {
+  let common = 0;
+  for (const pair of one) if (other.has(pair)) common++;
+  return (2 * common) / (one.size + other.size);
+}
+
+// Whether one ID is likely what somebody meant with the other: almost the same
+// name in the same domain, or the same name in another one.
+export function resembles(id: string, other: string) {
+  const [domain, name] = id.split(".");
+  const [otherDomain, otherName] = other.split(".");
+  return (
+    name === otherName ||
+    (domain === otherDomain && likenessOf(pairs(id), pairs(other)) >= 0.5)
+  );
+}
+
 // What is known about the place that needs a replacement, apart from its ID.
 export type Hints = {
   renamed?: string;
@@ -58,14 +75,9 @@ export function repairOptions(
         !disabled && id !== ref.id && validTargetId(ref.kind, id),
     )
     .map((target) => {
-      const candidate = pairs(target.id);
-      let common = 0;
-      for (const pair of candidate) if (original.has(pair)) common++;
       // The ID of a device is random, so looking alike means nothing there.
       let likeness =
-        ref.kind === "device"
-          ? 0
-          : (2 * common) / (original.size + candidate.size);
+        ref.kind === "device" ? 0 : likenessOf(pairs(target.id), original);
       // Belonging to what was chosen says more than any likeness.
       if (near?.has(target.id)) likeness += 1.2;
       const type = deviceClass?.(target.id);

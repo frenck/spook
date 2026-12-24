@@ -3,8 +3,8 @@ import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 import {
+  homeBlueprint,
   readDefinition,
-  sharedBlueprint,
 } from "../../../../src/editor/blueprints/preview/source.ts";
 
 const source: CompletionSource = {
@@ -61,27 +61,29 @@ test("stale instances skip reads and discard in-flight results", async () => {
   assert.equal(calls, 1);
 });
 
-test("managed drafts use the exact shared file and respect revoked access", async () => {
+test("managed drafts use the exact file on the home, and nothing when it does not give it", async () => {
   const calls: unknown[] = [];
   const remote = {
     client: {
-      result: { capabilities: ["editor.shared_yaml"] },
+      result: { capabilities: ["editor.folder"] },
       async request(...args: unknown[]) {
         calls.push(args);
-        if (calls.length > 1) throw new Error("File unavailable.");
-        return { text: "shared" };
+        if (calls.length > 1) return { refused: "closed", why: "outside" };
+        const text = "on the home";
+        const data = Buffer.from(text).toString("base64");
+        return { marker: "one", size: text.length, data };
       },
     },
   } as unknown as Remote;
   const draft: CompletionSource = {
     ...source,
     kind: "script",
-    readBlueprint: sharedBlueprint(remote),
+    readBlueprint: homeBlueprint(remote),
   };
-  assert.equal(await readDefinition(draft, path), "shared");
+  assert.equal(await readDefinition(draft, path), "on the home");
   assert.equal(await readDefinition(draft, path), undefined);
   const request = [
-    "spook/editor/shared_yaml",
+    "spook/editor/folder_read",
     { path: "blueprints/script/author/lights.yaml" },
   ];
   assert.deepEqual(calls, [request, request]);

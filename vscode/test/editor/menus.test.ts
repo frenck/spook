@@ -151,7 +151,6 @@ test("each host has a keyboard route to every supported command", () => {
   );
   const desktopOnly = new Set([
     "spook.manageHomes",
-    "spook.openWorkspace",
     "spook.openHomeTerminal",
     "spook.openHomeTab",
   ]);
@@ -203,6 +202,7 @@ test("fresh installs show the home and run application-scoped checks by default"
     "spook.checks.namesAndFields",
     "spook.sidebar.alwaysShow",
     "spook.browser.openOnConnect",
+    "spook.configurationFolder.hideSystemFiles",
   ]) {
     const setting = settings[name];
     assert.ok(setting, name);
@@ -389,12 +389,21 @@ test("Compare with Saved is offered offline", () => {
   );
 });
 
-test("desktop home commands stay available offline and hidden on the web", () => {
+test("the homes of this computer stay available offline and hidden on the web", () => {
   expectPalette("spook.manageHomes", "!isWeb");
+});
+
+test("the configuration folder is offered everywhere but where it is a folder already", () => {
   expectPalette(
-    "spook.openWorkspace",
-    "!isWeb && (!spook.configurationWorkspace || spook.workspaceNameChanged)",
-    "!isWeb",
+    "spook.openConfigurationFolder",
+    "isWorkspaceTrusted && !spook.folderIsLocal",
+  );
+  const [offer] = menus["view/title"].filter(
+    ({ command }) => command === "spook.openConfigurationFolder",
+  );
+  assert.equal(
+    offer.when,
+    "view == spook.home && isWorkspaceTrusted && !spook.folderIsLocal",
   );
 });
 
@@ -426,7 +435,11 @@ test("Home Assistant owns editing and Spook owns diagnostics, leaving Explorer f
     viewsContainers.activitybar.map((item) => item.title),
     ["Home Assistant", "Spook"],
   );
-  assert.ok(!("explorer" in views));
+  // Only there while the files of a configuration folder are not.
+  assert.deepEqual(
+    views.explorer.map(({ id, when }) => [id, when]),
+    [["spook.configurationFolderNotice", "spook.configurationFolderWaitsFor"]],
+  );
   assert.deepEqual(
     views.spookHomeAssistant.map((view) => english(view.name)),
     ["Home", "Devices and Entities", "In This Document", "Local Drafts"],
@@ -519,11 +532,10 @@ test("the home header opens the integrated browser on trusted desktop connection
   assert.match(button?.group ?? "", /^navigation/);
 });
 
-test("the native remote indicator labels the workspace and offers the connection menu", () => {
+test("the remote indicator shows the name of the home and offers the connection menu", () => {
   const formatter = manifest.contributes.resourceLabelFormatters.find(
     (entry) => entry.scheme === "spook-config",
   );
-  assert.equal(formatter?.formatting.workspaceSuffix, "Home Assistant");
   assert.equal(formatter?.formatting.label, "${path}");
   assert.deepEqual(
     manifest.contributes.commands.find(
@@ -534,7 +546,7 @@ test("the native remote indicator labels the workspace and offers the connection
   assert.deepEqual(menus["statusBar/remoteIndicator"], [
     {
       command: "spook.remoteHome",
-      when: "spook.configurationWorkspace",
+      when: "spook.configurationFolder",
       group: "virtualfs_01_spook-config_connection",
     },
   ]);
@@ -727,7 +739,16 @@ test("Devices and Entities leaves the connection to the Home view, and VS Code i
   ])
     assert.ok(!entities.includes(command), command);
   assert.ok(entities.includes("findEntity"));
-  assert.ok(!("explorer/context" in menus));
+  // VS Code cannot search the files of a home, so Spook's search is there.
+  assert.deepEqual(
+    menus["explorer/context"].map(({ command, when }) => [command, when]),
+    [
+      [
+        "spook.searchHome",
+        "resourceScheme == spook-config && explorerResourceIsFolder && spook.connected",
+      ],
+    ],
+  );
 });
 
 test("no menu lists the same entry twice", () => {
@@ -1000,6 +1021,44 @@ test("what this would do is asked where somebody writes an automation or script"
 
   const toolbar: { command?: string }[] = menus["editor/title"];
   assert.ok(!toolbar.some((item) => item.command === command));
+});
+
+test("leaving a blueprint and comparing a scene are in the text, where they apply", () => {
+  const draft = (kind: string, more: Context = {}): Context => ({
+    "spook.connected": true,
+    isWorkspaceTrusted: true,
+    resourceScheme: "spook",
+    "spook.draftKind": kind,
+    ...more,
+  });
+  const uses = { "spook.usesBlueprint": true };
+  for (const menu of ["editor/context", "commandPalette"] as const) {
+    const offered = (command: string, given: Context) =>
+      menus[menu].some(
+        (item) =>
+          item.command === "spook." + command && applies(item.when, given),
+      );
+    for (const kind of ["automation", "script"]) {
+      assert.ok(offered("makeThisMyOwn", draft(kind, uses)));
+      assert.ok(!offered("makeThisMyOwn", draft(kind)));
+      assert.ok(!offered("compareWithRoom", draft(kind)));
+    }
+    assert.ok(offered("compareWithRoom", draft("scene")));
+    assert.ok(!offered("makeThisMyOwn", draft("scene", uses)));
+    for (const without of [
+      { "spook.connected": false },
+      { resourceScheme: "file" },
+    ]) {
+      const own = draft("automation", { ...uses, ...without });
+      assert.ok(!offered("makeThisMyOwn", own));
+      assert.ok(!offered("compareWithRoom", draft("scene", without)));
+    }
+  }
+  assert.equal(english("%command.spook.makeThisMyOwn%"), "Make This My Own…");
+  assert.equal(
+    english("%command.spook.compareWithRoom%"),
+    "Compare with the Room…",
+  );
 });
 
 test("an icon means one thing, wherever a command shows it", () => {

@@ -1,18 +1,30 @@
 import { t } from "../i18n.ts";
 import { window, workspace } from "vscode";
 import type { EditorClient } from "../protocol/client.ts";
-import { configure } from "../protocol/onboarding/config-flow.ts";
+import {
+  configure,
+  type FlowRequest,
+} from "../protocol/onboarding/config-flow.ts";
 import { install, lookup } from "../protocol/onboarding/marketplace.ts";
 import {
   diagnoseSetup,
   SetupRequired,
   type SetupHandler,
 } from "../protocol/setup.ts";
-import { homeURL, studioHome } from "./home.ts";
+import { displayName, homeURL, studioHome } from "./home.ts";
+
+// The home of the app has no address to show, so its own name has to do.
+async function destination(home: string, request: EditorClient["request"]) {
+  if (home !== studioHome) return homeURL(home);
+  const config = await request<{ location_name?: unknown }>("get_config").catch(
+    () => undefined,
+  );
+  return displayName(config?.location_name, "Home Assistant");
+}
 
 export function setup(
   home: string,
-  accessToken: () => string | undefined,
+  flow: FlowRequest | undefined,
   version: string,
   signal: AbortSignal,
 ): SetupHandler {
@@ -21,23 +33,18 @@ export function setup(
   const manual = { title: t("Continue in Home Assistant") };
 
   return async ({ issue }, request, homeassistant) => {
-    const token = accessToken();
     if (stopped()) return "cancel";
-    if (
-      home === studioHome ||
-      !token ||
-      (issue !== "missing" && issue !== "unconfigured") ||
-      tried.has(issue)
-    )
+    if ((issue !== "missing" && issue !== "unconfigured") || tried.has(issue))
       return "manual";
     tried.add(issue);
 
     let guided = false;
     async function approve(action: string, detail: string) {
+      const place = await destination(home, request);
       if (stopped()) return false;
       const approveAction = { title: action };
       const choice = await window.showWarningMessage(
-        t("{0} on {1}?", action, homeURL(home)),
+        t("{0} on {1}?", action, place),
         { modal: true, detail },
         approveAction,
         manual,
@@ -48,9 +55,9 @@ export function setup(
 
     try {
       if (issue === "unconfigured") {
+        if (!flow) return "manual";
         const result = await configure(
-          home,
-          token,
+          flow,
           () =>
             approve(
               t("Set Up Spook"),

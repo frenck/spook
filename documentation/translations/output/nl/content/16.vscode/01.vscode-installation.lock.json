@@ -67,8 +67,8 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "da827eb3e0e4abc8",
-      "source": "3daa692bfbc83382",
+      "hash": "aa385c44bd3beb5d",
+      "source": "c56dbf7c2c97b0c4",
       "glossary": {
         "automation": "automatisering",
         "dashboard": "dashboard",
@@ -76,7 +76,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "in-your-browser",

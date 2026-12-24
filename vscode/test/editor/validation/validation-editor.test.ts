@@ -175,6 +175,7 @@ function fixture(oldSyntax = true) {
     changed,
     refresh: validation.refreshScriptNotes,
     manual: () => validation.manual(doc, draft),
+    rejected: () => validation.rejected(doc, draft),
     batch,
     doc,
     data,
@@ -207,6 +208,30 @@ test("manual and batch checks note changed script fields only at resolved call s
   );
   assert.equal(h.payloads.length, 2);
   assert.doesNotMatch(JSON.stringify(h.payloads), /privateField|draftScripts/);
+});
+
+test("a mistake in the YAML has one message, and not another one of Home Assistant", async () => {
+  const h = fixture();
+  h.doc.getText = () => `triggers: []
+actions:
+  - action: light.turn_on
+    target:
+    entity_id: light.hall
+`;
+  h.issues.push({
+    path: ["actions", 0, "target"],
+    message: "expected a dictionary",
+    code: "invalid_config",
+    severity: "error",
+  });
+  await h.manual();
+  assert.deepEqual(h.payloads, []);
+  assert.deepEqual(h.published, []);
+  assert.match(h.messages[0], /Fix YAML errors/);
+
+  window.showErrorMessage = (message: string) => h.messages.push(message);
+  await h.rejected();
+  assert.match(h.messages[1], /^Not saved\. This line has 2 spaces too few\./);
 });
 
 test("batch validation leaves an open secrets file and a draft with !secret out of remote requests", async () => {

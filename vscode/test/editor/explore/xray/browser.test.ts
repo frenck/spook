@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { Relationship } from "../../../../src/editor/explore/xray/relationships.ts";
 import { browseXray, window } from "../quick-pick-host.ts";
+import { answerLists, type List } from "../quick-pick.ts";
 
 const lamp = "light.hall";
 const automation = "automation.hall";
@@ -28,8 +29,8 @@ type Item = { action?: string; link?: Relationship };
 test("follow dependencies in either direction, return to a previous focus and inspect it", async () => {
   const steps = [automation, lamp, "back", "inspect"];
   const titles: string[] = [];
-  window.showQuickPick = (items: Item[], options: { title: string }) => {
-    titles.push(options.title);
+  answerLists(window, (items: Item[], { title }) => {
+    titles.push(title!);
     const step = steps.shift();
     assert.ok(step);
     const selected = items.find(
@@ -37,7 +38,7 @@ test("follow dependencies in either direction, return to a previous focus and in
     );
     assert.ok(selected);
     return selected;
-  };
+  });
   assert.equal(await browseXray(remote, lamp, () => true), automation);
   assert.deepEqual(
     titles.map((t) => t.split(" · ").at(-1)),
@@ -46,19 +47,20 @@ test("follow dependencies in either direction, return to a previous focus and in
 });
 
 test("cancel and stale home changes cannot hand off a selection", async () => {
-  window.showQuickPick = () => undefined;
+  answerLists(window, () => undefined);
   assert.equal(await browseXray(remote, lamp, () => true), undefined);
   let current = true;
-  window.showQuickPick = (items: Item[]) => {
+  answerLists(window, (items: Item[]) => {
     current = false;
     return items.find((item) => item.action === "inspect");
-  };
+  });
   assert.equal(await browseXray(remote, lamp, () => current), undefined);
 });
 
 test("open a dashboard consumer by its URL path only", async () => {
-  window.showQuickPick = (items: Item[]) =>
-    items.find((item) => item.link?.target.kind === "dashboard");
+  answerLists(window, (items: Item[]) =>
+    items.find((item) => item.link?.target.kind === "dashboard"),
+  );
   const paths: string[] = [];
   await browseXray(
     remote,
@@ -71,8 +73,9 @@ test("open a dashboard consumer by its URL path only", async () => {
 });
 
 test("X-ray passes only relationship counts to the chat draft", async () => {
-  window.showQuickPick = (items: Item[]) =>
-    items.find((row) => row.action === "explain");
+  answerLists(window, (items: Item[]) =>
+    items.find((row) => row.action === "explain"),
+  );
   const summary: string[] = [];
   await browseXray(
     remote,
@@ -105,13 +108,10 @@ test("browsing offers to try again and only says none after a complete answer", 
     },
   } as unknown as Remote;
   const seen: string[] = [];
-  window.showQuickPick = (
-    items: (Item & { description?: string })[],
-    { placeHolder }: { placeHolder: string },
-  ) => {
-    seen.push(placeHolder);
+  answerLists(window, (items: Item[], { placeholder }) => {
+    seen.push(placeholder!);
     return items.find((item) => item.action === "again");
-  };
+  });
   await browseXray(home, automation, () => true);
   assert.deepEqual(seen, [
     "Spook could not read what uses this.",
@@ -121,7 +121,7 @@ test("browsing offers to try again and only says none after a complete answer", 
 });
 
 test("browsing says it when the connection is lost while reading", async () => {
-  window.showQuickPick = () => assert.fail("There is nothing to pick from");
+  answerLists(window, () => assert.fail("There is nothing to pick from"));
   let current = true;
   let told = 0;
   const home = {
@@ -160,9 +160,9 @@ test("browsing shows what something uses before what uses it", async () => {
     },
   } as unknown as Remote;
   let ids: (string | undefined)[] = [];
-  window.showQuickPick = (items: Item[]) => {
+  answerLists(window, (items: Item[]) => {
     ids = items.flatMap(({ link }) => (link ? [link.target.id] : []));
-  };
+  });
   await browseXray(home, automation, () => true);
   assert.deepEqual(ids, [lamp, "script.dawn"]);
 });
@@ -175,14 +175,54 @@ test("browsing does not say that a light needs nothing", async () => {
     },
   } as unknown as Remote;
   let said: string | undefined;
-  window.showQuickPick = (
-    items: Item[],
-    { placeHolder }: { placeHolder: string },
-  ) => {
-    said = placeHolder;
+  answerLists(window, (items: Item[], { placeholder }) => {
+    said = placeholder;
     // Asking again gives the same answer.
     assert.ok(!items.some(({ action }) => action === "again"));
-  };
+  });
   await browseXray(home, lamp, () => true);
   assert.equal(said, "Nothing found in what Spook could read.");
+});
+
+test("Back finds the row and the search as they were left", async () => {
+  let gone = false;
+  const home = {
+    client: {
+      result: { capabilities: ["xray.browse"] },
+      request: async (type: string, { entity_id }: { entity_id?: string }) =>
+        type === "spook/xray/reach"
+          ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
+          : {
+              thing: { entity_id },
+              uses: {
+                automation: gone ? [] : [{ id: automation, entities: [lamp] }],
+                dashboard: [{ id: "hall-overview", entities: [lamp] }],
+              },
+            },
+    },
+  } as unknown as Remote;
+  const chosen = ({ activeItems: [row] }: List) =>
+    (row as Item | undefined)?.link?.target.id;
+
+  for (const disappears of [false, true]) {
+    gone = false;
+    const starts: unknown[] = [];
+    answerLists(window, (items: Item[], list) => {
+      starts.push([list.value, chosen(list)]);
+      switch (starts.length) {
+        case 1:
+          list.value = "hall";
+          return items.find(({ link }) => link?.target.id === automation);
+        case 2:
+          gone = disappears;
+          return items.find(({ action }) => action === "back");
+      }
+    });
+    await browseXray(home, lamp, () => true);
+    assert.deepEqual(starts, [
+      ["", undefined],
+      ["", undefined],
+      ["hall", disappears ? undefined : automation],
+    ]);
+  }
 });

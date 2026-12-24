@@ -73,8 +73,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "c7dfb9aeffb0cc70",
-      "source": "a4a11309a210445a",
+      "hash": "ffe425f78ab4cf60",
+      "source": "5a0b783255d08fd7",
       "glossary": {
         "action": "acción",
         "area": "área",
@@ -82,8 +82,10 @@
         "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
+        "helper": "ayudante",
         "script": "script",
         "state": "estado",
+        "template": "plantilla",
         "list": "lista",
         "number": "número"
       },
@@ -92,8 +94,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "6e54d4d6bcaa9a13",
-      "source": "440ade836c233d29",
+      "hash": "dc2219b0aa7c5b51",
+      "source": "b08e4151772f0bbd",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
@@ -113,7 +115,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-that-survive",

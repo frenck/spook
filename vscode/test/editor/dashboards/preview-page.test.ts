@@ -80,7 +80,8 @@ test("oversized views keep the other tabs available even on first load", async (
     replaceChildren: () => (buttons.length = 0),
     append: (button: (typeof buttons)[number]) => buttons.push(button),
   };
-  const main = { textContent: "", replaceChildren() {} };
+  const cards = { textContent: "", replaceChildren() {} };
+  const empty = { hidden: true };
   const messages: unknown[] = [];
   let receive!: (event: { data: unknown }) => void;
   runInNewContext(pageScript(previewPage()), {
@@ -90,7 +91,7 @@ test("oversized views keep the other tabs available even on first load", async (
     }),
     document: {
       querySelector: (tag: string) =>
-        tag === "nav" ? nav : tag === "main" ? main : {},
+        ({ nav, "#cards": cards, "#empty": empty })[tag] ?? {},
       createElement: () => ({ setAttribute() {} }),
     },
     window: {
@@ -108,7 +109,8 @@ test("oversized views keep the other tabs available even on first load", async (
       return true;
     },
   );
-  assert.match(main.textContent, /300 cards/);
+  assert.match(cards.textContent, /300 cards/);
+  assert.equal(empty.hidden, true);
   assert.deepEqual(
     buttons.map((b) => b.textContent),
     ["Large", "Small"],
@@ -118,8 +120,9 @@ test("oversized views keep the other tabs available even on first load", async (
   receive({
     data: { model: previewModel(text, 0, 1), values: [], status: "" },
   });
-  assert.match(main.textContent, /No cards/);
+  assert.equal(empty.hidden, false);
   receive({ data: { error: "YAML error" } });
+  assert.equal(empty.hidden, true);
   assert.equal(buttons.length, 0);
 });
 
@@ -133,7 +136,7 @@ test("a new layout keeps focus and scroll, also in a page that was hidden", () =
     append() {},
     children: [{ focus: () => steps.push("focus") }],
   };
-  const main = { replaceChildren() {}, append: () => steps.push("card") };
+  const cards = { replaceChildren() {}, append: () => steps.push("card") };
   let receive!: (event: { data: unknown }) => void;
   runInNewContext(pageScript(previewPage()), {
     acquireVsCodeApi: () => ({
@@ -142,8 +145,7 @@ test("a new layout keeps focus and scroll, also in a page that was hidden", () =
       setState() {},
     }),
     document: {
-      querySelector: (tag: string) =>
-        tag === "nav" ? nav : tag === "main" ? main : {},
+      querySelector: (tag: string) => ({ nav, "#cards": cards })[tag] ?? {},
       createElement: () => ({
         setAttribute() {},
         append() {},

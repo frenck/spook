@@ -15,46 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "fb8ea1ba6ff4d6e5",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "0a3b712f1c2a6560",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "progetto",
-        "dashboard": "plancia",
-        "list": "lista"
+        "dashboard": "plancia"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "fd23360f301a0bf1",
-      "source": "b11fa5a7ed8db221",
+      "hash": "c8be60bf0de12ea1",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "automazione",
-        "condition": "condizione",
-        "template": "modello"
+        "condition": "condizione"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "172624a496cb8c51",
-      "source": "3774e396aa5ef415",
+      "hash": "96fee5a1ec800425",
+      "source": "766099f0a04b121f",
       "glossary": {
-        "label": "etichetta",
-        "list": "lista"
+        "AI agent": "agente IA",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "label": "etichetta"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -70,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "c2e7da301293bcd9",
-      "source": "457a4ba9fe25504e",
+      "hash": "3210d8526621c8a2",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "Problemi",
         "automation": "automazione",
         "blueprint": "progetto",
         "cover": "copertura",
@@ -88,12 +89,12 @@
         "trigger ID": "ID attivatore"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "f8cf6219dfccf7e0",
-      "source": "0fe27ca5c01ef111",
+      "hash": "f0ad6a4679c7d334",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "automazione",
         "dashboard": "plancia",
@@ -102,7 +103,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

@@ -3,13 +3,13 @@ import {
   isScalar,
   isSeq,
   parseDocument,
-  stringify,
   visit,
   type YAMLMap,
 } from "yaml";
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";
+import { yamlText } from "../../yaml/write.ts";
 
 type Condition = Record<string, unknown>;
 
@@ -148,7 +148,7 @@ export function conditionRewrite(
       : [{ ...settings, ...first }, ...others];
   const indent = " ".repeat(lines.indexOf("-"));
   const newline = lines.includes("\r\n") ? "\r\n" : "\n";
-  const written = stringify(rows, { lineWidth: 0, version: "1.1" })
+  const written = yamlText(rows, { lineWidth: 0 })
     .trimEnd()
     .split("\n")
     .map((line) => indent + line)

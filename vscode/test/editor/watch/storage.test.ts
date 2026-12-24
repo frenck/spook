@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { SecretStorage } from "vscode";
-import { templatePins } from "../../../src/editor/watch/storage.ts";
+import {
+  canWatch,
+  plainName,
+  templatePins,
+  type TemplatePin,
+} from "../../../src/editor/watch/storage.ts";
 
 const home = "https://house.test/a/";
 const other = "https://house.test/b/";
 const one = { name: "Kitchen", template: "{{ states('light.kitchen') }}" };
-const two = { name: "Time", template: "{{ now() }}" };
+const two = { template: "{{ now() }}" };
 
 function fixture() {
   const values = new Map<string, string>();
@@ -24,147 +29,190 @@ function fixture() {
   return { values, secrets, pins: templatePins(secrets) };
 }
 
-test("scope secrets by exact home and store only explicit names and expressions", async () => {
+const adds =
+  (...added: TemplatePin[]) =>
+  (pins: readonly TemplatePin[]) => [...pins, ...added];
+
+const removes =
+  ({ template }: TemplatePin) =>
+  (pins: readonly TemplatePin[]) =>
+    pins.filter((pin) => pin.template !== template);
+
+test("each home has its own watches, and only the text, name, pause and who agreed are stored", async () => {
   const { values, pins } = fixture();
-  const row = { ...one, name: " Kitchen ", result: "private", home };
-  await pins.save(home, row);
-  assert.deepEqual(await pins.list(home), [one]);
-  assert.deepEqual(await pins.list(other), []);
-  assert.deepEqual(await pins.list(home.slice(0, -1)), []);
-  const [key] = values.keys();
+  const row = {
+    ...one,
+    name: " Kitchen ",
+    paused: true,
+    accounts: ["a1"],
+    result: "private",
+    home,
+  };
+  const stored = { ...one, paused: true, accounts: ["a1"] };
+  await pins.change(home, adds(row));
+  assert.deepEqual(await pins.list(home), { pins: [stored] });
+  assert.deepEqual(await pins.list(other), { pins: [] });
+  assert.deepEqual(await pins.list(home.slice(0, -1)), { pins: [] });
+
+  const [[key, value]] = values;
   assert.match(key, /^spook\.templatePins:[a-f0-9]{64}$/);
-  assert.equal(values.get(key), JSON.stringify([one]));
-  await pins.save(other, two);
+  assert.doesNotMatch(value, /private|house/);
+  assert.deepEqual(JSON.parse(value), [stored]);
+
+  await pins.change(other, adds(two));
   await pins.clear(home);
-  assert.deepEqual(await pins.list(other), [two]);
-  assert.deepEqual(await pins.list(home), []);
+  assert.deepEqual(await pins.list(other), { pins: [two] });
+  assert.deepEqual(await pins.list(home), { pins: [] });
 });
 
-test("serialize writes across stores and preserve a renamed watch on stale removal", async () => {
+test("changes wait for each other, also from another store", async () => {
   const { values, secrets, pins } = fixture();
   const second = templatePins(secrets);
-  const renamed = { ...one, name: "Lamp" };
   await Promise.all([
-    pins.save(home, one),
-    second.save(home, two),
-    pins.save(home, renamed, one.name),
-    second.remove(home, one),
+    pins.change(home, adds(one)),
+    second.change(home, adds(two)),
+    pins.change(home, (all) => [...all].reverse()),
   ]);
-  assert.deepEqual(await second.list(home), [renamed, two]);
-  await Promise.all([second.remove(home, two), pins.remove(home, renamed)]);
+  assert.deepEqual((await second.list(home)).pins, [two, one]);
+
+  await Promise.all([
+    second.change(home, removes(two)),
+    pins.change(home, removes(one)),
+  ]);
   assert.equal(values.size, 0);
-  const save = pins.save(home, one);
-  const clear = second.clear(home);
-  assert.deepEqual(await pins.list(home), []);
-  await Promise.all([save, clear]);
 });
 
-test("move saved templates by text in the displayed order and keep current names", async () => {
-  const { pins, secrets } = fixture();
-  const second = templatePins(secrets);
-  const renamed = { ...one, name: "Lamp" };
-  const order = [one.template, two.template];
-  await pins.save(home, one);
-  await pins.save(home, two);
-  await pins.save(other, one);
-  const rename = second.save(home, renamed, one.name);
-  const move = pins.move(home, one.template, 1, order);
-  const stale = second.move(home, one.template, -1, order);
-  order.reverse();
-  await rename;
-  assert.equal(await move, true);
-  assert.equal(await stale, false);
-  assert.deepEqual(await pins.list(home), [two, renamed]);
-  assert.equal(await pins.move(home, one.template, -1, order), true);
-  assert.deepEqual(await pins.list(home), [renamed, two]);
-  assert.deepEqual(await pins.list(other), [one]);
-});
+test("clearing wins from a write that is still on its way", async () => {
+  const { values, secrets, pins } = fixture();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const { store } = secrets;
+  let started!: () => void;
+  const storing = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  secrets.store = async (key, value) => {
+    started();
+    await pending;
+    await store(key, value);
+  };
 
-test("boundary and stale moves do not write or restore deleted watches", async () => {
-  const { pins, secrets } = fixture();
-  await pins.save(home, one);
-  await pins.save(home, two);
-  secrets.store = async () => assert.fail("unexpected write");
-  const order = [one.template, two.template];
-  assert.equal(await pins.move(home, one.template, -1, order), false);
-  assert.equal(await pins.move(home, two.template, 1, order), false);
-  assert.equal(await pins.move(home, "{{ missing }}", 1, order), false);
-  assert.equal(await pins.move(home, one.template, 1, [one.template]), false);
+  const change = pins.change(home, adds(one));
+  await storing;
   const clear = templatePins(secrets).clear(home);
-  assert.equal(await pins.move(home, one.template, 1, order), false);
-  await clear;
-  assert.deepEqual(await pins.list(home), []);
+  release();
+  await Promise.all([change, clear]);
+  assert.equal(values.size, 0);
+  assert.deepEqual(await pins.list(home), { pins: [] });
 });
 
-test("reject unsafe names, secret tags, invalid expressions and oversized inputs", async () => {
+test("a change from before a goodbye does not write", async () => {
   const { values, pins } = fixture();
+  assert.equal(await pins.change(home, adds(one), () => false), undefined);
+  assert.equal(values.size, 0);
+});
+
+test("a change that changes nothing does not write", async () => {
+  const { secrets, pins } = fixture();
+  await pins.change(home, adds(one));
+  secrets.store = async () => assert.fail("unexpected write");
+  assert.deepEqual(await pins.change(home, () => undefined), { pins: [one] });
+});
+
+test("only plain names, and templates that fit and have no secrets", () => {
   for (const name of [
     "",
     "   ",
     "line\nbreak",
-    "name\u202e",
+    "name‮",
     "$(key)",
     "x".repeat(65),
   ])
-    await assert.rejects(pins.save(home, { ...one, name }));
+    assert.equal(plainName(name), false, name);
+  assert.ok(plainName(" " + "x".repeat(64) + " "));
+
   for (const template of [
+    undefined,
     "",
     "not a template",
     "{{ x }} !SeCrEt key",
     "{{ x }}".padEnd(4097, " "),
   ])
-    await assert.rejects(pins.save(home, { ...one, template }));
-  assert.equal(values.size, 0);
-  const exact = { name: "x".repeat(64), template: "{{ x }}".padEnd(4096, " ") };
-  await pins.save(home, exact);
-  assert.deepEqual(await pins.list(home), [exact]);
+    assert.equal(canWatch(template), false, template);
+  assert.ok(canWatch("{{ x }}".padEnd(4096, " ")));
 });
 
-test("ten unique expressions fit, and existing pins remain editable at capacity", async () => {
+test("ten templates fit, and an eleventh is never stored", async () => {
   const { pins } = fixture();
-  const entries = Array.from({ length: 10 }, (_, i) => ({
-    name: String(i),
+  const ten = Array.from({ length: 10 }, (_, i) => ({
     template: "{{ " + i + " }}",
   }));
-  await Promise.all(entries.map((pin) => pins.save(home, pin)));
-  await assert.rejects(pins.save(home, one), /10/);
-  await pins.save(home, { ...entries[0], name: "Zero" }, entries[0].name);
-  const list = await pins.list(home);
-  assert.equal(list.length, 10);
-  assert.equal(list[0].name, "Zero");
+  await pins.change(home, adds(...ten));
+  await assert.rejects(pins.change(home, adds(one)));
+  assert.deepEqual(await pins.list(home), { pins: ten });
 });
 
-test("corrupt secrets are neither disclosed nor overwritten, but clear still works", async () => {
-  const { values, pins } = fixture();
-  await pins.save(home, one);
-  const [key] = values.keys();
+test("what cannot be read is not disclosed and never written over, and this window goes on without it", async () => {
   for (const raw of [
     "private{",
     "{}",
     JSON.stringify([one, one]),
+    JSON.stringify([{ ...one, paused: "yes" }]),
+    JSON.stringify([{ ...one, accounts: ["not a fingerprint"] }]),
     JSON.stringify([{ ...one, template: "{{ x }} !secret hidden" }]),
   ]) {
+    const { values, secrets, pins } = fixture();
+    await pins.change(home, adds(one));
+    const [key] = values.keys();
     values.set(key, raw);
-    await assert.rejects(
-      pins.list(home),
-      /The saved template watches could not be read\.$/,
-    );
-    await assert.rejects(pins.save(home, two));
-    await assert.rejects(pins.move(home, one.template, 1, [one.template]));
+
+    const fresh = templatePins({
+      get: secrets.get,
+      store: secrets.store,
+      delete: secrets.delete,
+    } as SecretStorage);
+    assert.deepEqual(await fresh.list(home), { pins: [], trouble: "read" });
+
+    const kept = { pins: [two], trouble: "read" };
+    assert.deepEqual(await fresh.change(home, adds(two)), kept);
+    assert.deepEqual(await fresh.list(home), kept);
     assert.equal(values.get(key), raw);
+
+    await fresh.clear(home);
+    assert.equal(values.size, 0);
+    assert.deepEqual(await fresh.list(home), { pins: [] });
   }
-  await pins.clear(home);
-  assert.equal(values.size, 0);
 });
 
-test("a failed write does not block a later one", async () => {
+test("a read that fails once is tried again, and loses nothing it knew", async () => {
   const { secrets, pins } = fixture();
-  const store = secrets.store;
-  secrets.store = async () => {
-    throw new Error("storage unavailable");
+  await pins.change(home, adds(one));
+  const { get } = secrets;
+  secrets.get = async () => {
+    throw new Error("private");
   };
-  await assert.rejects(pins.save(home, one), /storage unavailable/);
-  secrets.store = store;
-  await pins.save(home, two);
-  assert.deepEqual(await pins.list(home), [two]);
+  assert.deepEqual(await pins.list(home), { pins: [one], trouble: "read" });
+  secrets.get = get;
+  assert.deepEqual(await pins.list(home), { pins: [one] });
+});
+
+test("without a place for secrets, watches last as long as the window", async () => {
+  const { values, secrets, pins } = fixture();
+  secrets.store = async () => {
+    throw new Error("private");
+  };
+  assert.deepEqual(await pins.change(home, adds(one)), {
+    pins: [one],
+    trouble: "store",
+  });
+  await pins.change(home, adds(two));
+  assert.deepEqual(await pins.list(home), {
+    pins: [one, two],
+    trouble: "store",
+  });
+  assert.equal(values.size, 0);
+  // One home without a place says nothing about another.
+  assert.deepEqual(await pins.list(other), { pins: [] });
 });

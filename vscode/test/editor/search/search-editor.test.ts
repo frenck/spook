@@ -11,6 +11,7 @@ const stub =
    if(selector.scheme==="spook") this.provider=provider;
    else this.linkedProvider=provider;
  }};
+ export const FileSystemError={},Uri={};
  export class Range {}
  export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
  export const ProgressLocation={Window:1},QuickPickItemKind={Separator:-1};
@@ -54,6 +55,9 @@ function host(id = "light.hall") {
     linked: true,
     text: id,
     managedFailure: false,
+    folderRequests: [] as object[],
+    // What the home found in its configuration folder.
+    folder: {} as object,
     extra: [] as unknown[],
     blueprintCalls: [] as string[],
     impactCalls: [] as unknown[],
@@ -113,6 +117,10 @@ function host(id = "light.hall") {
               ],
             },
           };
+        if (type === "spook/editor/folder_search") {
+          state.folderRequests.push(args);
+          return state.folder;
+        }
         if (type !== "spook/editor/search" || state.managedFailure)
           throw new Error("offline");
         state.searchRequests.push(args);
@@ -215,6 +223,7 @@ function host(id = "light.hall") {
       return input.id;
     },
     files: { copies: async () => [] },
+    fileOf: (path: string) => "spook-config:/" + path,
     linked: {
       async at() {
         return {
@@ -260,7 +269,7 @@ function host(id = "light.hall") {
     },
   };
   const args = [
-    { subscriptions: [] },
+    { subscriptions: [], globalState: { get: () => [] } },
     () => current,
     (uri: unknown) => (uri === managedDoc.uri ? draft : undefined),
     async () => {
@@ -763,4 +772,69 @@ test("Find All References never reports silence for what it could not read", asy
   const locations = await h.runManaged(true);
   assert.deepEqual(locations, []);
   assert.match(h.messages[0], /Not read: linked files, managed YAML/);
+});
+
+// Searches for "wake", with this in the configuration folder.
+async function searchFolder(folder: object, choices: string[] = []) {
+  const h = host();
+  h.remote.client.result.capabilities.push("editor.folder");
+  h.state.folder = folder;
+  h.doc.getText = () => "wake";
+  window.showInputBox = async () => "wake";
+  const picks: QuickPickItem[][] = [];
+  window.showQuickPick = (items: QuickPickItem[]) => {
+    picks.push(items);
+    const choice = choices.shift();
+    return items.find(({ label }) => label === choice);
+  };
+  await commands["spook.searchHome"]();
+  return { ...h, picks };
+}
+const match = {
+  path: "packages/hall.yaml",
+  line: 3,
+  start: 2,
+  end: 6,
+  preview: "wake: true",
+};
+const found = { matches: [match], cut: false, unread: 0 };
+
+test("a text search also covers the configuration folder, and opens what it found", async () => {
+  const h = await searchFolder(found, ["wake: true"]);
+  assert.deepEqual(h.state.folderRequests, [{ query: "wake" }]);
+  assert.deepEqual(
+    h.picks[0].slice(-4).map(({ label, description }) => [label, description]),
+    [
+      ["packages/hall.yaml", undefined],
+      ["wake: true", "packages/hall.yaml · 4"],
+      ["This Search", undefined],
+      ["$(filter) Leave Out custom_components, www", undefined],
+    ],
+  );
+  assert.deepEqual(h.opened, ["spook-config:/packages/hall.yaml"]);
+});
+
+test("somebody can leave out the folders with what others wrote, and says so in the answer", async () => {
+  const h = await searchFolder(found, [
+    "$(filter) Leave Out custom_components, www",
+    "$(filter) Search custom_components, www Too",
+  ]);
+  assert.deepEqual(h.state.folderRequests, [
+    { query: "wake" },
+    { query: "wake", skip: ["custom_components", "www"] },
+    { query: "wake" },
+  ]);
+  assert.match(h.picks[1].at(-1)!.detail!, /Not searched: custom_components/);
+});
+
+test("a search that did not see everything never says there is nothing", async () => {
+  const cut = await searchFolder({ matches: [], cut: true, unread: 2 });
+  assert.deepEqual(cut.messages, [
+    "Nothing found in what Spook could read. There can be more in the configuration folder. 2 files are too large to search, or could not be read.",
+  ]);
+
+  const failed = await searchFolder({ refused: "busy" });
+  assert.deepEqual(failed.messages, [
+    "Nothing found in what Spook could read. Spook could not search the configuration folder of House.",
+  ]);
 });

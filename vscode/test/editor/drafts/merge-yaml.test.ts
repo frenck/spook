@@ -16,7 +16,7 @@ test("patch nested fields without losing local comments, quotes or block strings
   assert.deepEqual(parseDraft(result), config);
   assert.match(result, /# night\nalias: 'Lights'/);
   assert.match(result, /description: \|/);
-  assert.match(result, /lamp: on # default/);
+  assert.match(result, /lamp: "on" # default/);
 });
 test("no edits preserve exact bytes, even without a final newline", () => {
   const text = "id: 'yes'\nviews: []";

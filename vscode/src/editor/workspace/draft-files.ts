@@ -27,6 +27,7 @@ import {
 } from "../drafts/draft.ts";
 
 import { workspaceHome } from "./home-workspace.ts";
+import { quotesLike } from "../yaml/write.ts";
 import { workspaceFiles } from "./workspace-files.ts";
 import { documentFilename } from "./explorer-model.ts";
 import { editorText } from "./editor-text.ts";
@@ -405,9 +406,11 @@ export function registerFiles(
   // Reverting recovered typing leaves a document like any other.
   function reverted(doc: TextDocument, draft: Draft) {
     const item = recovered.get(draft);
-    if (!item || !shows(doc, render(item.config))) return;
+    if (!item) return;
+    const text = quotesLike(render(item.config), doc.getText());
+    if (!shows(doc, text)) return;
     recovered.delete(draft);
-    draft.reset(item);
+    draft.reset(item, text);
     decorations.fire(doc.uri);
   }
 
@@ -611,6 +614,7 @@ export function registerFiles(
     text: string,
     label?: string,
     pendingCategory?: PendingCategory,
+    calledAs?: string,
   ) {
     const key = "new:" + crypto.randomUUID();
     const ref = { kind, id: label || "New " + kind };
@@ -618,7 +622,13 @@ export function registerFiles(
     const uri = detachedUri("new-" + id, home, ref);
     const draft = new Draft(home, ref, {
       key,
-      snapshot: { revision: "", text, pendingCategory, edited: Date.now() },
+      snapshot: {
+        revision: "",
+        text,
+        pendingCategory,
+        calledAs,
+        edited: Date.now(),
+      },
     });
     await persist(uri, draft);
     paths.set(id, uri);
@@ -724,9 +734,16 @@ export function registerFiles(
     return original;
   }
 
-  function comparison(uri: Uri, item: ManagedDocument) {
+  // Without another text to put it next to, it goes next to the draft.
+  function comparison(uri: Uri, item: ManagedDocument, beside?: string) {
     const saved = uri.with({ scheme: "spook-saved", query: item.revision });
-    comparisons.set(saved.toString(), render(item.config));
+    const key = uri.toString();
+    const other =
+      beside ??
+      openDocument(key)?.getText() ??
+      files.get(key)?.draft.fileText ??
+      "";
+    comparisons.set(saved.toString(), quotesLike(render(item.config), other));
     return saved;
   }
 

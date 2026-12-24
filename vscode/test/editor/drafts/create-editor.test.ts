@@ -357,11 +357,24 @@ test("capture refreshes after picking and only creates a local scene for availab
   assert.equal(calls.length, 0);
   await run("captureScene", { kind: "scene", remote });
   assert.deepEqual(calls, ["get_states", "get_states"]);
-  assert.match(warnings[0], /switch.desk/);
+  assert.deepEqual(warnings, ["Left out, unavailable now: switch.desk."]);
   assert.equal(opened.length, 1);
   assert.deepEqual(parseDraft(drafts[0].text, "scene").entities, {
     "light.hall": { state: "on" },
   });
+});
+
+test("capture says why when nothing it could use is left", async () => {
+  const { remote, run, drafts } = fixture();
+  const errors: string[] = [];
+  window.showErrorMessage = (message: string) => errors.push(message);
+  remote.client.request = (async () => [
+    { entity_id: "light.hall", state: "unavailable" },
+  ]) as Remote["client"]["request"];
+  window.showQuickPick = (items: unknown[]) => items;
+  await run("captureScene");
+  assert.deepEqual(errors, ["Left out, unavailable now: light.hall."]);
+  assert.equal(drafts.length, 0);
 });
 
 test("capture stops on a home switch before refreshing selected states", async () => {
@@ -413,7 +426,10 @@ test("selected device lights can be captured directly into a same-home scene edi
   window.showQuickPick = (items: { picked: boolean }[]) =>
     items.filter((item) => item.picked);
   window.showInformationMessage = () => ({ id: "update" });
+  const warnings: string[] = [];
+  window.showWarningMessage = (message: string) => warnings.push(message);
   await run("captureScene", device);
+  assert.deepEqual(warnings, ["Left out: 1 sensor. A scene cannot set it."]);
   assert.equal(drafts.length, 0);
   assert.equal(updates.length, 1);
   assert.deepEqual(parseDraft(updates[0], "scene").entities, {

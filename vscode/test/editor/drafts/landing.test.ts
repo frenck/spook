@@ -183,6 +183,36 @@ test("undo is offered only for the saved document in front", (t) => {
   assert.doesNotMatch(status.tooltip, /go back to it/);
 });
 
+test("a new dashboard can be opened right away, and a later save says less", (t) => {
+  const { save, connect, doc } = fixture(t);
+  save("dashboard", { submitted: "views: []\n", first: true });
+  assert.equal(
+    status.text,
+    "$(check) Saved wall-panel to My Home. It is ready to view. $(link-external) Open in Home Assistant",
+  );
+  assert.equal(status.command.command, "spook.openDashboardExternal");
+  assert.deepEqual(status.command.arguments, [doc.uri]);
+  assert.match(
+    status.accessibilityInformation.label,
+    /Select to open it in Home Assistant\.$/,
+  );
+
+  // It opens the dashboard of the editor in front, in the home that is there.
+  window.activeTextEditor = undefined;
+  window.activate();
+  assert.equal(status.command, undefined);
+  assert.doesNotMatch(status.text, /Open in/);
+  window.activeTextEditor = { document: doc };
+  connect(undefined);
+  assert.equal(status.command, undefined);
+
+  connect();
+  save("dashboard", { submitted: "views: []\n" });
+  assert.equal(status.command, undefined);
+  save("script", { first: true });
+  assert.equal(status.command, undefined);
+});
+
 test("long names leave room for the outcome", (t) => {
   const { save } = fixture(t);
   save("script", { submitted: `alias: ${"Hallway ".repeat(12)}\n` });

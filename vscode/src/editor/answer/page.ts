@@ -1,56 +1,59 @@
+import type { Webview } from "vscode";
 import { locale } from "../../i18n.ts";
 import { escape } from "../../webview-text.ts";
-import { styles } from "../../connection/details/styles.ts";
+import { drawGhost, ghostScript, type Mood } from "../../pages/ghost.ts";
+import { styles } from "../../pages/styles.ts";
 
 // What the tabs that answer a question about a home have in common: one column
 // with the question, buttons to ask on, and rows with places to go to.
 const answerStyles = `
-[hidden]{display:none!important}
-.kicker{overflow-wrap:anywhere}
-h1{margin:18px 0 4px}
-h1:focus{outline:none}
-h1:focus-visible{outline:2px solid var(--vscode-focusBorder)}
+.top{margin:14px 0 4px}
 nav{margin-top:14px}
 #answer{margin-top:22px;padding:0}
 #answer ol,#answer ul{margin:0;padding-left:1.8em}
 #answer li{padding:8px 0}
 #answer li::marker{color:var(--muted)}
 #answer li p{margin-top:2px}
-.go{margin:6px 8px 0 0;padding:3px 10px}
+#answer li>button{margin:6px 8px 0 0}
 #notes p{margin-top:8px}
-[aria-disabled=true]{color:var(--vscode-disabledForeground);cursor:default}
-button[aria-disabled=true]:not(.ask){border-style:dashed}
 `;
 
 // Only what stands still: the answer comes later, as text and never as HTML.
+// Every message can say which mood of Spook fits what it tells, and the id of
+// the one button that is the likely next step, or none.
 export function answerPage({
   home,
   title,
   style,
   body,
   script,
+  webview,
+  moods = [],
 }: {
   home: string;
   title: string;
   style: string;
   body: string;
   script: string;
+  webview?: Webview;
+  moods?: Mood[];
 }) {
   const nonce = crypto.randomUUID();
+  const ghost = drawGhost(webview, moods);
   return `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${ghost.policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
 <style nonce="${nonce}">${styles}${answerStyles}${style}</style></head>
 <body><main>
 <header><div class="kicker">${escape(home)}</div><div role="status" id="status"></div></header>
-<h1 id="heading" tabindex="-1"></h1>
+<div class="top"><h1 id="heading" tabindex="-1"></h1>${ghost.html}</div>
 ${body}
 </main>
 <script nonce="${nonce}">
 const vscode=acquireVsCodeApi();
-${answerScript}
+${ghostScript}${answerScript}
 ${script}
 post({action:"ready"});
 </script></body></html>`;
@@ -73,8 +76,18 @@ document.addEventListener("click",event=>{
   const button=event.target.closest("button");
   if(!button||button.getAttribute("aria-disabled")==="true")return;
   const {action,key}=button.dataset;
-  if(action)post(key===undefined?{action}:{action,key});
-  else if(button.dataset.target)post({target:Number(button.dataset.target),version:shown});
+  // The place somebody leaves, for who wants to bring them back to it.
+  const scroll=window.scrollY;
+  if(action)post(key===undefined?{action,scroll}:{action,key});
+  else if(button.dataset.target)post({target:Number(button.dataset.target),version:shown,scroll});
+});
+function lead(id){
+  for(const button of document.querySelectorAll("button"))
+    button.classList.toggle("primary",!!id&&button.id===id);
+}
+window.addEventListener("message",({data})=>{
+  feel(data.mood);
+  if(data.main!==undefined)lead(data.main);
 });
 let shown;
 function press(label,target,name){
@@ -95,7 +108,7 @@ function rowsOf(rows,ordered){
     for(const more of row.more)item.append(sentence("p",more));
     if(row.rows.length)item.append(rowsOf(row.rows,false));
     for(const {label,target,describe} of row.buttons){
-      const button=press(label,target,"go");
+      const button=press(label,target,"small");
       button.setAttribute("aria-label",describe);
       item.append(button);
     }

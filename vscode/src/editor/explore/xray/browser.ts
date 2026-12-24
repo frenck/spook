@@ -4,6 +4,7 @@ import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { pickFrom, type Spot } from "../spot-picker.ts";
 import {
   readXray,
   type Focus,
@@ -14,7 +15,14 @@ import {
 type Choice = QuickPickItem & {
   action?: "back" | "inspect" | "explain" | "again";
   link?: Relationship;
+  group?: string;
 };
+
+// A name can be there twice: something can use what it is used by.
+function rowOf({ action, link, group }: Choice) {
+  return link ? [group, link.target.kind, link.target.id].join("/") : action!;
+}
+
 const icons = {
   entity: "symbol-field",
   device: "circuit-board",
@@ -35,7 +43,7 @@ export async function browseXray(
     void tellTooOld(remote, "xray");
     return;
   }
-  const path: (Focus & { label: string })[] = [
+  const path: (Focus & { label: string; spot?: Spot })[] = [
     { kind: "entity", id, label: id },
   ];
   while (current()) {
@@ -87,15 +95,23 @@ export async function browseXray(
             .filter(Boolean)
             .join(" · "),
           link,
+          group: label,
         });
       }
     }
-    const selected = await window.showQuickPick(items, {
-      title: "X-ray · " + focus.label,
-      placeHolder: placeholder([uses, usedBy], notes),
-      matchOnDescription: true,
-    });
-    if (!selected || !current()) return;
+    const picked = await pickFrom(
+      items,
+      {
+        title: "X-ray · " + focus.label,
+        placeholder: placeholder([uses, usedBy], notes),
+        matchOnDescription: true,
+      },
+      rowOf,
+      focus.spot,
+    );
+    if (!picked || !current()) return;
+    const { item: selected } = picked;
+    focus.spot = picked.spot;
     if (selected.action === "explain" && explain) {
       // These group labels come from the local relationship classifier.
       const counts = Array.from(

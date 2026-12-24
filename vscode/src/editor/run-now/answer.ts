@@ -42,7 +42,13 @@ function outcome(value: unknown): Outcome {
 // the reason of something else.
 export async function runOnce(
   { client }: Remote,
-  item: { kind: Kind; key: string; revision: string; loaded?: true },
+  item: {
+    kind: Kind;
+    key: string;
+    revision: string;
+    loaded?: true;
+    variables?: Record<string, unknown>;
+  },
 ): Promise<Outcome> {
   try {
     return outcome(await client.request("spook/editor/run_now", item));

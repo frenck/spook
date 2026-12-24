@@ -26,8 +26,7 @@ Omit `LANGUAGES` for English only. Each language gets a loopback-only
 Home Assistant with the Studio hallway fixture, without the test
 automations and scripts, and with every name from the website's screenshot
 seed: the home, the light, the helpers and the automation. It also gets a
-hallway dashboard and a `spook-workspace.json` that shares a package and a
-macro. Before the editor opens, a motion event at 12 lx runs the hallway
+hallway dashboard, a package and a macro. Before the editor opens, a motion event at 12 lx runs the hallway
 automation once, so there is a real recorded run. The extension
 supplies the editor translations. Each theme gets a clean profile.
 Playwright checks the colours against the packaged Spook Dark or Spook Light
@@ -48,16 +47,18 @@ saves these under
 | `vscode-window.avif`        | The whole window: the house sidebar and Welcome to Spook, for the home page. |
 | `vscode-dashboard.avif`     | The cards Spook suggests after `type:` in the hallway dashboard.             |
 | `vscode-assistance.avif`    | Spook: AI Assistance… over the hallway automation.                           |
-| `vscode-configuration.avif` | The shared package in Explorer, after Open Remote Configuration.             |
+| `vscode-configuration.avif` | The package in Explorer, after Open Configuration Folder.                    |
 
 The names are in `test/activation/studio/screenshot-names.mjs`. The
 website's screenshot report reads them from there. A new shot goes in that
 list first: the capture refuses to save one that is not in it.
 
-Open Remote Configuration is in the command palette only on the desktop.
-The capture reaches it with a key binding in its own profile. Set
-`SPOOK_SHOT_DEBUG` to a PNG path to get a picture of the window when a step
-fails.
+Studio Code Server has the folder itself, so its command palette leaves out
+Open Configuration Folder. For that shot the capture opens a second window,
+which signs in to the home like VS Code on any other computer.
+
+Set `SPOOK_SHOT_DEBUG` to a PNG path to get a picture of the window when a
+step fails.
 
 The listing image in this directory stays untouched. Hovers and the
 suggestion include the fixture's current state and timestamps, so expect

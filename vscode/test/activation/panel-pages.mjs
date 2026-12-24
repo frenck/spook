@@ -9,8 +9,8 @@ import { connectionReport } from "../../src/connection/details/report.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
 import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
 import { iconPage } from "../../src/editor/icons/icon-page.ts";
-import { inputPage } from "../../src/editor/templates/input-page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
+import { scratchPage } from "../../src/editor/scratchpad/page.ts";
 import { tryPage } from "../../src/editor/dry-run/page.ts";
 import { whyPage } from "../../src/editor/why/page.ts";
 import {
@@ -23,7 +23,13 @@ import {
   simulationView,
 } from "../../src/editor/automation-simulation-page.ts";
 
+import { initializeGhosts } from "../../src/pages/ghost.ts";
 import { defaultStyles } from "./panel-themes.mjs";
+
+// The ghosts come from the media folder, like in VS Code.
+const media = { path: "", with: ({ path }) => path };
+const webview = { asWebviewUri: (path) => "https://media.test" + path };
+initializeGhosts(media);
 
 const longName = "Canal House · Upstairs hallway and staircase lighting";
 const sensor = {
@@ -135,8 +141,8 @@ export async function localizedPages(language) {
       false,
       true,
     ),
-    dashboard: previewPage(),
-    template: inputPage(remote.name, "{{ trigger.entity_id }}", true),
+    dashboard: previewPage(webview),
+    scratchpad: scratchPage(remote.name, webview),
     graph: graphHtml(
       {
         title: "Hallway climate",
@@ -167,18 +173,10 @@ export async function localizedPages(language) {
       },
       "graph",
     ),
-    icons: iconPage(
-      "https://media.test",
-      (file) => "https://media.test/" + file,
-      true,
-    ),
-    sidebar: iconPage(
-      "https://media.test",
-      (file) => "https://media.test/" + file,
-      false,
-    ),
-    welcome: welcomeHtml("layout", "data:", () => "data:,", "desktop"),
-    connected: welcomeHtml("layout", "data:", () => "data:,", "desktop"),
+    icons: iconPage("https://media.test/icons.js", true),
+    sidebar: iconPage("https://media.test/icons.js", false),
+    welcome: welcomeHtml("layout", "desktop"),
+    connected: welcomeHtml("layout", "desktop"),
     entity: inspection(
       "Canal House",
       longName,
@@ -213,7 +211,7 @@ function connectedHome(title, away) {
       "openScript",
       "openScene",
       "openDashboard",
-      "openWorkspace",
+      "openConfigurationFolder",
     ],
   };
 }
@@ -256,7 +254,7 @@ export async function fullPages(bundle) {
     client: {
       homeassistant: "2026.12.3",
       result: {
-        capabilities: ["automation.open", "editor.configuration_files"],
+        capabilities: ["automation.open", "editor.folder"],
         version: "7.0.0",
         protocol: 1,
       },
@@ -447,10 +445,10 @@ export async function fullPages(bundle) {
   };
 
   return {
-    why: { html: whyPage(longName), messages: [answered] },
-    tryNow: { html: tryPage(longName), messages: [tried] },
+    why: { html: whyPage(longName, webview), messages: [answered] },
+    tryNow: { html: tryPage(longName, webview), messages: [tried] },
     whyNot: {
-      html: whyPage(longName),
+      html: whyPage(longName, webview),
       messages: [
         {
           ...answered,
@@ -569,7 +567,7 @@ export async function fullPages(bundle) {
       messages: [{ connection: text("Disconnected"), offline: true }],
     },
     dashboard: {
-      html: previewPage(),
+      html: previewPage(webview),
       messages: [
         {
           model: {
@@ -608,28 +606,50 @@ export async function fullPages(bundle) {
         },
       ],
     },
-    template: {
-      html: inputPage(longName, "{{ states('" + sensor.id + "') }}", true),
-      messages: [{ result: "TemplateSyntaxError: " + sensor.id }],
+    scratchpad: {
+      html: scratchPage(longName, webview),
+      messages: [
+        {
+          home: longName,
+          heading: longName,
+          status: text("Mistake"),
+          say: text("There is a mistake in this template."),
+          mistake: "TemplateSyntaxError: " + sensor.id,
+          help: "",
+          fill: text("Fill In {0}", "trigger"),
+          blank: false,
+          result: {
+            type: text("Text"),
+            from: text("From before, at {0}", "21:04:11"),
+            old: true,
+            text: sensor.id.repeat(12),
+            empty: false,
+            cut: "",
+            listens: [text("Entities · {0}", sensor.id)],
+            samples: "",
+          },
+          canRun: true,
+          samples: {
+            text: "trigger:\n  entity_id: " + sensor.id,
+            title: text("Sample Values ({0})", 1),
+            note: "",
+            wrong: false,
+            take: true,
+          },
+          goto: true,
+        },
+      ],
     },
     icons: {
-      html: iconPage(
-        "https://media.test",
-        (file) => "https://media.test/" + file,
-        true,
-      ),
+      html: iconPage("https://media.test/icons.js", true),
       icons: true,
     },
     sidebar: {
-      html: iconPage(
-        "https://media.test",
-        (file) => "https://media.test/" + file,
-        false,
-      ),
+      html: iconPage("https://media.test/icons.js", false),
       icons: true,
     },
     welcome: {
-      html: welcomeHtml("layout", "data:", () => drawing, "web"),
+      html: welcomeHtml("layout", "web", webview),
       messages: [
         {
           view: "start",
@@ -644,7 +664,7 @@ export async function fullPages(bundle) {
       ],
     },
     connected: {
-      html: welcomeHtml("layout", "data:", () => drawing, "desktop"),
+      html: welcomeHtml("layout", "desktop", webview),
       messages: [connectedHome(text("Connected to {0}", longName), true)],
     },
     entity: {
@@ -745,7 +765,9 @@ export async function openPanel(browser, html) {
   });
   await tab.route("https://media.test/**", (route) => {
     const file = new URL(route.request().url()).pathname;
-    assert.ok(["/icons.js", "/icons.css"].includes(file));
+    assert.ok(
+      file === "/icons.js" || /^\/\w+-(dark|light)\.(gif|svg)$/.test(file),
+    );
     return route.fulfill({
       path: new URL("../../media" + file, import.meta.url).pathname,
     });

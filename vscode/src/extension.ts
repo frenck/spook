@@ -1,6 +1,7 @@
 import "./initialize-i18n.ts";
 import { t } from "./i18n.ts";
 import { note, openLog } from "./log.ts";
+import { initializeGhosts } from "./pages/ghost.ts";
 import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
 import { welcomePage } from "./connection/welcome.ts";
 import { manualAddress } from "./connection/address.ts";
@@ -28,25 +29,24 @@ import {
 import { pickWebHome, registerWebSignOut } from "./web/homes.ts";
 import {
   commands,
-  workspace,
   StatusBarAlignment,
+  Uri,
   window,
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "./connection/session.ts";
 import { homeHost, studioHome, type Home } from "./connection/home.ts";
-import { studioSaveStatus } from "./editor/shared-files/save-status.ts";
+import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
 import {
   documentChoices,
   noneFound,
 } from "./editor/workspace/document-picker.ts";
 import { newCommand } from "./editor/drafts/create-editor.ts";
 import {
+  configurationScheme,
   workspaceHome,
-  workspaceLabel,
-  chooseHomeWorkspace,
-  enterHomeWorkspace,
 } from "./editor/workspace/home-workspace.ts";
+import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import { takingItsTime } from "./editor/taking-its-time.ts";
 import type { DocumentKind } from "./editor/drafts/draft.ts";
@@ -55,6 +55,7 @@ import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { editorAPI } from "./editor/drafts/api.ts";
 
 export function register(context: ExtensionContext, host: ConnectionHost) {
+  initializeGhosts(Uri.joinPath(context.extensionUri, "media"));
   const keeper = versionKeeper(host.versions ?? memoryVersions());
   context.subscriptions.push(keeper);
   // Every way a sign-in ends comes through here, whoever ended it.
@@ -71,7 +72,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     }
   }
   const folder =
-    workspaceHome(context, "spook-config") ?? workspaceHome(context);
+    workspaceHome(context, configurationScheme) ?? workspaceHome(context);
   const recent = recentDocuments(context);
   const status = window.createStatusBarItem(
     "spook.connection",
@@ -104,18 +105,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     display,
     accountGuard(
       context.workspaceState,
-      async (home) =>
-        (folder?.root.scheme === "spook-config" &&
-          folder.home === home &&
-          workspace.textDocuments.some(
-            (doc) =>
-              doc.isDirty &&
-              doc.uri.scheme === "spook-config" &&
-              doc.uri.authority.toLowerCase() ===
-                folder.root.authority.toLowerCase() &&
-              doc.uri.path.startsWith(folder.root.path + "/"),
-          )) ||
-        (await hasDrafts(home)),
+      (home) => hasDrafts(home),
       (home): boolean => session.current?.home === home,
       async (home, name, legacy) => {
         const choice = legacy ? t("Use This Account") : t("Switch Account");
@@ -213,10 +203,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       status.text = "$(debug-disconnect) Spook: " + t("Disconnected");
       status.tooltip = t("Connect to Home Assistant");
     }
-    // VS Code already owns the remote indicator for the mounted folder.
-    // Keep our standalone action for local projects and connection failures.
+    // VS Code says the name of the home itself in a window of its folder.
+    // Keep our own item for local projects and connection failures.
     if (
-      folder?.root.scheme === "spook-config" &&
+      folder?.root.scheme === configurationScheme &&
       remote?.home === folder.home &&
       !remote.starting
     )
@@ -257,22 +247,14 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       if (
         host.desktop &&
         !selecting &&
-        folder?.root.scheme === "spook-config" &&
+        folder?.root.scheme === configurationScheme &&
         folder.home === remote.home
       )
         void openHomeTab(remote, () => session.current, true);
     }
     setContext("spook.workspace", !!folder && remote?.home === folder.home);
-    setContext(
-      "spook.workspaceNameChanged",
-      folder?.root.scheme === "spook-config" &&
-        remote?.home === folder.home &&
-        folder.root.authority !== workspaceLabel(remote.name),
-    );
-    setContext(
-      "spook.configurationWorkspace",
-      folder?.root.scheme === "spook-config" && remote?.home === folder.home,
-    );
+    // Studio Code Server has the folder itself, so it needs no other way to it.
+    setContext("spook.folderIsLocal", remote?.home === studioHome);
     if (remote) setContext("spook.panelAvailable", true);
     setContext(
       "spook.canFindEntityRuns",
@@ -393,36 +375,15 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     const remote = await select(requested, { again: connect }).finally(() => {
       selecting = false;
     });
-    if (!remote || !host.canRestoreWorkspace) return;
-    try {
-      const mounting = await enterHomeWorkspace(
-        context,
-        remote,
-        () => session.current,
-        host.canRestoreWorkspace,
-        hasDrafts,
-      );
-      if (!mounting && host.desktop)
-        await openHomeTab(remote, () => session.current, true);
-    } catch {
-      if (session.current === remote)
-        void window.showWarningMessage(
-          t(
-            "Connected, but the home workspace could not open. Try Spook: Open Remote Configuration…",
-          ),
-        );
-    }
+    if (remote && host.desktop)
+      await openHomeTab(remote, () => session.current, true);
   }
 
   async function menu() {
     if (lost) return tryAgain();
     if (!session.current) return connect();
     const remote = session.current;
-    const command = await homeMenu(
-      remote,
-      folder?.root.scheme === "spook-config" && folder.home === remote.home,
-      host.desktop,
-    );
+    const command = await homeMenu(remote, host.desktop);
     if (command && session.current === remote)
       await commands.executeCommand(command);
   }
@@ -474,18 +435,15 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         );
       }
     }),
-    commands.registerCommand("spook.openWorkspace", async () => {
+    commands.registerCommand("spook.openConfigurationFolder", async () => {
       const remote = session.current ?? (await select());
-      if (!remote || !host.desktop) return;
-      if (
-        remote.home === folder?.home &&
-        folder.root.scheme === "spook-config" &&
-        folder.root.authority === workspaceLabel(remote.name)
-      ) {
-        await commands.executeCommand("workbench.view.explorer");
-        return;
-      }
-      await chooseHomeWorkspace(context, remote, () => session.current);
+      if (remote)
+        await openConfigurationFolder(
+          context,
+          remote,
+          () => session.current,
+          hasDrafts,
+        );
     }),
     commands.registerCommand("spook.connect", () => connect()),
     commands.registerCommand("spook.disconnect", () => disconnect()),

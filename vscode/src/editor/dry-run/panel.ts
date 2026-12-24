@@ -7,6 +7,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { ghostFolder, type Mood } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
 import { answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { Entity } from "../home/entities.ts";
@@ -92,7 +93,11 @@ export function registerTryPanel(
       "spook.tryNow",
       title(),
       ViewColumn.Beside,
-      { enableScripts: true, enableCommandUris: false, localResourceRoots: [] },
+      {
+        enableScripts: true,
+        enableCommandUris: false,
+        localResourceRoots: ghostFolder(),
+      },
     );
     const targets = answerTargets<Place>();
     let shown: Shown | undefined;
@@ -284,8 +289,26 @@ export function registerTryPanel(
       changed.size === asked.size &&
       [...changed].every(([key, typed]) => asked.get(key) === typed);
 
+    function mood(): Mood | undefined {
+      if (offline) return;
+      if (!shown) return asking ? "looking" : undefined;
+      const answer = answered()?.answer;
+      return answer?.told === "nothing" && !aboutYaml.has(answer.why.code)
+        ? "puzzled"
+        : undefined;
+    }
+
+    // The likely next step, on the button that is nearest to what it is about.
+    function mainButton(hint: boolean) {
+      const told = answered();
+      if (told?.answer.told === "asks") return "devices";
+      if (hint && valuesShown().length) return "again-with";
+      return stale || (shown && !told) ? "again" : "";
+    }
+
     function tell(focus = false) {
       const told = answered();
+      const hint = !!told && !sameAsAsked(told.changed);
       void panel.webview.postMessage({
         ...drawn,
         version: targets.version,
@@ -293,7 +316,9 @@ export function registerTryPanel(
         status: statusText(),
         about: about(),
         stale,
-        hint: !!told && !sameAsAsked(told.changed),
+        hint,
+        mood: mood(),
+        main: mainButton(hint),
         devices: told?.answer.told === "asks",
         other: otherText(),
         values: valuesShown().map(valueText),
@@ -551,7 +576,7 @@ export function registerTryPanel(
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = tryPage(remote.name);
+    panel.webview.html = tryPage(remote.name, panel.webview);
     return open;
   }
 

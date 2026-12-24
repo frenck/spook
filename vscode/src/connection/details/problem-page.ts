@@ -1,6 +1,6 @@
 import { escape, htmlText as local } from "../../webview-text.ts";
 import { locale } from "../../i18n.ts";
-import { styles } from "./styles.ts";
+import { styles } from "../../pages/styles.ts";
 
 export function problemPage(report: string) {
   const nonce = crypto.randomUUID();
@@ -9,9 +9,7 @@ export function problemPage(report: string) {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${local("Report a Problem")}</title><style nonce="${nonce}">${styles}
-pre {margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:9px;white-space:pre-wrap;font:var(--vscode-editor-font-size)/1.5 var(--vscode-editor-font-family)}
-h2 {margin-top:22px}</style></head>
+<title>${local("Report a Problem")}</title><style nonce="${nonce}">${styles}h2 {margin-top:22px}</style></head>
 <body><main>
 <h1>${local("Report a Problem")}</h1>
 <p>${local("This is everything that gets copied: versions, where VS Code runs, what your Spook can do and the last lines of the Spook log. It has no addresses, names, entities, states or YAML.")}</p>

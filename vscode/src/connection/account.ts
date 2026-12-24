@@ -24,10 +24,8 @@ export function accountGuard(
   signedIn?: (home: string, account: string) => void,
 ) {
   let pending = Promise.resolve();
-  return async function check(
-    { home, client }: Remote,
-    current: () => boolean,
-  ) {
+  return async function check(remote: Remote, current: () => boolean) {
+    const { home, client } = remote;
     const user = await client.request<{
       id?: unknown;
       is_admin?: unknown;
@@ -44,6 +42,7 @@ export function accountGuard(
     const key = "spook.account." + (await fingerprint(home));
     const id = await fingerprint(home, user.id);
     if (!current()) return;
+    remote.account = id;
     signedIn?.(home, id);
     // Serialize the check and binding across overlapping reconnect attempts.
     const change = pending.then(async () => {

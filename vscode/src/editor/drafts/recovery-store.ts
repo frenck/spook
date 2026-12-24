@@ -294,7 +294,11 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     include: (address: TabAddress) => boolean,
   ) {
     await pending;
-    const results: { local: LocalDraft; text?: string }[] = [];
+    const results: {
+      local: LocalDraft;
+      text?: string;
+      snapshot?: Snapshot;
+    }[] = [];
     if (!home || !current()) return results;
     // A draft can have both a recovery locator and an older tab address.
     const seen = new Set<string>();
@@ -319,7 +323,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
               await raw(id, home, undefined, current),
             );
             if (snapshot && snapshot.text !== snapshot.base)
-              return { local, text: snapshot.text };
+              return { local, text: snapshot.text, snapshot };
           } catch {
             // An unreadable local edit still masks the saved document.
             return { local };

@@ -70,8 +70,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "5abc754bf00fa0ed",
-      "source": "a4a11309a210445a",
+      "hash": "75eca2fa6815e759",
+      "source": "5a0b783255d08fd7",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -79,16 +79,18 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "helper": "helper",
         "script": "script",
-        "state": "status"
+        "state": "status",
+        "template": "template"
       },
       "model": "manual",
       "date": "2026-12-24"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "954989999ceba254",
-      "source": "440ade836c233d29",
+      "hash": "f21beb205a4b5d7a",
+      "source": "b08e4151772f0bbd",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -108,7 +110,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-that-survive",

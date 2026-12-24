@@ -6,7 +6,7 @@ O **salvamento automático** mantém um rascunho local. **Comparar com a versão
 
 ## Arquivo aberto no Explorador
 
-O **salvamento manual ou automático** grava diretamente no arquivo. Em um espaço de trabalho de configuração remota, isso altera o arquivo na sua casa. Em uma pasta local vinculada, altera a cópia local.
+O **salvamento manual ou automático** grava diretamente no arquivo. Na pasta de configuração da sua casa, isso altera o arquivo na sua casa. Em uma pasta local vinculada, altera a cópia local.
 
 ## Verificações antes de salvar
 

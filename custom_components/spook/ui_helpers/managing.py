@@ -25,7 +25,7 @@ from ..services import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Awaitable, Callable, Mapping
 
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
     from homeassistant.helpers.collection import DictStorageCollection
@@ -141,6 +141,84 @@ async def async_update_stored_helper(
     return before, after
 
 
+class EntityIdTakenError(HomeAssistantError):
+    """The entity ID somebody asked for belongs to something else."""
+
+    def __init__(self, entity_id: str) -> None:
+        """Name the entity ID that is taken."""
+        super().__init__(
+            translation_domain=DOMAIN,
+            translation_key="entity_id_taken",
+            translation_placeholders={
+                "entity_id": entity_id,
+            },
+        )
+
+
+async def async_create_stored_helper(
+    hass: HomeAssistant,
+    domain: str,
+    data: dict[str, Any],
+    wanted_entity_id: str | None = None,
+    prepare: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None,
+) -> tuple[dict[str, Any], str | None]:
+    """Create a UI helper as its dialog does, and return it with its entity ID.
+
+    With an entity ID asked for, it is that one or nothing: a helper that
+    cannot have it is not left behind under another. `prepare` gets the helper
+    right before it is made, with nothing else made in between.
+    """
+    collection = async_get_storage_collection(hass, domain)
+    entity_registry = er.async_get(hass)
+
+    # Two calls asking for the same entity ID at once would both find it
+    # free, and the second would end up with a suffix it did not ask for.
+    async with hass.data.setdefault(f"spook_{domain}_create_lock", asyncio.Lock()):
+        # The state machine also holds entity IDs reserved for entities
+        # still being added, which have no state yet.
+        if wanted_entity_id and (
+            entity_registry.async_get(wanted_entity_id)
+            or not hass.states.async_available(wanted_entity_id)
+        ):
+            raise EntityIdTakenError(wanted_entity_id)
+
+        if prepare is not None:
+            data = await prepare(data)
+        try:
+            item = await collection.async_create_item(checked(domain, data))
+        except (vol.Invalid, ValueError) as err:
+            # Some helpers check more than their fields, like a minimum
+            # length above the maximum, and a person checks its user.
+            # That refusal comes from inside the collection, and would
+            # otherwise surface as an unknown error.
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="helper_create_refused",
+                translation_placeholders={
+                    "domain": domain,
+                    "error": str(err),
+                },
+            ) from err
+        entity_id = entity_registry.async_get_entity_id(domain, domain, item[CONF_ID])
+
+        # Home Assistant names the entity after the helper, as the UI does.
+        # When an ID was asked for, it moves there instead.
+        if wanted_entity_id and entity_id and entity_id != wanted_entity_id:
+            try:
+                entity_registry.async_update_entity(
+                    entity_id, new_entity_id=wanted_entity_id
+                )
+            except ValueError as err:
+                # Taken after all, between the check and now. Leaving the
+                # helper behind under a name nobody asked for would be a
+                # failed call that still changed something.
+                await collection.async_delete_item(item[CONF_ID])
+                raise EntityIdTakenError(wanted_entity_id) from err
+            entity_id = wanted_entity_id
+
+    return item, entity_id
+
+
 class AbstractSpookCreateHelperService(AbstractSpookAdminService):
     """Create a UI helper, the way the helper dialog does.
 
@@ -154,11 +232,6 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
     # Whether `<domain>_id` picks the entity ID. Not for a domain that has a
     # field by that name of its own, like the ID of a tag.
     picks_entity_id = True
-
-    # Checks a domain needs that its collection does not run itself before
-    # storing. A helper that fails one of those after it is stored stays
-    # behind in storage, broken, while the call reports an error.
-    validators: tuple[Callable[[dict[str, Any]], dict[str, Any]], ...] = ()
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Build each domain's schema from core's own fields.
@@ -191,76 +264,15 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Handle the service call."""
         id_field = f"{self.domain}_id" if self.picks_entity_id else None
-        data = {key: value for key, value in call.data.items() if key != id_field}
-        collection = async_get_storage_collection(self.hass, self.domain)
-        entity_registry = er.async_get(self.hass)
-
-        # Two calls asking for the same entity ID at once would both find it
-        # free, and the second would end up with a suffix it did not ask for.
-        async with self.hass.data.setdefault(
-            f"spook_{self.domain}_create_lock", asyncio.Lock()
-        ):
-            wanted_entity_id = (
-                f"{self.domain}.{call.data[id_field]}"
-                if id_field and id_field in call.data
-                else None
-            )
-            # The state machine also holds entity IDs reserved for entities
-            # still being added, which have no state yet.
-            if wanted_entity_id and (
-                entity_registry.async_get(wanted_entity_id)
-                or not self.hass.states.async_available(wanted_entity_id)
-            ):
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="entity_id_taken",
-                    translation_placeholders={
-                        "entity_id": wanted_entity_id,
-                    },
-                )
-
-            data = await self._async_checked(data)
-            try:
-                for validator in self.validators:
-                    data = validator(data)
-                item = await collection.async_create_item(data)
-            except (vol.Invalid, ValueError) as err:
-                # Some helpers check more than their fields, like a minimum
-                # length above the maximum, and a person checks its user.
-                # That refusal comes from inside the collection, and would
-                # otherwise surface as an unknown error.
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="helper_create_refused",
-                    translation_placeholders={
-                        "domain": self.domain,
-                        "error": str(err),
-                    },
-                ) from err
-            entity_id = entity_registry.async_get_entity_id(
-                self.domain, self.domain, item[CONF_ID]
-            )
-
-            # Home Assistant names the entity after the helper, as the UI does.
-            # When an ID was asked for, it moves there instead.
-            if wanted_entity_id and entity_id and entity_id != wanted_entity_id:
-                try:
-                    entity_registry.async_update_entity(
-                        entity_id, new_entity_id=wanted_entity_id
-                    )
-                except ValueError as err:
-                    # Taken after all, between the check and now. Leaving the
-                    # helper behind under a name nobody asked for would be a
-                    # failed call that still changed something.
-                    await collection.async_delete_item(item[CONF_ID])
-                    raise HomeAssistantError(
-                        translation_domain=DOMAIN,
-                        translation_key="entity_id_taken",
-                        translation_placeholders={
-                            "entity_id": wanted_entity_id,
-                        },
-                    ) from err
-                entity_id = wanted_entity_id
+        item, entity_id = await async_create_stored_helper(
+            self.hass,
+            self.domain,
+            {key: value for key, value in call.data.items() if key != id_field},
+            f"{self.domain}.{call.data[id_field]}"
+            if id_field and id_field in call.data
+            else None,
+            self._async_checked,
+        )
 
         if call.return_response:
             return self._response(item, entity_id)

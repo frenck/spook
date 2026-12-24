@@ -39,7 +39,6 @@ function eligible(doc: TextDocument, editor: Editor) {
   return (
     scheme === "spook-trace" ||
     scheme === "spook-saved" ||
-    scheme === "spook-shared" ||
     doc.languageId === "spook-jinja" ||
     editor.configuration()
   );

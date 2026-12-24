@@ -11,6 +11,7 @@ import { homeHost } from "../../../connection/home.ts";
 import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { quotesLike } from "../../yaml/write.ts";
 import type { Draft, EditorAPI, ManagedDocument } from "../draft.ts";
 import { stage } from "../stage.ts";
 import type { HistoryItem } from "./versions.ts";
@@ -112,9 +113,10 @@ export function puttingBack({
     if (!attached()) throw moved();
 
     const before = doc.getText();
+    const quoted = quotesLike(version, before);
     const text = before.includes("\r\n")
-      ? version.replace(/\r?\n/g, "\r\n")
-      : version;
+      ? quoted.replace(/\r?\n/g, "\r\n")
+      : quoted;
     if (!(await mayReplace(doc, draft, text))) return;
     if (!attached() || doc.getText() !== before) throw moved();
 
@@ -175,13 +177,15 @@ export function puttingBack({
   async function review(review: Review) {
     const { uri, item, text, name, saved, draft } = review;
     const valid = sameVisit();
+    const edited = draft?.getText() ?? "";
     const now = saved
-      ? files.comparison(uri, saved)
-      : files.originalComparison(uri, draft?.getText() ?? "");
+      ? files.comparison(uri, saved, text)
+      : files.originalComparison(uri, edited);
+    const then = saved ? text : quotesLike(text, edited);
     await commands.executeCommand(
       "vscode.diff",
       now,
-      files.originalComparison(uri, text),
+      files.originalComparison(uri, then),
       `${item.ref.id} · ${homeHost(item.home)} · ${saved ? "Saved" : "Draft"} ↔ ${name}`,
       { preview: false },
     );

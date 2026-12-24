@@ -18,6 +18,7 @@ import {
   type TargetSlot,
 } from "../../target-insertion/target-slot.ts";
 import { configurationSyntaxFixes } from "../../validation/modern-syntax.ts";
+import { missingQuotes } from "../write.ts";
 import { copiedYaml, inner, withoutKey, type Copied } from "./copied.ts";
 
 type Source = Pick<CompletionSource, "text" | "kind">;
@@ -211,6 +212,8 @@ export function pastedYaml(
   source: Source,
   range: { start: number; end: number },
   clipboard: string,
+  // In a file, quotes would make another value of it.
+  quotes = false,
 ): Paste | undefined {
   const { text, kind } = source;
   if (!kind || kind === "scene") return;
@@ -245,5 +248,15 @@ export function pastedYaml(
   const result =
     text.slice(0, paste.start) + paste.text + text.slice(paste.end);
   const ordinary = text.slice(0, start) + clipboard + text.slice(end);
-  if (result.trimEnd() !== ordinary.trimEnd()) return paste;
+  if (result.trimEnd() === ordinary.trimEnd()) return;
+  if (!quotes) return paste;
+
+  const from = paste.start;
+  const words = missingQuotes(result, from, from + paste.text.length);
+  for (const word of words.reverse())
+    paste.text =
+      paste.text.slice(0, word.start - from) +
+      word.text +
+      paste.text.slice(word.end - from);
+  return paste;
 }

@@ -1,0 +1,127 @@
+import type { Uri, Webview } from "vscode";
+import { detailsPage } from "../../src/connection/details/page.ts";
+import { problemPage } from "../../src/connection/details/problem-page.ts";
+import { connectionReport } from "../../src/connection/details/report.ts";
+import type { Remote } from "../../src/connection/session.ts";
+import { welcomeHtml } from "../../src/connection/welcome-html.ts";
+import { simulationPage } from "../../src/editor/automation-simulation-page.ts";
+import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
+import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
+import type { RepairStep } from "../../src/editor/diagnostics/repair-flow.ts";
+import { tryPage } from "../../src/editor/dry-run/page.ts";
+import { page as entityPage } from "../../src/editor/explore/inspection/page.ts";
+import {
+  graphHtml,
+  readingHtml,
+} from "../../src/editor/explore/xray/graph/layout.ts";
+import { iconPage } from "../../src/editor/icons/icon-page.ts";
+import { scratchPage } from "../../src/editor/scratchpad/page.ts";
+import { whyPage } from "../../src/editor/why/page.ts";
+import { initializeGhosts } from "../../src/pages/ghost.ts";
+
+// The media folder, and a webview that gives its files the address they get in
+// VS Code on a desktop.
+export function useMedia() {
+  const file = (path: string): unknown => ({
+    path,
+    with: (change: { path: string }) => file(change.path),
+  });
+  initializeGhosts(file("/spook/media") as Uri);
+}
+
+export const host = "https://file%2B.vscode-resource.vscode-cdn.net";
+export const webview = {
+  asWebviewUri: ({ path }: Uri) => ({ toString: () => host + path }),
+} as unknown as Webview;
+
+const lamp = { id: "light.hall", name: "Hall" } as Parameters<
+  typeof entityPage
+>[3][number];
+
+export function repairPage(flow?: RepairStep, linked = false) {
+  return detailHtml(
+    {
+      type: "repair",
+      item: {
+        key: "test",
+        severity: "warning",
+        domain: "hall",
+        issueId: "lamp",
+        title: "Lamp",
+        fixable: true,
+        ignored: false,
+        document: { kind: "automation", id: "hall", key: "1" },
+      } as never,
+    },
+    linked,
+    1,
+    linked,
+    true,
+    undefined,
+    flow,
+    false,
+    webview,
+  );
+}
+
+export function graphPage(coverage: "read" | "partial" = "read") {
+  const side = { groups: [], notes: [], coverage, retry: false } as Parameters<
+    typeof graphHtml
+  >[0]["uses"];
+  return graphHtml(
+    {
+      title: "Hall",
+      subtitle: "light.hall",
+      uses: side,
+      usedBy: side,
+      back: true,
+      inspect: true,
+      panel: true,
+    },
+    "nonce",
+    webview,
+  );
+}
+
+export const devicePage = (...lamps: (typeof lamp)[]) =>
+  entityPage("Home", "Hall", "a", lamps, true, true, "", webview);
+
+// Every page Spook draws in VS Code, by the file that draws it.
+export async function everyPage() {
+  const remote = {
+    name: "Home",
+    home: "https://home.test/",
+    client: { result: { capabilities: [] }, request: async () => ({}) },
+  } as unknown as Remote;
+  const report = await connectionReport(remote);
+  return [
+    ["connection/welcome-html.ts", welcomeHtml("nonce", "desktop", webview)],
+    [
+      "connection/details/page.ts",
+      detailsPage(remote, report, true, "7.0.0", true),
+    ],
+    ["connection/details/problem-page.ts", problemPage("Spook 7.0.0")],
+    ["editor/automation-simulation-page.ts", simulationPage()],
+    ["editor/dashboards/preview-page.ts", previewPage(webview)],
+    ["editor/diagnostics/detail.ts", repairPage({ submit: "Next" }, true)],
+    [
+      "editor/diagnostics/detail.ts",
+      repairPage({ finished: true, done: true }),
+    ],
+    ["editor/answer/page.ts", whyPage("Home", webview)],
+    ["editor/answer/page.ts", tryPage("Home", webview)],
+    ["editor/answer/page.ts", scratchPage("Home", webview)],
+    [
+      "editor/explore/inspection/page.ts",
+      entityPage("Home", "Hall", lamp.id, [lamp], false, true, "", webview),
+    ],
+    ["editor/explore/inspection/page.ts", devicePage()],
+    ["editor/explore/xray/graph/layout.ts", graphPage()],
+    [
+      "editor/explore/xray/graph/layout.ts",
+      readingHtml("Hall", "nonce", webview),
+    ],
+    ["editor/icons/icon-page.ts", iconPage("icons.js", true, webview)],
+    ["editor/icons/icon-page.ts", iconPage("icons.js", false, webview)],
+  ] as const;
+}

@@ -5,7 +5,7 @@ import { desktopSocket } from "./desktop/socket.ts";
 import type { PendingLogin } from "./connection/controller.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioSignIn } from "./desktop/studio-sign-in.ts";
-import { studioConnection, studioHost } from "./desktop/studio.ts";
+import { studioConnection, studioFlow, studioHost } from "./desktop/studio.ts";
 import { desktopMcp } from "./desktop/mcp-proxy.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
 import { Homes } from "./desktop/homes.ts";
@@ -54,7 +54,8 @@ function keptVersions(context: ExtensionContext, inStudio: boolean) {
 
 export function activate(context: ExtensionContext) {
   const inStudio = studioHost(process.env);
-  const studio = studioConnection(process.env, () => workspace.isTrusted);
+  const trusted = () => workspace.isTrusted;
+  const studio = studioConnection(process.env, trusted);
   const homes = new Homes(context.secrets);
   async function allowsHTTP(home: string) {
     return !!(await homes.get(home))?.allowsHTTP;
@@ -175,7 +176,6 @@ export function activate(context: ExtensionContext) {
     savedSignOut(remote) {
       return signOutForRemote(deps, remote);
     },
-    canRestoreWorkspace: async (home) => !inStudio && !!(await homes.get(home)),
     socket: desktopSocket,
     registerHandoff,
     mcpProxy: inStudio ? undefined : desktopMcp,
@@ -204,6 +204,7 @@ export function activate(context: ExtensionContext) {
       if (token && watch) return { token, watch };
     },
     studio,
+    studioFlow: studioFlow(process.env, trusted),
   });
   const deps = {
     homes,

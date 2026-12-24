@@ -4,6 +4,7 @@ import type { Remote } from "../../../src/connection/session.ts";
 import {
   createDocument,
   dashboardPath,
+  suggestedPath,
   newConfig,
 } from "../../../src/editor/drafts/create.ts";
 
@@ -54,6 +55,78 @@ test("copies preserve the draft and override an enabled automation, including bl
     alias: "Copy",
     sequence: [],
   });
+});
+
+// A home that spells a title out, and has these pages already.
+function spells(result: unknown, panels: unknown = {}) {
+  const asked: unknown[] = [];
+  const client = {
+    async request(type: string) {
+      assert.equal(type, "get_panels");
+      if (panels instanceof Error) throw panels;
+      return panels;
+    },
+    async subscribe(
+      type: string,
+      { variables }: { variables: { title: string } },
+      listener: (event: unknown) => void,
+    ) {
+      assert.equal(type, "render_template");
+      asked.push(variables.title);
+      if (result instanceof Error) throw result;
+      if (result !== undefined) listener({ result });
+      return async () => {};
+    },
+  };
+  return { remote: { client } as unknown as Remote, asked };
+}
+
+test("a dashboard title in any alphabet gets a path somebody can read", async () => {
+  for (const [title, answer, path] of [
+    ["リビング", "ribingu", "dashboard-ribingu"],
+    ["客厅", "ke-ting", "ke-ting"],
+    ["Кухня", "kukhnia", "dashboard-kukhnia"],
+    // Home Assistant reads what looks like a number as one.
+    ["Ⅻ以降", 12, "dashboard-12"],
+  ] as const) {
+    const { remote, asked } = spells(answer);
+    assert.equal(await suggestedPath(remote, title), path);
+    assert.deepEqual(asked, [title]);
+  }
+});
+
+test("a dashboard title that needs no help does not ask for it", async () => {
+  for (const [title, path] of [
+    ["Café & kitchen", "cafe-kitchen"],
+    ["Wall 2", "wall-2"],
+    ["🎉", "new-dashboard"],
+    ["🎉 Party", "dashboard-party"],
+  ]) {
+    const { remote, asked } = spells("nothing-asked");
+    assert.equal(await suggestedPath(remote, title), path);
+    assert.deepEqual(asked, []);
+  }
+});
+
+test("a path that is taken gets a number", async () => {
+  const taken = { "dashboard-ribingu": {}, "dashboard-ribingu-2": {}, map: {} };
+  const { remote } = spells("ribingu", taken);
+  assert.equal(await suggestedPath(remote, "リビング"), "dashboard-ribingu-3");
+});
+
+test("without an answer of the home the path is what it was", async (t) => {
+  for (const wrong of [new Error("old"), "unknown", "not a path"]) {
+    const { remote } = spells(wrong, new Error("no"));
+    assert.equal(await suggestedPath(remote, "Кухня 2"), "dashboard-2");
+    assert.equal(await suggestedPath(remote, "Кухня"), "new-dashboard");
+  }
+
+  // A home that says nothing at all does not keep anybody waiting.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { remote } = spells(undefined, new Promise(() => {}));
+  const path = suggestedPath(remote, "Кухня 2");
+  t.mock.timers.tick(3000);
+  assert.equal(await path, "dashboard-2");
 });
 
 test("dashboard creation keeps the editable path separate from its YAML", async () => {

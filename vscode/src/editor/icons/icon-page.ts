@@ -1,10 +1,14 @@
+import type { Webview } from "vscode";
+import { drawGhost } from "../../pages/ghost.ts";
+import { styles } from "../../pages/styles.ts";
+import { iconStyles } from "./styles.ts";
 import { htmlText } from "../../webview-text.ts";
 import { locale, t } from "../../i18n.ts";
-export function iconPage(
-  cspSource: string,
-  resource: (file: string) => string,
-  expanded: boolean,
-) {
+export function iconPage(script: string, expanded: boolean, webview?: Webview) {
+  // The side bar has no room to spare for him.
+  const ghost = expanded
+    ? drawGhost(webview, ["puzzled"], "puzzled")
+    : undefined;
   const nonce = crypto.randomUUID();
   const labels = {
     Icons: t("Icons"),
@@ -28,12 +32,12 @@ export function iconPage(
   return `<!doctype html>
 <html lang="${locale}"><head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src ${cspSource}; img-src data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data: ${ghost?.files ?? ""};">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home Assistant · ${htmlText("Icons")}</title>
-<link rel="stylesheet" href="${resource("icons.css")}">
+<style nonce="${nonce}">${styles}${iconStyles}</style>
 </head><body>
-<main id="app" data-messages="${messages}" class="${expanded ? "expanded" : ""}"></main>
-<script nonce="${nonce}" src="${resource("icons.js")}"></script>
+<main id="app" data-messages="${messages}" class="${expanded ? "expanded" : ""}">${ghost?.html ?? ""}</main>
+<script nonce="${nonce}" src="${script}"></script>
 </body></html>`;
 }

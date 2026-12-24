@@ -24,6 +24,7 @@ const hooks = registerHooks({
 });
 const {
   calmProblems,
+  evidence,
   leaveIgnored,
   showEveryProblem,
   sortedProblems,
@@ -178,6 +179,28 @@ test("an unfinished line that breaks the file changes nothing on the other lines
   assert.deepEqual(h.messages(), ["Known"]);
   t.mock.timers.tick(2000);
   assert.deepEqual(h.messages(), ["Broken"]);
+});
+
+test("a mistake above the line being written waits when that line brings it to light", (t) => {
+  const h = host(t);
+  h.cursor(5);
+  h.type(5, 4, "d");
+  const dash = problem(
+    "Start this action with a dash.",
+    3,
+    2,
+    8,
+    "yaml.syntax",
+  );
+  h.problems.set(uri, [dash]);
+  assert.deepEqual(h.messages(), [dash.message]);
+
+  h.problems.set(uri, []);
+  evidence.set(dash, 2);
+  h.problems.set(uri, [dash]);
+  assert.deepEqual(h.messages(), []);
+  h.cursor(6);
+  assert.deepEqual(h.messages(), [dash.message]);
 });
 
 test("a save shows everything at once, and so does a check of any kind", (t) => {

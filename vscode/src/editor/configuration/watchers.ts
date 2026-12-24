@@ -12,7 +12,7 @@ import { isConfigurationFolder } from "./link-offer.ts";
 import { configuration } from "./paths.ts";
 import type { configurationProjects } from "./workspace.ts";
 
-// The mounted provider reports external changes even after a tab closes.
+// The configuration folder of a home reports changes even after a tab closes.
 // Only a buffer that may have supplied different YAML needs a fresh read on
 // close. Remember edits through discard, which can clear isDirty first.
 export function configurationBuffers(changed: (uri: Uri) => void) {
@@ -135,7 +135,7 @@ export function configurationWatchers(
     const current = new Set<string>();
     for (const folder of folders) {
       const { uri } = folder;
-      // Mounted configurations send changes directly from the provider.
+      // The configuration folder of a home tells about changes itself.
       if (
         uri.scheme === "spook" ||
         uri.scheme === "spook-config" ||
@@ -168,8 +168,16 @@ export function configurationWatchers(
   };
 }
 
-// One mounted provider owns one folder. Reuse its existing notifications
-// for saves and external changes without starting another watch or poll.
+// What can be read by an include. A log that grows and a database that is
+// written say nothing about the configuration.
+function mayMatter(folder: WorkspaceFolder, { uri, type }: FileChangeEvent) {
+  if (uri.path === folder.uri.path || /\.(?:ya?ml|jinja)$/i.test(uri.path))
+    return true;
+  return type !== FileChangeType.Changed && mayBeFolder(folder, uri);
+}
+
+// The configuration folder of a home says itself what changed, so nothing
+// else has to watch it.
 export function remoteConfigurationChanges(
   projects: Pick<
     ReturnType<typeof configurationProjects>,
@@ -180,9 +188,10 @@ export function remoteConfigurationChanges(
   if (!workspace.isTrusted || !changes.length) return;
   const folder = workspace.getWorkspaceFolder(changes[0].uri);
   if (folder?.uri.scheme !== "spook-config") return;
-  for (const { uri, type } of changes) {
-    // Root notifications cover reconnects and changed grants. A create,
-    // delete or directory event can also change include expansion.
+  const found = changes.filter((change) => mayMatter(folder, change));
+  if (!found.length) return;
+  for (const { uri, type } of found) {
+    // A file or folder that comes or goes can change what an include reads.
     if (type !== FileChangeType.Changed || !/\.ya?ml$/i.test(uri.path)) {
       projects.invalidate(folder);
       return folder;

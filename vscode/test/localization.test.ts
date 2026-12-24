@@ -74,7 +74,7 @@ for (const language of languages) {
     assert.equal(messages.Assist, "Assist");
     for (const [source, translated] of Object.entries(messages)) {
       for (const token of source.match(
-        /\b(?:[a-z]+_[a-z_]+|[a-z]+\.ya?ml|spook-workspace\.json)\b/g,
+        /\b(?:[a-z]+_[a-z_]+|[a-z]+\.ya?ml)\b/g,
       ) ?? []) {
         assert.ok(translated.includes(token), `${source} lost ${token}`);
       }

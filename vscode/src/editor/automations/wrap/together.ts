@@ -1,0 +1,395 @@
+import {
+  Range,
+  window,
+  workspace,
+  WorkspaceEdit,
+  type TextDocument,
+} from "vscode";
+import { displayName, homeHost } from "../../../connection/home.ts";
+import type { Remote } from "../../../connection/session.ts";
+import { listText, t } from "../../../i18n.ts";
+import type { DocumentRef, Draft, Snapshot } from "../../drafts/draft.ts";
+import { stage } from "../../drafts/stage.ts";
+import { knownActions } from "../../home/action-catalog.ts";
+import { SpookTooOld } from "../../too-old.ts";
+import { draftTitle } from "../../workspace/changes/title.ts";
+import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { calledScripts } from "./calls.ts";
+import { scriptId } from "./script.ts";
+
+// A draft can call a script that is only a draft itself. Saved alone, it would
+// call nothing. So they go to the home together: the script first.
+
+type Host = {
+  files: Pick<DraftFiles, "copies" | "lookup" | "reopenLocal">;
+  current: () => Remote | undefined;
+  // Gives the key of a new script. Nothing when somebody said no to it.
+  save: (doc: TextDocument, draft: Draft) => Promise<string | undefined>;
+};
+
+type Kept = {
+  key: string;
+  // The ID that somebody else calls it by, for a script.
+  id?: string;
+  name: string;
+  text: string;
+  // The text this draft started from.
+  original?: string;
+  calledAs?: string;
+  // It was sent before, and there was no answer.
+  sent: boolean;
+  edited: number;
+  open: () => Promise<TextDocument>;
+};
+
+type Caller = { doc: TextDocument; draft: Draft; remote: Remote; text: string };
+
+const homeName = ({ name, home }: Remote) => displayName(name, homeHost(home));
+
+const callsIn = (text: string) =>
+  new Set(calledScripts(text).map(({ id }) => id));
+
+function titled(text: string, { kind, id }: DocumentRef) {
+  return draftTitle(text, kind) ?? displayName(id, "");
+}
+
+export function savedTogether({ files, current, save }: Host) {
+  // The drafts of a home, open or not, with the text somebody sees of them.
+  async function draftsOf(home: string, kinds: DocumentRef["kind"][]) {
+    const found = new Map<string, Kept>();
+    function add(
+      ref: DocumentRef,
+      key: string,
+      { text, base, calledAs, revision, edited = 0 }: Snapshot,
+      open: Kept["open"],
+    ) {
+      found.set(ref.kind + " " + key, {
+        key,
+        name: titled(text, ref),
+        text,
+        original: base,
+        calledAs,
+        sent: revision === "creating",
+        edited,
+        open,
+      });
+    }
+
+    const copies = await files.copies(
+      home,
+      () => current()?.home === home,
+      ({ ref }) => kinds.includes(ref?.kind),
+    );
+    for (const { local, snapshot } of copies)
+      if (snapshot)
+        add(local.ref, local.key, snapshot, () => files.reopenLocal(local));
+
+    for (const doc of workspace.textDocuments ?? []) {
+      const draft = files.lookup(doc.uri);
+      if (draft?.home !== home || !kinds.includes(draft.kind)) continue;
+      const { ref, key, original, calledAs, revision, edited } = draft;
+      const text = doc.getText();
+      if (text !== original)
+        add(
+          ref,
+          key,
+          { text, base: original, calledAs, revision, edited },
+          async () => doc,
+        );
+    }
+    return [...found.values()];
+  }
+
+  // What these texts call that is only a draft, deepest first, and what they
+  // call that is nowhere.
+  function planOf(
+    { draft, text }: Caller,
+    scripts: Kept[],
+    known?: ReadonlySet<string>,
+  ) {
+    const inHome = (id: string) => known?.has("script." + id);
+    function draftFor(id: string) {
+      return (
+        scripts.find((script) => script.calledAs === id) ??
+        // Without that, only the name can tell. It never can for a script the
+        // home has, like the one that somebody made a copy of.
+        scripts.find(
+          ({ calledAs, name }) =>
+            !calledAs && inHome(id) === false && scriptId(name) === id,
+        )
+      );
+    }
+
+    const chain: Kept[] = [];
+    const nowhere = new Map<string, string[]>();
+    const seen = new Set([draft.key]);
+    function follow(name: string, text: string, original = "") {
+      const before = callsIn(original);
+      for (const id of callsIn(text)) {
+        const script = draftFor(id);
+        // The answer to an earlier save got lost, but it did arrive.
+        if (script?.sent && inHome(id)) continue;
+        if (script) {
+          if (seen.has(script.key)) continue;
+          seen.add(script.key);
+          follow(script.name, script.text);
+          chain.push({ ...script, id });
+        } else if (inHome(id) === false && !before.has(id))
+          nowhere.set(name, [...(nowhere.get(name) ?? []), "script." + id]);
+      }
+    }
+    follow(titled(text, draft.ref), text, draft.original);
+    return { chain, nowhere };
+  }
+
+  // A yes to one that calls something that does not exist.
+  async function callsNothing(remote: Remote, nowhere: Map<string, string[]>) {
+    const anyway = t("Save Anyway");
+    const lines = Array.from(nowhere, ([name, scripts]) =>
+      t(
+        "“{0}” calls {1}. {2} does not have that.",
+        name,
+        listText(scripts),
+        homeName(remote),
+      ),
+    );
+    return (
+      (await window.showWarningMessage(
+        t("This calls a script that does not exist."),
+        {
+          modal: true,
+          detail: [
+            ...lines,
+            t("The call fails until there is a script with that ID."),
+          ].join("\n"),
+        },
+        anyway,
+      )) === anyway
+    );
+  }
+
+  async function agreed(remote: Remote, name: string, chain: Kept[]) {
+    const names = chain.map((script) => script.name);
+    const yes = chain.length > 1 ? t("Save All") : t("Save Both");
+    return (
+      (await window.showWarningMessage(
+        t("Save “{0}” together with {1}?", name, quoted(names)),
+        {
+          modal: true,
+          detail: t(
+            "“{0}” calls what {1} does not have yet. Spook saves {2} first, and “{0}” only after that worked.",
+            name,
+            homeName(remote),
+            quoted(names),
+          ),
+        },
+        yes,
+      )) === yes
+    );
+  }
+
+  // Why one of them cannot be saved, for as far as that is clear before it is
+  // tried.
+  function inTheWay(
+    remote: Remote,
+    name: string,
+    chain: Kept[],
+    known?: ReadonlySet<string>,
+  ) {
+    const home = homeName(remote);
+    for (const script of chain) {
+      if (script.sent) return unsure(home, name, script.name);
+      const id = scriptId(script.name);
+      if (id && known?.has("script." + id))
+        return t(
+          "“{0}” was not saved: {1} already has another script with the ID {2}. Give “{3}” another name, or discard its draft to use the one that is there.",
+          name,
+          home,
+          "script." + id,
+          script.name,
+        );
+    }
+  }
+
+  function unsure(home: string, name: string, script: string) {
+    return t(
+      "“{0}” was not saved. Spook does not know whether {1} has “{2}” now, because there was no clear answer to saving it. Look for it in Home Assistant before you save it again.",
+      name,
+      home,
+      script,
+    );
+  }
+
+  // Everything that has to be there before this draft can be saved. It says
+  // whether the draft can go now, and which scripts were saved for it.
+  async function before(
+    caller: Caller,
+    check: () => void,
+  ): Promise<string[] | undefined> {
+    const { doc, draft, remote, text } = caller;
+    const calls = [...callsIn(text)];
+    if (!calls.length) return [];
+
+    const scripts = (await draftsOf(remote.home, ["script"]))
+      .filter(({ key }) => key.startsWith("new:"))
+      .sort((a, b) => b.edited - a.edited);
+    check();
+    const original = callsIn(draft.original ?? "");
+    if (!scripts.length && calls.every((id) => original.has(id))) return [];
+
+    // A home that still starts does not have everything yet.
+    const raw = remote.starting
+      ? undefined
+      : await remote.client.request("get_services").catch(() => undefined);
+    check();
+    const known = knownActions(raw);
+    const { chain, nowhere } = planOf(caller, scripts, known);
+    const name = titled(text, draft.ref);
+
+    if (nowhere.size) {
+      if (!(await callsNothing(remote, nowhere))) return;
+      check();
+    }
+    if (!chain.length) return [];
+    const problem = inTheWay(remote, name, chain, known);
+    if (problem) throw new Error(problem);
+    if (!(await agreed(remote, name, chain))) return;
+    check();
+
+    const saved: string[] = [];
+    for (const script of chain) {
+      const key = await saveFirst(remote, name, script, saved);
+      if (key === undefined) return;
+      saved.push(script.name);
+
+      const { id } = script;
+      if (id !== undefined && id !== key && callsIn(doc.getText()).has(id))
+        throw new Error(
+          inHomeNow(remote, saved) + " " + stillCalls([name], id, key),
+        );
+    }
+    if (current() !== remote || files.lookup(doc.uri) !== draft)
+      throw new Error(
+        inHomeNow(remote, saved) +
+          " " +
+          t(
+            "“{0}” was not saved: the draft or connection changed. Save it again.",
+            name,
+          ),
+      );
+    return saved;
+  }
+
+  // Never sent twice from here. What is not sure stops all of it.
+  async function saveFirst(
+    remote: Remote,
+    name: string,
+    script: Kept,
+    saved: string[],
+  ) {
+    const already = saved.length ? inHomeNow(remote, saved) + " " : "";
+    let draft: Draft | undefined;
+    try {
+      const doc = await script.open();
+      draft = files.lookup(doc.uri);
+      if (!draft) throw new Error(t("This draft is no longer saved locally."));
+      if (draft.busy)
+        throw new Error(
+          t("An operation is already in progress for this draft."),
+        );
+      draft.busy = true;
+      try {
+        const key = await save(doc, draft);
+        if (key !== undefined) return key;
+      } finally {
+        draft.busy = false;
+      }
+    } catch (error) {
+      if (error instanceof SpookTooOld) throw error;
+      const why = error instanceof Error ? error.message : "";
+      throw new Error(
+        already +
+          (draft?.revision === "creating"
+            ? unsure(homeName(remote), name, script.name)
+            : t(
+                "“{0}” was not saved, so “{1}” was not saved either. Both are still drafts in VS Code.",
+                script.name,
+                name,
+              )) +
+          " " +
+          why,
+      );
+    }
+    void window.showInformationMessage(
+      already +
+        t(
+          "“{0}” was not saved, so “{1}” was not saved either. Both are still drafts in VS Code.",
+          script.name,
+          name,
+        ),
+    );
+  }
+
+  function inHomeNow(remote: Remote, saved: string[]) {
+    return t("{0} now has {1}.", homeName(remote), quoted(saved));
+  }
+
+  // The name of a script can change between moving steps to it and saving it.
+  // The home makes the ID of the name, so then it is not the one that is called.
+  async function follow(home: string, from: string, to: string) {
+    const changed: string[] = [];
+    const left: string[] = [];
+    // Without an answer here, saving the other draft says what is wrong.
+    const drafts = await draftsOf(home, ["automation", "script"]).catch(
+      () => [],
+    );
+    for (const kept of drafts) {
+      // What the home already had is about something else.
+      if (callsIn(kept.original ?? "").has(from)) continue;
+      if (!callsIn(kept.text).has(from)) continue;
+      const done = await retarget(kept, from, to).catch(() => false);
+      (done ? changed : left).push(kept.name);
+    }
+
+    if (changed.length)
+      void window.showInformationMessage(
+        t(
+          "The call in {0} is {1} now. That is the ID the new script got.",
+          quoted(changed),
+          "script." + to,
+        ),
+      );
+    if (left.length) void window.showWarningMessage(stillCalls(left, from, to));
+  }
+
+  async function retarget(kept: Kept, from: string, to: string) {
+    const doc = await kept.open();
+    // Somebody who is still typing decides when that is kept.
+    const typing = doc.isDirty;
+    const edit = new WorkspaceEdit();
+    for (const { id, start, end } of calledScripts(doc.getText()))
+      if (id === from)
+        edit.replace(
+          doc.uri,
+          new Range(doc.positionAt(start), doc.positionAt(end)),
+          "script." + to,
+        );
+    if (!(await workspace.applyEdit(edit))) return false;
+    return typing || (await stage(doc));
+  }
+
+  return { before, follow, inHomeNow };
+}
+
+function stillCalls(names: string[], from: string, to: string) {
+  return t(
+    "The call in {0} is still {1}, but the new script got the ID {2}. Change that before you save.",
+    quoted(names),
+    "script." + from,
+    "script." + to,
+  );
+}
+
+function quoted(names: string[]) {
+  return listText(names.map((name) => t("“{0}”", name)));
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.const import EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -67,6 +68,7 @@ async def test_target_registry(
         labels={label.label_id},
         disabled_by=er.RegistryEntryDisabler.USER,
         hidden_by=er.RegistryEntryHider.USER,
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     result = (await ask(client, TARGET_REGISTRY))["result"]
@@ -107,15 +109,21 @@ async def test_target_registry(
         "labels": [label.label_id],
         "disabled": True,
         "hidden": True,
+        "category": "diagnostic",
     } in result["entities"]
     entities.async_update_entity(
-        entity.entity_id, area_id=area.id, disabled_by=None, hidden_by=None
+        entity.entity_id,
+        area_id=area.id,
+        disabled_by=None,
+        hidden_by=None,
+        entity_category=None,
     )
     refreshed = (await ask(client, TARGET_REGISTRY))["result"]["entities"]
     updated = next(item for item in refreshed if item["id"] == entity.entity_id)
     assert updated["area_id"] == area.id
     assert "disabled" not in updated
     assert "hidden" not in updated
+    assert "category" not in updated
 
 
 async def test_device_filters_are_optional(
@@ -144,7 +152,12 @@ async def test_device_filters_are_optional(
         "integrations": ["spook"],
         "manufacturer": "Example",
     } in devices
-    assert {"id": child.id, "name": "Channel", "integrations": ["spook"]} in devices
+    assert {
+        "id": child.id,
+        "name": "Channel",
+        "integrations": ["spook"],
+        "parent_id": parent.id,
+    } in devices
     registry.async_update_device(parent.id, disabled_by=dr.DeviceEntryDisabler.USER)
     refreshed = (await ask(client, TARGET_REGISTRY))["result"]["devices"]
     assert next(item for item in refreshed if item["id"] == parent.id)["disabled"]

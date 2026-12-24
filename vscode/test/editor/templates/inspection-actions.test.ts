@@ -42,7 +42,7 @@ const source = { text, start: base, data, current: () => true };
 const commands = [
   "spook.decodeTemplate",
   "spook.renderTemplate",
-  "spook.renderTemplateWithInputs",
+  "spook.tryInScratchpad",
   "spook.watchTemplate",
 ];
 
@@ -71,7 +71,7 @@ test("cursor and valid selections offer template commands with absolute position
     assert.equal(await languages.actions(doc, range, {}, {}), undefined);
 });
 
-test("offline and untrusted sources can inspect locally without render or watch", async () => {
+test("offline and untrusted sources can inspect and try locally without render or watch", async () => {
   for (const trusted of [true, false]) {
     workspace.isTrusted = trusted;
     registerInspectionActions(async () => ({
@@ -79,7 +79,10 @@ test("offline and untrusted sources can inspect locally without render or watch"
       data: trusted ? undefined : data,
     }));
     const actions = await languages.actions(doc, { start, end }, {}, {});
-    assert.deepEqual(actions.map(commandId), ["spook.decodeTemplate"]);
+    assert.deepEqual(actions.map(commandId), [
+      "spook.decodeTemplate",
+      "spook.tryInScratchpad",
+    ]);
   }
   workspace.isTrusted = true;
 });
@@ -127,7 +130,10 @@ test("a whole selected scalar can escape the Jinja delimiters in YAML", async ()
   registerInspectionActions(async () => ({ ...source, text, data: undefined }));
   const range = { start: base + text.indexOf('"'), end: base + text.length };
   const actions = await languages.actions(doc, range, {}, {});
-  assert.deepEqual(actions.map(commandId), ["spook.decodeTemplate"]);
+  assert.deepEqual(actions.map(commandId), [
+    "spook.decodeTemplate",
+    "spook.tryInScratchpad",
+  ]);
   assert.equal(
     await languages.actions(doc, { ...range, end: range.end - 1 }, {}, {}),
     undefined,

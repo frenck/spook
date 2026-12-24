@@ -102,8 +102,8 @@
     },
     {
       "id": "why-is-this-on",
-      "hash": "f120f8541115e35f",
-      "source": "387ff84099bbab6e",
+      "hash": "38db4279951d4e2b",
+      "source": "4ad709a625c8d41d",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -115,7 +115,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "why-did-this-not-run",
@@ -211,8 +211,8 @@
     },
     {
       "id": "running-it-now",
-      "hash": "763417f95e85b257",
-      "source": "8d66ae12c549f73c",
+      "hash": "008c207634b37789",
+      "source": "43b90d3da71f11b7",
       "glossary": {
         "Open in Home Assistant": "Abrir no Home Assistant",
         "action": "ação",

@@ -18,7 +18,10 @@ function openGallery(t, expanded = false) {
   const { document } = window;
   const root = document.createElement("main");
   root.id = "app";
-  if (expanded) root.className = "expanded";
+  if (expanded) {
+    root.className = "expanded";
+    root.innerHTML = '<img id="ghost">';
+  }
   document.body.append(root);
   let state;
   const messages = [];
@@ -212,4 +215,31 @@ test("the full-size gallery starts with sidebar filters and labels each icon", (
   reset(3, "other");
   assert.equal(find("input").value, "");
   assert.equal(find("select").value, "");
+});
+
+test("only a search that found nothing brings the ghost, and only in the tab", (t) => {
+  const { find, messages, send, window } = openGallery(t, true);
+  const found = (items) =>
+    send({
+      type: "results",
+      generation: 1,
+      request: messages.at(-1).request,
+      offset: 0,
+      total: items.length,
+      countLabel: "1 icon",
+      items,
+    });
+  const ghost = find("#ghost");
+  assert.equal(ghost.hidden, true, "not while Spook searches");
+  found([]);
+  assert.equal(ghost.hidden, false);
+
+  find("input").value = "lamp";
+  find("input").dispatchEvent(new window.Event("input"));
+  assert.equal(ghost.hidden, true);
+  found([{ id: "mdi:lamp", keywords: [] }]);
+  assert.equal(ghost.hidden, true);
+
+  const sidebar = openGallery(t);
+  assert.equal(sidebar.find("#ghost"), null);
 });

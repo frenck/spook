@@ -8,6 +8,16 @@ import { safeMaps } from "../dashboards/reference-source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { TargetKind } from "./target-registry.ts";
 
+type Named = { kind: TargetKind; id: string };
+
+// Whose target it is. That decides what of an area or a device counts.
+export type TargetStep = {
+  scope: "action" | "trigger" | "condition";
+  name: string;
+  // What the target leaves out again. Nothing when only a template knows.
+  excluded?: Named[];
+};
+
 export type TargetReference = {
   kind: TargetKind;
   id: string;
@@ -15,6 +25,8 @@ export type TargetReference = {
   end: number;
   // This document makes the scene or group itself, so it may not exist yet.
   created?: true;
+  // Only for what a target includes.
+  step?: TargetStep;
 };
 
 export function validTargetId(kind: TargetKind, id: string): boolean {
@@ -22,20 +34,59 @@ export function validTargetId(kind: TargetKind, id: string): boolean {
   return id !== "all" && id !== "none" && /^[\p{L}\p{M}\p{N}_-]+$/u.test(id);
 }
 
-type ReadTarget = (kind: TargetKind, value: unknown) => void;
+type ReadTarget = (kind: TargetKind, value: unknown, step?: TargetStep) => void;
 
-function target(row: YAMLMap, read: ReadTarget) {
+const kinds = ["entity", "device", "area", "floor", "label"] as const;
+
+function exclusions(block: YAMLMap): Named[] | undefined {
+  if (!block.has("exclude")) return [];
+  const exclude = block.get("exclude", true);
+  if (!isMap(exclude)) return;
+
+  const result: Named[] = [];
+  for (const { key, value } of exclude.items) {
+    const kind = kinds.find(
+      (kind) => isScalar(key) && key.value === kind + "_id",
+    );
+    if (!kind) return;
+    for (const item of isSeq(value) ? value.items : [value]) {
+      if (
+        !isScalar(item) ||
+        typeof item.value !== "string" ||
+        !validTargetId(kind, item.value)
+      )
+        return;
+      result.push({ kind, id: item.value });
+    }
+  }
+  return result;
+}
+
+function target(
+  row: YAMLMap,
+  read: ReadTarget,
+  scope: TargetStep["scope"],
+  name: unknown,
+) {
   const block = row.get("target", true);
   if (!isMap(block)) return;
+  const step =
+    typeof name === "string"
+      ? { scope, name, excluded: exclusions(block) }
+      : undefined;
   for (const group of [block, block.get("exclude", true)]) {
     if (!isMap(group)) continue;
-    for (const kind of ["entity", "device", "area", "floor", "label"] as const)
-      read(kind, group.get(kind + "_id", true));
+    for (const kind of kinds)
+      read(
+        kind,
+        group.get(kind + "_id", true),
+        group === block ? step : undefined,
+      );
   }
 }
 
-function service(row: YAMLMap, read: ReadTarget) {
-  target(row, read);
+function service(row: YAMLMap, read: ReadTarget, name: unknown) {
+  target(row, read, "action", name);
   read("entity", row.get("entity_id", true));
   const data = row.get("data", true) ?? row.get("service_data", true);
   if (isMap(data)) read("entity", data.get("entity_id", true));
@@ -72,7 +123,8 @@ function automation(root: YAMLMap, kind: DocumentKind, read: ReadTarget) {
   if (root.has("use_blueprint")) return;
   for (const [section, row] of automationSlots(root, kind)) {
     if (section === "step") {
-      if (actionName(row)) service(row, read);
+      const name = actionName(row);
+      if (name) service(row, read, name);
       else if (row.has("domain") && row.has("type") && row.has("device_id")) {
         read("device", row.get("device_id", true));
         read("entity", row.get("entity_id", true));
@@ -82,7 +134,7 @@ function automation(root: YAMLMap, kind: DocumentKind, read: ReadTarget) {
     const type =
       row.get(section) ?? (section === "trigger" && row.get("platform"));
     if (typeof type !== "string") continue;
-    if (/^[a-z0-9_]+\.[a-z0-9_]+$/.test(type)) target(row, read);
+    if (/^[a-z0-9_]+\.[a-z0-9_]+$/.test(type)) target(row, read, section, type);
     if (type === "device") read("device", row.get("device_id", true));
     if (["state", "numeric_state", "zone", "calendar", "device"].includes(type))
       read("entity", row.get("entity_id", true));
@@ -135,7 +187,11 @@ function cards(value: unknown, read: ReadTarget) {
       const name = action.get("action");
       if (name === "more-info") read("entity", action.get("entity", true));
       if (name === "perform-action" || name === "call-service")
-        service(action, read);
+        service(
+          action,
+          read,
+          action.get("perform_action") ?? action.get("service"),
+        );
     }
   }
 }
@@ -191,7 +247,7 @@ export function scanTargets(
 export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
   const result: TargetReference[] = [];
   const created = createdEntities(text, root, kind);
-  function read(kind: TargetKind, value: unknown) {
+  function read(kind: TargetKind, value: unknown, step?: TargetStep) {
     for (const item of isSeq(value) ? value.items : [value]) {
       // Replacing an anchor could silently change unrelated aliases.
       if (
@@ -215,6 +271,7 @@ export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
           start,
           end,
           ...(kind === "entity" && created?.has(id) && { created: true }),
+          ...(step && { step }),
         });
     }
   }

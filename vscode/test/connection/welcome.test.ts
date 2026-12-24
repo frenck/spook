@@ -85,7 +85,7 @@ function connection(
     "automation.open",
     "script.open",
     "dashboard.open",
-    "editor.configuration_files",
+    "editor.folder",
   ],
 ) {
   const requests: string[] = [];
@@ -170,7 +170,10 @@ test("welcome shortcuts use host-issued choices and stop discovery when hidden",
   assert.deepEqual(selected, [home]);
 
   // The practice home needs no choice, and is not one of the homes.
-  assert.match(panel.webview.html, /<button id="hallway">Try the Hallway</);
+  assert.match(
+    panel.webview.html,
+    /<button id="hallway" class="link">Try the Hallway</,
+  );
   await say("hallway");
   assert.deepEqual(executed, ["spook.tryHallway"]);
   assert.deepEqual(selected, [home]);
@@ -250,7 +253,12 @@ test("a connection shows in place, with only what is known of the home", async (
     title: "Connected to My Home",
     detail: "",
     away: false,
-    offers: ["openAutomation", "openScript", "openDashboard", "openWorkspace"],
+    offers: [
+      "openAutomation",
+      "openScript",
+      "openDashboard",
+      "openConfigurationFolder",
+    ],
   });
   await flush();
   // The dashboards could not be read, so nothing is said about them.
@@ -258,11 +266,11 @@ test("a connection shows in place, with only what is known of the home", async (
   assert.equal(h.revealed(), 0);
 
   await h.say("openAutomation");
-  await h.say("openWorkspace");
+  await h.say("openConfigurationFolder");
   await h.say("showPanel");
   assert.deepEqual(h.executed, [
     "spook.openAutomation",
-    "spook.openWorkspace",
+    "spook.openConfigurationFolder",
     "spook.showPanel",
   ]);
 });

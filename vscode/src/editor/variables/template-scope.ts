@@ -1,12 +1,21 @@
+import { t } from "../../i18n.ts";
 import { templateFlowAt } from "../configuration/template-flows.ts";
 import type { ConfigurationDocument } from "../configuration/sections.ts";
 import { templateEntityScope } from "./template-entities.ts";
 import type { CompletionSource } from "../completion/source.ts";
-import { variablesAt } from "./variable-scope.ts";
+import { variablesAt, type Variable } from "./variable-scope.ts";
 import { jinjaPosition } from "../templates/template-position.ts";
 
-export function visibleVariables(source: CompletionSource, offset: number) {
+export function visibleVariables(
+  source: CompletionSource,
+  offset: number,
+): Variable[] {
   if (source.templateEntity) return source.templateEntity.variables;
+  if (source.samples)
+    return Object.keys(source.samples).map((name) => ({
+      name,
+      detail: t("Sample value"),
+    }));
   if (!source.kind) return [];
   const variables = variablesAt(source.text, offset, source.kind);
   // Only the entity renderer supplies "this" in a template block.

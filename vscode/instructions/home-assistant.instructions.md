@@ -12,8 +12,8 @@ Apply specialized advice only to the matching document and task. When editing se
 
 For each Home Assistant document, start with the latest editor text available. Check which home and source own it before using live data. The active editor, saved configuration and running version can differ.
 
-- Managed draft (`spook:`): Auto Save stays local. Explicit Save publishes. Remote configuration (`spook-config:`): Auto Save can write to the home. Use preview only for proposals.
-- Individual shared file (`spook-shared:`) or saved comparison (`spook-saved:`): treat as read-only. Locate the editable source before applying a change.
+- Managed draft (`spook:`): Auto Save stays local. Explicit Save publishes. The configuration folder of a home (`spook-config:`): Auto Save can write to the home, and custom integrations in it are code that runs there. Use preview only for proposals.
+- Saved comparison (`spook-saved:`): treat as read-only. Locate the editable source before applying a change.
 - Project files: follow includes and packages. Preserve the surrounding YAML shape, comments, IDs and `!secret` references. Linking a folder supplies live context. Saving a file does not reload Home Assistant.
 
 Use available editor tools when the active YAML buffer is the one in question. Start with `spookContext` for ownership, save behavior, cursor context, local checks and indexed uses. Reuse evidence only for the same document, revision, selection, home and project scan. Refresh if uncertain. For a focused check, use `spookValidate` for diagnostics or `spookReferences` for indexed uses. Local checks cover only the reported rules. Use `spookSelection` for enclosing blocks and template context, `spookDraftDiff` for changes since a managed draft's base. Use `spookTrace` only for the open recorded run. A failed condition may be an expected branch.

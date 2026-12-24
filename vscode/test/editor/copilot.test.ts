@@ -10,7 +10,7 @@ test("Copilot editing instructions require trust and an active Home Assistant do
   const [entry] = chatInstructions;
   assert.equal(
     entry.when,
-    "isWorkspaceTrusted && (spook.configurationFile || resourceScheme == spook || resourceScheme == spook-config || resourceScheme == spook-shared || resourceScheme == spook-saved || editorLangId == spook-jinja)",
+    "isWorkspaceTrusted && (spook.configurationFile || resourceScheme == spook || resourceScheme == spook-config || resourceScheme == spook-saved || editorLangId == spook-jinja)",
   );
   const url = new URL("../../" + entry.path, import.meta.url);
   const text = readFileSync(url, "utf8");

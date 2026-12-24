@@ -6,7 +6,7 @@
 
 ## File opened from Explorer
 
-**Save and Auto Save** write directly to the file. In a remote configuration workspace, that changes the file on your home. In a linked local folder, it changes your local copy.
+**Save and Auto Save** write directly to the file. In the configuration folder of your home, that changes the file on your home. In a linked local folder, it changes your local copy.
 
 ## What gets checked before you save
 

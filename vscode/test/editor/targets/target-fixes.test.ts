@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CodeAction } from "vscode";
+import type { OfferHelper } from "../../../src/editor/helpers/create.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { EntityRenames } from "../../../src/editor/targets/target-health.ts";
 import { targetReferences } from "../../../src/editor/targets/target-references.ts";
@@ -55,6 +56,7 @@ async function fixture(
   uri: string,
   renamed: boolean,
   triggerKind: number,
+  offerHelper?: OfferHelper,
 ) {
   const start = text.indexOf("light.old");
   const source = { current: true };
@@ -104,6 +106,7 @@ async function fixture(
       refs: targetReferences(text, "script"),
     }),
     () => renames,
+    offerHelper,
   );
   const diagnostic = {
     ...(text === template && uri === managed
@@ -224,6 +227,35 @@ test("explicit missing target fixes offer review of one picked occurrence alongs
       },
     ]);
   }
+});
+
+test("creating a helper is first only when nothing looks like it", async () => {
+  const title = "Create This Helper…";
+  const offered: unknown[] = [];
+  const helper =
+    (first: boolean): OfferHelper =>
+    (id, existing) => {
+      offered.push([id, existing.map((item) => item.id)]);
+      return { action: { title }, first };
+    };
+  const titles = async (first: boolean, renamed = false, text = literal) =>
+    (await fixture(text, managed, renamed, Invoke, helper(first))).actions.map(
+      (action) => action.title,
+    );
+
+  const first = await titles(true);
+  assert.deepEqual(first.slice(0, 2), [title, "Replace light.old…"]);
+  assert.deepEqual(offered, [["light.old", ["light.new", "light.other"]]]);
+
+  const later = await titles(false);
+  assert.equal(later[0], "Replace light.old…");
+  assert.equal(later.indexOf(title), 2);
+
+  // A template has no other fix for it.
+  assert.deepEqual(await titles(true, false, template), [title]);
+
+  // What got another ID is still there.
+  assert.ok(!(await titles(true, true)).includes(title));
 });
 
 test("a target removed while the picker is open cannot enter preview", async () => {

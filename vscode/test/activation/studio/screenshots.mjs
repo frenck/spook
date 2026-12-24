@@ -119,7 +119,7 @@ async function screenshots(language) {
         name("automation.movie_night.name"),
       );
 
-      // A package and a macro, shared with VS Code as configuration files.
+      // A package and a macro, for the configuration folder.
       const settings = join(config, "configuration.yaml");
       writeFileSync(
         settings,
@@ -145,17 +145,6 @@ async function screenshots(language) {
       writeFileSync(
         join(config, "custom_templates/hallway.jinja"),
         "{% macro dark(lux) %}{{ lux | float(0) < 20 }}{% endmacro %}\n",
-      );
-      writeFileSync(
-        join(config, "spook-workspace.json"),
-        JSON.stringify({
-          files: [
-            "configuration.yaml",
-            "packages/hallway.yaml",
-            "custom_templates/hallway.jinja",
-          ],
-          writable: ["packages/hallway.yaml", "custom_templates/hallway.jinja"],
-        }),
       );
     });
     // One real run, from a motion event at 12 lx, for the recorded run.
@@ -211,14 +200,6 @@ async function screenshots(language) {
           "files.autoSave": "off",
         }),
       );
-      // The palette offers Open Remote Configuration only on the desktop,
-      // where people use it. A key reaches the same command here.
-      writeFileSync(
-        join(profile, "User/keybindings.json"),
-        JSON.stringify([
-          { key: "ctrl+alt+shift+w", command: "spook.openWorkspace" },
-        ]),
-      );
       // The extension supplies its own translations. Register a minimal core
       // pack as in the Studio locale test and capture only the editor.
       if (locale !== "en") {
@@ -245,29 +226,64 @@ async function screenshots(language) {
           }),
         );
       }
-      await server({
-        directory,
-        root,
-        profile,
-        extensions,
-        folder,
-        browser,
-        home,
-        installed,
-        async check(page) {
-          try {
-            await shoot(page);
-          } catch (error) {
-            // Where it stopped, for whoever runs it next.
-            if (process.env.SPOOK_SHOT_DEBUG)
-              await page.screenshot({ path: process.env.SPOOK_SHOT_DEBUG });
-            throw error;
-          }
-        },
-      });
+      async function capturing(shoot, connected) {
+        await server({
+          directory,
+          root,
+          profile,
+          extensions,
+          folder,
+          browser,
+          home: connected,
+          installed,
+          async check(page) {
+            page.setDefaultTimeout(30000);
+            await page.setViewportSize({ width: 1370, height: 840 });
+            try {
+              await shoot(page);
+            } catch (error) {
+              // Where it stopped, for whoever runs it next.
+              if (process.env.SPOOK_SHOT_DEBUG)
+                await page.screenshot({ path: process.env.SPOOK_SHOT_DEBUG });
+              throw error;
+            }
+          },
+        });
+      }
+      function camera(page) {
+        // The pointer moves out of the way, unless the shot is of a hover.
+        async function save(key, clip, { hover = false } = {}) {
+          if (!shots.includes(key))
+            throw new Error("Add " + key + " to screenshot-names.mjs");
+          if (!hover) await page.mouse.move(0, 0);
+          const picture = await page.screenshot({
+            clip,
+            animations: "disabled",
+          });
+          await savePicture(picture, language, mode, "vscode-" + key);
+        }
+        // The side bar and the editor beside it, 595 pixels high.
+        async function besideSidebar(key) {
+          const left = await page.locator(".part.sidebar").boundingBox();
+          const right = await page
+            .locator(".monaco-workbench .part.editor")
+            .boundingBox();
+          const top = Math.max(left.y, right.y);
+          await save(key, {
+            x: left.x,
+            y: top,
+            width: right.x + right.width - left.x,
+            height: 595,
+          });
+        }
+        return { save, besideSidebar };
+      }
+      await capturing(shoot, home);
+      await capturing(shootFolder);
+      console.log(language, theme.name);
+
       async function shoot(page) {
-        page.setDefaultTimeout(30000);
-        await page.setViewportSize({ width: 1370, height: 840 });
+        const { save, besideSidebar } = camera(page);
         await page
           .locator(".statusbar-item")
           .filter({ hasText: homeName })
@@ -291,17 +307,6 @@ async function screenshots(language) {
               .toLowerCase() === focus,
           theme.colors.focusBorder.toLowerCase(),
         );
-        // The pointer moves out of the way, unless the shot is of a hover.
-        async function save(key, clip, { hover = false } = {}) {
-          if (!shots.includes(key))
-            throw new Error("Add " + key + " to screenshot-names.mjs");
-          if (!hover) await page.mouse.move(0, 0);
-          const picture = await page.screenshot({
-            clip,
-            animations: "disabled",
-          });
-          await savePicture(picture, language, mode, "vscode-" + key);
-        }
         // The editor from its top, 595 pixels high, grown to take in a
         // widget (like the suggestions) that reaches past it.
         async function capture(key, area = editor, ...widgets) {
@@ -318,20 +323,6 @@ async function screenshots(language) {
           clip.height = bottom - clip.y;
           clip.width = Math.min(right, 1370) - clip.x;
           await save(key, clip);
-        }
-        // The side bar and the editor beside it, 595 pixels high.
-        async function besideSidebar(key) {
-          const left = await page.locator(".part.sidebar").boundingBox();
-          const right = await page
-            .locator(".monaco-workbench .part.editor")
-            .boundingBox();
-          const top = Math.max(left.y, right.y);
-          await save(key, {
-            x: left.x,
-            y: top,
-            width: right.x + right.width - left.x,
-            height: 595,
-          });
         }
         // All of an area, like the editors side by side, 595 pixels high.
         async function wide(key, area, height = 595) {
@@ -567,19 +558,46 @@ async function screenshots(language) {
         await page.waitForTimeout(400);
         await wide("assistance", editors);
         await page.keyboard.press("Escape");
+      }
 
-        // Last, as it switches the window: the configuration files.
-        await closeEditors();
-        await editors.click();
-        await page.keyboard.press("Control+Alt+Shift+W");
+      // The configuration folder of a home. Studio Code Server has the folder
+      // itself, so this is a window that connects like any other computer.
+      async function shootFolder(page) {
+        const { besideSidebar } = camera(page);
+        await page.goto(new URL("/?ew=true", page.url()).href);
+        await page.locator(".monaco-workbench").waitFor();
+        await runCommand(
+          page,
+          "Spook: " + titles["command.spook.openConfigurationFolder"],
+        );
+        // The list can also have homes it found on the network. Only ever
+        // choose this one.
+        await page.locator(".quick-input-widget input").first().fill(home.url);
+        const address = page
+          .locator(".quick-input-widget .monaco-list-row:visible")
+          .filter({ hasText: home.url })
+          .first();
+        const [login] = await Promise.all([
+          page.context().waitForEvent("page"),
+          address.click(),
+        ]);
+        // code-server sends addresses of this computer through a proxy that is
+        // off here. Go to the sign-in page itself.
+        await login.waitForURL("**/auth/authorize?**");
+        const { pathname, search } = new URL(login.url());
+        await login.goto(
+          home.url + pathname.replace(/^\/proxy\/\d+/, "") + search,
+        );
+        const password = login.locator("input[type=password]");
+        await password.fill(home.password);
+        await login.locator("input[type=text]").first().fill(home.username);
+        await password.press("Enter");
         await page
           .locator(".monaco-dialog-box .monaco-button")
-          .filter({ hasText: messages["Open Workspace"] })
+          .filter({ hasText: messages["Open Here"] })
           .first()
           .click();
         await page.waitForURL(/folder=spook-config/);
-        await page.locator(".part.sidebar").waitFor();
-        await core("View: Show Explorer");
         const explorer = page.locator(".part.sidebar .monaco-list-row");
         const packages = explorer.filter({ hasText: "packages" }).first();
         const file = explorer.filter({ hasText: "hallway.yaml" }).first();
@@ -597,7 +615,6 @@ async function screenshots(language) {
           .waitFor();
         await page.waitForTimeout(1200);
         await besideSidebar("configuration");
-        console.log(language, theme.name);
       }
     }
   } finally {

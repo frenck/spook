@@ -88,6 +88,8 @@ export function savedReload(
   // What a file said when it was last the same as on the home.
   const texts = new WeakMap<TextDocument, string>();
   const automatic = new WeakSet<TextDocument>();
+  // VS Code calls a file clean just before it says that it was saved.
+  const saving = new WeakSet<TextDocument>();
   const queue = new Map<string, Save>();
   const errors = new Map<string, Range>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -131,6 +133,7 @@ export function savedReload(
   }
 
   function saved(doc: TextDocument) {
+    saving.delete(doc);
     const folder = home.folder(doc.uri);
     if (!folder) return;
     const path = pathIn(folder, doc.uri);
@@ -406,8 +409,11 @@ export function savedReload(
     commands.registerCommand("spook.reloadSaved", act),
     commands.registerCommand("spook.dismissReload", clear),
     workspace.onDidOpenTextDocument(opened),
-    workspace.onDidChangeTextDocument(({ document }) => remember(document)),
+    workspace.onDidChangeTextDocument(({ document }) => {
+      if (!saving.has(document)) remember(document);
+    }),
     workspace.onWillSaveTextDocument(({ document, reason }) => {
+      saving.add(document);
       if (reason === TextDocumentSaveReason.AfterDelay) automatic.add(document);
       else automatic.delete(document);
     }),

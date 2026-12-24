@@ -321,6 +321,32 @@ test("recover a category only in secret storage until the new entity is adopted"
   assert.equal(secrets.size, 0);
 });
 
+test("a new script still knows what it is called after a restart, without its tab", async () => {
+  const { files, reload } = fixture();
+  const script = "alias: Two waits\nsequence: []\n";
+  const doc = await files.openNew(
+    home,
+    "script",
+    script,
+    "Two waits",
+    undefined,
+    "two_waits",
+  );
+  workspace.close(doc);
+
+  const restarted = reload();
+  const [{ local, text, snapshot }] = await restarted.copies(
+    home,
+    () => true,
+    ({ ref }) => ref.kind === "script",
+  );
+  assert.equal(text, script);
+  assert.equal(snapshot?.calledAs, "two_waits");
+
+  const reopened = await restarted.reopenLocal(local);
+  assert.equal(restarted.lookup(reopened.uri)?.calledAs, "two_waits");
+});
+
 test("stat on a detached reference does not attach a draft or block an account change", async () => {
   const { files } = fixture();
   const uri = await files.referenceUri(home, ref, item.key);

@@ -37,7 +37,7 @@ function included(source: ConfigurationSource | undefined) {
   return !!source?.data.parents(source.path).some(({ link }) => !link.problem);
 }
 
-async function formattedTemplate(remote: Remote, template: string) {
+export async function formattedTemplate(remote: Remote, template: string) {
   const reply = await remote.client.request<{
     formatted?: unknown;
     changed?: unknown;

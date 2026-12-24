@@ -1,5 +1,4 @@
 import { t } from "../../i18n.ts";
-import { inputPanel, type PickInputs } from "./inputs.ts";
 import { matchesInspection } from "./inspection-target.ts";
 import {
   commands,
@@ -15,13 +14,18 @@ import type { ResolveSource } from "../completion/source.ts";
 import { decodedTemplate, selectedTemplate, templateText } from "./decoded.ts";
 import { renderOnce, renderedText } from "./render.ts";
 
+// A selected expression is worth a look too, without its brackets.
+function scratchPart(text: string, start: number, end: number) {
+  const part = start < end ? text.slice(start, end) : text;
+  if (!part.trim() || /\{[{%]/.test(part) || start === end) return part;
+  return "{{ " + part + " }}";
+}
+
 export function registerTemplateInspection(
   context: ExtensionContext,
   current: () => Remote | undefined,
   resolve: ResolveSource,
-  pick?: PickInputs,
 ) {
-  let panel: ReturnType<typeof inputPanel> | undefined;
   const snapshots = new Map<string, string>();
   const scheme = "spook-template";
   const changed = new EventEmitter<Uri>();
@@ -34,8 +38,6 @@ export function registerTemplateInspection(
 
   function clear() {
     cancel();
-    panel?.dispose();
-    panel = undefined;
     const previous = [...snapshots.keys()];
     snapshots.clear();
     for (const address of previous) changed.fire(Uri.parse(address));
@@ -60,7 +62,7 @@ export function registerTemplateInspection(
     }
   }
 
-  async function inspect(render: boolean, guard: unknown, inputs = false) {
+  async function inspect(render: boolean, guard: unknown) {
     const editor = window.activeTextEditor;
     if (!editor || !matchesInspection(editor, guard)) return;
     cancel();
@@ -89,8 +91,9 @@ export function registerTemplateInspection(
         return;
       const offset = start - source.start;
       const text = templateText(source, document);
-      const template =
-        render && !selection.isEmpty
+      const template = source.jinja
+        ? scratchPart(text, offset, end - source.start)
+        : render && !selection.isEmpty
           ? selectedTemplate(text, offset, end - source.start)
           : decodedTemplate(text, offset)?.value;
       if (!template) {
@@ -122,46 +125,12 @@ export function registerTemplateInspection(
         );
         return;
       }
-      if (inputs) {
-        if (
-          /!secret\b/i.test(template) ||
-          /(?:^|\/)secrets\.ya?ml$/i.test(document.uri.path)
-        ) {
-          void window.showInformationMessage(
-            t("Choose a template without secrets."),
-          );
-          return;
-        }
-        panel?.dispose();
-        const available = () =>
-          current() === remote &&
-          workspace.isTrusted &&
-          !document.isClosed &&
-          version === document.version &&
-          source.current();
-        const domain = source.kind;
-        const opened = inputPanel(
-          remote,
-          template,
-          available,
-          pick &&
-            !source.templateFlow &&
-            !source.templateEntity &&
-            (domain === "script" || domain === "automation")
-            ? () => pick(remote, document, start, domain, available)
-            : undefined,
-        );
-        panel = opened;
-        opened.onDidDispose(() => {
-          if (panel === opened) panel = undefined;
-        });
-        return;
-      }
       const result = await renderOnce(
         remote.client,
         template,
         undefined,
         request.signal,
+        source.samples,
       );
       if (remote !== current() || !workspace.isTrusted || !valid()) return;
       const lines = [remote.name];
@@ -180,7 +149,7 @@ export function registerTemplateInspection(
             limitation +
             "\n" +
             t(
-              "Use Render Template with Inputs… to supply values or review a recorded run.",
+              "Use Try in Scratchpad to give it sample values, or the ones of a recorded run.",
             ),
         );
       }
@@ -214,9 +183,6 @@ export function registerTemplateInspection(
     ),
     commands.registerCommand("spook.decodeTemplate", (guard) =>
       inspect(false, guard),
-    ),
-    commands.registerCommand("spook.renderTemplateWithInputs", (guard) =>
-      inspect(true, guard, true),
     ),
     commands.registerCommand("spook.renderTemplate", (guard) =>
       inspect(true, guard),

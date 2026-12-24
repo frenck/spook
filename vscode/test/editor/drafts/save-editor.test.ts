@@ -797,6 +797,7 @@ for (const confirmed of [true, false]) {
         submitted: text,
         loaded: true,
         newer: false,
+        first: true,
       },
     ]);
 
@@ -828,6 +829,180 @@ for (const confirmed of [true, false]) {
     ]);
   });
 }
+
+// An automation that calls a script, both of them drafts, in a home that takes
+// what it is given.
+function pair(alias = "Lights") {
+  const home = "https://one.example/";
+  const base = "alias: Hall\nactions: []\n";
+  const texts = new Map([
+    ["automation", "alias: Hall\nactions:\n  - action: script.lights\n"],
+    ["script", `alias: ${alias}\nsequence: []\n`],
+  ]);
+  const drafts = new Map([
+    [
+      "automation",
+      new Draft(
+        home,
+        { kind: "automation", id: "automation.hall" },
+        {
+          key: "hall",
+          snapshot: { text: texts.get("automation")!, base, revision: "r1" },
+        },
+      ),
+    ],
+    [
+      "script",
+      new Draft(
+        home,
+        { kind: "script", id: "Lights" },
+        {
+          key: "new:lights",
+          snapshot: {
+            text: texts.get("script")!,
+            revision: "",
+            calledAs: "lights",
+          },
+        },
+      ),
+    ],
+  ]);
+  const docs = [...texts.keys()].map((name) => ({
+    uri: { toString: () => name },
+    version: 1,
+    isDirty: false,
+    isClosed: false,
+    getText: () => texts.get(name)!,
+    positionAt: (offset: number) => offset,
+    async save() {
+      drafts.get(name)!.text = texts.get(name)!;
+      return true;
+    },
+  }));
+  workspace.textDocuments = docs;
+  workspace.applyEdit = async ({
+    edits,
+  }: {
+    edits: { range: { start: number; end: number }; text: string }[];
+  }) => {
+    const text = texts.get("automation")!;
+    const [{ range, text: written }] = edits;
+    texts.set(
+      "automation",
+      text.slice(0, range.start) + written + text.slice(range.end),
+    );
+    docs[0].version++;
+    return true;
+  };
+
+  const sent: unknown[] = [];
+  const messages: string[] = [];
+  window.showWarningMessage = async (
+    _message: string,
+    _options: unknown,
+    yes: string,
+  ) => yes;
+  window.showInformationMessage = async (message: string) => {
+    messages.push(message);
+  };
+  window.setStatusBarMessage = () => {};
+
+  const key = alias.toLowerCase().replaceAll(" ", "_");
+  const entity_id = "script." + key;
+  const remote = {
+    home,
+    name: "One",
+    client: {
+      result: { capabilities: ["script.create", "script.open", "script.save"] },
+      async request(command: string) {
+        if (command === "get_services") return { light: { turn_on: {} } };
+        sent.push(command.replace("spook/editor/", ""));
+        return command.endsWith("create_script")
+          ? { entity_id, key, revision: "r1", loaded: true }
+          : {
+              key,
+              revision: "r1",
+              ownership: "managed",
+              config: { alias, sequence: [] },
+            };
+      },
+    },
+  };
+  const api = {
+    open: async () => ({
+      key: "hall",
+      revision: "r1",
+      config: { alias: "Hall", actions: [] },
+    }),
+    async save(...args: unknown[]) {
+      sent.push(args.at(-1));
+      return { revision: "r2", loaded: true };
+    },
+  };
+  const edits = draftEdits({
+    current: () => remote,
+    dataFor: () => undefined,
+    globalState: { get: () => undefined },
+    files: {
+      lookup: (uri: object) => drafts.get(String(uri)),
+      copies: async () => [],
+      trackSave: () => ({ dispose() {} }),
+      persist: async () => {},
+      async adopt(
+        uri: object,
+        _draft: Draft,
+        _submitted: string,
+        ref: DocumentRef,
+        saved: ManagedDocument,
+      ) {
+        drafts.set(String(uri), new Draft(home, ref, saved));
+      },
+    },
+    api,
+    landed() {},
+    keepVersion() {},
+    refreshExplorer() {},
+    adopted() {},
+    paint() {},
+    stopInspection() {},
+  } as unknown as Parameters<typeof draftEdits>[0]);
+  return {
+    api,
+    sent,
+    messages,
+    save: () =>
+      edits.save(docs[0] as unknown as TextDocument, drafts.get("automation")!),
+  };
+}
+
+test("an automation goes to the home right after the script it calls", async () => {
+  const { save, sent, messages } = pair();
+  await save();
+  assert.deepEqual(sent, [
+    "create_script",
+    "open_script",
+    { alias: "Hall", actions: [{ action: "script.lights" }] },
+  ]);
+  assert.deepEqual(messages, []);
+});
+
+test("an automation calls the script by the ID that it got", async () => {
+  const { save, sent } = pair("Evening lights");
+  await save();
+  assert.deepEqual(sent.at(-1), {
+    alias: "Hall",
+    actions: [{ action: "script.evening_lights" }],
+  });
+});
+
+test("an automation that is refused after its script says what is in the home", async () => {
+  const { api, save, messages } = pair();
+  api.save = async () => {
+    throw new Error("Not valid.");
+  };
+  await assert.rejects(save(), /Not valid/);
+  assert.deepEqual(messages, ["One now has “Lights”."]);
+});
 
 test("an edit to linked YAML during the revision read blocks publication and permits retry", async () => {
   let dirty = false;
@@ -1711,4 +1886,22 @@ test("without a comment that can stay, the question is as it was", async () => {
   ]);
   assert.match(asked[0].detail, /^Line 3: # entity_id/);
   assert.ok(calls.includes("publish"));
+});
+
+test("reloading does not ask about quotes, or change them", async () => {
+  const before = "alias: Hall\ntriggers:\n  - trigger: state\n    to: on\n";
+  const f = fixture("automation", false, before);
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "new",
+    config: {
+      alias: "Hall",
+      triggers: [{ trigger: "state", to: "on" }],
+    } as { alias: string },
+  });
+  window.showWarningMessage = () => assert.fail("nothing gets lost");
+  await f.reload();
+  assert.equal(f.doc.getText(), before);
+  assert.equal(f.draft.original, before);
+  assert.equal(f.draft.snapshot, undefined);
 });

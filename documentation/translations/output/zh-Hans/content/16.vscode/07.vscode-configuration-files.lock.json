@@ -15,46 +15,46 @@
     },
     {
       "id": "intro",
-      "hash": "e77036f599660ea9",
-      "source": "8ad744a5d20fe5c7",
+      "hash": "1bd98ff9c7b9d18c",
+      "source": "3feaeab78693634f",
       "glossary": {
         "blueprint": "蓝图",
-        "dashboard": "仪表盘",
-        "list": "列表"
+        "dashboard": "仪表盘"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "files-on-your-home",
-      "hash": "ec0b64b713d9f5e8",
-      "source": "b11fa5a7ed8db221",
+      "hash": "55ec6d47af63a277",
+      "source": "f13c3934e46513a1",
       "glossary": {
         "automation": "自动化",
-        "condition": "条件",
-        "template": "模板"
+        "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "271450740512d492",
-      "source": "3774e396aa5ef415",
+      "hash": "3875d5544c49c523",
+      "source": "766099f0a04b121f",
       "glossary": {
-        "label": "标签",
-        "list": "列表"
+        "AI agent": "AI 智能体",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "saving",
-      "hash": "434db666b8fc2e76",
-      "source": "7f8036ff14417f0e",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "a-folder-on-your-computer",
@@ -70,9 +70,10 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "a4af1086ec7a387c",
-      "source": "457a4ba9fe25504e",
+      "hash": "056a97e0d7092518",
+      "source": "d5f55154e216f442",
       "glossary": {
+        "Problems": "问题",
         "automation": "自动化",
         "blueprint": "蓝图",
         "cover": "卷帘",
@@ -88,12 +89,12 @@
         "trigger ID": "触发条件标识符"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-reload-restart",
-      "hash": "f0ea549aa074cc57",
-      "source": "0fe27ca5c01ef111",
+      "hash": "9971229024cb7d77",
+      "source": "4f7e895dd82e51f2",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -102,7 +103,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-to-other-yaml-extensions",

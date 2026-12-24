@@ -33,7 +33,10 @@ const definitions = new WeakMap<
   Map<string, Promise<Definition>>
 >();
 
-function definitionPath(source: DefinitionSource, item: BlueprintInstance) {
+export function definitionPath(
+  source: DefinitionSource,
+  item: Pick<BlueprintInstance, "domain" | "path">,
+) {
   const domain = item.domain ?? source.data.domain(source.path);
   if (domain) return "blueprints/" + domain + "/" + item.path;
 }

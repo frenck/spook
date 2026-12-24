@@ -6,6 +6,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { helperCode } from "../../helpers/helper-code.ts";
 import { noteCode } from "../../roundtrip/losses.ts";
 import { movedRange, sameRange, type Change } from "./moved-range.ts";
 import { writtenLines } from "./written-lines.ts";
@@ -22,9 +23,13 @@ type Page = {
   latest?: Diagnostic[];
 };
 
-// What a comment loses is only worth saying once somebody is done with it. A
-// moment without typing, or a save on the way, does not tell that.
-const untilLeft = new Set<Diagnostic["code"]>([noteCode]);
+// What a comment loses, or that there is a helper for it, is only worth saying
+// once somebody is done with it. A moment without typing, or a save on the way,
+// does not tell that.
+const untilLeft = new Set<unknown>([noteCode, helperCode]);
+
+// How many lines below its own a mistake in YAML comes to light.
+export const evidence = new WeakMap<Diagnostic, number>();
 
 const collections = new Set<{
   finish(uri: Uri): void;
@@ -101,11 +106,15 @@ export function calmProblems(name: string) {
 
   // What an unfinished line may have caused: a problem on it, or a YAML error
   // further on, where the parser gave up.
-  function waits({ code, range }: Diagnostic, lines: number[]) {
-    if (writing?.paused && !untilLeft.has(code)) return false;
+  function waits(item: Diagnostic, lines: number[]) {
+    const { code, range } = item;
+    const about = typeof code === "object" ? code.value : code;
+    if (writing?.paused && !untilLeft.has(about)) return false;
+    // The mistake can be above the line that brings it to light.
+    const seen = range.start.line + (evidence.get(item) ?? 0);
     return lines.some((line) =>
       code === "yaml.syntax"
-        ? range.end.line >= line
+        ? Math.max(range.end.line, seen) >= line
         : range.start.line <= line && range.end.line >= line,
     );
   }

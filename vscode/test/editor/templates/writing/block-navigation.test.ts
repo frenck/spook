@@ -125,5 +125,6 @@ test("fold the parts of a block and long comments in a macro file", () => {
   );
   assert.deepEqual(languages.foldingSelector, [
     { pattern: "**/custom_templates/**/*.jinja" },
+    { scheme: "spook-scratch" },
   ]);
 });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test, { type TestContext } from "node:test";
 import type { l10n } from "vscode";
 import { initializeTranslations } from "../../src/i18n.ts";
@@ -80,4 +81,16 @@ test("the page speaks the language of VS Code", (t) => {
     t: () => `"><script>injected</script>`,
   } as unknown as typeof l10n);
   assert.doesNotMatch(callbackPage("denied").html, /<script/i);
+});
+
+test("the ghost is the waving one of the design, only standing still", async () => {
+  const original = await readFile(
+    new URL(
+      "../../../design/spook/export/svg/light/spook_waving.svg",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const drawn = (svg: string) => svg.match(/<svg[^>]*>\n(.*?)<\/svg>/s)?.[1];
+  assert.equal(drawn(callbackPage("signedIn").html), drawn(original));
 });

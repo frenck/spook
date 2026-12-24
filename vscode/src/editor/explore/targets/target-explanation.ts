@@ -12,7 +12,10 @@ import { mapping } from "../../../protocol/values.ts";
 import { platformRows } from "../../automations/automation-rows.ts";
 import { actionName, actionSteps } from "../../completion/action-position.ts";
 import { targetFields } from "../../targets/target-position.ts";
-import { validTargetId } from "../../targets/target-references.ts";
+import {
+  validTargetId,
+  type TargetStep,
+} from "../../targets/target-references.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
 
 type Field = (typeof targetFields)[number];
@@ -95,7 +98,8 @@ function collect(
   if (hasTemplate || targetFields.some((field) => target[field])) return target;
 }
 
-type Owner = { row: YAMLMap; identity: string };
+type Step = Pick<TargetStep, "scope" | "name">;
+type Owner = { row: YAMLMap; identity: string; step: Step };
 type Path = (string | number)[];
 
 function* owners(root: YAMLMap): Generator<Owner> {
@@ -106,10 +110,19 @@ function* owners(root: YAMLMap): Generator<Owner> {
       !(step.has("action") && step.has("service")) &&
       !step.has("service_template")
     )
-      yield { row: step, identity: "action " + name };
+      yield {
+        row: step,
+        identity: "action " + name,
+        step: { scope: "action", name },
+      };
   }
   for (const { row, platform, scope } of platformRows(root))
-    if (platform.includes(".")) yield { row, identity: scope + " " + platform };
+    if (platform.includes("."))
+      yield {
+        row,
+        identity: scope + " " + platform,
+        step: { scope, name: platform },
+      };
 }
 
 // Parse only what can be read without guessing: no errors, no aliases, anchors,
@@ -194,6 +207,7 @@ export function targetPreview(text: string, offset: number) {
   const root = parseTargetDocument(text);
   const selected = root && selectedOwner(root, offset);
   if (!selected) return;
+  const { step } = selected.owner;
   const unresolved: Unresolved[] = [];
   if (!isMap(selected.target)) {
     const range = dynamic(selected.target);
@@ -204,13 +218,14 @@ export function targetPreview(text: string, offset: number) {
       start: range[0],
       end: range[1],
     });
-    return { target: undefined, unresolved };
+    return { target: undefined, unresolved, step };
   }
   const target = collect(selected.target, false, unresolved);
   if (!target) return;
   return {
     target: targetFields.some((field) => target[field]) ? target : undefined,
     unresolved,
+    step,
   };
 }
 
@@ -242,7 +257,7 @@ function placements(root: YAMLMap, identity: string) {
 }
 
 export type TargetComparison =
-  | { before: Target | undefined; after: Target }
+  | { before: Target | undefined; after: Target; step: Step }
   | { reason: "current" | "saved" | "moved" };
 
 // Pair the selected step with the saved step at the same place running the same
@@ -262,7 +277,7 @@ export function compareTargetsAt(
   const savedRoot = parseTargetDocument(saved);
   if (!savedRoot) return { reason: "saved" };
 
-  const { identity, row } = selected.owner;
+  const { identity, row, step } = selected.owner;
   const path = locate(root, row);
   const counterpart = path && savedRoot.getIn(path, true);
   const before = [...owners(savedRoot)].find(
@@ -275,9 +290,9 @@ export function compareTargetsAt(
     return { reason: "moved" };
 
   const pair = targetPair(before.row);
-  if (!pair) return { before: undefined, after };
+  if (!pair) return { before: undefined, after, step };
   const target = isMap(pair.value) ? readTarget(pair.value) : undefined;
-  return target ? { before: target, after } : { reason: "saved" };
+  return target ? { before: target, after, step } : { reason: "saved" };
 }
 
 function source(item: unknown): Source {
@@ -346,10 +361,10 @@ export function explanation(raw: unknown) {
 
 export type Explanation = ReturnType<typeof explanation>;
 
-function effective({ entities }: Explanation) {
+function effective({ entities }: Explanation, takes: (id: string) => boolean) {
   return new Set(
     [...entities]
-      .filter(([, reasons]) => !reasons.excludes.length)
+      .filter(([id, reasons]) => !reasons.excludes.length && takes(id))
       .map(([id]) => id),
   );
 }
@@ -359,9 +374,11 @@ function effective({ entities }: Explanation) {
 export function targetChange(
   before: Explanation | undefined,
   after: Explanation,
+  // What the step can use of all that.
+  takes = (_id: string) => true,
 ) {
-  const previous = before ? effective(before) : new Set<string>();
-  const next = effective(after);
+  const previous = before ? effective(before, takes) : new Set<string>();
+  const next = effective(after, takes);
   return {
     added: [...next].filter((id) => !previous.has(id)).sort(),
     removed: [...previous].filter((id) => !next.has(id)).sort(),

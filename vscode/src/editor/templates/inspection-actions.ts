@@ -60,19 +60,13 @@ export function registerInspectionActions(resolve: ResolveSource): Disposable {
           actions.push(action);
         }
         offer(t("Inspect Decoded Template"), "spook.decodeTemplate");
-        if (
-          source.data &&
-          workspace.isTrusted &&
-          !/!secret\b/i.test(template)
-        ) {
-          offer(t("Render Template"), "spook.renderTemplate");
-          offer(
-            t("Render Template with Inputs…"),
-            "spook.renderTemplateWithInputs",
-          );
-          if (template.length <= 4096)
-            offer(t("Watch Template"), "spook.watchTemplate");
-        }
+        if (/!secret\b/i.test(template)) return actions;
+        const connected = source.data && workspace.isTrusted;
+        if (connected) offer(t("Render Template"), "spook.renderTemplate");
+        // Writing needs no home. The scratchpad says what a result needs.
+        offer(t("Try in Scratchpad"), "spook.tryInScratchpad");
+        if (connected && template.length <= 4096)
+          offer(t("Watch Template"), "spook.watchTemplate");
         return actions;
       },
     },

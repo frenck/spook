@@ -4,23 +4,21 @@ import { escape, htmlText as local } from "../webview-text.ts";
 
 export type CallbackResult = "signedIn" | "denied" | "unknown";
 
-// The happy Spook of the media folder. Its outline keeps it readable on a
-// light page too.
+// The waving Spook of design/spook, standing still: this page loads nothing. His
+// dark outline keeps him readable on a light page too.
 const ghost = `<svg viewBox="16 4 480 480" width="128" height="128" aria-hidden="true">
-<g fill="#24fefd" stroke="#0e8393" stroke-width="24" paint-order="stroke">
-<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"/>
-<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"/>
-<path stroke-linejoin="round" d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z"/>
-</g>
-<g fill="#24fefd">
-<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"/>
-<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"/>
-</g>
-<g fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)">
-<circle cx="201.5" cy="174.4" r="14"/><circle cx="301.5" cy="174.4" r="14"/>
-<path d="M213 238H290A38.5 42 0 0 1 213 238Z"/>
-<path fill="#ec1b24" d="M231.84 274.11A22 22 0 0 1 271.15 274.12A38.5 42 0 0 1 231.84 274.11Z"/>
-</g>
+<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"></ellipse>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" transform="matrix(0.92 0.4 -0.4 0.92 153.85 -200.91)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path>
+<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"></ellipse>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.92 0.4 -0.4 0.92 153.85 -200.91)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
+<circle cx="201.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></circle>
+<circle cx="301.5" cy="174.4" r="14" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></circle>
+<path d="M213 238H290A38.5 42 0 0 1 213 238Z" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M231.84 274.11A22 22 0 0 1 271.15 274.12A38.5 42 0 0 1 231.84 274.11Z" fill="#ec1b24" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M452 120Q466 140 458 164" fill="none" stroke="#7c3aed" stroke-width="9" stroke-linecap="round" stroke-linejoin="miter"></path>
+<path d="M422 80Q446 84 458 100" fill="none" stroke="#7c3aed" stroke-width="9" stroke-linecap="round" stroke-linejoin="miter"></path>
 </svg>`;
 
 function words(result: CallbackResult) {
@@ -48,7 +46,9 @@ function words(result: CallbackResult) {
   }
 }
 
-// What the browser shows after signing in. It loads and runs nothing.
+// What the browser shows after signing in. It loads and runs nothing. A browser
+// has no theme of VS Code, so it cannot have the style of the other pages. It
+// follows them where it can: one column, a title and plain text.
 export function callbackPage(result: CallbackResult) {
   const nonce = randomBytes(16).toString("base64");
   const { title, text } = words(result);

@@ -239,9 +239,9 @@ export function registerIconExplorer(
       }
     });
     view.webview.html = iconPage(
-      view.webview.cspSource,
-      (file) => view.webview.asWebviewUri(Uri.joinPath(media, file)).toString(),
+      view.webview.asWebviewUri(Uri.joinPath(media, "icons.js")).toString(),
       expanded,
+      view.webview,
     );
     return host;
   }

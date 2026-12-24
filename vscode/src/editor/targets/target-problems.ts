@@ -13,6 +13,7 @@ import {
 } from "vscode";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
+import type { OfferHelper } from "../helpers/create.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   EntityRenames,
@@ -42,6 +43,7 @@ export function registerTargetProblems(
   lookup: (uri: Uri) => Draft | undefined,
   dataFor: (doc: TextDocument) => HomeData | undefined,
   linked: ReturnType<typeof registerLinkedEditor>["resolve"],
+  offerHelper?: OfferHelper,
 ) {
   const problems = calmProblems("spook.targets");
   // The connection is gone. Nobody can look again, so what is there stays.
@@ -228,7 +230,7 @@ export function registerTargetProblems(
   }
   context.subscriptions.push(
     problems,
-    registerTargetFixes(resolve, () => renames),
+    registerTargetFixes(resolve, () => renames, offerHelper),
     languages.onDidChangeDiagnostics(({ uris }) => {
       if (templateWarnings.size) for (const uri of uris) publish(uri);
     }),

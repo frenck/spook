@@ -103,8 +103,8 @@
     },
     {
       "id": "why-is-this-on",
-      "hash": "604f702f306fe81e",
-      "source": "387ff84099bbab6e",
+      "hash": "033e49076c8c9c78",
+      "source": "4ad709a625c8d41d",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -116,7 +116,7 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "why-did-this-not-run",
@@ -213,8 +213,8 @@
     },
     {
       "id": "running-it-now",
-      "hash": "2e501a5516111e99",
-      "source": "8d66ae12c549f73c",
+      "hash": "06104049f8dbcaad",
+      "source": "43b90d3da71f11b7",
       "glossary": {
         "Open in Home Assistant": "Apri in Home Assistant",
         "action": "azione",

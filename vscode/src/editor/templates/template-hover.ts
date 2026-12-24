@@ -8,6 +8,7 @@ import {
 import { argumentChoices } from "./arguments/choices.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { helperCard, methodCard } from "./documentation/helpers.ts";
+import { templatePosition } from "./source.ts";
 import { jinjaPosition } from "./template-position.ts";
 
 export async function templateHover(
@@ -16,7 +17,9 @@ export async function templateHover(
   document?: ReturnType<typeof parseDocument>,
 ) {
   const { text, data } = source;
-  const position = jinjaPosition(text, offset, document);
+  const position = source.jinja
+    ? templatePosition(source, offset)
+    : jinjaPosition(text, offset, document);
   if (!position) return;
   const { path, start, end, quote, locals } = position;
   const name = text.slice(start, end);

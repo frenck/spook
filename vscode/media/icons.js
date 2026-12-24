@@ -36,12 +36,20 @@ const more = element("button", label("Load more icons"));
 more.hidden = true;
 viewport.append(grid, more);
 
+// Beside the line that says nothing was found. Only the tab has room for him.
+const ghost = document.getElementById("ghost");
+if (ghost) {
+  ghost.hidden = true;
+  viewport.append(ghost);
+}
+
 const detail = element("footer");
 detail.hidden = true;
 const preview = element("div");
 const name = element("code");
 const actions = element("div");
 const insert = element("button", label("Insert"));
+insert.className = "primary";
 const copy = element("button", label("Copy ID"));
 actions.append(insert, copy);
 detail.append(preview, name, actions);
@@ -68,6 +76,7 @@ function clearResults() {
   loading = false;
   observer?.disconnect();
   more.hidden = detail.hidden = true;
+  if (ghost) ghost.hidden = true;
   grid.replaceChildren();
   selected = undefined;
   pendingIndex = undefined;
@@ -168,6 +177,7 @@ function results(page) {
   status.textContent = page.total
     ? page.countLabel
     : label("No icons found. Try another name or set.");
+  if (ghost) ghost.hidden = page.total > 0;
   if (page.items.length) {
     if (selected === undefined || document.activeElement === more)
       select(page.offset, page.offset > 0);

@@ -483,3 +483,27 @@ test("formatting-only saves preserve the previous revision", async () => {
     assert.equal(draft.recovery?.previous?.revision, loaded ? undefined : "A");
   }
 });
+
+test("a draft from before Spook wrote quotes has no edits because of them", () => {
+  const config = {
+    alias: "Hallway",
+    triggers: [{ trigger: "state", to: "on" }],
+  };
+  const before = render(config).replace('"on"', "on");
+  const saved = { ...stored, config };
+
+  const same = new Draft(home, entity, saved, { text: before, revision: "A" });
+  assert.equal(same.original, before);
+  assert.equal(same.snapshot, undefined);
+
+  const edited = before.replace("Hallway", "Landing");
+  const other = new Draft(home, entity, saved, { text: edited, revision: "A" });
+  assert.equal(other.original, before);
+  assert.equal(other.snapshot?.text, edited);
+
+  // Taking over a newer version that only the quotes tell apart.
+  other.rebase({ ...saved, revision: "B" }, before);
+  assert.equal(other.snapshot, undefined);
+
+  assert.match(new Draft(home, entity, saved).text, /to: "on"/);
+});

@@ -44,6 +44,8 @@ function setup(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let text = automations;
   let linked = true;
+  let mistakes: { start: number; end: number }[] = [];
+  let asked = 0;
   let shown: Diagnostic[] = [];
   const positionAt = (offset: number) => {
     const lines = text.slice(0, offset).split("\n");
@@ -85,13 +87,25 @@ function setup(t: TestContext) {
     client: {
       result: { capabilities: ["editor.validate"] },
       async request(_: string, { config }: { config: { mode?: string } }) {
+        asked++;
         const issue = {
           path: ["mode"],
           message: "Invalid mode",
           code: "invalid_config",
           severity: "error",
         };
-        const issues = config.mode === "wrong" ? [issue] : [];
+        const issues =
+          config.mode === "wrong"
+            ? [issue]
+            : config.mode === "number"
+              ? [
+                  {
+                    ...issue,
+                    path: ["triggers", 0, "to"],
+                    message: "expected str",
+                  },
+                ]
+              : [];
         return { issues, truncated: false };
       },
     },
@@ -104,6 +118,7 @@ function setup(t: TestContext) {
         ? {
             current: () => true,
             sections: documentSections(doc, "automation"),
+            mistakes: () => mistakes,
           }
         : undefined,
   );
@@ -112,6 +127,11 @@ function setup(t: TestContext) {
     checks,
     lines: () => shown.map(({ range }) => range.start.line),
     unlink: () => (linked = false),
+    asked: () => asked,
+    mistake: (line: number) => {
+      const start = text.split("\n").slice(0, line).join("\n").length + 1;
+      mistakes = [{ start, end: start + 1 }];
+    },
     async edit(from: string, to: string) {
       const at = text.indexOf(from);
       const range = {
@@ -157,4 +177,26 @@ test("a file that is no longer linked has no findings", async (t) => {
   h.unlink();
   await h.checks.refresh();
   assert.deepEqual(h.lines(), []);
+});
+
+test("a number where text is needed has one message, and that one has a fix", async (t) => {
+  const h = setup(t);
+  await h.edit(
+    "triggers: []\n  actions: []\n  mode: wrong",
+    "triggers:\n    - trigger: state\n      to: 5\n  actions: []\n  mode: number",
+  );
+  assert.deepEqual(h.lines(), []);
+  await h.edit("to: 5", 'to: "5"');
+  assert.equal(h.lines().length, 1);
+});
+
+test("Home Assistant is not asked about an automation with a mistake in its YAML", async (t) => {
+  const h = setup(t);
+  h.mistake(2);
+  await h.edit("Hall", "Hallway");
+  assert.equal(h.asked(), 0);
+  assert.deepEqual(h.lines(), []);
+  await h.edit("Kitchen", "Cellar");
+  assert.equal(h.asked(), 1);
+  assert.deepEqual(h.lines(), [7]);
 });

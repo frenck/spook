@@ -1,6 +1,6 @@
 import { momentText, t } from "../../../../i18n.ts";
 import { tellTooOld } from "../../../open-update.ts";
-import { htmlText } from "../../../../webview-text.ts";
+import { ghostFolder } from "../../../../pages/ghost.ts";
 import {
   ViewColumn,
   window,
@@ -21,7 +21,7 @@ import {
   type Side,
   type SideName,
 } from "../relationships.ts";
-import { graphHtml } from "./layout.ts";
+import { graphHtml, readingHtml } from "./layout.ts";
 import type { GraphModel, GraphSide, GraphView } from "./model.ts";
 
 type GraphOptions = {
@@ -98,7 +98,11 @@ export function registerGraph(context: ExtensionContext) {
       "spook.xrayGraph",
       "X-ray",
       { viewColumn: ViewColumn.Beside, preserveFocus: true },
-      { enableScripts: true, localResourceRoots: [], enableCommandUris: false },
+      {
+        enableScripts: true,
+        localResourceRoots: ghostFolder(),
+        enableCommandUris: false,
+      },
     );
     panel = view;
     const messages = view.webview.onDidReceiveMessage((message: unknown) => {
@@ -140,11 +144,9 @@ export function registerGraph(context: ExtensionContext) {
       void view.webview.postMessage({ connection: notes.join(" "), offline });
     }
 
+    const nonce = () => crypto.randomUUID().replaceAll("-", "");
     function draw(model: GraphModel) {
-      view.webview.html = graphHtml(
-        model,
-        crypto.randomUUID().replaceAll("-", ""),
-      );
+      view.webview.html = graphHtml(model, nonce(), view.webview);
     }
 
     // Webview messages can only follow rows from the page that is there now.
@@ -210,7 +212,7 @@ export function registerGraph(context: ExtensionContext) {
         answers = {};
         links = new Map();
         view.title = "X-ray · " + focus.name;
-        view.webview.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'"><p role="status">${htmlText("Reading relationships…")}</p>`;
+        view.webview.html = readingHtml(focus.name, nonce(), view.webview);
       }
       const [xray, panelThere] = await Promise.all([
         readXray(remote, focus, data()),

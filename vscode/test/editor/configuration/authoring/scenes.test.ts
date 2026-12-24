@@ -58,7 +58,7 @@ test("scene problems mark the offending keys and state values", () => {
   - name: Evening
     entities:
       light.desk: {brightness: 42}
-      fan.office: 23
+      fan.office: [23]
       typo: "off"
   - entities: {}
   - name: Empty
@@ -66,7 +66,7 @@ test("scene problems mark the offending keys and state values", () => {
 `;
   assert.deepEqual(
     analyze(text).issues.map((i) => text.slice(i.start, i.end)),
-    ["light.desk", "23", "typo", "entities", "entities"],
+    ["light.desk", "[23]", "typo", "entities", "entities"],
   );
 });
 

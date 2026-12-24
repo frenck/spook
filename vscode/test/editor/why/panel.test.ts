@@ -43,6 +43,9 @@ type View = {
   other: boolean;
   asking: boolean;
   offline: boolean;
+  left?: object;
+  mood?: string;
+  main: string;
 };
 
 function host() {
@@ -392,4 +395,73 @@ test("another moment is a question of its own, and shows which one", async () =>
   window.showQuickPick = async () => undefined;
   await h.send({ action: "time" });
   assert.equal(h.requests.length, 2);
+});
+
+test("Back knows what somebody chose, and how far down they were", async () => {
+  const h = host();
+  h.why.ask(h.remote, "light.hallway");
+  await h.answer(chain);
+  const { target } = targetOf(h.view(), "Hallway motion");
+  await h.send({ target, version: h.view().version, scroll: 240 });
+  assert.equal(h.view().left, undefined);
+  await h.answer(whyFacts([motion], device));
+  await h.send({ action: "back", scroll: 3 });
+  assert.deepEqual(h.view().left, { target, scroll: 240 });
+  assert.equal(h.view().focus, false, "the name gets it, not the heading");
+  assert.deepEqual(targetOf(h.view(), "Hallway motion").target, target);
+
+  // Only on the way back: a page that was hidden starts as it was.
+  await h.send({ action: "ready" });
+  assert.equal(h.view().left, undefined);
+
+  // The other question goes back to its own button.
+  h.why.ask(h.remote, "automation.lighting");
+  await h.answer(whyFacts([{ ...changed, entity_id: "automation.lighting" }]));
+  await h.send({ action: "other", scroll: 12 });
+  await h.answer(whyNotFacts([]));
+  await h.send({ action: "back" });
+  assert.deepEqual(h.view().left, { action: "other", scroll: 12 });
+
+  // Asked from somewhere else, there is nothing on the page to go back to.
+  await h.send({ action: "back" });
+  assert.equal(h.view().left, undefined);
+  assert.equal(h.view().focus, true);
+});
+
+test("Spook looks while it asks, and does not know when the home does not", async () => {
+  const h = host();
+  h.why.ask(h.remote, "light.hallway");
+  assert.ok(
+    h.panels[0].views.every(({ mood, main }) => mood === "looking" && !main),
+  );
+  await h.answer(chain);
+  assert.equal(h.view().mood, undefined);
+  assert.equal(h.view().main, "", "an answer has no next step of its own");
+  await h.send({ action: "again" });
+  assert.equal(h.view().mood, undefined, "there is an answer to read");
+
+  const unknown = host();
+  unknown.why.ask(unknown.remote, "light.hallway");
+  await unknown.answer(whyFacts([], undefined, { problem: "not_on_record" }));
+  assert.equal(unknown.view().mood, "puzzled");
+});
+
+test("next to what went wrong there is no ghost, and Ask Again stands out", async () => {
+  const failed = host();
+  failed.why.ask(failed.remote, "light.hallway");
+  await failed.answer(new Error("private words of the home"));
+  assert.deepEqual(
+    [failed.view().mood, failed.view().main],
+    [undefined, "again"],
+  );
+
+  const slow = host();
+  slow.why.ask(slow.remote, "light.hallway");
+  await slow.answer(whyFacts([], undefined, { problem: "too_slow" }));
+  assert.deepEqual([slow.view().mood, slow.view().main], [undefined, "again"]);
+
+  const lost = host();
+  lost.why.ask(lost.remote, "light.hallway");
+  await lost.connect(undefined, lost.remote.home);
+  assert.equal(lost.view().mood, undefined);
 });

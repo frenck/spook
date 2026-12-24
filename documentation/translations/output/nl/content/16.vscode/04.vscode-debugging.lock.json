@@ -102,8 +102,8 @@
     },
     {
       "id": "why-is-this-on",
-      "hash": "95d865337217ed4f",
-      "source": "387ff84099bbab6e",
+      "hash": "bc5b789e3acac85c",
+      "source": "4ad709a625c8d41d",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -115,7 +115,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "why-did-this-not-run",
@@ -210,8 +210,8 @@
     },
     {
       "id": "running-it-now",
-      "hash": "3e051b8c50908cd7",
-      "source": "8d66ae12c549f73c",
+      "hash": "e52222b52074f7bb",
+      "source": "43b90d3da71f11b7",
       "glossary": {
         "Open in Home Assistant": "Openen in Home Assistant",
         "action": "actie",
