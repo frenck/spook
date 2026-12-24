@@ -165,7 +165,8 @@ async def _agent_saves(
 def _edit_by_hand(hass: HomeAssistant, old: str, new: str) -> None:
     """Change the file without Spook, like the editor in the browser does."""
     file = Path(hass.config.path("automations.yaml"))
-    file.write_text(file.read_text().replace(old, new))
+    text = file.read_text(encoding="utf-8")
+    file.write_text(text.replace(old, new), encoding="utf-8")
 
 
 async def test_an_agent_changes_an_automation(
