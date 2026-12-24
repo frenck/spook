@@ -103,6 +103,40 @@ async def test_a_component_loaded_later_gets_its_actions(hass: HomeAssistant) ->
     manager.async_on_unload()
 
 
+async def test_a_component_loaded_later_only_injects_its_own_actions(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a domain that loads leaves the actions of the others alone.
+
+    A lot of domains load during startup. Injecting every action again for
+    each of them kept the event loop of a slow machine busy for minutes.
+    """
+    manager = SpookServiceManager(hass)
+    await manager.async_setup()
+    registered = {
+        f"{service.domain}.{service.service}"
+        for service in manager._services  # noqa: SLF001
+    }
+    inject = manager._inject_service_translation_strings  # noqa: SLF001
+    injected: set[str] = set()
+
+    def _record(service: AbstractSpookService, *args: Any) -> None:
+        injected.add(f"{service.domain}.{service.service}")
+        inject(service, *args)
+
+    monkeypatch.setattr(manager, "_inject_service_translation_strings", _record)
+
+    assert await async_setup_component(hass, "todo", {})
+    await hass.async_block_till_done()
+
+    assert "todo.move_item" in injected
+    assert registered
+    assert injected.isdisjoint(registered)
+
+    manager.async_on_unload()
+
+
 async def test_a_component_loaded_while_spook_sets_up_gets_its_actions(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -122,12 +156,15 @@ async def test_a_component_loaded_while_spook_sets_up_gets_its_actions(
     # translations of http, and a language loaded for the first time has
     # Spook inject into it, by language. Whether that happens depends on the
     # tests that ran before in the same process, as they share one cache.
-    async def _todo_loads_meanwhile(languages: Iterable[str] | None = None) -> None:
+    async def _todo_loads_meanwhile(
+        languages: Iterable[str] | None = None,
+        services: Iterable[AbstractSpookService] | None = None,
+    ) -> None:
         nonlocal loaded
         if not loaded:
             loaded = True
             assert await async_setup_component(hass, "todo", {})
-        await inject(languages)
+        await inject(languages, services)
 
     monkeypatch.setattr(
         manager, "async_inject_service_translations", _todo_loads_meanwhile
