@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { get } from "node:http";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
@@ -61,6 +62,14 @@ function setup(
   others: Partial<Saved>[] = [],
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  // Node makes a fingerprint on another thread, and this clock does not wait
+  // for that either.
+  t.mock.method(
+    crypto.subtle,
+    "digest",
+    async (_: string, data: Uint8Array) =>
+      Uint8Array.from(hash("sha256", data, "buffer")).buffer,
+  );
   const outdoors = street(t, neighbours);
   const homes = new Homes(
     secretStorage([
