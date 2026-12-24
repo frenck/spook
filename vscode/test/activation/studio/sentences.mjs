@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openFile } from "../palette.mjs";
+import { closeFile, openFile } from "../palette.mjs";
 
 export function installSentences(project) {
   const language = join(project, "custom_sentences", "en");
@@ -70,7 +70,7 @@ export async function checkSentences(page) {
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: "hall-phrases.yaml" })
     .waitFor();
-  await page.keyboard.press("ControlOrMeta+w");
+  await closeFile(page, "hall-phrases.yaml");
   console.log(
     "Completed and followed a custom sentence list into a nested file offline",
   );

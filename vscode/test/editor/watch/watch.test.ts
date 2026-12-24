@@ -108,6 +108,7 @@ function host(
   } as unknown as ExtensionContext;
   let provider!: {
     getChildren(): unknown[];
+    onDidChangeTreeData(changed: (value: unknown) => void): void;
     getTreeItem(row: unknown): Promise<TreeItem>;
   };
   let visibility!: () => void;
@@ -1047,6 +1048,30 @@ test("discard a pending Watch definition after changing homes", async () => {
   assert.equal(h.tree.selected(old), undefined);
   assert.equal(h.tree.leaf("sensor.derived")?.source, undefined);
   h.visible(false);
+});
+
+test("a new reading renews its row, and never the whole list", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host();
+  await h.tree.watched.add("sensor.first");
+  await h.add();
+  h.visible(true);
+  const rows = h.provider.getChildren();
+  const renewed: unknown[] = [];
+  h.provider.onDidChangeTreeData((value) => renewed.push(value));
+
+  h.feeds[0].send({ a: { "sensor.first": { s: "21", a: {} } } });
+  t.mock.timers.tick(1000);
+  h.feeds
+    .find(({ type }) => type === "render_template")!
+    .send({ result: "on", listeners: {} });
+  t.mock.timers.tick(1000);
+  assert.ok(renewed.length >= 2);
+  for (const value of renewed) assert.deepEqual(value, rows);
+
+  // A row that goes does need the whole list.
+  await h.handlers["spook.removeWatch"](rows[0]);
+  assert.equal(renewed.at(-1), undefined);
 });
 
 test("Watch reorders entity rows without replacing their live subscription", async () => {

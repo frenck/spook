@@ -1,12 +1,12 @@
 import { chooseFix, reviewFix } from "../review.mjs";
-import { openFile, revertFile } from "../palette.mjs";
+import { closeFile, openFile, revertFile } from "../palette.mjs";
 
 export async function checkScriptDiagnostics(page) {
   const lines = page.locator(".monaco-editor .view-line:visible");
   async function revert(file, added) {
     await revertFile(page, file);
     await added.waitFor({ state: "hidden" });
-    await page.keyboard.press("ControlOrMeta+w");
+    await closeFile(page, file);
   }
 
   await openFile(page, "welcome.yaml");

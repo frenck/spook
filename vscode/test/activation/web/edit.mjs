@@ -117,12 +117,25 @@ async function checkSidebarKeyboard(page, command, picker) {
     .waitFor();
   await invoke("Refresh Local Drafts");
 
-  await invoke("Focus on Devices and Entities View");
   const home = page.getByRole("tree", {
     name: "Devices and Entities",
     exact: true,
   });
-  await home.and(page.locator(":focus")).waitFor();
+  // Right after signing in the view can still be empty. The focus then goes to
+  // its welcome message, and not to the tree that replaces it.
+  async function focusHome() {
+    const focused = home.and(page.locator(":focus"));
+    for (let attempt = 0; ; attempt++) {
+      await invoke("Focus on Devices and Entities View");
+      try {
+        await focused.waitFor({ timeout: 5000 });
+        return;
+      } catch (error) {
+        if (error.name !== "TimeoutError" || attempt === 2) throw error;
+      }
+    }
+  }
+  await focusHome();
   const { keyboard } = page;
   const unassigned = home.getByRole("treeitem", { name: /^Not in an area,/ });
   await unassigned.waitFor();
@@ -171,8 +184,7 @@ async function checkSidebarKeyboard(page, command, picker) {
     .locator(".sidebar .message:visible")
     .filter({ hasText: "Right-click an automation or script" })
     .waitFor();
-  await invoke("Focus on Devices and Entities View");
-  await home.and(page.locator(":focus")).waitFor();
+  await focusHome();
   await invoke("Refresh Entities");
   console.log(
     "Used Shift+F10 to watch and remove the hallway helper and refreshed both sidebar views by keyboard",

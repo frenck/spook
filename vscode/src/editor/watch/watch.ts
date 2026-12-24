@@ -43,10 +43,10 @@ export function registerWatch(
   resolve: ResolveSource,
   hasFolders: () => boolean = () => false,
 ) {
-  const changes = new EventEmitter<void>();
+  const changes = new EventEmitter<Row[] | undefined>();
   const templates = new Set<Template>();
   const pins = templatePins(context.secrets);
-  const runner = templateRunner(() => changes.fire());
+  const runner = templateRunner(tell);
   let active: Remote | undefined;
   let away: Away | undefined;
   let loaded: Promise<void> | undefined;
@@ -56,6 +56,8 @@ export function registerWatch(
   let changed = 0;
   let reads = 0;
   let visit = {};
+  // The rows VS Code asked for last.
+  let shown: Row[] = [];
 
   // Another account did not agree to send this one in its own name.
   function foreign({ accounts }: Template) {
@@ -100,7 +102,7 @@ export function registerWatch(
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
       getParent: () => undefined,
-      getChildren: (row) => (row ? [] : [...tree.watchPins(), ...templates]),
+      getChildren: (row) => (row ? [] : (shown = listed())),
       async getTreeItem(row) {
         if ("template" in row) {
           if (!templates.has(row)) return new TreeItem(t("Disconnected"));
@@ -167,6 +169,21 @@ export function registerWatch(
     () => templates.size > 0 || tree.watchPins().length > 0,
   );
 
+  function listed(): Row[] {
+    return [...tree.watchPins(), ...templates];
+  }
+
+  // Renew only the rows when none came or went. VS Code forgets all of them
+  // while it renews the whole list, and Remove chosen right then has no row.
+  function tell() {
+    const rows = listed();
+    const same =
+      rows.length > 0 &&
+      rows.length === shown.length &&
+      rows.every((row, i) => row === shown[i]);
+    changes.fire(same ? rows : undefined);
+  }
+
   // Watches are kept here, so most changes do not need the home.
   function reachable(remote: Remote) {
     return !!away || remote === current();
@@ -194,7 +211,7 @@ export function registerWatch(
             )
           : undefined,
     );
-    changes.fire();
+    tell();
   }
 
   // Only while somebody can see it, and in the home it belongs to.
@@ -502,7 +519,7 @@ export function registerWatch(
   }
 
   function refreshLinks() {
-    if (view.visible && tree.watchPins().length) changes.fire();
+    if (view.visible && tree.watchPins().length) tell();
   }
 
   context.subscriptions.push(

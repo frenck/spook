@@ -2,7 +2,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chooseFix, reviewFix } from "../review.mjs";
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
-import { openFile, revertFile } from "../palette.mjs";
+import { closeFile, openFile, revertFile } from "../palette.mjs";
 
 const instance = "motion-instance.yaml";
 const definition = "motion-source.yaml";
@@ -151,7 +151,7 @@ export async function checkBlueprintInputs(page) {
       await writeFilter();
       await revert();
     }
-    await page.keyboard.press("ControlOrMeta+w");
+    await closeFile(page, definition);
   }
   await open(instance);
   async function focusMissingInput() {
@@ -193,7 +193,7 @@ export async function checkBlueprintInputs(page) {
     .locator(".tab.active:not(.dirty)")
     .filter({ hasText: instance })
     .waitFor();
-  await page.keyboard.press("ControlOrMeta+w");
+  await closeFile(page, instance);
   await open(options);
   await sensor.click();
   await page.keyboard.press("Home");
@@ -207,7 +207,7 @@ export async function checkBlueprintInputs(page) {
   if (
     await page.locator(".tab.active").filter({ hasText: options }).isVisible()
   )
-    await page.keyboard.press("ControlOrMeta+w");
+    await closeFile(page, options);
   console.log(
     "Inserted a required blueprint input and followed inline and included keys to their declaration offline",
   );

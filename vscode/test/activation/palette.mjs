@@ -60,16 +60,21 @@ export async function findCommand(page, title, options) {
 
 // Press Enter in the same step as checking the focus. A view can take it at any
 // moment, and a separate key press would then go to that view. While results
-// come in, the list also removes rows and reuses them for something else.
+// come in, the list also removes rows and reuses them for something else. Says
+// what was in the way, if anything was.
 function acceptRow(row, label) {
   const input = row.closest(".quick-input-widget")?.querySelector("input");
-  if (!input || !row.classList.contains("focused")) return false;
-  if (row.ownerDocument.activeElement !== input) return false;
+  if (!input) return "the row is gone";
+  if (!row.classList.contains("focused")) return "another row is selected";
+  const active = row.ownerDocument.activeElement;
+  if (active !== input)
+    return `the focus is on ${active?.tagName}.${active?.className}`;
 
   const text = row.querySelector(".label-name")?.textContent ?? "";
-  if (!label.test(text.replace(/\s+/g, " ").trim())) return false;
+  if (!label.test(text.replace(/\s+/g, " ").trim()))
+    return "the row is now " + text;
 
-  return !input.dispatchEvent(
+  const ignored = input.dispatchEvent(
     new KeyboardEvent("keydown", {
       key: "Enter",
       code: "Enter",
@@ -78,22 +83,29 @@ function acceptRow(row, label) {
       cancelable: true,
     }),
   );
+  return ignored ? "VS Code ignored Enter" : undefined;
 }
 
 // Accept a row with the keyboard. Returns when that was.
 async function acceptFrom(page, picker) {
   const origin = await rememberFocus(page);
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const refusals = [];
+  for (const pause of [100, 500, 1500, 4000, 0]) {
     const row = await findRow(page, picker, origin);
     const started = performance.now();
-    const accepted = await row
+    const refused = await row
       .evaluate(acceptRow, picker.label, { timeout: 1000 })
       .catch((error) => {
         if (error.name !== "TimeoutError") throw error;
-        return false;
+        return "the row did not answer";
       });
-    if (!accepted) {
+    if (refused) {
+      refusals.push(refused);
+      if (await picker.workbench.locator(".quick-input-widget").isVisible())
+        await page.keyboard.press("Escape");
       await origin.restore();
+      // Whatever is still opening or closing needs a moment to finish.
+      await page.waitForTimeout(pause);
       continue;
     }
 
@@ -101,7 +113,9 @@ async function acceptFrom(page, picker) {
     await row.waitFor({ state: "hidden" });
     return started;
   }
-  throw new Error("The picker kept losing the focus: " + picker.query);
+  throw new Error(
+    `Could not choose ${picker.query}: ${refusals.join(", then ")}`,
+  );
 }
 
 // Run a command from the Command Palette. Returns when it started.
@@ -133,6 +147,16 @@ export async function moveTo(page, place) {
     end: mac ? "Meta+ArrowDown" : "Control+End",
   };
   await page.keyboard.press(keys[place]);
+}
+
+// Close the active file. VS Code moves the focus to the next one a moment later,
+// and that would close a picker that opens right away.
+export async function closeFile(page, file) {
+  await page.keyboard.press("ControlOrMeta+w");
+  await page
+    .locator(".tab")
+    .filter({ hasText: file })
+    .waitFor({ state: "detached" });
 }
 
 // Discard the changes in the active file. An edit that is still settling can
