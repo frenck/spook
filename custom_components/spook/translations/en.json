@@ -8748,8 +8748,8 @@
           }
         },
         "mesh_devices_offline": {
-          "name": "Zigbee and Z-Wave devices offline",
-          "description": "Zigbee (ZHA) or Z-Wave devices their own network calls offline or dead. A share of all of them."
+          "name": "Zigbee, Z-Wave and Matter devices offline",
+          "description": "Zigbee (ZHA), Z-Wave or Matter devices their own network calls offline or dead. A share of all of them."
         },
         "integration_retrying": {
           "name": "Integrations still retrying",
@@ -9344,7 +9344,7 @@
         "title": "Happiness",
         "counts_after": {
           "name": "Counts after",
-          "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+          "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
         },
         "backup_late": {
           "name": "Backup late",

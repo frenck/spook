@@ -1,6 +1,6 @@
-"""Spook - Your homie. Zigbee and Z-Wave devices their own network gave up on.
+"""Spook - Your homie. Zigbee, Z-Wave and Matter devices their own network gave up on.
 
-Neither ZHA nor Z-Wave JS hands this out other than through its own internals,
+Neither ZHA nor Z-Wave JS nor Matter hands this out other than through its own internals,
 so both are read the way their own interface reads them. Should one change
 under Spook, the check could not look: it never passes or fails on a guess.
 """
@@ -42,6 +42,7 @@ MESH_DEVICES_OFFLINE: Final = "mesh_devices_offline"
 
 ZHA: Final = "zha"
 ZWAVE_JS: Final = "zwave_js"
+MATTER: Final = "matter"
 
 # Z-Wave JS's node status for a node that stopped answering
 # (`zwave_js_server` 0.74.0, `const/__init__.py:204-212`). An IntEnum, so the
@@ -111,10 +112,48 @@ def _async_read_zwave_js(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, b
 
     return found
 
+def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, bool]:
+    """Return whether each Matter device is offline, by its device ID.
+
+    A node the Matter server calls unavailable takes all its devices with it.
+    A bridged device is also offline when its bridge says it is not reachable.
+    """
+    from homeassistant.components.matter.const import (  # noqa: PLC0415
+        ID_TYPE_DEVICE_ID,
+    )
+    from homeassistant.components.matter.helpers import (  # noqa: PLC0415
+        get_device_id,
+        get_matter,
+    )
+
+    client = get_matter(hass).matter_client
+    if client.server_info is None:
+        msg = "Matter is loaded, but its client has no server info"
+        raise _CouldNotReadError(msg)
+
+    device_registry = dr.async_get(hass)
+    found: dict[str, bool] = {}
+    for node in client.get_nodes():
+        for endpoint in node.endpoints.values():
+            identifier = get_device_id(client.server_info, endpoint)
+            device = device_registry.async_get_device_by_identifier(
+                (MATTER, f"{ID_TYPE_DEVICE_ID}_{identifier}"), entry.entry_id
+            )
+            if device is None:
+                continue
+
+            offline = not node.available or (
+                endpoint.is_bridged_device and endpoint.device_info.reachable is False
+            )
+            # Several endpoints can make up one device.
+            found[device.id] = found.get(device.id, False) or offline
+
+    return found
 
 _READERS: Final[dict[str, Callable[[HomeAssistant, ConfigEntry], dict[str, bool]]]] = {
     ZHA: _async_read_zha,
     ZWAVE_JS: _async_read_zwave_js,
+    MATTER: _async_read_matter,
 }
 
 
@@ -153,7 +192,7 @@ def _async_read_networks(
 
             try:
                 found = read(hass, entry)
-            except _CouldNotReadError, AttributeError, KeyError, TypeError, ValueError:
+            except _CouldNotReadError, AttributeError, ImportError, KeyError, TypeError, ValueError:
                 LOGGER.debug(
                     "Spook could not read which %s devices are offline",
                     domain,
@@ -176,7 +215,7 @@ def _async_read_networks(
 
 @callback
 def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
-    """Return the share of Zigbee and Z-Wave devices that are not offline.
+    """Return the share of Zigbee Z-Wave and Matter devices that are not offline.
 
     A device counts once it has been offline for a day, or the hours set.
     The device registry ID is the finding: it is the same kind of ID for both
