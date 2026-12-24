@@ -220,6 +220,7 @@ async def test_turns(
 ) -> None:
     """A few at a time for the whole home, and not more waiting than makes sense."""
     release = threading.Event()
+    all_busy = threading.Event()
     counting = threading.Lock()
     running = most = 0
 
@@ -229,6 +230,8 @@ async def test_turns(
         with counting:
             running += 1
             most = max(most, running)
+            if running == config_folder.AT_A_TIME:
+                all_busy.set()
         release.wait(5)
         with counting:
             running -= 1
@@ -241,6 +244,8 @@ async def test_turns(
         await client.send_json_auto_id(listing(""))
     # The one too many does not wait for the others.
     assert (await client.receive_json())["result"] == {"refused": "busy"}
+    # On a busy machine a thread can take a moment to start.
+    assert await asyncio.to_thread(all_busy.wait, 5)
     release.set()
     for _ in range(asked):
         assert (await client.receive_json())["result"] == {"folders": []}
