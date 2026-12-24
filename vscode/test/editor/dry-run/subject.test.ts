@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Uri } from "vscode";
 import { editor } from "./tab.ts";
 import { rawAnswer, read, turnsOn } from "./told.ts";
 
@@ -190,4 +191,31 @@ test("the answer of a script has its fields", async (context) => {
     "Filled in",
     "it is not about how the home is",
   );
+});
+
+test("a difference asks about the draft at once, compared to what is saved", async (context) => {
+  const h = editor(context);
+  await h.compare(h.draft(text));
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].compare, true);
+  assert.equal(h.requests[0].key, "187");
+});
+
+test("a suggested change is asked about with its own text", async (context) => {
+  const h = editor(context);
+  const uri = { toString: () => "spook-proposal://a/after.yaml" } as Uri;
+  let suggested: string | undefined = text.replace("Hall", "Stairs");
+  const doc = h.draft(text);
+  await h.compare(doc, { uri, text: () => suggested });
+  assert.equal(h.view().heading, "Stairs");
+  assert.equal(h.requests[0].compare, true);
+  assert.equal(h.requests[0].key, "187");
+  assert.equal((h.requests[0].config as { alias: string }).alias, "Stairs");
+  await h.answer(rawAnswer({ steps: [turnsOn("action/0")] }));
+
+  // Its review is closed: the answer stays, and there is nothing to ask again.
+  suggested = undefined;
+  await h.send({ action: "again" });
+  assert.equal(h.requests.length, 1);
+  assert.deepEqual(h.said, ["This suggested change is no longer open."]);
 });

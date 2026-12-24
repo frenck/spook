@@ -47,6 +47,8 @@ const hooks = registerHooks({
   resolve: (name, context, next) =>
     name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
 });
+const { missingIn } =
+  await import("../../../src/editor/targets/ignore/missing.ts");
 const { registerYamlEditor } =
   await import("../../../src/editor/yaml/yaml-editor.ts");
 hooks.deregister();
@@ -120,4 +122,61 @@ test("with the check of names and fields off, values are not checked either", as
   enabled = false;
   assert.deepEqual(await messages(), []);
   assert.equal(requests, 0);
+});
+
+test("an action and a trigger ID that are not there can be ignored like in the panel", async () => {
+  const text = `triggers:
+  - {trigger: state, entity_id: light.hall, id: start}
+  - {trigger: state, entity_id: light.hall, id: off, enabled: false}
+conditions:
+  - {condition: trigger, id: gone}
+  - {condition: trigger, id: "off"}
+actions:
+  - action: light.blink`;
+  const doc = {
+    uri: { scheme: "spook", toString: () => "spook:/automation" },
+    version: 1,
+    isClosed: false,
+    getText: () => text,
+    positionAt: Number,
+  } as unknown as TextDocument;
+  const data = homeData(
+    {
+      request: async <T>(type: string) =>
+        (type === "get_services" ? { light: { turn_on: {} } } : {}) as T,
+    },
+    [],
+  );
+  workspace.getConfiguration = () => ({
+    get: (_: string, fallback: unknown) => fallback,
+  });
+  let open!: (doc: TextDocument) => void;
+  workspace.onDidOpenTextDocument = (listener: typeof open) => {
+    open = listener;
+  };
+  registerYamlEditor(
+    { subscriptions: [] } as unknown as Parameters<
+      typeof registerYamlEditor
+    >[0],
+    () =>
+      ({ kind: "automation" }) as ReturnType<
+        Parameters<typeof registerYamlEditor>[1]
+      >,
+    () => data,
+    async () => undefined,
+    async () => undefined,
+    {} as Parameters<typeof registerYamlEditor>[5],
+  );
+  published.clear();
+  open(doc);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const said = [...published.values()]
+    .flat()
+    .map((item) => [item.code, missingIn(item)])
+    .sort();
+  assert.deepEqual(said, [
+    ["action.unknown", { finds: "action", id: "light.blink" }],
+    ["disabled-trigger-id", undefined],
+    ["unknown-trigger-id", { finds: "trigger_id", id: "gone" }],
+  ]);
 });

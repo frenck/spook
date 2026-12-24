@@ -44,6 +44,11 @@ test("flag unknown literal calls, including nested branches and legacy services"
     ],
   );
   assert.match(issues[1].message, /demo\.unregistered/);
+  assert.ok(issues[1].code === "action.unknown");
+  assert.deepEqual(issues[1].gone, {
+    finds: "action",
+    id: "demo.unregistered",
+  });
   assert.deepEqual(actionIssues(sections(text, "automation"), new Set()), []);
 });
 

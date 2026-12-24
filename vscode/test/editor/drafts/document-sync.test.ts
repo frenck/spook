@@ -3,7 +3,12 @@ import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext, TextDocument } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
-import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
+import {
+  Draft,
+  type EditorAPI,
+  type ManagedDocument,
+} from "../../../src/editor/drafts/draft.ts";
+import type { Written } from "../../../src/editor/drafts/written.ts";
 
 const stub =
   "data:text/javascript," +
@@ -457,12 +462,13 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
 function shared(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const home = "https://home.example/";
-  const saved = {
+  const saved: ManagedDocument = {
     key: "movie",
     revision: "v1",
-    ownership: "managed" as const,
+    ownership: "managed",
     config: { name: "Movie night" },
   };
+  let error: unknown;
   const draft = new Draft(
     home,
     { kind: "scene", id: "scene.movie" },
@@ -484,9 +490,15 @@ function shared(t: TestContext) {
     window.visibleTextEditors = [];
   });
   const compared: (string | undefined)[] = [];
+  const gone: unknown[] = [];
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    { open: async () => ({ ...saved }) } as unknown as EditorAPI,
+    {
+      async open() {
+        if (error) throw error;
+        return { ...saved };
+      },
+    } as unknown as EditorAPI,
     () => draft,
     () => {
       // VS Code reads the new text of an editor without edits.
@@ -494,18 +506,24 @@ function shared(t: TestContext) {
       workspace.change({ document, contentChanges: [{}] });
     },
     () => {},
-    async (_doc, _draft, before) => {
-      compared.push(before);
+    async (_doc, _draft, { text }) => {
+      compared.push(text);
     },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    (_draft, issue, justNow) => gone.push([issue, justNow]),
   );
   const remote = connected(home, ["scene.open", "scene.save"]);
   async function check() {
     t.mock.timers.tick(250);
     await new Promise<void>((resolve) => setImmediate(resolve));
   }
-  async function store(name: string, revision: string) {
+  async function store(name: string, revision: string, written?: Written) {
     saved.config = { name };
     saved.revision = revision;
+    saved.written = written;
     sync.refresh("scene_reloaded", {});
     await check();
   }
@@ -519,7 +537,22 @@ function shared(t: TestContext) {
     sync.display();
   };
   sync.changeHome(remote);
-  return { sync, draft, document, saved, compared, check, store, type, look };
+  return {
+    sync,
+    remote,
+    draft,
+    document,
+    saved,
+    compared,
+    gone,
+    check,
+    store,
+    type,
+    look,
+    fail(code?: string) {
+      error = code && Object.assign(new Error(code), { code });
+    },
+  };
 }
 
 test("a tab without edits says that somebody else changed it, until somebody looks", async (t) => {
@@ -552,6 +585,68 @@ test("a tab without edits says that somebody else changed it, until somebody loo
   await look();
   assert.deepEqual(compared, ["name: Movie night\n"]);
   assert.equal(status.visible, false);
+});
+
+test("the status bar says that an AI agent did it, only when all of it is", async (t) => {
+  const { check, store, look } = shared(t);
+  await check();
+  await store("Film night", "v2", { by: "agent", since: ["v1"] });
+  assert.equal(
+    status.text,
+    "$(compare-changes) Changed by an AI agent just now · See What",
+  );
+  assert.match(
+    status.accessibilityInformation.label,
+    /^Changed by an AI agent/,
+  );
+
+  t.mock.timers.tick(60_000);
+  assert.equal(
+    status.text,
+    "$(compare-changes) Changed by an AI agent · See What",
+  );
+
+  // The browser came after it, and the agent after that. Nobody looked yet, so
+  // what shows is all of that together.
+  await store("Quiz night", "v4", { by: "agent", since: ["v3"] });
+  assert.match(status.text, /Changed in Home Assistant just now/);
+
+  // Somebody who has seen it only gets to see what the agent did.
+  await look();
+  await store("Game night", "v5", { by: "agent", since: ["v4", "v3"] });
+  assert.match(status.text, /Changed by an AI agent just now/);
+
+  // Another window of VS Code is no agent.
+  await store("Dance night", "v6", { by: "vscode", since: ["v5"] });
+  assert.match(status.text, /Changed in Home Assistant just now/);
+});
+
+test("an item that is gone is told, but not by a home that is starting", async (t) => {
+  const { sync, remote, gone, check, fail } = shared(t);
+  await check();
+  remote.starting = true;
+  fail("not_editable");
+  sync.refresh("scene_reloaded", {});
+  await check();
+  assert.match(status.text, /No longer editable/);
+  assert.deepEqual(gone, []);
+
+  remote.starting = false;
+  sync.refresh();
+  await check();
+  fail("document_replaced");
+  sync.refresh("scene_reloaded", {});
+  await check();
+  assert.deepEqual(gone, [
+    ["gone", false],
+    ["replaced", true],
+  ]);
+
+  // Not being able to read it says nothing about the item.
+  fail("timeout");
+  sync.refresh("scene_reloaded", {});
+  await check();
+  assert.equal(gone.length, 2);
 });
 
 test("a change that is only found later is not called just now", async (t) => {

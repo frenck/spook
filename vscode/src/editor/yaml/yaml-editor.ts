@@ -52,6 +52,7 @@ import { registerOutline } from "../navigation/outline-provider.ts";
 import { diagnostics, isFieldError } from "./diagnostics.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { registerFormatting } from "./format-provider.ts";
+import { sayMissing, type Missing } from "../targets/ignore/missing.ts";
 import { registerTemplateChecks } from "../templates/template-problems.ts";
 import { registerIconPreview } from "../icons/icon-preview.ts";
 import {
@@ -438,12 +439,14 @@ function diagnosticsFor(doc: TextDocument) {
       message,
       original,
       code,
+      gone,
     }: {
       start: number;
       end: number;
       message: string;
       code?: string;
       original?: string;
+      gone?: Missing;
     },
     severity: DiagnosticSeverity,
   ) => {
@@ -454,6 +457,7 @@ function diagnosticsFor(doc: TextDocument) {
     );
     if (original) originalMessages.set(issue, original);
     issue.source = "Spook";
+    if (gone) sayMissing(issue, gone);
     if (code) issue.code = code;
     else if (severity === DiagnosticSeverity.Warning)
       issue.code = "input.value";

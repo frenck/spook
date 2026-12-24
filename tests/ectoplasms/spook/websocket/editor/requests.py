@@ -83,6 +83,16 @@ CHANGE_LABELS = {
     "current": [],
     "labels": [],
 }
+IGNORED = {
+    "type": "spook/editor/ignored",
+    "items": [{"kind": "automation", "key": "hall"}],
+}
+CHANGE_IGNORED = {
+    "type": "spook/editor/change_ignored",
+    "issue_id": "automation_unknown_entity_references_automation.hallway",
+    "findings": [],
+    "ignored": True,
+}
 DOCUMENT_CATEGORIES = {"type": "spook/editor/document_categories"}
 FILES = {"type": "spook/editor/files"}
 OWNERSHIP = {"type": "spook/editor/ownership"}

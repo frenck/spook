@@ -57,14 +57,14 @@
     },
     {
       "id": "next-time",
-      "hash": "096b5dc644236ada",
-      "source": "9e685c8f6108ec25",
+      "hash": "5b18c979331d6a85",
+      "source": "78e412a175ee8fcd",
       "glossary": {
         "restart": "reiniciar",
         "sidebar": "panel lateral"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "in-studio-code-server",

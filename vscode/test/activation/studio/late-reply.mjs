@@ -55,9 +55,9 @@ export async function checkLateReply(page, home, journal) {
     const diffLines = page.locator(".monaco-diff-editor .view-line:visible");
     await diffLines.filter({ hasText: submitted }).first().waitFor();
     await diffLines.filter({ hasText: original }).first().waitFor();
-    // Put Back as Draft is an optional notification action. Dismiss it.
+    // Put It Back is an optional notification action. Dismiss it.
     const restore = page.getByRole("button", {
-      name: "Put Back as Draft",
+      name: "Put It Back",
       exact: true,
     });
     await restore.waitFor();

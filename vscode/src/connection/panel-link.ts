@@ -10,14 +10,32 @@ const panelPath = "spook";
 
 export type PanelItem = { kind: "entity" | "device"; id: string };
 
+function browserURL(base: string) {
+  const home = homeURL(base);
+  if (home === studioHome)
+    throw new Error(t("Set a Home Assistant browser address."));
+  return home;
+}
+
+// Where somebody switches a rule off, and where they said what to leave out.
+export type PanelPlace = { rule: string } | "skipped";
+
+export function panelLink(base: string, place: PanelPlace) {
+  const url = new URL(
+    panelPath + (place === "skipped" ? "/settings" : "/repairs/checks"),
+    browserURL(base),
+  );
+  if (place === "skipped") url.searchParams.set("section", place);
+  else url.searchParams.set("rule", place.rule);
+  return url.href;
+}
+
 // The page of X-ray in Spook's panel about one item. What an automation or a
 // script does has a page of its own.
 export function xrayLink(base: string, { kind, id }: PanelItem) {
   if (!validLinkId(kind, id))
     throw new Error(t("Invalid Home Assistant identifier."));
-  const home = homeURL(base);
-  if (home === studioHome)
-    throw new Error(t("Set a Home Assistant browser address."));
+  const home = browserURL(base);
   const page =
     kind === "entity" && /^(automation|script)\./.test(id) ? "place" : kind;
   return new URL([panelPath, "xray", page, id].join("/"), home).href;

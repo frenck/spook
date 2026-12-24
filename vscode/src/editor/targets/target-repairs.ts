@@ -10,6 +10,7 @@ import {
   validTargetId,
   type TargetReference,
 } from "./target-references.ts";
+import type { Match } from "./entity-filter.ts";
 import type { Target } from "./target-registry.ts";
 
 // Compare adjacent characters in linear time per candidate, even on large homes.
@@ -20,12 +21,36 @@ function pairs(id: string) {
   return result;
 }
 
+// What is known about the place that needs a replacement, apart from its ID.
+export type Hints = {
+  renamed?: string;
+  // Whether a target is what the YAML around the reference takes.
+  fits?: (id: string) => Match | undefined;
+  // Entities of a device or place that was chosen in the same document.
+  near?: ReadonlySet<string>;
+  deviceClass?: (id: string) => string | undefined;
+};
+
+export type RankedTarget = {
+  target: Target;
+  best: boolean;
+  misfit: boolean;
+};
+
+function priorityOf(id: string, domain: string, renamed?: string, fit?: Match) {
+  if (id === renamed) return 3;
+  if (fit === "no") return 0;
+  if (domain && id.startsWith(domain)) return 2;
+  return fit === "yes" ? 1 : 0;
+}
+
 export function repairOptions(
-  ref: TargetReference,
+  ref: Pick<TargetReference, "kind" | "id">,
   targets: Target[],
-  renamed?: string,
-): Target[] {
+  { renamed, fits, near, deviceClass }: Hints = {},
+): RankedTarget[] {
   const original = pairs(ref.id);
+  const words = new Set(ref.id.split(/[._]/));
   const domain = ref.kind === "entity" ? ref.id.split(".")[0] + "." : "";
   return targets
     .filter(
@@ -36,20 +61,38 @@ export function repairOptions(
       const candidate = pairs(target.id);
       let common = 0;
       for (const pair of candidate) if (original.has(pair)) common++;
+      // The ID of a device is random, so looking alike means nothing there.
+      let likeness =
+        ref.kind === "device"
+          ? 0
+          : (2 * common) / (original.size + candidate.size);
+      // Belonging to what was chosen says more than any likeness.
+      if (near?.has(target.id)) likeness += 1.2;
+      const type = deviceClass?.(target.id);
+      if (type?.split("_").every((word) => words.has(word))) likeness += 0.2;
+      const fit = fits?.(target.id);
+      const priority = priorityOf(target.id, domain, renamed, fit);
       return {
         target,
-        priority:
-          target.id === renamed ? 2 : target.id.startsWith(domain) ? 1 : 0,
-        similarity: (2 * common) / (original.size + candidate.size),
+        priority,
+        likeness,
+        best: priority > 0,
+        misfit: fit === "no",
       };
     })
     .sort(
       (a, b) =>
         b.priority - a.priority ||
-        b.similarity - a.similarity ||
+        Number(a.misfit) - Number(b.misfit) ||
+        b.likeness - a.likeness ||
+        (ref.kind === "device" &&
+          compareText(
+            a.target.name ?? a.target.id,
+            b.target.name ?? b.target.id,
+          )) ||
         compareText(a.target.id, b.target.id),
     )
-    .map(({ target }) => target);
+    .map(({ target, best, misfit }) => ({ target, best, misfit }));
 }
 
 export type TargetDocument = DocumentKind | { domain?: string };
@@ -91,26 +134,35 @@ export function repairEdits(
       text.slice(start, end) !== id
     )
       throw new Error(t("The target changed. Choose the reference again."));
-    const quote = text[start - 1];
-    const value =
-      optionItem(
-        { value: replacement },
-        quote === "'" || quote === '"' ? quote : "",
-      ).insertText ?? JSON.stringify(replacement);
+    const value = replacementText(text, start, replacement);
     edits.push({ start, end, text: value });
     updated += text.slice(previous, start) + value;
     previous = end;
   }
   updated += text.slice(previous);
-  if (typeof kind === "string") parseDraft(updated, kind);
-  else {
-    const doc = parseDocument(updated, {
-      stringKeys: true,
-      customTags: referenceTags,
-      logLevel: "error",
-    });
-    if (doc.errors.length || doc.warnings.length)
-      throw new Error(t("Check the YAML before replacing targets."));
-  }
+  checkReplaceable(updated, kind);
   return edits;
+}
+
+// Keep the quotes somebody wrote, and add them where YAML needs them.
+export function replacementText(text: string, start: number, id: string) {
+  const quote = text[start - 1];
+  return (
+    optionItem({ value: id }, quote === "'" || quote === '"' ? quote : "")
+      .insertText ?? JSON.stringify(id)
+  );
+}
+
+export function checkReplaceable(text: string, kind: TargetDocument) {
+  if (typeof kind === "string") {
+    parseDraft(text, kind);
+    return;
+  }
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    customTags: referenceTags,
+    logLevel: "error",
+  });
+  if (doc.errors.length || doc.warnings.length)
+    throw new Error(t("Check the YAML before replacing targets."));
 }

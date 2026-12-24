@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { auditTargets } from "../../../src/editor/targets/target-audit.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { readAnswers } from "../../../src/editor/targets/ignore/ignored.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
 
 const inventory = {
@@ -72,4 +73,78 @@ test("a full audit is limited, not partly read", async () => {
   const fits = await auditTargets(many(1000), [], inventory, () => false);
   assert.equal(fits?.findings.length, 1000);
   assert.equal(fits?.limited, false);
+});
+
+function panel(key: string, ids: string[], more: object = {}) {
+  return readAnswers({
+    switched_off: [],
+    items: [
+      {
+        kind: "dashboard",
+        key,
+        excluded: false,
+        findings: [
+          { finds: "entity", issue_id: "one", ids, ignored: true, until: null },
+        ],
+        ...more,
+      },
+    ],
+  });
+}
+
+test("what the panel ignores is not counted, what is new or elsewhere is", async () => {
+  const saved = {
+    files: [card("first", "light.old"), card("second", "light.old")],
+    truncated: false,
+  };
+  const names = async (
+    answers: ReturnType<typeof panel>,
+    open: SearchFile[] = [],
+  ) => {
+    const audit = await auditTargets(
+      saved,
+      open,
+      inventory,
+      () => false,
+      answers,
+    );
+    return [audit!.findings, audit!.ignored].map((list) =>
+      list.map(({ file, issue }) => file.key + " " + issue.ref.id),
+    );
+  };
+  const answers = panel("first", ["light.old"]);
+  assert.deepEqual(await names(answers), [
+    ["second light.old"],
+    ["first light.old"],
+  ]);
+  assert.deepEqual(await names(answers, [card("first", "light.new")]), [
+    ["first light.new", "second light.old"],
+    [],
+  ]);
+
+  // Left out as a whole: only what the home has too is quiet.
+  const skipped = panel("first", [], { excluded: true, findings: [] });
+  assert.deepEqual(await names(skipped), [
+    ["second light.old"],
+    ["first light.old"],
+  ]);
+  assert.deepEqual(await names(skipped, [card("first", "light.new")]), [
+    ["first light.new", "second light.old"],
+    [],
+  ]);
+});
+
+test("ignored findings do not fill the list", async () => {
+  const names = Array.from({ length: 1500 }, (_, i) => "board-" + i);
+  const files = names.map((name) => card(name, "light.old"));
+  const audit = await auditTargets(
+    { files, truncated: false },
+    [],
+    inventory,
+    () => false,
+    new Map(names.flatMap((name) => [...panel(name, ["light.old"])])),
+  );
+  assert.equal(audit?.limited, false);
+  assert.equal(audit?.findings.length, 0);
+  assert.equal(audit?.ignored.length, 1500);
 });

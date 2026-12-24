@@ -102,7 +102,7 @@ export function registerReplacement(
       inventory,
       ref,
       scope + " · " + remote.name,
-      renamed,
+      { renamed },
     );
     if (!pick || !current()) return;
     const result = await window.withProgress(

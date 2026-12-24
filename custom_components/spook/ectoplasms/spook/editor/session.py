@@ -32,6 +32,8 @@ ICON_OPTIONS: Final = "spook/editor/icon_options"
 CHANGE_ICON: Final = "spook/editor/change_icon"
 LABEL_OPTIONS: Final = "spook/editor/label_options"
 CHANGE_LABELS: Final = "spook/editor/change_labels"
+IGNORED: Final = "spook/editor/ignored"
+CHANGE_IGNORED: Final = "spook/editor/change_ignored"
 DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
 WEB_LISTEN: Final = "spook/editor/web_listen"
@@ -180,6 +182,7 @@ def negotiate(
         (CATEGORY_OPTIONS, CHANGE_CATEGORY, "editor.change_category"),
         (ICON_OPTIONS, CHANGE_ICON, "editor.change_icon"),
         (LABEL_OPTIONS, CHANGE_LABELS, "editor.change_labels"),
+        (IGNORED, CHANGE_IGNORED, "editor.ignored"),
         ("spook/xray/impact", "spook/xray/reach", "xray.browse"),
     ):
         if first in commands and second in commands:

@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
-import json
-import math
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -17,19 +14,21 @@ from homeassistant.exceptions import (
 )
 
 from ..writing.config_writing import ConfigConflictError, ConfigStorageError
+from ..writing.last_writes import note_write
 from ..writing.managed_editor import (
     DeleteResult,
     Document,
-    InvalidDraftError,
     NotEditableError,
     SaveResult,
 )
+from ..writing.revisions import InvalidDraftError
 from .lifecycle import (
     async_create_dashboard,
     async_delete_dashboard_item,
     check_config,
     deletable_dashboard,
 )
+from .revisions import check_numbers, dashboard_revision
 from .tools import async_load, dashboards
 from .writing import writing
 
@@ -47,46 +46,6 @@ def _storage(hass: HomeAssistant, path: str) -> LovelaceStorage:
     if not isinstance(dashboard, LovelaceStorage) or not dashboard.config:
         raise NotEditableError(path)
     return dashboard
-
-
-def _check_numbers(value: Any) -> None:
-    """Reject integers that would silently change in a JavaScript client."""
-    if isinstance(value, dict):
-        for child in value.values():
-            _check_numbers(child)
-    elif isinstance(value, list):
-        for child in value:
-            _check_numbers(child)
-    elif isinstance(value, float) and not math.isfinite(value):
-        message = "Dashboard numbers must be finite."
-        raise InvalidDraftError(message)
-    elif isinstance(value, int) and abs(value) >= 2**53:
-        message = "A dashboard integer exceeds the safe range for the editor."
-        raise InvalidDraftError(message)
-
-
-def _revision(
-    dashboard: LovelaceStorage,
-    config: dict[str, Any],
-    *,
-    metadata: dict[str, Any] | None = None,
-) -> str:
-    """URL paths can be reused. Bind the edit to the stored dashboard too."""
-    _check_numbers(config)
-    try:
-        data = json.dumps(
-            [
-                dashboard.url_path,
-                dashboard.config if metadata is None else metadata,
-                config,
-            ],
-            sort_keys=True,
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as err:
-        message = "The dashboard cannot be represented as JSON."
-        raise InvalidDraftError(message) from err
-    return sha256(data.encode()).hexdigest()
 
 
 class DashboardEditor:
@@ -113,7 +72,7 @@ class DashboardEditor:
             raise NotEditableError(url_path)
         if dashboard is not _storage(hass, url_path):
             raise ConfigConflictError
-        return Document(url_path, config, _revision(dashboard, config))
+        return Document(url_path, config, dashboard_revision(dashboard, config))
 
     async def async_create(
         self,
@@ -125,7 +84,7 @@ class DashboardEditor:
         check_access: Callable[[], None],
     ) -> Document:
         """Create a private dashboard without replacing an existing one."""
-        _check_numbers(config)
+        check_numbers(config)
         settings = {
             "url_path": url_path,
             "title": title,
@@ -211,7 +170,7 @@ class DashboardEditor:
             if expected.get("icon") is None:
                 expected.pop("icon", None)
             # Snapshot before yielding. Python equality treats true and 1 as equal.
-            expected_revision = _revision(
+            expected_revision = dashboard_revision(
                 _storage(hass, key), current.config, metadata=expected
             )
             check_access()
@@ -269,12 +228,13 @@ class DashboardEditor:
             if revision != current.revision:
                 raise ConfigConflictError
             dashboard = _storage(hass, key)
-            updated = _revision(dashboard, config)
+            updated = dashboard_revision(dashboard, config)
             check_access()
             try:
                 await dashboard.async_save(config)
             except (HomeAssistantError, OSError) as err:
                 raise ConfigStorageError(str(err)) from err
+            note_write(hass, revision, updated)
             try:
                 latest = await self.async_open(hass, key)
             except (

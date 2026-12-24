@@ -139,6 +139,7 @@ async def test_compatibility(
             "editor.change_category",
             "editor.change_icon",
             "editor.change_labels",
+            "editor.ignored",
             "xray.browse",
             "editor.inspect",
             "editor.reveal",

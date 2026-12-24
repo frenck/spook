@@ -24,6 +24,7 @@ import {
   calmProblems,
   showEveryProblem,
 } from "../validation/calm/calm-problems.ts";
+import { sayMissing } from "../targets/ignore/missing.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
@@ -161,6 +162,7 @@ export function registerTemplateChecks(
           severity[level],
         );
         item.source = "Spook templates";
+        if (finding.missing) sayMissing(item, finding.missing);
         if (renamed) item.code = "template.renamed";
         if (finding.stateFix) {
           item.code = "template.state";

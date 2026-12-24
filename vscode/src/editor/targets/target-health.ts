@@ -29,7 +29,7 @@ export function deviceAdvisory({ registry, states }: Inventory, id: string) {
 export function targetIssues(
   refs: TargetReference[],
   inventory: Inventory,
-  observed?: EntityRenames,
+  observed?: Pick<EntityRenames, "lookup">,
 ): TargetIssue[] {
   const { registry, states } = inventory;
   const issues: TargetIssue[] = [];

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass
-from hashlib import sha256
 import json
 from typing import TYPE_CHECKING, Any, Final
 
@@ -30,6 +29,7 @@ from homeassistant.helpers.selector import selector
 
 from . import config_writing
 from .blueprint_writing import domain_blueprints
+from .revisions import InvalidDraftError, config_revision
 
 # Home Assistant added conditional visibility in 2027.1.
 try:
@@ -38,7 +38,7 @@ except ImportError:
     get_hidden_fields = None
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable
 
     from homeassistant.components.blueprint import Blueprint
     from homeassistant.core import Context, HomeAssistant
@@ -46,10 +46,6 @@ if TYPE_CHECKING:
 
 class NotEditableError(Exception):
     """The document does not belong to the editor."""
-
-
-class InvalidDraftError(Exception):
-    """Home Assistant cannot accept the proposed configuration."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,27 +155,6 @@ async def _async_check_blueprint_inputs(
         raise InvalidDraftError(message) from err
 
 
-def _variable_orders(value: Any, *, ordered: bool = False) -> Iterator[list[str]]:
-    """Validate editor numbers and capture observable mapping order in variables."""
-    if isinstance(value, int) and abs(value) >= 2**53:
-        message = "An integer exceeds the safe range for the editor."
-        raise InvalidDraftError(message)
-    if isinstance(value, list):
-        for item in value:
-            yield from _variable_orders(item, ordered=ordered)
-    elif isinstance(value, dict):
-        if any(not isinstance(key, str) for key in value):
-            # JSON turns 1 and true into text. Saving would change them silently.
-            message = "A key that is a number, true or false needs quotes first."
-            raise InvalidDraftError(message)
-        if ordered and len(value) > 1:
-            yield list(value)
-        for key in sorted(value):
-            yield from _variable_orders(
-                value[key], ordered=ordered or key in {"variables", "trigger_variables"}
-            )
-
-
 @dataclass(frozen=True, slots=True)
 class ManagedEditor:
     """Edit one kind of configuration in its Home Assistant editor file."""
@@ -195,20 +170,8 @@ class ManagedEditor:
             raise NotEditableError(message)
 
     def _revision(self, key: str, item: dict[str, Any]) -> str:
-        """Bind the revision to the stored ID and content, independent of layout."""
-        try:
-            content = json.dumps(
-                [key, item] if self.kind.domain == SCRIPT_DOMAIN else item,
-                sort_keys=True,
-                allow_nan=False,
-            )
-            # A template can refer to an earlier variable in the same mapping.
-            if orders := list(_variable_orders(item)):
-                content += json.dumps(orders)
-        except (TypeError, ValueError) as err:
-            message = "The configuration cannot be represented as JSON."
-            raise InvalidDraftError(message) from err
-        return sha256(content.encode()).hexdigest()
+        """Return which version of the document this is."""
+        return config_revision(self.kind.domain, key, item)
 
     def _check_revision(
         self, hass: HomeAssistant, current: Any, key: str, revision: str

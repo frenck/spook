@@ -109,13 +109,13 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "854012b3150b5203",
-      "source": "832cdcda6ad8d22c",
+      "hash": "92fea9ec81a8db98",
+      "source": "cff2cd00e64281f8",
       "glossary": {
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "debugging",

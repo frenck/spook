@@ -14,6 +14,7 @@ import type { Remote } from "../../connection/session.ts";
 import { accessible } from "../accessibility.ts";
 import { canCreate } from "./create.ts";
 import type { Draft, EditorAPI, Snapshot } from "./draft.ts";
+import { writerSince } from "./written.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
 import { shorten } from "./shorten.ts";
 
@@ -22,6 +23,9 @@ type News = {
   revision: string;
   // What this tab had before, kept in memory only until somebody looked.
   before?: string;
+  // The revision of that version, also when its text is not known.
+  from: string;
+  byAgent: boolean;
   // The document took the change by itself, without edits in the way.
   reloaded: boolean;
   // Only known when Home Assistant told us at the time.
@@ -41,13 +45,15 @@ export function documentSync(
   showChange: (
     doc: TextDocument,
     draft: Draft,
-    before: string | undefined,
+    before: { revision: string; text?: string },
   ) => Promise<void>,
   conflictChanged?: () => void,
   retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void,
   // A lost save has its own look at the home, and that one comes first.
   unconfirmed: (draft: Draft) => boolean = () => false,
   settled?: (doc: TextDocument, draft: Draft) => Promise<void>,
+  // The item was deleted elsewhere, or another one took its place.
+  gone?: (draft: Draft, issue: "gone" | "replaced", justNow: boolean) => void,
 ) {
   let remote: Remote | undefined;
   const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();
@@ -128,18 +134,23 @@ export function documentSync(
     status.command = remote ? undefined : "spook.connect";
   }
 
+  function newsText({ byAgent }: News, now: boolean) {
+    if (byAgent)
+      return now
+        ? t("Changed by an AI agent just now")
+        : t("Changed by an AI agent");
+    return now
+      ? t("Changed in Home Assistant just now")
+      : t("Changed in Home Assistant");
+  }
+
   function showNews(draft: Draft, item: News) {
     const age = item.at === undefined ? recent : Date.now() - item.at;
     const now = age < recent;
     if (now) expiry = setTimeout(display, recent - age);
 
     status.text =
-      "$(compare-changes) " +
-      (now
-        ? t("Changed in Home Assistant just now")
-        : t("Changed in Home Assistant")) +
-      " · " +
-      t("See What");
+      "$(compare-changes) " + newsText(item, now) + " · " + t("See What");
     status.tooltip = draft.conflict
       ? t(
           "It was saved outside this tab. Your edits are still here. Select to see what changed.",
@@ -288,7 +299,7 @@ export function documentSync(
           return;
         }
         const revision = draft.revision;
-        const result = await draft.remote(api).then(
+        const result = await draft.remote(api, !!type).then(
           (saved) => ({ saved }),
           (error) => ({ issue: accessIssue(error) }),
         );
@@ -308,8 +319,9 @@ export function documentSync(
           if (result.saved.revision !== revision) stopInspection(doc);
           const { recovery, snapshot } = draft;
           // Nobody looked at the last change yet? Then show both of them.
-          const before =
-            unseenNews(draft, doc.isDirty)?.before ?? draft.original;
+          const unseen = unseenNews(draft, doc.isDirty);
+          const before = unseen?.before ?? draft.original;
+          const from = unseen?.from ?? revision;
           const reloaded = draft.receive(
             result.saved,
             doc.getText(),
@@ -319,6 +331,8 @@ export function documentSync(
             heard(draft, {
               revision: result.saved.revision,
               before,
+              from,
+              byAgent: writerSince(result.saved, from) === "agent",
               reloaded,
               at: type ? Date.now() : undefined,
             });
@@ -342,6 +356,13 @@ export function documentSync(
         } else if (result.issue) {
           stopInspection(doc);
           draft.markUnavailable(result.issue);
+          // A home that is starting does not have everything yet.
+          if (!home.starting)
+            gone?.(
+              draft,
+              result.issue === "replaced" ? "replaced" : "gone",
+              !!type,
+            );
         }
         if (previous !== (draft.accessIssue ?? draft.conflict))
           conflictChanged?.();
@@ -402,7 +423,7 @@ export function documentSync(
   async function seeChange(doc: TextDocument, draft: Draft) {
     const item = unseenNews(draft, doc.isDirty);
     if (!item) return;
-    await showChange(doc, draft, item.before);
+    await showChange(doc, draft, { revision: item.from, text: item.before });
     item.seen = true;
     item.before = undefined;
   }

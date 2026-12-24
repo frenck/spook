@@ -16,6 +16,8 @@ const pause = 2000;
 type Page = {
   uri: Uri;
   shown: Diagnostic[];
+  // What is left of that without what somebody ignored.
+  published: Diagnostic[];
   // The latest answer, while part of it waits for somebody to finish a line.
   latest?: Diagnostic[];
 };
@@ -24,7 +26,33 @@ type Page = {
 // moment without typing, or a save on the way, does not tell that.
 const untilLeft = new Set<Diagnostic["code"]>([noteCode]);
 
-const collections = new Set<{ finish(uri: Uri): void }>();
+const collections = new Set<{
+  finish(uri: Uri): void;
+  weigh(uri: Uri): void;
+  sorted(uri: Uri): { shown: Diagnostic[]; quiet: Diagnostic[] };
+}>();
+
+// Whether somebody ignored this for the whole home. Without an answer yet, it
+// stays the way it is.
+type Ignored = (uri: Uri, item: Diagnostic) => boolean | undefined;
+let ignored: Ignored | undefined;
+export function leaveIgnored(next?: Ignored) {
+  ignored = next;
+}
+
+// What is ignored changed, so some lines go and others come back.
+export function weighProblems(uri: Uri) {
+  for (const collection of collections) collection.weigh(uri);
+}
+
+// What shows in this document, and what would without an ignore.
+export function sortedProblems(uri: Uri) {
+  const all = [...collections].map((collection) => collection.sorted(uri));
+  return {
+    shown: all.flatMap(({ shown }) => shown),
+    quiet: all.flatMap(({ quiet }) => quiet),
+  };
+}
 
 // Somebody asked for a check. Everything Spook knows about this document shows
 // at once, also what the other checks still kept back.
@@ -61,7 +89,14 @@ export function calmProblems(name: string) {
 
   function publish(page: Page, next: Diagnostic[]) {
     page.shown = next;
-    collection.set(page.uri, next);
+    const before = page.published;
+    page.published = next.filter((item) => {
+      const quiet = ignored?.(page.uri, item);
+      return quiet === undefined && ignored
+        ? before.some((old) => same(old, item))
+        : !quiet;
+    });
+    collection.set(page.uri, page.published);
   }
 
   // What an unfinished line may have caused: a problem on it, or a YAML error
@@ -189,7 +224,7 @@ export function calmProblems(name: string) {
   const problems = {
     set(uri: Uri, items: readonly Diagnostic[]) {
       const key = uri.toString();
-      const page = pages.get(key) ?? { uri, shown: [] };
+      const page = pages.get(key) ?? { uri, shown: [], published: [] };
       pages.set(key, page);
       page.latest = items.filter((item) => !outdated.has(item));
       settle(page);
@@ -206,6 +241,19 @@ export function calmProblems(name: string) {
     keep(documents: Iterable<TextDocument>) {
       const kept = new Set([...documents].map(({ uri }) => uri.toString()));
       for (const [key, { uri }] of pages) if (!kept.has(key)) remove(uri);
+    },
+    weigh(uri: Uri) {
+      const page = pages.get(uri.toString());
+      if (page) publish(page, page.shown);
+    },
+    sorted(uri: Uri) {
+      const page = pages.get(uri.toString());
+      if (!page) return { shown: [], quiet: [] };
+      const { shown, published } = page;
+      return {
+        shown: published,
+        quiet: shown.filter((item) => !published.includes(item)),
+      };
     },
     finish(uri: Uri) {
       if (writing?.key === uri.toString()) finish();

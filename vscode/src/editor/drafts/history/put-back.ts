@@ -27,17 +27,23 @@ type Options = {
   sameVisit: () => () => boolean;
 };
 
-export type Review = {
-  uri: Uri;
+// A version that somebody looks at, next to what Home Assistant has now.
+export type Shown = {
   item: HistoryItem;
   text: string;
-  // What the version is called in the title of the comparison.
-  name: string;
-  // What Home Assistant has now. Without it, the draft is what to compare with.
-  saved?: ManagedDocument;
-  draft?: TextDocument;
+  // What the version was compared with. Not there without a connection.
+  saved?: Pick<ManagedDocument, "revision">;
   // Finds or opens the draft that takes the version.
   open: () => Promise<TextDocument | undefined>;
+};
+
+export type Review = Shown & {
+  uri: Uri;
+  // What the version is called in the title of the comparison.
+  name: string;
+  // Without it, the draft is what to compare with.
+  saved?: ManagedDocument;
+  draft?: TextDocument;
 };
 
 export type PutBack = ReturnType<typeof puttingBack>;
@@ -89,13 +95,14 @@ export function puttingBack({
     doc: TextDocument,
     draft: Draft,
     version: string,
-    saved: ManagedDocument | undefined,
+    compared: Shown["saved"],
     valid: () => boolean,
   ) {
     const attached = () =>
       valid() && !doc.isClosed && files.lookup(doc.uri) === draft;
 
-    if (saved && (await draft.remote(api)).revision !== saved.revision)
+    const saved = compared && (await draft.remote(api));
+    if (saved && saved.revision !== compared.revision)
       throw new Error(
         t(
           "{0} changed in Home Assistant again. Compare it once more before you put a version back.",
@@ -133,7 +140,7 @@ export function puttingBack({
     );
   }
 
-  async function putBack({ text, saved, open }: Review, valid: () => boolean) {
+  async function putBack({ text, saved, open }: Shown, valid: () => boolean) {
     const doc = await open();
     const draft = doc && files.lookup(doc.uri);
     if (!draft || !valid()) throw moved();
@@ -151,17 +158,18 @@ export function puttingBack({
 
   // This message can stay for a long time. The draft stays free in between, so
   // everything is checked again once somebody answers.
-  async function offer(review: Review, valid: () => boolean) {
-    const { ref, home } = review.item;
+  async function ask(shown: Shown, question: string, valid: () => boolean) {
     const choice = await window.showInformationMessage(
-      t(
-        "Put this version of {0} back as a draft? Nothing changes in {1} until you save it.",
-        ref.id,
-        homeHost(home),
-      ),
-      t("Put Back as Draft"),
+      question,
+      t("Put It Back"),
     );
-    if (choice) await putBack(review, valid);
+    if (choice) await putBack(shown, valid);
+  }
+
+  function offer(shown: Shown, question: string, valid = sameVisit()) {
+    void ask(shown, question, valid).catch((error) =>
+      showFailure(error, t("Could not put this version back.")),
+    );
   }
 
   async function review(review: Review) {
@@ -178,10 +186,29 @@ export function puttingBack({
       { preview: false },
     );
     if (!valid()) return;
-    void offer(review, valid).catch((error) =>
-      showFailure(error, t("Could not put this version back.")),
+    offer(
+      review,
+      t(
+        "Put this version of {0} back as a draft? Nothing changes in your home until you save it.",
+        item.ref.id,
+      ),
+      valid,
     );
   }
 
-  return { review };
+  return {
+    review,
+    // For a difference that is on the screen already, from before a change to
+    // what Home Assistant has now.
+    offerBefore(shown: Shown) {
+      const { ref } = shown.item;
+      offer(
+        shown,
+        t(
+          "Put the version of {0} from before this change back as a draft? Nothing changes in your home until you save it.",
+          ref.id,
+        ),
+      );
+    },
+  };
 }

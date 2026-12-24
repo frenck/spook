@@ -1,3 +1,4 @@
+import type { Where } from "../../../src/editor/dry-run/subject.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compareStory } from "../../../src/editor/dry-run/compare-story.ts";
@@ -15,7 +16,7 @@ import {
 function compared(
   compared: Raw,
   runs: { saved?: Raw; draft?: Raw } = {},
-  { inFile = false, loaded = true } = {},
+  { where = "draft", loaded = true }: { where?: Where; loaded?: boolean } = {},
 ) {
   const answer = runAnswer(runs.draft, {
     saved: { there: true, same: false, loaded, revision: "1" },
@@ -27,7 +28,7 @@ function compared(
     { saved: {}, now: {} },
     known(answer).speak,
     pretending(),
-    inFile,
+    where,
   );
 }
 
@@ -122,6 +123,16 @@ test("a saved version that Home Assistant did not load is not what happens now",
   assert.match(one.notes.join(" "), /has not loaded the saved version/);
 });
 
+test("a suggested change is not called a draft", () => {
+  const path = "action/0";
+  const one = compared(
+    { same: false, differences: [{ what: "only", in: "draft", draft: path }] },
+    {},
+    { where: "suggestion" },
+  );
+  assert.match(lines(one.rows[0])[1], /^Suggested change: \S/);
+});
+
 test("a real comparison has a line for both sides of everything that differs", () => {
   const raw = home.answers.everything;
   const answer = runAnswer({}, raw);
@@ -130,7 +141,7 @@ test("a real comparison has a line for both sides of everything that differs", (
     { saved: {}, now: {} },
     known(answer).speak,
     pretending(),
-    true,
+    "file",
   );
   assert.ok(one.rows.length > 3);
   for (const row of one.rows) {

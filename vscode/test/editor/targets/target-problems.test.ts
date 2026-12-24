@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
-import type { Diagnostic, ExtensionContext } from "vscode";
+import type { Diagnostic, ExtensionContext, TextDocument } from "vscode";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
@@ -40,6 +40,10 @@ const hooks = registerHooks({
     return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
   },
 });
+const { missingIn } =
+  await import("../../../src/editor/targets/ignore/missing.ts");
+const { leaveIgnored, weighProblems } =
+  await import("../../../src/editor/validation/calm/calm-problems.ts");
 const { registerTargetProblems } =
   await import("../../../src/editor/targets/target-problems.ts");
 hooks.deregister();
@@ -126,6 +130,8 @@ async function fixture(t: TestContext, linked: boolean, body = script) {
   await setImmediate();
   return {
     text,
+    doc: doc as unknown as TextDocument,
+    targets,
     shown: () => shown,
     writes: () => writes,
     check(...diagnostics: unknown[]) {
@@ -175,4 +181,70 @@ test("a managed template rename supersedes only the matching occurrence until cl
   h.close();
   h.check();
   assert.deepEqual(h.shown(), []);
+});
+
+test("only what is missing can be ignored, what is disabled the panel never has", async (t) => {
+  const h = await fixture(
+    t,
+    false,
+    `sequence:
+  - action: light.turn_on
+    target:
+      entity_id: [light.gone, light.disabled]
+`,
+  );
+  const said = h.shown().map((item) => [item.code, missingIn(item)]);
+  assert.deepEqual(said, [
+    ["target.missing", { finds: "entity", id: "light.gone" }],
+    ["target.disabled", undefined],
+  ]);
+});
+
+for (const linked of [false, true])
+  test(`what is ignored says so to who replaces it, in a ${linked ? "file" : "draft"}`, async (t) => {
+    t.after(() => leaveIgnored());
+    const body = `sequence:
+  - action: light.turn_on
+    target:
+      entity_id: [light.gone, light.lost]
+  - action: light.turn_off
+    target:
+      entity_id: light.gone
+`;
+    const h = await fixture(t, linked, body);
+    const source = await h.targets.resolve(h.doc);
+    const ignored = () =>
+      ["light.gone", "light.lost"].filter((id) =>
+        source?.ignored({ kind: "entity", id }),
+      );
+    assert.deepEqual(ignored(), []);
+
+    // One of the two still has its warning.
+    const last = h.text.lastIndexOf("light.gone");
+    leaveIgnored((_, item) => (item.range.start as unknown) === last);
+    weighProblems(h.doc.uri);
+    assert.deepEqual(ignored(), []);
+
+    leaveIgnored((_, item) => missingIn(item)?.id === "light.gone");
+    weighProblems(h.doc.uri);
+    assert.deepEqual(ignored(), ["light.gone"]);
+    assert.equal(source?.ignored({ kind: "label", id: "light.gone" }), false);
+  });
+
+test("a lost connection leaves every line, and looks again when it is back", async (t) => {
+  const h = await fixture(t, true);
+  const before = h.shown();
+  const writes = h.writes();
+  assert.equal(before.length, 1);
+  h.targets.hold();
+  h.targets.refreshConfiguration();
+  t.mock.timers.tick(5000);
+  await setImmediate();
+  assert.deepEqual(h.shown(), before);
+  assert.equal(h.writes(), writes);
+
+  h.targets.update();
+  t.mock.timers.tick(5000);
+  await setImmediate();
+  assert.equal(h.writes(), writes + 1);
 });

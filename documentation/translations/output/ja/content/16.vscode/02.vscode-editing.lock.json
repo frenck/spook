@@ -53,24 +53,28 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "7a5d9a8efe9ef0ef",
-      "source": "434335f6e3c45f46",
+      "hash": "96448983ffe997d6",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "ファイル",
         "Save": "保存",
         "action": "アクション",
+        "AI agent": "AIエージェント",
+        "area": "エリア",
         "condition": "条件",
+        "device": "デバイス",
         "scene": "シーン",
         "trigger": "トリガー",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "8eee02a57110a3bc",
-      "source": "91ba9503e1393fca",
+      "hash": "7b7e829390ad95a2",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -79,7 +83,8 @@
         "device": "デバイス",
         "entity": "エンティティ",
         "script": "スクリプト",
-        "state": "状態"
+        "state": "状態",
+        "list": "リスト"
       },
       "model": "manual",
       "date": "2026-12-24"
@@ -111,18 +116,21 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "51c2d19fafb01123",
-      "source": "cc46d5adbf4170b3",
+      "hash": "6059daac2019fd98",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "sidebar": "サイドバー",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

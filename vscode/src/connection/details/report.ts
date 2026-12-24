@@ -138,6 +138,7 @@ const features = {
     "editor.search",
     "editor.validate",
     "editor.audit",
+    "editor.ignored",
   ],
   Navigation: ["editor.find", "editor.esphome", "editor.handoff"],
   Categories: [
@@ -189,6 +190,7 @@ const names: Record<string, string> = {
   "editor.change_category": "change category",
   "editor.change_icon": "change icon",
   "editor.change_labels": "change labels",
+  "editor.ignored": "ignore in the whole home",
   "editor.inspect": "inspect",
   "script.inspect": "inspect scripts",
   "editor.preview_card": "preview cards",

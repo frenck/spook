@@ -428,6 +428,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "spook/editor/change_category",
     "spook/editor/edit_category",
     "spook/editor/change_icon",
+    "spook/editor/change_ignored",
     "spook/editor/change_labels",
     "spook/editor/run_now",
     "spook/editor/icon_options",

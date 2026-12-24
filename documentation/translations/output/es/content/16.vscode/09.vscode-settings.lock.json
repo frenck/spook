@@ -113,13 +113,13 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "6589ff2cb08d7b7e",
-      "source": "832cdcda6ad8d22c",
+      "hash": "072a0ea0dd486ef5",
+      "source": "cff2cd00e64281f8",
       "glossary": {
         "dashboard": "panel de control"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "debugging",

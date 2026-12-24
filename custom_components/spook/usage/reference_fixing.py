@@ -54,6 +54,7 @@ from ..writing.config_writing import (
     kind_of,
     loaded,
     mutation_lock,
+    note_config_write,
     put,
     stored,
 )
@@ -371,6 +372,7 @@ async def _async_write(hass: HomeAssistant, place: Place, write: _Write) -> bool
                 f"Could not write {kind.file}: {err}. Nothing in it was changed."
             )
             return False
+        note_config_write(hass, kind, key, write.before, current)
     return True
 
 

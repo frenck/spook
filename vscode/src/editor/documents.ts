@@ -36,7 +36,7 @@ import { registerDashboardReview } from "./dashboards/editing/review.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
 import type { Away } from "../connection/away.ts";
 import type { ConnectionHost } from "../connection/controller.ts";
-import { tellSidebar } from "./away-notice.ts";
+import { tellAway, tellSidebar } from "./away-notice.ts";
 import { takingItsTime } from "./taking-its-time.ts";
 import { registerConfigurationFiles } from "./shared-files/configuration.ts";
 import { registerSharedBrowser } from "./shared-files/browser.ts";
@@ -144,6 +144,9 @@ import { closesBlocks } from "./templates/writing/closing-typing.ts";
 import { registerNormalConditions } from "./templates/writing/condition-action.ts";
 import { registerNamedTemplates } from "./templates/writing/named-completion.ts";
 import { registerTargetNames } from "./targets/names/provider.ts";
+import { registerMissingReplacement } from "./targets/missing/editor.ts";
+import { registerIgnore } from "./targets/ignore/ignore-editor.ts";
+import { fileItems } from "./targets/ignore/items.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
 import { registerEntityFirst } from "./target-insertion/entity-first/provider.ts";
 import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
@@ -154,6 +157,7 @@ import { registerAliasHover } from "./why/alias-hover.ts";
 import { showLine } from "./why/line.ts";
 import { registerTryHover } from "./dry-run/alias-hover.ts";
 import { registerTry } from "./dry-run/command.ts";
+import { registerSummary } from "./summary/above.ts";
 import { registerWhy } from "./why/register.ts";
 import type { Place } from "./why/story.ts";
 import { documentOwnership } from "./workspace/ownership.ts";
@@ -186,7 +190,7 @@ declare const __SPOOK_MARKETPLACE__: boolean;
 
 export function registerDocuments(
   context: ExtensionContext,
-  api: EditorAPI,
+  home: EditorAPI,
   select: () => Promise<Remote | undefined>,
   startup: (() => Promise<unknown>) | undefined,
   connectLinked: (home: string) => Promise<Remote | undefined>,
@@ -210,6 +214,13 @@ export function registerDocuments(
     const from = visit;
     return () => from === visit;
   }
+  const api: EditorAPI = {
+    ...home,
+    // A save without an answer has its own look at the home first.
+    noticed(draft, item, told) {
+      if (!unanswered.unconfirmed(draft)) revisions.noticed(draft, item, told);
+    },
+  };
   const files = registerFiles(context, api, startup, current);
   const {
     attach,
@@ -265,8 +276,22 @@ export function registerDocuments(
     lookup,
     source: projects.get,
   });
+  const differences = registerSummary();
+  context.subscriptions.push(differences);
+  // What it would do now, asked from the summary above a difference.
+  const tryCompared: typeof tryNow.compare = async (doc, suggested) => {
+    if (away) return tellAway(away);
+    await tryNow.compare(doc, suggested);
+  };
   const stageProposal = registerProposalReview(context, {
-    current,
+    sameVisit,
+    summary: differences,
+    homeOf(doc) {
+      if (lookup(doc.uri)) return dataFor(doc);
+      const folder = folderOf(doc.uri);
+      return folder && linked.linked(folder) ? data : undefined;
+    },
+    tryNow: tryCompared,
     lookup,
     source: projects.get,
   });
@@ -292,12 +317,16 @@ export function registerDocuments(
     files,
   );
   registerBlueprintLinks(context, projects, linked.linked, lookup, current);
+  const ignores = registerIgnore(context, lookup, (doc) =>
+    fileItems({ projects, linked: linked.resolve }, doc),
+  );
   const targets = registerTargetProblems(
     context,
     lookup,
     dataFor,
     linked.resolve,
   );
+  const clearMissing = registerMissingReplacement(context, targets);
   // Before the other hovers: what comes first here goes below them.
   context.subscriptions.push(registerNoteHover(targets.resolve, lookup));
   registerAliasHover(context, targets.resolve, lookup);
@@ -410,6 +439,7 @@ export function registerDocuments(
     files.retirePrevious,
     (draft) => unanswered.unconfirmed(draft),
     (doc, draft) => persist(doc.uri, draft),
+    (draft, issue, justNow) => revisions.gone(draft, issue, justNow),
   );
   const merge = registerMerge(
     context,
@@ -739,7 +769,12 @@ export function registerDocuments(
     sync.display,
     linked.activeConfiguration,
   );
-  const recovery = draftRecovery(files, inspection.changed);
+  const recovery = draftRecovery(
+    files,
+    inspection.changed,
+    differences,
+    dataFor,
+  );
   const { depart, writing } = draftDeparture(files, recovery.pick);
   const writeCommand = (name: string, action: Parameters<typeof command>[1]) =>
     command(name, (doc, draft, named) =>
@@ -808,6 +843,7 @@ export function registerDocuments(
       kept: offline.kept,
       keepPrevious: revisions.keepPrevious,
       keepVersion: revisions.saved,
+      findVersion: revisions.find,
       putBack,
       dataFor,
       globalState: context.globalState,
@@ -830,6 +866,8 @@ export function registerDocuments(
       rejected: validation.rejected,
       beforeWrite: competing.beforeWrite,
       compareOriginal: recovery.compareOriginal,
+      summary: differences,
+      tryNow: tryCompared,
     });
   const navigation = draftRoutes(files);
   const inputEntity: ResolveInput = async (doc, position, source, valid) => {
@@ -1302,6 +1340,7 @@ export function registerDocuments(
     away = lost;
     if (previous !== next) {
       visit++;
+      clearMissing();
       revisions.clear(previous);
       clearTemplates();
       summary.clear();
@@ -1326,6 +1365,7 @@ export function registerDocuments(
       data && remote
         ? draftCatalog(data, remote.home, () => workspace.textDocuments, lookup)
         : undefined;
+    differences.changeHome(previous === next);
     refreshExplorer();
     actions.connect(remote, data, lost);
     // The icons are the same with or without a connection.
@@ -1351,7 +1391,9 @@ export function registerDocuments(
     automationSwitch.refresh();
     validation.refresh();
     fileValidation.reset();
-    targets.update();
+    ignores.changeHome(remote, next);
+    if (lost) targets.hold();
+    else targets.update();
     names.refresh();
     stopWatching =
       remote &&
@@ -1366,6 +1408,7 @@ export function registerDocuments(
         if (type.endsWith("_registry_updated")) entities.registryChanged();
         if (type === "entity_registry_updated") yaml.refreshVisible();
         targets.update(type, event);
+        if (type === "repairs_issue_registry_updated") ignores.changed(event);
         if (type.endsWith("_registry_updated")) names.refresh();
         drafts.incoming(type, event);
         sync.refresh(type, event);

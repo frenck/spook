@@ -43,6 +43,7 @@ test("send the exact YAML and use Spook's UTF-16 offsets and English message", a
         end: issue.to,
         severity: "warning",
         message: "sensor.room does not exist. Did you mean sensor.room_2?",
+        missing: { finds: "entity", id: "sensor.room" },
       },
     ]);
     assert.equal(text.slice(findings[0].start, findings[0].end), "sensor.room");
@@ -119,6 +120,7 @@ test("a confirmed rename is marked renamed and keeps UTF-16 offsets", async () =
       severity: "warning",
       message:
         "sensor.old does not exist anymore. It was renamed to sensor.new on 2026-12-01.",
+      missing: { finds: "entity", id: "sensor.old" },
     },
   ]);
   assert.equal(yaml.slice(findings[0].start, findings[0].end), "sensor.old");
@@ -184,6 +186,11 @@ test("only valid state suggestions retain structured replacement evidence", asyn
     severity: "warning",
     message: "input_boolean.ghost is never On. Did you mean on?",
     stateFix: { entity: "input_boolean.ghost", state: "On", suggestion: "on" },
+    missing: {
+      finds: "state",
+      id: "input_boolean.ghost:On",
+      written: ["input_boolean.ghost", "On"],
+    },
   });
   for (const other of others) assert.ok(!("stateFix" in other));
   await assert.rejects(
@@ -198,4 +205,37 @@ test("only valid state suggestions retain structured replacement evidence", asyn
     ),
     /invalid/,
   );
+});
+
+// The words of a finding live in the integration. A new one there has to be
+// weighed here: is it in Spook's panel too, and does it mean the same?
+test("only a finding that Spook's panel has too says what is missing", async () => {
+  const named = async (key: string, placeholders: object) => {
+    const [found] = await checkTemplates(
+      reply({ findings: [{ ...issue, key, placeholders }] }),
+      text,
+      "automation",
+    );
+    return found.missing;
+  };
+  assert.deepEqual(await named("unknown_action", { action: "light.blink" }), {
+    finds: "action",
+    id: "light.blink",
+  });
+  assert.deepEqual(await named("unknown_area", { value: "attic" }), {
+    finds: "area",
+    id: "attic",
+  });
+  assert.deepEqual(
+    await named("unknown_attribute", {
+      entity_id: "light.hall",
+      attribute: "glow",
+    }),
+    {
+      finds: "attribute",
+      id: "light.hall:glow",
+      written: ["light.hall", "glow"],
+    },
+  );
+  assert.equal(await named("never_true", {}), undefined);
 });

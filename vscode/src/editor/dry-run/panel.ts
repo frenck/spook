@@ -81,7 +81,7 @@ export function registerTryPanel(
     | {
         panel: WebviewPanel;
         changeHome: (next?: Remote, away?: string) => void;
-        ask: (remote: Remote, subject: Subject) => void;
+        ask: (remote: Remote, subject: Subject, how?: How) => void;
       }
     | undefined;
 
@@ -164,7 +164,7 @@ export function registerTryPanel(
               { saved: savedConfig(answer), now: written.config },
               speak,
               pretended,
-              subject.inFile,
+              subject.where,
             )
           : runStory(answer, written.config, speak, pretended);
       }
@@ -509,7 +509,7 @@ export function registerTryPanel(
 
     open = {
       panel,
-      ask(next, asked) {
+      ask(next, asked, how) {
         remote = next;
         if (!subject.same(asked)) {
           subject = asked;
@@ -519,7 +519,7 @@ export function registerTryPanel(
           noTrigger = stale = false;
         }
         draw(true);
-        void ask();
+        void ask(how);
       },
       changeHome(next, away) {
         if (remote.home !== (next?.home ?? away)) {
@@ -556,10 +556,10 @@ export function registerTryPanel(
   }
 
   return {
-    ask(remote: Remote, subject: Subject) {
+    ask(remote: Remote, subject: Subject, how?: How) {
       if (current() !== remote) return;
       open?.panel.reveal();
-      (open ?? show(remote, subject)).ask(remote, subject);
+      (open ?? show(remote, subject)).ask(remote, subject, how);
     },
     changeHome: (next?: Remote, away?: string) => open?.changeHome(next, away),
     dispose: () => open?.panel.dispose(),

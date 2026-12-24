@@ -3,6 +3,7 @@ import { LineCounter, parseDocument } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import { yamlText } from "../yaml/write.ts";
 import { sameContent } from "./merge-plan.ts";
+import type { Written } from "./written.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard" | "scene";
 
@@ -21,6 +22,7 @@ export type ManagedDocument = {
   revision: string;
   config: Record<string, unknown>;
   ownership: "managed";
+  written?: Written;
 };
 export interface EditorAPI {
   choose(kind?: DocumentKind): Promise<
@@ -40,6 +42,9 @@ export interface EditorAPI {
     revision: string,
     config: Record<string, unknown>,
   ): Promise<{ revision: string; loaded: boolean; load_error: string | null }>;
+  // Hears of a version that is not the one a draft knows, while the draft
+  // still has the one from before. `told` means that it changed just now.
+  noticed?(draft: Draft, item: ManagedDocument, told: boolean): void;
 }
 
 export function render(config: ManagedDocument["config"]) {
@@ -303,7 +308,7 @@ export class Draft {
     this.accessIssue = issue;
   }
 
-  async remote(api: EditorAPI) {
+  async remote(api: EditorAPI, told = false) {
     if (this.isNew)
       throw new Error(t("Save this draft to Home Assistant first."));
     const previous = this.successfulPrevious;
@@ -323,6 +328,7 @@ export class Draft {
         ),
         { code: "document_replaced" },
       );
+    if (item.revision !== this.revision) api.noticed?.(this, item, told);
     return item;
   }
 

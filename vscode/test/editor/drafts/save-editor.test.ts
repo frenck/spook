@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { noSummary } from "../summary/none.ts";
 import { useDutch } from "../../dutch.ts";
 import type { TextDocument } from "vscode";
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
@@ -10,6 +11,7 @@ import {
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 
+import type { SummaryAbove, Texts } from "../../../src/editor/summary/above.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
 import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
@@ -30,7 +32,9 @@ const stub =
   }
   export class Selection {constructor(start,end){this.start=start;this.end=end}}
 `);
-const { commands, window, workspace } = await import(stub);
+const { commands, window, workspace, Range } = await import(stub);
+// Where a difference with a summary opens, also when its change is further down.
+const top = { selection: new Range(0, 0, 0, 0) };
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -143,8 +147,10 @@ function fixture(
     doc.isDirty = true;
     return true;
   };
-  commands.executeCommand = async () => {
+  let where: unknown;
+  commands.executeCommand = async (...args: unknown[]) => {
     calls.push("diff");
+    where = args.at(-1);
   };
   const options = {
     dataFor: () => data,
@@ -189,15 +195,25 @@ function fixture(
       return undefined;
     },
     kept: () => calls.push("kept"),
+    findVersion: async (
+      _draft: Draft,
+      _revision: string,
+    ): Promise<string | undefined> => undefined,
     refreshExplorer: () => {},
     stopInspection: () => {},
     paint: () => {},
+    summary: noSummary as SummaryAbove,
+    tryNow: async () => {},
     compareOriginal: async () => {
       calls.push("original");
     },
   };
   const edits = draftEdits({
     ...options,
+    // Tests change these later.
+    findVersion: (from: Draft, wanted: string) =>
+      options.findVersion(from, wanted),
+    summary: { prepare: (texts: Texts) => options.summary.prepare(texts) },
     keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
       void kept.push({ item, save }),
     putBack: puttingBack({
@@ -230,6 +246,7 @@ function fixture(
       signedIn = false;
     },
     kept,
+    openedAt: () => where,
     api: options.api,
     options,
     lost,
@@ -241,8 +258,14 @@ function fixture(
     text,
     data,
     landed,
-    change: (before?: string) =>
-      edits.seeChange(doc as unknown as TextDocument, draft, before),
+    // The message stays after the difference is on the screen.
+    change: async (text?: string) => {
+      await edits.seeChange(doc as unknown as TextDocument, draft, {
+        revision: "old",
+        text,
+      });
+      await new Promise((done) => setImmediate(done));
+    },
   };
 }
 
@@ -513,6 +536,64 @@ test("comparison opens a diff without editing or publishing", async () => {
   assert.deepEqual(f.calls, ["comparison", "diff"]);
 });
 
+test("a comparison opens with a summary of the same two versions", async () => {
+  for (const [kind, tries] of [
+    ["script", true],
+    ["scene", false],
+  ] as const) {
+    const f = fixture(kind, false, "alias: Other\n");
+    const summaries: Texts[] = [];
+    const shown: unknown[] = [];
+    f.options.summary = {
+      async prepare(texts) {
+        summaries.push(texts);
+        return (_, modified) => {
+          shown.push(modified);
+          f.calls.push("summary");
+        };
+      },
+    };
+    await f.compare();
+    assert.deepEqual(f.calls, ["comparison", "diff", "summary"]);
+    assert.deepEqual(f.openedAt(), top);
+    assert.deepEqual(shown, [f.doc.uri]);
+    const [{ after, shape, tryNow }] = summaries;
+    assert.equal(after, "alias: Other\n");
+    assert.deepEqual(shape, { kind });
+    assert.equal(!!tryNow, tries);
+  }
+});
+
+test("See What has a summary of the change, not of the edits in the tab", async () => {
+  window.showInformationMessage = async () => undefined;
+  const f = fixture("script", false, "alias: Mine\n");
+  const summaries: Texts[] = [];
+  f.options.summary = {
+    async prepare(texts) {
+      summaries.push(texts);
+      return () => void f.calls.push("summary");
+    },
+  };
+  f.draft.receive(
+    { key: "hall", revision: "new", ownership: "managed", config: {} },
+    f.doc.getText(),
+    true,
+  );
+  f.api.open = async () => ({
+    key: "hall",
+    revision: "new",
+    config: { alias: "Theirs" },
+  });
+  await f.change("alias: Before\n");
+
+  assert.deepEqual(f.calls, ["comparison", "diff", "summary"]);
+  assert.deepEqual(f.openedAt(), top);
+  const [{ before, after, tryNow }] = summaries;
+  assert.equal(before, "alias: Before\n");
+  assert.match(after, /alias: Theirs/);
+  assert.equal(tryNow, undefined);
+});
+
 function comparable() {
   const f = fixture();
   Object.defineProperty(f.draft, "original", { value: "alias: Before\n" });
@@ -557,6 +638,7 @@ test("an unchanged home, or a draft without an original, is not asked about", as
   same.draft.revision = "new";
   await same.compare();
   assert.deepEqual(same.calls, ["comparison", "diff"]);
+  assert.deepEqual(same.openedAt(), top);
 
   const recovered = fixture();
   const open = recovered.api.open;
@@ -943,7 +1025,7 @@ test("save, comparison and recovery show the host without its private proxy path
   await f.restore();
   assert.equal(messages.length, 3);
   for (const message of messages) {
-    assert.match(message, /one\.example:8123/);
+    assert.match(message, /one\.example:8123|in your home/);
     assert.doesNotMatch(message, /https:|private-proxy/);
   }
 });
@@ -958,7 +1040,7 @@ test("an opted-in publish keeps the previous revision in memory and restores loc
     revision: "next",
     config: { alias: "Changed", sequence: [] },
   });
-  window.showInformationMessage = async () => "Put Back as Draft";
+  window.showInformationMessage = async () => "Put It Back";
   await f.restore();
   assert.deepEqual(f.calls, [
     "stage",
@@ -988,7 +1070,7 @@ test("a newer saved revision during review cancels putting it back", async () =>
   });
   window.showInformationMessage = async () => {
     revision = "newer";
-    return "Put Back as Draft";
+    return "Put It Back";
   };
   await f.restore();
   assert.match(errors.join(), /changed in Home Assistant again/);
@@ -1023,7 +1105,7 @@ test("putting the previous revision back keeps line endings and stops when the d
     window.showWarningMessage = async () => undefined;
     window.showInformationMessage = async () => {
       if (when === "answer") f.signOut();
-      return "Put Back as Draft";
+      return "Put It Back";
     };
     await f.save();
     f.api.open = async () => ({
@@ -1277,6 +1359,9 @@ test("a save without an answer never lands, and is not sent again", async () => 
 });
 
 test("See What compares with what the tab had before", async () => {
+  const messages: string[] = [];
+  window.showInformationMessage = async (message: string) =>
+    void messages.push(message);
   const shown: unknown[][] = [];
   function open(f: ReturnType<typeof fixture>) {
     f.files.originalComparison = ((_uri: unknown, text: string) =>
@@ -1312,6 +1397,116 @@ test("See What compares with what the tab had before", async () => {
     ["alias: Before\n", "saved"],
     ["saved", "tab"],
   ]);
+  assert.deepEqual(messages, [
+    "Put the version of script.hall from before this change back as a draft? Nothing changes in your home until you save it.",
+    "Put the version of script.hall from before this change back as a draft? Nothing changes in your home until you save it.",
+    "Spook did not see the version from before this change.",
+  ]);
+});
+
+// Somebody else saved, and the tab took the new version by itself.
+function changedElsewhere() {
+  const f = fixture();
+  const text = "alias: Theirs\n";
+  let revision = "new";
+  f.draft.reset(
+    { key: "hall", revision, ownership: "managed", config: {} },
+    text,
+  );
+  f.doc.isDirty = false;
+  f.api.open = async () => ({
+    key: "hall",
+    revision,
+    config: { alias: "Theirs" },
+  });
+  return {
+    ...f,
+    changeAgain: () => (revision = "newer"),
+  };
+}
+
+test("See What puts the version from before the change back as a draft", async () => {
+  const f = changedElsewhere();
+  const buttons: string[][] = [];
+  window.showInformationMessage = async (
+    _message: string,
+    ...actions: string[]
+  ) => {
+    buttons.push(actions);
+    return actions[0];
+  };
+  const write = f.doc.getText();
+  await f.change("alias: Before # mine\n");
+  assert.deepEqual(buttons, [["Put It Back"]]);
+  assert.notEqual(f.doc.getText(), write);
+  assert.equal(f.doc.getText(), "alias: Before # mine\n");
+  assert.equal(f.draft.text, f.doc.getText());
+  // Saving starts from what Home Assistant has now.
+  assert.equal(f.draft.revision, "new");
+  assert.ok(f.draft.snapshot);
+  assert.ok(!f.calls.includes("publish"));
+});
+
+test("See What asks before it replaces edits in the tab", async () => {
+  for (const answer of [undefined, "Replace My Edits"]) {
+    const f = fixture();
+    const typed = f.doc.getText();
+    f.draft.receive(
+      { key: "hall", revision: "new", ownership: "managed", config: {} },
+      typed,
+      true,
+    );
+    f.api.open = async () => ({
+      key: "hall",
+      revision: "new",
+      config: { alias: "Theirs" },
+    });
+    window.showInformationMessage = async (
+      _message: string,
+      ...actions: string[]
+    ) => actions[0];
+    const asked: string[] = [];
+    window.showWarningMessage = async (message: string) => {
+      asked.push(message);
+      return answer;
+    };
+    await f.change("alias: Before\n");
+    assert.match(asked[0], /Replace your edits to script\.hall\?/);
+    assert.equal(f.doc.getText(), answer ? "alias: Before\n" : typed);
+    assert.equal(f.draft.revision, answer ? "new" : "old");
+    assert.equal(f.draft.conflict, !answer);
+  }
+});
+
+test("a change after the comparison stops putting it back", async () => {
+  const f = changedElsewhere();
+  const errors: string[] = [];
+  window.showErrorMessage = (message: string) => void errors.push(message);
+  window.showInformationMessage = async (
+    _message: string,
+    ...actions: string[]
+  ) => {
+    f.changeAgain();
+    return actions[0];
+  };
+  const text = f.doc.getText();
+  await f.change("alias: Before\n");
+  assert.match(errors.join(), /changed in Home Assistant again/);
+  assert.equal(f.doc.getText(), text);
+});
+
+test("See What finds the version from before in the earlier versions", async () => {
+  const f = fixture();
+  f.options.findVersion = async (draft, revision) => {
+    assert.equal(draft, f.draft);
+    assert.equal(revision, "old");
+    return "alias: Kept\n";
+  };
+  const messages: string[] = [];
+  window.showInformationMessage = async (message: string) =>
+    void messages.push(message);
+  await f.change();
+  assert.match(messages[0], /from before this change back as a draft/);
 });
 
 test("a save hands the text, and what was there before it, to the history", async () => {

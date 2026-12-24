@@ -1078,6 +1078,9 @@ Offline editing continues to work.
 - Check **Problems** for broken targets in visible automations and scripts.
   Use **Quick Fix** to replace one occurrence or all matching targets in
   the file. Comments, template strings and tagged inputs are left alone.
+  When more than one thing is missing, **Replace 5 Missing Items…** goes
+  through all of them, also the literal entity IDs in templates. See
+  [Check and repair targets](#check-and-repair-targets).
 
 Spook downloads catalogs and requests details for known actions, platforms
 and icons. Checks send the automation, script or template you work on to the linked home
@@ -1319,6 +1322,25 @@ records (up to 180 days old) with the registry. No local YAML or missing
 IDs are sent for this check. Older versions can only report renames seen
 during the current connection.
 
+Did you paste YAML from somebody else’s home? When two or more different
+things are missing, **Quick Fix** on any of them also offers **Replace 5
+Missing Items…**, with the number in this file. Spook asks one question for
+each missing device, area, floor, label and entity, and says where it is
+used. What fits there comes first. An entity that was renamed has its new
+name on top. You choose, or select **Skip** to leave it as it is. The back
+arrow returns to the question before.
+
+After the last question you see one difference. Nothing changes until you
+select **Apply**, and one undo takes all of it back. After your first choice,
+**Skip the Rest and Show the Difference** takes you there right away. Did you
+close a question by accident? Select **Continue** in the message to go on
+with the choices you made. Signing out or opening another home forgets them.
+
+This works in drafts, linked YAML and dashboards. Disabled things are not
+missing, so they are not in the list. In automation and script templates it
+replaces literal entity IDs. Comments, computed IDs and the templates in a
+dashboard stay as they are.
+
 In automation and script templates, the same warning and **Use …** fix
 work on literal entity IDs such as `states('light.hall')` and
 `is_state('light.hall', 'on')`. Only the ID under the cursor changes.
@@ -1327,6 +1349,32 @@ A direct script action keeps its action name when the entity ID changes.
 
 The edit is undoable. Save to publish it. Turn off
 `spook.checks.namesAndFields` to hide automatic target warnings.
+
+Something is missing and that is fine? Choose **Ignore in the Whole Home…**
+under **Quick Fix**. It is the ignore of Spook’s panel: there is one list, for
+everybody in the home. The panel ignores everything that one check found in an
+item together, so Spook asks first and names all of it. When the finding
+changed in the meantime, nothing is ignored and Spook asks again. **Undo** in
+the message brings it back. It covers entities, devices, areas, floors,
+labels, actions, trigger IDs, and the states and attributes that templates
+read.
+
+What is ignored in the panel has no line in VS Code. The hover says so, with
+**Stop Ignoring**, and until when if it comes back by itself. When the check is
+off or Spook skips the item, the hover leads to where the panel sets that. An
+open tab follows the panel without a reload.
+
+The action is there when the panel has the finding: the item is saved and Spook
+looked at it. What you only just wrote keeps its line, also when the rest of
+the item is ignored. Disabled targets are no finding in the panel, so their
+warning stays. In a linked file, Spook has to know for sure which automation,
+script or dashboard of the home a line belongs to. An item without an ID, an ID
+that is there twice or a dashboard in several files keeps its lines. It takes
+an administrator, a trusted workspace and a Spook that can tell what is
+ignored. An AI cannot do it from here.
+
+**Find Missing Entities, Devices and Areas** does not count what is ignored.
+The last row says how many there are and lists them.
 
 Checks cover literal entity, device, area, floor and label IDs in supported
 fields. They skip templates, blueprints and custom card configuration.
@@ -1503,6 +1551,29 @@ Run **Spook: Compare with Saved** or use **Compare** on the editor toolbar
 to review your changes. Offline, Spook compares with the exact text you
 started with. If Home Assistant changed since then, choose between what it
 has now and what you started with.
+
+Above the difference is a short **Summary by Spook**. It works the same for
+your own change, one of somebody else or one of an AI.
+[A suggested change](#review-a-yaml-proposal) has it too, and so has
+[a change from Home Assistant](#changes-from-home-assistant):
+
+- **What changed**, counted: "Changed: 1 action · Added: 3 actions".
+- **What is new**, by name. Locks, doors, garage doors, gates, valves and
+  alarms come first and are always all there, also when an area, label, group
+  or device brings them in. A renamed entity is not new.
+- **What was not checked**, like a template that can reach anything, or what a
+  script that it starts does. Without a connection it says so.
+
+A line with nothing to say is not there. The summary follows your edits. While
+the YAML has a mistake it stays as it was, and says that it is from before the
+mistake. For a saved automation or script it has
+**What Changes Compared to Saved?**, which goes through both versions with the
+values of now. Press **Shift+Alt+F9** to go to the summary, and **Shift+Tab**
+for that button.
+
+The difference opens at the top, so the summary is the first thing you see.
+Use the arrows on the toolbar to go to the first change.
+
 **Spook: Revert Local Changes…** asks before restoring that text in the
 editor. It never writes to Home Assistant. Older recovery copies without
 an original still support **Compare with Saved** and **Reload from Home Assistant**
@@ -1510,7 +1581,7 @@ when connected.
 
 You can undo a successful save. Run **Spook: Undo Last Save…**, or select
 the message about your save in the status bar, to compare the saved
-configuration with its predecessor. Choose **Put Back as Draft** to bring it
+configuration with its predecessor. Choose **Put It Back** to bring it
 back as a draft. Spook rechecks the saved revision first. Review the
 result, then save separately to publish it. On the desktop this also works
 after you closed the tab and opened it again.
@@ -1519,13 +1590,20 @@ after you closed the tab and opened it again.
 the sidebar, in the menu of the editor and in the Command Palette. The list
 starts with the newest version. It says when it was saved, and what changed
 when Spook knows that. Select a version to compare it with what Home Assistant
-has now, and choose **Put Back as Draft** to continue with it. Nothing changes in
+has now, and choose **Put It Back** to continue with it as a draft. Nothing changes in
 your home until you save. Spook asks before it replaces edits in your draft.
 
-- **What is kept:** what you save, what was there before your first save, and
-  what Spook found when something else had changed the item. This is for
-  automations, scripts, scenes and dashboards that Home Assistant stores, not
-  for files. It can include sensitive data.
+- **What is kept:** what you save, what was there before, and both sides of a
+  change made elsewhere to an item this window had read. Spook does not read
+  items just to keep them, so a change to an item that was not open can be
+  missing. This is for automations, scripts, scenes and dashboards that
+  Home Assistant stores, not for files. It can include sensitive data.
+- **Who changed it:** a change made elsewhere says **Changed outside VS Code**,
+  or **Changed by an AI agent** when it came through Spook’s own AI tools.
+  Spook in Home Assistant remembers that for exactly that version, until
+  Home Assistant restarts. An agent that uses other tools is not recognized,
+  and an older Spook in Home Assistant does not tell. **Found at this time**
+  means that the change can be older than the time in the list.
 - **Where:** on the desktop in encrypted files on this computer only. They are
   not in Settings Sync. In a browser, in Studio Code Server and in a remote
   window, versions are only in memory.
@@ -1612,8 +1690,16 @@ on Home Assistant reload and update events. It also checks when a tab
 becomes visible, VS Code regains focus or the home reconnects.
 
 The status bar then says **Changed in Home Assistant · See What**, with
-**just now** when Spook heard about it right away. Select it to compare the new
+**just now** when Spook heard about it right away. It says **Changed by an AI
+agent** when Spook’s own AI tools made the change. Select it to compare the new
 version with what the tab had before. Your own saves never show up there.
+
+Do not like the change? Choose **Put It Back** in the message next to the
+comparison. The version from before becomes your draft, and Home Assistant only
+gets it when you save. Spook asks first when you have edits of your own. If
+the item changed again in the meantime, Spook says so and you compare again.
+If Spook did not see the version from before, it says that. Both versions are in
+**Spook: Earlier Versions…** too, unless you turned that off.
 
 Clean tabs reload automatically. If you have local edits, including a draft
 kept by Auto Save, your text stays as it is. Once you have seen what changed,
@@ -1681,7 +1767,9 @@ After deleting, choose **Keep as Draft** in the message to open the deleted YAML
 a new draft. VS Code moves the message to the bell in the status bar after a
 few seconds, where it stays until you answer or close it. A new item can get
 another ID, and what used the old one does not find it by itself. On the
-desktop, **Spook: Earlier Versions…** has the deleted version too.
+desktop, **Spook: Earlier Versions…** has the deleted version too. It also has
+the last version Spook read of an item that was deleted elsewhere while its tab
+was open.
 
 ## Editing
 
@@ -3256,8 +3344,9 @@ to see what Home Assistant reports after a change.
    `#spookStageProposal` to check the replacement and hold it in memory.
    Spook keeps only the latest staged proposal for up to ten minutes.
 3. Choose **Review** or run **Spook: Review Suggested Change…** in the
-   original editor. Keep the source and selected range unchanged. Compare
-   both sides of the diff, the findings and any automation changes.
+   original editor. Keep the source and selected range unchanged. Read the
+   summary above the diff, and compare both sides. The question names what
+   Spook found that was not there before.
    If you received a code block instead, copy plain YAML or one fenced
    YAML block and run **Spook: Review YAML Proposal from Clipboard…**.
    Clipboard review also works without Copilot or a live connection.

@@ -113,13 +113,13 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "84adbddcf23081a6",
-      "source": "832cdcda6ad8d22c",
+      "hash": "bf8e1440708ba7c6",
+      "source": "cff2cd00e64281f8",
       "glossary": {
         "dashboard": "plancia"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "debugging",

@@ -3,6 +3,8 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import { project } from "../../src/editor/configuration/project.ts";
+import type { Texts } from "../../src/editor/summary/above.ts";
+import type { Staying } from "../../src/editor/yaml/review.ts";
 
 const api =
   "data:text/javascript," +
@@ -70,6 +72,11 @@ async function host(scheme = "spook") {
     edits: [] as string[],
     reads: 0,
     change: () => {},
+    sameVisit: true,
+    staying: undefined as Staying | undefined,
+    told: [] as Texts[],
+    shown: [] as string[][],
+    tried: [] as { uri: { toString(): string }; text(): string | undefined }[],
   };
   const draft = {
     kind: "automation",
@@ -100,7 +107,10 @@ async function host(scheme = "spook") {
     _current: unknown,
     message: string,
     canApply: boolean,
+    staying: Staying,
   ) => {
+    state.staying = staying;
+    staying.opened("before" as never, "after" as never);
     state.preview = next;
     state.message = message;
     state.canApply = canApply;
@@ -152,7 +162,17 @@ async function host(scheme = "spook") {
   });
   const editor = {
     lookup: () => (scheme === "spook" ? draft : undefined),
-    current: () => undefined,
+    sameVisit: () => () => state.sameVisit,
+    homeOf: () => undefined,
+    summary: {
+      async prepare(texts: Texts) {
+        state.told.push(texts);
+        return (...pair: string[]) => state.shown.push(pair);
+      },
+    },
+    async tryNow(_: unknown, suggested: (typeof state.tried)[number]) {
+      state.tried.push(suggested);
+    },
     source: async () => ({
       current: () => true,
       data,
@@ -181,7 +201,11 @@ test("only an approved matching revision receives the reviewed document or selec
   const { state, run, selection } = await host();
   state.text = after.trimEnd();
   await run();
-  assert.match(state.message, /mode/);
+  assert.equal(state.message, "Apply to the draft without publishing?");
+  assert.deepEqual(state.told[0].before, before);
+  assert.deepEqual(state.told[0].after, after);
+  assert.deepEqual(state.told[0].shape, { kind: "automation" });
+  assert.deepEqual(state.shown, [["before", "after"]]);
   assert.equal(state.preview, after);
   assert.deepEqual(state.edits, [after]);
   selection.isEmpty = false;
@@ -382,4 +406,65 @@ test("staging checks the submitted revision before offering the user a review", 
   assert.deepEqual(ready, [[address]]);
   assert.deepEqual(state.edits, []);
   dispose();
+});
+
+test("a lost connection leaves the review open, signing out ends it", async () => {
+  const { run, state } = await host();
+  state.approved = false;
+  await run();
+  assert.equal(state.staying?.over(), false);
+  state.sameVisit = false;
+  assert.equal(state.staying?.over(), true);
+});
+
+test("a review that stays open longer than a staged proposal can still be applied", async (t) => {
+  const { stage, consume, state } = await host();
+  const now = Date.now();
+  stage({ yaml: after });
+  state.change = () => t.mock.method(Date, "now", () => now + 601_000);
+  await consume();
+  assert.deepEqual(state.edits, [after]);
+});
+
+test("cancelling a review of YAML that changed says nothing about it", async () => {
+  const { run, state, doc } = await host();
+  let warned = 0;
+  window.showWarningMessage = () => warned++;
+  state.change = () => doc.version++;
+  state.approved = false;
+  await run();
+  assert.equal(warned, 0);
+  state.approved = true;
+  await run();
+  assert.equal(warned, 1);
+});
+
+test("what a suggestion would do can be asked while its review is open", async () => {
+  const { run, state } = await host();
+  let asked: string | undefined;
+  window.review = async (...args: unknown[]) => {
+    (args[6] as Staying).opened("before" as never, "after" as never);
+    await state.told[0].tryNow!();
+    asked = state.tried[0].text();
+    return false;
+  };
+  await run();
+  assert.equal(asked, after);
+  assert.equal(String(state.tried[0].uri), "after");
+  // The review is closed, and its suggestion is gone with it.
+  assert.equal(state.tried[0].text(), undefined);
+  await state.told[0].tryNow!();
+  assert.equal(state.tried.length, 1);
+});
+
+test("what cannot be applied, or is not in a draft, has nothing to try", async () => {
+  for (const [scheme, text] of [
+    ["spook", "invalid: ["],
+    ["file", after],
+  ]) {
+    const { run, state } = await host(scheme);
+    state.text = text;
+    await run();
+    assert.equal(state.told[0].tryNow, undefined);
+  }
 });

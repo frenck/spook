@@ -1,3 +1,11 @@
+import {
+  itemId,
+  itemKinds,
+  uses,
+  verdict,
+  type Answer,
+  type Item,
+} from "./ignore/ignored.ts";
 import { overlayFiles, type SearchFile } from "../search/home-search.ts";
 import {
   needsRepair,
@@ -7,21 +15,33 @@ import {
 } from "./target-health.ts";
 import { scanTargets } from "./target-references.ts";
 
-type Finding = {
+export type Finding = {
   file: SearchFile;
   issue: TargetIssue;
   line: number;
   column: number;
 };
 
+// What the panel answers about the items in this list. A scene has no targets
+// here, so there is nothing to ask about it.
+export function auditedItem({ ref, key }: SearchFile): Item | undefined {
+  const kind = itemKinds.find((known) => known === ref.kind);
+  return kind && { kind, key };
+}
+
 export async function auditTargets(
   saved: { files: SearchFile[]; truncated: boolean },
   open: SearchFile[],
   inventory: Inventory,
   cancelled: () => boolean,
+  answers: ReadonlyMap<string, Answer> = new Map(),
 ) {
   const files = overlayFiles(saved.files, open);
+  const inHome = new Map(
+    saved.files.map((file) => [file.ref.kind + ":" + file.key, file.text]),
+  );
   const findings: Finding[] = [];
+  const ignored: Finding[] = [];
   let skipped = 0;
   let limited = false;
   for (const [index, file] of files.entries()) {
@@ -35,6 +55,9 @@ export async function auditTargets(
       continue;
     }
     const issues = targetIssues(refs, inventory);
+    const item = auditedItem(file);
+    const answer = item && answers.get(itemId(item));
+    const original = inHome.get(file.ref.kind + ":" + file.key) ?? "";
     // References arrive in source order. Keep offsets linear on large dashboards.
     let line = 0;
     let start = 0;
@@ -49,11 +72,21 @@ export async function auditTargets(
         start = next + 1;
         next = file.text.indexOf("\n", start);
       }
-      findings.push({ file, issue, line, column: issue.ref.start - start });
+      const { kind, id } = issue.ref;
+      const quiet =
+        issue.status === "missing" &&
+        verdict(answer, { finds: kind, id }, () => uses(original, id) > 0)
+          .state !== "shown";
+      (quiet ? ignored : findings).push({
+        file,
+        issue,
+        line,
+        column: issue.ref.start - start,
+      });
     }
   }
   findings.sort(
     (a, b) => Number(needsRepair(b.issue)) - Number(needsRepair(a.issue)),
   );
-  return { findings, skipped, limited, truncated: saved.truncated };
+  return { findings, ignored, skipped, limited, truncated: saved.truncated };
 }

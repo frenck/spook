@@ -107,3 +107,21 @@ test("a note is never rendered, and one in the data of an action is", () => {
     ["light.yes"],
   );
 });
+
+test("a scene the script makes itself is marked in a template too", () => {
+  const text = `sequence:
+  - action: scene.create
+    data: {scene_id: before}
+  - wait_template: "{{ has_value('scene.before') and has_value('scene.other') }}"
+`;
+  assert.deepEqual(
+    templateEntityReferences(text, "script").map(({ id, created }) => [
+      id,
+      created,
+    ]),
+    [
+      ["scene.before", true],
+      ["scene.other", undefined],
+    ],
+  );
+});

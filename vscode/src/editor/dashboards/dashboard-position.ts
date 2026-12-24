@@ -80,7 +80,7 @@ function entityPeers(ids: unknown, offset: number) {
   );
 }
 
-const entityDomains = new Map<string, string | string[]>([
+export const entityDomains = new Map<string, string | string[]>([
   ["alert", ["alarm_control_panel", "binary_sensor", "cover", "lock"]],
   ["humidifier", "humidifier"],
   ["plant-status", "plant"],

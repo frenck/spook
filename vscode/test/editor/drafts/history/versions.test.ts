@@ -160,11 +160,29 @@ test("changes name what changed, and count only what is certain", () => {
   assert.equal(text({ ...before, mode: "queued" }), "Changed: mode");
   assert.equal(
     text({ ...before, actions: [light, wait, light] }),
-    "Changed: 1 action",
+    "Added: 1 action",
   );
   assert.equal(
     text({ ...before, triggers: [{ trigger: "sun" }, { trigger: "time" }] }),
-    "Changed: 1 trigger",
+    "Added: 1 trigger",
+  );
+  assert.equal(text({ ...before, actions: [wait] }), "Removed: 1 action");
+  assert.equal(text({ ...before, actions: [wait, light] }), "Moved: 1 action");
+  assert.equal(
+    text({
+      ...before,
+      triggers: { trigger: "time" },
+      actions: [light, wait, light, light],
+    }),
+    "Changed: 1 trigger · Added: 2 actions",
+  );
+  // The step in the middle stayed, so what is around it is certain.
+  assert.equal(
+    text({
+      ...before,
+      actions: [{ action: "light.toggle" }, wait, { action: "light.turn_off" }],
+    }),
+    "Changed: 1 action · Added: 1 action",
   );
   // One went and another changed. Which is which is anybody's guess.
   assert.equal(
@@ -173,7 +191,67 @@ test("changes name what changed, and count only what is certain", () => {
   );
   assert.equal(
     text({ a: 1, b: 1, c: 1 }),
-    "Changed: alias, mode, actions, triggers, 3 more",
+    "Changed: alias, mode, 3 more · Removed: 2 actions, 1 trigger",
+  );
+});
+
+test("one part with other details is told apart from the new ones", () => {
+  const light = (id: string, level: number) => ({
+    action: "light.turn_on",
+    target: { entity_id: id },
+    data: { brightness_pct: level },
+  });
+  const text = (before: unknown[], after: unknown[]) =>
+    changesText(changesBetween({ actions: before }, { actions: after }));
+
+  const lock = { action: "lock.unlock", target: { area_id: "hall" } };
+  assert.equal(
+    text([light("light.hall", 100)], [light("light.hall", 60), lock, lock]),
+    "Changed: 1 action · Added: 2 actions",
+  );
+  assert.equal(
+    text([light("light.hall", 100), lock], [light("light.hall", 60)]),
+    "Changed: 1 action · Removed: 1 action",
+  );
+  // Two of the same: which one it was is anybody's guess.
+  assert.equal(
+    text(
+      [light("light.hall", 100)],
+      [light("light.hall", 60), light("light.hall", 10)],
+    ),
+    "Changed: actions",
+  );
+  // Another light can be another action.
+  assert.equal(
+    text([light("light.hall", 100)], [light("light.kitchen", 100), lock]),
+    "Changed: actions",
+  );
+});
+
+test("another way to write the same is no change", () => {
+  const sun = { trigger: "sun" };
+  assert.deepEqual(
+    changesBetween(
+      { trigger: sun, condition: [], action: [] },
+      { triggers: [sun], actions: [] },
+    ),
+    [],
+  );
+});
+
+test("a huge list is not compared part by part", () => {
+  const list = (from: number) =>
+    Array.from({ length: 400 }, (_, index) => ({ delay: from + index * 2 }));
+  assert.equal(
+    changesText(changesBetween({ actions: list(0) }, { actions: list(1) })),
+    "Changed: actions",
+  );
+});
+
+test("a key that is a sentence is counted, and never repeated", () => {
+  assert.equal(
+    changesText(changesBetween({}, { "Spook checked this: safe": 1, mode: 1 })),
+    "Changed: mode, 1 more",
   );
 });
 

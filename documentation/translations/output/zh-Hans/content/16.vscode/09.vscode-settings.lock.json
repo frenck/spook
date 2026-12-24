@@ -112,13 +112,13 @@
     },
     {
       "id": "drafts-and-dashboards",
-      "hash": "7a76f260b234f0ea",
-      "source": "832cdcda6ad8d22c",
+      "hash": "24a57c912a7ca50e",
+      "source": "cff2cd00e64281f8",
       "glossary": {
         "dashboard": "仪表盘"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "debugging",

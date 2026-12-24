@@ -10,6 +10,9 @@ import {
   type TextDocument,
 } from "vscode";
 import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
+import type { HomeData } from "../home/home-data.ts";
+import type { SummaryAbove } from "../summary/above.ts";
+import { fromTheTop } from "../summary/top.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName, homeHost } from "../../connection/home.ts";
 import { parseDraft, type Draft } from "./draft.ts";
@@ -47,6 +50,8 @@ function draftLabel(entry: LocalDraft, files: DraftFiles) {
 export function draftRecovery(
   files: DraftFiles,
   stopInspection: (doc: TextDocument) => void,
+  summary: SummaryAbove,
+  dataFor: (doc: TextDocument) => HomeData | undefined,
 ) {
   async function pick(home?: string): Promise<void> {
     const missing: LocalDraft[] = [];
@@ -158,13 +163,23 @@ export function draftRecovery(
   }
 
   async function compareOriginal(doc: TextDocument, draft: Draft) {
-    const uri = files.originalComparison(doc.uri, original(draft));
+    const before = original(draft);
+    // What it does now is compared with what is saved, and that is not this.
+    const show = await summary.prepare({
+      before,
+      after: doc.getText(),
+      shape: { kind: draft.kind },
+      home: () => dataFor(doc),
+    });
+    const uri = files.originalComparison(doc.uri, before);
     await commands.executeCommand(
       "vscode.diff",
       uri,
       doc.uri,
       draft.ref.id + " · " + homeHost(draft.home) + " · Original ↔ Draft",
+      fromTheTop(),
     );
+    show(uri, doc.uri);
   }
 
   async function revertLocal(doc: TextDocument, draft: Draft) {

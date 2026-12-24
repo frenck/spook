@@ -156,6 +156,7 @@ export const capabilityNames = [
   "editor.files",
   "editor.find",
   "editor.handoff",
+  "editor.ignored",
   "editor.inspect",
   "editor.notes",
   "editor.ownership",

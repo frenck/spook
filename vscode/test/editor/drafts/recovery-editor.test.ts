@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { noSummary } from "../summary/none.ts";
 import type { QuickPickItem, TextDocument } from "vscode";
 import type { DraftFiles } from "../../../src/editor/workspace/draft-files.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const commands={},Range={},window={},workspace={},WorkspaceEdit={};
+  export class Range {constructor(...at){this.at=at}}
+  export const commands={},window={},workspace={},WorkspaceEdit={};
   export class TabInputText {constructor(uri){this.uri=uri}}
   export class TabInputTextDiff {constructor(modified){this.modified=modified}}
   `);
-const { commands, window, workspace, TabInputText, TabInputTextDiff } =
+const { commands, window, workspace, Range, TabInputText, TabInputTextDiff } =
   await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
@@ -23,6 +25,14 @@ const hooks = registerHooks({
 const { draftRecovery } =
   await import("../../../src/editor/drafts/recovery-editor.ts");
 hooks.deregister();
+
+const recoveryOf = (files: DraftFiles) =>
+  draftRecovery(
+    files,
+    () => {},
+    noSummary,
+    () => undefined,
+  );
 
 function fixture() {
   const home = "https://one.example/";
@@ -80,7 +90,7 @@ function fixture() {
         snapshot: { text: "changed", revision: "" },
       });
     },
-    recovery: draftRecovery(files, () => {}),
+    recovery: recoveryOf(files),
   };
 }
 
@@ -250,7 +260,7 @@ function missingRecovery(
     return actions.find((a) => a.title === choice);
   };
   window.showTextDocument = (doc: string) => calls.push(doc);
-  return { calls, pick: () => draftRecovery(files, () => {}).pick(home) };
+  return { calls, pick: () => recoveryOf(files).pick(home) };
 }
 
 test("retry a missing recovery entry in the same home and open the restored copy", async () => {
@@ -303,7 +313,7 @@ test("missing drafts keep tree home numbers in the picker and confirmation", asy
   window.showWarningMessage = (message: string) => {
     prompts.push(message);
   };
-  await draftRecovery(files, () => {}).pick();
+  await recoveryOf(files).pick();
   assert.deepEqual(prompts, [
     "Missing recovery copy for “shared” on one.example (3).",
   ]);
@@ -324,15 +334,18 @@ test("original comparison and revert show only the home host", async () => {
     },
   );
   const files = { originalComparison: () => doc.uri } as unknown as DraftFiles;
-  const recovery = draftRecovery(files, () => {});
+  const recovery = recoveryOf(files);
   const visible: string[] = [];
   commands.executeCommand = (
     _: string,
     left: unknown,
     right: unknown,
     title: string,
+    options: unknown,
   ) => {
     assert.equal(left, right);
+    // The summary is above the first line.
+    assert.deepEqual(options, { selection: new Range(0, 0, 0, 0) });
     visible.push(title);
   };
   window.showWarningMessage = (_: string, options: { detail: string }) => {
@@ -368,7 +381,7 @@ test("the picker says when a draft was edited, and only when that is known", asy
   window.showQuickPick = (items: QuickPickItem[]) => {
     details = items.map((item) => item.detail);
   };
-  await draftRecovery(files, () => {}).pick();
+  await recoveryOf(files).pick();
   assert.deepEqual(details, [
     "script · script.hall · Kept as a draft · 3 weeks ago",
     "script · script.hall · Kept as a draft",

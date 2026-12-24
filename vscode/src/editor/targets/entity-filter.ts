@@ -2,7 +2,7 @@ import { mapping } from "../../protocol/values.ts";
 import type { Entity } from "../home/entities.ts";
 import type { Target } from "./target-registry.ts";
 
-type Match = "yes" | "no" | "unknown";
+export type Match = "yes" | "no" | "unknown";
 
 function matches(
   value: unknown,

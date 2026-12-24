@@ -38,7 +38,7 @@ from .tools import (
     url_path_of,
     yaml_file_of,
 )
-from .writing import writing
+from .writing import note_dashboard_write, writing
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -253,6 +253,7 @@ async def async_save_config(
             await dashboard.async_delete()
         else:
             await dashboard.async_save(deepcopy(config))
+            note_dashboard_write(hass, dashboard, replaced, config)
 
     return {"url_path": url_path_of(dashboard), "config": replaced}
 

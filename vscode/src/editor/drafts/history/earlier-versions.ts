@@ -22,7 +22,7 @@ import { historyItem } from "../previous.ts";
 import { changesText } from "./changes.ts";
 import type { VersionKeeper } from "./keeper.ts";
 import type { PutBack } from "./put-back.ts";
-import type { HistoryItem, Version } from "./versions.ts";
+import { ended, type HistoryItem, type Version } from "./versions.ts";
 
 type Options = {
   api: EditorAPI;
@@ -68,14 +68,25 @@ function dayText(at: number, now: number) {
   );
 }
 
-function originText({ origin, changes }: Version) {
+function outsideText({ by }: Version) {
+  if (by === "agent") return t("Changed by an AI agent");
+  if (by === "vscode") return t("Saved in VS Code");
+  return t("Changed outside VS Code");
+}
+
+function originText(version: Version) {
+  const { origin, changes } = version;
   switch (origin) {
     case "before":
-      return t("Found in Home Assistant, before the first save kept here");
+      return t("Found in Home Assistant, before the first change kept here");
     case "outside":
-      return t("Found in Home Assistant, not kept here before");
+      return outsideText(version);
     case "deleted":
       return t("Deleted here");
+    case "gone":
+      return t("No longer editable");
+    case "replaced":
+      return t("Replaced in Home Assistant");
     case "saved":
       // Only the save that created an item has nothing to compare with.
       return changes ? "" : t("Created here");
@@ -88,12 +99,14 @@ export function versionRows(
   now = Date.now(),
 ): Row[] {
   const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
-  const inUse = versions.find((version) => version.revision === revision);
+  const inUse = versions.find(
+    (version) => version.revision === revision && !ended(version),
+  );
   const rows: Row[] = [];
   let day: string | undefined;
 
   for (const version of versions) {
-    const { at, changes } = version;
+    const { at, changes, origin, found, unseen } = version;
     const next = dayText(at, now);
     if (next !== day)
       rows.push({ label: next, kind: QuickPickItemKind.Separator });
@@ -106,6 +119,9 @@ export function versionRows(
         version === inUse && t("In Home Assistant now"),
         originText(version),
         changes && changesText(changes),
+        unseen && t("Spook did not see the version from before this change."),
+        // The one from before says that in its own words.
+        found && origin !== "before" && t("Found at this time"),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -183,10 +199,7 @@ export function earlierVersions({
       items.map(({ item, newest }) => ({
         label: itemName(newest, item),
         description: `${t(item.ref.kind)} · ${item.ref.id}`,
-        detail: [
-          newest.origin === "deleted" && t("Deleted here"),
-          agoText(newest.at),
-        ]
+        detail: [ended(newest) && originText(newest), agoText(newest.at)]
           .filter(Boolean)
           .join(" · "),
         item,
@@ -260,8 +273,23 @@ export function earlierVersions({
     });
   }
 
+  // The list tells about the version of now as well, when it knows another one.
+  async function missing(item: HistoryItem, versions: Version[], now: Now) {
+    const tab = openTab(item);
+    if (now.state !== "saved" || (tab && lookup(tab.uri)?.unanswered)) return;
+
+    const [{ revision, text }] = versions;
+    if (revision === now.item.revision && !ended(versions[0])) return;
+    await keeper.changed(item, {
+      before: { revision, text },
+      now: now.item,
+      told: false,
+    });
+    return keeper.list(item);
+  }
+
   async function show(item: HistoryItem) {
-    const { versions, unreadable } = await keeper.list(item);
+    let { versions, unreadable } = await keeper.list(item);
     if (!versions.length) {
       if (!unreadable) return tellNothing();
       void window.showWarningMessage(
@@ -273,6 +301,8 @@ export function earlierVersions({
     const valid = sameVisit();
     const remote = current();
     const now = await readNow(item);
+    const more = await missing(item, versions, now);
+    if (more?.versions.length) ({ versions, unreadable } = more);
     const saved = now.state === "saved" ? now.item : undefined;
     const tab = openTab(item);
     const choice = await window.showQuickPick(

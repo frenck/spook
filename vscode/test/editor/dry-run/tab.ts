@@ -273,6 +273,11 @@ export function editor(
       await handlers["spook.tryNow"](...args);
       await settle();
     },
+    // From the lines above a difference.
+    async compare(doc: Doc, suggested?: Parameters<typeof tab.compare>[1]) {
+      await tab.compare(doc as unknown as TextDocument, suggested);
+      await settle();
+    },
     hover: (doc: Doc, at: string, token = {}) =>
       hover.provideHover(doc, doc.text.indexOf(at) + 1, token),
     async answer(value: unknown) {

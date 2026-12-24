@@ -22,8 +22,13 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { calmProblems, showEveryProblem } =
-  await import("../../../../src/editor/validation/calm/calm-problems.ts");
+const {
+  calmProblems,
+  leaveIgnored,
+  showEveryProblem,
+  sortedProblems,
+  weighProblems,
+} = await import("../../../../src/editor/validation/calm/calm-problems.ts");
 hooks.deregister();
 
 const uri = { toString: () => "spook:/hall" } as Uri;
@@ -238,4 +243,46 @@ test("an explicit check shows a comment that can become a note too", (t) => {
   h.problems.set(uri, [problem("A note", 2, 2, 8, "roundtrip.note")]);
   showEveryProblem(uri);
   assert.deepEqual(h.messages(), ["A note"]);
+});
+
+test("what is ignored has no line, comes back when that ends, and moves along", (t) => {
+  const { problems, messages, type } = host(t);
+  let quiet = true;
+  leaveIgnored((_, { message }) => message === "old lamp" && quiet);
+  t.after(() => leaveIgnored());
+  problems.set(uri, [problem("old lamp", 4), problem("new lamp", 5)]);
+  assert.deepEqual(messages(), ["new lamp"]);
+  const named = () => sortedProblems(uri).quiet.map(({ message }) => message);
+  assert.deepEqual(named(), ["old lamp"]);
+
+  type(1, 0, "\n");
+  assert.equal(sortedProblems(uri).quiet[0].range.start.line, 5);
+  quiet = false;
+  weighProblems(uri);
+  assert.deepEqual(messages(), ["old lamp", "new lamp"]);
+  assert.deepEqual(named(), []);
+});
+
+test("a line waits for the first answer, and then stays the way it was", (t) => {
+  const { problems, messages } = host(t);
+  let quiet: boolean | undefined;
+  leaveIgnored(() => quiet);
+  t.after(() => leaveIgnored());
+  const lamp = () => [problem("old lamp", 4)];
+  problems.set(uri, lamp());
+  assert.deepEqual(messages(), []);
+
+  quiet = false;
+  weighProblems(uri);
+  assert.deepEqual(messages(), ["old lamp"]);
+
+  // Nobody knows for a moment. A new look at the text changes nothing.
+  quiet = undefined;
+  problems.set(uri, lamp());
+  assert.deepEqual(messages(), ["old lamp"]);
+  quiet = true;
+  problems.set(uri, lamp());
+  quiet = undefined;
+  problems.set(uri, lamp());
+  assert.deepEqual(messages(), []);
 });

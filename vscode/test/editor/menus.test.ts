@@ -165,8 +165,13 @@ test("each host has a keyboard route to every supported command", () => {
         .map(({ command }) => command),
     ]);
     for (const [menu, items] of Object.entries(menus)) {
-      // The remote picker is also reachable via the Open a Remote Window command.
-      if (!menu.endsWith("/context") && menu !== "statusBar/remoteIndicator")
+      // The remote picker is also reachable via the Open a Remote Window command,
+      // and the title of a comment with Shift+Alt+F9 and Shift+Tab.
+      if (
+        !menu.endsWith("/context") &&
+        menu !== "statusBar/remoteIndicator" &&
+        menu !== "comments/commentThread/title"
+      )
         continue;
       for (const item of items) {
         if (!available(item.when)) continue;

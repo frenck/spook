@@ -33,11 +33,14 @@ export type Written = {
   key?: string;
 };
 
+// What the answer calls the version that is not saved.
+export type Where = "draft" | "file" | "suggestion";
+
 // One automation or script somebody is writing, in a draft or in a file.
 export type Subject = {
   uri: Uri;
   kind: Kind;
-  inFile: boolean;
+  where: Where;
   // Its text as it is now. Throws what is wrong, with the place where it is
   // when that is known.
   read: () => Promise<Written>;
@@ -103,7 +106,7 @@ function draftSubject(
   return {
     uri,
     kind,
-    inFile: false,
+    where: "draft",
     async read() {
       const doc = await workspace.openTextDocument(uri);
       const draft = editor.lookup(uri);
@@ -128,7 +131,38 @@ function draftSubject(
       }
     },
     moved() {},
-    same: (other) => !other.inFile && other.uri.toString() === uri.toString(),
+    same: (other) =>
+      other.where === "draft" && other.uri.toString() === uri.toString(),
+  };
+}
+
+// A change somebody suggested for a draft, while its review is open.
+export function suggestedSubject(
+  uri: Uri,
+  draft: Draft,
+  text: () => string | undefined,
+  editor: Editor,
+  of: Uri,
+): Subject {
+  if (!isKind(draft.kind))
+    throw new Error(t("Open an automation or script first."));
+  const about = draftSubject(of, draft.kind, draft.home, editor);
+  return {
+    ...about,
+    uri,
+    where: "suggestion",
+    async read() {
+      const suggested = text();
+      if (suggested === undefined)
+        throw new Gone(t("This suggested change is no longer open."));
+      return {
+        text: suggested,
+        start: 0,
+        config: configOf(suggested, () => parseDraft(suggested, about.kind)),
+        ...(!draft.isNew && { key: draft.key }),
+      };
+    },
+    same: (other) => other.uri.toString() === uri.toString(),
   };
 }
 
@@ -179,7 +213,7 @@ function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
   return {
     uri,
     kind,
-    inFile: true,
+    where: "file",
     async read() {
       const doc = await workspace.openTextDocument(uri);
       const section = await find(doc);

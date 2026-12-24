@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { noSummary } from "../summary/none.ts";
 import type { ExtensionContext } from "vscode";
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -163,10 +164,13 @@ async function setup(kind: DocumentKind = "script") {
     adopted() {},
     paint() {},
     rejected: async () => {},
+    summary: noSummary,
+    tryNow: async () => {},
     compareOriginal: async () => {},
     landed: (save) => landed.push(save),
     keepVersion: () => assert.fail("This home never answers a save"),
-    putBack: { review: async () => {} },
+    putBack: { review: async () => {}, offerBefore() {} },
+    findVersion: async () => undefined,
     combine: async () => false,
     unanswered: lost.sent,
     kept() {},

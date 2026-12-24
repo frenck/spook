@@ -15,6 +15,8 @@ export type Entity = {
   changed?: string;
   updated?: string;
   deviceClass?: string;
+  // The entities a group or a scene holds.
+  members?: string[];
   reading?: ReturnType<typeof reading>;
   bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
@@ -73,6 +75,15 @@ export function runMode(value: unknown) {
 function runCount(value: unknown, min: number) {
   if (typeof value === "number" && Number.isSafeInteger(value) && value >= min)
     return value;
+}
+
+function membersOf(value: unknown) {
+  const ids = typeof value === "string" ? [value] : value;
+  if (!Array.isArray(ids)) return;
+  return ids.filter(
+    (id): id is string =>
+      typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id),
+  );
 }
 
 // Retain only the measurements needed for a compact preview. Attributes
@@ -158,6 +169,8 @@ export function entityCatalog(states: unknown): Entity[] {
         /^[a-z][a-z0-9_]{0,48}$/.test(deviceClass)
       )
         entity.deviceClass = deviceClass;
+      const members = membersOf(attributes.entity_id);
+      if (members) entity.members = members;
       if (state !== "unavailable" && state !== "unknown") {
         const sample = reading(id, attributes);
         if (sample) entity.reading = sample;

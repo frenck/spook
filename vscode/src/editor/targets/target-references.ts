@@ -46,7 +46,16 @@ const creators: Record<string, [domain: string, field: string]> = {
   "group.set": ["group", "object_id"],
 };
 
-function createdEntities(root: YAMLMap, kind: DocumentKind) {
+export function createdEntities(
+  text: string,
+  root: YAMLMap,
+  kind: DocumentKind,
+) {
+  if (
+    kind === "dashboard" ||
+    !Object.keys(creators).some((name) => text.includes(name))
+  )
+    return;
   const entities = new Set<string>();
   for (const [section, row] of automationSlots(root, kind)) {
     const creator = section === "step" && creators[actionName(row) ?? ""];
@@ -181,11 +190,7 @@ export function scanTargets(
 
 export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
   const result: TargetReference[] = [];
-  const created =
-    kind === "dashboard" ||
-    !Object.keys(creators).some((name) => text.includes(name))
-      ? undefined
-      : createdEntities(root, kind);
+  const created = createdEntities(text, root, kind);
   function read(kind: TargetKind, value: unknown) {
     for (const item of isSeq(value) ? value.items : [value]) {
       // Replacing an anchor could silently change unrelated aliases.

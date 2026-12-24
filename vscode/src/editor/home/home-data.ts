@@ -124,6 +124,7 @@ export function homeData(
     answersWhy: capabilities.includes("entity.why"),
     answersWhyNot: capabilities.includes("automation.why_not"),
     canTry: capabilities.includes("editor.dry_run"),
+    knowsIgnored: capabilities.includes("editor.ignored"),
     blueprints: (kind: BlueprintKind) => installed[kind](),
     stateLabels: stateLabels(client, language),
     domainTitles: translations(client, language ?? "en", "title"),
@@ -260,6 +261,10 @@ export function watchHome(
         ),
       );
   }
+  // An ignore, one that ends, a rule that is switched off and an item that is
+  // left out all change the issues of Home Assistant.
+  if (onChange && data.knowsIgnored)
+    subscriptions.push(watch("repairs_issue_registry_updated"));
   if (data.supportsTargets) {
     for (const kind of ["entity", "device", "area", "floor", "label"])
       subscriptions.push(

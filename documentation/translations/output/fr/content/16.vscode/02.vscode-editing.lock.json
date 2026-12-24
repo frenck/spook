@@ -53,24 +53,28 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "7cedeb4efbed797d",
-      "source": "434335f6e3c45f46",
+      "hash": "b8b0f11e5a4cde30",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "Fichier",
         "Save": "Enregistrer",
         "action": "action",
+        "AI agent": "agent IA",
+        "area": "pièce",
         "condition": "condition",
+        "device": "appareil",
         "scene": "scène",
         "trigger": "déclencheur",
+        "tools": "outils",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "0233eaecbbe75559",
-      "source": "91ba9503e1393fca",
+      "hash": "e8c1c934db36a95f",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -80,6 +84,7 @@
         "entity": "entité",
         "script": "script",
         "state": "état",
+        "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
@@ -112,19 +117,22 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "664b36d740b523ba",
-      "source": "cc46d5adbf4170b3",
+      "hash": "a0a9888c30bcd1df",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "agent IA",
         "automation": "automatisation",
         "dashboard": "tableau de bord",
+        "restart": "redémarrer",
         "scene": "scène",
         "script": "script",
         "sidebar": "barre latérale",
+        "tools": "outils",
         "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

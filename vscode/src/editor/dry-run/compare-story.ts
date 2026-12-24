@@ -3,6 +3,7 @@ import { plain, type Speaker } from "../why/speaker.ts";
 import type { Row } from "../why/story.ts";
 import { placeOf, type Compared, type Difference, type Step } from "./facts.ts";
 import type { Pretended } from "./step-words.ts";
+import type { Where } from "./subject.ts";
 import {
   endWords,
   wordsOf,
@@ -14,13 +15,24 @@ import {
 type Config = Record<string, unknown>;
 type Sides = { saved: Config; now: Config };
 
+function nowText(where: Where, text: string) {
+  switch (where) {
+    case "draft":
+      return t("Draft: {0}", text);
+    case "file":
+      return t("This file: {0}", text);
+    case "suggestion":
+      return t("Suggested change: {0}", text);
+  }
+}
+
 // The two versions, with only what differs between them.
 export function compareStory(
   answer: RunAnswer,
   configs: Sides,
   speak: Speaker,
   pretended: Pretended,
-  inFile: boolean,
+  where: Where,
 ): DryRunStory {
   const { compared, savedRun, run } = answer;
   if (!compared || !savedRun || compared.how === "not_compared") {
@@ -45,8 +57,7 @@ export function compareStory(
   };
 
   const inSaved = (text: string) => speak.say(t("Saved: {0}", text));
-  const inNow = (text: string) =>
-    speak.say(inFile ? t("This file: {0}", text) : t("Draft: {0}", text));
+  const inNow = (text: string) => speak.say(nowText(where, text));
 
   const read = (text: string) => plain(speak.say(text));
   function step({ words }: typeof now, row: Step) {

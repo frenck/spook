@@ -8,6 +8,7 @@ const api =
   encodeURIComponent(`
   export const commands = {}, window = {}, workspace = {onDidCloseTextDocument() {return {dispose(){}}}};
   export const ViewColumn = {Beside: -2};
+  export class Range {}
   export class EventEmitter {fire() {} dispose() {}}
   export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
   export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};

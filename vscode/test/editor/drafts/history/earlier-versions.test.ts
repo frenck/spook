@@ -85,7 +85,7 @@ async function fixture({
     visit: 0,
     open: async (): Promise<ManagedDocument> => saved,
     pick: (rows: Row[]) => rows.filter(({ version }) => version).at(-1),
-    answer: "Put Back as Draft" as string | undefined,
+    answer: "Put It Back" as string | undefined,
     replace: undefined as string | undefined,
   };
   const remote = { home, name: "Beach house" };
@@ -270,14 +270,53 @@ test("versions are grouped by day, newest first", () => {
     rows.flatMap(({ version, detail }) => (version ? [detail] : [])),
     [
       "In Home Assistant now · Changed: mode",
-      "Found in Home Assistant, not kept here before",
+      "Changed outside VS Code",
       "Deleted here",
       "Created here",
-      "Found in Home Assistant, before the first save kept here",
+      "Found in Home Assistant, before the first change kept here",
     ],
   );
   assert.match(rows[1].label, /2:00/);
   assert.match(rows[1].description!, /1 hr\. ago/);
+});
+
+test("a version from outside says what is known about it, and no more", () => {
+  const detail = (version: Partial<Version>) =>
+    versionRows([
+      { at: 1, text: "", revision: "a", origin: "outside", ...version },
+    ])[1].detail;
+  const changes = [{ key: "mode" }];
+
+  assert.equal(
+    detail({ by: "agent", changes }),
+    "Changed by an AI agent · Changed: mode",
+  );
+  assert.equal(detail({ by: "vscode" }), "Saved in VS Code");
+  assert.equal(
+    detail({ found: true }),
+    "Changed outside VS Code · Found at this time",
+  );
+  assert.equal(
+    detail({ by: "agent", unseen: true }),
+    "Changed by an AI agent · Spook did not see the version from before this change.",
+  );
+  assert.equal(detail({ origin: "gone" }), "No longer editable");
+  assert.equal(detail({ origin: "replaced" }), "Replaced in Home Assistant");
+});
+
+test("a version of an item that was gone is not called the one of now", () => {
+  const rows = versionRows(
+    [
+      { at: 2, text: "", revision: "a", origin: "gone" },
+      { at: 1, text: "", revision: "a", origin: "saved", changes: [] },
+    ],
+    "a",
+  );
+  const now = rows.filter(({ detail }) => /Assistant now/.test(detail ?? ""));
+  assert.deepEqual(
+    now.map(({ version }) => version?.origin),
+    ["saved"],
+  );
 });
 
 test("Dutch days and texts are Dutch", (context) => {
@@ -301,7 +340,7 @@ test("a version is compared with Home Assistant and put back as a draft", async 
   assert.deepEqual(f.diffs[0].left, "saved now");
   assert.equal(f.diffs[0].right, oldText);
   assert.match(f.diffs[0].title, /Saved ↔ /);
-  assert.match(f.asked[0], /Nothing changes in house\.example:8123 until/);
+  assert.match(f.asked[0], /Nothing changes in your home until/);
 
   assert.deepEqual(f.calls, ["vscode.diff", "edit", "stage", "show"]);
   assert.equal(f.draft.text, oldText);
@@ -346,7 +385,7 @@ test("a change in Home Assistant in the meantime stops it", async () => {
   const f = await fixture();
   window.showInformationMessage = async () => {
     f.state.open = async () => ({ ...f.saved, revision: "newer" });
-    return "Put Back as Draft";
+    return "Put It Back";
   };
   await f.run();
   assert.match(f.errors[0], /changed in Home Assistant again/);
@@ -362,11 +401,43 @@ test("a draft from before the version of now starts from that one", async () => 
   assert.ok(f.calls.includes("persist"));
 });
 
+test("the list has the version of now, also when no tab saw it change", async () => {
+  const f = await fixture({ tab: false });
+  f.state.open = async () => ({
+    ...f.saved,
+    revision: "newer",
+    config: { alias: "Attic" },
+    written: { by: "agent", since: ["now"] },
+  });
+  await f.run({ remote: { home }, ref, savedKey: "42" });
+  const [row] = f.picks[0].rows.filter(({ version }) => version);
+  assert.match(
+    JSON.stringify(row),
+    /In Home Assistant now · Changed by an AI agent · Changed: alias · Found at this time/,
+  );
+
+  // Looking again adds nothing.
+  await f.run({ remote: { home }, ref, savedKey: "42" });
+  assert.equal(f.picks[1].rows.length, f.picks[0].rows.length);
+});
+
+test("nobody says who changed it while a save has no answer", async () => {
+  const f = await fixture();
+  f.draft.unanswered = true;
+  f.state.open = async () => ({
+    ...f.saved,
+    revision: "newer",
+    config: { alias: "Attic" },
+  });
+  await f.run();
+  assert.doesNotMatch(JSON.stringify(f.picks[0].rows), /Changed outside/);
+});
+
 test("signing out while the message is there keeps the version away", async () => {
   const f = await fixture();
   window.showInformationMessage = async () => {
     f.state.visit++;
-    return "Put Back as Draft";
+    return "Put It Back";
   };
   await f.run();
   assert.equal(f.errors.length, 1);

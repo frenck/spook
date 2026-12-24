@@ -1,16 +1,24 @@
 import * as vscode from "vscode";
-import { t } from "../i18n.ts";
+import { countText, t } from "../i18n.ts";
 import { prepareReplacement } from "./copilot-replacement.ts";
-import { behaviorDiff } from "./copilot-behavior.ts";
 import { validate, validateProposalText } from "./copilot.ts";
 import { possibleCredential } from "./configuration/credentials.ts";
 import { flowContext } from "./configuration/package-scope.ts";
 import type { ConfigurationSource } from "./configuration/workspace.ts";
 import type { Draft } from "./drafts/draft.ts";
+import type { HomeData } from "./home/home-data.ts";
+import type { SummaryAbove } from "./summary/above.ts";
 import { registerYamlReview } from "./yaml/review.ts";
 
 type Editor = {
-  current(): unknown;
+  // Whether it is still the same home, also while it is away.
+  sameVisit(): () => boolean;
+  summary: SummaryAbove;
+  homeOf(doc: vscode.TextDocument): HomeData | undefined;
+  tryNow(
+    doc: vscode.TextDocument,
+    suggested: { uri: vscode.Uri; text: () => string | undefined },
+  ): Promise<void>;
   lookup(uri: vscode.Uri): Draft | undefined;
   source(doc: vscode.TextDocument): Promise<ConfigurationSource | undefined>;
 };
@@ -66,7 +74,7 @@ export function registerProposalReview(
   function snapshot(active: vscode.TextEditor, source?: ConfigurationSource) {
     const doc = active.document;
     const { uri, version } = doc;
-    const home = editor.current();
+    const sameVisit = editor.sameVisit();
     const draft = editor.lookup(uri);
     const revision = draft?.revision;
     return () =>
@@ -74,7 +82,7 @@ export function registerProposalReview(
       vscode.workspace.isTrusted &&
       !doc.isClosed &&
       version === doc.version &&
-      home === editor.current() &&
+      sameVisit() &&
       editor.lookup(uri) === draft &&
       draft?.revision === revision &&
       !draft?.accessIssue &&
@@ -107,12 +115,11 @@ export function registerProposalReview(
     const sameEditor = snapshot(active);
     const source = draft ? undefined : await editor.source(doc);
     if (!draft && !source) return warn(unsupported);
-    const current = () =>
-      sameEditor() &&
-      (!source || source.current()) &&
-      (!staged || staged.valid());
+    const current = () => sameEditor() && (!source || source.current());
+    // A staged proposal waits for ten minutes. A review that is open does not.
     const focused = () =>
       current() &&
+      (!staged || staged.valid()) &&
       vscode.window.activeTextEditor === active &&
       active.selections.length === 1 &&
       selection.isEqual(active.selection);
@@ -141,48 +148,65 @@ export function registerProposalReview(
       (f) => f.severity === "error" || f.code === "proposal.rootShape",
     );
     const remote = uri.scheme === "spook-config";
-    const summary = [
-      t(
-        "Local findings {0} → {1}. No live checks.",
-        original.total,
-        proposed.total,
-      ),
-    ];
+    const remarks: string[] = [];
     const priorCodes = new Set(original.findings.map((f) => f.code));
     const introduced = proposed.findings.find((f) => !priorCodes.has(f.code));
     if (!blocked && !original.truncated && introduced)
-      summary.push(
+      remarks.push(
         t("New finding on line {0} ({1}).", introduced.line, introduced.code),
       );
+    else if (!blocked && proposed.total > original.total)
+      remarks.push(
+        countText(
+          proposed.total - original.total,
+          "{0} finding more than now.",
+          "{0} findings more than now.",
+        ),
+      );
     if (blocked)
-      summary.push(
+      remarks.push(
         t("Cannot apply. Check line {0} ({1}).", blocked.line, blocked.code),
       );
     else if (remote)
-      summary.push(
+      remarks.push(
         t("Preview only. Auto Save can write directly to Home Assistant."),
       );
-    else {
-      const behavior = behaviorDiff(
-        before,
-        next,
-        whole ? doc.offsetAt(selection.active) : start,
-        source ? flowContext(source) : draft?.kind,
-      );
-      if (behavior.status === "ok" && behavior.changes.length) {
-        summary.push(
-          t(
-            "Changed behavior fields ({0})",
-            behavior.changes.map((c) => c.kind).join(", "),
-          ),
-        );
-      }
-      summary.push(
+    else
+      remarks.push(
         draft
           ? t("Apply to the draft without publishing?")
           : t("Apply to the file? Auto Save may write it to disk."),
       );
-    }
+
+    // The suggestion is only there as long as its review is.
+    let suggested: vscode.Uri | undefined;
+    const sameVisit = editor.sameVisit();
+    const canTry =
+      !blocked &&
+      !!draft &&
+      !draft.isNew &&
+      (draft.kind === "automation" || draft.kind === "script");
+    const show = await editor.summary.prepare({
+      before,
+      after: next,
+      shape: source
+        ? {
+            context: flowContext(source),
+            dashboard: source.data.area(source.path) === "dashboard",
+          }
+        : { kind: draft!.kind },
+      home: () => editor.homeOf(doc),
+      tryNow: canTry
+        ? async () => {
+            if (suggested)
+              await editor.tryNow(doc, {
+                uri: suggested,
+                text: () => (suggested ? next : undefined),
+              });
+          }
+        : undefined,
+    });
+    if (!focused()) return changed();
     const approved = await review(
       active,
       whole
@@ -190,11 +214,19 @@ export function registerProposalReview(
         : t("Review selection replacement"),
       next,
       current,
-      summary.join(" "),
+      remarks.join(" "),
       !blocked && !remote,
+      {
+        over: () => !sameVisit(),
+        opened(original, modified) {
+          suggested = modified;
+          show(original, modified);
+        },
+      },
     );
-    if (!current()) return changed();
+    suggested = undefined;
     if (!approved || blocked || remote) return;
+    if (!current()) return changed();
     const target = vscode.window.activeTextEditor;
     if (target?.document !== doc) return changed();
     const applied = await target.edit((edit) =>

@@ -64,6 +64,8 @@ from ..usage.finding import async_find_usages, reference_types_for
 from .config_views import async_validate_config, editor_view
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
+from .last_writes import note_write
+from .revisions import InvalidDraftError, config_revision
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -323,6 +325,21 @@ async def async_commit(
         except (HomeAssistantError, OSError) as err:
             message = f"Could not write {kind.file}: {err}. Nothing was saved."
             raise ConfigStorageError(message) from err
+        note_config_write(hass, kind, save.key, save.before, current)
+
+
+def note_config_write(
+    hass: HomeAssistant, kind: Kind, key: str, before: Any, current: Any
+) -> None:
+    """Remember who wrote this one, after `current` was written to the file."""
+    after = stored(hass, kind, current, key)
+    # What has no revision never opens in an editor that could ask about it.
+    with suppress(InvalidDraftError):
+        note_write(
+            hass,
+            config_revision(kind.domain, key, before) if before is not None else None,
+            config_revision(kind.domain, key, after),
+        )
 
 
 def new_key(kind: Kind, config: dict[str, Any]) -> str | None:

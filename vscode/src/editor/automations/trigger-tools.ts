@@ -19,6 +19,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Draft } from "../drafts/draft.ts";
+import { sayMissing } from "../targets/ignore/missing.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   cachedAnalysis,
@@ -225,6 +226,8 @@ function diagnostics(doc: TextDocument, scopes: Scopes) {
         issue.code = group.definitions.length
           ? "disabled-trigger-id"
           : "unknown-trigger-id";
+        if (!group.definitions.length)
+          sayMissing(issue, { finds: "trigger_id", id: group.id });
         issues.push(issue);
       }
     }

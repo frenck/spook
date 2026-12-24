@@ -181,6 +181,247 @@ test("the previous version is the one before the save the draft is based on", as
   assert.equal(await keeper.previous(item, "r2"), undefined);
 });
 
+const agent = (item: ManagedDocument, ...since: string[]) => ({
+  ...item,
+  written: { by: "agent" as const, since },
+});
+const before = (revision: string, alias: string) => ({
+  revision,
+  text: `alias: ${alias}\n`,
+});
+
+test("a change elsewhere keeps the version from before, and the one of now", async () => {
+  const { keeper, origins } = start();
+  const change = {
+    before: before("r1", "One # mine"),
+    now: document("r2", "Two"),
+    told: true,
+  };
+  assert.equal(await keeper.changed(item, change), true);
+  assert.deepEqual(await origins(), [
+    ["outside", "r2"],
+    ["before", "r1"],
+  ]);
+  const [now, old] = (await keeper.list(item)).versions;
+  // The text as it was here, with its comments.
+  assert.equal(old.text, "alias: One # mine\n");
+  assert.equal(old.name, "One");
+  assert.deepEqual(now.changes, [{ key: "alias" }]);
+  assert.equal(now.by, undefined);
+  assert.equal(now.found, undefined);
+  assert.equal(now.unseen, undefined);
+  assert.ok(now.at > old.at);
+
+  // Nobody needs to hear it twice, also not from the next save.
+  await keeper.changed(item, change);
+  await keeper.saved(item, save("r3", "Three", ["r2", "Two"]));
+  assert.deepEqual(await origins(), [
+    ["saved", "r3"],
+    ["outside", "r2"],
+    ["before", "r1"],
+  ]);
+});
+
+test("an agent and the browser right after each other are two changes", async () => {
+  const { keeper } = start();
+  await keeper.saved(item, save("r1", "One"));
+  await keeper.changed(item, {
+    before: before("r1", "One"),
+    now: agent(document("r2", "Two"), "r1"),
+    told: true,
+  });
+  await keeper.changed(item, {
+    before: before("r2", "Two"),
+    now: document("r3", "Three"),
+    told: true,
+  });
+  const lines = (await keeper.list(item)).versions.map((version) => [
+    version.origin,
+    version.revision,
+    version.by,
+  ]);
+  assert.deepEqual(lines, [
+    ["outside", "r3", undefined],
+    ["outside", "r2", "agent"],
+    ["saved", "r1", undefined],
+  ]);
+});
+
+test("what an agent did last does not make an earlier change its own", async () => {
+  const { keeper } = start();
+  await keeper.saved(item, save("r1", "One"));
+  // The browser made r2 out of r1, and the agent went on from there.
+  await keeper.changed(item, {
+    before: before("r1", "One"),
+    now: agent(document("r3", "Three"), "r2"),
+    told: true,
+  });
+  assert.equal((await keeper.list(item)).versions[0].by, undefined);
+});
+
+test("a save finds a change by an agent as well", async () => {
+  const { keeper, origins } = start();
+  await keeper.saved(item, save("r1", "One"));
+  await keeper.saved(item, {
+    ...save("r3", "Three"),
+    before: agent(document("r2", "Two"), "r1"),
+  });
+  assert.deepEqual(await origins(), [
+    ["saved", "r3"],
+    ["outside", "r2"],
+    ["saved", "r1"],
+  ]);
+  const [, found] = (await keeper.list(item)).versions;
+  assert.equal(found.by, "agent");
+  assert.equal(found.found, true);
+});
+
+test("a version from before that nobody read is said to be missing", async () => {
+  const { keeper } = start();
+  await keeper.changed(item, {
+    before: { revision: "r1" },
+    now: document("r2", "Two"),
+    told: false,
+  });
+  const { versions } = await keeper.list(item);
+  assert.deepEqual(
+    versions.map(({ origin, unseen, found, changes }) => ({
+      origin,
+      unseen,
+      found,
+      changes,
+    })),
+    [{ origin: "outside", unseen: true, found: true, changes: undefined }],
+  );
+
+  // It is known when an earlier save kept it.
+  const kept = start();
+  await kept.keeper.saved(item, save("r1", "One"));
+  await kept.keeper.changed(item, {
+    before: { revision: "r1" },
+    now: document("r2", "Two"),
+    told: false,
+  });
+  const [now] = (await kept.keeper.list(item)).versions;
+  assert.equal(now.unseen, undefined);
+  assert.deepEqual(now.changes, [{ key: "alias" }]);
+  assert.equal(await kept.keeper.find(item, "r1"), "alias: One\n");
+  assert.equal(await kept.keeper.find(item, "r0"), undefined);
+});
+
+test("another name for a dashboard is not another version of it", async () => {
+  const { keeper, origins } = start();
+  await keeper.changed(item, {
+    before: before("r1", "One"),
+    now: document("r1b", "One"),
+    told: true,
+  });
+  assert.deepEqual(await origins(), []);
+});
+
+test("two windows that see the same change tell it once", async () => {
+  // Both read the list before the other one wrote in it.
+  const memory = memoryVersions();
+  const empty = { versions: [], unreadable: 0 };
+  const late = { ...memory, list: async () => empty };
+  const change = {
+    before: before("r1", "One"),
+    now: document("r2", "Two"),
+    told: true,
+  };
+  await start(late).keeper.changed(item, change);
+  await start(late).keeper.changed(item, change);
+  const { origins, keeper } = start(memory);
+  assert.deepEqual(await origins(), [
+    ["outside", "r2"],
+    ["before", "r1"],
+  ]);
+
+  // One that comes later finds it there.
+  await keeper.changed(item, change);
+  assert.equal((await memory.list(item)).versions.length, 4);
+});
+
+test("a save here that another window noticed first stays a save", async () => {
+  const memory = memoryVersions();
+  const other = start(memory).keeper;
+  const { keeper, origins } = start(memory);
+  await other.changed(item, {
+    before: before("r1", "One"),
+    now: document("r2", "Two"),
+    told: true,
+  });
+  await keeper.saved(item, save("r2", "Two", ["r1", "One"]));
+  assert.deepEqual(await origins(), [
+    ["saved", "r2"],
+    ["before", "r1"],
+  ]);
+  assert.equal((await keeper.previous(item, "r2"))?.revision, "r1");
+
+  // The other way around, the window that is late says nothing.
+  await other.changed(item, {
+    before: before("r1", "One"),
+    now: document("r2", "Two"),
+    told: true,
+  });
+  assert.equal((await origins()).length, 2);
+});
+
+test("an item that was deleted elsewhere keeps its last version once", async () => {
+  const { keeper, origins } = start();
+  const last = { text: "alias: One\n", revision: "r1", name: "One" };
+  await keeper.gone(item, last, "gone", true);
+  await keeper.gone(item, last, "replaced", false);
+  assert.deepEqual(await origins(), [["gone", "r1"]]);
+
+  // Made again, with the same key.
+  await keeper.changed(item, {
+    before: before("r1", "One"),
+    now: document("r2", "Two"),
+    told: true,
+  });
+  assert.deepEqual(await origins(), [
+    ["outside", "r2"],
+    ["gone", "r1"],
+  ]);
+});
+
+test("a deleted item that somebody made again is in the list as well", async () => {
+  const { keeper, origins } = start();
+  const last = { text: "alias: One\n", revision: "r1", name: "One" };
+  await keeper.deleted(item, last);
+  // The event about it comes in after that.
+  await keeper.gone(item, last, "gone", true);
+  assert.deepEqual(await origins(), [["deleted", "r1"]]);
+
+  await keeper.changed(item, {
+    before: { revision: "r1" },
+    now: document("r1", "One"),
+    told: true,
+  });
+  assert.deepEqual(await origins(), [
+    ["outside", "r1"],
+    ["deleted", "r1"],
+  ]);
+});
+
+test("a change elsewhere is not kept when that is off", async () => {
+  const { keeper, turn } = start();
+  turn(false);
+  const change = {
+    before: before("r1", "One"),
+    now: document("r2", "Two"),
+    told: true,
+  };
+  assert.equal(await keeper.changed(item, change), false);
+  assert.equal(
+    await keeper.gone(item, { text: "", revision: "r1" }, "gone", true),
+    false,
+  );
+  assert.equal(await keeper.find(item, "r1"), undefined);
+  assert.deepEqual(await keeper.items(home), []);
+});
+
 function broken(): VersionStore {
   const fail = async () => {
     throw new Error("Disk full");
@@ -206,6 +447,15 @@ test("a history that fails never fails a save", async () => {
     false,
   );
   assert.equal(await keeper.previous(item, "r1"), undefined);
+  assert.equal(await keeper.find(item, "r1"), undefined);
+  assert.equal(
+    await keeper.changed(item, {
+      before: before("r1", "One"),
+      now: document("r2", "Two"),
+      told: true,
+    }),
+    false,
+  );
   // Somebody who asks for the list does hear about it.
   await assert.rejects(keeper.list(item), /Disk full/);
 });

@@ -52,23 +52,26 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "76b15b11e1a5990f",
-      "source": "434335f6e3c45f46",
+      "hash": "5446c2708a061d1c",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "File",
         "Save": "Save",
         "action": "actie",
+        "AI agent": "AI-agent",
+        "area": "ruimte",
         "condition": "voorwaarde",
+        "device": "apparaat",
         "scene": "scène",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "9d08a7066b48e3be",
-      "source": "91ba9503e1393fca",
+      "hash": "5abc754bf00fa0ed",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -109,17 +112,19 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "acb98926409c600b",
-      "source": "cc46d5adbf4170b3",
+      "hash": "e9b680de01d56422",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "dashboard": "dashboard",
+        "restart": "herstarten",
         "scene": "scène",
         "script": "script",
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

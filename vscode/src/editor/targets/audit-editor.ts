@@ -13,7 +13,8 @@ import type { Remote } from "../../connection/session.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { readFiles } from "../search/home-search.ts";
 import type { registerSearch } from "../search/search-editor.ts";
-import { auditTargets } from "./target-audit.ts";
+import { knowsIgnored, readIgnored } from "./ignore/read-ignored.ts";
+import { auditedItem, auditTargets, type Finding } from "./target-audit.ts";
 import { needsRepair } from "./target-health.ts";
 
 const titles = {
@@ -23,6 +24,39 @@ const titles = {
   unknown: "Unknown",
   unavailable: "Unavailable",
 };
+
+type Row = QuickPickItem & { finding?: Finding; ignored?: boolean };
+
+function rows(findings: Finding[], ignored = false) {
+  const result: Row[] = [];
+  let section: boolean | undefined;
+  for (const finding of findings) {
+    const { file, issue, line } = finding;
+    const group = needsRepair(issue);
+    if (section !== group && !ignored)
+      result.push({
+        kind: QuickPickItemKind.Separator,
+        label: group ? t("Missing or disabled") : t("Current availability"),
+      });
+    section = group;
+    result.push({
+      label: issue.ref.id,
+      description:
+        issue.ref.kind === "device" && issue.status === "unavailable"
+          ? issue.message
+          : t(titles[issue.status]) + " · " + t(issue.ref.kind),
+      detail: file.ref.id + " · " + t("Line {0}", line + 1),
+      finding,
+    });
+  }
+  return result;
+}
+
+const filtering = () => ({
+  placeHolder: t("Filter by target, status or item"),
+  matchOnDescription: true,
+  matchOnDetail: true,
+});
 
 export function registerAudit(
   current: () => Remote | undefined,
@@ -60,17 +94,29 @@ export function registerAudit(
                 "The home returned an incomplete registry or state list. Try again after reconnecting.",
               ),
             );
-          return auditTargets(
-            readFiles(raw),
+          const saved = readFiles(raw);
+          const answers = knowsIgnored(remote)
+            ? await readIgnored(
+                remote,
+                saved.files.flatMap((file) => auditedItem(file) ?? []),
+              ).catch(() => undefined)
+            : undefined;
+          const audit = await auditTargets(
+            saved,
             search.openFiles(remote.home),
             inventory,
             cancelled,
+            answers,
+          );
+          return (
+            audit && { ...audit, unread: knowsIgnored(remote) && !answers }
           );
         },
       );
       if (!result || current() !== remote) return;
-      const { findings, skipped, limited, truncated } = result;
+      const { findings, ignored, skipped, limited, truncated, unread } = result;
       const partial = [
+        unread && t("Could not read what is ignored"),
         truncated && t("Partial results"),
         skipped &&
           countText(
@@ -78,64 +124,65 @@ export function registerAudit(
             "{0} invalid draft skipped",
             "{0} invalid drafts skipped",
           ),
-      ]
-        .filter(Boolean)
-        .join(" · ");
+      ];
+      const title = (...parts: unknown[]) =>
+        [...new Set([...parts, ...partial])].filter(Boolean).join(" · ");
+      const show = t("Show Ignored");
+      // Behind a full list nobody looked, so then there is no number to tell.
+      const leftAlone =
+        ignored.length &&
+        (limited
+          ? show
+          : countText(
+              ignored.length,
+              "{0} is ignored in Spook’s panel",
+              "{0} are ignored in Spook’s panel",
+            ));
       if (!findings.length) {
-        void window.showInformationMessage(
-          [
+        const answer = await window.showInformationMessage(
+          title(
             t(
               "No issues found in the supported targets checked on {0}",
               remote.name,
             ),
-            partial,
-          ]
-            .filter(Boolean)
-            .join(" · "),
+            leftAlone,
+          ),
+          ...(leftAlone ? [show] : []),
         );
-        return;
+        if (answer !== show || current() !== remote) return;
       }
-      const rows: (QuickPickItem & { finding?: (typeof findings)[number] })[] =
-        [];
-      let section: boolean | undefined;
-      for (const finding of findings) {
-        const { file, issue, line } = finding;
-        const group = needsRepair(issue);
-        if (section !== group) {
-          rows.push({
-            kind: QuickPickItemKind.Separator,
-            label: group ? t("Missing or disabled") : t("Current availability"),
-          });
-          section = group;
-        }
-        rows.push({
-          label: issue.ref.id,
-          description:
-            issue.ref.kind === "device" && issue.status === "unavailable"
-              ? issue.message
-              : t(titles[issue.status]) + " · " + t(issue.ref.kind),
-          detail: file.ref.id + " · " + t("Line {0}", line + 1),
-          finding,
-        });
-      }
-      const picked = await window.showQuickPick(rows, {
-        title: [
-          remote.name,
-          limited
-            ? t("First {0}. There are more.", findings.length)
-            : countText(
-                findings.length,
-                "{0} target issue",
-                "{0} target issues",
+
+      let picked: Partial<Row> | undefined = findings.length
+        ? await window.showQuickPick(
+            [
+              ...rows(findings),
+              ...(leftAlone
+                ? [
+                    { kind: QuickPickItemKind.Separator, label: "" },
+                    { label: "$(bell-slash) " + leftAlone, ignored: true },
+                  ]
+                : []),
+            ],
+            {
+              title: title(
+                remote.name,
+                limited
+                  ? t("First {0}. There are more.", findings.length)
+                  : countText(
+                      findings.length,
+                      "{0} target issue",
+                      "{0} target issues",
+                    ),
               ),
-          partial,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        placeHolder: t("Filter by target, status or item"),
-        matchOnDescription: true,
-        matchOnDetail: true,
-      });
+              ...filtering(),
+            },
+          )
+        : { ignored: true };
+      if (picked?.ignored && leftAlone && current() === remote)
+        picked = await window.showQuickPick(rows(ignored, true), {
+          title: title(remote.name, limited ? t("Partial results") : leftAlone),
+          ...filtering(),
+        });
       if (!picked?.finding || current() !== remote) return;
       const { file, issue, line, column } = picked.finding;
       await search.reveal(

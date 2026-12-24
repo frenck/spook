@@ -185,3 +185,17 @@ test("a scene saved elsewhere is heard, without reading the dashboards again", a
   assert.deepEqual(heard, ["scene_reloaded"]);
   stop();
 });
+
+test("a change to what is ignored is heard, when the home can tell what is", () => {
+  for (const known of [true, false]) {
+    const data = homeData(
+      { request: () => assert.fail("nothing to read") },
+      known ? ["editor.ignored"] : [],
+    );
+    const heard: string[] = [];
+    const { events, stop } = watch(data, (type) => heard.push(type));
+    events.get("repairs_issue_registry_updated")?.({});
+    assert.equal(heard.length, known ? 1 : 0);
+    stop();
+  }
+});

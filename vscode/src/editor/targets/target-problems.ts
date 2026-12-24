@@ -22,10 +22,14 @@ import {
 } from "./target-health.ts";
 import { templateEntityReferences } from "./template-references.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
+import { missingIn, sayMissing } from "./ignore/missing.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
 import { configurationYaml } from "../configuration/sections.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
+import {
+  calmProblems,
+  sortedProblems,
+} from "../validation/calm/calm-problems.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import {
   configurationTargets,
@@ -40,6 +44,8 @@ export function registerTargetProblems(
   linked: ReturnType<typeof registerLinkedEditor>["resolve"],
 ) {
   const problems = calmProblems("spook.targets");
+  // The connection is gone. Nobody can look again, so what is there stays.
+  let away = false;
   let renames = new EntityRenames();
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   const requests = new WeakMap<TextDocument, object>();
@@ -86,16 +92,33 @@ export function registerTargetProblems(
     templateWarnings.delete(doc.uri.toString());
     problems.delete(doc.uri);
   }
+  // A file can hold many automations. What still has a warning in one of them
+  // is not called ignored.
+  function isIgnored(
+    uri: Uri,
+    { kind, id }: Pick<TargetReference, "kind" | "id">,
+  ) {
+    const about = (item: Diagnostic) => {
+      const missing = missingIn(item);
+      return missing?.finds === kind && missing.id === id;
+    };
+    const { shown, quiet } = sortedProblems(uri);
+    return quiet.some(about) && !shown.some(about);
+  }
   async function resolve(doc: TextDocument) {
+    const ignored = (ref: Pick<TargetReference, "kind" | "id">) =>
+      isIgnored(doc.uri, ref);
     if (doc.uri.scheme !== "spook") {
       const source = await linked(doc);
       if (!source?.data.supportsTargets || !source.current()) return;
       return {
         data: source.data,
+        ignored,
         current: source.current,
         kind: source.dashboard
           ? ("dashboard" as const)
           : { domain: source.domain },
+        sections: source.sections,
         templates: source.dashboard
           ? []
           : source.sections.flatMap(({ text, start, kind }) =>
@@ -116,6 +139,7 @@ export function registerTargetProblems(
     const version = doc.version;
     return {
       data,
+      ignored,
       kind: draft.kind,
       templates:
         draft.kind === "dashboard" || draft.kind === "scene"
@@ -135,7 +159,7 @@ export function registerTargetProblems(
     requests.set(doc, request);
     const source = await resolve(doc);
     if (requests.get(doc) !== request) return;
-    if (!source) return clear(doc);
+    if (!source) return away ? undefined : clear(doc);
 
     // An unfinished line can hide the targets on every other line.
     if (!source.current() || configurationYaml(doc).errors.length) return;
@@ -158,7 +182,10 @@ export function registerTargetProblems(
       );
       item.source = "Spook";
       item.code = renamedTo ? "target.renamed" : "target." + status;
-      return item;
+      // The panel never has what is only disabled.
+      return status === "missing"
+        ? sayMissing(item, { finds: ref.kind, id: ref.id })
+        : item;
     });
     if (templates.length && doc.uri.scheme === "spook") {
       templateWarnings.set(doc.uri.toString(), { items, shown: [] });
@@ -171,6 +198,7 @@ export function registerTargetProblems(
   function schedule(doc: TextDocument) {
     if (!workspace.getConfiguration("spook.checks").get("namesAndFields", true))
       return clear(doc);
+    if (away) return;
     cancel(doc);
     timers.set(
       doc,
@@ -187,6 +215,7 @@ export function registerTargetProblems(
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
     );
+    if (away) return;
     for (const doc of workspace.textDocuments) {
       if (doc.uri.scheme === "spook") continue;
       if (visible.has(doc) && folderOf(doc.uri)) schedule(doc);
@@ -212,7 +241,14 @@ export function registerTargetProblems(
             ({ ref, status }) =>
               status === "missing" && ref.start <= offset && offset <= ref.end,
           );
-        if (!issue) return;
+        // What is ignored has a hover of its own, which says so.
+        if (
+          !issue ||
+          sortedProblems(doc.uri).quiet.some(({ range }) =>
+            range.contains(position),
+          )
+        )
+          return;
         const { ref } = issue;
         return new Hover(
           cardMarkdown({
@@ -235,7 +271,9 @@ export function registerTargetProblems(
     workspace.onDidOpenTextDocument(draftChanged),
     workspace.onDidCloseTextDocument(clear),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) draftChanged(document);
+      if (!contentChanges.length) return;
+      if (away) cancel(document);
+      draftChanged(document);
     }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.checks.namesAndFields")) refresh();
@@ -249,7 +287,12 @@ export function registerTargetProblems(
       },
     },
   );
+  function hold() {
+    away = true;
+    for (const doc of [...timers.keys()]) cancel(doc);
+  }
   function update(type?: string, event?: unknown) {
+    away = false;
     if (!type) renames = new EntityRenames();
     else if (type === "entity_registry_updated") renames.observe(event);
     else if (!type.endsWith("_registry_updated")) return;
@@ -257,6 +300,7 @@ export function registerTargetProblems(
   }
   return {
     update,
+    hold,
     refreshConfiguration,
     resolve,
     renamed: (ref: TargetReference) => renames.lookup(ref),

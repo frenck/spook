@@ -697,6 +697,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.trySummary",
+        "title": "%command.spook.trySummary%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.linkedRuns",
         "title": "%command.spook.linkedRuns%",
         "category": "Spook",
@@ -1452,6 +1457,13 @@
       }
     ],
     "menus": {
+      "comments/commentThread/title": [
+        {
+          "command": "spook.trySummary",
+          "when": "commentController == spook-summary && commentThread == canTry",
+          "group": "navigation"
+        }
+      ],
       "statusBar/remoteIndicator": [
         {
           "command": "spook.remoteHome",
@@ -1483,6 +1495,10 @@
         {
           "command": "spook.unwrapRow",
           "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/ || spook.configurationFile)"
+        },
+        {
+          "command": "spook.trySummary",
+          "when": "false"
         },
         {
           "command": "spook.remoteHome",

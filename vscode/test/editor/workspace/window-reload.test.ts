@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { noSummary } from "../summary/none.ts";
 import type { ExtensionContext, Uri } from "vscode";
 import {
   render,
@@ -139,10 +140,13 @@ function setup() {
       adopted() {},
       paint() {},
       rejected: async () => {},
+      summary: noSummary,
+      tryNow: async () => {},
       compareOriginal: async () => {},
       landed() {},
       keepVersion() {},
-      putBack: { review: async () => {} },
+      putBack: { review: async () => {}, offerBefore() {} },
+      findVersion: async () => undefined,
       combine: async () => false,
       unanswered: async () => undefined,
       kept() {},

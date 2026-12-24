@@ -60,6 +60,7 @@ async def test_dashboard_round_trip(
     assert (await ask(client, OPEN_DASHBOARD))["result"] == {
         **opened,
         "revision": result["revision"],
+        "written": {"by": "vscode", "since": [opened["revision"]]},
     }
     assert (await ask(client, save))["error"]["code"] == "conflict"
     save["revision"] = result["revision"]

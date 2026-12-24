@@ -1,3 +1,4 @@
+import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
@@ -131,6 +132,7 @@ async function fixture(
   );
   assert.equal(reads, 1);
   return {
+    doc,
     registry,
     diagnostic,
     actions,
@@ -352,4 +354,62 @@ test("a stale rename cannot open a preview", async () => {
   host.registry.entity_renames["light.old"] = "light.other";
   await host.execute(host.preview);
   assert.deepEqual(host.applied, []);
+});
+
+const two = `sequence:
+  - wait_template: "{{ is_state('light.gone', 'on') }}"
+  - action: light.turn_on
+    target:
+      entity_id: [light.old, light.old, light.other]
+`;
+const every = "Replace 2 Missing Items…";
+
+test("two missing things get one fix that goes through both", async () => {
+  for (const uri of [managed, linked])
+    for (const renamed of [false, true]) {
+      const { actions } = await fixture(two, uri, renamed, Automatic);
+      const fixes = actions.filter(({ title }) => title === every);
+      assert.equal(fixes.length, 1);
+      assert.ok(!fixes[0].isPreferred);
+      assert.deepEqual(fixes[0].command, {
+        title: every,
+        command: "spook.replaceMissing",
+        arguments: [uri],
+      });
+    }
+});
+
+test("one missing thing on more lines keeps its own fixes only", async () => {
+  const { actions } = await fixture(literal, managed, false, Automatic);
+  assert.ok(!actions.some(({ title }) => title.includes("Missing")));
+});
+
+test("the light bulb is on a missing entity in a template as well", async () => {
+  const { doc } = await fixture(two, managed, false, Automatic);
+  const start = two.indexOf("light.gone");
+  const range = { start, end: start + "light.gone".length };
+  const offered = async (diagnostic: object) =>
+    (
+      (await languages.provider.provideCodeActions(
+        doc,
+        { start, end: start },
+        { triggerKind: Automatic, diagnostics: [{ ...diagnostic, range }] },
+        { isCancellationRequested: false },
+      )) as CodeAction[] | undefined
+    )?.map(({ title }) => title);
+
+  assert.deepEqual(await offered({ source: "Spook templates" }), [every]);
+  assert.equal(
+    await offered({ source: "Spook templates", code: "template.state" }),
+    undefined,
+  );
+});
+
+test("the titles of the fixes are translated", async (context) => {
+  useDutch(context);
+  const { actions } = await fixture(two, managed, true, Automatic);
+  const titles = actions.map(({ title }) => title);
+  assert.ok(titles.includes("Gebruik light.new in plaats van light.old"));
+  assert.ok(titles.includes("Vervang light.old…"));
+  assert.ok(titles.includes("Vervang 2 ontbrekende items…"));
 });

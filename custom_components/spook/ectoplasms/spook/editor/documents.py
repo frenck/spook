@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ....writing import config_writing
+from ....writing.last_writes import Writer, last_write, writing_as
 from ....writing.managed_editor import AUTOMATIONS, SCRIPTS, NotEditableError
 from .session import editor_request
 
@@ -68,9 +69,10 @@ class OpenCommand(AbstractSpookWebSocketCommand):
             check()
             document = await self.editor.async_open(hass, msg[self.identifier])
             check()
-            connection.send_result(
-                msg["id"], {**asdict(document), "ownership": "managed"}
-            )
+            answer = {**asdict(document), "ownership": "managed"}
+            if (written := last_write(hass, document.revision)) is not None:
+                answer["written"] = asdict(written)
+            connection.send_result(msg["id"], answer)
 
 
 # pylint: disable-next=too-few-public-methods
@@ -94,14 +96,15 @@ class SaveCommand(AbstractSpookWebSocketCommand):
         """Require a compatible editor on the authenticated connection."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            result = await self.editor.async_save(
-                hass,
-                msg["key"],
-                msg["revision"],
-                msg["config"],
-                connection.context(msg),
-                check_access=check,
-            )
+            with writing_as(Writer.VSCODE):
+                result = await self.editor.async_save(
+                    hass,
+                    msg["key"],
+                    msg["revision"],
+                    msg["config"],
+                    connection.context(msg),
+                    check_access=check,
+                )
             connection.send_result(msg["id"], asdict(result))
 
 

@@ -1,11 +1,17 @@
-import { commands, window, workspace, type TextDocument } from "vscode";
+import {
+  commands,
+  window,
+  workspace,
+  type TextDocument,
+  type Uri,
+} from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { requireSpook } from "../too-old.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { registerTryPanel } from "./panel.ts";
-import { subjectAt, type Editor } from "./subject.ts";
+import { subjectAt, suggestedSubject, type Editor } from "./subject.ts";
 
 // The question about the automation or script somebody is in, or whose alias
 // they point at.
@@ -34,10 +40,15 @@ export function registerTry(
     );
   }
 
-  async function ask(at?: { doc: TextDocument; offset: number }) {
+  function connected() {
     const remote = current();
     if (!remote) throw new Error(t("Connect to Home Assistant first."));
     requireSpook(remote, "editor.dry_run", "tryNow");
+    return remote;
+  }
+
+  async function ask(at?: { doc: TextDocument; offset: number }) {
+    const remote = connected();
     if (!at) throw new Error(t("Open an automation or script first."));
     const subject = await subjectAt(remote, at.doc, at.offset, editor);
     panel.ask(remote, subject);
@@ -53,7 +64,34 @@ export function registerTry(
       }
     },
   );
+
+  // Asked from the summary above a difference, about its new version. That is
+  // the draft, or a change somebody suggested for it.
+  async function compare(
+    doc: TextDocument,
+    suggested?: { uri: Uri; text: () => string | undefined },
+  ) {
+    const remote = connected();
+    // Also tells whether the home that is connected is the one of the draft.
+    const subject = await subjectAt(remote, doc, 0, editor);
+    const draft = editor.lookup(doc.uri);
+    panel.ask(
+      remote,
+      suggested && draft
+        ? suggestedSubject(
+            suggested.uri,
+            draft,
+            suggested.text,
+            editor,
+            doc.uri,
+          )
+        : subject,
+      { compare: true },
+    );
+  }
+
   return {
+    compare,
     changeHome: panel.changeHome,
     dispose() {
       command.dispose();

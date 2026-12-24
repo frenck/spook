@@ -1,8 +1,10 @@
 """Exercise a hallway edit against Home Assistant's running automation engine."""
 
+# pylint: disable=redefined-outer-name
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -16,12 +18,16 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     ask,
 )
 
-if TYPE_CHECKING:
-    from pathlib import Path
+from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockHAClientWebSocket, MockUser
     from pytest_homeassistant.typing import WebSocketGenerator
 
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+_HALLWAY = {**OPEN_AUTOMATION, "entity_id": "automation.hallway_lighting"}
 
 
 @pytest.fixture
@@ -121,3 +127,96 @@ async def test_live_edit(
         "finished",
         "finished",
     ]
+
+
+@pytest.fixture
+async def client(
+    hass: HomeAssistant, editor_home: ConfigEntry, hass_ws_client: WebSocketGenerator
+) -> MockHAClientWebSocket:
+    """Connect VS Code to a home with the tools for agents."""
+    _ = editor_home
+    await async_set_up_spook_tools(hass)
+    connected = await hass_ws_client(hass)
+    await ask(connected, CHECK)
+    return connected
+
+
+async def _open(client: MockHAClientWebSocket, request: dict[str, Any]) -> Any:
+    """Open an item, the way VS Code does."""
+    return (await ask(client, request))["result"]
+
+
+async def _agent_saves(
+    hass: HomeAssistant, user: MockUser, config: dict[str, Any]
+) -> None:
+    """Change the hallway with the tool agents have for it."""
+    result = await async_call_tool(
+        hass,
+        "spook__save_config",
+        user,
+        kind="automation",
+        entity_id="automation.hallway_lighting",
+        config=config,
+        save_anyway=True,
+    )
+    assert not result.error, result.data
+
+
+def _edit_by_hand(hass: HomeAssistant, old: str, new: str) -> None:
+    """Change the file without Spook, like the editor in the browser does."""
+    file = Path(hass.config.path("automations.yaml"))
+    file.write_text(file.read_text().replace(old, new))
+
+
+async def test_an_agent_changes_an_automation(
+    hass: HomeAssistant, client: MockHAClientWebSocket, hass_admin_user: MockUser
+) -> None:
+    """Test one or more saves of an agent are known, with what came before."""
+    first = await _open(client, _HALLWAY)
+    assert "written" not in first
+
+    await _agent_saves(hass, hass_admin_user, {**first["config"], "alias": "Two"})
+    second = await _open(client, _HALLWAY)
+    assert second["config"]["alias"] == "Two"
+    assert second["written"] == {"by": "agent", "since": [first["revision"]]}
+
+    await _agent_saves(hass, hass_admin_user, {**first["config"], "alias": "Three"})
+    third = await _open(client, _HALLWAY)
+    assert third["written"] == {
+        "by": "agent",
+        "since": [second["revision"], first["revision"]],
+    }
+
+
+async def test_the_browser_right_after_an_agent(
+    hass: HomeAssistant, client: MockHAClientWebSocket, hass_admin_user: MockUser
+) -> None:
+    """Test the change that came last counts, and Spook does not know its writer."""
+    first = await _open(client, _HALLWAY)
+    await _agent_saves(hass, hass_admin_user, {**first["config"], "alias": "Two"})
+    second = await _open(client, _HALLWAY)
+
+    _edit_by_hand(hass, "alias: Two", "alias: Three")
+    third = await _open(client, _HALLWAY)
+    assert third["config"]["alias"] == "Three"
+    assert "written" not in third
+
+    # The agent goes on from there. That does not make all of it the agent's.
+    await _agent_saves(hass, hass_admin_user, {**first["config"], "alias": "Four"})
+    fourth = await _open(client, _HALLWAY)
+    assert fourth["written"] == {"by": "agent", "since": [third["revision"]]}
+    assert second["revision"] not in fourth["written"]["since"]
+
+
+async def test_a_save_of_vs_code(client: MockHAClientWebSocket) -> None:
+    """Test another window hears that it was VS Code, not somewhere outside it."""
+    opened = await _open(client, _HALLWAY)
+    save = {
+        **SAVE_AUTOMATION,
+        "key": opened["key"],
+        "revision": opened["revision"],
+        "config": {**opened["config"], "alias": "Two"},
+    }
+    assert (await ask(client, save))["success"]
+    saved = await _open(client, _HALLWAY)
+    assert saved["written"] == {"by": "vscode", "since": [opened["revision"]]}

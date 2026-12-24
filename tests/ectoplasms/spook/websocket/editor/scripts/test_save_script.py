@@ -53,6 +53,7 @@ async def test_script_round_trip(
     assert (await ask(client, OPEN_SCRIPT))["result"] == {
         **opened,
         "revision": saved["revision"],
+        "written": {"by": "vscode", "since": [opened["revision"]]},
     }
     assert (await ask(client, other))["result"] == sibling
     assert (await ask(client, save))["error"]["code"] == "conflict"

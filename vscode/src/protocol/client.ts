@@ -365,6 +365,7 @@ export async function connectEditor(
       type !== "spook/editor/change_category" &&
       type !== "spook/editor/edit_category" &&
       type !== "spook/editor/change_icon" &&
+      type !== "spook/editor/change_ignored" &&
       type !== "spook/editor/change_labels" &&
       type !== "spook/editor/run_now" &&
       type !== "config/category_registry/create" &&

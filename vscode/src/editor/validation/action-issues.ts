@@ -7,12 +7,14 @@ import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { ValidationSection as Section } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
+import type { Missing } from "../targets/ignore/missing.ts";
 import { typo } from "./input-schema.ts";
 
 type ActionIssue =
   | ResponseIssue
   | {
       code: "action.unknown";
+      gone: Missing;
       start: number;
       end: number;
       message: string;
@@ -95,6 +97,7 @@ export function actionIssues(
     }
     issues.push({
       code: "action.unknown",
+      gone: { finds: "action", id },
       start: section.start + start,
       end: section.start + end,
       message: t("The connected home has no registered action “{0}”.", id),

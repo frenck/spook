@@ -15,13 +15,18 @@ import {
   type Uri,
 } from "vscode";
 import { yamlSelector } from "../completion/source.ts";
+import type { Section } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   needsRepair,
   availableReplacement,
   targetIssues,
   type EntityRenames,
+  type Inventory,
 } from "./target-health.ts";
+import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
+import { missingItems } from "./missing/items.ts";
+import { placesOf } from "./missing/uses.ts";
 import { type TargetReference } from "./target-references.ts";
 import { repairEdits, type TargetDocument } from "./target-repairs.ts";
 
@@ -30,6 +35,10 @@ export type TargetSource = {
   data: HomeData;
   refs: TargetReference[];
   templates?: TargetReference[];
+  // The automations and scripts in a linked file.
+  sections?: Section[];
+  // Somebody ignored this one. It is still missing.
+  ignored?: (ref: Pick<TargetReference, "kind" | "id">) => boolean;
   current: () => boolean;
   busy?: () => boolean;
 };
@@ -103,9 +112,11 @@ export function registerTargetFixes(
     const history =
       rename?.history ||
       (ref.kind === "entity" && !!inventory.registry.renamedEntity?.(ref.id));
-    const picked =
-      rename ??
-      (await pickReplacement(
+    async function pick(inventory: Inventory) {
+      const places = placesOf(text, kind, source?.sections);
+      const catalogs = await catalogsFor(data, places);
+      check();
+      return pickReplacement(
         inventory,
         ref,
         refs.length === 1
@@ -115,8 +126,18 @@ export function registerTargetFixes(
               "{0} occurrence in this file",
               "{0} occurrences in this file",
             ),
-        renamed,
-      ));
+        {
+          renamed,
+          fits: fitsWhereUsed(
+            { kind: ref.kind, refs },
+            places,
+            catalogs,
+            inventory,
+          ),
+        },
+      );
+    }
+    const picked = rename ?? (await pick(inventory));
     if (!picked) return;
     check();
     // The picker can outlive a registry update.
@@ -200,8 +221,10 @@ export function registerTargetFixes(
               (item) =>
                 (item.source === "Spook" &&
                   String(item.code).startsWith("target.")) ||
+                // The home itself marks what a template reads and does not
+                // have. That gets no code of its own.
                 (item.source === "Spook templates" &&
-                  item.code === "template.renamed"),
+                  (!item.code || item.code === "template.renamed")),
             )
           )
             return;
@@ -246,7 +269,7 @@ export function registerTargetFixes(
           }
           const actions: CodeAction[] = template
             ? []
-            : [fix("Replace " + ref.id + "…", false)];
+            : [fix(t("Replace {0}…", ref.id), false)];
           if (
             issue.renamedTo &&
             issue.renamedTo !== ref.id &&
@@ -262,7 +285,7 @@ export function registerTargetFixes(
               history: !!inventory.registry.renamedEntity?.(ref.id),
             };
             const direct = fix(
-              `Use ${issue.renamedTo} instead of ${ref.id}`,
+              t("Use {0} instead of {1}", issue.renamedTo, ref.id),
               false,
               rename,
             );
@@ -292,6 +315,24 @@ export function registerTargetFixes(
                 review: true,
               }),
             );
+          }
+          const missing =
+            issue.status === "missing"
+              ? missingItems(source, inventory, renames()).length
+              : 0;
+          if (missing > 1) {
+            const title = countText(
+              missing,
+              "Replace {0} Missing Item…",
+              "Replace {0} Missing Items…",
+            );
+            const every = new CodeAction(title, CodeActionKind.QuickFix);
+            every.command = {
+              title,
+              command: "spook.replaceMissing",
+              arguments: [doc.uri],
+            };
+            actions.push(every);
           }
           if (template) return actions;
           if (count > 1)

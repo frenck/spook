@@ -45,6 +45,8 @@ const hooks = registerHooks({
     return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
   },
 });
+const { missingIn } =
+  await import("../../../src/editor/targets/ignore/missing.ts");
 const { registerTemplateChecks } =
   await import("../../../src/editor/templates/template-problems.ts");
 hooks.deregister();
@@ -183,6 +185,7 @@ test("direct and reviewed state fixes share the diagnostic and edit only inside 
   const [diagnostic] = h.published();
   assert.equal(diagnostic.source, "Spook templates");
   assert.equal(diagnostic.code, "template.state");
+  assert.equal(missingIn(diagnostic)?.id, "input_boolean.ghost:On");
   assert.deepEqual(diagnostic.range, new Range(from, to));
   const actions = await h.fixes();
   assert.equal(actions.length, 2);

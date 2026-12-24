@@ -50,6 +50,7 @@ async def test_round_trip(
     assert (await ask(client, OPEN_AUTOMATION))["result"] == {
         **opened,
         "revision": saved["revision"],
+        "written": {"by": "vscode", "since": [opened["revision"]]},
     }
     assert (await ask(client, save))["error"]["code"] == "conflict"
 

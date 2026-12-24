@@ -37,6 +37,8 @@ import { editedSince } from "./edited-since.ts";
 import type { LostSave, SaveOutcome } from "./lost-save.ts";
 import { stage } from "./stage.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
+import type { SummaryAbove } from "../summary/above.ts";
+import { fromTheTop } from "../summary/top.ts";
 
 type Options = {
   globalState: Memento;
@@ -56,6 +58,8 @@ type Options = {
   // Adds a save to the history. Nothing here waits for it.
   keepVersion: (doc: TextDocument, item: HistoryItem, save: Saved) => void;
   putBack: PutBack;
+  // The text of an earlier version, when it was kept.
+  findVersion: (draft: Draft, revision: string) => Promise<string | undefined>;
   dataFor?: (doc: TextDocument) => HomeData | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: (scriptChanged?: boolean) => void;
@@ -63,6 +67,9 @@ type Options = {
   paint: (doc: TextDocument) => void;
   beforeWrite?: (draft: Draft) => void;
   compareOriginal: (doc: TextDocument, draft: Draft) => Promise<void>;
+  summary: SummaryAbove;
+  // Asks what the draft would do now, compared to what is saved.
+  tryNow: (doc: TextDocument) => Promise<void>;
   rejected: (doc: TextDocument, draft: Draft) => Promise<unknown>;
   landed: (save: Landed) => void;
   // Shows what both sides changed as one, when that needs no question.
@@ -88,6 +95,7 @@ export function draftEdits({
   keepPrevious,
   keepVersion,
   putBack,
+  findVersion,
   stopInspection,
   refreshExplorer,
   adopted,
@@ -95,6 +103,8 @@ export function draftEdits({
   rejected,
   beforeWrite,
   compareOriginal,
+  summary,
+  tryNow,
   landed,
   combine,
   unanswered,
@@ -189,13 +199,27 @@ export function draftEdits({
       if (original) return compareOriginal(doc, draft);
     }
 
+    const show = await summary.prepare({
+      before: render(item.config),
+      after: doc.getText(),
+      shape: { kind: draft.kind },
+      home: () => dataFor?.(doc),
+      tryNow:
+        draft.kind === "automation" || draft.kind === "script"
+          ? () => tryNow(doc)
+          : undefined,
+    });
+    check();
+
     const uri = comparison(doc.uri, item);
     await commands.executeCommand(
       "vscode.diff",
       uri,
       doc.uri,
       `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Draft`,
+      fromTheTop(),
     );
+    show(uri, doc.uri);
   }
 
   // For a change that was saved outside this tab. A tab with edits still shows
@@ -203,32 +227,56 @@ export function draftEdits({
   async function seeChange(
     doc: TextDocument,
     draft: Draft,
-    before: string | undefined,
+    change: { revision: string; text?: string },
   ) {
-    const name = `${draft.ref.id} · ${homeHost(draft.home)}`;
-    if (!draft.conflict) {
-      if (before === undefined) return;
+    // A tab without edits has the new version already, also when the connection
+    // is gone since.
+    const check = draft.conflict ? readGuard(doc, draft) : undefined;
+    const saved = check && (await draft.remote(api));
+    check?.();
+    const before = change.text ?? (await findVersion(draft, change.revision));
+    check?.();
+
+    const now = saved ? comparison(doc.uri, saved) : doc.uri;
+    const nowText = saved ? render(saved.config) : doc.getText();
+    const known = before !== undefined;
+    // Without the version it started from, the draft itself has to do.
+    if (known || saved) {
+      const show = await summary.prepare({
+        before: known ? before : nowText,
+        after: known ? nowText : doc.getText(),
+        shape: { kind: draft.kind },
+        home: () => dataFor?.(doc),
+      });
+      check?.();
+
+      const left = known ? files.originalComparison(doc.uri, before) : now;
+      const right = known ? now : doc.uri;
       await commands.executeCommand(
         "vscode.diff",
-        files.originalComparison(doc.uri, before),
-        doc.uri,
-        `${name} · Before ↔ Saved`,
+        left,
+        right,
+        `${draft.ref.id} · ${homeHost(draft.home)} · ${known ? "Before ↔ Saved" : "Saved ↔ Draft"}`,
+        fromTheTop(),
+      );
+      show(left, right);
+    }
+    if (!known) {
+      void window.showInformationMessage(
+        t("Spook did not see the version from before this change."),
       );
       return;
     }
-
-    const check = readGuard(doc, draft);
-    const saved = await draft.remote(api);
-    check();
-    // Without the version it started from, the draft itself has to do.
-    const known = before !== undefined;
-    const now = comparison(doc.uri, saved);
-    await commands.executeCommand(
-      "vscode.diff",
-      known ? files.originalComparison(doc.uri, before) : now,
-      known ? now : doc.uri,
-      `${name} · ${known ? "Before ↔ Saved" : "Saved ↔ Draft"}`,
-    );
+    putBack.offerBefore({
+      item: historyItem(draft),
+      text: before,
+      saved:
+        saved ??
+        (current()?.home === draft.home
+          ? { revision: draft.revision }
+          : undefined),
+      open: async () => doc,
+    });
   }
 
   async function reload(doc: TextDocument, draft: Draft) {

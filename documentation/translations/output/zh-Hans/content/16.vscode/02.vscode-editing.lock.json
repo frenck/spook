@@ -53,24 +53,28 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "6d209e73b6734efc",
-      "source": "434335f6e3c45f46",
+      "hash": "321ccecc44d70aac",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "文件",
         "Save": "保存",
         "action": "动作",
+        "AI agent": "AI 智能体",
+        "area": "区域",
         "condition": "条件",
+        "device": "设备",
         "scene": "场景",
         "trigger": "触发条件",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "c323b3af6ee58b8a",
-      "source": "91ba9503e1393fca",
+      "hash": "7507b79220f577ec",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -79,7 +83,8 @@
         "device": "设备",
         "entity": "实体",
         "script": "脚本",
-        "state": "状态"
+        "state": "状态",
+        "list": "列表"
       },
       "model": "manual",
       "date": "2026-12-24"
@@ -111,18 +116,21 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "23f6b05cdf9585aa",
-      "source": "cc46d5adbf4170b3",
+      "hash": "3639df22e4c0a619",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "dashboard": "仪表盘",
+        "restart": "重启",
         "scene": "场景",
         "script": "脚本",
         "sidebar": "侧边栏",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

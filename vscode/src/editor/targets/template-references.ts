@@ -3,7 +3,7 @@ import { placeholders } from "../configuration/tags.ts";
 import { scalarOffsets } from "../templates/calls/problems.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
-import type { TargetReference } from "./target-references.ts";
+import { createdEntities, type TargetReference } from "./target-references.ts";
 
 // Only functions whose first argument is an entity ID. Other helpers may
 // accept the same string as a device name, area name or label.
@@ -43,6 +43,8 @@ export function templateEntityReferences(
   });
   if (doc.errors.length || doc.warnings.length) return [];
   const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
+  const created =
+    domain && isMap(root) ? createdEntities(text, root, domain) : undefined;
   const result: TargetReference[] = [];
   visit(doc, {
     Collection(key, node) {
@@ -96,7 +98,13 @@ export function templateEntityReferences(
           const start = offsets[arg.start + 1];
           const end = offsets[arg.end - 2] + 1;
           if (text.slice(start, end) === id)
-            result.push({ kind: "entity", id, start, end });
+            result.push({
+              kind: "entity",
+              id,
+              start,
+              end,
+              ...(created?.has(id) && { created: true }),
+            });
         }
       }
     },

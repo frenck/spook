@@ -1,15 +1,17 @@
 import type { DocumentRef } from "../draft.ts";
+import type { Writer } from "../written.ts";
 import type { Change } from "./changes.ts";
 
 export type HistoryItem = { home: string; ref: DocumentRef; key: string };
 
 // Where a version comes from:
 // - saved: somebody saved it here;
-// - before: Home Assistant had it before the first save here;
-// - outside: Home Assistant had it before a later save, and it did not come
-//   from the versions kept here;
-// - deleted: it was deleted here.
-type Origin = "saved" | "before" | "outside" | "deleted";
+// - before: Home Assistant had it before the first change kept here;
+// - outside: Home Assistant has it, or had it, and nobody saved it here;
+// - deleted: it was deleted here;
+// - gone, replaced: the last version that was read before Home Assistant could
+//   not open the item any more, or had another one in its place.
+type Origin = "saved" | "before" | "outside" | "deleted" | "gone" | "replaced";
 
 export type Version = {
   at: number;
@@ -19,7 +21,18 @@ export type Version = {
   name?: string;
   // Only there when both sides of the change were known.
   changes?: Change[];
+  // Who made a version from outside, when Home Assistant knows.
+  by?: Writer;
+  // The time is when Spook found it. It changed at some time before that.
+  found?: true;
+  // Something was there right before it that nobody read here.
+  unseen?: true;
 };
+
+// After this version there was no such item any more, or none to edit.
+export function ended({ origin }: Version) {
+  return origin === "deleted" || origin === "gone" || origin === "replaced";
+}
 
 export type Kept = {
   // Newest first.
@@ -88,17 +101,55 @@ export function overLimit<T extends Measured>(entries: T[], limits: Limits) {
     });
 }
 
-// Two windows can save the same item right after each other. The second then
-// finds a version that the first had not written yet, and keeps it as well.
+// Windows on the same computer hear of the same change at the same moment, and
+// can each keep it before they see what the other one wrote.
+export const sameMoment = 10_000;
+
+function noticed({ origin }: Version) {
+  return origin !== "saved" && origin !== "deleted";
+}
+
+// Whether another line in the list tells the same as this one does.
+function toldBetter(version: Version, versions: Version[], index: number) {
+  return versions.some((other, place) => {
+    if (
+      other === version ||
+      other.revision !== version.revision ||
+      Math.abs(other.at - version.at) > sameMoment
+    )
+      return false;
+
+    if (ended(version)) return other.origin === "deleted";
+    if (ended(other)) return false;
+    // Saving only comments does not make a version. Any other save did.
+    if (other.origin === "saved")
+      return place > index || other.changes?.length !== 0;
+    return place < index;
+  });
+}
+
+// Two windows can keep the same version right after each other. Then it shows
+// once, and a save here says more than a change that was only noticed.
 export function withoutRepeats(versions: Version[]) {
-  const found = ({ origin }: Version) =>
-    origin === "before" || origin === "outside";
+  const once = versions.filter(
+    (version, index) =>
+      !noticed(version) || !toldBetter(version, versions, index),
+  );
   const kept: Version[] = [];
 
-  versions.forEach((version, index) => {
-    const older = versions[index + 1];
-    if (found(version) && older?.revision === version.revision) return;
-    if (kept.at(-1)?.text === version.text) return;
+  once.forEach((version, index) => {
+    const older = once[index + 1];
+    if (
+      noticed(version) &&
+      !ended(version) &&
+      older?.revision === version.revision &&
+      !ended(older)
+    )
+      return;
+    const newer = kept.at(-1);
+    // Being gone is news, also when the same item is back since.
+    if (newer?.text === version.text && (ended(newer) || !ended(version)))
+      return;
     kept.push(version);
   });
   return kept;

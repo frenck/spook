@@ -52,23 +52,26 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "7067781b3c9084e8",
-      "source": "434335f6e3c45f46",
+      "hash": "88a7f4f685428f2e",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "Datei",
         "Save": "Speichern",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
+        "area": "Bereich",
         "condition": "Bedingung",
+        "device": "Gerät",
         "scene": "Szene",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "eca0afe23bc3c444",
-      "source": "91ba9503e1393fca",
+      "hash": "5ec95f3aa835ed8c",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -109,17 +112,19 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "980b48e562090246",
-      "source": "cc46d5adbf4170b3",
+      "hash": "5981fe4462eb105a",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "dashboard": "Dashboard",
+        "restart": "neu starten",
         "scene": "Szene",
         "script": "Skript",
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

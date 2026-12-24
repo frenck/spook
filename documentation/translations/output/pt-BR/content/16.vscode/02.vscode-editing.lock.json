@@ -52,23 +52,26 @@
     },
     {
       "id": "drafts-and-saving",
-      "hash": "78681ca1d85c64e0",
-      "source": "434335f6e3c45f46",
+      "hash": "bb217c848316b13f",
+      "source": "ff4531ae6b574409",
       "glossary": {
         "File": "Arquivo",
         "Save": "Salvar",
         "action": "ação",
+        "AI agent": "agente de IA",
+        "area": "área",
         "condition": "condição",
+        "device": "dispositivo",
         "scene": "cena",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "check-before-you-save",
-      "hash": "299cda8127f135f4",
-      "source": "91ba9503e1393fca",
+      "hash": "b3801161bc60b77c",
+      "source": "a4a11309a210445a",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -109,17 +112,19 @@
     },
     {
       "id": "drafts-that-survive",
-      "hash": "3a3173fdaf55549b",
-      "source": "cc46d5adbf4170b3",
+      "hash": "70b3f6c07a461c02",
+      "source": "eee2e68bea611b18",
       "glossary": {
+        "AI agent": "agente de IA",
         "automation": "automação",
         "dashboard": "dashboard",
+        "restart": "reiniciar",
         "scene": "cena",
         "script": "script",
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     }
   ]
 }

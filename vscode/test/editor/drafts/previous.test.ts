@@ -59,6 +59,8 @@ function fixture(lasting = false) {
     saved: async () => void calls.push("saved"),
     deleted: async () => void calls.push("deleted"),
     previous: async () => previous,
+    changed: async () => {},
+    gone: async () => {},
     drop: async () => void calls.push("drop"),
     leave: (home?: string) => void calls.push("leave " + home),
   } as unknown as VersionKeeper;

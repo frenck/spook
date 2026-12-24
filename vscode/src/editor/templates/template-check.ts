@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import translations from "../../../../custom_components/spook/translations/en.json" with { type: "json" };
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
+import type { Finds, Missing } from "../targets/ignore/missing.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 
 export const MAX_TEMPLATE_TEXT_LENGTH = 100_000;
@@ -19,7 +20,52 @@ const localCodes = new Map([
   ["unknown_label_id", "target.missing"],
 ]);
 
+// The rules of Spook's panel read templates too. These are the ones where both
+// mean the same, with what the panel calls it.
+const sameInPanel: Record<string, Finds> = {
+  unknown_entity: "entity",
+  unknown_entity_renamed: "entity",
+  unknown_entity_renamed_to: "entity",
+  unknown_entity_deleted: "entity",
+  not_entity_id: "entity",
+  unknown_device: "device",
+  unknown_area: "area",
+  unknown_area_id: "area",
+  unknown_floor: "floor",
+  unknown_floor_id: "floor",
+  unknown_label: "label",
+  unknown_label_id: "label",
+  unknown_action: "action",
+  unknown_state: "state",
+  unknown_state_suggestion: "state",
+  unknown_state_always_a_number: "state",
+  unknown_attribute: "attribute",
+  unknown_attribute_suggestion: "attribute",
+};
+
+function missing(
+  key: string,
+  {
+    entity_id: entity,
+    value,
+    action,
+    state,
+    attribute,
+  }: Record<string, unknown>,
+): Missing | undefined {
+  const finds = Object.hasOwn(sameInPanel, key) && sameInPanel[key];
+  if (!finds) return;
+  if (finds === "state" || finds === "attribute") {
+    const name = finds === "state" ? state : attribute;
+    if (typeof entity !== "string" || typeof name !== "string") return;
+    return { finds, id: entity + ":" + name, written: [entity, name] };
+  }
+  const id = value ?? action ?? entity;
+  if (typeof id === "string") return { finds, id };
+}
+
 type Finding = {
+  missing?: Missing;
   localCode?: string;
   renamed?: boolean;
   stateFix?: { entity: string; state: string; suggestion: string };
@@ -82,8 +128,10 @@ function finding(value: unknown, length: number): Finding {
       ? { entity, state, suggestion }
       : undefined;
   const localCode = localCodes.get(key);
+  const gone = missing(key, placeholders);
   return {
     ...(localCode && { localCode }),
+    ...(gone && { missing: gone }),
     ...(stateFix ? { stateFix } : {}),
     start: from,
     end: to,

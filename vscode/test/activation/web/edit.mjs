@@ -808,10 +808,15 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
           .locator(".tab.active")
           .filter({ hasText: "Saved ↔ Draft" });
         await diff.waitFor();
+        const summary = page
+          .locator(".review-widget:visible")
+          .filter({ hasText: "Summary by Spook" });
+        await summary.waitFor();
         await line.filter({ hasText: "Remote sibling" }).first().waitFor();
         await local.waitFor();
         await command("View: Close Editor", "");
         await diff.waitFor({ state: "hidden" });
+        await summary.waitFor({ state: "hidden" });
         assert.deepEqual(await dashboard(home.url, home.token), edited);
       });
       await local.click();

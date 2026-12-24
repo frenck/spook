@@ -3,7 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import type { EditorClient } from "../../src/protocol/client.ts";
 import { studioHome } from "../../src/connection/home.ts";
-import { hasPanel, xrayLink } from "../../src/connection/panel-link.ts";
+import {
+  hasPanel,
+  panelLink,
+  xrayLink,
+} from "../../src/connection/panel-link.ts";
 
 const base = "https://home.example.test/ha";
 const device = "1234567890abcdef1234567890abcdef";
@@ -34,6 +38,22 @@ test("X-ray links lead to a page that Spook's panel has", () => {
       `${base}/${path}/xray/${route}/${id}`,
     );
   }
+});
+
+test("what Spook leaves alone leads to where the panel sets it", () => {
+  assert.equal(
+    panelLink(base, { rule: "automation_unknown_entity_references" }),
+    base + "/spook/repairs/checks?rule=automation_unknown_entity_references",
+  );
+  assert.equal(
+    panelLink(base, "skipped"),
+    base + "/spook/settings?section=skipped",
+  );
+  assert.throws(() => panelLink(studioHome, "skipped"));
+
+  const pages = "frontend/panel/src/pages/";
+  assert.match(read(pages + "settings.vue"), /key: "skipped"/);
+  assert.match(read("frontend/panel/src/routes.ts"), /"\/repairs\/checks"/);
 });
 
 test("X-ray links reject invalid IDs and the Studio profile sentinel", () => {

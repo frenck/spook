@@ -28,7 +28,7 @@ test("rank confirmed renames, then similar IDs in the same domain and finally ot
     { id: "light.hal2", search: "", disabled: true },
   ];
   const ranked = (renamed?: string) =>
-    repairOptions(ref, options, renamed).map((t) => t.id);
+    repairOptions(ref, options, { renamed }).map(({ target }) => target.id);
   assert.deepEqual(ranked(), ["light.hall", "light.entry", "switch.hal"]);
   assert.deepEqual(ranked("switch.hal"), [
     "switch.hal",
