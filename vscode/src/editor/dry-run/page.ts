@@ -7,7 +7,7 @@ const tryStyles = `
 #stale,#hint{margin-top:10px;padding-left:12px;border-left:3px solid var(--accent)}
 #result{margin-top:22px;font-size:1.15em;font-weight:600;color:var(--vscode-editor-foreground)}
 #answer{margin-top:10px}
-#tools{margin-top:18px}
+#tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
 .value{padding:12px 0;border-top:1px solid var(--line)}
 .value label,.value .label{display:block;font-weight:600}
 .value .id{display:block;font-size:.92em;color:var(--muted);font-family:var(--vscode-editor-font-family)}
