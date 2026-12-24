@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "2fe27eaa310ff20b",
-      "source": "4ab53500a4d299b4",
+      "hash": "d6324391f6d14163",
+      "source": "ce6c8da608dba1aa",
       "glossary": {
         "automation": "automatisation",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "opening-a-run",
@@ -164,16 +164,81 @@
       "date": "2026-12-21"
     },
     {
+      "id": "what-would-this-do-now",
+      "hash": "53726b815e5bc83f",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "integration": "intégration",
+        "script": "script",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "e14d3658034cec0b",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "30c87c5a509fc9a5",
+      "source": "1179932103675f3d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
       "id": "what-if-it-restarts-halfway",
-      "hash": "396ad0c103d6fdda",
-      "source": "5244bc2341d2ed76",
+      "hash": "9cbe674a370169d9",
+      "source": "be4255467e5ee266",
       "glossary": {
         "automation": "automatisation",
         "restart": "redémarrer",
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "f69e597724113833",
+      "source": "8d66ae12c549f73c",
+      "glossary": {
+        "Open in Home Assistant": "Ouvrir dans Home Assistant",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "90a33f07b8a8ef35",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     }
   ]
 }

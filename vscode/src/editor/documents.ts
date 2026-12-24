@@ -127,6 +127,8 @@ import { registerHistory } from "./runs/run-history.ts";
 import { practiceHome, practiceRemote } from "./practice/hallway.ts";
 import { practiceUri, registerPractice } from "./practice/practice.ts";
 import type { RunSource } from "./runs/trace-viewer.ts";
+import { underCursor } from "./run-now/in-file.ts";
+import { registerRunNow } from "./run-now/register.ts";
 import { impactLocations } from "./search/impact-locations.ts";
 import { managedCounterpart } from "./runs/debug/counterpart.ts";
 import { registerDebugger } from "./runs/debug/editor.ts";
@@ -150,6 +152,8 @@ import { registerFileValidation } from "./validation/file-validation.ts";
 import { registerValidation } from "./validation/validation-editor.ts";
 import { registerAliasHover } from "./why/alias-hover.ts";
 import { showLine } from "./why/line.ts";
+import { registerTryHover } from "./dry-run/alias-hover.ts";
+import { registerTry } from "./dry-run/command.ts";
 import { registerWhy } from "./why/register.ts";
 import type { Place } from "./why/story.ts";
 import { documentOwnership } from "./workspace/ownership.ts";
@@ -158,7 +162,10 @@ import {
   openCommand,
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
-import { openInHomeAssistant } from "./workspace/open-in-home-assistant.ts";
+import {
+  openInHomeAssistant,
+  savedItems,
+} from "./workspace/open-in-home-assistant.ts";
 import { registerAutomationSwitch } from "./workspace/switch-automation.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { finishesLines } from "./yaml/line-end/typing.ts";
@@ -294,6 +301,9 @@ export function registerDocuments(
   // Before the other hovers: what comes first here goes below them.
   context.subscriptions.push(registerNoteHover(targets.resolve, lookup));
   registerAliasHover(context, targets.resolve, lookup);
+  context.subscriptions.push(
+    registerTryHover(() => data, { lookup, resolve: linked.resolve }),
+  );
   const ends = lineEnds();
   const names = registerTargetNames(targets.resolve, ends);
   registerRecipes(context, async (doc, forId) => {
@@ -1002,6 +1012,10 @@ export function registerDocuments(
       showLine(remote, place, valid, openWritten, (doc) => lookup(doc.uri)),
     open: recordings.open,
   });
+  const tryNow = registerTry(current, () => data, {
+    lookup,
+    resolve: linked.resolve,
+  });
   const summary = registerEntitySummary(context, current, (remote, id) =>
     entities.inspectReference(remote, id),
   );
@@ -1131,6 +1145,7 @@ export function registerDocuments(
   const lines = finishesLines(resolveTemplate, own);
 
   activeDraftChanged();
+  const saved = savedItems(api, files);
   context.subscriptions.push(
     registerInlineDiagnostics(ends),
     registerTemplateSnippets(resolveTemplate),
@@ -1153,6 +1168,7 @@ export function registerDocuments(
     registerRequiredInputs(resolveSource),
     own,
     why,
+    tryNow,
     registerNewLines(recognized, own),
     lines,
     registerAfterEnter(own, [
@@ -1226,7 +1242,15 @@ export function registerDocuments(
     }),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
-    openInHomeAssistant(api, files),
+    openInHomeAssistant(saved),
+    registerRunNow({
+      ...saved,
+      inFile: underCursor(projects, linked, current),
+      current,
+      away: () => away,
+      nameOf: (id) => entities.nameOf(id),
+      open: recordings.open,
+    }),
     command("viewDashboard", dashboard("beside"), yamlDashboard("beside")),
     command(
       "openDashboardExternal",
@@ -1315,6 +1339,7 @@ export function registerDocuments(
     // home clears them at once.
     updateSimulation(next);
     why.changeHome(remote, next);
+    tryNow.changeHome(remote, next);
     updateDashboardPreview(next);
     linked.changeHome(data);
     recheckFiles?.();

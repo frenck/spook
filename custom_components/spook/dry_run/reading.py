@@ -8,8 +8,11 @@ with Home Assistant's own `render_complex`, the way the step itself would.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from contextvars import copy_context
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
+
+from jinja2 import nodes
 
 from homeassistant.const import CONF_ENABLED
 from homeassistant.core import valid_entity_id
@@ -22,31 +25,42 @@ from homeassistant.helpers.trace import (
     trace_stack_push,
 )
 
-from .assume import pretending
+from ..templates.reading import template_tree
+from .assume import another_time, pretending, taking_notes
 from .unknown import UnknownRead, noticing_unknown_reads, unknown_reads
+from .why import why
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
 
     from .taint import Taint
+    from .why import Why
+
+
+# What asks a moment for the time of now, like `now().now()`: Python answers
+# that itself, from the real clock, and nobody can hand it another one.
+_ASKS_PYTHON: Final = frozenset({"now", "today", "utcnow"})
 
 
 class NotKnown(Exception):  # noqa: N818 - it says what happened
     """What a step needs is not known, so the step cannot be told."""
 
-    def __init__(self, why: str) -> None:
-        """Keep why, in words."""
-        super().__init__(why)
-        self.why = why
+    def __init__(self, because: Why) -> None:
+        """Keep why."""
+        super().__init__(because)
+        self.why = because
 
 
-def on_its_own[T](work: Callable[..., T], *args: Any) -> T:
+def on_its_own[T](work: Callable[..., T], *args: Any, for_real: bool = False) -> T:
     """Return what `work` returns, done in a context of its own.
 
     A template that fails notes it on the step of whatever trace runs at the
     time. The conversation that asked can be part of a run with a trace of
     its own, and a dry run has no business writing in it. It reads the
-    states the dry run assumes, if any.
+    house and the clock as the dry run sees them.
+
+    `for_real` is for what the step itself does. What it reads then is what
+    the walk looked at; anything else only looks ahead.
     """
 
     def _outside_any_trace() -> T:
@@ -55,7 +69,7 @@ def on_its_own[T](work: Callable[..., T], *args: Any) -> T:
         trace_stack_cv.set(None)
         trace_path_stack_cv.set(None)
         trace_stack_push(trace_stack_cv, TraceElement(None, "dry_run"))
-        with pretending():
+        with pretending(), taking_notes() if for_real else nullcontext():
             return work(*args)
 
     return copy_context().run(_outside_any_trace)
@@ -106,6 +120,16 @@ def uses_random(value: Any) -> bool:
     return any("random" in template.template for template in templates_in(value))
 
 
+def _asks_python_for_the_time(template: Template) -> bool:
+    """Return whether a template asks a moment for the time, not the walk."""
+    if template.is_static or (tree := template_tree(template.template)) is None:
+        return False
+    return any(
+        isinstance(call.node, nodes.Getattr) and call.node.attr in _ASKS_PYTHON
+        for call in tree.find_all(nodes.Call)
+    )
+
+
 def check_reads(
     taint: Taint,
     value: Any,
@@ -128,6 +152,8 @@ def check_reads(
     for template in templates:
         if unknown := unknown_reads(template, variables):
             raise NotKnown(unknown[0].reason)
+        if another_time() and _asks_python_for_the_time(template):
+            raise NotKnown(why("clock_not_pretended"))
 
     if limited:
         return
@@ -141,11 +167,11 @@ def check_reads(
         if touched:
             raise NotKnown(touched[0].reason)
 
-        why = taint.read(info.entities, info.domains, all_states=info.all_states)
-        if why is None and info.has_time:
-            why = taint.read_time()
-        if why is not None:
-            raise NotKnown(why)
+        changed = taint.read(info.entities, info.domains, all_states=info.all_states)
+        if changed is None and info.has_time:
+            changed = taint.read_time()
+        if changed is not None:
+            raise NotKnown(changed)
 
 
 def render(
@@ -166,7 +192,7 @@ def render(
     with noticing_unknown_reads() as touched:
         try:
             rendered = on_its_own(
-                render_complex, value, variables, limited, parse_result
+                render_complex, value, variables, limited, parse_result, for_real=True
             )
         except TemplateError:
             if touched:

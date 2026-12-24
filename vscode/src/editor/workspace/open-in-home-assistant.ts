@@ -10,9 +10,9 @@ import type { ExplorerFile } from "./explorer-model.ts";
 
 type SavedItem = { home: string; ref: DocumentRef; key: string };
 
-// The way back from Open in VS Code: an automation or a script in the editor
-// of Home Assistant itself.
-export function openInHomeAssistant(
+// What somebody selected that is saved in a home, and whether there is more of
+// it here than there.
+export function savedItems(
   api: Pick<EditorAPI, "open">,
   { lookup, localChanges }: Pick<DraftFiles, "lookup" | "localChanges">,
 ) {
@@ -44,6 +44,15 @@ export function openInHomeAssistant(
     );
   }
 
+  return { selected, hasLocalChanges };
+}
+
+// The way back from Open in VS Code: an automation or a script in the editor
+// of Home Assistant itself.
+export function openInHomeAssistant({
+  selected,
+  hasLocalChanges,
+}: ReturnType<typeof savedItems>) {
   async function open(target?: Uri | ExplorerFile) {
     const item = await selected(target);
     const { kind } = item.ref;

@@ -2,122 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { whyPage } from "../../../src/editor/why/page.ts";
 import { useDutch } from "../../dutch.ts";
-import { pageScript } from "../page-script.ts";
-
-type Node = InstanceType<typeof Element>;
-
-// Enough of a page for this one: what is in it, and where the focus is.
-let focused: Node | undefined;
-class Element {
-  children: (Node | string)[] = [];
-  parent?: Node;
-  attributes = new Map<string, string>();
-  // What is kept here becomes text, so a target of 0 is still one.
-  dataset: Record<string, string> = new Proxy(
-    {},
-    { set: (all, name, value) => Reflect.set(all, name, String(value)) },
-  );
-  hidden = false;
-  className = "";
-  title = "";
-  tag: string;
-  id: string;
-  constructor(tag: string, id = "") {
-    this.tag = tag;
-    this.id = id;
-  }
-  get textContent(): string {
-    return this.children
-      .map((child) => (typeof child === "string" ? child : child.textContent))
-      .join("");
-  }
-  set textContent(text: string) {
-    this.children = [text];
-  }
-  append(...children: (Node | string)[]) {
-    for (const child of children)
-      if (typeof child !== "string") child.parent = this;
-    this.children.push(...children);
-  }
-  replaceChildren(...children: Node[]) {
-    this.children = [];
-    this.append(...children);
-  }
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, value);
-  }
-  getAttribute(name: string) {
-    return this.attributes.get(name) ?? null;
-  }
-  removeAttribute(name: string) {
-    this.attributes.delete(name);
-  }
-  closest(tag: string): Node | null {
-    return this.tag === tag ? this : (this.parent?.closest(tag) ?? null);
-  }
-  all(tag: string): Node[] {
-    return this.children.flatMap((child) =>
-      typeof child === "string"
-        ? []
-        : [...(child.tag === tag ? [child] : []), ...child.all(tag)],
-    );
-  }
-  contains(node?: Node): boolean {
-    return !!node && (node === this || this.contains(node.parent));
-  }
-  focus() {
-    focused = this;
-  }
-}
+import { fakePage, focus, type Node } from "../answer/fake-page.ts";
 
 function page() {
-  const body = new Element("body");
-  const nav = new Element("nav");
-  const part = (tag: string, id: string, parent = body) => {
-    const made = new Element(tag, id);
-    parent.append(made);
-    return made;
-  };
-  for (const id of ["back", "again", "time", "other"])
-    part("button", id, nav).dataset.action = id;
-  body.append(nav);
-  for (const id of ["heading", "status", "about", "answer", "notes"])
-    part("div", id);
-  const ids = new Map(
-    [...body.all("div"), ...nav.all("button")].map((node) => [node.id, node]),
-  );
-
-  focused = undefined;
-  const sent: unknown[] = [];
-  let click!: (event: { target: Node }) => void;
-  let receive!: (event: { data: unknown }) => void;
-  new Function(
-    "acquireVsCodeApi",
-    "document",
-    "window",
-    pageScript(whyPage("Home")),
-  )(
-    () => ({ postMessage: (message: unknown) => sent.push(message) }),
-    {
-      getElementById: (id: string) => ids.get(id),
-      createElement: (tag: string) => new Element(tag),
-      querySelectorAll: () => body.all("button"),
-      addEventListener: (_: string, run: typeof click) => (click = run),
-      hasFocus: () => true,
-      get activeElement() {
-        return focused;
-      },
-    },
-    { addEventListener: (_: string, run: typeof receive) => (receive = run) },
-  );
-  return {
-    sent,
-    get: (id: string) => ids.get(id)!,
-    buttons: () => ids.get("answer")!.all("button"),
-    press: (target: Node) => click({ target }),
-    show: (more: object = {}) =>
-      receive({ data: structuredClone({ ...view, ...more }) }),
-  };
+  const h = fakePage(whyPage("Home"));
+  return { ...h, show: (more = {}) => h.receive({ ...view, ...more }) };
 }
 
 const view = {
@@ -172,7 +61,7 @@ test("an answer is text, with a name for everything that can be chosen", () => {
     view.rows[0].buttons[0].describe,
   );
   assert.equal(h.get("notes").textContent, "The recorder keeps 10 days.");
-  assert.equal(focused, h.get("heading"));
+  assert.equal(focus(), h.get("heading"));
 
   h.press(name);
   h.press(line);
@@ -185,18 +74,18 @@ test("an answer is text, with a name for everything that can be chosen", () => {
 test("the focus only moves when somebody went on, or lost where they were", () => {
   const h = page();
   h.show({ focus: false });
-  assert.equal(focused, undefined);
+  assert.equal(focus(), undefined);
 
   h.get("again").focus();
   h.show({ version: 2, focus: false });
-  assert.equal(focused, h.get("again"), "asked again, and still there");
+  assert.equal(focus(), h.get("again"), "asked again, and still there");
 
   const [name] = h.buttons();
   name.focus();
   h.show({ version: 2, focus: false, status: "Disconnected" });
-  assert.equal(focused, name, "the same answer is not drawn again");
+  assert.equal(focus(), name, "the same answer is not drawn again");
   h.show({ version: 3, focus: false });
-  assert.equal(focused, h.get("heading"));
+  assert.equal(focus(), h.get("heading"));
 });
 
 test("without a connection only the way back works, and buttons stay in reach", () => {

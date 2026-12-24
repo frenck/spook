@@ -129,11 +129,11 @@ test("invalid category measurements fall back to the validated count", () => {
 
 test("what a home can look up reads in another language too", (context) => {
   useDutch(context);
-  const asked = ["entity.why", "automation.why_not"];
+  const asked = ["entity.why", "automation.why_not", "editor.dry_run"];
   assert.deepEqual(
     featureGroups(asked, true, true).map(({ description }) => description),
     [
-      "waarom een entiteit veranderde, waarom een automatisering niet is uitgevoerd",
+      "waarom een entiteit veranderde, waarom een automatisering niet is uitgevoerd, wat een concept nu zou doen",
     ],
   );
 });

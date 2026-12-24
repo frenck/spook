@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.core import State
 
 from .unknown import Unknown
+from .why import not_said
 
 
 # One return per kind of value.
@@ -19,7 +20,7 @@ def plain(value: Any) -> Any:  # noqa: PLR0911
     an answer needs.
     """
     if isinstance(value, Unknown):
-        return f"unknown: {value.reason}"
+        return not_said(value.reason)
     if isinstance(value, dict):
         return {str(key): plain(inner) for key, inner in value.items()}
     if isinstance(value, (list, tuple, set)):

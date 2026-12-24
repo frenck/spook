@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "470b7197cd6cec10",
-      "source": "4ab53500a4d299b4",
+      "hash": "ccd614ce80e28868",
+      "source": "ce6c8da608dba1aa",
       "glossary": {
         "automation": "自动化",
         "script": "脚本"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "opening-a-run",
@@ -164,16 +164,81 @@
       "date": "2026-12-21"
     },
     {
+      "id": "what-would-this-do-now",
+      "hash": "3a55c747adf93083",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "integration": "集成",
+        "script": "脚本",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "38d4e221fa887dc5",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "30c87c5a509fc9a5",
+      "source": "1179932103675f3d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
       "id": "what-if-it-restarts-halfway",
-      "hash": "3d53fc49b72a2a4b",
-      "source": "5244bc2341d2ed76",
+      "hash": "3508998334dbff75",
+      "source": "be4255467e5ee266",
       "glossary": {
         "automation": "自动化",
         "restart": "重启",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "16cbbc58d80c8482",
+      "source": "8d66ae12c549f73c",
+      "glossary": {
+        "Open in Home Assistant": "在 Home Assistant 中打开",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "09802b97870ef0b9",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     }
   ]
 }

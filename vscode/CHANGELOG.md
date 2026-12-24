@@ -6,7 +6,7 @@ Spook lets you work on your own Home Assistant from VS Code, in the desktop app,
 
 - The **Home** view lists your automations, scripts, scenes and dashboards. Open one, change it, compare it with what your home has, and save it back. **Undo Last Save…** brings the previous one back.
 - While you type, Spook suggests the entities, devices, areas and actions of your home, and shows their current state when you hover over them. It marks what does not exist or does not fit.
-- Recorded runs show in the editor, step by step. Place a breakpoint, simulate a run, or see why nothing happened.
+- Recorded runs show in the editor, step by step. Place a breakpoint, simulate a run, or see why nothing happened. Ask what a draft would do now, before you save it.
 - **Find Where an Entity Is Used…** looks through your whole home. The X-ray shows how things are connected.
 - **Catalog** has every trigger, condition and action of your home. **Watch** keeps the entities and templates you follow in sight.
 - Repairs and logs of Home Assistant are next to your code.

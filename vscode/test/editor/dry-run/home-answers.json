@@ -1,0 +1,2908 @@
+{
+  "reasons": [
+    {
+      "code": "home_assistant",
+      "facts": {
+        "said": "extra keys not allowed"
+      }
+    },
+    {
+      "code": "stop_with_error",
+      "facts": {
+        "message": "Broken"
+      }
+    },
+    {
+      "code": "reads_unknown",
+      "facts": {
+        "name": "level",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "reads_changed",
+      "facts": {
+        "entity_id": "light.hall",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "reads_house",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "reads_clock",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "no_trigger_given",
+      "facts": {}
+    },
+    {
+      "code": "not_there_yet",
+      "facts": {}
+    },
+    {
+      "code": "context_of_a_run",
+      "facts": {}
+    },
+    {
+      "code": "trigger_data_not_given",
+      "facts": {}
+    },
+    {
+      "code": "trigger_data_partly_known",
+      "facts": {}
+    },
+    {
+      "code": "set_by_a_trigger",
+      "facts": {}
+    },
+    {
+      "code": "drawn",
+      "facts": {}
+    },
+    {
+      "code": "response",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "response_if_any",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "wait_for_the_house",
+      "facts": {}
+    },
+    {
+      "code": "wait_for_something",
+      "facts": {}
+    },
+    {
+      "code": "set_by_a_waited_trigger",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "step_changes",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "step_may_change",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "step_waits",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "step_hands_over",
+      "facts": {
+        "step": "action/0",
+        "field": "brightness"
+      }
+    },
+    {
+      "code": "step_calls",
+      "facts": {
+        "step": "action/0",
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "step_fires",
+      "facts": {
+        "step": "action/0",
+        "event": "boo"
+      }
+    },
+    {
+      "code": "step_runs",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "step_starts",
+      "facts": {
+        "step": "action/0",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "step_goes_on",
+      "facts": {
+        "step": "action/0"
+      }
+    },
+    {
+      "code": "state_of_now",
+      "facts": {}
+    },
+    {
+      "code": "how_long_at_another_time",
+      "facts": {}
+    },
+    {
+      "code": "condition_at_another_time",
+      "facts": {
+        "kind": "state"
+      }
+    },
+    {
+      "code": "clock_not_pretended",
+      "facts": {}
+    },
+    {
+      "code": "scene_not_walked",
+      "facts": {}
+    },
+    {
+      "code": "device_action_not_walked",
+      "facts": {}
+    },
+    {
+      "code": "event_not_walked",
+      "facts": {}
+    },
+    {
+      "code": "parallel_not_walked",
+      "facts": {}
+    },
+    {
+      "code": "repeat_not_walked",
+      "facts": {}
+    },
+    {
+      "code": "step_kind_unknown",
+      "facts": {
+        "kind": "state"
+      }
+    },
+    {
+      "code": "rounds_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "too_many_rounds",
+      "facts": {
+        "rounds": 1000
+      }
+    },
+    {
+      "code": "script_calls_itself",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "scripts_too_deep",
+      "facts": {
+        "entity_id": "light.hall",
+        "depth": 10
+      }
+    },
+    {
+      "code": "too_many_steps",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "script_unreadable",
+      "facts": {
+        "entity_id": "light.hall",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "script_not_opened",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "script_fields_unknown",
+      "facts": {
+        "entity_id": "light.hall",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "script_may_run_already",
+      "facts": {
+        "entity_id": "light.hall",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "script_runs_already",
+      "facts": {
+        "entity_id": "light.hall",
+        "mode": "single"
+      }
+    },
+    {
+      "code": "script_turns_this_off",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "enabled_drawn",
+      "facts": {}
+    },
+    {
+      "code": "enabled_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "response_may_be_missing",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "runs_something_else",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "changes_the_setup",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "toggles_itself",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "may_turn_itself_off",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "stop_actions_unclear",
+      "facts": {}
+    },
+    {
+      "code": "condition_reads_unknown",
+      "facts": {
+        "kind": "state"
+      }
+    },
+    {
+      "code": "value_template_reads_unknown",
+      "facts": {}
+    },
+    {
+      "code": "template_draws",
+      "facts": {}
+    },
+    {
+      "code": "condition_draws",
+      "facts": {
+        "kind": "state"
+      }
+    },
+    {
+      "code": "duration_drawn",
+      "facts": {
+        "key": "timeout"
+      }
+    },
+    {
+      "code": "duration_unknown",
+      "facts": {
+        "key": "timeout",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "may_time_out",
+      "facts": {}
+    },
+    {
+      "code": "wait_draws",
+      "facts": {}
+    },
+    {
+      "code": "times_out_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "waits_forever",
+      "facts": {}
+    },
+    {
+      "code": "action_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "target_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "target_may_be_invalid",
+      "facts": {}
+    },
+    {
+      "code": "features_unknown",
+      "facts": {
+        "entity_id": "light.hall",
+        "action": "light.turn_on",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "features_unreadable",
+      "facts": {}
+    },
+    {
+      "code": "data_may_be_refused",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "entity_may_refuse",
+      "facts": {
+        "entity_id": "light.hall",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "data_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "replaces_with_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "no_rule_no_entity",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "variable_draws",
+      "facts": {
+        "name": "level"
+      }
+    },
+    {
+      "code": "no_rule",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "no_options",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "is_a_group",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "data_handed_on",
+      "facts": {
+        "action": "light.turn_on",
+        "handed_to": "light.turn_on"
+      }
+    },
+    {
+      "code": "other_domain",
+      "facts": {
+        "entity_id": "light.hall",
+        "domain": "light",
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "text_may_be_refused",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "amount_may_be_refused",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "preset_modes_not_reported",
+      "facts": {
+        "entity_id": "light.hall",
+        "value": "eco"
+      }
+    },
+    {
+      "code": "field_missing",
+      "facts": {
+        "field": "brightness"
+      }
+    },
+    {
+      "code": "range_not_reported",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "options_not_reported",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "text_may_be_left_alone",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "step_with_amount",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "step_not_reported",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "steps_from_where_it_is",
+      "facts": {
+        "action": "light.turn_on",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "asks_for_more",
+      "facts": {
+        "field": "brightness"
+      }
+    },
+    {
+      "code": "steps_brightness",
+      "facts": {}
+    },
+    {
+      "code": "brightness_no_number",
+      "facts": {}
+    },
+    {
+      "code": "default_profile",
+      "facts": {}
+    },
+    {
+      "code": "color_temperature_as_color",
+      "facts": {}
+    },
+    {
+      "code": "color_temperature_out_of_range",
+      "facts": {}
+    },
+    {
+      "code": "notification_text_unknown",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "clears_a_phone",
+      "facts": {
+        "tag": "laundry"
+      }
+    },
+    {
+      "code": "replaces_on_a_phone",
+      "facts": {
+        "tag": "laundry"
+      }
+    },
+    {
+      "code": "response_not_defined",
+      "facts": {
+        "name": "level"
+      }
+    },
+    {
+      "code": "count_no_number",
+      "facts": {
+        "value": "eco"
+      }
+    },
+    {
+      "code": "items_no_list",
+      "facts": {}
+    },
+    {
+      "code": "script_response_no_mapping",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "no_time_period",
+      "facts": {
+        "key": "timeout",
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "timed_out",
+      "facts": {}
+    },
+    {
+      "code": "action_not_found",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "only_gives_a_response",
+      "facts": {}
+    },
+    {
+      "code": "gives_no_response",
+      "facts": {}
+    },
+    {
+      "code": "features_missing",
+      "facts": {
+        "entity_id": "light.hall",
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "outside_the_range",
+      "facts": {
+        "value": "eco",
+        "entity_id": "light.hall",
+        "min": 0.0,
+        "max": 100.0
+      }
+    },
+    {
+      "code": "not_an_option",
+      "facts": {
+        "value": "eco",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "not_a_preset_mode",
+      "facts": {
+        "value": "eco",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "trigger_variables_fail",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "turns_itself_off",
+      "facts": {}
+    },
+    {
+      "code": "error_passed_over",
+      "facts": {}
+    },
+    {
+      "code": "alerts_again",
+      "facts": {
+        "tag": "laundry"
+      }
+    },
+    {
+      "code": "ends_this_sequence",
+      "facts": {}
+    },
+    {
+      "code": "ends_this_round",
+      "facts": {}
+    },
+    {
+      "code": "ends_this_script",
+      "facts": {}
+    },
+    {
+      "code": "is_off",
+      "facts": {}
+    },
+    {
+      "code": "runs_already",
+      "facts": {}
+    },
+    {
+      "code": "trigger_disabled",
+      "facts": {
+        "index": 1
+      }
+    },
+    {
+      "code": "trigger_not_just_now",
+      "facts": {
+        "entity_id": "light.hall",
+        "state": "off"
+      }
+    },
+    {
+      "code": "fields_not_given",
+      "facts": {
+        "names": ["brightness", "room"]
+      }
+    },
+    {
+      "code": "not_assumed",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "may_reach_this",
+      "facts": {
+        "action": "light.turn_on",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "may_reach_any",
+      "facts": {
+        "action": "light.turn_on"
+      }
+    },
+    {
+      "code": "handed_over",
+      "facts": {
+        "action": "light.turn_on",
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "too_slow",
+      "facts": {}
+    },
+    {
+      "code": "devices_not_loaded",
+      "facts": {
+        "names": ["brightness", "room"]
+      }
+    },
+    {
+      "code": "not_saved",
+      "facts": {}
+    },
+    {
+      "code": "not_managed",
+      "facts": {}
+    },
+    {
+      "code": "saved_unreadable",
+      "facts": {}
+    },
+    {
+      "code": "no_such_trigger_saved",
+      "facts": {}
+    },
+    {
+      "code": "invalid",
+      "facts": {
+        "because": {
+          "code": "reads_unknown",
+          "facts": {
+            "name": "trigger",
+            "because": {
+              "code": "no_trigger_given",
+              "facts": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "invalid_no_reason",
+      "facts": {}
+    },
+    {
+      "code": "no_trigger_with_id",
+      "facts": {
+        "id": "door"
+      }
+    },
+    {
+      "code": "which_trigger",
+      "facts": {}
+    },
+    {
+      "code": "no_trigger_at",
+      "facts": {
+        "count": 2,
+        "index": 1
+      }
+    },
+    {
+      "code": "which_entity",
+      "facts": {
+        "key": "timeout"
+      }
+    },
+    {
+      "code": "not_a_moment",
+      "facts": {
+        "key": "timeout"
+      }
+    },
+    {
+      "code": "not_an_entity_id",
+      "facts": {
+        "asked": "kitchen light"
+      }
+    },
+    {
+      "code": "assume_unknown_keys",
+      "facts": {
+        "entity_id": "light.hall",
+        "names": ["brightness", "room"]
+      }
+    },
+    {
+      "code": "assume_no_attributes",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    },
+    {
+      "code": "assume_no_state",
+      "facts": {
+        "entity_id": "light.hall"
+      }
+    }
+  ],
+  "answers": {
+    "everything": {
+      "kind": "automation",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {
+        "binary_sensor.door": {
+          "name": "door",
+          "state": "on"
+        },
+        "cover.garage": {
+          "name": "garage",
+          "state": "closed",
+          "device_class": "garage",
+          "door": "garage"
+        },
+        "input_number.level": {
+          "name": "level",
+          "state": "40.0"
+        },
+        "light.hall": {
+          "name": "hall",
+          "state": "off"
+        },
+        "light.lounge": {
+          "name": "lounge",
+          "state": "on"
+        },
+        "light.porch": {
+          "name": "porch",
+          "state": "unavailable"
+        },
+        "lock.front": {
+          "name": "Front door",
+          "state": "locked",
+          "door": "lock"
+        },
+        "switch.coffee": {
+          "name": "coffee",
+          "state": "off"
+        }
+      },
+      "run": {
+        "steps": [
+          {
+            "kind": "variables",
+            "path": "action/0",
+            "variables": {
+              "value": {
+                "level": 20,
+                "who": null
+              },
+              "unknown": [
+                {
+                  "at": ["who"],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "who",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "trigger.to_state",
+                          "because": {
+                            "code": "trigger_data_not_given",
+                            "facts": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/1",
+            "call": "light.turn_on",
+            "data": {
+              "value": {
+                "brightness": 20
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "changes",
+                "changes": [
+                  {
+                    "what": "state",
+                    "from": "off",
+                    "to": "on"
+                  },
+                  {
+                    "what": "brightness",
+                    "from": null,
+                    "to": 20
+                  }
+                ]
+              },
+              {
+                "entity_id": "light.lounge",
+                "is": "changes",
+                "changes": [
+                  {
+                    "what": "brightness",
+                    "from": 153,
+                    "to": 20
+                  }
+                ]
+              },
+              {
+                "entity_id": "light.porch",
+                "is": "skipped_unavailable"
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/2",
+            "skipped": "disabled"
+          },
+          {
+            "kind": "call_service",
+            "path": "action/3",
+            "call": "notify.phone",
+            "data": {
+              "value": null,
+              "unknown": [
+                {
+                  "at": [],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "who",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "trigger.to_state",
+                          "because": {
+                            "code": "trigger_data_not_given",
+                            "facts": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "choose",
+            "path": "action/4",
+            "checked": [
+              {
+                "path": "action/4/choose/0/conditions/0",
+                "condition": "state",
+                "result": false,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "off"
+                  }
+                }
+              },
+              {
+                "path": "action/4/choose/1/conditions/0",
+                "condition": "state",
+                "result": true,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "on"
+                  }
+                }
+              }
+            ],
+            "choose": 1
+          },
+          {
+            "kind": "call_service",
+            "path": "action/4/choose/1/sequence/0",
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "if",
+            "path": "action/5",
+            "checked": [
+              {
+                "path": "action/5/if/condition/0",
+                "condition": "state",
+                "result": false,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "off"
+                  }
+                }
+              }
+            ],
+            "if": "else"
+          },
+          {
+            "kind": "condition",
+            "checked": [
+              {
+                "path": "action/5/else/0",
+                "condition": "state",
+                "result": true,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "on"
+                  }
+                }
+              }
+            ],
+            "path": "action/5/else/0"
+          },
+          {
+            "kind": "call_service",
+            "path": "action/6",
+            "call": "lock.unlock",
+            "entities": [
+              {
+                "entity_id": "lock.front",
+                "is": "unknown",
+                "why": {
+                  "code": "no_rule",
+                  "facts": {
+                    "action": "lock.unlock"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "set_conversation_response",
+            "path": "action/7",
+            "conversation_response": {
+              "value": "The level is 20"
+            }
+          },
+          {
+            "kind": "event",
+            "path": "action/8",
+            "event": "door_opened",
+            "verdict": {
+              "is": "every_run"
+            },
+            "data": {
+              "value": {
+                "level": 20
+              }
+            }
+          },
+          {
+            "kind": "wait_template",
+            "path": "action/9",
+            "timeout": 60.0,
+            "continue_on_timeout": true,
+            "true_now": false,
+            "waits": true
+          },
+          {
+            "kind": "wait_for_trigger",
+            "path": "action/10",
+            "wait_for_trigger": {
+              "value": [
+                {
+                  "entity_id": ["binary_sensor.door"],
+                  "to": "off",
+                  "id": "door",
+                  "trigger": "state"
+                }
+              ]
+            },
+            "timeout": 60.0,
+            "continue_on_timeout": true,
+            "waits": true
+          },
+          {
+            "kind": "delay",
+            "path": "action/11",
+            "delay": 120.0,
+            "waits": true
+          },
+          {
+            "kind": "call_service",
+            "path": "action/12",
+            "data": {
+              "value": null,
+              "unknown": [
+                {
+                  "at": [],
+                  "why": {
+                    "code": "target_unknown",
+                    "facts": {
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "who",
+                          "because": {
+                            "code": "reads_unknown",
+                            "facts": {
+                              "name": "trigger.to_state",
+                              "because": {
+                                "code": "trigger_data_not_given",
+                                "facts": {}
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "call": "lock.lock"
+          }
+        ],
+        "end": {
+          "how": "cannot_tell",
+          "at": "action/12",
+          "why": {
+            "code": "target_unknown",
+            "facts": {
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "who",
+                  "because": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "trigger.to_state",
+                      "because": {
+                        "code": "trigger_data_not_given",
+                        "facts": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "changes": "something",
+        "unsure": [
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "who",
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "trigger.to_state",
+                  "because": {
+                    "code": "trigger_data_not_given",
+                    "facts": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "code": "no_rule",
+            "facts": {
+              "action": "lock.unlock"
+            }
+          },
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "trigger.to_state",
+              "because": {
+                "code": "trigger_data_not_given",
+                "facts": {}
+              }
+            }
+          }
+        ],
+        "notes": [],
+        "doors": [
+          {
+            "step": "action/6",
+            "action": "lock.unlock",
+            "verdict": {
+              "is": "unknown",
+              "why": {
+                "code": "no_rule",
+                "facts": {
+                  "action": "lock.unlock"
+                }
+              }
+            },
+            "entity_id": "lock.front",
+            "door": "lock"
+          }
+        ],
+        "may_reach": [
+          {
+            "step": "action/12",
+            "action": "lock.lock",
+            "why": {
+              "code": "may_reach_any",
+              "facts": {
+                "action": "lock.lock"
+              }
+            },
+            "any": true
+          },
+          {
+            "step": "action/13",
+            "action": "cover.open_cover",
+            "why": {
+              "code": "may_reach_this",
+              "facts": {
+                "action": "cover.open_cover",
+                "entity_id": "cover.garage"
+              }
+            },
+            "entity_id": "cover.garage",
+            "door": "garage"
+          }
+        ],
+        "asks_for_trigger": false,
+        "conditions": {
+          "result": true,
+          "checked": [
+            {
+              "path": "condition/0",
+              "condition": "or",
+              "result": true,
+              "parts": [
+                {
+                  "path": "condition/0/conditions/0",
+                  "condition": "state",
+                  "result": false,
+                  "saw": {
+                    "value": {
+                      "state": "on",
+                      "wanted_state": "off"
+                    }
+                  }
+                },
+                {
+                  "path": "condition/0/conditions/1",
+                  "condition": "state",
+                  "result": true,
+                  "saw": {
+                    "value": {
+                      "state": "on",
+                      "wanted_state": "on"
+                    }
+                  }
+                },
+                {
+                  "path": "condition/0/conditions/2",
+                  "condition": "state",
+                  "skipped": "not_needed"
+                }
+              ]
+            },
+            {
+              "path": "condition/1",
+              "condition": "time",
+              "result": true,
+              "saw": {
+                "value": {
+                  "after": "00:00:00",
+                  "now_time": "12:00:00",
+                  "before": "23:59:59.999999"
+                }
+              }
+            },
+            {
+              "path": "condition/2",
+              "condition": "template",
+              "result": true,
+              "saw": {
+                "value": {
+                  "entities": ["light.lounge"]
+                }
+              }
+            },
+            {
+              "path": "condition/3",
+              "condition": "state",
+              "skipped": "disabled"
+            }
+          ]
+        },
+        "trigger": {
+          "data": {
+            "value": {
+              "id": "door",
+              "idx": "0",
+              "platform": "state",
+              "entity_id": "binary_sensor.door"
+            }
+          },
+          "not_given": ["to_state"]
+        },
+        "looked_at": [
+          {
+            "step": "condition/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "condition/1",
+            "clock": "2026-12-20T12:00:00-08:00"
+          },
+          {
+            "step": "condition/2",
+            "entity_id": "light.lounge",
+            "attribute": "brightness",
+            "value": 153
+          },
+          {
+            "step": "action/0",
+            "entity_id": "input_number.level",
+            "value": "20",
+            "pretended": true,
+            "now": "40.0"
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.porch",
+            "value": "unavailable"
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.hall",
+            "value": "off"
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.hall",
+            "attribute": "brightness",
+            "missing": true
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.lounge",
+            "value": "on"
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.lounge",
+            "attribute": "brightness",
+            "value": 153
+          },
+          {
+            "step": "action/4/choose/0/conditions/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "action/4/choose/1/conditions/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "action/5/if/condition/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "action/5/else/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "action/9",
+            "entity_id": "switch.coffee",
+            "value": "off"
+          }
+        ],
+        "assumed": {
+          "read": ["binary_sensor.door", "input_number.level"],
+          "not_read": [],
+          "not_found": ["sensor.gone"]
+        },
+        "limits": []
+      },
+      "triggers": [
+        {
+          "index": 0,
+          "path": "trigger/0",
+          "platform": "state",
+          "id": "door",
+          "alias": null,
+          "enabled": true,
+          "watches": ["binary_sensor.door"]
+        },
+        {
+          "index": 1,
+          "path": "trigger/1",
+          "platform": "state",
+          "id": "door",
+          "alias": null,
+          "enabled": false,
+          "watches": ["binary_sensor.door"]
+        }
+      ],
+      "fields": [],
+      "saved_run": {
+        "steps": [
+          {
+            "kind": "call_service",
+            "path": "action/0",
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/1",
+            "call": "light.turn_on",
+            "data": {
+              "value": {
+                "brightness": ""
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "unknown",
+                "why": {
+                  "code": "brightness_no_number",
+                  "facts": {}
+                }
+              },
+              {
+                "entity_id": "light.lounge",
+                "is": "unknown",
+                "why": {
+                  "code": "brightness_no_number",
+                  "facts": {}
+                }
+              },
+              {
+                "entity_id": "light.porch",
+                "is": "skipped_unavailable"
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/2",
+            "skipped": "disabled"
+          },
+          {
+            "kind": "call_service",
+            "path": "action/3",
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "is in",
+                "title": "Door"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          }
+        ],
+        "end": {
+          "how": "finished"
+        },
+        "changes": "something",
+        "unsure": [
+          {
+            "code": "brightness_no_number",
+            "facts": {}
+          }
+        ],
+        "notes": [],
+        "doors": [],
+        "may_reach": [],
+        "asks_for_trigger": false,
+        "conditions": {
+          "result": true,
+          "checked": [
+            {
+              "path": "condition/0",
+              "condition": "or",
+              "result": true,
+              "parts": [
+                {
+                  "path": "condition/0/conditions/0",
+                  "condition": "state",
+                  "result": false,
+                  "saw": {
+                    "value": {
+                      "state": "on",
+                      "wanted_state": "off"
+                    }
+                  }
+                },
+                {
+                  "path": "condition/0/conditions/1",
+                  "condition": "state",
+                  "result": true,
+                  "saw": {
+                    "value": {
+                      "state": "on",
+                      "wanted_state": "on"
+                    }
+                  }
+                },
+                {
+                  "path": "condition/0/conditions/2",
+                  "condition": "state",
+                  "skipped": "not_needed"
+                }
+              ]
+            },
+            {
+              "path": "condition/1",
+              "condition": "time",
+              "result": true,
+              "saw": {
+                "value": {
+                  "after": "00:00:00",
+                  "now_time": "12:00:00",
+                  "before": "23:59:59.999999"
+                }
+              }
+            },
+            {
+              "path": "condition/2",
+              "condition": "template",
+              "result": true,
+              "saw": {
+                "value": {
+                  "entities": ["light.lounge"]
+                }
+              }
+            },
+            {
+              "path": "condition/3",
+              "condition": "state",
+              "skipped": "disabled"
+            }
+          ]
+        },
+        "trigger": {
+          "data": {
+            "value": {
+              "id": "door",
+              "idx": "0",
+              "platform": "state",
+              "entity_id": "binary_sensor.door"
+            }
+          },
+          "not_given": []
+        },
+        "looked_at": [
+          {
+            "step": "condition/0",
+            "entity_id": "binary_sensor.door",
+            "value": "on",
+            "pretended": true,
+            "now": "on"
+          },
+          {
+            "step": "condition/1",
+            "clock": "2026-12-20T12:00:00-08:00"
+          },
+          {
+            "step": "condition/2",
+            "entity_id": "light.lounge",
+            "attribute": "brightness",
+            "value": 153
+          },
+          {
+            "step": "action/1",
+            "entity_id": "light.porch",
+            "value": "unavailable"
+          }
+        ],
+        "assumed": {
+          "read": ["binary_sensor.door"],
+          "not_read": ["input_number.level"],
+          "not_found": ["sensor.gone"]
+        },
+        "limits": []
+      },
+      "compared": {
+        "same": false,
+        "differences": [
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/1"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/3"
+          },
+          {
+            "what": "only",
+            "in": "saved",
+            "saved": "action/1"
+          },
+          {
+            "what": "only",
+            "in": "saved",
+            "saved": "action/3"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/6"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/7"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/8"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/9"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/10"
+          },
+          {
+            "what": "only",
+            "in": "draft",
+            "draft": "action/11"
+          }
+        ],
+        "not_known": [],
+        "until": {
+          "saved": null,
+          "draft": "action/12"
+        }
+      }
+    },
+    "at_another_time": {
+      "kind": "automation",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {},
+      "run": {
+        "steps": [
+          {
+            "kind": "call_service",
+            "path": "action/0",
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "stop",
+            "path": "action/1",
+            "stop": "Enough"
+          }
+        ],
+        "end": {
+          "how": "stopped",
+          "at": "action/1",
+          "stop": "Enough"
+        },
+        "changes": "something",
+        "unsure": [],
+        "notes": [],
+        "doors": [],
+        "may_reach": [],
+        "asks_for_trigger": false,
+        "conditions": {
+          "result": true,
+          "checked": [
+            {
+              "path": "condition/0",
+              "condition": "time",
+              "result": true,
+              "saw": {
+                "value": {
+                  "after": "22:00:00",
+                  "now_time": "23:00:00",
+                  "before": "23:59:59.999999"
+                }
+              }
+            }
+          ]
+        },
+        "looked_at": [
+          {
+            "step": "condition/0",
+            "clock": "2026-12-20T23:00:00-08:00",
+            "now": "2026-12-20T12:00:00-08:00"
+          }
+        ],
+        "assumed": {
+          "read": [],
+          "not_read": []
+        },
+        "limits": []
+      },
+      "triggers": [],
+      "fields": [],
+      "at": "2026-12-20T23:00:00-08:00"
+    },
+    "a_script": {
+      "kind": "script",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {
+        "light.hall": {
+          "name": "hall",
+          "state": "off"
+        }
+      },
+      "run": {
+        "steps": [
+          {
+            "kind": "call_service",
+            "path": "sequence/0",
+            "call": "light.turn_on",
+            "data": {
+              "value": {
+                "brightness": ""
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "unknown",
+                "why": {
+                  "code": "brightness_no_number",
+                  "facts": {}
+                }
+              }
+            ]
+          },
+          {
+            "kind": "repeat",
+            "path": "sequence/1",
+            "repeat": "count",
+            "times": 2,
+            "walked": 2
+          },
+          {
+            "kind": "call_service",
+            "path": "sequence/1/repeat/sequence/0",
+            "rounds": [1],
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "sequence/1/repeat/sequence/0",
+            "rounds": [2],
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          }
+        ],
+        "end": {
+          "how": "finished"
+        },
+        "changes": "something",
+        "unsure": [
+          {
+            "code": "brightness_no_number",
+            "facts": {}
+          }
+        ],
+        "notes": [
+          {
+            "code": "fields_not_given",
+            "facts": {
+              "names": ["level"]
+            }
+          }
+        ],
+        "doors": [],
+        "may_reach": [],
+        "asks_for_trigger": false,
+        "looked_at": [],
+        "assumed": {
+          "read": [],
+          "not_read": []
+        },
+        "limits": []
+      },
+      "triggers": [],
+      "fields": [
+        {
+          "field": "level",
+          "name": "Level",
+          "required": true,
+          "given": false,
+          "default": {
+            "value": 20
+          },
+          "selector": {
+            "value": null
+          }
+        },
+        {
+          "field": "room",
+          "name": null,
+          "required": false,
+          "given": true,
+          "default": {
+            "value": null
+          },
+          "selector": {
+            "value": {
+              "text": {
+                "multiline": false,
+                "multiple": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "loops_and_scripts": {
+      "kind": "automation",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {
+        "binary_sensor.door": {
+          "name": "door",
+          "state": "on"
+        },
+        "light.hall": {
+          "name": "hall",
+          "state": "off"
+        },
+        "lock.front": {
+          "name": "Front door",
+          "state": "locked",
+          "door": "lock"
+        },
+        "script.busy": {
+          "name": "busy",
+          "state": "on"
+        },
+        "script.dim": {
+          "name": "dim",
+          "state": "off"
+        }
+      },
+      "run": {
+        "steps": [
+          {
+            "kind": "repeat",
+            "path": "action/0",
+            "repeat": "for_each",
+            "times": 2,
+            "walked": 2,
+            "items": {
+              "value": [40, null],
+              "unknown": [
+                {
+                  "at": [1],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "repeat.item",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "trigger",
+                          "because": {
+                            "code": "no_trigger_given",
+                            "facts": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/0/repeat/sequence/0",
+            "rounds": [1],
+            "call": "script.dim",
+            "data": {
+              "value": {
+                "level": 40
+              }
+            },
+            "runs": [
+              {
+                "entity_id": "script.dim",
+                "end": {
+                  "how": "stopped",
+                  "at": "action/0/repeat/sequence/0/script.dim/sequence/2",
+                  "rounds": [1],
+                  "stop": "Dimmed",
+                  "response": {
+                    "value": {
+                      "level": 40
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/0",
+            "rounds": [1],
+            "call": "light.turn_on",
+            "data": {
+              "value": {
+                "brightness": 40
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "changes",
+                "changes": [
+                  {
+                    "what": "state",
+                    "from": "off",
+                    "to": "on"
+                  },
+                  {
+                    "what": "brightness",
+                    "from": null,
+                    "to": 40
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "variables",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/1",
+            "variables": {
+              "value": {
+                "answer": {
+                  "level": 40
+                }
+              }
+            },
+            "rounds": [1]
+          },
+          {
+            "kind": "stop",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/2",
+            "stop": "Dimmed",
+            "rounds": [1]
+          },
+          {
+            "kind": "condition",
+            "checked": [
+              {
+                "path": "action/0/repeat/sequence/1",
+                "condition": "state",
+                "result": false,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "off"
+                  }
+                }
+              }
+            ],
+            "path": "action/0/repeat/sequence/1",
+            "rounds": [1],
+            "ends": {
+              "code": "ends_this_round",
+              "facts": {}
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/0/repeat/sequence/0",
+            "rounds": [2],
+            "call": "script.dim",
+            "data": {
+              "value": {
+                "level": null
+              },
+              "unknown": [
+                {
+                  "at": ["level"],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "level",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "repeat.item",
+                          "because": {
+                            "code": "reads_unknown",
+                            "facts": {
+                              "name": "trigger",
+                              "because": {
+                                "code": "no_trigger_given",
+                                "facts": {}
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "runs": [
+              {
+                "entity_id": "script.dim",
+                "end": {
+                  "how": "stopped",
+                  "at": "action/0/repeat/sequence/0/script.dim/sequence/2",
+                  "rounds": [2],
+                  "stop": "Dimmed",
+                  "response": {
+                    "value": null,
+                    "unknown": [
+                      {
+                        "at": [],
+                        "why": {
+                          "code": "reads_unknown",
+                          "facts": {
+                            "name": "answer",
+                            "because": {
+                              "code": "reads_unknown",
+                              "facts": {
+                                "name": "level",
+                                "because": {
+                                  "code": "reads_unknown",
+                                  "facts": {
+                                    "name": "repeat.item",
+                                    "because": {
+                                      "code": "reads_unknown",
+                                      "facts": {
+                                        "name": "trigger",
+                                        "because": {
+                                          "code": "no_trigger_given",
+                                          "facts": {}
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/0",
+            "rounds": [2],
+            "call": "light.turn_on",
+            "data": {
+              "value": null,
+              "unknown": [
+                {
+                  "at": [],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "level",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "repeat.item",
+                          "because": {
+                            "code": "reads_unknown",
+                            "facts": {
+                              "name": "trigger",
+                              "because": {
+                                "code": "no_trigger_given",
+                                "facts": {}
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "unknown",
+                "why": {
+                  "code": "data_unknown",
+                  "facts": {
+                    "because": {
+                      "code": "reads_unknown",
+                      "facts": {
+                        "name": "level",
+                        "because": {
+                          "code": "reads_unknown",
+                          "facts": {
+                            "name": "repeat.item",
+                            "because": {
+                              "code": "reads_unknown",
+                              "facts": {
+                                "name": "trigger",
+                                "because": {
+                                  "code": "no_trigger_given",
+                                  "facts": {}
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "variables",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/1",
+            "variables": {
+              "value": {
+                "answer": null
+              },
+              "unknown": [
+                {
+                  "at": ["answer"],
+                  "why": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "answer",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "level",
+                          "because": {
+                            "code": "reads_unknown",
+                            "facts": {
+                              "name": "repeat.item",
+                              "because": {
+                                "code": "reads_unknown",
+                                "facts": {
+                                  "name": "trigger",
+                                  "because": {
+                                    "code": "no_trigger_given",
+                                    "facts": {}
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "rounds": [2]
+          },
+          {
+            "kind": "stop",
+            "path": "action/0/repeat/sequence/0/script.dim/sequence/2",
+            "stop": "Dimmed",
+            "rounds": [2]
+          },
+          {
+            "kind": "condition",
+            "checked": [
+              {
+                "path": "action/0/repeat/sequence/1",
+                "condition": "state",
+                "result": false,
+                "saw": {
+                  "value": {
+                    "state": "on",
+                    "wanted_state": "off"
+                  }
+                }
+              }
+            ],
+            "path": "action/0/repeat/sequence/1",
+            "rounds": [2],
+            "ends": {
+              "code": "ends_this_round",
+              "facts": {}
+            }
+          },
+          {
+            "kind": "repeat",
+            "path": "action/1",
+            "repeat": "until",
+            "times": 2,
+            "walked": 2,
+            "checked": [
+              {
+                "path": "action/1/repeat/until/0",
+                "condition": "template",
+                "result": true,
+                "saw": {
+                  "value": {
+                    "entities": []
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/1/repeat/sequence/0",
+            "rounds": [1],
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/1/repeat/sequence/0",
+            "rounds": [2],
+            "call": "notify.phone",
+            "data": {
+              "value": {
+                "message": "Boo"
+              }
+            },
+            "verdict": {
+              "is": "every_run"
+            }
+          },
+          {
+            "kind": "call_service",
+            "path": "action/2",
+            "call": "script.turn_on",
+            "data": {
+              "value": {
+                "variables": {
+                  "level": 10
+                }
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "script.busy",
+                "is": "already"
+              },
+              {
+                "entity_id": "script.dim",
+                "is": "every_run"
+              }
+            ],
+            "runs": [
+              {
+                "entity_id": "script.busy",
+                "not_started": {
+                  "code": "script_runs_already",
+                  "facts": {
+                    "entity_id": "script.busy",
+                    "mode": "single"
+                  }
+                }
+              },
+              {
+                "entity_id": "script.dim",
+                "end": {
+                  "how": "stopped",
+                  "at": "action/2/script.dim/sequence/2",
+                  "stop": "Dimmed",
+                  "response": {
+                    "value": {
+                      "level": 10
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "call_service",
+            "path": "action/2/script.dim/sequence/0",
+            "background": true,
+            "call": "light.turn_on",
+            "data": {
+              "value": {
+                "brightness": 10
+              }
+            },
+            "entities": [
+              {
+                "entity_id": "light.hall",
+                "is": "unknown",
+                "why": {
+                  "code": "reads_changed",
+                  "facts": {
+                    "entity_id": "light.hall",
+                    "because": {
+                      "code": "step_changes",
+                      "facts": {
+                        "step": "action/0/repeat/sequence/0/script.dim/sequence/0"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "variables",
+            "path": "action/2/script.dim/sequence/1",
+            "variables": {
+              "value": {
+                "answer": {
+                  "level": 10
+                }
+              }
+            },
+            "background": true
+          },
+          {
+            "kind": "stop",
+            "path": "action/2/script.dim/sequence/2",
+            "stop": "Dimmed",
+            "background": true
+          },
+          {
+            "kind": "repeat",
+            "path": "action/3",
+            "repeat": "while",
+            "times": null,
+            "walked": 0,
+            "checked": [
+              {
+                "path": "action/3/repeat/while/0",
+                "condition": "template",
+                "result": null,
+                "unknown": {
+                  "code": "reads_changed",
+                  "facts": {
+                    "entity_id": "light.hall",
+                    "because": {
+                      "code": "step_changes",
+                      "facts": {
+                        "step": "action/0/repeat/sequence/0/script.dim/sequence/0"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "end": {
+          "how": "cannot_tell",
+          "at": "action/3",
+          "why": {
+            "code": "reads_changed",
+            "facts": {
+              "entity_id": "light.hall",
+              "because": {
+                "code": "step_changes",
+                "facts": {
+                  "step": "action/0/repeat/sequence/0/script.dim/sequence/0"
+                }
+              }
+            }
+          }
+        },
+        "changes": "something",
+        "unsure": [
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "level",
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "repeat.item",
+                  "because": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "trigger",
+                      "because": {
+                        "code": "no_trigger_given",
+                        "facts": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "code": "data_unknown",
+            "facts": {
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "level",
+                  "because": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "repeat.item",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "trigger",
+                          "because": {
+                            "code": "no_trigger_given",
+                            "facts": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "code": "reads_changed",
+            "facts": {
+              "entity_id": "light.hall",
+              "because": {
+                "code": "step_changes",
+                "facts": {
+                  "step": "action/0/repeat/sequence/0/script.dim/sequence/0"
+                }
+              }
+            }
+          },
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "trigger",
+              "because": {
+                "code": "no_trigger_given",
+                "facts": {}
+              }
+            }
+          },
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "repeat.item",
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "trigger",
+                  "because": {
+                    "code": "no_trigger_given",
+                    "facts": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "code": "reads_unknown",
+            "facts": {
+              "name": "answer",
+              "because": {
+                "code": "reads_unknown",
+                "facts": {
+                  "name": "level",
+                  "because": {
+                    "code": "reads_unknown",
+                    "facts": {
+                      "name": "repeat.item",
+                      "because": {
+                        "code": "reads_unknown",
+                        "facts": {
+                          "name": "trigger",
+                          "because": {
+                            "code": "no_trigger_given",
+                            "facts": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "notes": [],
+        "doors": [],
+        "may_reach": [
+          {
+            "step": "action/4",
+            "action": "lock.unlock",
+            "why": {
+              "code": "may_reach_this",
+              "facts": {
+                "action": "lock.unlock",
+                "entity_id": "lock.front"
+              }
+            },
+            "entity_id": "lock.front",
+            "door": "lock"
+          }
+        ],
+        "asks_for_trigger": true,
+        "looked_at": [
+          {
+            "step": "action/0/repeat/sequence/0",
+            "entity_id": "script.dim",
+            "value": "off"
+          },
+          {
+            "step": "action/0/repeat/sequence/0/script.dim/sequence/0",
+            "entity_id": "light.hall",
+            "value": "off"
+          },
+          {
+            "step": "action/0/repeat/sequence/0/script.dim/sequence/0",
+            "entity_id": "light.hall",
+            "attribute": "brightness",
+            "missing": true
+          },
+          {
+            "step": "action/0/repeat/sequence/1",
+            "entity_id": "binary_sensor.door",
+            "value": "on"
+          },
+          {
+            "step": "action/2",
+            "entity_id": "script.busy",
+            "value": "on"
+          },
+          {
+            "step": "action/2",
+            "entity_id": "script.dim",
+            "value": "off"
+          }
+        ],
+        "assumed": {
+          "read": [],
+          "not_read": []
+        },
+        "limits": []
+      },
+      "triggers": [],
+      "fields": []
+    },
+    "with_a_mistake": {
+      "kind": "automation",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {},
+      "problem": {
+        "code": "invalid",
+        "facts": {
+          "because": {
+            "code": "home_assistant",
+            "facts": {
+              "said": "not a valid option"
+            }
+          }
+        },
+        "path": ["actions", 0, "x"]
+      }
+    },
+    "asks_about_a_device": {
+      "kind": "automation",
+      "asked_at": "2026-12-20T12:00:00-08:00",
+      "time_zone": "US/Pacific",
+      "entities": {},
+      "problem": {
+        "code": "devices_not_loaded",
+        "facts": {
+          "names": ["Philips Hue"]
+        }
+      },
+      "not_loaded": [
+        {
+          "domain": "hue",
+          "name": "Philips Hue",
+          "steps": ["trigger/0"],
+          "saved_steps": []
+        }
+      ]
+    }
+  }
+}

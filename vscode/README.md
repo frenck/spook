@@ -29,8 +29,10 @@ Follow a recorded run to the exact line where a condition passed or stopped the 
 
 - **Find entities by name.** Type a friendly name and let Spook fill in the entity ID.
 - **Ask why.** Right-click an entity and choose **Why Is It Like This?**, or an automation and choose **Why Did This Not Run?**. The answer comes from the records of your home, with **Show Line** to the action, trigger or condition.
+- **Try it before it counts.** Right-click in an automation or script and choose **What Would This Do Now?** to read what it would do, step by step, with your home as it is or with values you make up. Nothing is switched.
 - **Follow a script call.** Jump from an automation to the script it runs and check the inputs it expects.
 - **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
+- **Run it for real.** Right-click an automation or script, saved or in your own YAML files, and choose **Run Now…**. Spook first says what it does, with every door, lock and alarm by name.
 - **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links.
 
 ## Use Copilot with Home Assistant

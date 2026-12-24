@@ -595,6 +595,12 @@
         "icon": "$(history)"
       },
       {
+        "command": "spook.runNow",
+        "title": "%command.spook.runNow%",
+        "category": "Spook",
+        "icon": "$(play)"
+      },
+      {
         "command": "spook.showItemRuns",
         "title": "%command.spook.showItemRuns%",
         "category": "Spook",
@@ -683,6 +689,11 @@
       {
         "command": "spook.whyNotRun",
         "title": "%command.spook.whyNotRun%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.tryNow",
+        "title": "%command.spook.tryNow%",
         "category": "Spook"
       },
       {
@@ -1614,6 +1625,10 @@
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/)"
         },
         {
+          "command": "spook.runNow",
+          "when": "isWorkspaceTrusted && spook.connected && spook.canRunNow && (spook.linkedFlows || (!spook.newDraft && resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/))"
+        },
+        {
           "command": "spook.showItemRuns",
           "when": "false"
         },
@@ -1676,6 +1691,10 @@
         {
           "command": "spook.whyNotRun",
           "when": "spook.connected && spook.canAskWhyNot"
+        },
+        {
+          "command": "spook.tryNow",
+          "when": "spook.connected && ((isWorkspaceTrusted && spook.linkedFlows) || (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/))"
         },
         {
           "command": "spook.linkedRuns",
@@ -2425,7 +2444,7 @@
         {
           "command": "spook.replaceAcrossFiles",
           "when": "spook.connected && (resourceScheme == spook || spook.configurationFile)",
-          "group": "spook@5"
+          "group": "spook@6"
         },
         {
           "command": "spook.copyYamlPath",
@@ -2463,6 +2482,16 @@
           "group": "spook@1"
         },
         {
+          "command": "spook.tryNow",
+          "when": "spook.connected && spook.canTry && ((isWorkspaceTrusted && spook.linkedFlows) || (resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/))",
+          "group": "spook@2"
+        },
+        {
+          "command": "spook.runNow",
+          "when": "isWorkspaceTrusted && spook.connected && spook.canRunNow && (spook.linkedFlows || (!spook.newDraft && resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/))",
+          "group": "spook@3"
+        },
+        {
           "command": "spook.inspectEntity",
           "when": "spook.connected && (resourceScheme == spook || spook.linkedEditor)",
           "group": "navigation@7"
@@ -2470,17 +2499,17 @@
         {
           "command": "spook.documentEntities",
           "when": "spook.connected && (resourceScheme == spook || spook.linkedEditor)",
-          "group": "spook@3"
+          "group": "spook@4"
         },
         {
           "command": "spook.explainTarget",
           "when": "spook.connected && ((isWorkspaceTrusted && (spook.linkedFlows || (spook.linkedEditor && resourcePath =~ /\\/blueprints\\/(automation|script)\\//))) || (resourceScheme == spook && !(resourcePath =~ /\\/(dashboards|scenes)\\/[^\\/]+[.]yaml$/)))",
-          "group": "spook@4"
+          "group": "spook@5"
         },
         {
           "command": "spook.compareTarget",
           "when": "!spook.newDraft && (spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/(dashboards|scenes)\\/[^\\/]+[.]yaml$/))",
-          "group": "spook@4"
+          "group": "spook@5"
         },
         {
           "command": "spook.navigateDashboard",
@@ -2815,6 +2844,11 @@
           "command": "spook.turnOffAutomation",
           "when": "view == spook.home && spook.connected && viewItem =~ /^spook\\.document(\\.pinned)?\\.on$/",
           "group": "0_state"
+        },
+        {
+          "command": "spook.runNow",
+          "when": "view == spook.home && isWorkspaceTrusted && spook.connected && spook.canRunNow && viewItem =~ /^spook\\.document(\\.pinned)?(\\.(on|off))?$/",
+          "group": "0_state@1"
         },
         {
           "command": "spook.showItemRuns",

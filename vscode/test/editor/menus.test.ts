@@ -828,12 +828,13 @@ test("the runs of an automation or script are right below its switch", () => {
     [
       ["spook.turnOnAutomation", "0_state"],
       ["spook.turnOffAutomation", "0_state"],
+      ["spook.runNow", "0_state@1"],
       ["spook.showItemRuns", "0_state@2"],
       ["spook.whyNotRun", "0_state@8"],
       ["spook.whyState", "0_state@9"],
     ],
   );
-  const [, , runs] = group;
+  const [, , , runs] = group;
   for (const [viewItem, offered] of [
     ["spook.document", true],
     ["spook.document.pinned.off", true],
@@ -852,6 +853,68 @@ test("the runs of an automation or script are right below its switch", () => {
   // The palette has the same command under its long name.
   expectPalette("spook.showItemRuns", "false");
   assert.equal(english("%command.spook.showItemRuns%"), "Show Runs…");
+});
+
+test("running something is offered by name, and never on the toolbar", () => {
+  const saved = {
+    resourceScheme: "spook",
+    resourcePath: "/home/automations/hall.yaml",
+    "spook.connected": true,
+    "spook.canRunNow": true,
+    isWorkspaceTrusted: true,
+  };
+  const row = { ...saved, view: "spook.home", viewItem: "spook.document.off" };
+  for (const folder of ["automations", "scripts"])
+    for (const menu of ["commandPalette", "editor/context"] as const)
+      assert.ok(
+        offers(menu, "runNow", {
+          ...saved,
+          resourcePath: `/home/${folder}/hall.yaml`,
+        }),
+        menu,
+      );
+  assert.ok(offers("view/item/context", "runNow", row));
+  assert.ok(!toolbar(saved).includes("spook.runNow"));
+
+  for (const without of [
+    { "spook.connected": false },
+    { "spook.canRunNow": false },
+    { isWorkspaceTrusted: false },
+  ])
+    for (const [menu, context] of [
+      ["commandPalette", saved],
+      ["editor/context", saved],
+      ["view/item/context", row],
+    ] as const)
+      assert.ok(!offers(menu, "runNow", { ...context, ...without }), menu);
+
+  for (const other of [
+    { "spook.newDraft": true },
+    { resourcePath: "/home/dashboards/hall.yaml" },
+    { resourcePath: "/home/scenes/hall.yaml" },
+  ])
+    for (const menu of ["commandPalette", "editor/context"] as const)
+      assert.ok(!offers(menu, "runNow", { ...saved, ...other }), menu);
+
+  // What is written by hand runs from its own file, linked to this home.
+  const file = {
+    ...saved,
+    resourceScheme: "file",
+    resourcePath: "/config/packages/hall.yaml",
+    "spook.linkedFlows": true,
+  };
+  for (const menu of ["commandPalette", "editor/context"] as const) {
+    assert.ok(offers(menu, "runNow", file), menu);
+    for (const without of [
+      { "spook.linkedFlows": false },
+      { "spook.connected": false },
+      { "spook.canRunNow": false },
+      { isWorkspaceTrusted: false },
+    ])
+      assert.ok(!offers(menu, "runNow", { ...file, ...without }), menu);
+  }
+  assert.ok(!toolbar(file).includes("spook.runNow"));
+  assert.equal(english("%command.spook.runNow%"), "Run Now…");
 });
 
 test("why is only asked where the home can answer, and an automation can say why not", () => {
@@ -892,6 +955,46 @@ test("why is only asked where the home can answer, and an automation can say why
 
   expectPalette("spook.whyState", "spook.connected && spook.canAskWhy");
   expectPalette("spook.whyNotRun", "spook.connected && spook.canAskWhyNot");
+});
+
+test("what this would do is asked where somebody writes an automation or script", () => {
+  const command = "spook.tryNow";
+  const context: Context = {
+    "spook.connected": true,
+    "spook.canTry": true,
+    isWorkspaceTrusted: true,
+  };
+  const draft = (kind: string) => ({
+    ...context,
+    resourceScheme: "spook",
+    "spook.draftKind": kind,
+  });
+  const file = {
+    ...context,
+    resourceScheme: "file",
+    "spook.linkedFlows": true,
+  };
+  const offered = (menu: "editor/context" | "commandPalette", given: Context) =>
+    menus[menu].some(
+      (item) => item.command === command && applies(item.when, given),
+    );
+
+  for (const menu of ["editor/context", "commandPalette"] as const) {
+    assert.ok(offered(menu, draft("automation")));
+    assert.ok(offered(menu, draft("script")));
+    assert.ok(offered(menu, file));
+    assert.ok(!offered(menu, draft("scene")));
+    assert.ok(!offered(menu, draft("dashboard")));
+    assert.ok(!offered(menu, { ...file, "spook.linkedFlows": false }));
+    assert.ok(!offered(menu, { ...file, "spook.connected": false }));
+  }
+  // With an older Spook the palette still has it, to say what it needs.
+  const older = { ...draft("automation"), "spook.canTry": false };
+  assert.ok(!offered("editor/context", older));
+  assert.ok(offered("commandPalette", older));
+
+  const toolbar: { command?: string }[] = menus["editor/title"];
+  assert.ok(!toolbar.some((item) => item.command === command));
 });
 
 test("an icon means one thing, wherever a command shows it", () => {

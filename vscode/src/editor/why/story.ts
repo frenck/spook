@@ -15,20 +15,20 @@ export type Place = {
 
 export type KeptRun = { id: string; key: string; runId: string; at: number };
 
-export type Row = {
+export type Row<Line = Place> = {
   text: Piece[];
   more?: Piece[][];
   // The rows below this one belong to it.
-  rows?: Row[];
-  line?: Place;
+  rows?: Row<Line>[];
+  line?: Line;
   run?: KeptRun;
   // What this rests on, where that makes a difference.
   source?: string;
 };
 
-export type Story = {
+export type Story<Line = Place> = {
   heading: string;
-  rows: Row[];
+  rows: Row<Line>[];
   notes: string[];
 };
 

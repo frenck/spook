@@ -125,6 +125,8 @@ async def test_compatibility(
             "run.ending",
             "entity.why",
             "automation.why_not",
+            "editor.dry_run",
+            "editor.run_now",
             "editor.find",
             "editor.esphome",
             "debug.scope",

@@ -67,8 +67,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "42116d827d411e34",
-      "source": "f73b395049a37119",
+      "hash": "9d08a7066b48e3be",
+      "source": "91ba9503e1393fca",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -80,7 +80,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "new-duplicate-rename-delete",

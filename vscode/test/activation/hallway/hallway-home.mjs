@@ -78,6 +78,9 @@ export async function hallwayHome({ url, token }) {
 
   return {
     close,
+    // What the light was asked for since the last time it was forgotten.
+    asked: () => [...calls],
+    forget: () => (calls.length = 0),
     async stored(expected) {
       const template = `{{ ${expected} if is_state('input_boolean.sleep_mode', 'on') else 80 }}`;
       await until(async () => {

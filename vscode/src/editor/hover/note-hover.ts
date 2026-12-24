@@ -116,6 +116,12 @@ export function aliasPlace(
     prettyErrors: false,
     logLevel: "error",
   }).contents;
+  const span = aliasSpan(root, offset);
+  return span && { kind: "entity", id: draft.ref.id, ...span, own: true };
+}
+
+// Where the alias of all of it is, when that is what somebody is on.
+export function aliasSpan(root: unknown, offset: number) {
   if (!isMap(root)) return;
   const pair = root.items.find(
     ({ key }) => isScalar(key) && key.value === "alias",
@@ -124,7 +130,7 @@ export function aliasPlace(
   if (start === undefined) return;
   const end = isNode(pair?.value) ? pair.value.range?.[1] : undefined;
   if (end === undefined || offset < start || offset > end) return;
-  return { kind: "entity", id: draft.ref.id, start, end, own: true };
+  return { start, end };
 }
 
 // Whether the home has this. Text from a file can be anything, and only what

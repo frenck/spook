@@ -123,6 +123,7 @@ export function homeData(
     attributeLinks: new Map<string, string>(),
     answersWhy: capabilities.includes("entity.why"),
     answersWhyNot: capabilities.includes("automation.why_not"),
+    canTry: capabilities.includes("editor.dry_run"),
     blueprints: (kind: BlueprintKind) => installed[kind](),
     stateLabels: stateLabels(client, language),
     domainTitles: translations(client, language ?? "en", "title"),

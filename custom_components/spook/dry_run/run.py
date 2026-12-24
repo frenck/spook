@@ -5,27 +5,16 @@ its conditions, then takes its actions. A script starts with what it was
 called with, and renders its variables on top. Both in Home Assistant's
 order, read off `AutomationEntity.async_trigger` and `Script.async_run`.
 
-The configuration is always validated anew from what is written, never
-taken from the automation that runs: rendering the templates of a running
-automation in another way than it renders them would change them for it.
+The configuration is always one that is validated anew, see `validated`.
 """
 
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Final
 
-import probatio
-
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
-from homeassistant.components.automation.config import (
-    async_validate_config_item as async_validate_automation,
-)
 from homeassistant.components.automation.const import CONF_TRIGGER_VARIABLES
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
-from homeassistant.components.script.config import (
-    async_validate_config_item as async_validate_script,
-)
 from homeassistant.components.script.const import CONF_FIELDS
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -42,42 +31,66 @@ from homeassistant.const import (
     STATE_OFF,
 )
 from homeassistant.core import State, split_entity_id
-from homeassistant.exceptions import HomeAssistantError, TemplateError
+from homeassistant.exceptions import TemplateError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.script_variables import ScriptRunVariables
 from homeassistant.helpers.trace import suppress_template_error_logging
 from homeassistant.util import dt as dt_util
 
-from ..runs.trace_errors import safe_error_message
-from .assume import NotAssumable, assuming, assumptions, state_of
+from .assume import (
+    NotAssumable,
+    assuming,
+    assumptions,
+    at_step,
+    follows_the_pretended_clock,
+    for_the_editor,
+    state_of,
+    walks_now,
+)
 from .conditions import async_check_conditions
 from .plain import plain
 from .reading import NotKnown, render
-from .steps import async_walk_steps, render_variables
-from .unknown import TriggerData, Unknown
-from .walk import CANNOT_TELL, CONDITION_FAILED, ERROR, FINISHED, Ended, StepError, Walk
+from .steps import async_walk_steps
+from .unknown import NO_CONTEXT, TriggerData, Unknown
+from .validated import DryRunError, async_validated
+from .variables import render_variables, this_of
+from .walk import (
+    CANNOT_TELL,
+    CONDITION_FAILED,
+    ERROR,
+    FINISHED,
+    Ended,
+    StepError,
+    Stop,
+    Walk,
+)
+from .why import in_words, of_home_assistant, why
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
+    from collections.abc import Awaitable, Callable, Coroutine, Mapping
     from datetime import datetime
 
     from homeassistant.core import HomeAssistant
 
+    from .why import Why
+
 # What a run carries that a dry run does not have.
-_NO_TRIGGER: Final = Unknown(
-    "trigger", "no trigger was given, so nothing says what started the run"
-)
-_NO_CONTEXT: Final = Unknown("context", "a run makes a context of its own")
+_NO_TRIGGER: Final = Unknown("trigger", why("no_trigger_given"))
+
+# How many steps an agent reads of a walk through loops and other scripts. The
+# steps somebody wrote out are all told.
+_STEPS_TOLD: Final = 200
+
+# What a run has as its trigger when somebody starts it by hand, in the place
+# of one that fired.
+BY_HAND: Final = "by_hand"
+_TRIGGER_BY_HAND: Final = {"platform": None}
 
 # The trigger data a person can give as a state.
 _TRIGGER_STATES: Final = ("from_state", "to_state")
 
 # The kinds of trigger that hand on the entity they watch as `entity_id`.
 _PASSES_ITS_ENTITY: Final = frozenset({"calendar", "numeric_state", "state", "zone"})
-
-
-class DryRunError(Exception):
-    """The dry run cannot start, and why, in words."""
 
 
 async def async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
@@ -101,13 +114,13 @@ async def async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     try:
         assumed = assumptions(hass, assume or {})
     except NotAssumable as err:
-        raise DryRunError(str(err)) from None
+        raise DryRunError(err.why) from None
 
     with assuming(assumed):
-        answer = await _async_dry_run(
+        answer, walk = await async_walk(
             hass,
             kind,
-            config,
+            await async_validated(hass, kind, entity_id, config),
             entity_id=entity_id,
             trigger=trigger,
             variables=variables,
@@ -115,35 +128,47 @@ async def async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
             limit=limit,
         )
 
+    if walk.followed_any() and len(walk.steps) > _STEPS_TOLD:
+        answer["steps"] = walk.steps[:_STEPS_TOLD]
+        answer["steps_left_out"] = len(walk.steps) - _STEPS_TOLD
+
     if assume:
         report = assumed.report()
         answer["assume"] = report
         answer.setdefault("notes", []).extend(
-            f"Home Assistant has no state for {not_found}, so Spook did not "
-            "assume one: the walk reads it as missing, as a real run would."
+            why("not_assumed", entity_id=not_found)
             for not_found in report.get("not_found", [])
         )
-    return answer
+    return in_words(answer)
 
 
-async def _async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+async def async_walk(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     kind: str,
-    config: dict[str, Any],
+    validated: dict[str, Any],
     *,
     entity_id: str | None,
     trigger: dict[str, Any] | None,
     variables: dict[str, Any] | None,
     skip_conditions: bool,
     limit: int,
-) -> dict[str, Any]:
-    """Return what this automation or script would do right now, as assumed."""
-    state = state_of(hass, entity_id) if entity_id else None
-    this = state.as_dict() if state is not None else None
-    answer: dict[str, Any] = {"ran_as": entity_id or f"{kind} draft"}
+    may_tell: Callable[[str], Awaitable[bool]] | None = None,
+) -> tuple[dict[str, Any], Walk]:
+    """Return what a validated automation or script would do, and the walk.
 
-    validated = await _async_validated(hass, kind, entity_id, config)
-    walk = Walk(hass, ScriptRunVariables.create_top_level(), limit, entity_id=entity_id)
+    In the house `assuming` says it is in. The reasons in the answer are
+    still a `Why`.
+    """
+    state = state_of(hass, entity_id) if entity_id else None
+    this = this_of(state)
+    answer: dict[str, Any] = {"ran_as": entity_id or f"{kind} draft"}
+    walk = Walk(
+        hass,
+        ScriptRunVariables.create_top_level(),
+        limit,
+        entity_id=entity_id,
+        may_tell=may_tell,
+    )
     if state is not None:
         walk.notes.extend(_notes_about_now(state, kind))
 
@@ -161,6 +186,14 @@ async def _async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
         else:
             start = _async_start_script(walk, validated, this, variables or {}, answer)
         end = await _async_until_the_end(start)
+    if end.how == CANNOT_TELL:
+        walk.stops.append(
+            Stop(
+                end.details["at"],
+                tuple(end.details.get("rounds", ())),
+                len(walk.steps),
+            )
+        )
 
     answer["steps"] = walk.steps
     answer["ends"] = end.how
@@ -173,7 +206,7 @@ async def _async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
 
     if walk.notes:
         answer["notes"] = walk.notes
-    return answer
+    return answer, walk
 
 
 async def _async_until_the_end(walking: Coroutine[Any, Any, None]) -> Ended:
@@ -192,47 +225,22 @@ def _changes_nothing(walk: Walk, how: str) -> bool | None:
     return not walk.changes
 
 
-def _notes_about_now(state: State, kind: str) -> list[str]:
+def _notes_about_now(state: State, kind: str) -> list[Why]:
     """Return what about it now changes whether a real start would run at all."""
-    notes: list[str] = []
+    notes: list[Why] = []
     if kind == AUTOMATION_DOMAIN and state.state == STATE_OFF:
-        notes.append("It is off: its triggers would not start it.")
+        notes.append(why("is_off"))
     if (
         state.attributes.get("current", 0)
         and state.attributes.get(ATTR_MODE) == "single"
     ):
-        notes.append(
-            "It runs right now and its mode is single: a real start now would "
-            "be dropped."
-        )
+        notes.append(why("runs_already"))
     return notes
-
-
-async def _async_validated(
-    hass: HomeAssistant, kind: str, entity_id: str | None, config: dict[str, Any]
-) -> dict[str, Any]:
-    """Return the configuration validated anew, the way Home Assistant loads it."""
-    key = split_entity_id(entity_id)[1] if entity_id else "dry_run"
-    # Validation renames keys in place; what was given stays as it was.
-    config = deepcopy(config)
-    try:
-        if kind == AUTOMATION_DOMAIN:
-            validated = await async_validate_automation(hass, key, config)
-        else:
-            validated = await async_validate_script(hass, key, config)
-    except (probatio.Invalid, HomeAssistantError) as err:
-        message = f"It does not validate: {safe_error_message(str(err))}"
-        raise DryRunError(message) from err
-
-    if validated is None:
-        message = "It does not validate."
-        raise DryRunError(message)
-    return validated
 
 
 def _trigger_data(
     hass: HomeAssistant, validated: dict[str, Any], asked: dict[str, Any]
-) -> tuple[TriggerData, dict[str, Any], list[str]]:
+) -> tuple[TriggerData, dict[str, Any], list[Why]]:
     """Return the trigger of the run, its configuration, and notes about it.
 
     What the configuration says is filled in: its ID, its index, its alias
@@ -261,7 +269,7 @@ def _trigger_data(
 
     notes = []
     if config.get(CONF_ENABLED) is False:
-        notes.append(f"Trigger {index} is disabled: it would not start a run.")
+        notes.append(why("trigger_disabled", index=index))
     if note := _could_not_have_fired(hass, config, data):
         notes.append(note)
     return data, config, notes
@@ -288,10 +296,13 @@ def _start_trigger(
     validated: dict[str, Any],
     asked: dict[str, Any] | None,
     answer: dict[str, Any],
-) -> tuple[TriggerData, dict[str, Any]] | None:
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
     """Return the trigger asked for, with its configuration, or None."""
     if asked is None:
         return None
+    if asked.get(BY_HAND):
+        # Nothing fired, so there is no trigger to have variables either.
+        return dict(_TRIGGER_BY_HAND), {}
 
     data, config, notes = _trigger_data(walk.hass, validated, asked)
     walk.trigger = data
@@ -305,7 +316,7 @@ def _start_trigger(
 def _own_trigger_variables(
     walk: Walk,
     validated: dict[str, Any],
-    trigger: tuple[TriggerData, dict[str, Any]] | None,
+    trigger: tuple[dict[str, Any], dict[str, Any]] | None,
 ) -> dict[str, Any]:
     """Return the variables a trigger of its own adds to the run.
 
@@ -316,7 +327,7 @@ def _own_trigger_variables(
     """
     if trigger is None:
         return {
-            name: Unknown(name, "a trigger sets it, and no trigger was given")
+            name: Unknown(name, why("set_by_a_trigger"))
             for config in validated.get(CONF_TRIGGERS, [])
             for name in _declared(config.get(CONF_VARIABLES))
         }
@@ -324,12 +335,12 @@ def _own_trigger_variables(
     data, config = trigger
     if not (declared := _declared(config.get(CONF_VARIABLES))):
         return {}
+    path = f"trigger/{data['idx']}/variables"
     try:
-        return render_variables(walk, declared, {"trigger": data}, skip_given=True)
+        with at_step(path):
+            return render_variables(walk, declared, {"trigger": data}, skip_given=True)
     except StepError as err:
-        raise Ended(
-            ERROR, at=f"trigger/{data['idx']}/variables", error=err.message
-        ) from None
+        raise Ended(ERROR, at=path, error=err.message) from None
 
 
 def _declared(variables: Any) -> dict[str, Any]:
@@ -354,15 +365,12 @@ def _trigger_index(triggers: list[dict[str, Any]], asked: dict[str, Any]) -> int
             None,
         )
         if index is None:
-            message = f"It has no trigger with ID {trigger_id}."
-            raise DryRunError(message)
+            raise DryRunError(why("no_trigger_with_id", id=trigger_id))
 
     if index is None:
-        message = "Say which trigger, by its index or its ID."
-        raise DryRunError(message)
+        raise DryRunError(why("which_trigger"))
     if not 0 <= index < len(triggers):
-        message = f"It has {len(triggers)} triggers, so there is no trigger {index}."
-        raise DryRunError(message)
+        raise DryRunError(why("no_trigger_at", count=len(triggers), index=index))
     return index
 
 
@@ -374,31 +382,31 @@ def _state_from(given: dict[str, Any], key: str, entity_id: Any) -> State | None
 
     entity_id = given.get(ATTR_ENTITY_ID, entity_id)
     if not isinstance(entity_id, str):
-        message = f"Say which entity {key} is of, with entity_id in the trigger data."
-        raise DryRunError(message)
+        raise DryRunError(why("which_entity", key=key))
     if not isinstance(value, dict):
-        return State(entity_id, str(value))
+        return State(entity_id, str(value), last_reported=walks_now())
 
-    # Without them, the state is as of now: a trigger that just fired.
+    # Without them, the state is of the moment of the walk: a trigger that
+    # just fired.
     moments: dict[str, datetime] = {}
     for moment in ("last_changed", "last_updated"):
         if (given_moment := value.get(moment)) is None:
             continue
         if (parsed := dt_util.parse_datetime(str(given_moment))) is None:
-            message = f"{key}.{moment} is not a date and time."
-            raise DryRunError(message)
+            raise DryRunError(why("not_a_moment", key=f"{key}.{moment}"))
         moments[moment] = dt_util.as_utc(parsed)
     return State(
         entity_id,
         str(value.get("state")),
         value.get("attributes") or {},
+        last_reported=walks_now(),
         **moments,
     )
 
 
 def _could_not_have_fired(
     hass: HomeAssistant, config: dict[str, Any], data: TriggerData
-) -> str | None:
+) -> Why | None:
     """Return a note when, with the state now, this trigger cannot just have fired."""
     if config.get(CONF_PLATFORM) != "state" or "to_state" in data:
         return None
@@ -410,18 +418,15 @@ def _could_not_have_fired(
     entity_id = dict.get(data, ATTR_ENTITY_ID)
     if not isinstance(entity_id, str) or (state := state_of(hass, entity_id)) is None:
         return None
-    if state.state in wanted:
+    if state.state in wanted or follows_the_pretended_clock(entity_id):
         return None
-    return (
-        f"{entity_id} is {state.state} now, so with the current state this "
-        "trigger could not have just fired."
-    )
+    return why("trigger_not_just_now", entity_id=entity_id, state=state.state)
 
 
 async def _async_start_automation(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     walk: Walk,
     validated: dict[str, Any],
-    this: dict[str, Any] | None,
+    this: Mapping[str, Any] | Unknown | None,
     asked_trigger: dict[str, Any] | None,
     given: dict[str, Any],
     *,
@@ -462,12 +467,14 @@ async def _async_start_automation(  # noqa: PLR0913 # pylint: disable=too-many-a
             raise Ended(CONDITION_FAILED, at="condition")
 
     walk.variables = ScriptRunVariables.create_top_level(scope)
-    walk.variables["context"] = _NO_CONTEXT
+    walk.variables["context"] = NO_CONTEXT
     await async_walk_steps(walk, validated[CONF_ACTIONS], "action")
 
 
 def _check_trigger_variables(
-    walk: Walk, trigger_variables: dict[str, Any], this: dict[str, Any] | None
+    walk: Walk,
+    trigger_variables: dict[str, Any],
+    this: Mapping[str, Any] | Unknown | None,
 ) -> None:
     """End the walk when the trigger variables do not render, limited.
 
@@ -477,20 +484,23 @@ def _check_trigger_variables(
     """
     scope: dict[str, Any] = {"this": this}
     try:
-        for key, value in trigger_variables.items():
-            if key not in scope:
-                scope[key] = render(walk.taint, value, scope, limited=True)
+        with at_step("trigger_variables"):
+            for key, value in trigger_variables.items():
+                if key not in scope:
+                    scope[key] = render(walk.taint, value, scope, limited=True)
     except NotKnown as err:
-        why = err.why
+        if for_the_editor():
+            raise Ended(CANNOT_TELL, at="trigger_variables", why=err.why) from None
+        because = err.why
     except TemplateError as err:
-        why = safe_error_message(str(err))
+        because = of_home_assistant(err)
     else:
         return
 
     raise Ended(
         ERROR,
         at="trigger_variables",
-        error=f"They do not render, so Home Assistant sets up no trigger: {why}",
+        error=why("trigger_variables_fail", because=because),
     )
 
 
@@ -502,7 +512,8 @@ def _render_run_variables(
 ) -> None:
     """Render the variables of the run into its scope, never over what it was given."""
     try:
-        rendered = render_variables(walk, declared, scope, skip_given=True)
+        with at_step("variables"):
+            rendered = render_variables(walk, declared, scope, skip_given=True)
     except StepError as err:
         raise Ended(ERROR, at="variables", error=err.message) from None
     if rendered:
@@ -512,23 +523,20 @@ def _render_run_variables(
 async def _async_start_script(
     walk: Walk,
     validated: dict[str, Any],
-    this: dict[str, Any] | None,
+    this: Mapping[str, Any] | Unknown | None,
     given: dict[str, Any],
     answer: dict[str, Any],
 ) -> None:
     """Walk a script: what it was called with, its variables, its steps."""
     if missing := sorted(set(validated.get(CONF_FIELDS, {})) - set(given)):
-        walk.notes.append(
-            f"Fields not given: {', '.join(missing)}. Templates read them as "
-            "undefined, like a run without them."
-        )
+        walk.notes.append(why("fields_not_given", names=missing))
 
     scope: dict[str, Any] = {"this": this, **given}
     if own := validated.get(CONF_VARIABLES):
         _render_run_variables(walk, own.as_dict(), scope, answer)
 
     walk.variables = ScriptRunVariables.create_top_level(scope)
-    walk.variables["context"] = _NO_CONTEXT
+    walk.variables["context"] = NO_CONTEXT
     await async_walk_steps(walk, validated[CONF_SEQUENCE], "sequence")
 
 

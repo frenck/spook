@@ -116,6 +116,13 @@ RUN_ENDING = {
 }
 WHY = {"type": "spook/editor/why", "entity_id": "light.hall"}
 WHY_NOT = {"type": "spook/editor/why_not", "entity_id": "automation.hallway"}
+DRY_RUN = {"type": "spook/editor/dry_run", "kind": "automation", "key": "hall"}
+RUN_NOW = {
+    "type": "spook/editor/run_now",
+    "kind": "automation",
+    "key": "hall",
+    "revision": "not this one",
+}
 TARGET_REGISTRY = {"type": "spook/editor/target_registry"}
 STRUCTURE = {"type": "spook/editor/structure"}
 PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}

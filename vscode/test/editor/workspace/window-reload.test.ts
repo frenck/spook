@@ -509,7 +509,9 @@ test("typing that comes back after a window reload keeps its time", async (t) =>
   t.mock.timers.setTime(monday + 24 * hour);
   const second = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  // On a busy machine, taking the typing back can last longer than settling.
+  for (let i = 0; i < 100 && !(await editTimes(second)).length; i++)
+    await settle();
   assert.deepEqual(await editTimes(second), [monday]);
   assert.ok(await doc.save());
   assert.deepEqual(await editTimes(second), [monday]);

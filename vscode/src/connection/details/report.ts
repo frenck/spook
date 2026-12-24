@@ -168,6 +168,8 @@ const features = {
     "linked.runs",
     "entity.why",
     "automation.why_not",
+    "editor.dry_run",
+    "editor.run_now",
     "xray.browse",
     "editor.notes",
   ],
@@ -199,6 +201,8 @@ const names: Record<string, string> = {
   "linked.runs": "linked runs",
   "entity.why": "why an entity changed",
   "automation.why_not": "why an automation did not run",
+  "editor.dry_run": "what a draft would do now",
+  "editor.run_now": "run now",
   "xray.browse": "X-Ray",
   "editor.notes": "read Spook notes",
 };

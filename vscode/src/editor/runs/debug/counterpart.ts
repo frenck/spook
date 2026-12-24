@@ -4,10 +4,8 @@ import type { Flow } from "../../navigation/script-calls.ts";
 import { editorError } from "../../../protocol/client.ts";
 import { WorkspaceIndex } from "../../workspace/workspace-model.ts";
 
-// Home Assistant can rename an entity independently of its storage key.
-// Aliases, filenames and entity IDs alone cannot identify the running YAML.
-export async function managedCounterpart(
-  remote: Remote,
+// The one definition around the cursor, and whether its ID says which one it is.
+export function definitionAt(
   symbols: readonly Flow[],
   path: string,
   offset: number,
@@ -19,28 +17,46 @@ export async function managedCounterpart(
       (item.start <= offset || item.from.line === line + 1) &&
       offset <= item.end,
   );
-  const [selected] = candidates;
-  if (candidates.length !== 1)
+  const [found] = candidates;
+  if (candidates.length !== 1) return { problem: "none" } as const;
+  const { kind, id } = found;
+  if (!id) return { problem: "no_id", found } as const;
+  if (
+    symbols.some(
+      (item) => item !== found && item.kind === kind && item.id === id,
+    )
+  )
+    return { problem: "several", found } as const;
+  return { found: { ...found, id } };
+}
+
+// Home Assistant can rename an entity independently of its storage key.
+// Aliases, filenames and entity IDs alone cannot identify the running YAML.
+export async function managedCounterpart(
+  remote: Remote,
+  symbols: readonly Flow[],
+  path: string,
+  offset: number,
+  line: number,
+) {
+  const { found, problem } = definitionAt(symbols, path, offset, line);
+  if (problem === "none")
     return {
       message: t(
         "Place the cursor inside one automation or script to find its managed version.",
       ),
     };
-  if (!selected.id)
+  if (problem === "no_id")
     return {
       message: t(
         "This definition has no saved automation ID or script key to match. Choose the item in Home.",
       ),
     };
-  const { kind, id } = selected;
-  if (
-    symbols.some(
-      (item) => item !== selected && item.kind === kind && item.id === id,
-    )
-  )
+  if (problem === "several")
     return {
       message: t("Several definitions share this ID. Choose the item in Home."),
     };
+  const { kind, id } = found;
   if (!remote.client.result.capabilities.includes("editor.files"))
     return {
       message: t(
@@ -52,8 +68,8 @@ export async function managedCounterpart(
     await remote.client.request("spook/editor/files"),
   );
   const file = files.byKey(kind, key);
-  const problem = files.problem(`/${kind}s`);
-  if (!file && problem) throw editorError(problem);
+  const unread = files.problem(`/${kind}s`);
+  if (!file && unread) throw editorError(unread);
   return (
     file ?? {
       message:

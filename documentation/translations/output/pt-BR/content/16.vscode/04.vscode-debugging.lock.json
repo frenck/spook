@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "ac91c14211b1db21",
-      "source": "4ab53500a4d299b4",
+      "hash": "10c24f2255c5f31d",
+      "source": "ce6c8da608dba1aa",
       "glossary": {
         "automation": "automação",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "opening-a-run",
@@ -162,16 +162,82 @@
       "date": "2026-12-21"
     },
     {
+      "id": "what-would-this-do-now",
+      "hash": "308d5be085b1cab8",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "integration": "integração",
+        "script": "script",
+        "trigger": "gatilho",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "9b27b774b1a30b28",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "automação",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "30c87c5a509fc9a5",
+      "source": "1179932103675f3d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
       "id": "what-if-it-restarts-halfway",
-      "hash": "e6df1dd16a805a05",
-      "source": "5244bc2341d2ed76",
+      "hash": "e90f19d08a78e031",
+      "source": "be4255467e5ee266",
       "glossary": {
         "automation": "automação",
         "restart": "reiniciar",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "763417f95e85b257",
+      "source": "8d66ae12c549f73c",
+      "glossary": {
+        "Open in Home Assistant": "Abrir no Home Assistant",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "condition": "condição",
+        "script": "script",
+        "trigger": "gatilho",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "518a3aaed4b90b8c",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "script": "script",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     }
   ]
 }

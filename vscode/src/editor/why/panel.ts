@@ -1,7 +1,8 @@
-import { ViewColumn, commands, window, type WebviewPanel } from "vscode";
+import { ViewColumn, window, type WebviewPanel } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeMoment, homeClockNotice } from "../home-time.ts";
 import {
@@ -13,7 +14,7 @@ import {
 import { whyPage } from "./page.ts";
 import { atText, choosePeriod, hoursText, type Period } from "./period.ts";
 import { whyNotQuestion, whyQuestion } from "./question.ts";
-import { speaker, type Labels, type Piece } from "./speaker.ts";
+import { plain, speaker, type Labels, type Piece } from "./speaker.ts";
 import type { KeptRun, Place, Row, Story } from "./story.ts";
 import { whyNotStory } from "./why-not-story.ts";
 import { whyStory } from "./why-story.ts";
@@ -44,11 +45,6 @@ type Visit = { question: Question; told?: Told; failed?: string };
 
 type Target = { ask: Question } | { line: Place } | { run: KeptRun };
 
-const plain = (pieces: Piece[]) =>
-  pieces
-    .map((piece) => (typeof piece === "string" ? piece : piece.name))
-    .join("");
-
 export function registerWhyPanel(
   current: () => Remote | undefined,
   actions: Actions,
@@ -73,20 +69,12 @@ export function registerWhyPanel(
     let visit: Visit | undefined;
     let asking = false;
     let offline = false;
-    // Every answer and every question starts a new one. What a page sends
-    // about an older version is about something that is no longer there.
-    let version = 0;
+    const targets = answerTargets<Target>();
     let request = 0;
-    let targets: Target[] = [];
     let drawn: object = {};
 
     const present = () => open?.panel === panel;
     const valid = () => present() && !offline && current() === remote;
-
-    function target(next: Target) {
-      targets.push(next);
-      return targets.length - 1;
-    }
 
     const knownNow = (id: string) => visit?.told?.answer.entities.get(id);
 
@@ -96,7 +84,7 @@ export function registerWhyPanel(
           ? piece
           : {
               ...piece,
-              target: target({
+              target: targets.add({
                 ask: {
                   kind: "why",
                   id: piece.id,
@@ -113,7 +101,7 @@ export function registerWhyPanel(
       const about = plain(row.text);
       const button = (label: string, next: Target) => ({
         label,
-        target: target(next),
+        target: targets.add(next),
         describe: label + ": " + about,
       });
       return {
@@ -190,7 +178,7 @@ export function registerWhyPanel(
       const { question } = visit;
       void panel.webview.postMessage({
         ...drawn,
-        version,
+        version: targets.version,
         focus,
         status: statusText(),
         about: aboutText(visit),
@@ -207,8 +195,7 @@ export function registerWhyPanel(
 
     function draw(focus = false) {
       if (!visit) return;
-      version++;
-      targets = [];
+      targets.renew();
       const { heading, rows, notes } = storyOf(visit);
       const question = questionText(visit);
       const zone = homeClockNotice(remote);
@@ -304,25 +291,6 @@ export function registerWhyPanel(
       go({ ...question, period });
     }
 
-    // What opens goes next to the answer, never over it.
-    async function beside(work: () => Promise<void>) {
-      await commands.executeCommand(
-        panel.viewColumn === ViewColumn.One
-          ? "workbench.action.focusSecondEditorGroup"
-          : "workbench.action.focusFirstEditorGroup",
-      );
-      if (!valid()) return;
-      try {
-        await work();
-      } catch (error) {
-        if (!valid()) return;
-        panel.reveal();
-        void window.showErrorMessage(
-          error instanceof Error ? error.message : t("Could not open it."),
-        );
-      }
-    }
-
     async function run(message: unknown) {
       if (!mapping(message) || !present()) return;
       if (message.action === "ready") return tell();
@@ -340,14 +308,15 @@ export function registerWhyPanel(
             go({ ...visit.question, kind: "whyNot", period: { hours: 24 } });
           return;
       }
-      if (typeof message.target !== "number" || message.version !== version)
-        return;
-      const picked = targets[message.target];
+      const picked = targets.picked(message);
       if (!picked) return;
       if ("ask" in picked) go(picked.ask);
       else if ("line" in picked)
-        await beside(() => actions.line(remote, picked.line, valid));
-      else await beside(() => actions.run(remote, picked.run));
+        await besideAnswer(panel, valid, () =>
+          actions.line(remote, picked.line, valid),
+        );
+      else
+        await besideAnswer(panel, valid, () => actions.run(remote, picked.run));
     }
 
     open = {

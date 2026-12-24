@@ -287,6 +287,16 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       !!remote?.client.result.capabilities.includes("automation.why_not"),
     );
     setContext(
+      "spook.canTry",
+      !!remote?.client.result.capabilities.includes("editor.dry_run"),
+    );
+    setContext(
+      "spook.canRunNow",
+      ["editor.dry_run", "editor.run_now"].every((needed) =>
+        remote?.client.result.capabilities.includes(needed),
+      ),
+    );
+    setContext(
       "spook.canFindHome",
       !!remote?.client.result.capabilities.includes("editor.find"),
     );

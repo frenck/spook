@@ -67,6 +67,8 @@ RECENT_RUNS: Final = "spook/editor/recent_runs"
 RUN_ENDING: Final = "spook/editor/run_ending"
 WHY: Final = "spook/editor/why"
 WHY_NOT: Final = "spook/editor/why_not"
+DRY_RUN: Final = "spook/editor/dry_run"
+RUN_NOW: Final = "spook/editor/run_now"
 FIND_HOME: Final = "spook/editor/find"
 ESPHOME_NODES: Final = "spook/editor/esphome_nodes"
 DEBUG_SCOPE: Final = "spook/editor/debug_scope"
@@ -158,6 +160,8 @@ def negotiate(
             (RUN_ENDING, "run.ending"),
             (WHY, "entity.why"),
             (WHY_NOT, "automation.why_not"),
+            (DRY_RUN, "editor.dry_run"),
+            (RUN_NOW, "editor.run_now"),
             (FIND_HOME, "editor.find"),
             (ESPHOME_NODES, "editor.esphome"),
             (DEBUG_SCOPE, "debug.scope"),

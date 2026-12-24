@@ -31,17 +31,28 @@ async function openCatalog(page, expected) {
     .locator(".monaco-editor .squiggly-error:visible")
     .first()
     .waitFor();
-  await keyboard.press("ControlOrMeta+k");
-  await keyboard.press("ControlOrMeta+i");
-  await page
+
+  // The hover shows what is known when it opens. On a slow machine the problem
+  // can be there before the link, and an open hover does not ask again.
+  const link = page
     .locator(".monaco-hover:visible")
     .filter({ hasText: "configuration.migrated" })
     .filter({ hasText: "2024.9" })
     .filter({ hasText: expected })
     .locator("a")
     .filter({ hasText: "Home Assistant 2024.9 release notes" })
-    .first()
-    .waitFor();
+    .first();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await keyboard.press("ControlOrMeta+k");
+    await keyboard.press("ControlOrMeta+i");
+    const found = await link.waitFor({ timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+    if (found) break;
+    await keyboard.press("Escape");
+  }
+  await link.waitFor();
   await keyboard.press("Escape");
 
   return { tab, lines, keyboard };

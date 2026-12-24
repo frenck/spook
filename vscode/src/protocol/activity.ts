@@ -53,6 +53,7 @@ const categories = {
   ],
   Validation: [
     "spook/editor/validate",
+    "spook/editor/dry_run",
     "spook/editor/audit",
     "spook/editor/inspect",
     "spook/editor/point",
@@ -79,6 +80,8 @@ const categories = {
     "spook/editor/run_ending",
     "spook/editor/why",
   ],
+  // Before the rest of the editor, which is only read.
+  Actions: ["call_service", "spook/editor/run_now"],
   "Home data": [
     "get_",
     "frontend/",
@@ -91,7 +94,6 @@ const categories = {
     "repairs/",
     "system_log/",
   ],
-  Actions: ["call_service"],
 };
 const rules = Object.entries(categories);
 export const activityGroups: readonly string[] = Object.freeze([

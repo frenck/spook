@@ -1,0 +1,888 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import { setImmediate as turn } from "node:timers/promises";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const commands = {}, window = {}, workspace = {}, env = {};
+  export const ProgressLocation = { Window: 10 };
+  export class Uri {}
+`);
+const { commands, window, workspace } = await import(stub);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { url: stub, shortCircuit: true }
+      : next(name, context);
+  },
+});
+const { registerRunNow } =
+  await import("../../../src/editor/run-now/register.ts");
+hooks.deregister();
+
+type Raw = Record<string, unknown>;
+type Asked = { text: string; detail?: string; buttons: string[] };
+
+const home = "https://home.example.test/";
+const started = {
+  started: true,
+  running: false,
+  entity_id: "automation.hall",
+  run_id: "run-1",
+  start: "2026-12-20T20:00:00+00:00",
+};
+const saved = { revision: "one", loaded: true };
+const unlocks = (entity_id = "lock.front") => ({
+  saved,
+  kind: "automation",
+  asked_at: "2026-12-20T12:00:00-08:00",
+  time_zone: "US/Pacific",
+  entity_id: "automation.hall",
+  entities: { "lock.front": { name: "Front door", state: "locked" } },
+  run: {
+    steps: [
+      {
+        kind: "call_service",
+        path: "action/0",
+        call: "lock.unlock",
+        entities: [{ entity_id, is: "every_run" }],
+      },
+    ],
+    doors: [
+      {
+        step: "action/0",
+        action: "lock.unlock",
+        entity_id,
+        door: "lock",
+        verdict: { is: "every_run" },
+      },
+    ],
+    may_reach: [],
+    end: { how: "finished" },
+    changes: "something",
+    conditions: { skipped: true },
+  },
+});
+const conditions = (result: boolean | null) => {
+  const answer = unlocks();
+  return { ...answer, run: { ...answer.run, conditions: { result } } };
+};
+const nothing = (code: string, more: Raw = {}) => ({
+  kind: "automation",
+  asked_at: "2026-12-20T12:00:00-08:00",
+  time_zone: "US/Pacific",
+  saved,
+  problem: { code },
+  ...more,
+});
+
+type Setup = {
+  // What the dry run says, one after the other. The last one stays.
+  looks?: (Raw | (() => Raw))[];
+  says?: boolean | null;
+  // What Home Assistant says about the run.
+  answer?: () => unknown;
+  // What somebody selects, by the text of the message.
+  select?: (asked: Asked) => string | undefined | Promise<string | undefined>;
+  open?: (valid: () => boolean) => Promise<void>;
+  edited?: boolean;
+  capabilities?: string[];
+  kind?: string;
+  selected?: () => unknown;
+  inFile?: () => unknown;
+};
+
+const press = ({ text, buttons }: Asked) =>
+  text.startsWith("Run ") ? buttons[0] : undefined;
+
+function setup({
+  looks = [unlocks()],
+  says = true,
+  answer = () => started,
+  select = press,
+  open = async () => {},
+  edited = false,
+  capabilities = ["editor.dry_run", "editor.run_now"],
+  kind = "automation",
+  selected = () => ({
+    home,
+    ref: { kind, id: kind + ".hall" },
+    key: "hall",
+  }),
+  inFile = () => undefined,
+}: Setup = {}) {
+  const asked: Asked[] = [];
+  const sent: Raw[] = [];
+  const looked: Raw[] = [];
+  const ran: [string, unknown][] = [];
+  const opened: unknown[] = [];
+  const editor = {};
+  let run!: (target?: unknown) => Promise<void>;
+  let look = 0;
+
+  const remote = {
+    home,
+    client: {
+      result: { capabilities },
+      async request(type: string, payload: Raw) {
+        if (type === "spook/editor/run_now") {
+          sent.push(payload);
+          return answer();
+        }
+        assert.equal(type, "spook/editor/dry_run");
+        looked.push(payload);
+        // The one that is only for the conditions.
+        if (!payload.trigger) return conditions(says);
+        const value = looks[Math.min(look++, looks.length - 1)];
+        return typeof value === "function" ? value() : value;
+      },
+    },
+  };
+  const connection = {
+    now: remote as typeof remote | undefined,
+    lose: () => (connection.now = undefined),
+  };
+
+  const message = async (text: string, ...rest: unknown[]) => {
+    const options = rest.find((one) => typeof one === "object") as
+      { modal?: boolean; detail?: string } | undefined;
+    const buttons = rest.filter((one) => typeof one === "string");
+    const one = { text, detail: options?.detail, buttons };
+    asked.push(one);
+    return select(one);
+  };
+  window.showWarningMessage = message;
+  window.showInformationMessage = message;
+  window.showErrorMessage = message;
+  window.withProgress = async (_: unknown, work: () => unknown) => work();
+  window.setStatusBarMessage = () => {};
+  window.activeTextEditor = editor;
+  workspace.isTrusted = true;
+  commands.registerCommand = (name: string, handler: typeof run) => {
+    assert.equal(name, "spook.runNow");
+    run = handler;
+  };
+  commands.executeCommand = async (name: string, target: unknown) => {
+    ran.push([name, target]);
+  };
+
+  registerRunNow({
+    selected: async () => selected(),
+    inFile: async () => inFile(),
+    hasLocalChanges: async () => edited,
+    current: () => connection.now,
+    away: () => undefined,
+    nameOf: (id: string) => (id.endsWith(".hall") ? "Hall" : undefined),
+    async open(
+      _remote: unknown,
+      match: unknown,
+      _visit: undefined,
+      valid = () => true,
+    ) {
+      await open(valid);
+      if (valid()) opened.push(match);
+    },
+  } as unknown as Parameters<typeof registerRunNow>[0]);
+
+  return { asked, sent, looked, ran, opened, connection, run };
+}
+
+// The list of entities is only there once somebody opened it.
+test("the question has the name the home gives it", async () => {
+  const { asked, run } = setup({
+    looks: [
+      {
+        ...unlocks(),
+        entity_id: "automation.stairs",
+        name: "Light on the stairs",
+      },
+    ],
+    select: () => undefined,
+  });
+  await run();
+
+  assert.equal(asked[0].text, "Run Light on the stairs now?");
+});
+
+const texts = (asked: Asked[]) => asked.map(({ text }) => text);
+
+test("asks what it does, runs exactly that once, and goes to the run", async () => {
+  const { asked, sent, looked, opened, run } = setup({
+    edited: true,
+    says: false,
+  });
+  await run();
+
+  assert.deepEqual(asked, [
+    {
+      text: "Run Hall now?",
+      detail:
+        "Runs the saved version, without your changes.\n" +
+        "Its conditions say no right now. Running it here skips them.\n\n" +
+        "Unlocks Front door",
+      buttons: ["Run Now"],
+    },
+  ]);
+  assert.deepEqual(looked[0], {
+    kind: "automation",
+    key: "hall",
+    trigger: { by_hand: true },
+    skip_conditions: true,
+    check_devices: false,
+  });
+  assert.deepEqual(sent, [
+    { kind: "automation", key: "hall", revision: "one" },
+  ]);
+  assert.deepEqual(opened, [
+    {
+      domain: "automation",
+      id: "automation.hall",
+      key: "hall",
+      run: {
+        id: "run-1",
+        start: Date.parse(started.start),
+        outcome: "Unknown outcome",
+        failed: false,
+      },
+    },
+  ]);
+});
+
+test("runs nothing without the button", async () => {
+  const { asked, sent, run } = setup({ select: () => undefined });
+  await run();
+  assert.equal(asked.length, 1);
+  assert.deepEqual(sent, []);
+});
+
+test("asks again when it changed while somebody was looking", async () => {
+  const other = {
+    ...unlocks("lock.back"),
+    saved: { ...saved, revision: "two" },
+  };
+  const { asked, sent, run } = setup({ looks: [unlocks(), other] });
+  await run();
+
+  assert.deepEqual(
+    asked.map(({ detail }) => detail),
+    [
+      "Unlocks Front door",
+      "This changed while you were looking. It does this now.\n\nUnlocks lock.back",
+    ],
+  );
+  assert.deepEqual(
+    sent.map(({ revision }) => revision),
+    ["two"],
+  );
+});
+
+test("asks again when the home does something else with the same version", async () => {
+  const { asked, sent, run } = setup({
+    looks: [unlocks(), unlocks("lock.back")],
+    // Yes to the first, no to the second.
+    select: ({ detail, buttons }) =>
+      detail === "Unlocks Front door" ? buttons[0] : undefined,
+  });
+  await run();
+  assert.equal(asked.length, 2);
+  assert.deepEqual(sent, []);
+});
+
+test("asks again when Home Assistant says that it was saved in between", async () => {
+  let times = 0;
+  const { asked, sent, opened, run } = setup({
+    answer: () => (times++ ? started : { started: false, because: "changed" }),
+  });
+  await run();
+  assert.equal(asked.length, 2);
+  assert.match(asked[1].detail!, /^This changed while you were looking\./);
+  assert.equal(sent.length, 2);
+  assert.equal(opened.length, 1);
+});
+
+test("a delay that counts down is no change, and one that jumps is", async () => {
+  const after = (delay: number) => {
+    const answer = unlocks();
+    const [step] = answer.run.steps;
+    return {
+      ...answer,
+      run: {
+        ...answer.run,
+        steps: [{ kind: "delay", path: "action/9", delay, waits: true }, step],
+      },
+    };
+  };
+  const counts = setup({ looks: [after(20), after(19.5)] });
+  await counts.run();
+  assert.equal(counts.asked.length, 1);
+  assert.equal(counts.sent.length, 1);
+
+  const jumps = setup({ looks: [after(20), after(7200)] });
+  await jumps.run();
+  assert.equal(jumps.asked.length, 2);
+});
+
+test("a connection that is lost before the button runs nothing", async (t) => {
+  const notRun =
+    "Hall was not run: the connection to your home changed. Try again.";
+
+  await t.test("while it looks", async () => {
+    const { asked, sent, connection, run } = setup({
+      looks: [
+        () => {
+          connection.lose();
+          throw new Error("The connection was lost.");
+        },
+      ],
+    });
+    await run();
+    assert.deepEqual(texts(asked), [notRun]);
+    assert.deepEqual(sent, []);
+  });
+
+  await t.test("while somebody reads the question", async () => {
+    const { asked, sent, connection, run } = setup({
+      select: (one) => {
+        connection.lose();
+        return press(one);
+      },
+    });
+    await run();
+    assert.deepEqual(texts(asked), ["Run Hall now?", notRun]);
+    assert.deepEqual(sent, []);
+  });
+
+  await t.test("while it looks again", async () => {
+    const { asked, sent, connection, run } = setup({
+      looks: [
+        unlocks(),
+        () => {
+          connection.lose();
+          return unlocks();
+        },
+      ],
+    });
+    await run();
+    assert.deepEqual(texts(asked), ["Run Hall now?", notRun]);
+    assert.deepEqual(sent, []);
+  });
+
+  await t.test("and it comes back as another connection", async () => {
+    const { asked, sent, connection, run } = setup({
+      select: (one) => {
+        connection.now = { ...connection.now! };
+        return press(one);
+      },
+    });
+    await run();
+    assert.deepEqual(texts(asked), ["Run Hall now?", notRun]);
+    assert.deepEqual(sent, []);
+  });
+});
+
+test("does not know whether it ran when the answer never came", async () => {
+  for (const answer of [
+    () => {
+      throw new Error("The connection was lost.");
+    },
+    () => {
+      throw { code: "home_assistant_error", message: "no" };
+    },
+    () => undefined,
+    () => ({ started: "maybe" }),
+  ]) {
+    const made = setup({
+      answer,
+      select: ({ buttons }) => buttons[0],
+    });
+    await made.run();
+    await turn();
+
+    assert.deepEqual(texts(made.asked), [
+      "Run Hall now?",
+      "Spook does not know whether Hall ran. Look at its runs before you run it again.",
+    ]);
+    // Once, whatever came back. The way out is to its runs.
+    assert.equal(made.sent.length, 1);
+    assert.deepEqual(
+      made.ran.map(([name]) => name),
+      ["spook.showItemRuns"],
+    );
+  }
+});
+
+test("a connection that drops while it runs still leads to its runs", async () => {
+  const { asked, sent, ran, connection, run } = setup({
+    answer: () => {
+      connection.lose();
+      throw new Error("The connection was lost.");
+    },
+    select: ({ buttons }) => buttons[0],
+  });
+  await run();
+  await turn();
+  assert.match(asked[1].text, /^Spook does not know whether Hall ran\./);
+  assert.equal(asked.length, 2);
+  assert.equal(sent.length, 1);
+  assert.equal(ran.length, 1);
+});
+
+test("a second press does nothing while the first is on its way", async () => {
+  let finish!: (value: unknown) => void;
+  const { asked, sent, run } = setup({
+    answer: () => new Promise((done) => (finish = done)),
+  });
+  const first = run();
+  await run();
+  while (!sent.length) await turn();
+  await run();
+  assert.equal(asked.length, 1);
+  finish(started);
+  await first;
+  assert.equal(sent.length, 1);
+
+  // Done, so it can be run again. That asks again.
+  const again = run();
+  while (sent.length < 2) await turn();
+  finish(started);
+  await again;
+  assert.equal(asked.length, 2);
+});
+
+test("a message that nobody closes does not keep it from running again", async () => {
+  const { asked, sent, run } = setup({
+    answer: () => ({ ...started, running: true }),
+    select: (one) =>
+      one.text.startsWith("Run ") ? one.buttons[0] : new Promise(() => {}),
+  });
+  await run();
+  await run();
+  assert.equal(sent.length, 2);
+  assert.equal(asked.length, 4);
+});
+
+test("says why it did not run, and does not ask first", async () => {
+  for (const [code, text, more] of [
+    [
+      "not_saved",
+      "Hall was not run: Home Assistant does not have it any more.",
+      { saved: { problem: { code: "not_saved" } } },
+    ],
+    [
+      "not_managed",
+      "Hall was not run: it is written by hand in a YAML file. Run it from that file, in the folder of your configuration.",
+      { saved: { problem: { code: "not_managed" } } },
+    ],
+    [
+      "invalid_no_reason",
+      "Hall was not run: the saved version is not valid.",
+      {},
+    ],
+    ["something_else", "Hall was not run.", {}],
+  ] as const) {
+    const { asked, sent, run } = setup({ looks: [nothing(code, more)] });
+    await run();
+    assert.deepEqual(texts(asked), [text]);
+    assert.deepEqual(sent, []);
+  }
+
+  const { asked, sent, run } = setup({
+    looks: [{ ...unlocks(), saved: { ...saved, loaded: false } }],
+  });
+  await run();
+  assert.match(asked[0].text, /has another version loaded/);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(sent, []);
+});
+
+test("says why when Home Assistant refuses", async () => {
+  for (const [because, text] of [
+    ["not_loaded", /has another version loaded/],
+    ["not_saved", /does not have it any more/],
+    ["not_managed", /written by hand/],
+    ["needs_fields", /fields that need a value/],
+    ["too_slow", /too busy right now/],
+    ["saved_unreadable", /could not be read/],
+    ["new_reason", /^Hall was not run\.$/],
+  ] as const) {
+    const { asked, sent, opened, run } = setup({
+      answer: () => ({ started: false, because }),
+    });
+    await run();
+    assert.equal(asked.length, 2);
+    assert.match(asked[1].text, text);
+    assert.equal(sent.length, 1);
+    assert.deepEqual(opened, []);
+  }
+});
+
+test("one that a home only reads from a file has a clear answer", async () => {
+  const { asked, sent, run } = setup({
+    selected: () => {
+      throw { code: "not_editable", message: "no" };
+    },
+  });
+  await run({ ref: { kind: "automation", id: "automation.package" } });
+  assert.match(
+    asked[0].text,
+    /^automation\.package was not run: it is written/,
+  );
+  assert.deepEqual(sent, []);
+});
+
+// One in a YAML file, and what Home Assistant says about it.
+const inFile = (config?: Raw, kind = "automation") => ({
+  home,
+  ref: { kind, id: kind + ".packaged" },
+  key: "packaged",
+  kind,
+  name: "Hall in the file",
+  config: () => config,
+});
+const loaded = (revision = "one", same = false, entity_id = "lock.front") => {
+  const { saved: _, ...answer } = unlocks(entity_id);
+  return { ...answer, loaded: { revision, same } };
+};
+const older =
+  "Runs what Home Assistant has loaded. Changes in the file since the last reload are not in it.";
+
+test("one in a YAML file runs what is loaded, and says so", async () => {
+  const { asked, sent, looked, opened, run } = setup({
+    inFile: () => inFile(),
+    looks: [loaded()],
+    // A draft of the same item has nothing to do with it.
+    edited: true,
+  });
+  await run();
+
+  assert.deepEqual(asked, [
+    {
+      text: "Run Hall now?",
+      detail: older + "\n\nUnlocks Front door",
+      buttons: ["Run Now"],
+    },
+  ]);
+  assert.ok(looked.every((one) => one.loaded === true && !("config" in one)));
+  assert.deepEqual(sent, [
+    { kind: "automation", key: "packaged", revision: "one", loaded: true },
+  ]);
+  // The run is of the entity Home Assistant has it under.
+  assert.deepEqual(
+    opened.map((match) => {
+      const { id, key } = match as { id: string; key: string };
+      return { id, key };
+    }),
+    [{ id: "automation.hall", key: "packaged" }],
+  );
+});
+
+test("leaves that out only when Home Assistant says it is the same", async () => {
+  const config = { actions: [] };
+  const same = setup({
+    inFile: () => inFile(config),
+    looks: [loaded("one", true)],
+  });
+  await same.run();
+  assert.equal(same.asked[0].detail, "Unlocks Front door");
+  assert.deepEqual(same.looked[0].config, config);
+  // It runs what is loaded all the same. The text is not in the request.
+  assert.deepEqual(same.sent, [
+    { kind: "automation", key: "packaged", revision: "one", loaded: true },
+  ]);
+
+  const other = setup({ inFile: () => inFile(config), looks: [loaded()] });
+  await other.run();
+  assert.match(
+    other.asked[0].detail!,
+    /^Runs what Home Assistant has loaded\./,
+  );
+});
+
+test("asks again when something else was loaded in the meantime", async () => {
+  const looks = [loaded(), loaded("two", false, "lock.back")];
+  const { asked, sent, run } = setup({ inFile: () => inFile(), looks });
+  await run();
+  assert.equal(asked.length, 2);
+  assert.match(
+    asked[1].detail!,
+    /^This changed.*\n\n.*\n\nUnlocks lock\.back$/,
+  );
+  assert.deepEqual(
+    sent.map(({ revision }) => revision),
+    ["two"],
+  );
+
+  // Also when only a text changed that the question cannot show.
+  const hidden = setup({
+    inFile: () => inFile(),
+    looks: [loaded(), loaded("two")],
+    select: ({ detail, buttons }) =>
+      detail!.startsWith("This changed") ? undefined : buttons[0],
+  });
+  await hidden.run();
+  assert.equal(hidden.asked.length, 2);
+  assert.deepEqual(hidden.sent, []);
+
+  let times = 0;
+  const late = setup({
+    inFile: () => inFile(),
+    looks: [loaded()],
+    answer: () => (times++ ? started : { started: false, because: "changed" }),
+  });
+  await late.run();
+  assert.equal(late.asked.length, 2);
+  assert.equal(late.sent.length, 2);
+});
+
+test("one in a YAML file that is not loaded does not run", async () => {
+  const { saved: _, ...bare } = nothing("not_saved");
+  for (const [answer, text] of [
+    [
+      bare,
+      "Hall in the file was not run: Home Assistant has not loaded it. Reload it in Home Assistant first.",
+    ],
+    [
+      {
+        ...bare,
+        entity_id: "automation.hall",
+        problem: { code: "invalid_no_reason" },
+      },
+      "Hall was not run: Home Assistant could not load it. Check it, and reload it there.",
+    ],
+    // An answer about the saved version is not one about this.
+    [unlocks(), "Hall was not run."],
+  ] as const) {
+    const { asked, sent, ran, run } = setup({
+      inFile: () => inFile(),
+      looks: [answer],
+    });
+    await run();
+    assert.deepEqual(texts(asked), [text]);
+    assert.deepEqual([sent, ran], [[], []]);
+  }
+});
+
+test("a script in a YAML file that needs values has no editor to offer", async () => {
+  const { asked, sent, run } = setup({
+    inFile: () => inFile(undefined, "script"),
+    looks: [
+      {
+        ...loaded(),
+        kind: "script",
+        entity_id: "script.hall",
+        fields: [{ field: "who", name: null, required: true, given: false }],
+      },
+    ],
+  });
+  await run();
+  assert.deepEqual(asked, [
+    { text: "Hall needs a value for who.", detail: undefined, buttons: [] },
+  ]);
+  assert.deepEqual(sent, []);
+});
+
+test("says why one in a file cannot be found, and asks nothing", async () => {
+  const { asked, looked, sent, run } = setup({
+    inFile: () => ({ refused: "Nothing was run: because." }),
+  });
+  await run();
+  assert.deepEqual(texts(asked), ["Nothing was run: because."]);
+  assert.deepEqual([looked, sent], [[], []]);
+});
+
+test("a script that needs values is not run, and can be opened elsewhere", async () => {
+  const script = {
+    ...unlocks(),
+    kind: "script",
+    entity_id: "script.hall",
+    fields: [
+      { field: "who", name: "Who to tell", required: true, given: false },
+      { field: "how", name: null, required: true, given: false },
+      { field: "why", name: "Why", required: false, given: false },
+    ],
+  };
+  const { asked, sent, ran, run } = setup({
+    kind: "script",
+    looks: [script],
+    select: ({ buttons }) => buttons[0],
+  });
+  await run();
+  await turn();
+  assert.match(
+    asked[0].text,
+    /^Hall needs a value for Who to tell,? and how\.$/,
+  );
+  assert.deepEqual(asked[0].buttons, ["Open in Home Assistant"]);
+  assert.deepEqual(sent, []);
+  assert.deepEqual(
+    ran.map(([name]) => name),
+    ["spook.openInHomeAssistant"],
+  );
+});
+
+test("a script has no conditions to ask about", async () => {
+  const { looked, run } = setup({
+    kind: "script",
+    looks: [{ ...unlocks(), kind: "script", entity_id: "script.hall" }],
+  });
+  await run();
+  assert.ok(looked.length);
+  assert.ok(looked.every(({ trigger }) => trigger));
+});
+
+test("asks before Home Assistant sets up what a device needs", async () => {
+  const asks = nothing("invalid", {
+    not_loaded: [{ domain: "hue", name: "Hue", steps: ["action/0"] }],
+  });
+  const no = setup({ looks: [asks], select: () => undefined });
+  await no.run();
+  assert.equal(no.asked.length, 1);
+  assert.deepEqual(no.sent, []);
+
+  const yes = setup({
+    looks: [asks, unlocks()],
+    select: ({ buttons }) => buttons[0],
+  });
+  await yes.run();
+  assert.deepEqual(texts(yes.asked), [
+    "Let Home Assistant set up what Hall needs?",
+    "Run Hall now?",
+  ]);
+  assert.equal(yes.looked.at(-1)!.check_devices, true);
+  assert.equal(yes.sent.length, 1);
+});
+
+test("still asks when Spook cannot tell anything", async () => {
+  const { asked, run } = setup({
+    looks: [nothing("too_slow")],
+    select: () => undefined,
+  });
+  await run();
+  assert.match(asked[0].detail!, /^Spook cannot tell what this does\./);
+});
+
+test("says what came of it when there is no run to go to", async () => {
+  for (const [more, text, buttons] of [
+    [
+      { run_id: null, keeps_runs: false },
+      "Home Assistant was asked to run Hall. It keeps no runs of it, so Spook cannot tell more.",
+      [],
+    ],
+    [
+      { run_id: null, keeps_runs: true },
+      "Home Assistant was asked to run Hall. Spook did not find its run.",
+      ["Show Runs…"],
+    ],
+    [
+      { run_id: null, keeps_runs: false, running: true },
+      "Hall is still running.",
+      [],
+    ],
+    [{ running: true }, "Hall is still running.", ["Open Run"]],
+  ] as const) {
+    const { asked, opened, run } = setup({
+      answer: () => ({ ...started, ...more }),
+    });
+    await run();
+    assert.equal(asked[1].text, text);
+    assert.deepEqual(asked[1].buttons, buttons);
+    assert.deepEqual(opened, []);
+  }
+});
+
+test("does not take somebody away from what they do now", async (t) => {
+  await t.test("they went to another editor", async () => {
+    const { asked, opened, run } = setup({
+      open: async () => {
+        window.activeTextEditor = {};
+      },
+    });
+    await run();
+    assert.deepEqual(opened, []);
+    assert.equal(asked[1].text, "Hall ran.");
+    assert.deepEqual(asked[1].buttons, ["Open Run"]);
+  });
+
+  await t.test("it took more than a moment", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+    const { asked, opened, run } = setup({
+      open: async () => t.mock.timers.tick(4000),
+    });
+    await run();
+    assert.deepEqual(opened, []);
+    assert.equal(asked[1].text, "Hall ran.");
+  });
+
+  await t.test("the run does not open", async () => {
+    const { asked, run } = setup({
+      open: async () => {
+        throw new Error("no");
+      },
+    });
+    await run();
+    assert.equal(asked[1].text, "Hall ran. Spook could not open its run.");
+    assert.deepEqual(asked[1].buttons, ["Show Runs…"]);
+  });
+});
+
+test("does nothing in a workspace that is not trusted", async () => {
+  const { asked, looked, sent, run } = setup();
+  workspace.isTrusted = false;
+  await run();
+  assert.deepEqual([asked, looked, sent], [[], [], []]);
+});
+
+test("needs the home of the item, and a Spook that can do this", async () => {
+  const elsewhere = setup({
+    selected: () => ({
+      home: "https://other.example.test/",
+      ref: { kind: "automation", id: "automation.hall" },
+      key: "hall",
+    }),
+  });
+  await elsewhere.run();
+  assert.equal(elsewhere.asked.length, 1);
+
+  for (const capabilities of [["editor.dry_run"], ["editor.run_now"]]) {
+    const old = setup({ capabilities });
+    await old.run();
+    assert.match(old.asked[0].text, /newer Spook.*running something from here/);
+    assert.deepEqual([...old.looked, ...old.sent], []);
+  }
+
+  const other = setup({
+    selected: () => ({ home, ref: { kind: "scene", id: "scene.a" }, key: "a" }),
+  });
+  await other.run();
+  assert.equal(other.asked[0].text, "Open an automation or script first.");
+});
+
+test("only a person can run something, never an AI", async () => {
+  const root = new URL("../../../", import.meta.url);
+  const { contributes } = JSON.parse(
+    await readFile(new URL("package.json", root), "utf8"),
+  );
+  assert.doesNotMatch(
+    JSON.stringify(contributes.languageModelTools),
+    /run_?now/i,
+  );
+
+  // Only these know the request: what sends it, and what is told about every
+  // request. A new one is a decision to make here.
+  const names: string[] = [];
+  const files = await readdir(new URL("src/", root), { recursive: true });
+  for (const file of files.filter((name) => name.endsWith(".ts"))) {
+    const text = await readFile(new URL("src/" + file, root), "utf8");
+    if (/editor\/run_now|spook\.runNow/.test(text)) names.push(file);
+  }
+  assert.deepEqual(names.sort(), [
+    "editor/run-now/answer.ts",
+    "editor/run-now/register.ts",
+    "protocol/activity.ts",
+    "protocol/client.ts",
+    "protocol/requests.ts",
+  ]);
+});

@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "d76daae32e5ec32c",
-      "source": "4ab53500a4d299b4",
+      "hash": "c5f61418443e85f7",
+      "source": "ce6c8da608dba1aa",
       "glossary": {
         "automation": "オートメーション",
         "script": "スクリプト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "opening-a-run",
@@ -164,16 +164,81 @@
       "date": "2026-12-21"
     },
     {
+      "id": "what-would-this-do-now",
+      "hash": "1a827a80ca918f18",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "integration": "統合",
+        "script": "スクリプト",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "37d781b61a638c8b",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "30c87c5a509fc9a5",
+      "source": "1179932103675f3d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
       "id": "what-if-it-restarts-halfway",
-      "hash": "c577562311f73f8c",
-      "source": "5244bc2341d2ed76",
+      "hash": "018ae0ac982c1f65",
+      "source": "be4255467e5ee266",
       "glossary": {
         "automation": "オートメーション",
         "restart": "再起動",
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "089ed1aac4ed71b0",
+      "source": "8d66ae12c549f73c",
+      "glossary": {
+        "Open in Home Assistant": "Home Assistant で開く",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "4d8ab75a00fb0ab3",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     }
   ]
 }

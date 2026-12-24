@@ -23,7 +23,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { openInHomeAssistant } =
+const { openInHomeAssistant, savedItems } =
   await import("../../../src/editor/workspace/open-in-home-assistant.ts");
 hooks.deregister();
 
@@ -63,21 +63,22 @@ function setup(
     get: () => "https://studio.example.test/",
   });
 
-  openInHomeAssistant(
+  const items = savedItems(
     {
       async open(_home: string, ref: { id: string }) {
         events.push("read " + ref.id);
         return { key: "read-key" };
       },
-    } as unknown as Parameters<typeof openInHomeAssistant>[0],
+    } as unknown as Parameters<typeof savedItems>[0],
     {
       lookup: (uri: unknown) => drafts[String(uri)],
       localChanges: async () => ({
         found: changed.map(({ kind, key }) => ({ ref: { kind }, key })),
         unreadable: 0,
       }),
-    } as unknown as Parameters<typeof openInHomeAssistant>[1],
+    } as unknown as Parameters<typeof savedItems>[1],
   );
+  openInHomeAssistant(items);
   return { events, run };
 }
 

@@ -151,6 +151,9 @@ itself. With an automation that is off in front of you, the status bar says
 **Automation is off**. It does not run by itself until you turn it on. Select
 that to turn it on. This needs a connection.
 
+**Run Now…**, in the same menu, runs the saved version of an automation or script
+for real. See [Run it now](#run-it-now).
+
 A folder without documents tells you where to go. **Your automations are in
 files.** opens the list of automations that Home Assistant loads from YAML.
 A home without any offers to make the first one.
@@ -2293,6 +2296,43 @@ home, and says what is missing when the recorder is off or leaves an entity
 out. Times are those of the home. The answer stays in memory. A Spook in
 Home Assistant that cannot answer yet does not show the questions.
 
+### Ask what it would do now
+
+Right-click in an automation or script and choose **What Would This Do Now?**,
+or select it in the hover of the `alias:` at the top. It works on the text you
+have now: a draft, also a new one, or the automation or script the cursor is in
+in a linked YAML file. A tab beside your editor says step by step what would
+happen with your home as it is. Nothing is switched for it.
+
+A condition says the value it saw, and an action what it would change. What is
+not known says so, and where Spook cannot follow the run, the answer stops.
+**Show Line** goes to the step. When you change the text the answer stays, and
+says that the text changed. **Ask Again** uses the text and the home of that
+moment. A mistake in the YAML is all the answer there is, with its line.
+
+A loop says how often it goes round, with its steps below it. Rounds that do the
+same are told once, and a round that does something else, or that the run ends
+in, is told with its number. Of many rounds that do the same kind of thing, the
+answer says that they are not shown one by one. A script that is called has its
+steps below its name, and says when nobody waits for it. **Show Line** on one of
+those goes to the step that calls the script. A script written by hand in a YAML
+file is not followed, and the answer says why.
+
+Below the answer are the values it looked at. Change one, or the time, and ask
+again. Choose the trigger when the answer depends on it, and fill in the fields
+of a script. A changed value says **Pretended** until you put it back, one by
+one or with **Back to How It Is Now**. Your home does not change.
+
+**What Changes Compared to Saved?** is there when the text differs from what is
+saved. It goes through both with the same values and shows only where they do
+something else.
+
+Home Assistant can set something up when it checks a device trigger of an
+integration that has not loaded. Spook asks first, every time. In a linked file
+the automation or script cannot have tags, anchors, aliases, a blueprint or
+apparent credentials. The answer stays in memory. For what a restart does
+halfway through a delay, use [the simulation](#simulate-an-automation).
+
 <a id="live-debugger-experimental"></a>
 
 ## Live debugger
@@ -3230,6 +3270,44 @@ Syntax errors, managed draft structure errors and a changed file root
 shape block application. Remote configuration stays preview-only because
 Auto Save can write directly to the home. Local checks cannot prove a
 proposal is safe to run or accepted by your Home Assistant version.
+
+### Run it now
+
+In a trusted workspace, right-click a saved automation or script in the Home view
+or in its editor and choose **Run Now…**, or run **Spook: Run Now…**. This is a
+real run. It does the actions of the saved version, without the trigger and
+without the conditions at the top.
+
+For one written by hand, place the cursor in it in a YAML file of a linked
+folder and choose the same. That runs what Home Assistant has loaded, which can
+be older than the file. The question says so, unless Home Assistant confirms that
+the text is the same. Spook never reloads anything.
+
+The question comes every time. It starts with what opens, closes, locks,
+unlocks, arms or disarms, each by name on its own line, also when Spook only
+knows that it may happen. Each says after how long, or that Spook cannot tell
+when. What a loop does more than once is one line, with how often. What the
+scripts it calls do is in there too. From a saved item, Spook does not look
+inside a script written by hand, and says that it can do anything. Then the rest
+in short, and what Spook cannot tell. What other automations do because of it is
+not in there.
+
+- **Run Now** runs exactly what the question was about. When that version,
+  or what it does, changed while you were reading, Spook asks again.
+- When Home Assistant has another version loaded than the one that is saved,
+  nothing runs.
+- A script with required fields is not run from here. **Open in Home Assistant**
+  takes you to where you can fill them in, when it is saved in Home Assistant.
+- An automation in a YAML file needs an `id`, once in all of your YAML. Without
+  one that is sure, or when Spook could not read all files, nothing runs.
+- A secret can be in what Home Assistant has loaded. So for an item in a YAML
+  file, no text of it is in the question, only names of entities and actions.
+- The request is sent once. Without an answer, Spook says that it does not know
+  whether it ran, with **Show Runs…** to look.
+
+The run opens when Home Assistant has recorded it. When it takes longer, or when
+you moved on, a message offers **Open Run**. This needs an administrator and a
+connection. Copilot has no tool for it.
 
 ### Simulate an automation
 

@@ -31,6 +31,8 @@ const features = {
   linkedRuns: "following a run to another run",
   why: "finding out why an entity changed",
   whyNot: "finding out why an automation did not run",
+  tryNow: "trying an automation or script before it runs",
+  runNow: "running something from here",
 };
 export type Feature = keyof typeof features;
 

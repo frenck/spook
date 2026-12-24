@@ -69,8 +69,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "1575b7a395b6650a",
-      "source": "f73b395049a37119",
+      "hash": "c323b3af6ee58b8a",
+      "source": "91ba9503e1393fca",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -82,7 +82,7 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "new-duplicate-rename-delete",

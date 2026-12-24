@@ -4,6 +4,7 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { parseDraft, render, type Draft } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
+import { around, type Span } from "../dry-run/lines.ts";
 import { recordedRun } from "../runs/trace-data.ts";
 import { draftStep, traceRanges } from "../runs/trace-paths.ts";
 import type { Fact } from "./facts.ts";
@@ -11,7 +12,6 @@ import type { Place } from "./story.ts";
 
 type Config = Record<string, unknown>;
 type Kind = "automation" | "script";
-type Span = { start: number; end: number };
 
 function parsed(text: string, kind: Kind) {
   try {
@@ -19,14 +19,6 @@ function parsed(text: string, kind: Kind) {
   } catch {
     // A draft can be halfway a change.
   }
-}
-
-// The step itself, or else the one it is in.
-function around(path: string) {
-  const parts = path.split("/");
-  return parts
-    .map((_, index) => parts.slice(0, parts.length - index).join("/"))
-    .filter((step) => step.includes("/"));
 }
 
 function first(find: (path: string) => Span | undefined, path: string) {

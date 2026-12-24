@@ -11,6 +11,7 @@ import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
 import { iconPage } from "../../src/editor/icons/icon-page.ts";
 import { inputPage } from "../../src/editor/templates/input-page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
+import { tryPage } from "../../src/editor/dry-run/page.ts";
 import { whyPage } from "../../src/editor/why/page.ts";
 import {
   activityGroups,
@@ -381,8 +382,73 @@ export async function fullPages(bundle) {
     offline: false,
   };
 
+  const value = (key, input, more) => ({
+    key,
+    label: longName,
+    id: "sensor." + "a".repeat(60),
+    input,
+    value: "",
+    notes: [text("Only the clock moves. Your home stays as it is now.")],
+    mark: text("Pretended"),
+    back: text("Put back {0}", longName),
+    ...more,
+  });
+  const tried = {
+    version: 1,
+    focus: false,
+    heading: longName,
+    question: text("What Would This Do Now?"),
+    ordered: true,
+    result: text("This would change {0}, and run {1}.", longName, "notify.a"),
+    rows: [
+      reason("Would turn on {0}.", {
+        more: [[text("It is off now.")]],
+        buttons: [button(text("Show Line"))],
+      }),
+      // A script in a round of a loop, as deep as most answers go.
+      reason("Would repeat this.", {
+        rows: [
+          {
+            ...reason("Would repeat this."),
+            text: [text("In round {0}:", 2)],
+            rows: [
+              reason("Would run the script {0}.", {
+                buttons: [button(text("Show Line"))],
+                rows: [
+                  reason("Would turn on {0}.", {
+                    buttons: [button(text("Show Line"))],
+                  }),
+                ],
+              }),
+            ],
+          },
+        ],
+      }),
+    ],
+    notes: [text("This uses a blueprint, so the steps are in there.")],
+    status: text("Asked at {0}", "23:40"),
+    about: text("With your home as it is at {0}.", "23:40"),
+    stale: true,
+    hint: true,
+    devices: true,
+    other: text("What Changes Compared to Saved?"),
+    values: [
+      value("choice", {
+        as: "choice",
+        options: [{ value: "", label: text("Not filled in") }],
+      }),
+      value("text", { as: "text", unit: "µg/m³" }),
+      value("time", { as: "time" }),
+      value("only looked at", undefined, { value: "a".repeat(200) }),
+    ],
+    really: true,
+    asking: false,
+    offline: false,
+  };
+
   return {
     why: { html: whyPage(longName), messages: [answered] },
+    tryNow: { html: tryPage(longName), messages: [tried] },
     whyNot: {
       html: whyPage(longName),
       messages: [

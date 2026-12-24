@@ -8,6 +8,7 @@ import {
   checkTriggered,
   checkTemplate,
 } from "./hallway-marks.mjs";
+import { checkRunNow, checkTryNow } from "./try-now.mjs";
 import { runCommand } from "../palette.mjs";
 
 export async function checkHallway(page, home) {
@@ -99,6 +100,8 @@ export async function checkHallway(page, home) {
     await checkCondition(page, false);
     await checkOverlay(page);
     await checkEntityRuns(page);
+    await checkTryNow(page, hallway);
+    await checkRunNow(page, hallway);
     console.log(
       "Reopened the saved hallway automation with the updated template",
     );

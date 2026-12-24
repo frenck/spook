@@ -1,0 +1,284 @@
+import {
+  Range,
+  window,
+  workspace,
+  type TextDocument,
+  type TextDocumentContentChangeEvent,
+  type Uri,
+} from "vscode";
+import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { followAutomation } from "../automation-simulation-follow.ts";
+import { checkSections } from "../configuration/check-sections.ts";
+import {
+  configurationYaml,
+  sectionMapping,
+  type ConfigurationDocument,
+  type Section,
+} from "../configuration/sections.ts";
+import { parseDraft, parseMapping, type Draft } from "../drafts/draft.ts";
+import type { Kind } from "./facts.ts";
+import { problemSpan, stepSpan, type Span } from "./lines.ts";
+import type { Spot } from "./story.ts";
+
+type Config = Record<string, unknown>;
+
+// The text of one moment, with what the home is asked about it.
+export type Written = {
+  text: string;
+  // Where it starts in its document.
+  start: number;
+  config: Config;
+  key?: string;
+};
+
+// One automation or script somebody is writing, in a draft or in a file.
+export type Subject = {
+  uri: Uri;
+  kind: Kind;
+  inFile: boolean;
+  // Its text as it is now. Throws what is wrong, with the place where it is
+  // when that is known.
+  read: () => Promise<Written>;
+  // The version it was made from, when that is the one with this revision.
+  saved: (revision: string) => Config | undefined;
+  moved: (changes: readonly TextDocumentContentChangeEvent[]) => void;
+  same: (other: Subject) => boolean;
+};
+
+// Why there is nothing to ask about any more, in words somebody can read.
+export class Gone extends Error {}
+
+export class Mistake extends Error {
+  readonly text: string;
+  readonly at?: number;
+
+  constructor(message: string, text: string, at?: number) {
+    super(message);
+    this.text = text;
+    this.at = at;
+  }
+}
+
+export type Editor = {
+  lookup: (uri: Uri) => Draft | undefined;
+  resolve: (
+    doc: TextDocument,
+  ) => Promise<{ sections: Section[]; current(): boolean } | undefined>;
+};
+
+const isKind = (kind: string): kind is Kind =>
+  kind === "automation" || kind === "script";
+
+// Where the YAML stops making sense, for a line to go to.
+function syntaxProblem(text: string) {
+  const { errors, warnings } = parseDocument(text, {
+    stringKeys: true,
+    logLevel: "error",
+    prettyErrors: false,
+  });
+  return (errors[0] ?? warnings[0])?.pos[0];
+}
+
+function configOf(text: string, parse: () => Config, start = 0) {
+  try {
+    return parse();
+  } catch (error) {
+    const at = syntaxProblem(text);
+    throw new Mistake(
+      error instanceof Error ? error.message : String(error),
+      text,
+      at === undefined ? undefined : start + at,
+    );
+  }
+}
+
+function draftSubject(
+  uri: Uri,
+  kind: Kind,
+  home: string,
+  editor: Editor,
+): Subject {
+  return {
+    uri,
+    kind,
+    inFile: false,
+    async read() {
+      const doc = await workspace.openTextDocument(uri);
+      const draft = editor.lookup(uri);
+      if (draft?.home !== home)
+        throw new Gone(t("This draft is no longer open."));
+      const text = doc.getText();
+      return {
+        text,
+        start: 0,
+        config: configOf(text, () => parseDraft(text, kind)),
+        // A new draft has only a key of our own, that no home knows.
+        ...(!draft.isNew && { key: draft.key }),
+      };
+    },
+    saved(revision) {
+      const draft = editor.lookup(uri);
+      if (draft?.revision !== revision || draft.original === undefined) return;
+      try {
+        return parseDraft(draft.original, kind);
+      } catch {
+        // Without it, a step has a number and no name.
+      }
+    },
+    moved() {},
+    same: (other) => !other.inFile && other.uri.toString() === uri.toString(),
+  };
+}
+
+// A script in a file has its key above it, not in it.
+function scriptKey(doc: ConfigurationDocument, script: YAMLMap) {
+  let key: string | undefined;
+  visit(configurationYaml(doc), {
+    Pair(_, pair) {
+      if (pair.value !== script) return;
+      if (isScalar(pair.key)) key = String(pair.key.value);
+      return visit.BREAK;
+    },
+  });
+  return key;
+}
+
+function rowOf(section: Section) {
+  const row = sectionMapping(section);
+  return row && { start: section.start, end: section.end, row };
+}
+
+function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
+  const { kind } = first;
+  const follow = followAutomation(rowOf(first)!, false);
+
+  async function find(doc: TextDocument) {
+    const source = await editor.resolve(doc);
+    if (!source?.current())
+      throw new Gone(t("This file is no longer linked to this home."));
+    // A line somebody has not finished can make the whole file unreadable.
+    if (configurationYaml(doc).errors.length)
+      configOf(doc.getText(), () => parseMapping(doc.getText()));
+    const sections = source.sections.filter((section) => section.kind === kind);
+    const row = follow.find(
+      sections.flatMap((section) => rowOf(section) ?? []),
+    );
+    const section = sections.find((one) => row && sectionMapping(one) === row);
+    if (!section)
+      throw new Gone(
+        kind === "script"
+          ? t("Spook can no longer find this script in the file.")
+          : t("Spook can no longer find this automation in the file."),
+      );
+    if (!checkSections(doc, [section]).length) throw new Gone(cannotRead());
+    return section;
+  }
+
+  return {
+    uri,
+    kind,
+    inFile: true,
+    async read() {
+      const doc = await workspace.openTextDocument(uri);
+      const section = await find(doc);
+      const { text, start } = section;
+      const config = configOf(text, () => parseMapping(text), start);
+      let key = scriptKey(doc, sectionMapping(section)!);
+      if (kind === "automation") {
+        key = undefined;
+        if (typeof config.id === "string" || typeof config.id === "number")
+          key = String(config.id);
+        delete config.id;
+      }
+      return { text, start, config, ...(key !== undefined && { key }) };
+    },
+    saved: () => undefined,
+    moved: follow.moved,
+    same: () => false,
+  };
+}
+
+const cannotRead = () =>
+  t(
+    "Place the cursor in a linked automation or script without tags, anchors, aliases, blueprints or apparent credentials.",
+  );
+
+// What the cursor is in. Throws why there is nothing to ask about.
+export async function subjectAt(
+  remote: Remote,
+  doc: TextDocument,
+  offset: number,
+  editor: Editor,
+): Promise<Subject> {
+  const draft = editor.lookup(doc.uri);
+  if (doc.uri.scheme === "spook" || draft) {
+    if (!draft || !isKind(draft.kind))
+      throw new Error(t("Open an automation or script first."));
+    if (draft.home !== remote.home)
+      throw new Error(t("Connect to the home that owns this draft first."));
+    return draftSubject(doc.uri, draft.kind, draft.home, editor);
+  }
+
+  const source = await editor.resolve(doc);
+  const matches = source?.sections.filter(
+    ({ start, end }) => start <= offset && offset <= end,
+  );
+  // Halfway a line there is nothing to find yet, and this says where.
+  if (source && !matches?.length && configurationYaml(doc).errors.length)
+    configOf(doc.getText(), () => parseMapping(doc.getText()));
+  const section = matches?.length === 1 && checkSections(doc, matches)[0];
+  if (!section || !isMap(sectionMapping(section)))
+    throw new Error(cannotRead());
+  return fileSubject(doc.uri, section, editor);
+}
+
+export function nameOf({ config }: Pick<Written, "config">) {
+  const { alias } = config;
+  return typeof alias === "string" && alias.trim() ? alias.trim() : undefined;
+}
+
+// What is written now, also when it is no YAML. Undefined when it is gone.
+export async function textOf(subject: Subject) {
+  try {
+    return (await subject.read()).text;
+  } catch (error) {
+    return error instanceof Mistake ? error.text : undefined;
+  }
+}
+
+// Goes to a step of the answer, or to what is wrong, in the text as it is now.
+export async function showSpot(
+  subject: Subject,
+  asked: string,
+  spot: Spot | { offset: number },
+  valid: () => boolean,
+) {
+  let start: number | undefined;
+  if ("offset" in spot) {
+    if ((await textOf(subject)) === asked) start = spot.offset;
+  } else {
+    const now = await subject.read();
+    let span: Span | undefined;
+    if ("step" in spot)
+      span = stepSpan(asked, now.text, subject.kind, spot.step);
+    else if (asked === now.text) span = problemSpan(now.text, spot.yaml);
+    if (span) start = now.start + span.start;
+  }
+  if (!valid()) return;
+  if (start === undefined) {
+    void window.showInformationMessage(
+      t("That place changed or moved since this answer."),
+    );
+    return;
+  }
+
+  const doc = await workspace.openTextDocument(subject.uri);
+  if (!valid()) return;
+  const position = doc.positionAt(start);
+  await window.showTextDocument(doc, {
+    preview: false,
+    selection: new Range(position, position),
+  });
+}

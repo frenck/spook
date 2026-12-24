@@ -10,6 +10,11 @@ export type Labels = Awaited<ReturnType<HomeData["stateLabels"]>>;
 // A sentence in pieces: text, and the entities in it that can be asked about.
 export type Piece = string | { id: string; name: string };
 
+export const plain = (pieces: Piece[]) =>
+  pieces
+    .map((piece) => (typeof piece === "string" ? piece : piece.name))
+    .join("");
+
 // Two characters nobody types, so no name or sentence holds one.
 const slot = /\uE000(\d+)\uE001/;
 

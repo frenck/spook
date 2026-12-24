@@ -67,8 +67,8 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "b7e98e630ee35cc1",
-      "source": "f73b395049a37119",
+      "hash": "299cda8127f135f4",
+      "source": "91ba9503e1393fca",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -80,7 +80,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "new-duplicate-rename-delete",
