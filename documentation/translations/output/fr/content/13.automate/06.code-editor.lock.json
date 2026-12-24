@@ -171,8 +171,8 @@
     },
     {
       "id": "settings",
-      "hash": "a22f69ed09754216",
-      "source": "a5529af7f38e428a",
+      "hash": "7713e621d176c8c5",
+      "source": "95c5814dfd06d03a",
       "glossary": {
         "Settings": "Paramètres",
         "Code editor": "Éditeur de code",
@@ -183,15 +183,18 @@
         "area": "pièce",
         "automation": "automatisation",
         "condition": "condition",
+        "dashboard": "tableau de bord",
         "device": "appareil",
         "floor": "étage",
         "icon": "icône",
         "label": "étiquette",
+        "scene": "scène",
+        "script": "script",
         "template": "modèle",
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-it-never-does",

@@ -1,4 +1,4 @@
-"""One-use addresses for opening a saved document from Home Assistant."""
+"""One-use tickets for opening something from Home Assistant in an editor."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from ....references.finding_places import find_place
 from ....writing.config_writing import ConfigConflictError, ConfigStorageError
 from ....writing.managed_editor import (
     AUTOMATIONS,
+    SCENES,
     SCRIPTS,
     InvalidDraftError,
     NotEditableError,
@@ -40,21 +41,34 @@ class SavedDocument:
 
 
 @dataclass(frozen=True, slots=True)
-class _Ticket:
-    """Keep only the document address and its intended recipient."""
+class _Address:
+    """Where a saved document is, and where in it to land. Never its content."""
 
-    user_id: str
     kind: str
     key: str
     document_id: str
+    place: Place | None
+
+
+@dataclass(frozen=True, slots=True)
+class _Ticket:
+    """Keep only what to open and its intended recipient.
+
+    A template from the template tool is saved nowhere, so there is no address
+    to keep: its ticket holds the text itself.
+    """
+
+    user_id: str
     expires: float
-    place: Place | None = None
+    opens: _Address | str
     dispatched: bool = False
 
 
 _TICKETS: HassKey[dict[str, _Ticket]] = HassKey("spook_editor_handoffs")
 _LIMIT: Final = 64
 _LIFETIME: Final = 60
+
+_EDITORS: Final = {"automation": AUTOMATIONS, "script": SCRIPTS, "scene": SCENES}
 
 
 async def saved_document(
@@ -67,8 +81,7 @@ async def saved_document(
                 return None
             dashboard = await DASHBOARDS.async_open(hass, key)
             return SavedDocument(kind, key, key, dashboard.config)
-        editor = {"automation": AUTOMATIONS, "script": SCRIPTS}.get(kind)
-        if editor is not None:
+        if (editor := _EDITORS.get(kind)) is not None:
             files = await editor.async_files(hass)
             for entity_id, (stored_key, config) in files.items():
                 if stored_key == key:
@@ -93,7 +106,7 @@ async def saved_documents(
     """
     documents: dict[str, dict[str, str]] = {}
 
-    for kind, editor in (("automation", AUTOMATIONS), ("script", SCRIPTS)):
+    for kind, editor in _EDITORS.items():
         entity_ids = [item for item in ids if item.startswith(f"{kind}.")]
         if not entity_ids:
             continue
@@ -148,6 +161,17 @@ def issue(
     document: SavedDocument,
     place: Place | None = None,
 ) -> str:
+    """Hand out a ticket for a saved document."""
+    address = _Address(document.kind, document.key, document.document_id, place)
+    return _keep(hass, user_id, address)
+
+
+def issue_template(hass: HomeAssistant, user_id: str, template: str) -> str:
+    """Hand out a ticket for a template that is saved nowhere."""
+    return _keep(hass, user_id, template)
+
+
+def _keep(hass: HomeAssistant, user_id: str, opens: _Address | str) -> str:
     """Keep a bounded set of short-lived tickets in this home only."""
     tickets = hass.data.setdefault(_TICKETS, {})
     now = monotonic()
@@ -157,14 +181,7 @@ def issue(
             break
         del tickets[oldest]
     token = secrets.token_hex(24)
-    tickets[token] = _Ticket(
-        user_id,
-        document.kind,
-        document.key,
-        document.document_id,
-        now + _LIFETIME,
-        place,
-    )
+    tickets[token] = _Ticket(user_id, now + _LIFETIME, opens)
     return token
 
 
@@ -194,18 +211,22 @@ async def redeem(
     del tickets[token]
     if ticket.expires <= monotonic():
         return None
-    current = await saved_id(hass, ticket.kind, ticket.key)
-    if current != ticket.document_id or ticket.expires <= monotonic():
+    if isinstance(ticket.opens, str):
+        return {"kind": "template", "template": ticket.opens}
+
+    address = ticket.opens
+    current = await saved_id(hass, address.kind, address.key)
+    if current != address.document_id or ticket.expires <= monotonic():
         return None
 
     document: dict[str, Any] = {
-        "kind": ticket.kind,
+        "kind": address.kind,
         "id": current,
-        "key": ticket.key,
+        "key": address.key,
     }
-    if ticket.place is not None:
+    if address.place is not None:
         document["place"] = {
-            "path": list(ticket.place.path),
-            "text": ticket.place.text,
+            "path": list(address.place.path),
+            "text": address.place.text,
         }
     return document

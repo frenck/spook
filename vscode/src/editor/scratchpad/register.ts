@@ -212,6 +212,15 @@ export function registerScratchpad(
 
   const openNew = async () => show(await store.add({ text: "" }, isOpen));
 
+  // The text of Home Assistant's template tool. It never goes over a scratch
+  // that is there. Handed over again as it was, it is the one from before.
+  async function openText(text: string) {
+    const template = text.replaceAll("\r\n", "\n");
+    if (!template.trim()) return open();
+    const same = (await store.list()).find((one) => one.text === template);
+    await show(same ?? (await store.add({ text: template }, isOpen)));
+  }
+
   async function tryIt(guard: unknown) {
     const origin = await templateToTry(resolve, guard);
     if (!origin) return;
@@ -460,6 +469,7 @@ export function registerScratchpad(
 
   return {
     sourceOf,
+    openText: (text: string) => guarded(() => openText(text)),
     hover: (resolveTemplate: ResolveSource) =>
       languages.registerHoverProvider(selector, {
         async provideHover(doc, position, token) {

@@ -25,7 +25,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = HANDOFF
     admin_only = True
     schema = {
-        vol.Required("kind"): vol.In(("automation", "script", "dashboard")),
+        vol.Required("kind"): vol.In(("automation", "script", "scene", "dashboard")),
         vol.Required("key"): str,
         vol.Optional("issue_id"): str,
     }

@@ -167,8 +167,8 @@
     },
     {
       "id": "settings",
-      "hash": "60aba9defd9bdcd5",
-      "source": "a5529af7f38e428a",
+      "hash": "b03e7ce22f0a9c57",
+      "source": "95c5814dfd06d03a",
       "glossary": {
         "Settings": "Configurações",
         "Code editor": "Editor de código",
@@ -179,15 +179,18 @@
         "area": "área",
         "automation": "automação",
         "condition": "condição",
+        "dashboard": "dashboard",
         "device": "dispositivo",
         "floor": "andar",
         "icon": "ícone",
         "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
         "template": "template",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-it-never-does",

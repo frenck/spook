@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "eb2faea4c1c71396",
-      "source": "17c1a8fb6e4b0033",
+      "hash": "17c7c25be2ea8acc",
+      "source": "4b65c15321667f7b",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -49,7 +49,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-saving",

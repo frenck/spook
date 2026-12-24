@@ -6,6 +6,7 @@ import {
   redeem,
   type HandoffConnection,
   type OpenSaved,
+  type OpenTemplate,
 } from "../../connection/handoff.ts";
 import { takingItsTime } from "../../editor/taking-its-time.ts";
 
@@ -16,6 +17,7 @@ export function registerHandoff(
   context: ExtensionContext,
   current: () => Remote | undefined,
   open: OpenSaved,
+  openTemplate: OpenTemplate,
   { startup, connect }: HandoffConnection,
 ) {
   async function connectFirst() {
@@ -44,7 +46,7 @@ export function registerHandoff(
         if (!remote) {
           void window.showInformationMessage(
             t(
-              "VS Code is not connected, so the saved item did not open. Connect to the same home, then select Open in VS Code in Home Assistant again.",
+              "VS Code is not connected, so nothing opened. Connect to the same home, then select Open in VS Code in Home Assistant again.",
             ),
           );
           return;
@@ -58,6 +60,7 @@ export function registerHandoff(
           uri.query.slice(7),
           () => remote === current(),
           open,
+          openTemplate,
         );
       },
     }),

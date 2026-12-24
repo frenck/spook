@@ -13,9 +13,10 @@
  * No browser: the CodeMirror parts that matter run in Node.js. Those are
  * installed into a temporary directory, so Spook does not depend on them.
  *
- * The last checks are about Spook's panel, not the editor: what it leans on
- * to open a repair in Home Assistant's own dialog. See
- * `panel/src/home-assistant-repairs.ts`.
+ * The last checks are not about the editor. First what Open in VS Code leans
+ * on in the menus of Home Assistant: see `dashboard/src/open-in-vscode/`.
+ * Then what Spook's panel leans on to open a repair in Home Assistant's own
+ * dialog: see `panel/src/home-assistant-repairs.ts`.
  *
  * `HOME_ASSISTANT_FRONTEND_REF` picks the branch, tag or commit of
  * home-assistant/frontend. `dev` by default.
@@ -140,6 +141,13 @@ const JINJA_COMPLETIONS = "src/resources/jinja_ha_completions.ts";
 const AUTOMATION_EDITOR =
   "src/panels/config/automation/ha-automation-editor.ts";
 const SCRIPT_EDITOR = "src/panels/config/script/ha-script-editor.ts";
+// The other pages with Open in VS Code.
+const SCENE_EDITOR = "src/panels/config/scene/ha-scene-editor.ts";
+const AUTOMATION_LIST = "src/panels/config/automation/ha-automation-picker.ts";
+const SCRIPT_LIST = "src/panels/config/script/ha-script-picker.ts";
+const SCENE_LIST = "src/panels/config/scene/ha-scene-dashboard.ts";
+const DASHBOARD_PAGE = "src/panels/lovelace/hui-root.ts";
+const TEMPLATE_TOOL = "src/panels/config/tools/template/tools-template.ts";
 
 // The fields Spook offers after `trigger.`, `this.`, `repeat.` and `wait.`,
 // copied from Home Assistant's core, read as text too.
@@ -2985,6 +2993,82 @@ const CHECKS: Check[] = [
     },
   },
   {
+    what: "The page of an automation, a script and a scene has a menu with Edit in YAML, and holds its key",
+    why: "Open in VS Code goes below that line, and opens the item with that key. Without it, the menu has no such line.",
+    async check() {
+      for (const [path, value, key] of [
+        [AUTOMATION_EDITOR, "toggle_yaml_mode", "automationId"],
+        [SCRIPT_EDITOR, "toggle_yaml_mode", "scriptId"],
+        [SCENE_EDITOR, "toggle-yaml", "sceneId"],
+      ]) {
+        const page = await frontendFile(path);
+        expect(
+          page.includes(`<ha-dropdown-item value="${value}">`),
+          `${path} has no line with the value ${value}`,
+        );
+        expect(
+          new RegExp(`public ${key}\\b`).test(page),
+          `${path} no longer has ${key}`,
+        );
+      }
+    },
+  },
+  {
+    what: "The lists of automations, scripts and scenes have one menu for all rows, whose button carries the item",
+    why: "Open in VS Code reads there which row the menu is about, and goes before the first divider.",
+    async check() {
+      for (const [path, kind] of [
+        [AUTOMATION_LIST, "automation"],
+        [SCRIPT_LIST, "script"],
+        [SCENE_LIST, "scene"],
+      ]) {
+        const page = await frontendFile(path);
+        const menu =
+          /<ha-dropdown\s+id="overflow-menu"[\s\S]*?<\/ha-dropdown>/.exec(
+            page,
+          )?.[0];
+        expect(menu, `${path} has no #overflow-menu`);
+        expect(
+          menu.includes("<wa-divider"),
+          `the menu of ${path} has no divider`,
+        );
+        expect(
+          /_overflowMenu\.anchorElement = ev\.(currentT|t)arget/.test(page) &&
+            page.includes(`.${kind}=\${${kind}}`),
+          `the button of a row in ${path} no longer carries its ${kind}`,
+        );
+      }
+    },
+  },
+  {
+    what: "The menu of a dashboard that is edited has the raw configuration editor",
+    why: "Open in VS Code goes below that line, for the dashboard in `lovelace`.",
+    async check() {
+      const page = await frontendFile(DASHBOARD_PAGE);
+      expect(
+        page.includes('key: "ui.panel.lovelace.editor.menu.raw_editor"') &&
+          /value=\$\{\w+\.key\}/.test(page),
+        "its lines no longer have their key for a value",
+      );
+      expect(
+        /public lovelace\b/.test(page),
+        "`hui-root` no longer has `lovelace`",
+      );
+    },
+  },
+  {
+    what: "The template tool is `tools-template`, with a code editor in Jinja",
+    why: "Open in VS Code on its toolbar takes the template along. Without that name, there is no button.",
+    async check() {
+      const page = await frontendFile(TEMPLATE_TOOL);
+      expect(
+        page.includes('@customElement("tools-template")') &&
+          /<ha-code-editor\s+mode="jinja2"/.test(page),
+        "the template tool is another element, or its editor in another mode",
+      );
+    },
+  },
+  {
     what: "The routes of Home Assistant load the rows of its Repairs page",
     why: "Fix in Spook's panel opens a repair on top of it, with `ha-config-repairs`. When no page loaded that yet, the panel gets there through `partial-panel-resolver`, which the panel is in, and then through `ha-panel-config`: by the `load` of their `routerOptions`.",
     async check() {
@@ -3122,7 +3206,7 @@ const CHECKS: Check[] = [
 
 let failed = 0;
 console.log(
-  `Spook in the code editor and its panel, against home-assistant/frontend@${REF}\n`,
+  `Spook in the code editor, the menus and its panel, against home-assistant/frontend@${REF}\n`,
 );
 for (const { what, why, check } of CHECKS) {
   try {
@@ -3138,7 +3222,7 @@ for (const { what, why, check } of CHECKS) {
 
 if (failed) {
   console.log(
-    `\n${failed} of ${CHECKS.length} failed. Where they fail, Spook stays out of the code editor, and Fix in its panel goes to the Repairs page.`,
+    `\n${failed} of ${CHECKS.length} failed. Where they fail, Spook stays out of the code editor and the menus, and Fix in its panel goes to the Repairs page.`,
   );
   process.exit(1);
 }

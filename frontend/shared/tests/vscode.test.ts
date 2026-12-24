@@ -39,6 +39,21 @@ describe("askForVSCode", () => {
     );
   });
 
+  it("hands over a template that is saved nowhere, and not in the address", async () => {
+    const hass = answering({ ticket: TICKET });
+    const template = "{{ states('sun.sun') }}";
+
+    const handoff = await askForVSCode(hass, { kind: "template", template });
+
+    expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
+      type: "spook/editor/handoff_template",
+      template,
+    });
+    expect(vscodeAddress("vscode", handoff)).toBe(
+      `vscode://frenck.spook/open?ticket=${TICKET}`,
+    );
+  });
+
   it("leaves the issue out for a thing as a whole", async () => {
     const hass = answering({ ticket: TICKET });
 

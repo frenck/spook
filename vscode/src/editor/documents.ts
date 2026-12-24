@@ -725,10 +725,13 @@ export function registerDocuments(
       await commands.executeCommand("spook.linkConfiguration");
   }
 
-  const updateHandoff = handoff?.(context, current, openSaved, {
-    startup,
-    connect: select,
-  });
+  const updateHandoff = handoff?.(
+    context,
+    current,
+    openSaved,
+    scratchpad.openText,
+    { startup, connect: select },
+  );
 
   // Somebody selected Open in VS Code in Home Assistant.
   async function openSaved(

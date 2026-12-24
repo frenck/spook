@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.usefixtures("editor_home")
 
 HANDOFF = {"type": "spook/editor/handoff", "kind": "automation", "key": "hall"}
+TEMPLATE = {"type": "spook/editor/handoff_template", "template": "{{ now() }}"}
 
 
 async def _issue(
@@ -189,6 +190,56 @@ async def test_ticket_limit(
     assert (await ask(editor, tickets[0]))["error"]["code"] == "not_found"
     assert (await ask(editor, tickets[1]))["success"]
     assert (await ask(editor, tickets[-1]))["success"]
+
+
+async def test_template(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A template that is saved nowhere comes back as it was, once."""
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+
+    for template in ("{{ states('sun.sun') }}\n", ""):
+        issued = await ask(browser, {**TEMPLATE, "template": template})
+        assert issued["result"].keys() == {"ticket"}
+        redeem = {"type": "spook/editor/redeem", **issued["result"]}
+
+        assert (await ask(editor, redeem))["result"] == {
+            "kind": "template",
+            "template": template,
+        }
+        assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+
+
+async def test_template_expiry(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A template is there for less than a minute, like the rest."""
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+    with patch.object(handoff, "monotonic") as clock:
+        clock.return_value = 100
+        issued = await ask(browser, TEMPLATE)
+        clock.return_value = 160
+        redeem = {"type": "spook/editor/redeem", **issued["result"]}
+        assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+
+
+async def test_template_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Only an administrator, and only a template somebody could have written."""
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    assert (await ask(reader, TEMPLATE))["error"]["code"] == "unauthorized"
+
+    browser = await hass_ws_client(hass)
+    for template in ("x" * 100_001, 12):
+        response = await ask(browser, {**TEMPLATE, "template": template})
+        assert response["error"]["code"] == "invalid_format"
 
 
 def _file_issue(hass: HomeAssistant, issue_id: str, owner: IssueOwner) -> None:

@@ -21,7 +21,7 @@ AI can write your automations. Spook shows whether they are right: in your home,
 
 No home at hand? Run **Spook: Try the Hallway** to find the mistake in a practice automation, with a live check and a recorded run. It connects to nothing and saves nothing.
 
-Already in Home Assistant? Choose **Open in VS Code** in the full YAML editor, on a finding of Spook or on the X-ray of an automation or script, to jump straight to the saved item. **Open in Home Assistant** takes you back.
+Already in Home Assistant? Choose **Open in VS Code** in the menu of an automation, script, scene or dashboard, in the full YAML editor, on a finding of Spook or on the X-ray of an automation or script, to jump straight to the saved item. In the template tool it takes your template to the scratchpad. **Open in Home Assistant** takes you back.
 
 ## Why did the hallway light turn on?
 

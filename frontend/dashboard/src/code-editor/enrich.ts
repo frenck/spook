@@ -29,8 +29,9 @@
  * a trigger that fires, and a check or a cross in the gutter on the
  * first line of a condition: see `live-triggers.ts`. The flash in a
  * read-only editor too; the marks only where the lint column gives them
- * room, which a read-only editor does not have. And on a saved document,
- * a button to open it in VS Code: see `vscode-button.ts`.
+ * room, which a read-only editor does not have. And on a saved document
+ * and in the template tool, a button to open it in VS Code: see
+ * `vscode-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is

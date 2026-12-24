@@ -93,6 +93,51 @@ describe("Open in VS Code", () => {
     },
   );
 
+  it("takes the text of the template tool along, as it is by then", async () => {
+    const callWS = vi.fn(async () => ({ ticket }));
+    const text = { now: "{{ 1 }}" };
+    const tool = document.createElement("tools-template");
+    const editor: FormattableEditor = Object.assign(
+      document.createElement("ha-code-editor"),
+      {
+        mode: "jinja2",
+        codemirror: { state: { doc: { toString: () => text.now } } },
+        toolbarItems: ["divider"],
+      },
+    );
+    tool.attachShadow({ mode: "open" }).append(editor);
+    document.body.append(tool);
+    const hass = { callWS } as unknown as Pick<HomeAssistant, "callWS">;
+    const keep = (show = true) =>
+      keepVSCodeButton(editor, show, hass, async () => (key) => key);
+
+    await keep();
+    await keep();
+    expect(editor.toolbarItems).toHaveLength(2);
+    const button = editor.toolbarItems![1] as ToolbarItem;
+    expect(button.tooltip).toContain("vscode.template");
+
+    text.now = "{{ 2 }}";
+    await button.action!(trusted);
+    expect(callWS.mock.calls).toEqual([
+      [{ type: "spook/editor/handoff_template", template: "{{ 2 }}" }],
+    ]);
+    expect(document.querySelector("dialog p")?.textContent).toContain(
+      "vscode.template",
+    );
+
+    await keep(false);
+    expect(editor.toolbarItems).toEqual(["divider"]);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+
+    // Another template field on a page is not the tool.
+    const field = document.createElement("ha-selector-template");
+    field.attachShadow({ mode: "open" }).append(editor);
+    document.body.append(field);
+    await keep();
+    expect(editor.toolbarItems).toEqual(["divider"]);
+  });
+
   it("sends a ticket once to the explicitly selected web window", async () => {
     const { keep, action, callWS, assign } = page();
     const session = "abcdef012345";

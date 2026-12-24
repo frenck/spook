@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "eb5766046c7bc6d8",
-      "source": "17c1a8fb6e4b0033",
+      "hash": "26967b7c21bc9901",
+      "source": "4b65c15321667f7b",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -48,7 +48,7 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "drafts-and-saving",

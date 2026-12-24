@@ -168,6 +168,7 @@ function setup(
   } as unknown as ExtensionContext;
   const state = { current: initial };
   const opened: Opened[] = [];
+  const templates: string[] = [];
   const logged: string[] = [];
 
   const originals = {
@@ -193,10 +194,11 @@ function setup(
     async (home, ref, key, place) => {
       opened.push({ remote: home, ref, key, ...(place && { place }) });
     },
+    async (text) => templates.push(text),
     connection,
   );
 
-  return { context, state, opened, logged };
+  return { context, state, opened, templates, logged };
 }
 
 function describe(value: unknown): string {
@@ -322,6 +324,40 @@ test("opens a dashboard without asking first", async (t) => {
   ]);
   assertNoPrompt();
   assertNothingLeaked(output, ticket, storageKey);
+});
+
+test("opens a scene without asking first", async (t) => {
+  const house = remote("House", () => ({
+    kind: "scene",
+    id: "scene.movie_night",
+    key: storageKey,
+  }));
+  const output = setup(t, house.home);
+
+  await deliver(uri());
+
+  assert.deepEqual(output.opened, [
+    {
+      remote: house.home,
+      ref: { kind: "scene", id: "scene.movie_night" },
+      key: storageKey,
+    },
+  ]);
+  assertNoPrompt();
+  assertNothingLeaked(output, ticket, storageKey);
+});
+
+test("hands a template to the scratchpad", async (t) => {
+  const template = "{{ states('sun.sun') }}";
+  const house = remote("House", () => ({ kind: "template", template }));
+  const output = setup(t, house.home);
+
+  await deliver(uri());
+
+  assert.deepEqual(output.templates, [template]);
+  assert.deepEqual(output.opened, []);
+  assertNoPrompt();
+  assertNothingLeaked(output, ticket, template);
 });
 
 const porch = {
@@ -616,7 +652,8 @@ const malformed: [string, unknown][] = [
   ["a string", "automation.porch_lights"],
   ["an array", [{ kind: "automation", id: "automation.x", key: storageKey }]],
   ["an empty object", {}],
-  ["an unknown kind", { kind: "scene", id: "scene.x", key: storageKey }],
+  ["an unknown kind", { kind: "light", id: "light.x", key: storageKey }],
+  ["a template without a text", { kind: "template" }],
   ["a blueprint kind", { kind: "blueprint", id: "x.yaml", key: storageKey }],
   [
     "a kind with different case",
@@ -790,6 +827,7 @@ test("a failed open leaks neither ticket nor key", async (t) => {
     async (_home, _ref, key) => {
       throw new Error("could not open " + key + " from " + ticket);
     },
+    () => assert.fail("no template"),
     { connect: () => assert.fail("already connected") },
   );
 

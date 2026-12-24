@@ -89,17 +89,20 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "297b1169b8a46fd5",
-      "source": "7f6930bc419c79cc",
+      "hash": "ee1cba579a241ed2",
+      "source": "fc79fb077ca9670b",
       "glossary": {
         "Repairs": "修复",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "repair": "修复",
-        "script": "脚本"
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "looking-the-part",

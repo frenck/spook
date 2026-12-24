@@ -1,6 +1,7 @@
 /**
- * Open in VS Code: what the button in Home Assistant's YAML editor and the
- * panel do the same. Each has a dialog of its own for it.
+ * Open in VS Code: what the button in Home Assistant's YAML editor and
+ * template tool, the line in its menus and the panel do the same. The panel
+ * has a dialog of its own, the others share one.
  *
  * It takes two selects. The first asks Spook for a ticket. The second, on
  * where to open it, keeps the launch of another app inside a user gesture,
@@ -9,6 +10,10 @@
 import type { HomeAssistant } from "./hass";
 import { referralLink } from "./referral";
 import { requestSpookHandoff } from "./websocket/editor-handoff";
+import {
+  requestSpookTemplateHandoff,
+  type SpookTemplate,
+} from "./websocket/editor-handoff-template";
 import type { SpookSavedDocument } from "./websocket/editor-saved-documents";
 
 /** The apps a ticket can go to, by the scheme each one listens to. */
@@ -30,12 +35,14 @@ export interface VSCodeHandoff {
 /** Asks for a ticket. Fails for an answer that is not one. */
 export const askForVSCode = async (
   hass: Pick<HomeAssistant, "callWS">,
-  document: SpookSavedDocument,
+  target: SpookSavedDocument | SpookTemplate,
   issueId?: string,
 ): Promise<VSCodeHandoff> => {
   const expires = Date.now() + TICKET_LIFETIME;
   const answer: { ticket: unknown; sessions?: unknown } =
-    await requestSpookHandoff(hass, document, issueId);
+    target.kind === "template"
+      ? await requestSpookTemplateHandoff(hass, target)
+      : await requestSpookHandoff(hass, target, issueId);
 
   // It ends up in an address, so only what looks like a ticket will do.
   const { ticket, sessions } = answer;

@@ -1,6 +1,10 @@
 import { t } from "../i18n.ts";
 import { window, type ExtensionContext } from "vscode";
-import { redeem, type OpenSaved } from "../connection/handoff.ts";
+import {
+  redeem,
+  type OpenSaved,
+  type OpenTemplate,
+} from "../connection/handoff.ts";
 import type { Remote } from "../connection/session.ts";
 import { mapping } from "../protocol/values.ts";
 
@@ -10,6 +14,7 @@ export function registerWebHandoff(
   context: ExtensionContext,
   current: () => Remote | undefined,
   open: OpenSaved,
+  openTemplate: OpenTemplate,
 ) {
   const status = window.createStatusBarItem();
   status.name = t("Spook web window");
@@ -51,7 +56,7 @@ export function registerWebHandoff(
           status.text = "$(browser) " + event.session;
           status.show();
         } else if (ready && typeof event.ticket === "string") {
-          void redeem(remote, event.ticket, active, open);
+          void redeem(remote, event.ticket, active, open, openTemplate);
         }
       })
       .then((unsubscribe) => {

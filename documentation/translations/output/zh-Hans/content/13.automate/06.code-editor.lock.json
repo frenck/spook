@@ -169,8 +169,8 @@
     },
     {
       "id": "settings",
-      "hash": "45c779a581b6ddea",
-      "source": "a5529af7f38e428a",
+      "hash": "3dc58506104c8c00",
+      "source": "95c5814dfd06d03a",
       "glossary": {
         "Settings": "设置",
         "Code editor": "代码编辑器",
@@ -181,15 +181,18 @@
         "area": "区域",
         "automation": "自动化",
         "condition": "条件",
+        "dashboard": "仪表盘",
         "device": "设备",
         "floor": "楼层",
         "icon": "图标",
         "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
         "template": "模板",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-it-never-does",

@@ -65,6 +65,30 @@ CONFIG = {
 }
 
 
+async def test_open_in_vscode(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A scene of the scene editor goes to VS Code, one written by hand does not."""
+    browser = await hass_ws_client(hass)
+    editor = await hass_ws_client(hass)
+    await ask(editor, CHECK)
+    saved = {"type": "spook/editor/saved_documents"}
+    ids = ["scene.movie_night", "scene.manual", "scene.gone"]
+    movie = {"kind": "scene", "key": "movie"}
+
+    response = await ask(browser, {**saved, "ids": ids})
+    assert response["result"]["documents"] == {"scene.movie_night": movie}
+
+    handoff = {"type": "spook/editor/handoff"}
+    issued = await ask(browser, {**handoff, **movie})
+    ticket = issued["result"]["ticket"]
+    redeemed = await ask(editor, {"type": "spook/editor/redeem", "ticket": ticket})
+    assert redeemed["result"] == {**movie, "id": "scene.movie_night"}
+
+    refused = await ask(browser, {**handoff, "kind": "scene", "key": "manual"})
+    assert refused["error"]["code"] == "not_found"
+
+
 async def test_scene_search(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:

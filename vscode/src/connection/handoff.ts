@@ -12,6 +12,8 @@ export type OpenSaved = (
   key: string,
   place?: SavedPlace,
 ) => Promise<unknown>;
+// A template that is saved nowhere: the text of Home Assistant's template tool.
+export type OpenTemplate = (text: string) => Promise<unknown>;
 export type HandoffConnection = {
   // Settles when connecting by itself has worked or stopped making sense.
   startup?: () => Promise<unknown>;
@@ -21,6 +23,7 @@ export type RegisterHandoff = (
   context: ExtensionContext,
   current: () => Remote | undefined,
   open: OpenSaved,
+  openTemplate: OpenTemplate,
   connection: HandoffConnection,
 ) => void | ((remote?: Remote) => void);
 
@@ -57,11 +60,11 @@ function destination(value: unknown) {
     return;
   if (kind === "dashboard") {
     if (!/^[a-z0-9_-]{1,255}$/.test(id)) return;
-  } else if (kind === "automation" || kind === "script") {
+  } else if (kind === "automation" || kind === "script" || kind === "scene") {
     if (
       id.length > 255 ||
       !id.startsWith(kind + ".") ||
-      !/^(automation|script)\.[a-z0-9_]+$/.test(id)
+      !/^(automation|script|scene)\.[a-z0-9_]+$/.test(id)
     )
       return;
   } else return;
@@ -69,11 +72,20 @@ function destination(value: unknown) {
   return { ref, key, place: savedPlace(place) };
 }
 
+// As long as Home Assistant hands over. Empty is fine: nothing was typed yet.
+function templateText(value: unknown) {
+  if (!mapping(value) || value.kind !== "template") return;
+  const { template } = value;
+  if (typeof template === "string" && template.length <= 100_000)
+    return template;
+}
+
 export async function redeem(
   remote: Remote,
   ticket: string,
   current: () => boolean,
   open: OpenSaved,
+  openTemplate: OpenTemplate,
 ) {
   if (!current() || !/^[a-f0-9]{48}$/.test(ticket)) return;
   try {
@@ -86,13 +98,18 @@ export async function redeem(
       await open(remote, item.ref, item.key, item.place);
       return;
     }
+    const template = templateText(result);
+    if (template !== undefined) {
+      await openTemplate(template);
+      return;
+    }
   } catch {
     // An expired link and one meant for another user or home look alike.
   }
   if (current())
     void window.showWarningMessage(
       t(
-        "Could not open this saved item. The link may have run out, or you’re connected to another home or as another user. Check that, then select Open in VS Code in Home Assistant again.",
+        "Could not open this. The link may have run out, or you’re connected to another home or as another user. Check that, then select Open in VS Code in Home Assistant again.",
       ),
     );
 }

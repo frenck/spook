@@ -170,6 +170,7 @@ function setup(t: TestContext, initial?: Remote) {
     open: (remote: Remote, ref: DocumentRef, key: string) => Promise<unknown>;
   } = { current: initial, open: async () => undefined };
   const opened: Opened[] = [];
+  const templates: string[] = [];
   const logged: string[] = [];
 
   const originals = {
@@ -197,9 +198,10 @@ function setup(t: TestContext, initial?: Remote) {
 
       return state.open(remote, ref, documentKey);
     },
+    async (text) => templates.push(text),
   );
 
-  return { context, state, opened, logged, update };
+  return { context, state, opened, templates, logged, update };
 }
 
 function describe(value: unknown): string {
@@ -327,14 +329,37 @@ test("redeems a ticket and opens what it names", async (t) => {
   assertNothingLeaked(output, ticket, storageKey);
 });
 
-test("opens a script and a dashboard too", async (t) => {
-  const second = "fedcba9876543210fedcba9876543210fedcba9876543210";
-  const house = home("House", {
-    respond: (fields) =>
-      fields?.ticket === ticket
-        ? { kind: "script", id: "script.good_night", key: storageKey }
-        : { kind: "dashboard", id: "dashboard-energy", key: storageKey },
-  });
+test("opens a script, a scene and a dashboard too", async (t) => {
+  const answers = [
+    { kind: "script", id: "script.good_night", key: storageKey },
+    { kind: "scene", id: "scene.movie_night", key: storageKey },
+    { kind: "dashboard", id: "dashboard-energy", key: storageKey },
+  ];
+  const house = home("House", { respond: () => answers.shift() });
+  const output = setup(t, house.remote);
+
+  output.update(house.remote);
+  await settle();
+  house.emit({ session });
+  for (let round = 0; round < 3; round++) {
+    house.emit({ ticket });
+    await settle();
+  }
+
+  assert.deepEqual(
+    output.opened.map((opened) => opened.ref),
+    [
+      { kind: "script", id: "script.good_night" },
+      { kind: "scene", id: "scene.movie_night" },
+      { kind: "dashboard", id: "dashboard-energy" },
+    ],
+  );
+});
+
+test("hands a template to the scratchpad, an empty one too", async (t) => {
+  const texts = ["{{ states('sun.sun') }}\n", ""];
+  const answers = texts.map((template) => ({ kind: "template", template }));
+  const house = home("House", { respond: () => answers.shift() });
   const output = setup(t, house.remote);
 
   output.update(house.remote);
@@ -342,20 +367,13 @@ test("opens a script and a dashboard too", async (t) => {
   house.emit({ session });
   house.emit({ ticket });
   await settle();
-  house.emit({ ticket: second });
+  house.emit({ ticket });
   await settle();
 
-  assert.deepEqual(
-    house.requests.map((request) => request.fields),
-    [{ ticket }, { ticket: second }],
-  );
-  assert.deepEqual(
-    output.opened.map((opened) => opened.ref),
-    [
-      { kind: "script", id: "script.good_night" },
-      { kind: "dashboard", id: "dashboard-energy" },
-    ],
-  );
+  assert.deepEqual(output.templates, texts);
+  assert.deepEqual(output.opened, []);
+  assert.deepEqual(editor.messages, []);
+  assertNothingLeaked(output, ticket, "sun.sun");
 });
 
 test("updating with the same home twice subscribes once", async (t) => {
@@ -644,7 +662,12 @@ test("does not open a malformed redeem response", async (t) => {
     { kind: "automation", id: "script.good_night", key: storageKey },
     { kind: "automation", id: "automation.Porch", key: storageKey },
     { kind: "automation", id: 12, key: storageKey },
-    { kind: "scene", id: "scene.evening", key: storageKey },
+    { kind: "scene", id: "automation.evening", key: storageKey },
+    { kind: "light", id: "light.evening", key: storageKey },
+    { kind: "template" },
+    { kind: "template", template: 12 },
+    { kind: "template", template: "x".repeat(100_001) },
+    { template: "{{ 1 }}" },
     { kind: "dashboard", id: "Energy Dashboard", key: storageKey },
     { id: "automation.porch_lights", key: storageKey },
   ];
@@ -662,6 +685,7 @@ test("does not open a malformed redeem response", async (t) => {
 
   assert.equal(house.requests.length, responses.length);
   assert.deepEqual(output.opened, []);
+  assert.deepEqual(output.templates, []);
   assertNothingLeaked(output, ticket, storageKey);
 });
 

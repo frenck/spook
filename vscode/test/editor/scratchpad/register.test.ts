@@ -52,6 +52,47 @@ test("a new one leaves the last one in the list", async (t) => {
   assert.ok(h.pickers[1].items.some(({ label }) => label === "{{ mine }}"));
 });
 
+test("a template from Home Assistant is a scratch of its own", async (t) => {
+  const h = editor(t);
+  await h.run("openScratchpad");
+  const mine = h.active;
+  await h.write(mine, "{{ mine }}");
+  await h.save(mine);
+
+  await h.scratchpad.openText("{{ 1 }}\r\n{{ 2 }}");
+  assert.equal(h.active.text, "{{ 1 }}\n{{ 2 }}");
+  assert.equal(mine.text, "{{ mine }}");
+  assert.equal(h.scratches().length, 2);
+  assert.equal((await h.view()).heading, "Scratch");
+
+  // The same again is the same scratch, also after its tab closed.
+  h.close(h.scratches());
+  await h.scratchpad.openText("{{ 1 }}\r\n{{ 2 }}");
+  assert.equal(h.active.text, "{{ 1 }}\n{{ 2 }}");
+  const kept = await otherWindow(h.kept).list();
+  assert.deepEqual(kept.map(({ text }) => text).sort(), [
+    "{{ 1 }}\n{{ 2 }}",
+    "{{ mine }}",
+  ]);
+
+  // It is what somebody wrote, so the next one does not take its place.
+  h.close(h.scratches());
+  await h.scratchpad.openText("{{ 3 }}");
+  assert.equal((await otherWindow(h.kept).list()).length, 3);
+});
+
+test("an empty template tool opens the scratchpad as it was left", async (t) => {
+  const h = editor(t);
+  await h.run("openScratchpad");
+  await h.write(h.active, "{{ mine }}");
+  await h.save(h.active);
+  h.close(h.scratches());
+
+  await h.scratchpad.openText(" \n");
+  assert.equal(h.active.text, "{{ mine }}");
+  assert.equal((await otherWindow(h.kept).list()).length, 1);
+});
+
 test("a name shows in the tab, and one name is for one scratch", async (t) => {
   const h = editor(t);
   await h.run("openScratchpad");

@@ -88,17 +88,19 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "650a4517b1b8f5fc",
-      "source": "7f6930bc419c79cc",
+      "hash": "ae7e2bb280e04935",
+      "source": "fc79fb077ca9670b",
       "glossary": {
         "Repairs": "Reparaturen",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "repair": "Reparatur",
-        "script": "Skript"
+        "scene": "Szene",
+        "script": "Skript",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "looking-the-part",

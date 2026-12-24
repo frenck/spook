@@ -96,8 +96,11 @@ one changes VS Code only. No connection is needed.
 
 ## Open a saved item from Home Assistant
 
-In Home Assistant, open the full YAML editor for a saved automation, script
-or storage dashboard. Choose **Open in VS Code** on the editor toolbar.
+In Home Assistant, open the menu with the three dots of an automation, script or
+scene and choose **Open in VS Code**. It is on the page of the item and on its row
+in the list. A storage dashboard has it in that menu while you edit it. The full
+YAML editor of an automation, script or dashboard has it on the toolbar.
+Items written by hand in YAML and items that were never saved do not have it.
 Spook's own panel has it too: in the menu of a finding about one of those, and
 on the X-ray of an automation or script. From a finding, VS Code goes to the
 line it is about when Spook knows that line for sure and your draft still says
@@ -119,6 +122,10 @@ home or save anything. Web handoffs travel over the authenticated connection.
 Opening vscode.dev sends it no ticket, home address or YAML.
 
 Already have the item open? Then you go to that tab, and your changes in it stay.
+
+The template tool of Home Assistant has **Open in VS Code** on its toolbar too. It
+takes the text along to the [Template Scratchpad](#template-scratchpad) as a
+scratch of its own. An empty template tool opens the scratchpad as you left it.
 
 For the way back, run **Spook: Open in Home Assistant**. It is in the menu with
 the three dots of the editor too, and in the right-click menu of an automation or

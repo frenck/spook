@@ -19,6 +19,7 @@ import { openBrowserDashboard } from "./browser-dashboard";
 import { watchCodeEditors } from "./code-editor";
 import { startIconProvider } from "./editor-icon-provider";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
+import { watchMenus } from "./open-in-vscode";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
 // The dashboard of this browser first: while the address bar holds the root
@@ -55,6 +56,10 @@ registerAll(
 // Spook in Home Assistant's code editor. Waits for the first editor, and
 // loads the rest only then.
 watchCodeEditors();
+
+// And Open in VS Code in the menus of Home Assistant, once somebody is on a
+// page that has one.
+watchMenus();
 
 // The title and icon of the browser tab, if somebody set them for Spook.
 // Last, and loaded on its own: the elements matter more to a page than its

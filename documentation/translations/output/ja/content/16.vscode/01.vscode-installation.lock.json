@@ -89,17 +89,20 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "d382d90ffe06ec7f",
-      "source": "7f6930bc419c79cc",
+      "hash": "c233892224b4a588",
+      "source": "fc79fb077ca9670b",
       "glossary": {
         "Repairs": "修復",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "repair": "修復",
-        "script": "スクリプト"
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "looking-the-part",

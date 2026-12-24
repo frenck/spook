@@ -1,6 +1,6 @@
 /**
- * `spook/editor/saved_documents`: which automations, scripts and dashboards
- * VS Code can open. Administrators only.
+ * `spook/editor/saved_documents`: which automations, scripts, scenes and
+ * dashboards VS Code can open. Administrators only.
  *
  * Those are the ones made in Home Assistant's own editor, and dashboards it
  * stores. What is written in YAML files is not in the answer.
@@ -10,7 +10,7 @@ import { callSpookCommand } from "./command";
 
 /** A document as `spook/editor/handoff` takes it. */
 export interface SpookSavedDocument {
-  kind: "automation" | "script" | "dashboard";
+  kind: "automation" | "script" | "scene" | "dashboard";
   key: string;
 }
 
