@@ -1,7 +1,7 @@
 """Spook - Your homie. Zigbee, Z-Wave and Matter devices their own network gave up on.
 
-Neither ZHA nor Z-Wave JS nor Matter hands this out other than through its own internals,
-so both are read the way their own interface reads them. Should one change
+Neither ZHA nor Z-Wave JS nor Matter hands this out other than through its own
+internals, so each is read the way its own interface reads them. Should one change
 under Spook, the check could not look: it never passes or fails on a guess.
 """
 
@@ -112,6 +112,7 @@ def _async_read_zwave_js(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, b
 
     return found
 
+
 def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, bool]:
     """Return whether each Matter device is offline, by its device ID.
 
@@ -149,6 +150,7 @@ def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, boo
             found[device.id] = found.get(device.id, False) or offline
 
     return found
+
 
 _READERS: Final[dict[str, Callable[[HomeAssistant, ConfigEntry], dict[str, bool]]]] = {
     ZHA: _async_read_zha,
@@ -192,7 +194,14 @@ def _async_read_networks(
 
             try:
                 found = read(hass, entry)
-            except _CouldNotReadError, AttributeError, ImportError, KeyError, TypeError, ValueError:
+            except (
+                _CouldNotReadError,
+                AttributeError,
+                ImportError,
+                KeyError,
+                TypeError,
+                ValueError,
+            ):
                 LOGGER.debug(
                     "Spook could not read which %s devices are offline",
                     domain,
@@ -215,11 +224,11 @@ def _async_read_networks(
 
 @callback
 def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading]:
-    """Return the share of Zigbee Z-Wave and Matter devices that are not offline.
+    """Return the share of Zigbee, Z-Wave and Matter devices that are not offline.
 
     A device counts once it has been offline for a day, or the hours set.
-    The device registry ID is the finding: it is the same kind of ID for both
-    networks, is kept over a restart, and is what tells whether the device
+    The device registry ID is the finding: it is the same kind of ID for every
+    network, is kept over a restart, and is what tells whether the device
     is disabled.
     """
     # A skipped device's timer goes, like that of a disabled one, whatever its

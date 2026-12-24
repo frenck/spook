@@ -55,12 +55,6 @@ from custom_components.spook.happiness.readings import (
     FoundKind,
     Reading,
 )
-from custom_components.spook.happiness.sources.mesh import (
-    MESH_DEVICES_OFFLINE,
-    ZHA,
-    ZWAVE_JS,
-    async_read_mesh_devices,
-)
 from custom_components.spook.base.settings import (
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
@@ -155,6 +149,7 @@ class _ZWave:  # pylint: disable=too-few-public-methods
         )
         return node
 
+
 class _Matter:  # pylint: disable=too-few-public-methods
     """A Matter network: its entry, and the client of its adapter."""
 
@@ -193,6 +188,7 @@ class _Matter:  # pylint: disable=too-few-public-methods
         node = SimpleNamespace(available=True, endpoints={0: endpoint})
         self.nodes.append(node)
         return node
+
 
 @pytest.fixture(autouse=True)
 def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
@@ -255,6 +251,7 @@ def test_the_check_is_a_reliable_one_of_the_catalogue() -> None:
         ),
         # Where Z-Wave JS keeps its client, and how it names a node's device.
         (("zwave_js", "models.py"), "    client: ZwaveClient\n"),
+        (("zwave_js", "__init__.py"), "entry.runtime_data = entry_runtime_data\n"),
         (
             ("zwave_js", "helpers.py"),
             'return (DOMAIN, f"{driver.controller.home_id}-{node.node_id}")\n',
@@ -736,6 +733,7 @@ async def test_a_network_that_cannot_be_read_could_not_look(
     )
     zwave.nodes[2].status = NodeStatus.DEAD
     assert _read(hass, lasts) == FAILED
+
 
 async def test_matter_offline_counts_after_a_day(
     hass: HomeAssistant,
