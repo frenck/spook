@@ -46,7 +46,7 @@ import { livePages } from "./inspection/pages.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
 import {
-  isPlaceIn,
+  docOfPlace,
   targetPlace,
   type TargetPlace,
 } from "../targets/names/place.ts";
@@ -349,9 +349,12 @@ export function registerEntities(
   // A link in a hover is about the line it is on, wherever the cursor is. When
   // that text is gone, the link is about nothing.
   async function follow(link: TargetPlace) {
-    const editor = window.visibleTextEditors.find(({ document }) =>
-      isPlaceIn(link, document),
+    const editors = window.visibleTextEditors;
+    const doc = docOfPlace(
+      link,
+      editors.map(({ document }) => document),
     );
+    const editor = editors.find(({ document }) => document === doc);
     return (
       editor && window.showTextDocument(editor.document, editor.viewColumn)
     );

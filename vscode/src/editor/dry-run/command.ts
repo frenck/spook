@@ -8,7 +8,7 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { isDocOfLink } from "../hover/linked-doc.ts";
+import { docOfLink } from "../hover/linked-doc.ts";
 import { requireSpook } from "../too-old.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { registerTryPanel } from "./panel.ts";
@@ -27,7 +27,7 @@ export function registerTry(
   // hover follows the pointer, so it says the place too.
   function place(uri: unknown, offset: unknown) {
     if (typeof uri === "string" && typeof offset === "number") {
-      const doc = workspace.textDocuments.find((doc) => isDocOfLink(uri, doc));
+      const doc = docOfLink(uri, workspace.textDocuments);
       return doc && { doc, offset };
     }
     const active = window.activeTextEditor;

@@ -556,7 +556,7 @@ test("a cancelled sign-in opens nothing and says so", async (t) => {
 
   assert.deepEqual(output.opened, []);
   assert.equal(editor.messages.length, 1);
-  assert.match(editor.messages[0], /not connected.*did not open/);
+  assert.match(editor.messages[0], /not connected.*nothing opened/);
   assertNothingLeaked(output, ticket);
 });
 
