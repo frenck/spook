@@ -26,6 +26,8 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+import sys
+
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
