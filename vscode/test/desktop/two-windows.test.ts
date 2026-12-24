@@ -4,7 +4,6 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../src/connection/session.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
-import { Homes, sessionKey } from "../../src/desktop/homes.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { at, dialogs } from "./street.ts";
 
@@ -18,9 +17,11 @@ const stub =
   export const register = () => ({ disconnect() {}, connect() {}, current: () => shared.current, async forgetVersions() {}, depart() {}, async keepBoth(...homes) { shared.aside.push(homes); return true; } });
   export const finishJoins = async ({ homes }) => { shared.finished = (await homes.saved()).length; };
   export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {}, ownContract = {}, offerJoin = {},
-    clearHomePins = async () => {}, connectionUI = {}, CancellationTokenSource = {};
+    clearHomePins = async () => {}, connectionUI = {}, CancellationTokenSource = {}, withHomeLock = change => change();
 `);
 const { commands, shared, window } = await import(stub);
+// The lock between windows is a real file, which takes real time. The clock of
+// these tests does not wait for that, and other tests can hold the lock.
 const hooks = registerHooks({
   resolve(name, context, next) {
     return [
@@ -28,6 +29,7 @@ const hooks = registerHooks({
       "./extension.ts",
       "./connection/controller.ts",
       "./desktop/join.ts",
+      "./home-lock.ts",
       "./desktop/terminal/profile.ts",
       "./desktop/socket.ts",
       "./desktop/handoff/receiver.ts",
@@ -40,6 +42,7 @@ const hooks = registerHooks({
   },
 });
 const { activate } = await import("../../src/desktop.ts");
+const { Homes, sessionKey } = await import("../../src/desktop/homes.ts");
 hooks.deregister();
 
 const local = at("http://192.168.1.10:8123/");

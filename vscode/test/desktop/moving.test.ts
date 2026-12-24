@@ -7,7 +7,7 @@ import type { Away } from "../../src/connection/away.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { fingerprint } from "../../src/connection/account.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
-import { Homes, type Saved } from "../../src/desktop/homes.ts";
+import type { Saved } from "../../src/desktop/homes.ts";
 import {
   at,
   contract,
@@ -29,14 +29,20 @@ const api =
   export const FileSystemError = {};
   export const FileType = { File: 1 }, ProgressLocation = { Notification: 15 };
   export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
+  export const withHomeLock = change => change();
 `);
 const { commands, env, workspace, window } = await import(api);
+// The lock between windows is a real file, which takes real time. The clock of
+// these tests does not wait for that, and other tests can hold the lock.
 const hooks = registerHooks({
   resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
+    ["vscode", "./home-lock.ts"].includes(name)
+      ? { shortCircuit: true, url: api }
+      : next(name, context),
 });
 const { connectionController } =
   await import("../../src/connection/controller.ts");
+const { Homes } = await import("../../src/desktop/homes.ts");
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
 hooks.deregister();
 
