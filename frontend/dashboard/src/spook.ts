@@ -10,6 +10,7 @@
  * when it first loads, and a feature that registers after that is missing
  * from it until the page reloads.
  */
+import { loadTranslations, translationKey } from "@spook/shared/localize";
 import { isNotLoaded } from "@spook/shared/websocket/command";
 import {
   isSettingsNotLoaded,
@@ -26,6 +27,15 @@ import { registerAll, type SpookElementDefinition } from "./registration";
 // address, the frontend could pick its own default and show it. Before this
 // runs, only the imports above run, all in one go.
 openBrowserDashboard();
+
+// The page of a draft in VS Code, by its address. Early as well: it answers
+// for the dashboard on that page, before the frontend asks for it.
+const draft = /^\/spook-draft-([a-f0-9]{32})(?:\/|$)/.exec(location.pathname);
+if (draft) {
+  void import("./draft-preview").then(({ startDraftPreview }) =>
+    startDraftPreview(draft[1], { loadTranslations, translationKey }),
+  );
+}
 
 // Then the icons. An icon the frontend asks for before its set is there
 // stays empty until it is drawn again, so every moment counts. Every file in
@@ -77,10 +87,6 @@ import("./browser-tab")
       const params = new URLSearchParams(location.search);
       const session = params.get("spook_inspect");
       if (!session || !/^[a-f0-9]{32}$/.test(session)) return;
-      if (params.get("spook_preview") === "card")
-        return import("./card-preview").then(({ previewPage }) =>
-          previewPage(conn, session),
-        );
       return import("./inspection").then(({ inspectPage }) =>
         inspectPage(conn, session),
       );

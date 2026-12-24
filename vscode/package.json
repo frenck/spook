@@ -574,12 +574,6 @@
         "icon": "$(debug-stop)"
       },
       {
-        "command": "spook.previewCard",
-        "title": "%command.spook.previewCard%",
-        "category": "Spook",
-        "icon": "$(preview)"
-      },
-      {
         "command": "spook.revealInspection",
         "title": "%command.spook.revealInspection%",
         "category": "Spook",
@@ -1652,10 +1646,6 @@
           "when": "spook.inspecting"
         },
         {
-          "command": "spook.previewCard",
-          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
-        },
-        {
           "command": "spook.revealInspection",
           "when": "spook.canReveal && resourceScheme == spook"
         },
@@ -2327,11 +2317,6 @@
           "command": "spook.stopInspection",
           "when": "resource in spook.inspecting",
           "group": "navigation@14"
-        },
-        {
-          "command": "spook.previewCard",
-          "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
-          "group": "1_spook"
         },
         {
           "command": "spook.revealInspection",

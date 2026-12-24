@@ -46,6 +46,14 @@ const remote = {
   },
 };
 
+// The longest reason for a sketch, with its button.
+const sketchReason = (bundle) => ({
+  text: bundle[
+    "This is a sketch, because there is no browser tab here. A browser shows the real dashboard, and follows what you type."
+  ],
+  browser() {},
+});
+
 // Every page Spook draws itself, with the texts of one language. Also gives
 // what the extension sends to a page once it is ready.
 export async function localizedPages(language) {
@@ -141,7 +149,7 @@ export async function localizedPages(language) {
       false,
       true,
     ),
-    dashboard: previewPage(webview),
+    dashboard: previewPage(webview, sketchReason(bundle)),
     scratchpad: scratchPage(remote.name, webview),
     graph: graphHtml(
       {
@@ -567,7 +575,7 @@ export async function fullPages(bundle) {
       messages: [{ connection: text("Disconnected"), offline: true }],
     },
     dashboard: {
-      html: previewPage(webview),
+      html: previewPage(webview, sketchReason(bundle)),
       messages: [
         {
           model: {

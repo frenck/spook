@@ -70,7 +70,6 @@
   "command.spook.editBlueprintInput": "编辑蓝图输入…",
   "command.spook.inspect": "在 Home Assistant 中检查",
   "command.spook.stopInspection": "在 Home Assistant 中停止检查",
-  "command.spook.previewCard": "在 Home Assistant 中预览卡片草稿",
   "command.spook.revealInspection": "在 Home Assistant 中显示",
   "command.spook.runHistory": "显示运行记录（跟踪）…",
   "command.spook.runNow": "立即运行…",

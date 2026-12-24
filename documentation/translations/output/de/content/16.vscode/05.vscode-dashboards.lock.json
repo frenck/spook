@@ -5,23 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9e5201757d0b4315",
-      "source": "c4746619e0fe9360",
+      "hash": "da667147a9b96288",
+      "source": "639d421a3f1488c7",
       "glossary": {
         "dashboard": "Dashboard"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "intro",
-      "hash": "33037d31bb64e33c",
-      "source": "8b0e793ae164f14b",
+      "hash": "de209ee477800310",
+      "source": "f84fe165d60385fd",
       "glossary": {
         "dashboard": "Dashboard"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "opening-one",
@@ -56,13 +56,33 @@
     },
     {
       "id": "seeing-it",
-      "hash": "fe7782f0acd05300",
-      "source": "29ecab7fafdfc3f0",
+      "hash": "ec6bbb9715ede75d",
+      "source": "bab5bfb5ad14a1da",
       "glossary": {
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "175fa4da68a16471",
+      "source": "2fdd4e7793baa58a",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "6bf6a8a4ad946062",
+      "source": "93d80327d8100800",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "moving-things-around",

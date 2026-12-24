@@ -656,8 +656,7 @@ test("a review of both changes has one button, in words, next to the difference"
 
 test("what left the toolbar is still in its menu, the right-click menu or the palette", () => {
   const dashboard = draft("/Home/dashboards/hall.yaml");
-  for (const command of ["inspect", "previewCard"])
-    assert.ok(offers("editor/title", command, dashboard), command);
+  assert.ok(offers("editor/title", "inspect", dashboard));
   for (const command of ["openDashboardExternal", "copyDashboardLink"]) {
     assert.ok(!offers("editor/title", command, dashboard), command);
     assert.ok(offers("commandPalette", command, dashboard), command);

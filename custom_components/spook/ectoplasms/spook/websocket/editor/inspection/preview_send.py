@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
-from ....editor.inspection import SESSION, async_preview_card
+from ....editor.inspection import PAIR, async_preview_send
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -16,18 +16,15 @@ if TYPE_CHECKING:
 
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Forward a draft card to the paired browser."""
+    """Hand a message to the other side of a dashboard preview."""
 
-    command = "spook/editor/preview_card"
+    command = "spook/editor/preview_send"
     admin_only = True
-    schema = {
-        vol.Required("session"): SESSION,
-        vol.Required("card"): vol.Any(dict, None),
-    }
+    schema = {**PAIR, vol.Required("message"): dict}
 
     @override
     async def async_handle(
         self, hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
     ) -> None:
-        """Forward a draft card to the paired browser."""
-        async_preview_card(hass, connection, msg)
+        """Hand a message to the other side of a dashboard preview."""
+        async_preview_send(hass, connection, msg)

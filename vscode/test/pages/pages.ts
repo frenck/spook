@@ -103,6 +103,10 @@ export async function everyPage() {
     ["connection/details/problem-page.ts", problemPage("Spook 7.0.0")],
     ["editor/automation-simulation-page.ts", simulationPage()],
     ["editor/dashboards/preview-page.ts", previewPage(webview)],
+    [
+      "editor/dashboards/preview-page.ts",
+      previewPage(webview, { text: "No browser tab.", browser: () => {} }),
+    ],
     ["editor/diagnostics/detail.ts", repairPage({ submit: "Next" }, true)],
     [
       "editor/diagnostics/detail.ts",

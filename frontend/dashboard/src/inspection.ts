@@ -1,5 +1,5 @@
 import type { HomeAssistant } from "@spook/shared/hass";
-import { inspectionElements } from "./inspection-elements";
+import { inspectionElements, outline } from "./inspection-elements";
 
 type Path = (string | number)[];
 type Update =
@@ -7,15 +7,6 @@ type Update =
 type Connection = HomeAssistant["connection"] & {
   sendMessagePromise(message: Record<string, unknown>): Promise<unknown>;
 };
-
-function outline(element: Element) {
-  // A constant animation leaves the card's own styles untouched on cancel.
-  const frame = {
-    outline: "3px solid var(--primary-color, #03a9f4)",
-    outlineOffset: "-3px",
-  };
-  return element.animate([frame, frame], { duration: 1, fill: "forwards" });
-}
 
 function picker() {
   const button = document.createElement("button");

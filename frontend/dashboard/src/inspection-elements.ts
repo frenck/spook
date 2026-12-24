@@ -1,4 +1,4 @@
-type Path = (string | number)[];
+export type Path = (string | number)[];
 type Targets = Map<Element, Path>;
 const hosts = {
   automation: "manual-automation-editor",
@@ -24,7 +24,7 @@ const configProperties = new Map([
 
 // Home Assistant renders across open shadow roots. The rows and card wrappers
 // keep the exact config objects even when layout and visibility change order.
-function* descendants(parent: ParentNode): Generator<Element> {
+export function* descendants(parent: ParentNode): Generator<Element> {
   for (const element of parent.querySelectorAll("*")) {
     yield element;
     if (element.shadowRoot) yield* descendants(element.shadowRoot);
@@ -47,11 +47,11 @@ function entityRows(
   rows.forEach((row, i) => targets.set(row, [...path, "entities", i]));
 }
 
-function collect(host: Host, targets: Targets) {
+function collect(host: Host, targets: Targets, editing: boolean) {
   if (
     !host.config ||
     host.dirty ||
-    host.lovelace?.editMode ||
+    (host.lovelace?.editMode && !editing) ||
     host.config.strategy ||
     host.config.use_blueprint
   )
@@ -86,14 +86,56 @@ function collect(host: Host, targets: Targets) {
   match(host.config, []);
 }
 
-export function inspectionElements(root: Document, kind: Kind): Targets {
+// What somebody edits in Home Assistant is not what is saved. Only a draft can
+// be both.
+export function inspectionElements(
+  root: Document,
+  kind: Kind,
+  editing = false,
+): Targets {
   const name = hosts[kind];
   const targets: Targets = new Map();
   for (const element of descendants(root)) {
     if (element.localName === name) {
-      collect(element, targets);
+      collect(element, targets, editing);
       break;
     }
   }
   return targets;
+}
+
+/**
+ * What to draw a line around. Home Assistant puts a card in something inline,
+ * and a browser draws no line around that. The first thing in it with a box of
+ * its own is the card as people see it.
+ */
+const boxOf = (element: Element): Element | undefined => {
+  const { display } = getComputedStyle(element);
+  if (display === "none") {
+    return undefined;
+  }
+  if (display !== "inline" && display !== "contents") {
+    return element;
+  }
+  for (const child of (element.shadowRoot ?? element).children) {
+    const box = boxOf(child);
+    if (box) {
+      return box;
+    }
+  }
+  return display === "inline" ? element : undefined;
+};
+
+/** Puts a line around a card or a row, until it is cancelled. */
+export function outline(element: Element): Animation {
+  // An animation that stands still leaves the styles of the card alone.
+  // Around it, and not over it: there the card itself covers the line.
+  const frame = {
+    outline: "3px solid var(--primary-color, #03a9f4)",
+    outlineOffset: "1px",
+  };
+  return (boxOf(element) ?? element).animate([frame, frame], {
+    duration: 1,
+    fill: "forwards",
+  });
 }

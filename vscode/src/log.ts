@@ -162,7 +162,7 @@ export const capabilityNames = [
   "editor.inspect",
   "editor.notes",
   "editor.ownership",
-  "editor.preview_card",
+  "editor.preview_dashboard",
   "editor.reveal",
   "editor.run_now",
   "editor.search",

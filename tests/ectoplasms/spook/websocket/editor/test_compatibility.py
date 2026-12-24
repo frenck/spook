@@ -145,7 +145,7 @@ async def test_compatibility(
             "editor.inspect",
             "editor.reveal",
             "script.inspect",
-            "editor.preview_card",
+            "editor.preview_dashboard",
         ],
     }
 

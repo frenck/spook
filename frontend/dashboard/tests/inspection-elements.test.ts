@@ -84,6 +84,23 @@ describe("inspectionElements", () => {
     Object.assign(editor, { dirty: true });
     expect(inspectionElements(root, "automation").size).toBe(0);
   });
+
+  it("finds nothing during editing, except in a draft", () => {
+    const { root, shell } = page();
+    const card = { type: "button" };
+    const host = append(shell, "hui-root", {
+      config: { views: [{ cards: [card] }] },
+      lovelace: { editMode: true },
+    }).attachShadow({ mode: "open" });
+    const wrapper = append(host, "hui-card", { config: card });
+    expect(inspectionElements(root, "dashboard").size).toBe(0);
+    expect(inspectionElements(root, "dashboard", true).get(wrapper)).toEqual([
+      "views",
+      0,
+      "cards",
+      0,
+    ]);
+  });
 });
 
 it("maps script steps to sequence paths and ignores dirty script editors", () => {

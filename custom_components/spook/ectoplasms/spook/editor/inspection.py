@@ -7,20 +7,20 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
+from homeassistant.auth import EVENT_USER_UPDATED
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
-from homeassistant.helpers.json import json_bytes
 from homeassistant.util.hass_dict import HassKey
 
 from ....base.websocket import ERR_NOT_LOADED, async_end_with_spook
 from ....const import DOMAIN
+from ....frontend.draft_panel import async_show_draft_panel
 from .session import editor_request
 
 if TYPE_CHECKING:
-    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 SESSION = vol.All(str, vol.Match(r"^[a-f0-9]{32}\Z"))
-MAX_CARD_BYTES = 64 * 1024
 PAIR = {
     vol.Required("session"): SESSION,
     vol.Required("side"): vol.In(("editor", "browser")),
@@ -66,7 +66,7 @@ def _async_allowed(
 
 
 def _notify_peer(hass: HomeAssistant, key: tuple[str, str, str]) -> None:
-    """Close the paired tab's picker or pause its editor's preview stream."""
+    """Tell the side that stays that the other one left."""
     endpoints = hass.data[_ENDPOINTS]
     user, session, side = key
     if side == "browser":
@@ -77,6 +77,77 @@ def _notify_peer(hass: HomeAssistant, key: tuple[str, str, str]) -> None:
         browser.connection.send_message(
             websocket_api.event_message(browser.subscription, {"closed": True})
         )
+
+
+def _is_waiting(editor: _Endpoint | None, browser: _Endpoint) -> bool:
+    """Say whether an editor of an administrator waits for this browser."""
+    return (
+        editor is not None
+        and editor.preview == browser.preview
+        and editor.connection is not browser.connection
+        and editor.connection.user.is_admin
+    )
+
+
+def _nothing() -> None:
+    """Take nothing away, for a side without a page of its own."""
+
+
+@callback
+def _async_claim(
+    endpoints: dict[tuple[str, str, str], _Endpoint],
+    key: tuple[str, str, str],
+    endpoint: _Endpoint,
+) -> bool:
+    """Say whether this side is free, or becomes free for this endpoint.
+
+    A dropped connection can linger here for a minute. Whoever comes back for
+    the same preview takes its place.
+    """
+    earlier = endpoints.get(key)
+    if earlier is None:
+        # Somebody else can show a draft at the same address.
+        return not endpoint.preview or not any(
+            session == key[1] and user != key[0] for user, session, _ in endpoints
+        )
+    if not (earlier.preview and endpoint.preview):
+        return False
+    earlier.connection.subscriptions.pop(earlier.subscription)()
+    earlier.send(replaced=True)
+    return True
+
+
+@callback
+def _async_open_page(
+    hass: HomeAssistant, key: tuple[str, str, str], *, preview: bool
+) -> CALLBACK_TYPE:
+    """Add the page of a preview, for as long as its user is an administrator."""
+    user, session, side = key
+    if side != "editor" or not preview:
+        return _nothing
+    remove_panel = async_show_draft_panel(hass, session)
+
+    @callback
+    def check(event: Event) -> None:
+        endpoints = hass.data[_ENDPOINTS]
+        editor = endpoints[user, session, "editor"]
+        if event.data["user_id"] != user or editor.connection.user.is_admin:
+            return
+        browser = endpoints.get((user, session, "browser"))
+        for endpoint in filter(None, (browser, editor)):
+            endpoint.connection.send_message(
+                websocket_api.event_message(endpoint.subscription, {"ended": True})
+            )
+            endpoint.connection.subscriptions.pop(endpoint.subscription)()
+
+    remove_check = hass.bus.async_listen(EVENT_USER_UPDATED, check)
+
+    @callback
+    def remove() -> None:
+        remove_check()
+        remove_panel()
+
+    return remove
 
 
 @callback
@@ -92,31 +163,28 @@ def async_inspect(
         )
         return
     endpoints = hass.data.setdefault(_ENDPOINTS, {})
-    user, session, side = connection.user.id, msg["session"], msg["side"]
+    side = msg["side"]
+    key = connection.user.id, msg["session"], side
     endpoint = _Endpoint(connection, msg["id"], msg.get("preview", False))
-    key = user, session, side
-    if key in endpoints:
-        connection.send_error(
-            msg["id"], "already_subscribed", "This side is already connected."
-        )
-        return
-    editor = endpoints.get((user, session, "editor"))
-    if side == "browser" and (
-        editor is None
-        or editor.preview != endpoint.preview
-        or editor.connection is connection
-        or not editor.connection.user.is_admin
-    ):
+    editor = endpoints.get((*key[:2], "editor")) if side == "browser" else None
+    if side == "browser" and not _is_waiting(editor, endpoint):
         connection.send_error(
             msg["id"], "not_subscribed", "No editor is waiting for this browser."
         )
         return
+    if not _async_claim(endpoints, key, endpoint):
+        connection.send_error(
+            msg["id"], "already_subscribed", "This side is already connected."
+        )
+        return
+    close_page = _async_open_page(hass, key, preview=endpoint.preview)
     endpoints[key] = endpoint
 
     @callback
     def remove() -> None:
         remove_unload()
         del endpoints[key]
+        close_page()
 
     @callback
     def stop() -> None:
@@ -183,34 +251,26 @@ def async_point(
 
 
 @callback
-def async_preview_card(
+def async_preview_send(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Forward a draft card once. Never retain it for the next browser."""
-    with editor_request(hass, connection, msg["id"]) as check:
-        check()
-        endpoints = hass.data.get(_ENDPOINTS, {})
-        user, session = connection.user.id, msg["session"]
-        editor = endpoints.get((user, session, "editor"))
-        browser = endpoints.get((user, session, "browser"))
-        if (
-            not editor
-            or editor.connection is not connection
-            or not editor.preview
-            or not browser
-            or not browser.connection.user.is_admin
-        ):
-            connection.send_error(
-                msg["id"], "not_subscribed", "Pair a card preview browser first."
-            )
-            return
-        try:
-            size = len(json_bytes(msg["card"]))
-        except TypeError, ValueError:
-            connection.send_error(msg["id"], "invalid_config", "Invalid card data.")
-            return
-        if size > MAX_CARD_BYTES:
-            connection.send_error(msg["id"], "too_large", "Card exceeds 64 KiB.")
-            return
-        browser.send(card=msg["card"])
-        connection.send_result(msg["id"])
+    """Hand a message to the other side once. Nothing of a draft stays here."""
+    if not _async_allowed(hass, connection, msg):
+        return
+    endpoints = hass.data.get(_ENDPOINTS, {})
+    user, session, side = connection.user.id, msg["session"], msg["side"]
+    sender = endpoints.get((user, session, side))
+    peer = endpoints.get((user, session, "browser" if side == "editor" else "editor"))
+    if (
+        not sender
+        or sender.connection is not connection
+        or not sender.preview
+        or not peer
+        or not peer.connection.user.is_admin
+    ):
+        connection.send_error(
+            msg["id"], "not_subscribed", "The other side of this preview is not here."
+        )
+        return
+    peer.send(message=msg["message"])
+    connection.send_result(msg["id"])

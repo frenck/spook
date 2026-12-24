@@ -21,7 +21,7 @@ const features = {
   validate: "checking your YAML in Home Assistant",
   templates: "checking templates",
   inspect: "inspecting an item",
-  cardPreview: "previewing a card",
+  dashboardPreview: "showing a dashboard draft",
   icons: "browsing icons",
   xray: "X-ray",
   esphome: "finding ESPHome devices",

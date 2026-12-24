@@ -6,7 +6,10 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from homeassistant.auth.const import GROUP_ID_ADMIN
+from custom_components.spook.frontend.draft_panel import DRAFT_URL_PREFIX
+from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
+from homeassistant.components.frontend import DATA_PANELS, async_panel_exists
+from homeassistant.setup import async_setup_component
 
 from tests.bare_spook_helpers import bare_spook
 
@@ -18,6 +21,15 @@ if TYPE_CHECKING:
 
 EDITOR = {"type": "spook/editor/inspect", "side": "editor", "session": "f" * 32}
 BROWSER = {**EDITOR, "side": "browser"}
+PREVIEW_EDITOR = {**EDITOR, "preview": True}
+PREVIEW_BROWSER = {**BROWSER, "preview": True}
+DRAFT = {
+    **EDITOR,
+    "type": "spook/editor/preview_send",
+    "message": {"draft": {"views": []}},
+}
+CHANGE = {**DRAFT, "side": "browser", "message": {"change": {"views": [{}]}}}
+PANEL = DRAFT_URL_PREFIX + EDITOR["session"]
 POINT = {**EDITOR, "type": "spook/editor/point", "path": ["actions", 0]}
 
 
@@ -128,50 +140,197 @@ async def test_validation(
         ] == "invalid_format"
 
 
-async def test_card_preview(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
-    """A preview tab signals its presence and only receives new cards."""
-    editor = await hass_ws_client(hass)
-    browser = await hass_ws_client(hass)
-    preview = {**BROWSER, "preview": True}
-    request = {
-        "type": "spook/editor/preview_card",
-        "session": EDITOR["session"],
-        "card": {"type": "tile", "entity": "light.desk"},
-    }
-    assert (await _ask(editor, request))["error"]["code"] == "negotiation_required"
+async def _preview(
+    editor: MockHAClientWebSocket, browser: MockHAClientWebSocket
+) -> tuple[int, int]:
+    """Pair both sides of a preview. Returns their subscriptions."""
     await _negotiate(editor)
-    assert (await _ask(editor, {**EDITOR, "preview": True}))["success"]
-    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
-    assert (await _ask(browser, BROWSER))["error"]["code"] == "not_subscribed"
-    tab = await _ask(browser, preview)
+    waiting = await _ask(editor, PREVIEW_EDITOR)
+    assert waiting["success"]
+    tab = await _ask(browser, PREVIEW_BROWSER)
     assert tab["success"]
     assert (await editor.receive_json())["event"] == {"ready": True}
-    assert (await _ask(editor, {**POINT, "reveal": True}))["error"][
-        "code"
-    ] == "not_subscribed"
-    await _negotiate(browser)
-    assert (await _ask(browser, request))["error"]["code"] == "not_subscribed"
+    return waiting["id"], tab["id"]
+
+
+async def test_preview_hands_messages_over_both_ways(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A draft goes to the page, a change comes back, and nothing is kept."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    assert (await _ask(editor, DRAFT))["error"]["code"] == "negotiation_required"
+    _, tab = await _preview(editor, browser)
+
+    assert (await _ask(editor, DRAFT))["success"]
+    assert (await browser.receive_json())["event"] == {"message": DRAFT["message"]}
+    assert (await _ask(browser, CHANGE))["success"]
+    assert (await editor.receive_json())["event"] == {"message": CHANGE["message"]}
+
+    # Without its page there is nobody to hand it to, and the next page starts
+    # without it.
+    assert (await _ask(browser, {"type": "unsubscribe_events", "subscription": tab}))[
+        "success"
+    ]
+    assert (await editor.receive_json())["event"] == {"ready": False}
+    assert (await _ask(editor, DRAFT))["error"]["code"] == "not_subscribed"
+    assert (await _ask(browser, PREVIEW_BROWSER))["success"]
+    assert (await editor.receive_json())["event"] == {"ready": True}
+    assert (await _ask(editor, DRAFT))["success"]
+    assert (await browser.receive_json())["event"] == {"message": DRAFT["message"]}
+
+
+async def test_preview_belongs_to_one_administrator(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Nobody else gets in, and neither does another connection of the same one."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    await _preview(editor, browser)
+
     other = await hass_ws_client(hass)
     await _negotiate(other)
-    assert (await _ask(other, request))["error"]["code"] == "not_subscribed"
-    assert (await _ask(editor, {**request, "card": []}))["error"][
-        "code"
-    ] == "invalid_format"
-    large = {**request, "card": {"title": "🌙" * 16384}}
-    assert (await _ask(editor, large))["error"]["code"] == "too_large"
-    assert (await _ask(editor, request))["success"]
-    assert (await browser.receive_json())["event"] == {"card": request["card"]}
+    for message in (DRAFT, CHANGE):
+        assert (await _ask(other, message))["error"]["code"] == "not_subscribed"
+    # The editor cannot speak for the page.
+    assert (await _ask(editor, CHANGE))["error"]["code"] == "not_subscribed"
+
+    user = await hass.auth.async_create_user("Other admin", group_ids=[GROUP_ID_ADMIN])
+    token = await hass.auth.async_create_refresh_token(user, "https://example.org")
+    isolated = await hass_ws_client(hass, hass.auth.async_create_access_token(token))
+    for message in (PREVIEW_BROWSER, CHANGE):
+        assert (await _ask(isolated, message))["error"]["code"] == "not_subscribed"
+
+    denied = await hass_ws_client(hass, hass_read_only_access_token)
+    for message in (PREVIEW_BROWSER, CHANGE):
+        assert (await _ask(denied, message))["error"]["code"] == "unauthorized"
+
+
+async def test_preview_page_is_only_there_while_the_editor_is(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, entry: ConfigEntry
+) -> None:
+    """Its page comes and goes with the editor, and only an administrator sees it."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    assert await async_setup_component(hass, "lovelace", {})
+    assert not async_panel_exists(hass, PANEL)
+    waiting, _ = await _preview(editor, browser)
+
+    panel = hass.data[DATA_PANELS][PANEL]
+    assert panel.component_name == "lovelace"
+    assert panel.require_admin
+    assert not panel.show_in_sidebar
+
+    # No dashboard is behind it, so there is nothing to read or to overwrite.
+    for command in (
+        {"type": "lovelace/config", "url_path": PANEL},
+        {"type": "lovelace/config/save", "url_path": PANEL, "config": {"views": []}},
+    ):
+        assert (await _ask(browser, command))["error"]["code"] == "config_not_found"
+
     assert (
-        await _ask(browser, {"type": "unsubscribe_events", "subscription": tab["id"]})
+        await _ask(editor, {"type": "unsubscribe_events", "subscription": waiting})
     )["success"]
+    assert (await browser.receive_json())["event"] == {"closed": True}
+    assert not async_panel_exists(hass, PANEL)
+
+    # A dropped connection takes it away too, and so does Spook unloading.
+    assert (await _ask(editor, PREVIEW_EDITOR))["success"]
+    assert async_panel_exists(hass, PANEL)
+    await editor.close()
+    await hass.async_block_till_done()
+    assert not async_panel_exists(hass, PANEL)
+
+    again = await hass_ws_client(hass)
+    await _negotiate(again)
+    assert (await _ask(again, PREVIEW_EDITOR))["success"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert not async_panel_exists(hass, PANEL)
+
+
+async def test_two_previews_stay_apart(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """The end of one preview leaves the page of another one alone."""
+    first = await hass_ws_client(hass)
+    second = await hass_ws_client(hass)
+    for client, session in ((first, "a" * 32), (second, "b" * 32)):
+        await _negotiate(client)
+        assert (await _ask(client, {**PREVIEW_EDITOR, "session": session}))["success"]
+
+    await first.close()
+    await hass.async_block_till_done()
+    assert not async_panel_exists(hass, DRAFT_URL_PREFIX + "a" * 32)
+    assert async_panel_exists(hass, DRAFT_URL_PREFIX + "b" * 32)
+
+
+async def test_the_newest_connection_takes_over_a_preview(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Coming back after a drop does not wait for the old connection to die."""
+    editor = await hass_ws_client(hass)
+    browser = await hass_ws_client(hass)
+    await _preview(editor, browser)
+
+    tab = await hass_ws_client(hass)
+    assert (await _ask(tab, PREVIEW_BROWSER))["success"]
+    assert (await browser.receive_json())["event"] == {"replaced": True}
     assert (await editor.receive_json())["event"] == {"ready": False}
-    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
-    assert (await _ask(browser, preview))["success"]
     assert (await editor.receive_json())["event"] == {"ready": True}
-    assert (await _ask(editor, {**request, "card": None}))["success"]
-    assert (await browser.receive_json())["event"] == {"card": None}
+
+    back = await hass_ws_client(hass)
+    await _negotiate(back)
+    assert (await _ask(back, PREVIEW_EDITOR))["success"]
+    assert (await editor.receive_json())["event"] == {"replaced": True}
+    assert (await tab.receive_json())["event"] == {"closed": True}
+    assert async_panel_exists(hass, PANEL)
+
+
+async def test_a_preview_that_gets_no_page_leaves_nothing_behind(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Two administrators cannot show a draft at the same address."""
+    editor = await hass_ws_client(hass)
+    await _negotiate(editor)
+    assert (await _ask(editor, PREVIEW_EDITOR))["success"]
+
+    user = await hass.auth.async_create_user("Other admin", group_ids=[GROUP_ID_ADMIN])
+    token = await hass.auth.async_create_refresh_token(user, "https://example.org")
+    access = hass.auth.async_create_access_token(token)
+    other = await hass_ws_client(hass, access)
+    await _negotiate(other)
+    assert (await _ask(other, PREVIEW_EDITOR))["error"]["code"] == "already_subscribed"
+    page = await hass_ws_client(hass, access)
+    assert (await _ask(page, PREVIEW_BROWSER))["error"]["code"] == "not_subscribed"
+    assert async_panel_exists(hass, PANEL)
+
+    await editor.close()
+    await hass.async_block_till_done()
+    assert (await _ask(other, PREVIEW_EDITOR))["success"]
+
+
+async def test_a_preview_ends_with_the_rights_of_its_user(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Whoever is no administrator anymore sees no draft anymore."""
+    user = await hass.auth.async_create_user("Other admin", group_ids=[GROUP_ID_ADMIN])
+    token = await hass.auth.async_create_refresh_token(user, "https://example.org")
+    access = hass.auth.async_create_access_token(token)
+    editor = await hass_ws_client(hass, access)
+    browser = await hass_ws_client(hass, access)
+    await _preview(editor, browser)
+
+    # Any other change of an account is none of its business.
+    await hass.auth.async_update_user(user, name="Still an admin")
+    assert (await _ask(browser, CHANGE))["success"]
+    assert (await editor.receive_json())["event"] == {"message": CHANGE["message"]}
+
+    await hass.auth.async_update_user(user, group_ids=[GROUP_ID_USER])
+    assert (await browser.receive_json())["event"] == {"ended": True}
+    assert (await editor.receive_json())["event"] == {"ended": True}
+    assert not async_panel_exists(hass, PANEL)
 
 
 async def test_inspection_without_preview(
@@ -186,12 +345,8 @@ async def test_inspection_without_preview(
         "code"
     ] == "not_subscribed"
     assert (await _ask(browser, BROWSER))["success"]
-    request = {
-        "type": "spook/editor/preview_card",
-        "session": EDITOR["session"],
-        "card": {},
-    }
-    assert (await _ask(editor, request))["error"]["code"] == "not_subscribed"
+    assert (await _ask(editor, DRAFT))["error"]["code"] == "not_subscribed"
+    assert not async_panel_exists(hass, PANEL)
 
 
 async def test_reveal(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:

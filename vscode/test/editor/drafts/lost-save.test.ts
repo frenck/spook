@@ -79,6 +79,16 @@ hooks.deregister();
 
 const home = "https://house.example/";
 const settle = () => new Promise((done) => setTimeout(done, 20));
+// Looking at what is saved can take longer than that on a busy machine.
+async function looked(
+  start: () => void,
+  find: () => { busy: boolean } | undefined,
+) {
+  const wasBusy = find()?.busy;
+  start();
+  await settle();
+  while (!wasBusy && find()?.busy) await settle();
+}
 const edited = "alias: Hallway\nsequence: []\n";
 
 type Reply = "stored" | "not stored";
@@ -210,13 +220,17 @@ async function setup(kind: DocumentKind = "script") {
     },
     async reconnect(starting = false) {
       remote = { ...connection(), starting };
-      lost.changeHome(remote);
-      await settle();
+      await looked(
+        () => lost.changeHome(remote),
+        () => files.lookup(uri),
+      );
     },
     async started() {
       remote!.starting = false;
-      lost.changeHome(remote);
-      await settle();
+      await looked(
+        () => lost.changeHome(remote),
+        () => files.lookup(uri),
+      );
     },
     store(config: ManagedDocument["config"], revision: string) {
       saved = { ...saved, config, revision };
@@ -539,8 +553,10 @@ async function lostDashboard(list: unknown, found?: ManagedDocument["config"]) {
     undefined,
   );
   current = remote;
-  lost.changeHome(remote);
-  await settle();
+  await looked(
+    () => lost.changeHome(remote),
+    () => house.files.lookup(doc.uri),
+  );
   return {
     draft: house.files.lookup(doc.uri)!,
     landed,

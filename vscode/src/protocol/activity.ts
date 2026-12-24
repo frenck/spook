@@ -57,7 +57,7 @@ const categories = {
     "spook/editor/audit",
     "spook/editor/inspect",
     "spook/editor/point",
-    "spook/editor/preview_card",
+    "spook/editor/preview_send",
     "spook/editor/structure",
   ],
   Templates: [

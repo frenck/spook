@@ -110,3 +110,15 @@ it("scrolls only on explicit reveal and never when picking", async () => {
   button.click();
   expect(scrollIntoView).toHaveBeenCalledOnce();
 });
+
+it("draws its line around what people see of a card", async () => {
+  const { card, control, deliver } = await pair();
+  // Home Assistant shows a card this way. A browser draws no line around it.
+  card.style.display = "inline";
+  control.style.display = "block";
+  const lined = vi.fn(() => ({ cancel: vi.fn() }));
+  control.animate = lined as never;
+  deliver({ path: ["views", 0, "cards", 0] });
+  expect(lined).toHaveBeenCalledOnce();
+  expect(card.animate).not.toHaveBeenCalled();
+});

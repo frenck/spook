@@ -459,7 +459,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "spook/agent_tools/list",
     "spook/editor/browser",
     "spook/editor/point",
-    "spook/editor/preview_card",
+    "spook/editor/preview_send",
     "spook/editor/search",
     "spook/editor/dashboard_routes",
     "spook/editor/dashboard_sources",

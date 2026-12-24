@@ -34,7 +34,7 @@ Follow a recorded run to the exact line where a condition passed or stopped the 
 - **See who uses it.** Above a script, a blueprint or a macro stands who uses it, by name when you select it. Change it so that one of them no longer fits, and Spook says so before you save.
 - **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
 - **Run it for real.** Right-click an automation or script, saved or in your own YAML files, and choose **Run Now…**. Spook first says what it does, with every door, lock and alarm by name.
-- **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links.
+- **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links. See the real dashboard beside your YAML while you type, and edit on either side.
 
 ## Use Copilot with Home Assistant
 

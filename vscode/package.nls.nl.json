@@ -70,7 +70,6 @@
   "command.spook.editBlueprintInput": "Invoer van blueprint bewerken…",
   "command.spook.inspect": "Inspecteren in Home Assistant",
   "command.spook.stopInspection": "Inspectie in Home Assistant stoppen",
-  "command.spook.previewCard": "Conceptkaart bekijken in Home Assistant",
   "command.spook.revealInspection": "Tonen in Home Assistant",
   "command.spook.runHistory": "Opgenomen uitvoeringen (traces) tonen…",
   "command.spook.runNow": "Nu uitvoeren…",

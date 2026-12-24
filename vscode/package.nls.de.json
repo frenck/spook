@@ -70,7 +70,6 @@
   "command.spook.editBlueprintInput": "Blueprint-Eingabe bearbeiten…",
   "command.spook.inspect": "In Home Assistant untersuchen",
   "command.spook.stopInspection": "Untersuchung in Home Assistant beenden",
-  "command.spook.previewCard": "Kartenvorschau in Home Assistant anzeigen",
   "command.spook.revealInspection": "In Home Assistant anzeigen",
   "command.spook.runHistory": "Aufgezeichnete Läufe (Traces) anzeigen…",
   "command.spook.runNow": "Jetzt ausführen…",

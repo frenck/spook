@@ -155,7 +155,7 @@ const features = {
     "editor.inspect",
     "script.inspect",
     "editor.reveal",
-    "editor.preview_card",
+    "editor.preview_dashboard",
   ],
   Templates: [
     "template.check",
@@ -200,7 +200,7 @@ const names: Record<string, string> = {
   "editor.create_helper": "create helpers",
   "editor.inspect": "inspect",
   "script.inspect": "inspect scripts",
-  "editor.preview_card": "preview cards",
+  "editor.preview_dashboard": "preview dashboards",
   "editor.helper_hints": "suggest helpers of Spook",
   "action.schema": "actions",
   "platform.schema": "platforms",

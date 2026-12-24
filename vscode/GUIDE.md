@@ -2701,17 +2701,9 @@ the saved configuration, including custom cards and their settings. Editing
 does not require the card to be installed in VS Code. Home Assistant still
 needs the card installed to render it.
 
-Select **Preview Dashboard Draft** in the editor toolbar to see the view
-under the cursor beside your YAML. Switch views in the preview or edit the
-draft to update the layout without saving it. When the YAML has an error,
-the preview keeps the last layout that worked and says so. The preview supports sections,
-stacks, grids, entity lists, tiles and common single-entity cards. When
-connected, Spook shows current readings for known entities in that view.
-If the connection drops, the readings stay with the time they are from.
-Signing out or changing homes removes them.
-The draft stays in VS Code. Actions are disabled, Markdown and templates
-appear as plain text, and unsupported cards show placeholders. Check the
-saved dashboard in Home Assistant for exact styling and visibility rules.
+Select **Preview Dashboard Draft** in the editor toolbar to see the draft
+beside your YAML, drawn by Home Assistant itself. See [Preview a dashboard
+draft](#preview-a-dashboard-draft).
 
 After saving, select **View Saved Dashboard** in the status bar to open
 the saved view beside your YAML when VS Code has an integrated browser.
@@ -2827,23 +2819,101 @@ Check external links, custom cards, templates and links between managed
 and file-owned dashboards separately. Spook skips generated views and
 refuses ambiguous paths or edits through YAML aliases.
 
-### Preview a draft card
+### Preview a dashboard draft
 
-Put the caret inside a card and run **Spook: Preview Draft Card in Home
-Assistant**. The browser renders the selected card in a read-only preview.
-Move to another card or edit the YAML to refresh it. Inside a stack or grid
-the preview shows the entire layout. Close the preview or stop inspection
-to end the session.
+Run **Spook: Preview Dashboard Draft** in a managed dashboard, or in a YAML
+dashboard of a folder that is linked to the connected home. The dashboard page
+of Home Assistant opens beside the YAML, at the view under the cursor, with
+the draft in it. The keyboard stays in the YAML. The browser tab may ask you
+to sign in. Use the same administrator account as in VS Code.
 
-This command sends the selected card's configuration through Spook to the
-paired browser signed in as the same administrator. It strips tap, hold and
-double-tap actions and does not publish the dashboard. The relay does not
-keep a copy for later connections.
+The preview follows the draft, also when it was never saved. It waits for a
+short pause in your typing, and a bit longer for a dashboard that takes long
+to draw. When the YAML has an error, it keeps the last version that worked.
+Move the cursor to outline a card or to go to another view. Select a
+card in the preview to show its YAML, also with **Enter** on the keyboard.
 
-Supported cards include entities, entity, tile, gauge, button, sensor, glance,
-statistic, history graph, stacks, grid and conditional cards. Custom types,
-media, templates, YAML aliases and cards larger than 64 KiB are skipped.
-Unsupported or incomplete drafts clear the preview.
+A small ghost in the bottom corner is all that Spook adds to the page. His face
+shows that VS Code is away, that the YAML has an error, that a change was
+refused, or that something waits for a yes. Select him to read what it is. For
+a screen reader he is a button named **Draft from VS Code**.
+
+Select the pencil to use the edit mode of Home Assistant. Every change becomes
+the smallest edit of the YAML, and one step to undo. Comments, order, quotes,
+blank lines, anchors and tags stay. Undo in VS Code changes the preview back.
+Spook refuses a change, and Home Assistant shows the reason, when:
+
+- the part is written in another file, in a secret, or behind an alias;
+- it cannot be written without losing something, such as a comment;
+- two parts look the same on the page but not in the YAML, and it is unclear
+  which one is meant;
+- hundreds of cards change at once;
+- the same part changed in VS Code since the page was drawn;
+- the YAML has an error at that moment.
+
+A refused change leaves the YAML untouched. The preview never saves the
+dashboard: **Save** in VS Code does. It cannot move a card or a view to
+another dashboard, or upload a picture.
+
+Nothing on the page changes something in the home. Cards do not hear taps,
+holds and drags, and the page does not send actions, changed settings or other
+writes to Home Assistant. It does not leave the dashboard either. This
+holds for what cards normally do. A custom card is code that you installed,
+with the same access as on every other dashboard.
+
+Cards from an `!include` show as a placeholder that you can move or delete. A
+`!secret` shows its name.
+
+A card waits for **Show it** when it has something new that loads from another
+address, that is code in the options of a custom card, or that asks Home
+Assistant for more than a picture. New is what the home does not have yet in
+the same option of the same type of card: in the saved dashboard, or for a file
+in the YAML dashboards that Home Assistant has loaded. What you add on the page
+itself does not wait. For something that is no card, like a background, VS Code
+asks. One yes counts for the whole preview, also for what you type after it.
+
+A template can put an address together that is not in the YAML. After a new
+template, or a new option of a custom card, the page only loads from places
+that the home used before. The ghost peeks when the browser stopped something.
+**Show it** loads the page again without that limit.
+
+This is no wall. A custom card that runs a plain text option as code looks like
+any other card from the outside. Spook knows the common ones. Read YAML from
+somebody else before you preview it.
+
+The draft goes through the memory of Home Assistant to the page, and only to
+the account that opened it. Home Assistant does not store it. The page has an
+address of its own, is not in the sidebar, and is gone once the preview ends.
+Another administrator who opens that address does not get the draft.
+
+- **The connection drops.** The preview stays, and the ghost sleeps. It
+  catches up after reconnecting.
+- **You sign out or change homes.** The tab closes.
+- **You close the draft.** The dashboard goes, and the page says why. You
+  close the tab.
+- **Your account is no longer an administrator.** The same.
+- **You close the tab.** Nothing changes in VS Code. Run the command again for
+  a new one.
+- **You open the page in a second tab.** The last one shows the draft. The
+  first one offers to take it back.
+- **You restart VS Code.** Run the command again. A tab that was still open
+  does not come back to life.
+
+Every draft can have a preview of its own, in every window.
+
+Spook shows a sketch in its place when there is no connection, the dashboard is
+not of the connected home, Spook in Home Assistant is too old, the dashboard
+is larger than 3.5 MB, or this version of Home Assistant works
+in a way that Spook does not know. The sketch says which one it is. It
+supports sections, stacks, grids, entity lists, tiles and common single-entity
+cards. Markdown and templates appear as text, and other cards as a
+placeholder. When connected, it shows current readings for known entities. If
+the connection drops, the readings stay with the time they are from. Signing
+out or changing homes removes them.
+
+Versions of VS Code without an integrated browser show the sketch too, with
+**Open in a browser**. The page in your own browser does the same as the one in
+VS Code. In Studio Code Server, put it in a window beside the editor.
 
 ## Suggestions and hover
 

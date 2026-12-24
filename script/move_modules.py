@@ -80,7 +80,6 @@ MOVES: dict[str, str] = {
     "custom_components.spook.ectoplasms.spook.websocket.editor_mdi_paths": "custom_components.spook.ectoplasms.spook.websocket.editor.icons.mdi_paths",
     "custom_components.spook.ectoplasms.spook.websocket.editor_inspect": "custom_components.spook.ectoplasms.spook.websocket.editor.inspection.inspect",
     "custom_components.spook.ectoplasms.spook.websocket.editor_point": "custom_components.spook.ectoplasms.spook.websocket.editor.inspection.point",
-    "custom_components.spook.ectoplasms.spook.websocket.editor_preview_card": "custom_components.spook.ectoplasms.spook.websocket.editor.inspection.preview_card",
     "custom_components.spook.ectoplasms.spook.websocket.editor_entity_runs": "custom_components.spook.ectoplasms.spook.websocket.editor.runs.entity_runs",
     "custom_components.spook.ectoplasms.spook.websocket.editor_linked_runs": "custom_components.spook.ectoplasms.spook.websocket.editor.runs.linked_runs",
     "tests.ectoplasms.spook.websocket.test_editor_compatibility": "tests.ectoplasms.spook.websocket.editor.test_compatibility",

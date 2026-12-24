@@ -58,15 +58,16 @@
     },
     {
       "id": "a-folder-on-your-computer",
-      "hash": "5b80d9b1f641e172",
-      "source": "e2dfdb16bbc9b3fe",
+      "hash": "ad7c56d2c3f5dc4a",
+      "source": "345a9c44d7f27936",
       "glossary": {
         "automation": "automatización",
+        "dashboard": "panel de control",
         "script": "script",
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-spook-understands",

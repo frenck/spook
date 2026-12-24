@@ -1,8 +1,9 @@
 import type { Webview } from "vscode";
 import { drawGhost } from "../../pages/ghost.ts";
 import { styles } from "../../pages/styles.ts";
-import { htmlText, scriptValue } from "../../webview-text.ts";
+import { escape, htmlText, scriptValue } from "../../webview-text.ts";
 import { t, locale } from "../../i18n.ts";
+import type { SketchReason } from "./preview.ts";
 
 // A card keeps room for its words. In a narrow panel the last ones of a row go
 // to the next, instead of all of them becoming one letter wide.
@@ -13,7 +14,16 @@ function columns(count: number) {
   return `.cols${count}{grid-template-columns:repeat(auto-fill,minmax(max(min(100%,${narrowest}),${share}),1fr))}`;
 }
 
-export function previewPage(webview?: Webview) {
+// The text comes translated, with what went wrong in it.
+function reasonHtml(why?: SketchReason) {
+  if (!why) return "";
+  const button = why.browser
+    ? `<button id="browser">${htmlText("Open in a browser")}</button>`
+    : "";
+  return `<div class="why"><p>${escape(why.text)}</p>${button}</div>`;
+}
+
+export function previewPage(webview?: Webview, why?: SketchReason) {
   const ghost = drawGhost(webview, ["asleep"], "asleep");
   const nonce = crypto.randomUUID();
   return `<!doctype html>
@@ -22,6 +32,8 @@ export function previewPage(webview?: Webview) {
 <style nonce="${nonce}">${styles}
 small,.unsupported {color:var(--muted)}
 nav {margin:18px 0}
+.why {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0}
+.why p {flex:1 1 220px;margin:0}
 #cards {columns:300px;column-gap:14px}
 section {min-width:0;display:grid;align-content:start;gap:12px;border:1px solid var(--line);border-radius:14px;background:var(--vscode-sideBar-background);padding:16px}
 #cards>section {break-inside:avoid;margin-bottom:14px}
@@ -40,6 +52,7 @@ ${Array.from({ length: 12 }, (_, i) => columns(i + 1)).join("")}
 </style></head>
 <body><main class="wide">
 <header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
+${reasonHtml(why)}
 <p>${htmlText("Read-only layout preview. Markdown and templates appear as text. Actions, visibility rules, themes and custom cards do not run.")}</p>
 <p id="note" class="warning-note" role="status"></p>
 <nav class="tabs" aria-label="${htmlText("Views")}"></nav>
@@ -113,6 +126,7 @@ window.addEventListener("message",({data})=>{
     updateText(state,reading?.value||"—");
   }
 });
+${why?.browser ? 'document.querySelector("#browser").onclick=()=>api.postMessage("browser");' : ""}
 api.postMessage("ready");
 </script></body></html>`;
 }

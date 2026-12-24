@@ -4,7 +4,7 @@ import { registerAutomationSimulation } from "./automation-simulation.ts";
 import { registerProposalReview } from "./copilot-proposal.ts";
 import { registerEditorTools } from "./copilot.ts";
 import { t } from "../i18n.ts";
-import { registerDashboardPreview } from "./dashboards/preview.ts";
+import { registerDashboardPreview } from "./dashboards/live-preview/live-preview.ts";
 import { repairSelection } from "./diagnostics/repair-selection.ts";
 import { previousRevisions } from "./drafts/previous.ts";
 import { registerReview } from "../reviews/prompt.ts";
@@ -529,6 +529,7 @@ export function registerDocuments(
     context,
     current,
     resolveSource,
+    (doc) => lookup(doc.uri)?.original,
   );
   registerTargetInsertion(context, current, resolveSource);
   const clearTemplates = registerTemplateInspection(
@@ -1370,7 +1371,6 @@ export function registerDocuments(
       refreshExplorer();
     }),
     command("inspect", inspection.start),
-    command("previewCard", inspection.preview),
     openInHomeAssistant(saved),
     registerRunNow({
       ...saved,

@@ -214,8 +214,8 @@ def negotiate(
         capabilities.extend(("editor.inspect", "editor.reveal"))
         if OPEN_SCRIPT in commands:
             capabilities.append("script.inspect")
-        if "spook/editor/preview_card" in commands:
-            capabilities.append("editor.preview_card")
+        if "spook/editor/preview_send" in commands:
+            capabilities.append("editor.preview_dashboard")
     return capabilities
 
 

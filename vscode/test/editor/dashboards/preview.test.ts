@@ -3,20 +3,20 @@ import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Remote } from "../../../src/connection/session.ts";
+import type { SketchReason } from "../../../src/editor/dashboards/preview.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { ExtensionContext } from "vscode";
 
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`
- export const commands={registerCommand(id,fn){this.open=fn}};
  export const ViewColumn={Beside:2};
  const disposable={dispose(){}};
  export const window={activeTextEditor:{document:{offsetAt:()=>0,uri:{scheme:"spook"}},selection:{}},
  createWebviewPanel(){return this.panel}};
  export const workspace={isTrusted:true,onDidChangeTextDocument(fn){this.change=fn;return disposable},onDidCloseTextDocument(fn){this.close=fn;return disposable},onDidOpenTextDocument(fn){this.reopen=fn;return disposable}};
 `);
-const { window, workspace, commands } = await import(stub);
+const { window, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -24,7 +24,7 @@ const hooks = registerHooks({
       : next(name, ctx);
   },
 });
-const { registerDashboardPreview } =
+const { dashboardSketch } =
   await import("../../../src/editor/dashboards/preview.ts");
 hooks.deregister();
 
@@ -73,7 +73,7 @@ function preview(t: TestContext, scheme = "spook") {
   const data = {
     entities: async () => [{ id: "sensor.lux", state, unit: "lx" }],
   } as unknown as HomeData;
-  const changeHome = registerDashboardPreview(
+  const sketch = dashboardSketch(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => remote,
     async () => ({
@@ -88,9 +88,9 @@ function preview(t: TestContext, scheme = "spook") {
     panel,
     messages,
     last: () => messages.at(-1)!,
-    async open(address = "https://one.example/") {
+    async open(address = "https://one.example/", why?: SketchReason) {
       remote = home(address);
-      commands.open();
+      sketch.show(window.activeTextEditor, why);
       window.receive("ready");
       await settle();
     },
@@ -107,7 +107,7 @@ function preview(t: TestContext, scheme = "spook") {
     async connect(address?: string, away?: string, reading = state) {
       state = reading;
       remote = address ? home(address) : undefined;
-      changeHome(address ?? away);
+      sketch.changeHome(address ?? away);
       await settle();
     },
   };
@@ -143,6 +143,23 @@ test("a typo leaves the last layout, the chosen view and its states", async (t) 
   assert.equal(model.index, 2, "the chosen view is found back");
   assert.equal(h.last().note, "");
   assert.doesNotMatch(h.last().status, /Last layout/);
+  h.panel.dispose();
+});
+
+test("the sketch says why it is there, with a way to a browser", async (t) => {
+  const h = preview(t);
+  let opened = 0;
+  await h.open(undefined, {
+    text: "No tab <here>.",
+    browser: () => void opened++,
+  });
+  assert.match(h.panel.webview.html, /<p>No tab &lt;here&gt;\.<\/p><button/);
+  window.receive("browser");
+  assert.equal(opened, 1);
+
+  await h.open(undefined, { text: "Not connected." });
+  assert.match(h.panel.webview.html, /<p>Not connected\.<\/p>/);
+  assert.doesNotMatch(h.panel.webview.html, /id="browser"/);
   h.panel.dispose();
 });
 
@@ -231,7 +248,7 @@ test("preview follows unsaved edits, scopes the feed to known IDs, and stops on 
   const data = {
     entities: async () => [{ id: "sensor.lux", state: "12", unit: "lx" }],
   } as unknown as HomeData;
-  registerDashboardPreview(
+  const sketch = dashboardSketch(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => remote,
     async () => ({
@@ -242,7 +259,7 @@ test("preview follows unsaved edits, scopes the feed to known IDs, and stops on 
       data,
     }),
   );
-  commands.open();
+  sketch.show(window.activeTextEditor);
   window.receive("ready");
   await delay(1);
   assert.deepEqual(subscriptions, [["sensor.lux"]]);

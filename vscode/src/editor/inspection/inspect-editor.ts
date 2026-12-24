@@ -12,7 +12,6 @@ import type { Remote } from "../../connection/session.ts";
 import { browserHome } from "../../connection/browser.ts";
 import { savedViewPath } from "../dashboards/dashboard-routes.ts";
 import { render, type Draft, type EditorAPI } from "../drafts/draft.ts";
-import { previewSession } from "./preview-session.ts";
 import { selectionSession } from "./selection-session.ts";
 
 export function registerInspection(
@@ -37,7 +36,7 @@ export function registerInspection(
     commands.registerCommand("spook.stopInspection", stop),
   );
 
-  async function start(doc: TextDocument, draft: Draft, preview = false) {
+  async function start(doc: TextDocument, draft: Draft) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
       throw new Error(t("Connect to the home that owns this draft first."));
@@ -45,11 +44,6 @@ export function registerInspection(
     const client = remote.client;
     const kind = draft.kind;
     if (kind === "script") requireSpook(remote, "script.inspect", "inspect");
-    if (preview) {
-      if (kind !== "dashboard")
-        throw new Error(t("Open a dashboard to preview a card."));
-      requireSpook(remote, "editor.preview_card", "cardPreview");
-    }
     stop();
     const id = generation;
     inspected = doc;
@@ -84,35 +78,18 @@ export function registerInspection(
     const url = new URL(route, base);
     const session = crypto.randomUUID().replaceAll("-", "");
     url.searchParams.set("spook_inspect", session);
-    if (preview) url.searchParams.set("spook_preview", "card");
     const end = () => {
       if (id === generation) stop();
     };
-    let browserTab: typeof window.tabGroups.activeTabGroup.activeTab;
-    const ready = () => {
-      // A slow sign-in must not take focus from an unrelated editor.
-      if (
-        active() &&
-        browserTab &&
-        browserTab === window.tabGroups.activeTabGroup.activeTab &&
-        window.visibleTextEditors.includes(editor)
-      )
-        void window.showTextDocument(doc, {
-          viewColumn: editor.viewColumn,
-          preview: false,
-        });
-    };
-    const release = preview
-      ? await previewSession(client, session, doc, ready, end)
-      : await selectionSession(
-          client,
-          session,
-          editor,
-          draft,
-          saved,
-          active,
-          end,
-        );
+    const release = await selectionSession(
+      client,
+      session,
+      editor,
+      draft,
+      saved,
+      active,
+      end,
+    );
     if (!release || !active()) {
       release?.();
       return;
@@ -140,10 +117,7 @@ export function registerInspection(
         // same pairing session and the user's validated browser address.
       }
       if (!active()) return end();
-      if (opened) {
-        browserTab = window.tabGroups.activeTabGroup.activeTab;
-        return;
-      }
+      if (opened) return;
       const external = await env.openExternal(Uri.parse(url.href));
       if (!active()) return end();
       if (!external) throw new Error(t("Could not open Home Assistant."));
@@ -155,7 +129,6 @@ export function registerInspection(
   }
   return {
     start,
-    preview: (doc: TextDocument, draft: Draft) => start(doc, draft, true),
     stop,
     changed(doc: TextDocument) {
       if (doc === inspected) stop();

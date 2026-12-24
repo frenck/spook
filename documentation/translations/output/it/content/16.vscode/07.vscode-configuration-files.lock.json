@@ -58,15 +58,16 @@
     },
     {
       "id": "a-folder-on-your-computer",
-      "hash": "fb739a7a360c5feb",
-      "source": "e2dfdb16bbc9b3fe",
+      "hash": "97aa4d67d9bd105d",
+      "source": "345a9c44d7f27936",
       "glossary": {
         "automation": "automazione",
+        "dashboard": "plancia",
         "script": "script",
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "what-spook-understands",

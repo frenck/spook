@@ -70,7 +70,6 @@
   "command.spook.editBlueprintInput": "ブループリント入力を編集…",
   "command.spook.inspect": "Home Assistant で検査",
   "command.spook.stopInspection": "Home Assistant での検査を終了",
-  "command.spook.previewCard": "カードの下書きを Home Assistant でプレビュー",
   "command.spook.revealInspection": "Home Assistant で表示",
   "command.spook.runHistory": "記録済みの実行 (トレース) を表示…",
   "command.spook.runNow": "今すぐ実行…",

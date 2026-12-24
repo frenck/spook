@@ -70,7 +70,6 @@
   "command.spook.editBlueprintInput": "Editar entrada do blueprint…",
   "command.spook.inspect": "Inspecionar no Home Assistant",
   "command.spook.stopInspection": "Parar inspeção no Home Assistant",
-  "command.spook.previewCard": "Visualizar rascunho do cartão no Home Assistant",
   "command.spook.revealInspection": "Mostrar no Home Assistant",
   "command.spook.runHistory": "Mostrar execuções registradas (rastreamentos)…",
   "command.spook.runNow": "Executar agora…",
