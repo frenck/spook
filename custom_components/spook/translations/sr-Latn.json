@@ -147,7 +147,7 @@
                 "name": "Uređaji"
             },
             "homeassistant_device_tracker": {
-                "name": "Uređaji koji se prate"
+                "name": "Uređaji za praćenje"
             },
             "homeassistant_entities": {
                 "name": "Entiteti"
@@ -768,7 +768,7 @@
             "message": "Home Assistant nije prihvatio nova podešavanja za {entity_id}: {error}"
         },
         "threshold_needs_a_limit": {
-            "message": "Entitetu {entity_id} je potrebna donja granica, gornja granica ili obe. Ako se ukloni jedina granica koju ima, neće imati sa čim da poredi vrednosti."
+            "message": "Entitetu {entity_id} je potrebno donje ograničenje, gornje ograničenje ili oba. Ako se ukloni jedino ograničenje koje ima, neće imati sa čim da poredi vrednosti."
         },
         "script_variables_not_storable": {
             "message": "Nije moguće zakazati pokretanje sa ovim promenljivima, jer Spook ne može da ih zapiše da bi ostale sačuvane nakon ponovnog pokretanja: {variables}. Prosledite obične vrednosti, kao što su tekst, brojevi, liste i mapiranja."
@@ -798,7 +798,7 @@
             "message": "Ništa nije obrisano: nije moguće proveriti {path}: {error}."
         },
         "file_delete_failed": {
-            "message": "Ove datoteke nisu mogle biti obrisane: {failures}. Ostale su obrisane ili uopšte nisu ni postojale."
+            "message": "Ove datoteke nisu mogle biti obrisane: {failures}. Ostale su obrisane ili uopšte nisu ni bile tamo."
         },
         "file_is_a_link": {
             "message": "Ništa nije obrisano: {path} je veza (link): Spook ne briše ni vezu ni ono na šta ona pokazuje. Umesto toga navedite datoteku na koju pokazuje."
@@ -1149,7 +1149,7 @@
             "message": "Ne postoji kontrolna tabla {url_path}, već samo {near}, koja se razlikuje po velikim i malim slovima. Izmena se primenjuje samo na tačno napisanu URL putanju."
         },
         "person_device_tracker_not_found": {
-            "message": "Ne postoji uređaj koji se prati {entity_id}."
+            "message": "Ne postoji uređaj za praćenje {entity_id}."
         },
         "repairs_snooze_unknown_issue": {
             "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija „Prikaži probleme“ navodi otvorene probleme, sa njihovim domenom i ID-jem."
@@ -1222,6 +1222,114 @@
         },
         "restart_force_safe_mode": {
             "message": "Prinudno ponovno pokretanje ne može pokrenuti Home Assistant u bezbednom režimu. Koristite jedno od ta dva, ne oba."
+        },
+        "history_window_missing": {
+            "message": "Podesite vremenski prozor: koliko daleko unazad se gleda, kao „U poslednjih“ ili kao „Period“."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Unesite trajanje za „U poslednjih“ ili prebacite vremenski prozor na „Period“."
+        },
+        "history_window_period_empty": {
+            "message": "Izaberite „Period“ ili prebacite vremenski prozor na „U poslednjih“."
+        },
+        "history_no_recorder": {
+            "message": "Istorija nije poznata: snimač nije pokrenut, pa se ništa ne čuva."
+        },
+        "history_entity_excluded": {
+            "message": "Istorija nije poznata: snimač ne čuva istoriju za {entity_id}. Taj entitet je izuzet u podešavanjima snimača."
+        },
+        "history_before_keep_days": {
+            "message": "Istorija nije poznata toliko daleko unazad. Broj dana istorije koje snimač čuva: {days}. Izaberite kraći vremenski prozor ili podesite snimač da čuva više dana."
+        },
+        "history_before_recorded": {
+            "message": "Istorija nije poznata toliko daleko unazad: snimač ima istoriju od {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Istorija trenutno nije poznata: snimač nije odgovorio na vreme. Pokušajte ponovo za trenutak."
+        },
+        "history_loading": {
+            "message": "Istorija još nije poznata: i dalje se učitava iz snimača."
+        },
+        "history_could_not_load": {
+            "message": "Istorija nije poznata: nije mogla da se učita iz snimača. Novi pokušaj sledi za minut."
+        },
+        "history_everything": {
+            "message": "Nije moguće pregledati istoriju svega odjednom: navedite entitete, prostorije, uređaje, spratove ili oznake koje treba pregledati."
+        },
+        "history_recording_off": {
+            "message": "Snimanje je isključeno, pa istorija nije poznata."
+        },
+        "history_state_before_kept": {
+            "message": "Istorija nije poznata: entitet je bio nedostupan ili nepoznat još pre najstarije istorije koju snimač čuva, pa se ne zna u kom je stanju tada bio."
+        },
+        "value_history_not_yet": {
+            "message": "Istorija vrednosti još nije poznata: i dalje se izračunava iz statistike."
+        },
+        "value_history_no_statistics": {
+            "message": "Istorija vrednosti nije poznata: {entity_id} nema dugoročnu statistiku. Senzor je dobija kada ima klasu stanja, kao što je merenje („measurement“) ili ukupno („total“)."
+        },
+        "value_history_no_usage": {
+            "message": "Istorija vrednosti nije poznata: {entity_id} meri trenutnu vrednost, a ne zbir koji raste, pa nema potrošnju. Za njega koristite „Najviša vrednost“, „Najniža vrednost“ ili „Prosek“."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Istorija vrednosti nije poznata: {entity_id} meri zbir koji raste, pa nema najvišu, najnižu ni prosečnu vrednost. Za njega koristite „Potrošnja“."
+        },
+        "value_history_before_statistics": {
+            "message": "Istorija vrednosti nije poznata toliko daleko unazad: statistika za {entity_id} počinje od {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Istorija vrednosti nije poznata: {entity_id} nema statistiku od {start} do {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Istorija vrednosti gleda samo senzore, za koje se čuva statistika. {entity_id} nije senzor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Istorija vrednosti nije poznata: stanje entiteta {entity_id}, koji se koristi kao prag, nije broj."
+        },
+        "forecast_window_missing": {
+            "message": "Podesite „Kada“: kao „U narednih“ ili kao „Period“."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Unesite trajanje za „U narednih“ ili prebacite „Kada“ na „Period“."
+        },
+        "forecast_window_period_empty": {
+            "message": "Izaberite „Period“ ili prebacite „Kada“ na „U narednih“."
+        },
+        "forecast_no_entity": {
+            "message": "Prognoza nije poznata: entitet vremenske prognoze ne postoji."
+        },
+        "forecast_not_supported": {
+            "message": "Prognoza nije poznata: ovaj entitet ne pruža prognozu."
+        },
+        "forecast_none": {
+            "message": "Prognoza nije poznata: entitet vremenske prognoze je nije dostavio."
+        },
+        "forecast_field_missing": {
+            "message": "Prognoza nije poznata: za ovaj vremenski prozor nema podatak {field}."
+        },
+        "forecast_no_low": {
+            "message": "Prognoza nije poznata: dolazi samo po danima, bez najniže temperature."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Prognoza nije poznata: dolazi po satima, pa vremenski prozor mora biti najmanje jedan sat."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Prognoza nije poznata: dolazi za po pola dana, pa vremenski prozor mora biti najmanje 12 sati ili izaberite period."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Prognoza nije poznata: dolazi samo po danima, pa vremenski prozor mora biti najmanje jedan dan ili izaberite period."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Prognoza nije poznata: vremenski prozor izlazi van perioda koji prognoza obuhvata."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Prognoza nije poznata: stanje entiteta {entity_id}, koji se koristi kao prag, nije broj."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "„Očekuju se vremenski uslovi“ gleda samo entitete vremenske prognoze: {entity_id} nije jedan od njih."
+        },
+        "forecast_no_weather_window": {
+            "message": "Nijedan period u vremenskom prozoru ne ostaje dovoljno dugo suv, uz zadatu temperaturu i vetar."
         }
     },
     "issues": {
@@ -1282,7 +1390,7 @@
             "title": "{name} preskače zone koje više ne postoje"
         },
         "proximity_unknown_tracked_entities": {
-            "description": "{name} prati osobe ili uređaje koje nisam mogao da pronađem:\n\n{entities}\n\nIntegracija Proximity ne može da ažurira udaljenosti za njih.\n\nUredite podešavanja blizine i izaberite trenutne osobe ili uređaje koji se prate, ili uklonite stare.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "{name} prati osobe ili uređaje koje nisam mogao da pronađem:\n\n{entities}\n\nIntegracija Proximity ne može da ažurira udaljenosti za njih.\n\nUredite podešavanja blizine i izaberite trenutne osobe ili uređaje za praćenje, ili uklonite stare.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{name} prati osobe ili uređaje koji više ne postoje"
         },
         "proximity_unknown_zone": {
@@ -1385,7 +1493,7 @@
                     "issue_ignored": "Od sada se neću oglašavati povodom ovih entiteta.",
                     "manage": "Ove entitete možete sami ažurirati ili ukloniti u [podešavanjima energije](/config/energy).",
                     "nothing_to_remove": "Više ništa ovde nije istovremeno označeno kao obrisano i odsutno iz podešavanja energije. Ostavio sam podešavanja kakva jesu.",
-                    "recorder_did_not_answer": "Snimač podataka nije odgovorio na vreme da bih mogao ponovo da proverim. Ostavio sam podešavanja energije kakva jesu. Pokušajte ponovo za neko vreme."
+                    "recorder_did_not_answer": "Snimač nije odgovorio na vreme da bih mogao ponovo da proverim. Ostavio sam podešavanja energije kakva jesu. Pokušajte ponovo za neko vreme."
                 }
             }
         },
@@ -1569,10 +1677,10 @@
                 },
                 "abort": {
                     "nothing_to_clear": "Na listi nema stavki koje treba obrisati, tako da ništa nije uklonjeno. Ili statistika ponovo ima povezane entitete, ili je već uklonjena.",
-                    "clearing_took_too_long": "Zatražio sam od snimača podataka da obriše statistiku i još nije javio da je gotovo. Posao je u redu čekanja i najverovatnije će biti obavljen, pa ova popravka ostaje otvorena dok ponovo ne proverim.",
+                    "clearing_took_too_long": "Zatražio sam od snimača da obriše statistiku i još nije javio da je gotovo. Posao je u redu čekanja i najverovatnije će biti obavljen, pa ova popravka ostaje otvorena dok ponovo ne proverim.",
                     "issue_ignored": "Od sada se neću oglašavati povodom ove statistike.",
                     "manage": "Ove stavke možete i sami obrisati na stranici [Statistika](/config/tools/statistics).",
-                    "recorder_did_not_answer": "Snimač podataka nije odgovorio na vreme da bih mogao ponovo da proverim. Ništa nije obrisano. Pokušajte ponovo za neko vreme."
+                    "recorder_did_not_answer": "Snimač nije odgovorio na vreme da bih mogao ponovo da proverim. Ništa nije obrisano. Pokušajte ponovo za neko vreme."
                 }
             }
         },
@@ -1673,7 +1781,7 @@
                         "menu_options": {
                             "remove": "Obriši podešavanja obrisanih senzora",
                             "manage": "Popraviću sam",
-                            "ignore": "Zadrži, prestani da me obaveštavaš"
+                            "ignore": "Zadrži ih, prestani da me obaveštavaš"
                         }
                     }
                 },
@@ -1798,7 +1906,7 @@
                 "abort": {
                     "changed": "Integracija {integration} se ponovo koristi otkako sam poslednji put proverio, ili je Marketplace više ne navodi kao instaliranu. Zato je ostavljena na miru. Sam ću ponovo proveriti i ažurirati ovu popravku.",
                     "ignored_entry": "{integration} i dalje ima ignorisani unos na [stranici Integracije](/config/integrations/dashboard), a Marketplace ne uklanja integraciju koja ima bilo kakav unos. Prvo obrišite taj ignorisani unos, pa pokušajte ponovo.",
-                    "marketplace": "Nisam mogao da naložim Marketplace-u da deinstalira integraciju {integration}. Marketplace nije učitan, zauzet je nečim drugim ili je nije deinstalirao. Umesto toga, deinstalirajte je na [njenoj stranici na Marketplace-u](/marketplace/repository/{repository_id}).",
+                    "marketplace": "Nisam mogao da naložim Marketplace-u da deinstalira integraciju {integration}. Marketplace nije učitan, zauzet je nečim drugim ili je nije deinstalirao. Umesto toga, deinstalirajte je na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).",
                     "issue_ignored": "Od sada se neću oglašavati povodom integracije {integration}.",
                     "gone": "Fascikla integracije {integration} više ne postoji, tako da nema šta da se ukloni. Sam ću ponovo proveriti i ukloniti ovu popravku.",
                     "manage": "Integraciju {integration} možete deinstalirati sami [na stranici u Marketplace-u](/marketplace/repository/{repository_id})."
@@ -2227,7 +2335,7 @@
                 },
                 "floor_id": {
                     "name": "ID sprata",
-                    "description": "ID sprata iz kojeg treba ukloniti pseudonim."
+                    "description": "ID sprata sa kojeg treba ukloniti pseudonim."
                 }
             },
             "name": "Ukloni pseudonim sa sprata",
@@ -2475,11 +2583,11 @@
             "fields": {
                 "label_id": {
                     "name": "ID oznake",
-                    "description": "ID oznake (ili oznaka) koje treba ukloniti iz prostorije (ili prostorija)."
+                    "description": "ID oznake (ili oznaka) koje treba ukloniti sa prostorije (ili prostorija)."
                 },
                 "area_id": {
                     "name": "ID prostorije",
-                    "description": "ID prostorije (ili prostorija) iz koje treba ukloniti oznaku (ili oznake)."
+                    "description": "ID prostorije (ili prostorija) sa koje treba ukloniti oznaku (ili oznake)."
                 }
             },
             "name": "Ukloni oznaku sa prostorije",
@@ -2514,16 +2622,16 @@
             }
         },
         "person_add_device_tracker": {
-            "name": "Dodaj uređaj koji se prati",
-            "description": "Dodaje uređaj koji se prati osobi, tako da se računa pri određivanju gde se ta osoba nalazi.",
+            "name": "Dodaj uređaj za praćenje",
+            "description": "Dodaje osobi uređaj za praćenje, tako da se računa pri određivanju gde se ta osoba nalazi.",
             "fields": {
                 "device_tracker": {
-                    "name": "Uređaj koji se prati",
+                    "name": "Uređaj za praćenje",
                     "description": "ID entiteta uređaja za praćenje koji želite da dodate ovoj osobi."
                 },
                 "entity_id": {
                     "name": "Osoba",
-                    "description": "ID entiteta osobe kojoj želite da dodate uređaj koji se prati."
+                    "description": "ID entiteta osobe kojoj želite da dodate uređaj za praćenje."
                 }
             }
         },
@@ -2534,12 +2642,12 @@
                     "description": "ID entiteta osobe sa koje želite da uklonite uređaj za praćenje."
                 },
                 "device_tracker": {
-                    "name": "Uređaj koji se prati",
+                    "name": "Uređaj za praćenje",
                     "description": "ID entiteta uređaja za praćenje koji želite da uklonite sa ove osobe."
                 }
             },
-            "description": "Uklanja uređaj koji se prati sa osobe. Više se ne računa pri određivanju gde se ta osoba nalazi.",
-            "name": "Ukloni uređaj koji se prati"
+            "description": "Uklanja uređaj za praćenje sa osobe. Više se ne računa pri određivanju gde se ta osoba nalazi.",
+            "name": "Ukloni uređaj za praćenje"
         },
         "zone_update": {
             "fields": {
@@ -3015,7 +3123,7 @@
                 },
                 "transition": {
                     "name": "Prelaz",
-                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                    "description": "Koliko dugo promena treba da traje, u sekundama."
                 }
             },
             "name": "Postavi osvetljenost",
@@ -3029,7 +3137,7 @@
                 },
                 "transition": {
                     "name": "Prelaz",
-                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                    "description": "Koliko dugo promena treba da traje, u sekundama."
                 }
             },
             "name": "Postavi boju",
@@ -3043,7 +3151,7 @@
                 },
                 "transition": {
                     "name": "Prelaz",
-                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                    "description": "Koliko dugo promena treba da traje, u sekundama."
                 }
             },
             "name": "Postavi temperaturu boje",
@@ -3073,7 +3181,7 @@
                 },
                 "transition": {
                     "name": "Prelaz",
-                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                    "description": "Koliko dugo promena treba da traje, u sekundama."
                 }
             }
         },
@@ -3097,7 +3205,7 @@
                 },
                 "transition": {
                     "name": "Prelaz",
-                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                    "description": "Koliko dugo promena treba da traje, u sekundama."
                 }
             }
         },
@@ -3203,7 +3311,7 @@
                 },
                 "mode": {
                     "name": "Režim",
-                    "description": "Da li se tekst prikazuje kakav jeste ili se skriva kao lozinka."
+                    "description": "Prikazuje tekst kakav jeste ili ga skriva kao lozinku."
                 },
                 "name": {
                     "name": "Naziv",
@@ -3403,7 +3511,7 @@
                 },
                 "initial": {
                     "name": "Početna opcija",
-                    "description": "Opcija od koje počinje, a koja mora biti jedna od ponuđenih opcija. Ako se izostavi, zadržava opciju koju je imao pre ponovnog pokretanja Home Assistant-a."
+                    "description": "Opcija od koje počinje, a koja mora biti jedna od ponuđenih opcija. Ako se izostavi, zadržava opciju koju je imala pre ponovnog pokretanja Home Assistant-a."
                 },
                 "name": {
                     "name": "Naziv",
@@ -3608,7 +3716,7 @@
                 },
                 "start_date_time": {
                     "name": "Datum i vreme početka",
-                    "description": "Od kada počinje pretraga. Podrazumevano je trenutno vreme."
+                    "description": "Od kada počinje pretraga. Podrazumevano je sadašnji trenutak."
                 },
                 "summary": {
                     "name": "Naslov",
@@ -3643,7 +3751,7 @@
                 },
                 "start_date_time": {
                     "name": "Datum i vreme početka",
-                    "description": "Od kada počinje pretraga. Podrazumevano je trenutno vreme."
+                    "description": "Od kada počinje pretraga. Podrazumevano je sadašnji trenutak."
                 },
                 "summary": {
                     "name": "Naslov",
@@ -3701,7 +3809,7 @@
         },
         "humidifier_increase_humidity": {
             "name": "Povećaj vlažnost",
-            "description": "Povećava ciljanu vlažnost vazduha na ovlaživaču za jedan korak, u okviru njegovih ograničenja.",
+            "description": "Povećava ciljnu vlažnost vazduha na ovlaživaču za jedan korak, u okviru njegovih ograničenja.",
             "fields": {
                 "step": {
                     "name": "Korak",
@@ -3711,7 +3819,7 @@
         },
         "humidifier_decrease_humidity": {
             "name": "Smanji vlažnost",
-            "description": "Smanjuje ciljanu vlažnost vazduha na ovlaživaču za jedan korak, u okviru njegovih ograničenja.",
+            "description": "Smanjuje ciljnu vlažnost vazduha na ovlaživaču za jedan korak, u okviru njegovih ograničenja.",
             "fields": {
                 "step": {
                     "name": "Korak",
@@ -3843,7 +3951,7 @@
                 },
                 "labels": {
                     "name": "Oznake",
-                    "description": "ID oznaka za prostoriju. Zamenjuju postojeće, a prazna lista ih uklanja sve."
+                    "description": "ID-jevi oznaka za prostoriju. Zamenjuju postojeće, a prazna lista ih uklanja sve."
                 },
                 "name": {
                     "name": "Naziv",
@@ -3903,7 +4011,7 @@
                 },
                 "labels": {
                     "name": "Oznake",
-                    "description": "ID oznaka za uređaj. Zamenjuju postojeće, a prazna lista ih uklanja sve."
+                    "description": "ID-jevi oznaka za uređaj. Zamenjuju postojeće, a prazna lista ih uklanja sve."
                 },
                 "name_by_user": {
                     "name": "Naziv",
@@ -4225,7 +4333,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključeni. Sami se ponovo isključuju kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4513,7 +4621,7 @@
         },
         "update_install_all": {
             "name": "Instaliraj sva ažuriranja",
-            "description": "Instalira svako dostupno ažuriranje za izabranu ciljnu stavku, jedno po jedno. Ono što je već ažurno, preskočeno, zauzeto ili ne može da se instalira ostavlja se po strani, a jedno neuspelo ažuriranje ne zaustavlja ostala. Ažuriranja samog Home Assistant-a, njegovog operativnog sistema i komponente Supervisor su izostavljena, jer bi se ponovo pokrenula usred procesa.",
+            "description": "Instalira svako dostupno ažuriranje za izabrani cilj, jedno po jedno. Ono što je već ažurno, preskočeno, zauzeto ili ne može da se instalira ostavlja se po strani, a jedno neuspelo ažuriranje ne zaustavlja ostala. Ažuriranja samog Home Assistant-a, njegovog operativnog sistema i komponente Supervisor su izostavljena, jer bi se ponovo pokrenula usred procesa.",
             "fields": {
                 "backup": {
                     "name": "Rezervna kopija",
@@ -4523,7 +4631,7 @@
         },
         "update_get_release_notes": {
             "name": "Preuzmi beleške o izdanju",
-            "description": "Preuzima beleške o izdanju za ažuriranja, one koje prikazuje prozor za ažuriranje, zajedno sa instaliranom i najnovijom verzijom, sažetkom i vezom."
+            "description": "Preuzima beleške o izdanju za ažuriranja, one koje prikazuje dijalog za ažuriranje, zajedno sa instaliranom i najnovijom verzijom, sažetkom i vezom."
         },
         "media_source_list_media": {
             "name": "Prikaži medije",
@@ -4605,7 +4713,7 @@
         },
         "threshold_set_limits": {
             "name": "Postavi ograničenja",
-            "description": "Menja donje ograničenje, gornje ograničenje ili histerezu pomoćnika praga, onako kako to radi njihov prozor sa opcijama. Ono što izostavite ostaje nepromenjeno. Svaki pomoćnik koji se izmeni ponovo se učitava.",
+            "description": "Menja donje ograničenje, gornje ograničenje ili histerezu pomoćnika praga, onako kako to radi njihov dijalog sa opcijama. Ono što izostavite ostaje nepromenjeno. Svaki pomoćnik koji se izmeni ponovo se učitava.",
             "fields": {
                 "entity_id": {
                     "name": "Pomoćnici praga",
@@ -4716,7 +4824,7 @@
         "system_log_list": {
             "fields": {
                 "limit": {
-                    "description": "Najviše ovoliko unosa, počev od najnovijih. Ostavite prazno za sve stavke.",
+                    "description": "Najviše ovoliko stavki, počev od najnovijih. Ostavite prazno za sve stavke.",
                     "name": "Ograničenje"
                 },
                 "integration": {
@@ -5528,7 +5636,7 @@
         "input_text_update": {
             "fields": {
                 "pattern": {
-                    "description": "Regularni izraz kom tekst mora da odgovara.",
+                    "description": "Regularni izraz sa kojim tekst mora da se poklapa.",
                     "name": "Obrazac"
                 },
                 "icon": {
@@ -5567,8 +5675,8 @@
             "description": "Menja osobe napravljene u korisničkom interfejsu, isto kao pri uređivanju na stranici Osobe, a izmena ostaje trajna. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "device_trackers": {
-                    "name": "Uređaji koji se prate",
-                    "description": "Uređaji koji se prate i pokazuju gde se osoba nalazi. Ovi zamenjuju postojeće uređaje te osobe."
+                    "name": "Uređaji za praćenje",
+                    "description": "Uređaji za praćenje koji pokazuju gde se osoba nalazi. Ovi zamenjuju postojeće uređaje te osobe."
                 },
                 "name": {
                     "name": "Naziv",
@@ -5603,7 +5711,7 @@
             "description": "Menja podešavanja brojača napravljenih u korisničkom interfejsu, isto kao pri njihovom uređivanju, a izmena ostaje trajna. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "step": {
-                    "description": "Za koliko se brojač uvećava ili umanjuje svakog puta.",
+                    "description": "Za koliko se vrednost brojača povećava ili smanjuje svaki put.",
                     "name": "Korak"
                 },
                 "icon": {
@@ -5628,7 +5736,7 @@
                 },
                 "restore": {
                     "name": "Vrati",
-                    "description": "Vraća vrednost brojača kada se Home Assistant pokrene, umesto da kreće ispočetka od početne vrednosti."
+                    "description": "Vraća prethodnu vrednost brojača kada se Home Assistant pokrene, umesto da krene od početne vrednosti."
                 }
             },
             "name": "Ažuriraj brojač"
@@ -5742,7 +5850,7 @@
                 },
                 "restore": {
                     "name": "Vrati",
-                    "description": "Vraća stanje tajmera kada se Home Assistant pokrene, tako da tajmer koji je radio nastavlja da radi i nakon ponovnog pokretanja."
+                    "description": "Vraća stanje tajmera kada se Home Assistant pokrene, pa tajmer koji radi nastavlja da teče i nakon ponovnog pokretanja."
                 }
             },
             "name": "Ažuriraj tajmer"
@@ -5792,8 +5900,8 @@
             "description": "Kreira novu osobu, isto kao dodavanje na stranici Osobe. Vraća ID entiteta nove osobe.",
             "fields": {
                 "device_trackers": {
-                    "name": "Uređaji koji se prate",
-                    "description": "Uređaji koji se prate i pokazuju gde se osoba nalazi."
+                    "name": "Uređaji za praćenje",
+                    "description": "Uređaji za praćenje koji pokazuju gde se osoba nalazi."
                 },
                 "name": {
                     "name": "Naziv",
@@ -6320,6 +6428,56 @@
                     "name": "URL"
                 }
             }
+        },
+        "history": {
+            "name": "Istorija",
+            "description": "Pregleda istoriju entiteta i za svaki odjednom odgovara na četiri pitanja: da li je bio u nekom stanju, koliko dugo, koliko puta i kada je poslednji put bio u njemu.",
+            "fields": {
+                "state": {
+                    "name": "Stanje",
+                    "description": "Stanje koje se traži."
+                },
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Istorija se podrazumevano čuva 10 dana."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Istorija vrednosti",
+            "description": "Pregleda ranije vrednosti senzora i za svaki daje najvišu, najnižu i prosečnu vrednost, kao i potrošnju u vremenskom prozoru. Uz „U poređenju sa“ daje isto i za raniji vremenski prozor, kao i razlike.",
+            "fields": {
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Novija statistika dolazi u koracima od 5 minuta, a starija po satima."
+                },
+                "compared_to": {
+                    "name": "U poređenju sa",
+                    "description": "Poredi sa ranijim vremenskim prozorom: istim takvim dan, nedelju ili godinu dana ranije, ili onim neposredno pre njega. Period koji još traje, kao što je današnji dan, poredi se sa istim delom ranijeg perioda."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Pronađi povoljan vremenski period",
+            "description": "Pronalazi prvi period u vremenskom prozoru koji ostaje dovoljno dugo suv, uz temperaturu i vetar koje zadate. Vraća njegov početak i kraj za svaki entitet vremenske prognoze.",
+            "fields": {
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "dry_for": {
+                    "name": "Suvo najmanje",
+                    "description": "Koliko dugo period mora da ostane suv."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "Temperatura koja mora biti ispunjena tokom celog perioda."
+                },
+                "wind": {
+                    "name": "Vetar",
+                    "description": "Granice vetra koje moraju biti ispunjene tokom celog perioda. Računaju se udari vetra ako ih prognoza sadrži, a u suprotnom brzina vetra."
+                }
+            }
         }
     },
     "conditions": {
@@ -6359,11 +6517,11 @@
             "fields": {
                 "domain": {
                     "name": "Integracije",
-                    "description": "Ograničava ovo na probleme koje su prijavile određene integracije, prema njihovom domenu. Ostavite prazno za sve."
+                    "description": "Ograničava ovo na probleme koje prijavljuju određene integracije, prema njihovom domenu. Ostavite prazno za sve integracije."
                 },
                 "severity": {
                     "name": "Ozbiljnost",
-                    "description": "Ograničava ovo na probleme određene ozbiljnosti. Ostavite prazno za sve."
+                    "description": "Ograničava ovo na probleme određene ozbiljnosti. Ostavite prazno za sve nivoe."
                 }
             }
         },
@@ -6430,6 +6588,268 @@
                 "within": {
                     "name": "Korišćeno u poslednjih",
                     "description": "Računa samo sesiju koja je dobila nov pristupni token u ovom skorašnjem periodu. Pregledač ili aplikacija ga dobijaju kada se povežu ili kada im zatreba nakon što prethodni istekne, pola sata nakon izdavanja. Zato koristite jedan sat ili više. Kontrolna tabla koja samo stoji otvorena može mnogo duže da radi bez njega. Sesija bez zabeleženog korišćenja se ne računa."
+                }
+            }
+        },
+        "was": {
+            "name": "Bio u stanju",
+            "description": "Prolazi kada istorija pokazuje da je entitet bio u zadatom stanju u bilo kom trenutku vremenskog prozora. Uz opciju „Svi“, to mora da važi za svaki entitet.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da uslov ispuni bilo koji od entiteta ili moraju svi."
+                },
+                "state": {
+                    "name": "Stanje",
+                    "description": "Stanje koje se traži."
+                },
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Istorija se podrazumevano čuva 10 dana."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Vreme provedeno u stanju",
+            "description": "Prolazi kada istorija pokazuje da je entitet unutar vremenskog prozora proveo u zadatom stanju najmanje zadato vreme ili manje od njega. Svaki entitet se računa zasebno, vremena se nikada ne sabiraju.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da uslov ispuni bilo koji od entiteta ili moraju svi."
+                },
+                "state": {
+                    "name": "Stanje",
+                    "description": "Stanje koje se traži."
+                },
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Istorija se podrazumevano čuva 10 dana."
+                },
+                "comparison": {
+                    "name": "Najmanje ili manje od",
+                    "description": "Da li provedeno vreme treba da bude najmanje jednako zadatom trajanju ili manje od njega."
+                },
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Vreme sa kojim se poredi ukupno vreme provedeno u stanju tokom vremenskog prozora."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Koliko puta",
+            "description": "Prolazi kada istorija pokazuje da je entitet unutar vremenskog prozora prešao u zadato stanje najmanje ili najviše zadati broj puta. Svaki entitet se računa zasebno, prelasci se nikada ne sabiraju.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da uslov ispuni bilo koji od entiteta ili moraju svi."
+                },
+                "state": {
+                    "name": "Stanje",
+                    "description": "Stanje koje se traži."
+                },
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Istorija se podrazumevano čuva 10 dana."
+                },
+                "comparison": {
+                    "name": "Najmanje ili najviše",
+                    "description": "Da li to treba da bude najmanje ili najviše toliko puta."
+                },
+                "times": {
+                    "name": "Broj puta",
+                    "description": "Broj puta sa kojim se poredi."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Poslednji put",
+            "description": "Prolazi kada istorija pokazuje da je entitet poslednji put bio u zadatom stanju pre više ili pre manje od zadatog vremena. Uz opciju „Svi“, to mora da važi za svaki entitet.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da uslov ispuni bilo koji od entiteta ili moraju svi."
+                },
+                "state": {
+                    "name": "Stanje",
+                    "description": "Stanje koje se traži."
+                },
+                "comparison": {
+                    "name": "Više ili manje od",
+                    "description": "Da li poslednji put treba da bude pre više ili pre manje od zadatog vremena."
+                },
+                "how_long_ago": {
+                    "name": "Pre koliko vremena",
+                    "description": "Proteklo vreme sa kojim se poredi. Istorija se podrazumevano čuva 10 dana."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Istorija vrednosti",
+            "description": "Prolazi kada je broj iz istorije senzora iznad ili ispod praga. Na primer, najviša temperatura danas, kiša ove nedelje ili toplije nego juče. Za ono što je uključeno ili isključeno koristite uslove istorije.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da uslov ispuni bilo koji od entiteta ili moraju svi."
+                },
+                "statistic": {
+                    "name": "Šta",
+                    "description": "Koji broj se uzima iz vremenskog prozora. „Potrošnja“ je za merače čija vrednost samo raste, kao što su energija ili kiša."
+                },
+                "window": {
+                    "name": "Vremenski prozor",
+                    "description": "Koliko daleko unazad se gleda. Novija statistika dolazi u koracima od 5 minuta, a starija po satima."
+                },
+                "compared_to": {
+                    "name": "U poređenju sa",
+                    "description": "Poredi sa ranijim vremenskim prozorom: istim takvim dan, nedelju ili godinu dana ranije, ili onim neposredno pre njega. Period koji još traje, kao što je današnji dan, poredi se sa istim delom ranijeg perioda."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Bez opcije „U poređenju sa“ proverava se sama vrednost. Sa opcijom „U poređenju sa“ proverava se razlika: sada minus tada. „Iznad 2“ uz „Dan ranije“ znači za više od 2 veće nego dan ranije."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Očekuje se kiša",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži kišu. Bez zadate količine ili verovatnoće računa se svaka kiša u prognozi. Kišom se smatraju sve padavine, uključujući sneg i grad.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "amount": {
+                    "name": "Količina iznad",
+                    "description": "Računa se samo kiša u količini većoj od ove."
+                },
+                "chance": {
+                    "name": "Verovatnoća iznad",
+                    "description": "Računa se samo kiša sa verovatnoćom većom od ove. Ako su zadate i količina i verovatnoća, obe moraju biti ispunjene u istom terminu prognoze."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Očekuje se sneg",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži sneg, prema vremenskim prilikama navedenim za svaki termin prognoze.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Očekuje se grmljavina",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži grmljavinu, prema vremenskim prilikama navedenim za svaki termin prognoze.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Očekuje se temperatura",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži temperaturu koja ispunjava prag. Na primer, vrućina danas ili mraz večeras.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Očekuje se vetar",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži vetar koji ispunjava prag. Računaju se udari vetra ako ih prognoza sadrži, a u suprotnom brzina vetra.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Očekuje se UV zračenje",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži UV indeks koji ispunjava prag. Iznad 6 je vreme za kremu za sunčanje.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Očekuje se suv period",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži suv period koji traje najmanje onoliko koliko zadate. Za sušenje veša, košenje ili farbanje.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "dry_for": {
+                    "name": "Suvo najmanje",
+                    "description": "Koliko dugo period mora da ostane suv."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Očekuju se vremenski uslovi",
+            "description": "Prolazi kada prognoza za zadati vremenski prozor sadrži vrednost koja ispunjava prag. Za ono što ostali uslovi ne obuhvataju, kao što su oblačnost ili vlažnost.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Da li je dovoljno da to najavi bilo koji od entiteta vremenske prognoze ili moraju svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "value": {
+                    "name": "Vrednost",
+                    "description": "Koja vrednost iz prognoze se gleda."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega. Izraženo u jedinici samog entiteta vremenske prognoze."
                 }
             }
         }
@@ -6745,7 +7165,7 @@
                 }
             },
             "description": "Aktivira se kada entitet promeni stanje, i to za sve što cilj obuhvata: entitete, uređaje, prostorije, spratove i oznake. Možete ga suziti po domenu, integraciji ili klasi uređaja, ili ostaviti cilj praznim i dozvoliti tim filterima da izaberu entitete iz celog sistema. Takođe možete ponovo izuzeti određene stavke i odlučiti koliko dugo promena mora da traje da bi se uračunala.",
-            "name": "Spook pokretač stanja"
+            "name": "Spook-ov pokretač stanja"
         },
         "signed_in": {
             "name": "Neko se prijavio",
@@ -6754,6 +7174,150 @@
                 "person": {
                     "name": "Osobe",
                     "description": "Aktivira se samo kada se prijavi neka od ovih osoba. Ostavite prazno za bilo koga. Osoba mora imati povezan korisnički nalog, inače nema sa čime da se uporedi."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Očekuje se kiša",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi kiša. Bez zadate količine ili verovatnoće računa se svaka kiša u prognozi. Kišom se smatraju sve padavine, uključujući sneg i grad.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "amount": {
+                    "name": "Količina iznad",
+                    "description": "Računa se samo kiša u količini većoj od ove."
+                },
+                "chance": {
+                    "name": "Verovatnoća iznad",
+                    "description": "Računa se samo kiša sa verovatnoćom većom od ove. Ako su zadate i količina i verovatnoća, obe moraju biti ispunjene u istom terminu prognoze."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Očekuje se sneg",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi sneg, prema vremenskim prilikama navedenim za svaki termin prognoze.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Očekuje se grmljavina",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi grmljavina, prema vremenskim prilikama navedenim za svaki termin prognoze.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Očekuje se temperatura",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi temperatura koja ispunjava prag. Na primer, vrućina danas ili mraz večeras.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Očekuje se vetar",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi vetar koji ispunjava prag. Računaju se udari vetra ako ih prognoza sadrži, a u suprotnom brzina vetra.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Očekuje se UV zračenje",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi UV indeks koji ispunjava prag. Iznad 6 je vreme za kremu za sunčanje.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Očekuje se suv period",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi suv period koji traje najmanje onoliko koliko zadate. Za sušenje veša, košenje ili farbanje.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "dry_for": {
+                    "name": "Suvo najmanje",
+                    "description": "Koliko dugo period mora da ostane suv."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Očekuju se vremenski uslovi",
+            "description": "Aktivira se kada se u prognozi za zadati vremenski prozor pojavi vrednost koja ispunjava prag. Za ono što ostali pokretači ne obuhvataju, kao što su oblačnost ili vlažnost.",
+            "fields": {
+                "behavior": {
+                    "name": "Ponašanje",
+                    "description": "Aktivira se za svaki entitet vremenske prognoze, za prvi koji to najavi ili tek kada to najave svi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Koji deo prognoze se gleda. „Danas“ je ostatak današnjeg dana. „Večeras“ je od ovog trenutka, odnosno od 18:00, do 09:00. „Sutra“ je ceo dan."
+                },
+                "value": {
+                    "name": "Vrednost",
+                    "description": "Koja vrednost iz prognoze se gleda."
+                },
+                "threshold": {
+                    "name": "Prag",
+                    "description": "Iznad: vrednost u nekom trenutku vremenskog prozora prelazi prag. Ispod: vrednost u nekom trenutku pada ispod praga. U opsegu: vrednost tokom celog vremenskog prozora ostaje u opsegu. Van opsega: vrednost u nekom trenutku izlazi iz opsega. Izraženo u jedinici samog entiteta vremenske prognoze."
                 }
             }
         }
@@ -6898,6 +7462,70 @@
                 "diagnostic": "Dijagnostika",
                 "primary": "Primarno"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Danas",
+                "yesterday": "Juče",
+                "this_week": "Ove nedelje",
+                "last_week": "Prošle nedelje",
+                "this_month": "Ovog meseca",
+                "last_month": "Prošlog meseca",
+                "this_year": "Ove godine"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Najmanje",
+                "less_than": "Manje od",
+                "at_most": "Najviše",
+                "more_than": "Više od"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "U poslednjih",
+                "period": "Period"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Najviša vrednost",
+                "lowest": "Najniža vrednost",
+                "average": "Prosek",
+                "usage": "Potrošnja"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Dan ranije",
+                "week_before": "Nedelju dana ranije",
+                "year_before": "Godinu dana ranije",
+                "period_before": "Neposredno pre"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "U narednih",
+                "period": "Period"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Danas",
+                "tonight": "Večeras",
+                "tomorrow": "Sutra"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Vlažnost",
+                "cloud_coverage": "Oblačnost",
+                "dew_point": "Tačka rose",
+                "pressure": "Pritisak",
+                "apparent_temperature": "Subjektivni osećaj temperature",
+                "precipitation_probability": "Verovatnoća kiše"
+            }
         }
     },
     "system_health": {
@@ -6921,7 +7549,7 @@
                 "sessions": "Prijavljeni",
                 "xray": "X-ray",
                 "icons": "Ikone",
-                "checks": "Proverava",
+                "checks": "Provere",
                 "export": "Izvoz",
                 "findings": "Nalazi",
                 "home": "Početna",
@@ -6944,7 +7572,7 @@
             "version": "Spook {version}",
             "found": {
                 "title": "Šta sam pronašao",
-                "urgent": "Potrebni ste uskoro: {count}",
+                "urgent": "Uskoro zahteva vašu pažnju: {count}",
                 "none_urgent": "Ništa hitno",
                 "nothing": "Trenutno nema ničega za sređivanje",
                 "to_tidy": "Stvari za sređivanje: {count}"
@@ -6970,7 +7598,7 @@
             "kept_out": "Preskočeno. Nestaće nakon moje sledeće provere.",
             "kept_out_toast": "Preskočeno: {name}",
             "www_root": "datoteke direktno u „www“",
-            "show_in_xray": "Prikaži u X-ray",
+            "show_in_xray": "Prikaži u X-ray-u",
             "summary": {
                 "findings": "Nalazi: {count}",
                 "things": "Stvari: {count}"
@@ -7117,7 +7745,7 @@
             },
             "proximity_unknown_tracked_entities": {
                 "description": "Pronalazi podešavanja blizine koja prate osobu ili uređaj za praćenje koji više ne postoji.",
-                "name": "Nepoznati praćeni uređaji ili osobe u podešavanjima blizine"
+                "name": "Nepoznati uređaji za praćenje ili osobe u podešavanjima blizine"
             },
             "proximity_unknown_ignored_zones": {
                 "description": "Pronalazi podešavanja blizine koja ignorišu zonu koja više ne postoji.",
@@ -7280,11 +7908,11 @@
                 "description": "Pronalazi oznake koje nisu dodeljene ničemu i koje ništa ne koristi."
             },
             "automation_unknown_template_functions": {
-                "name": "Nepoznate funkcije šablona u automatizacijama",
+                "name": "Nepoznate šablonske funkcije u automatizacijama",
                 "description": "Pronalazi šablone u automatizacijama koji pozivaju funkciju koju Home Assistant nema."
             },
             "script_unknown_template_functions": {
-                "name": "Nepoznate funkcije šablona u skriptama",
+                "name": "Nepoznate šablonske funkcije u skriptama",
                 "description": "Pronalazi šablone u skriptama koji pozivaju funkciju koju Home Assistant nema."
             },
             "unused_custom_integrations": {
@@ -7292,8 +7920,8 @@
                 "description": "Pronalazi prilagođene integracije koje su instalirane, ali ih ništa ne koristi."
             },
             "automation_split_device_event_triggers": {
-                "name": "Pokretači događaja na razdvojenim uređajima u automatizacijama",
-                "description": "Pronalazi pokretače događaja u automatizacijama koji čekaju uređaj koji je Home Assistant razdvojio, a koji se nikada ne aktiviraju."
+                "name": "Pokretači događaja na podeljenim uređajima u automatizacijama",
+                "description": "Pronalazi pokretače događaja u automatizacijama koji čekaju uređaj koji je Home Assistant podelio, a koji se nikada ne aktiviraju."
             },
             "automation_wrong_domain_targets": {
                 "description": "Pronalazi automatizacije koje akciji prosleđuju entitet druge vrste, zbog čega ga ona preskače.",
@@ -7320,8 +7948,8 @@
                 "name": "Podeljeni uređaji u skriptama"
             },
             "energy_unknown_solar_forecasts": {
-                "description": "Pronalazi prognoze solarne proizvodnje koje koristi kontrolna tabla energije, a čiji je unos integracije uklonjen.",
-                "name": "Nepoznate prognoze solarne proizvodnje na kontrolnoj tabli energije"
+                "description": "Pronalazi solarne prognoze koje koristi kontrolna tabla energije, a čiji je unos integracije uklonjen.",
+                "name": "Nepoznate solarne prognoze na kontrolnoj tabli energije"
             },
             "spook_unusable_icon_files": {
                 "description": "Pronalazi SVG datoteke u „spook/icons“ koje se ne mogu iscrtati kao ikona.",
@@ -7356,8 +7984,8 @@
                 "name": "Stanja korišćena kao brojevi u skriptama"
             },
             "template_never_true_templates": {
-                "description": "Pronalazi šablone u pokretačima, uslovima i akcijama šablonskih entiteta koji, tako kako su napisani, nikada ne mogu biti tačni.",
-                "name": "Šabloni koji nikada ne mogu da prođu u šablonskim entitetima"
+                "description": "Pronalazi šablone u pokretačima, uslovima i akcijama entiteta šablona koji, onako kako su napisani, nikada ne mogu biti tačni.",
+                "name": "Šabloni koji nikada ne mogu da prođu u entitetima šablona"
             },
             "template_unknown_device_references": {
                 "description": "Pronalazi šablone koji koriste uređaj koji više ne postoji.",
@@ -7592,7 +8220,7 @@
             "editor": {
                 "rules": {
                     "name": "Pravila",
-                    "description": "Prvo pravilo koje važi određuje izgled. Kada nijedno ne važi, značka izgleda kao i obično. Prevucite da biste promenili redosled."
+                    "description": "Prvo pravilo koje važi određuje izgled. Kada nijedno ne važi, bedž izgleda kao i obično. Prevucite da biste promenili redosled."
                 },
                 "state": {
                     "name": "Stanje je",
@@ -7733,7 +8361,7 @@
                 "blueprint": "Nacrti",
                 "assist_pipeline": "Assist tokovi",
                 "label": "Oznake",
-                "notify_service": "Servisi za obaveštenja",
+                "notify_service": "Servisi za obaveštavanje",
                 "dashboard_resource": "Resursi kontrolne table",
                 "www_folder": "Fascikle u „www“"
             },
@@ -7782,7 +8410,7 @@
                 "blueprint": "nacrt",
                 "assist_pipeline": "Assist tok",
                 "label": "oznaka",
-                "notify_service": "servis obaveštenja",
+                "notify_service": "servis za obaveštavanje",
                 "dashboard_resource": "resurs kontrolne table",
                 "www_folder": "fascikla u „www“"
             },
@@ -8544,13 +9172,13 @@
                 "through_no_room": "Povezuje se preko {hub}, koji takođe još uvek nema prostoriju.",
                 "through": "Povezuje se preko {hub}, koji se nalazi u prostoriji {area}.",
                 "off_one": "{device} je isključen. Dodelite mu prostoriju ili ga ostavite tako.",
-                "done_title": "Svaki uređaj ima prostoriju",
+                "done_title": "Svaki uređaj ima prostoriju.",
                 "everything_else": "Sve ostalo",
-                "give_label": "Dodelite uređaju {device} prostoriju na njegovoj stranici u Home Assistant-u",
+                "give_label": "Dodelite uređaju {device} prostoriju na njegovoj stranici u Home Assistant-u.",
                 "side_text": "Dodelite svakom uređaju prostoriju na njegovoj stranici u Home Assistant-u. Kada se vratite ovde, uređaj će se sam pojaviti na slici.",
                 "give": "Dodeli prostoriju",
                 "good_to_know": "Dobro je znati",
-                "group_label": "{integration}. Uređaji: {count}",
+                "group_label": "{integration}. Uređaji: {count}.",
                 "made_one": "{made}.",
                 "made": "{manufacturer}, {model}.",
                 "done_text": "U ovom kutku više nema ničega. Sada sve to mogu da prikažem u domu.",
@@ -8582,7 +9210,7 @@
                 "side": {
                     "room_count": "{area}: {count}",
                     "seen_as": "Kao {device}. Otvori ga u Home Assistant-u.",
-                    "through_it": "Povezuje se preko njega: {count}.",
+                    "through_it": "Povezuje se preko njega: {count}",
                     "inherited": "{device} nema prostoriju u Home Assistant-u. Njegov blizanac je ima, pa sam i njega stavio tamo.",
                     "parts": "Njegovi delovi: {count}",
                     "behind": "{list}.",
@@ -8831,7 +9459,7 @@
                     "unreachable": "Home Assistant trenutno ne može da mu pristupi.",
                     "battery_not_low": "Ne pratim nivo baterije za ovaj uređaj, pa je ne smatram slabom.",
                     "no_entities": "Nema glavnih entiteta u ovoj prostoriji.",
-                    "off": "Isključen je u Home Assistant-u. Nema potrebe ništa da radite, osim ako to nije bilo nenamerno.",
+                    "off": "Isključen je u Home Assistant-u. Nema potrebe ništa da radite, osim ako je isključen greškom.",
                     "inherited_title": "Njegova prostorija dolazi od njegovog blizanca",
                     "links": "Veze van prostorije {area}",
                     "twin": "{list}. To je jedna stvar, pa je crtam jednom.",
@@ -8954,7 +9582,7 @@
                 "in_area": "{device} u prostoriji {area}",
                 "in_no_room": "{device}, još bez prostorije",
                 "devices": "Uređaji",
-                "off_text": "Prikazano samo konturom. Nema potrebe ništa da radite, osim ako to nije bilo nenamerno.",
+                "off_text": "Prikazano samo konturom. Nema potrebe ništa da radite, osim ako je uređaj isključen greškom.",
                 "entities": "Entiteti",
                 "explain": "Svaki kvadrat predstavlja uređaj. Izaberite prostoriju da uđete unutra.",
                 "floors": "Spratovi",
@@ -9030,8 +9658,8 @@
                     "not_listening": "Integracija {integration} je učitana, ali trenutno ne mogu da osluškujem preko ovog skenera, poput Bluetooth proksija koji je van mreže. Prikazaću njene veze čim ponovo počne da osluškuje.",
                     "server_too_old": "Integracija {integration} je učitana, ali je njen server suviše star da bi poznavao njene veze. Ažuriranje servera će pomoći.",
                     "link_quality_off": "Integracija {integration} mi govori koliko dobro svaka poruka uređaja stiže, ali tek kada je uključen njegov entitet kvaliteta veze („Link quality“). Uključite ga u podešavanjima entiteta uređaja. Da biste znali i kada su poruke stigle, podesite „last seen“ u Zigbee2MQTT („advanced.last_seen“) na „ISO_8601“, „ISO_8601_local“ ili „epoch“, a ne na „relative“, pa zatim uključite entitet „Last seen“ tog uređaja.",
-                    "bridge_too_old": "{integration} je učitana, ali prva generacija Hue Bridge-a ne prijavljuje kako njeni uređaji dopiru do njega.",
-                    "hub_unreachable": "{integration} je učitana, ali njena baza trenutno nije dostupna, tako da ono što je poslednje prijavila nije trenutno stanje."
+                    "bridge_too_old": "Integracija {integration} je učitana, ali prva generacija Hue Bridge-a ne prijavljuje kako njeni uređaji dopiru do njega.",
+                    "hub_unreachable": "Integracija {integration} je učitana, ali njena baza trenutno nije dostupna, tako da ono što je poslednje prijavila nije trenutno stanje."
                 }
             },
             "empty_floor": "Još uvek nema prostorija na ovom spratu.",
@@ -9138,7 +9766,7 @@
                     "weak": "Sa slabom ulaznom putanjom: {count}.",
                     "zigbee": "Zigbee: {count}.",
                     "zwave": "Z-Wave: {count}.",
-                    "io_homecontrol": "io-homecontrol: {count}",
+                    "io_homecontrol": "io-homecontrol: {count}.",
                     "wired": "Kabl: {count}."
                 },
                 "weak_row": {
@@ -9161,8 +9789,8 @@
                     "passes_unnamed_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do sledećeg koraka.",
                     "passes_none": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do {to}.",
                     "passes_home": "Na svom putu do doma, {device} ide preko {via}, koji jedva dopire do Home Assistant-a.",
-                    "passes_unnamed": "Na svom putu do doma, {device} ide preko {via}, koji tek dopire do sledećeg koraka.",
-                    "passes": "Na svom putu do doma, {device} ide preko {via}, koji tek dopire do {to}.",
+                    "passes_unnamed": "Na svom putu do doma, {device} ide preko {via}, koji tek-tek dopire do sledećeg koraka.",
+                    "passes": "Na svom putu do doma, {device} ide preko {via}, koji tek-tek dopire do {to}.",
                     "signal_between_none": "Signal između {by} i uređaja {device} je previše slab da bi se na njega moglo osloniti.",
                     "signal_between": "Signal između {by} i uređaja {device} je slab."
                 },
@@ -9179,7 +9807,7 @@
                 },
                 "room": {
                     "legend_other": "Druga prostorija",
-                    "say_reach_only": "{by} navodi samo da li dopire do svojih uređaja ovde, a ne kojom putanjom. Uređaja: {count}.",
+                    "say_reach_only": "{by} navodi samo da li dopire do svojih uređaja ovde, a ne kojom putanjom. Uređaji: {count}.",
                     "comes_in": "Dolazi spolja",
                     "say": "{device} prenosi najviše saobraćaja u ovoj prostoriji. Uređaji koji se oslanjaju na njegovu vezu ka {to}: {count}.",
                     "say_in": "{device} prenosi najviše saobraćaja u ovoj prostoriji. Uređaji koji se oslanjaju na vezu koja u njega dolazi iz {from}: {count}.",
@@ -9190,7 +9818,7 @@
                     "way": "Od {from} do {to}",
                     "missing": {
                         "text": "Pretražio sam svaku prostoriju i ova nije tu. Možda je uklonjena.",
-                        "title": "Ne postoji takva prostorija"
+                        "title": "Takva prostorija ne postoji"
                     },
                     "leaves": "Napušta ovu prostoriju",
                     "say_none": "Ništa u ovoj prostoriji ne prenosi saobraćaj drugih do doma. Svaki uređaj ovde ide svojim putem.",
@@ -9206,7 +9834,7 @@
                     "say_unknown": "Ko se na koga oslanja u ovoj prostoriji, ne mogu da utvrdim. Ne navodi svaka mreža ovde kojom putanjom idu njene poruke."
                 },
                 "floor": {
-                    "say_reach_only": "{by} navodi samo da li dopire do svojih uređaja ovde, a ne kojom putanjom. Uređaja: {count}.",
+                    "say_reach_only": "{by} navodi samo da li dopire do svojih uređaja ovde, a ne kojom putanjom. Uređaji: {count}.",
                     "say": "{device} prenosi najviše saobraćaja na ovom spratu. Uređaji koji se oslanjaju na njegovu vezu ka {to}: {count}.",
                     "say_down": "{device} prenosi najviše saobraćaja na ovom spratu. Uređaji koji se oslanjaju na njegovu putanju nadole: {count}.",
                     "say_up": "{device} prenosi najviše saobraćaja na ovom spratu. Uređaji koji se oslanjaju na njegovu putanju nagore: {count}.",
@@ -9224,8 +9852,8 @@
                     "home_here": "Home Assistant živi ovde.",
                     "legend_way": "Kako komunicira",
                     "missing": {
-                        "text": "Pretražio sam svaku etažu i ovaj sprat nije tu. Možda je uklonjen.",
-                        "title": "Ne postoji takav sprat"
+                        "text": "Pregledao sam svaki sprat i ovaj sprat nije tamo. Možda je uklonjen.",
+                        "title": "Takav sprat ne postoji"
                     },
                     "legend_lean": "Oslanjaju se na tu vezu",
                     "empty": {
@@ -9464,7 +10092,7 @@
                     "list_label": "Šta koristi uređaj {device}, prema tome šta radi sa njim"
                 },
                 "side": {
-                    "count_text": "Automatizacija, skripta, scena, grupa, pomoćnik, šablon ili kontrolna tabla koja navodi jedan od entiteta uređaja, ili do njega dolazi preko njegove prostorije, sprata ili oznake. Automatizacije i skripte se takođe računaju kada navode sam uređaj. Šablonski entitet iz YAML-a računa se samo preko prostorija, spratova i oznaka koje navodi. Ja samo prikazujem stanje. Ništa ovde ne uklanja bilo šta.",
+                    "count_text": "Automatizacija, skripta, scena, grupa, pomoćnik, šablon ili kontrolna tabla koja navodi jedan od entiteta uređaja, ili do njega dolazi preko njegove prostorije, sprata ili oznake. Automatizacije i skripte se takođe računaju kada navode sam uređaj. Entitet šablona iz YAML-a računa se samo preko prostorija, spratova i oznaka koje navodi. Ja samo prikazujem stanje. Ništa ovde ne uklanja bilo šta.",
                     "not_loaded": "Nije moguće učitati: {count}",
                     "more": "Još {count}",
                     "drawn": "Kontrolne table koje Home Assistant sam iscrtava: {count}",
@@ -9487,10 +10115,10 @@
                     "unsure": "Nisam siguran za: {count}",
                     "say_nowhere_one": "Jedan uređaj koji nigde nisam pronašao prema onome što mogu da pročitam. To nije isto što i nekorišćeno.",
                     "unsure_text": "Deo onoga što koriste određuju tek kada se pokrenu ili kada se otvore: {names}.",
-                    "used_by": "Koristi ga: {kinds}",
+                    "used_by": "Gde se koristi: {kinds}.",
                     "most_title": "Najviše se koristi",
                     "unsure_title": "U šta nisam siguran",
-                    "count_title": "Šta računam",
+                    "count_title": "Šta računam.",
                     "title": "Šta koristi vaše uređaje",
                     "count_behind": "Za čvorište odvojeno brojim mesta koja navode uređaj iza njega na njegovoj sopstvenoj mreži, ili neki od njegovih entiteta. Nikada preko prostorije ili oznake.",
                     "behind_short": "Samo po sebi nigde nije pronađeno. Mesta koja navode uređaj iza njega: {count}.",
@@ -9532,7 +10160,7 @@
                     "used_devices": "Uređaji koje nešto koristi: {count}",
                     "nowhere": "Nigde nije pronađeno: {count}",
                     "nothing": "Ništa što mogu da pročitam ga ne koristi",
-                    "used_by": "Koristi ga: {kinds}"
+                    "used_by": "Gde se koristi: {kinds}"
                 },
                 "named": {
                     "automation": "{name} (automatizacija)",
@@ -9572,7 +10200,7 @@
                     },
                     "legend_roles": {
                         "does": "Menja",
-                        "checks": "Provere",
+                        "checks": "Proverava",
                         "starts": "Pokreće ga"
                     },
                     "role": {
@@ -9634,7 +10262,7 @@
                     "say_nothing": "Još nisam pronašao ništa što koristi uređaje na ovom spratu.",
                     "missing_text": "Pregledao sam svaki sprat i ovaj sprat nije tamo. Možda je uklonjen.",
                     "places": "Mesta koja koriste nešto ovde: {count}",
-                    "missing_title": "Nema takvog sprata",
+                    "missing_title": "Takav sprat ne postoji",
                     "used": "Koristi nešto što mogu da pročitam: {used} od {total}",
                     "lead": "Šta koristi uređaje u prostorijama na ovom spratu."
                 },
@@ -9713,7 +10341,7 @@
                     "not_placed": "Ne mogu da smestim {value}",
                     "no_statistics": {
                         "title": "Trenutno ne mogu da pročitam statistiku",
-                        "text": "Snimač podataka je možda zauzet, na primer kada nadograđuje svoju bazu podataka."
+                        "text": "Snimač je možda zauzet, na primer kada nadograđuje svoju bazu podataka."
                     },
                     "reason": {
                         "no_statistics": "Trenutno ne mogu da pročitam statistiku.",
@@ -9952,7 +10580,7 @@
                     "rooms": "Prostorije"
                 },
                 "no_statistics": {
-                    "title": "Trenutno ne mogu da pitam snimač podataka",
+                    "title": "Trenutno ne mogu da pitam snimač",
                     "text": "Možda je zauzet, na primer kada nadograđuje svoju bazu podataka. Prikaz trenutnog stanja i dalje radi: čita stanja entiteta."
                 },
                 "floor": {
@@ -9964,7 +10592,7 @@
                     "share_always_on": "{share}% onoga ispod čega vaš dom nikada ne pada",
                     "share_now": "{share}% vašeg doma trenutno",
                     "share_today": "{share}% vašeg doma danas",
-                    "missing_title": "Nema takvog sprata",
+                    "missing_title": "Takav sprat ne postoji",
                     "under_one_always_on": "Ispod 1% onoga ispod čega vaš dom nikada ne pada",
                     "under_one_now": "Ispod 1% vašeg doma trenutno",
                     "under_one_today": "Ispod 1% vašeg doma danas",
@@ -10105,7 +10733,7 @@
                 },
                 "missing": {
                     "text": "Pregledao sam svaki sprat i ovaj sprat nije tamo. Možda je uklonjen.",
-                    "title": "Nema takvog sprata"
+                    "title": "Takav sprat ne postoji"
                 },
                 "side": {
                     "outside": {
@@ -10622,7 +11250,7 @@
                 "found_nowhere": "Nigde nije pronađeno prema onome što mogu da pročitam. To nije isto što i nekorišćeno.",
                 "open": "{key} + klik za otvaranje",
                 "show_in_xray": "Prikaži u X-ray-u",
-                "used_by": "Koriste: {kinds}"
+                "used_by": "Gde se koristi: {kinds}"
             },
             "live": {
                 "fails": "Trenutno ne prolazi",
@@ -10660,7 +11288,7 @@
         "agents_page": {
             "tools": {
                 "add_resource": "Dodaj datoteku prilagođene kartice",
-                "marketplace_add_repository": "Dodaj repozitorijum na Marketplace",
+                "marketplace_add_repository": "Dodaj repozitorijum u Marketplace",
                 "create_sidebar_shortcut": "Dodaj prečicu u bočnu traku",
                 "create_zone": "Dodaj zonu",
                 "add_todo_items": "Dodaj stavke na listu obaveza",
@@ -10873,7 +11501,10 @@
                 "start_idea": "Razradi jednu ideju u potpunosti",
                 "add_note": "Napiši belešku o nečemu",
                 "set_outside": "Označi mesta kao spoljašnja",
-                "xray_uses": "Prikaži šta se gde koristi"
+                "xray_uses": "Prikaži šta se gde koristi",
+                "history": "Odgovori da li je nešto bilo u jednom stanju, koliko dugo, koliko puta i kada poslednji put",
+                "value_history": "Prikaži najvišu, najnižu i prosečnu vrednost i potrošnju senzora, i uporedi ih sa ranijim",
+                "weather_forecast": "Pročitaj vremensku prognozu, sat po sat"
             },
             "look_only": {
                 "description": "AI agenti i dalje mogu da odgovaraju na pitanja o vašem domu, ali ne mogu ništa da menjaju niti uklanjaju.",
@@ -10944,7 +11575,7 @@
                 "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati ovu stranicu čim se vrati.",
                 "not_supported": "Ovaj Home Assistant je previše star da bi AI agenti radili preko mene. Ažurirajte Home Assistant da biste izabrali šta smeju da rade."
             },
-            "refused": "Nisam mogao da potvrdim taj prekidač. Prekidači prikazuju trenutno stanje.",
+            "refused": "Nisam mogao da potvrdim tu promenu. Prekidači prikazuju trenutno stanje.",
             "empty": "Ništa ne odgovara toj pretrazi.",
             "group_count": "{on} od {total} uključeno",
             "summary": "Uključeno je {on} od {total} stvari koje AI agenti smeju da rade",
