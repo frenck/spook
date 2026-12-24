@@ -140,7 +140,7 @@ test("a scene knows on and off, but not a number", () => {
 
 test("the options of a helper become another text, but a number does not", () => {
   const helper = "options: [on, 5, 010, idle]\ninitial: on\n";
-  const named = "mode:\n  " + helper.replace("\n", "\n  ");
+  const named = "mode:\n  " + helper.replaceAll("\n", "\n  ");
   assert.deepEqual(words(named, "input_select", "fragment"), [
     "on",
     "010",
