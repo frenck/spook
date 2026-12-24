@@ -128,8 +128,9 @@ def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, boo
     )
 
     client = get_matter(hass).matter_client
-    if client.server_info is None:
-        msg = "Matter is loaded, but its client has no server info"
+    # Disconnected, the client keeps its server info and nodes as they last were.
+    if not client.connection.connected or client.server_info is None:
+        msg = "Matter is loaded, but its client is not connected"
         raise _CouldNotReadError(msg)
 
     device_registry = dr.async_get(hass)

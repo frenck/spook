@@ -13,20 +13,12 @@ from datetime import timedelta
 from enum import IntEnum
 from fractions import Fraction
 from pathlib import Path
-from custom_components.spook.happiness.sources.mesh import (
-    MATTER,
-    MESH_DEVICES_OFFLINE,
-    ZHA,
-    ZWAVE_JS,
-    async_read_mesh_devices,
-)
+import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-
-import sys
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
@@ -54,6 +46,13 @@ from custom_components.spook.happiness.readings import (
     Found,
     FoundKind,
     Reading,
+)
+from custom_components.spook.happiness.sources.mesh import (
+    MATTER,
+    MESH_DEVICES_OFFLINE,
+    ZHA,
+    ZWAVE_JS,
+    async_read_mesh_devices,
 )
 from custom_components.spook.base.settings import (
     HAPPINESS_COUNTS_AFTER_HOURS,
@@ -160,7 +159,9 @@ class _Matter:  # pylint: disable=too-few-public-methods
         self.entry.add_to_hass(hass)
         self.nodes: list[SimpleNamespace] = []
         self.client = SimpleNamespace(
-            server_info=SimpleNamespace(), get_nodes=lambda: self.nodes
+            connection=SimpleNamespace(connected=True),
+            server_info=SimpleNamespace(),
+            get_nodes=lambda: self.nodes,
         )
         adapter = SimpleNamespace(matter_client=self.client)
         package = "homeassistant.components.matter"
@@ -778,5 +779,16 @@ async def test_matter_without_server_info_could_not_look(
     """Test a loaded Matter that cannot be read makes the check could not look."""
     matter = _Matter(hass, monkeypatch)
     matter.client.server_info = None
+
+    assert _read(hass, Lasts(hass)) == COULD_NOT_LOOK
+
+
+async def test_matter_disconnected_could_not_look(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test cached nodes of a disconnected client are not judged."""
+    matter = _Matter(hass, monkeypatch)
+    matter.add("1")
+    matter.client.connection.connected = False
 
     assert _read(hass, Lasts(hass)) == COULD_NOT_LOOK
