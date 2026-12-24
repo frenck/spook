@@ -14,7 +14,8 @@ import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { fromTheTop } from "../summary/top.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import { parseDraft, type Draft } from "./draft.ts";
 import type { LocalDraft } from "./restore.ts";
 import { stage } from "./stage.ts";
@@ -100,7 +101,7 @@ export function draftRecovery(
       })),
       {
         title: home
-          ? t("Local Drafts") + " · " + homeHost(home)
+          ? t("Local Drafts") + " · " + homeName(home)
           : t("Local Drafts in This Workspace"),
         placeHolder: t("Open a draft by name or home"),
         matchOnDescription: true,
@@ -176,7 +177,7 @@ export function draftRecovery(
       "vscode.diff",
       uri,
       doc.uri,
-      draft.ref.id + " · " + homeHost(draft.home) + " · Original ↔ Draft",
+      draft.ref.id + " · " + homeName(draft.home) + " · Original ↔ Draft",
       fromTheTop(),
     );
     show(uri, doc.uri);
@@ -193,11 +194,11 @@ export function draftRecovery(
             draft.revision === "creating"
               ? t(
                   "Creation was not confirmed. Check {0} before creating another copy. Discarding only removes the local draft.",
-                  homeHost(draft.home),
+                  homeName(draft.home),
                 )
               : t(
                   "This removes the local draft for {0}.",
-                  homeHost(draft.home),
+                  homeName(draft.home),
                 ),
         },
         t("Discard"),
@@ -258,7 +259,7 @@ export function draftRecovery(
         modal: true,
         detail: t(
           "Restore the original text from {0}. Home Assistant will not be changed.",
-          homeHost(draft.home),
+          homeName(draft.home),
         ),
       },
       { title: t("Revert Local Changes"), id: "revert" },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   chmod,
+  cp,
   mkdtemp,
   readdir,
   readFile,
@@ -341,4 +342,76 @@ test("a remote window writes nothing here, but signs out for this computer", asy
   await remote.forget(home);
   assert.deepEqual(await files(), []);
   assert.equal(values.has(historyKey), false);
+});
+
+const third = "https://third.example/";
+const noise = (length: number) =>
+  Array.from({ length }, () => Math.random().toString(36)).join("");
+
+test("joining two homes pushes nothing of a third one out", async (t) => {
+  const { files, window } = await computer(t);
+  const before = window();
+  for (const address of [home, other, third])
+    await before.signedIn(address, "lee");
+  // The oldest of all, and of a home that has nothing to do with this.
+  await before.add(item("shed", third), [version(1)]);
+  await before.add(item("hall", home), [version(5, noise(200))]);
+  for (const at of [2, 3, 4])
+    await before.add(item("hall", other), [version(at, noise(200))]);
+
+  // All of it fits, and not by much.
+  const sizes = await Promise.all(
+    (await files()).map(async (file) => (await stat(file)).size),
+  );
+  const total = sizes.reduce((sum, size) => sum + size, 0) + 200;
+  const store = window({ versions: 50, item: total, total });
+  assert.equal(await store.crowded!(other, home), 0);
+  await store.adopt!(other, home);
+  assert.deepEqual(await kept(store, item("shed", third)), ["r1"]);
+  assert.deepEqual(await kept(store), ["r5", "r4", "r3", "r2"]);
+  assert.deepEqual(await kept(store, item("hall", other)), []);
+  assert.equal((await files()).length, 5);
+});
+
+test("a move that stopped halfway goes on without anything twice", async (t) => {
+  const { files, root, values, window } = await computer(t);
+  const store = window();
+  for (const address of [home, other]) await store.signedIn(address, "lee");
+  await store.add(item("hall", home), [version(5)]);
+  const [mine] = await files();
+  for (const key of ["hall", "shed"])
+    await store.add(item(key, other), [version(1), version(2)]);
+  const keys = values.get(historyKey)!;
+  const old = (await readdir(root)).find((name) => !mine.includes(name))!;
+  await cp(join(root, old), join(root, "../old"), { recursive: true });
+
+  // As if it stopped after writing, and before anything was removed.
+  await store.adopt!(other, home);
+  await cp(join(root, "../old"), join(root, old), { recursive: true });
+  values.set(historyKey, keys);
+  assert.equal((await files()).length, 9);
+
+  await Promise.all([
+    window().adopt!(other, home),
+    window().adopt!(other, home),
+  ]);
+  assert.equal((await files()).length, 5);
+  assert.deepEqual(await kept(store), ["r5", "r2", "r1"]);
+  assert.deepEqual(await kept(store, item("shed")), ["r2", "r1"]);
+  const items = await window().items(home);
+  assert.ok(items.every((entry) => entry.item.home === home));
+});
+
+test("a file the disk does not give now stays for the next time", async (t) => {
+  if (process.platform === "win32" || process.getuid?.() === 0) return t.skip();
+  const { files, window } = await computer(t);
+  const store = window();
+  for (const address of [home, other]) await store.signedIn(address, "lee");
+  await store.add(item("hall", other), [version(1)]);
+  const [file] = await files();
+  await chmod(file, 0);
+  await assert.rejects(store.adopt!(other, home));
+  await chmod(file, 0o600);
+  await store.adopt!(other, home);
+  assert.deepEqual(await kept(store), ["r1"]);
 });

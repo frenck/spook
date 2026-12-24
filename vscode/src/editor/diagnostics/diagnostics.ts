@@ -22,6 +22,7 @@ import {
 import { openTab } from "../../connection/integrated-browser.ts";
 import { browserHome } from "../../connection/browser.ts";
 import type { Away } from "../../connection/away.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
@@ -373,11 +374,15 @@ export function registerDiagnostics(
       snapshot = undefined;
       loading = false;
       roots = [];
-      view.description = remote?.name;
+      describe();
       render();
       change.fire(undefined);
     }
     sync();
+  }
+
+  function describe() {
+    view.description = current && homeName(current);
   }
 
   function find(expected: number, id: string) {
@@ -935,6 +940,7 @@ export function registerDiagnostics(
   context.subscriptions.push(
     view,
     voice,
+    onHomeNames(describe),
     change,
     view.onDidChangeVisibility(() => {
       welcomeVisible?.(view.visible);

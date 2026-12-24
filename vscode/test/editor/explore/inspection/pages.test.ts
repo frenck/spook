@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import type { Remote } from "../../../../src/connection/session.ts";
+import { knowSavedHomes } from "../../../../src/connection/home-name.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import {
   inventory,
@@ -25,6 +26,7 @@ function host(request?: () => Promise<unknown>) {
   let stopped = 0;
   const remote = {
     home: "https://one.example/",
+    address: "https://one.example/",
     name: "<Home>",
     client: {
       request,
@@ -665,4 +667,19 @@ test("an entity that is not loaded yet after a restart keeps its page", () => {
   tab.send("ready");
   assert.equal(tab.messages.at(-1)?.status, "Connecting…");
   h.pages.dispose();
+});
+
+test("an open entity page follows the name of the home", (t) => {
+  t.after(() => knowSavedHomes([]));
+  const { pages, remote, panels, subscriptions } = host();
+  pages.entity(remote, leaf);
+  const [tab] = panels;
+  tab.send("ready");
+  const { html } = tab.webview;
+  knowSavedHomes([{ home: remote.home, chosenName: "<Cabin>" }]);
+  const last = tab.messages.at(-1) as unknown as { home: string };
+  assert.equal(last.home, "<Cabin>");
+  assert.equal(tab.webview.html, html);
+  assert.equal(tab.reveals, 0);
+  assert.equal(subscriptions.length, 1);
 });

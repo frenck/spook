@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, l10n } from "vscode";
@@ -6,6 +7,7 @@ import { initializeTranslations } from "../../src/i18n.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Away } from "../../src/connection/away.ts";
 import type { Home } from "../../src/connection/home.ts";
+import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
 
 const api =
@@ -79,6 +81,42 @@ function open(
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+test("a home in the list follows its name, and stays the same row", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const first = { home: "https://first.example/", name: "Home" };
+  const second = { home: "https://second.example/", name: "Home" };
+  knowSavedHomes([first, second]);
+  const selected: (Home | undefined)[] = [];
+  const { say, news, panel } = open(
+    { savedHomes: async () => [first, second] },
+    async (home) => void selected.push(home),
+  );
+  await say("ready");
+  const [one, other] = news().filter((row) => row.id);
+  assert.deepEqual(
+    [one.name, one.address, other.name, other.address],
+    ["Home", "first.example", "Home", "second.example"],
+  );
+
+  knowSavedHomes([first, { ...second, chosenName: "Cabin" }]);
+  const changed = news();
+  assert.ok(!changed.some((message) => "reset" in message));
+  assert.deepEqual(
+    changed.filter((row) => row.id).map(({ id, name }) => [id, name]),
+    [
+      [one.id, "Home"],
+      [other.id, "Cabin"],
+    ],
+  );
+  await say(other.id!);
+  assert.deepEqual(selected, [second]);
+
+  // Out of sight there is nothing to tell. It asks again when it is back.
+  panel.visible = false;
+  knowSavedHomes([first, second]);
+  assert.deepEqual(news(), []);
+});
+
 function connection(
   states: () => Promise<unknown>,
   capabilities = [
@@ -93,6 +131,7 @@ function connection(
     requests,
     remote: {
       home: "https://house.example/",
+      address: "https://house.example/",
       name: "My Home",
       client: {
         result: { capabilities },
@@ -124,6 +163,7 @@ test("welcome shortcuts use host-issued choices and stop discovery when hidden",
     { home: "https://proxy.example/a/" },
     { home: "https://proxy.example/b/" },
   ];
+  knowSavedHomes([home, ...shared]);
   let scans = 0;
   const { show, look, say, messages, panel, revealed, executed } = open(
     {
@@ -229,16 +269,16 @@ test("not being able to look is not the same as finding nothing", async () => {
 
 test("connecting by address asks for one, and cancelling connects nothing", async () => {
   const selected: (Home | undefined)[] = [];
-  let address: string | undefined;
+  let address: Address | undefined;
   const h = open({ askAddress: async () => address }, async (home) => {
     selected.push(home);
   });
   await h.say("connect");
   assert.deepEqual(selected, []);
-  address = "http://homeassistant.local:8123/";
+  address = "http://homeassistant.local:8123/" as Address;
   await h.say("connect");
   await h.say("another");
-  assert.deepEqual(selected, [{ home: address }, undefined]);
+  assert.deepEqual(selected, [{ home: address, only: address }, undefined]);
 });
 
 test("a connection shows in place, with only what is known of the home", async () => {

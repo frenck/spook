@@ -16,6 +16,7 @@ function setup(error?: string) {
   const events: string[] = [];
   const remote = {
     home,
+    address: home,
     client: {
       result: {
         capabilities: [

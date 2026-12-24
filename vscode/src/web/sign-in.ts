@@ -8,7 +8,12 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { PendingLogin } from "../connection/controller.ts";
-import { homeURL, plainLAN } from "../connection/home.ts";
+import {
+  homeURL,
+  plainLAN,
+  type Address,
+  type Home,
+} from "../connection/home.ts";
 import { callbackFor } from "./callback.ts";
 import { manualToken } from "../connection/manual-token.ts";
 import {
@@ -118,7 +123,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     }
   }
 
-  async function browserSignIn(home: string, signal: AbortSignal) {
+  async function browserSignIn(home: Address, signal: AbortSignal) {
     const crypto = globalThis.crypto;
     if (!crypto?.subtle) {
       throw new SignInProblem(
@@ -164,7 +169,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     }
   }
 
-  function inBrowser(home: string, controller: AbortController) {
+  function inBrowser(home: Address, controller: AbortController) {
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
@@ -192,15 +197,14 @@ export function registerWebSignIn(context: ExtensionContext) {
   }
 
   async function signIn(
-    address: string,
-    _name?: string,
+    requested: Home,
     signal?: AbortSignal,
     stage?: (session: PendingLogin) => void,
   ) {
     if (disposed || signal?.aborted) return;
-    let home: string;
+    let home: Address;
     try {
-      home = homeURL(address);
+      home = homeURL(requested.home);
     } catch {
       void window.showErrorMessage(t("Enter a valid Home Assistant address."));
       return;

@@ -9,7 +9,8 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessible } from "../accessibility.ts";
 import { canCreate } from "./create.ts";
@@ -67,7 +68,7 @@ export function documentSync(
   const news = new WeakMap<Draft, News>();
   let expiry: ReturnType<typeof setTimeout> | undefined;
 
-  function showSave(draft: Draft, home: Remote, host: string) {
+  function showSave(draft: Draft, home: Remote) {
     // Recovered drafts can outlive a change in the home's capabilities.
     // Publishing an existing draft reads the stored revision before writing.
     const { capabilities } = home.client.result;
@@ -86,38 +87,33 @@ export function documentSync(
       status.command = undefined;
       return;
     }
-    const name = displayName(home.name, host);
+    const name = homeName(home);
     status.text =
-      "$(cloud-upload) " + t("Save to {0}", shorten(name, nameLimit));
+      "$(cloud-upload) " + t("Save to {0}", homeName(home, nameLimit));
     status.tooltip = draft.isNew
       ? t(
-          "This draft is not in {0} ({1}) yet. Saving creates it there. Auto Save only keeps the draft.",
+          "This draft is not in {0} yet. Saving creates it there. Auto Save only keeps the draft.",
           name,
-          host,
         )
       : t(
-          "Your edits are not in {0} ({1}) yet. Auto Save only keeps them as a draft.",
+          "Your edits are not in {0} yet. Auto Save only keeps them as a draft.",
           name,
-          host,
         );
     status.command = "spook.saveDocument";
   }
 
-  function showConnect(host: string) {
+  function showConnect({ home }: Draft) {
     status.text = "$(plug) " + t("Connect to save");
     status.tooltip = t(
       "Connect to {0} to save. Your edits are not in Home Assistant yet. Auto Save only keeps them as a draft.",
-      host,
+      homeName(home),
     );
     status.command = "spook.connect";
   }
 
   // Saying that the edits are not in the home yet would be a guess.
   function showUnconfirmed(draft: Draft) {
-    const name =
-      draft.home === remote?.home
-        ? displayName(remote.name, homeHost(draft.home))
-        : homeHost(draft.home);
+    const name = homeName(draft.home);
     status.text = "$(warning) " + t("Save unconfirmed");
     if (!unconfirmed(draft)) {
       status.tooltip = t(
@@ -196,17 +192,16 @@ export function documentSync(
     const unseen = draft && unseenNews(draft, !!doc?.isDirty);
     showPrevious(!!draft?.hasPrevious);
     if (draft?.isNew) {
-      const host = homeHost(draft.home);
       if (draft.revision === "creating") {
         status.text = "$(warning) " + t("Creation unconfirmed");
         status.tooltip = t(
           "Check {0} for this {1} before creating another copy.",
-          host,
+          homeName(draft.home),
           t(draft.kind),
         );
         status.command = undefined;
-      } else if (draft.home === remote?.home) showSave(draft, remote, host);
-      else showConnect(host);
+      } else if (draft.home === remote?.home) showSave(draft, remote);
+      else showConnect(draft);
 
       const category = displayName(draft.pendingCategory?.name, "");
       if (category && draft.revision !== "creating") {
@@ -239,9 +234,8 @@ export function documentSync(
       showUnconfirmed(draft);
     } else if (draft && (doc?.isDirty || draft.snapshot)) {
       // Auto Save only moves the edits to a draft. Nothing is in the home yet.
-      const host = homeHost(draft.home);
-      if (draft.home === remote?.home) showSave(draft, remote, host);
-      else showConnect(host);
+      if (draft.home === remote?.home) showSave(draft, remote);
+      else showConnect(draft);
     } else if (
       draft?.kind === "dashboard" &&
       draft.home === remote?.home &&
@@ -389,6 +383,7 @@ export function documentSync(
   }
   context.subscriptions.push(
     status,
+    onHomeNames(display),
     window.onDidChangeActiveTextEditor(display),
     window.onDidChangeVisibleTextEditors(() => refresh()),
     window.onDidChangeWindowState((state) => {

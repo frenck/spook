@@ -12,7 +12,7 @@ import {
   type ExtensionContext,
   type WorkspaceFolder,
 } from "vscode";
-import { confirmationAddress, homeHost } from "../../connection/home.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { configurationHome } from "../workspace/home-workspace.ts";
 import { openCommand } from "../workspace/document-commands.ts";
@@ -206,9 +206,9 @@ export function registerBindings(
             targets
               ? "Suggestions and target checks from {0}"
               : "Suggestions from {0}",
-            homeHost(home),
+            homeName(home),
           )
-        : t("Connect to {0} to resume suggestions.", homeHost(home))
+        : t("Connect to {0} to resume suggestions.", homeName(home))
       : mounted
         ? t("These files are on the home itself.")
         : t("Link this folder to use suggestions from Home Assistant.");
@@ -258,7 +258,7 @@ export function registerBindings(
       return [
         {
           label: folder.name,
-          description: home ? homeHost(home) : t("Local YAML"),
+          description: home ? homeName(home) : t("Local YAML"),
           detail: folder.uri.toString(true),
           folder,
         },
@@ -303,7 +303,7 @@ export function registerBindings(
     offer.suppress(folder);
     const key = bindingKey(folder);
     const previous = linkedHome(folder);
-    const previousLabel = previous ? confirmationAddress(previous) : "";
+    const previousLabel = previous ? homeName(previous) : "";
     const name = folder.name;
     const unchanged = async () => {
       if (
@@ -350,12 +350,7 @@ export function registerBindings(
     let remote = link ? current() : undefined;
     if (remote && previous === remote.home) {
       const answer = await window.showInformationMessage(
-        t(
-          "{0} is already linked to {1} ({2}).",
-          name,
-          remote.name,
-          confirmationAddress(remote.home),
-        ),
+        t("{0} is already linked to {1}.", name, homeName(remote)),
         another,
       );
       if (answer !== another) return;
@@ -372,12 +367,7 @@ export function registerBindings(
       }
       const answer = await window.showInformationMessage(
         remote
-          ? t(
-              "Link {0} to {1} ({2})?",
-              name,
-              remote.name,
-              confirmationAddress(remote.home),
-            )
+          ? t("Link {0} to {1}?", name, homeName(remote))
           : t("Unlink {0} from {1}?", name, previousLabel),
         {
           modal: true,
@@ -421,6 +411,7 @@ export function registerBindings(
   context.subscriptions.push(
     status,
     offer,
+    onHomeNames(() => void refresh()),
     {
       dispose: () => {
         setLinked(false);

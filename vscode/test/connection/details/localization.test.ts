@@ -28,6 +28,7 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
   const remote = {
     name: "My home",
     home: "https://example.test/",
+    address: "https://example.test/",
     client: {
       result: { capabilities: ["script.open"] },
       request: async () => ({}),

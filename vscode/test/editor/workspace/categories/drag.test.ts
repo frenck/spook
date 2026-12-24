@@ -32,6 +32,7 @@ function fixture(
 ) {
   const remote = {
     home: "https://private.test",
+    address: "https://private.test",
     client: { result: { capabilities: ["editor.change_category"] } },
   } as unknown as Remote;
   const file = (id: string): ExplorerFile => ({

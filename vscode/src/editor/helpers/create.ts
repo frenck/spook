@@ -7,7 +7,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Away } from "../../connection/away.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -38,9 +38,6 @@ const noAnswer = new Set<unknown>([
   "disconnected",
   "invalid_response",
 ]);
-
-const nameOf = (remote: Remote) =>
-  displayName(remote.name, homeHost(remote.home));
 
 // Makes the helper that a draft or a file already names. This writes to the
 // home right away, so it only does what somebody just agreed to.
@@ -76,7 +73,7 @@ export function registerHelperCreation(
 
   // Looks what became of it, and never asks for it a second time.
   async function look(remote: Remote, id: string) {
-    const home = nameOf(remote);
+    const home = homeName(remote);
     const known = data();
     known?.invalidateTargets();
     const inventory = await known?.inventory().catch(() => undefined);
@@ -112,7 +109,7 @@ export function registerHelperCreation(
     void window.showWarningMessage(
       t(
         "{0} did not answer, so Spook does not know whether it created {1}. Spook looks when the connection is back.",
-        nameOf(remote),
+        homeName(remote),
         id,
       ),
     );
@@ -164,7 +161,7 @@ export function registerHelperCreation(
     const helper = await askHelper(id);
     if (!helper || !visit()) return;
 
-    const home = nameOf(remote);
+    const home = homeName(remote);
     const yes = t("Create");
     const answer = await window.showWarningMessage(
       t("Create {0} in {1}?", id, home),

@@ -22,12 +22,12 @@ const stub =
     getConfiguration: () => ({ get: (key, fallback) => fallback }),
     onDidChangeConfiguration: () => ({ dispose() {} }),
   };
-  export const ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 },
+  export const ownContract = async () => ({}), offerJoin = async () => {}, finishJoins = async () => {}, ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 },
     Uri = { parse: value => value, joinPath: (root, ...path) => ({ fsPath: [root.fsPath, ...path].join("/") }) };
   export const register = (context, host) => {
     shared.host = host;
     return {
-      disconnect() {},
+      disconnect() {}, connect() {}, current() {},
       forgetVersions: home => shared.keeper.forget(home),
       depart: (home, action, leave) => leave(),
     };
@@ -41,6 +41,8 @@ const hooks = registerHooks({
     return [
       "vscode",
       "./extension.ts",
+      "./connection/controller.ts",
+      "./desktop/join.ts",
       "./desktop/terminal/profile.ts",
       "./desktop/socket.ts",
       "./desktop/handoff/receiver.ts",
@@ -64,6 +66,17 @@ const item: HistoryItem = {
   key: "hall",
 };
 
+const state = () => {
+  const kept = new Map<string, unknown>();
+  return {
+    get: (key: string) => kept.get(key),
+    update: async (key: string, value: unknown) => void kept.set(key, value),
+    keys: () => [...kept.keys()],
+  };
+};
+
+const signal = new AbortController().signal;
+
 async function start(
   t: TestContext,
   { remoteName, uiKind = 1 }: { remoteName?: string; uiKind?: number } = {},
@@ -78,6 +91,8 @@ async function start(
 
   activate({
     subscriptions: [],
+    globalState: state(),
+    workspaceState: state(),
     globalStorageUri: { fsPath: storage },
     secrets: {
       get: async (key: string) => secrets.get(key),
@@ -138,7 +153,7 @@ test("a sign-in that Home Assistant ended takes the history along", async (t) =>
   );
   window.withProgress = async () => undefined;
   const { host, files, secrets } = await start(t);
-  assert.equal(await host.signIn(home), undefined);
+  assert.equal(await host.signIn({ home }, signal), undefined);
   assert.equal(await files(), 0);
   assert.equal(secrets.has(historyKey), false);
 });
@@ -148,7 +163,7 @@ test("a home that does not answer keeps its history", async (t) => {
     throw new TypeError("fetch failed");
   });
   const { host, files } = await start(t);
-  await host.signIn(home).then(undefined, () => undefined);
+  await host.signIn({ home }, signal).then(undefined, () => undefined);
   await host.refresh(home, new AbortController().signal).catch(() => undefined);
   assert.equal(await files(), 1);
 });

@@ -1,12 +1,45 @@
 import { t } from "../i18n.ts";
+declare const reachable: unique symbol;
+
+// Where a home can be reached. What a home is known by here, its key, is only a
+// string: often the address it was first saved with, and maybe one that is not
+// of this home any more. Whatever sends something to a home takes an address,
+// so a key never becomes a destination by accident.
+export type Address = string & { readonly [reachable]: true };
+
 // A stable profile key for the bundled home. Never a network destination.
-export const studioHome = "https://studio-code-server.invalid/";
+export const studioHome = "https://studio-code-server.invalid/" as Address;
+
+// The key of a home at an address that already is the key of another one.
+export function madeUpKey() {
+  return `https://${crypto.randomUUID()}.invalid/`;
+}
 
 export function homeHost(home: string) {
   return home === studioHome ? "Studio Code Server" : new URL(home).host;
 }
 
-export type Home = { home: string; name?: string };
+// The name is what the home calls itself. Another one can be chosen for it on
+// this device. Texts take neither: `home-name.ts` says what a home is called.
+export type Home = {
+  home: string;
+  name?: string;
+  chosenName?: string;
+  // Where it is, in the order somebody chose. Texts show the first one.
+  addresses?: readonly Address[];
+  // Somebody asked for this address, so no other one is tried.
+  only?: Address;
+};
+
+// A home that was found on the network can be one that is known already, by
+// any of its addresses.
+export function sameHome(known: Home, { home, only }: Home) {
+  if (!only) return known.home === home;
+  const addresses: readonly string[] = known.only
+    ? [known.only]
+    : (known.addresses ?? [known.home]);
+  return addresses.includes(only);
+}
 
 export function loopback({ hostname }: URL) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
@@ -36,7 +69,7 @@ export class IngressAddressError extends Error {
   }
 }
 
-export function homeURL(address: string): string {
+export function homeURL(address: string): Address {
   let url: URL;
   let path: string;
   try {
@@ -68,7 +101,7 @@ export function homeURL(address: string): string {
     throw new Error(t("Invalid Home Assistant address"));
   }
   url.pathname = url.pathname.replace(/\/+$/, "") + "/";
-  return url.href;
+  return url.href as Address;
 }
 
 // Explicit confirmations distinguish homes behind one proxy. Older workspace
@@ -82,31 +115,20 @@ export function confirmationAddress(home: string) {
   }
 }
 
-export function endpoint(address: string): string {
-  const home = homeURL(address);
-  if (home === studioHome)
+export function endpoint(address: Address): string {
+  if (address === studioHome)
     throw new Error(t("This home requires Studio Code Server."));
-  const url = new URL("api/websocket", home);
+  const url = new URL("api/websocket", homeURL(address));
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.href;
 }
 
 export function displayName(value: unknown, fallback: string) {
-  return typeof value === "string" && value.trim()
-    ? value
-        .replace(/[\p{Cc}\p{Cf}]|\$\(/gu, "")
-        .trim()
-        .slice(0, 120)
-    : fallback;
-}
+  if (typeof value !== "string" || !value.trim()) return fallback;
 
-// The friendly name is one display segment. The URI authority identifies the document.
-export function homeBreadcrumb(home: string, connected?: Home) {
-  const name = displayName(
-    connected?.home === home ? connected.name : undefined,
-    "",
-  )
-    .replace(/[/\\]+/g, "∕")
-    .trim();
-  return name && name !== "." && name !== ".." ? name : homeHost(home);
+  // `$(` starts an icon. What is left of two of them can be one again.
+  const shown = value.replace(/[\p{Cc}\p{Cf}]/gu, "").replaceAll("$(", "");
+  return (shown.includes("$(") ? shown.replaceAll("$", "") : shown)
+    .trim()
+    .slice(0, 120);
 }

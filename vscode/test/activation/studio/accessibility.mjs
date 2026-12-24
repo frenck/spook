@@ -159,7 +159,7 @@ export async function checkAccessibleChecks(page) {
   await keyboard.press("End");
   await keyboard.press("Space");
   const save = page.getByRole("button", {
-    name: /Save to Test Home.*Your edits are not in Test Home \(Studio Code Server\) yet.*Auto Save only keeps them as a draft/,
+    name: /Save to Test Home.*Your edits are not in Test Home yet.*Auto Save only keeps them as a draft/,
   });
   await save.waitFor();
   const tab = page.locator(".tab.active");

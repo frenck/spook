@@ -98,7 +98,7 @@ test("open device registry pages only for current selections on the same home", 
       .map((device) => base + "config/devices/device/" + device.id),
   );
 
-  current = { home: studioHome } as Remote;
+  current = { home: studioHome } as unknown as Remote;
   workspace.getConfiguration = () => ({ get: () => base });
   const revoked = open(devices[0]);
   workspace.isTrusted = false;
@@ -196,6 +196,8 @@ function linked(
   ) => calls.set(id, run);
   const requests: unknown[] = [];
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: {
       async request(type: string, fields: unknown) {
@@ -390,6 +392,8 @@ test("Open Definition respects ownership, renamed scripts and changes of home", 
   let reads = 0;
   const opened: string[] = [];
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     client: {
       result: { capabilities: ["editor.ownership"] },
       async request(type: string) {
@@ -483,7 +487,11 @@ function asking(capabilities = ["entity.why", "automation.why_not"]) {
     return undefined;
   };
   const asked: string[] = [];
-  const remote = { client: { result: { capabilities } } } as unknown as Remote;
+  const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
+    client: { result: { capabilities } },
+  } as unknown as Remote;
   const data = {
     attributeLinks: new Map([["handle", "automation.hall"]]),
   } as unknown as HomeData;

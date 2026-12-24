@@ -85,7 +85,7 @@ const { registerConfigurationFolders } =
   await import("../../../src/editor/configuration-folder/register.ts");
 export const { openConfigurationFolder } =
   await import("../../../src/editor/configuration-folder/open.ts");
-export const { configurationRoot } =
+export const { configurationHome, configurationRoot } =
   await import("../../../src/editor/workspace/home-workspace.ts");
 export const { folderRows, largeFolders, searchConfigurationFolder } =
   await import("../../../src/editor/search/folder-search.ts");

@@ -48,6 +48,7 @@ function fixture() {
   const remote = {
     name: "My home",
     home: "https://example.test/ha/",
+    address: "https://example.test/ha/",
     client: {
       result: { capabilities: ["editor.change_labels"] },
       async request(type: string, fields: unknown) {

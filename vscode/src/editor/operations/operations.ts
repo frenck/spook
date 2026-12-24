@@ -12,7 +12,8 @@ import {
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { createOperations, realClock, type Interaction } from "./flow.ts";
-import { homeLabel, type Notice } from "./messages.ts";
+import { homeName } from "../../connection/home-name.ts";
+import type { Notice } from "./messages.ts";
 import { reloadDomains } from "./reload-context.ts";
 import type { ConfigurationSource } from "../configuration/workspace.ts";
 import { groupReloads, type ReloadTarget } from "./reloads.ts";
@@ -136,7 +137,7 @@ export function registerOperations(
         const choice = await window.showQuickPick(
           reloadItems(targets, context),
           {
-            title: t("Reload") + " · " + homeLabel(remote),
+            title: t("Reload") + " · " + homeName(remote),
             placeHolder: t("Choose what to reload"),
             matchOnDescription: true,
             matchOnDetail: true,

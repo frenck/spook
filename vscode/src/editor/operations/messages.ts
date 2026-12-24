@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
 import { awayState, type Away } from "../../connection/away.ts";
-import { homeHost } from "../../connection/home.ts";
+import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { resumable } from "../../connection/reconnect.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { RestartOutcome } from "./reconnection.ts";
@@ -20,12 +20,6 @@ export interface Notice {
   message: string;
 }
 
-// Always name the home by what the person sees in Home Assistant and where
-// it lives. Two homes can share a name.
-export function homeLabel(remote: Remote) {
-  return `${remote.name} · ${homeHost(remote.home)}`;
-}
-
 function unsavedNote(unsaved: number) {
   if (unsaved === 0)
     return t("Local drafts and unsaved edits in VS Code are not part of it.");
@@ -40,7 +34,7 @@ function unsavedNote(unsaved: number) {
 }
 
 export function checkStarted(remote: Remote) {
-  return t("Checking the configuration saved on {0}…", remote.name);
+  return t("Checking the configuration saved on {0}…", homeName(remote));
 }
 
 export function checkPassed(remote: Remote, unsaved: number): Notice {
@@ -48,7 +42,7 @@ export function checkPassed(remote: Remote, unsaved: number): Notice {
     level: "info",
     message: t(
       "The configuration saved on {0} is valid. {1}",
-      homeLabel(remote),
+      homeName(remote),
       unsavedNote(unsaved),
     ),
   };
@@ -59,7 +53,7 @@ export function checkCancelled(remote: Remote): Notice {
     level: "info",
     message: t(
       "Stopped waiting. {0} may still finish checking its configuration.",
-      remote.name,
+      homeName(remote),
     ),
   };
 }
@@ -69,7 +63,6 @@ export function reloadConfirmation(
   target: ReloadTarget,
 ): Confirmation {
   const lines = [
-    homeLabel(remote),
     t("Reloads: {0}", target.scope),
     t(
       "Home Assistant replaces what is loaded with what is saved on its server. Local drafts and unsaved edits are not part of it.",
@@ -84,14 +77,22 @@ export function reloadConfirmation(
     );
 
   return {
-    message: t("Reload {0} on {1}?", target.label.toLowerCase(), remote.name),
+    message: t(
+      "Reload {0} on {1}?",
+      target.label.toLowerCase(),
+      homeNameAndAddress(remote),
+    ),
     detail: lines.join("\n\n"),
     action: t("Reload"),
   };
 }
 
 export function reloadStarted(remote: Remote, target: ReloadTarget) {
-  return t("Reloading {0} on {1}…", target.label.toLowerCase(), remote.name);
+  return t(
+    "Reloading {0} on {1}…",
+    target.label.toLowerCase(),
+    homeName(remote),
+  );
 }
 
 // Home Assistant answers a reload when it is done. It does not fail the call
@@ -102,19 +103,20 @@ export function reloadDone(remote: Remote, target: ReloadTarget): Notice {
     message: t(
       "Home Assistant finished reloading {0} on {1}. Problems in the files are logged, not reported here. Check the logs if something is missing.",
       target.label.toLowerCase(),
-      remote.name,
+      homeName(remote),
     ),
   };
 }
 
+// Whatever stops a home names it with its address, so nobody restarts another
+// one by mistake.
 export function restartConfirmation(
   remote: Remote,
   unsaved: number,
 ): Confirmation {
   return {
-    message: t("Restart Home Assistant on {0}?", remote.name),
+    message: t("Restart Home Assistant on {0}?", homeNameAndAddress(remote)),
     detail: [
-      homeLabel(remote),
       t(
         "This restarts the Home Assistant process. It does not reboot the host.",
       ),
@@ -136,13 +138,14 @@ export function restartConfirmation(
 }
 
 export function restartStarted(remote: Remote) {
-  return t("Asking {0} to restart…", remote.name);
+  return t("Asking {0} to restart…", homeNameAndAddress(remote));
 }
 
 export function restartWaiting(remote: Remote, acknowledged: boolean) {
+  const home = homeNameAndAddress(remote);
   return acknowledged
-    ? t("Restart accepted. Waiting for {0} to come back…", remote.name)
-    : t("Restart unconfirmed. Waiting for {0} to reconnect…", remote.name);
+    ? t("Restart accepted. Waiting for {0} to come back…", home)
+    : t("Restart unconfirmed. Waiting for {0} to reconnect…", home);
 }
 
 // The last part of a restart, as it really goes.
@@ -151,9 +154,9 @@ export function restartReturning(
   away: Away | undefined,
   live: Remote | undefined,
 ) {
-  if (live)
-    return live.starting ? t("{0} is starting", remote.name) : undefined;
-  return away ? awayState(away) : undefined;
+  const home = homeNameAndAddress(remote);
+  if (live) return live.starting ? t("{0} is starting", home) : undefined;
+  return away ? awayState(away, home) : undefined;
 }
 
 // `acknowledged` is false when the connection dropped before Home Assistant
@@ -163,7 +166,7 @@ export function restartOutcome(
   remote: Remote,
   acknowledged: boolean,
 ): Notice {
-  const home = remote.name;
+  const home = homeNameAndAddress(remote);
 
   switch (outcome) {
     case "reconnected":
@@ -249,7 +252,7 @@ export function noHome() {
 }
 
 export function noReloads(remote: Remote) {
-  return t("{0} does not offer any reload.", remote.name);
+  return t("{0} does not offer any reload.", homeName(remote));
 }
 
 export function errorCode(error: unknown) {
@@ -294,7 +297,8 @@ export function failure(
   remote: Remote,
 ): Notice {
   const code = errorCode(error);
-  const home = remote.name;
+  const home =
+    operation === "check" ? homeName(remote) : homeNameAndAddress(remote);
 
   let message: string;
   if (code === "error" || (operation === "check" && code === "invalid_config"))

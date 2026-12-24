@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../../src/connection/home.ts";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
@@ -89,7 +90,7 @@ async function stepOnce(
   });
   const url = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const remote = await connectSocket(
-    "http://localhost/",
+    { home: "http://localhost/", address: "http://localhost/" as Address },
     socketFor(url),
     "t",
     "1.2.3",

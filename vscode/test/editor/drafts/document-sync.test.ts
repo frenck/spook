@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext, TextDocument } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import {
   Draft,
   type EditorAPI,
@@ -47,11 +48,45 @@ function connected(
 ) {
   return {
     home,
+    address: home,
     name: "My Home",
     client: { result: { capabilities } },
   } as Remote;
 }
 const noChange = () => assert.fail("nobody asked what changed");
+
+// Before the others: what they register keeps following names too.
+test("where a draft is saved follows the name of the home", (t) => {
+  const home = "https://home.example/";
+  t.after(() => {
+    knowSavedHomes([]);
+    window.activeTextEditor = undefined;
+  });
+  window.activeTextEditor = { document: { uri: {}, isDirty: true } };
+  const draft = new Draft(
+    home,
+    { kind: "automation", id: "New automation" },
+    { key: "new:private", snapshot: { text: "alias: Hall\n", revision: "" } },
+  );
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {} as EditorAPI,
+    () => draft,
+    () => {},
+    () => {},
+    noChange,
+  );
+  sync.changeHome(connected(home));
+  assert.equal(status.text, "$(cloud-upload) Save to My Home");
+  knowSavedHomes([
+    { home, name: "My Home" },
+    { home: "https://second.example/", name: "My Home" },
+  ]);
+  assert.equal(status.text, "$(cloud-upload) Save to My Home (home.example)");
+  knowSavedHomes([{ home, chosenName: "$(trash) Cabin" }]);
+  assert.doesNotMatch(status.text, /\$\(trash/);
+  assert.match(status.text, /Cabin$/);
+});
 
 test("menus know whether the draft in the editor has a previous revision", (t) => {
   const contexts: unknown[][] = [];
@@ -110,7 +145,7 @@ test("a new draft offers creation only on its own home, even after a local save"
     sync.display();
     assert.equal(status.visible, true);
     assert.equal(status.text, "$(cloud-upload) Save to My Home");
-    assert.match(status.tooltip, /not in My Home \(home\.example\) yet/);
+    assert.match(status.tooltip, /not in My Home yet/);
     assert.equal(status.command, "spook.saveDocument");
   }
   sync.changeHome(connected(home, ["automation.open", "automation.save"]));
@@ -213,7 +248,7 @@ test("dirty managed drafts offer publishing only on their own home", () => {
   assert.equal(status.text, "$(cloud-upload) Save to My Home");
   assert.equal(
     status.accessibilityInformation.label,
-    "Save to My Home, Your edits are not in My Home (home.example:8123) yet. Auto Save only keeps them as a draft.",
+    "Save to My Home, Your edits are not in My Home yet. Auto Save only keeps them as a draft.",
   );
   assert.equal(status.command, "spook.saveDocument");
   for (const capabilities of [["script.open"], ["script.save"]]) {

@@ -54,6 +54,7 @@ function home({ items = [], rows = [], truncated = false }: House) {
   const asked: string[] = [];
   const remote = {
     home: "home",
+    address: "home",
     name: "Home",
     client: {
       result: { capabilities: ["editor.search", "editor.ownership"] },

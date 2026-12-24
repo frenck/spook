@@ -40,6 +40,7 @@ function fixture(
   const picks: { label: string; description?: string }[][] = [];
   const remote = {
     home: "https://one.test/",
+    address: "https://one.test/",
     client: {
       result: { capabilities: ["entity.runs"] },
       async request(type: string, fields: unknown) {

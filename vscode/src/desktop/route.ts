@@ -1,0 +1,92 @@
+import type { ConnectionProbe } from "../connection/diagnosis.ts";
+import { loopback, type Address } from "../connection/home.ts";
+import { allowsHTTP, type Saved } from "./homes.ts";
+
+// A home that is near answers well before the next one gets its turn.
+const headStart = 250;
+// What comes later in the list may answer sooner. Wait this long for the ones
+// before it, and not for one that is not there at all.
+const patience = 1000;
+
+// Where a saved sign-in may go without anybody asking for it. A home that can
+// prove who it is does that first, on every address without HTTPS.
+export function byItself(saved: Saved, address: Address) {
+  const url = new URL(address);
+  return (
+    url.protocol === "https:" || loopback(url) || allowsHTTP(saved, address)
+  );
+}
+
+// The addresses that answer, one after the other. Whoever takes the next one
+// had no use for the ones before it. It fails when nobody is there, or nobody
+// else.
+export async function* inTurn(
+  addresses: readonly Address[],
+  probe: ConnectionProbe,
+  signal: AbortSignal,
+) {
+  let left = addresses;
+  while (left.length) {
+    const found = await answering(left, probe, signal);
+    yield* found;
+    left = left.filter((address) => !found.includes(address));
+  }
+}
+
+// Which of the addresses of a home answer now, in their own order. Looking
+// sends nothing of a sign-in. Without any answer, the first failure is told.
+export function answering(
+  addresses: readonly Address[],
+  probe: ConnectionProbe,
+  signal: AbortSignal,
+  wait = { headStart, patience },
+): Promise<Address[]> {
+  const looking = new AbortController();
+  const stop = AbortSignal.any([signal, looking.signal]);
+  const answers = new Map<Address, boolean>();
+  const failures: unknown[] = [];
+
+  return new Promise<Address[]>((resolve, reject) => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    function finish() {
+      const found = addresses.filter((address) => answers.get(address));
+      if (found.length) resolve(found);
+      else reject(failures.find(Boolean) ?? new Error("No address answered"));
+    }
+    function heard(address: Address, there: boolean) {
+      answers.set(address, there);
+      if (answers.size === addresses.length) return finish();
+      if (!there) return;
+      const first = addresses.find((item) => answers.get(item) !== false);
+      if (first === address) return finish();
+      timers.push(setTimeout(finish, wait.patience));
+    }
+
+    signal.addEventListener("abort", () => reject(signal.reason), {
+      once: true,
+      signal: looking.signal,
+    });
+    addresses.forEach((address, index) => {
+      timers.push(
+        setTimeout(() => {
+          probe(address, stop).then(
+            (result) => {
+              if (result !== "upgraded")
+                failures[index] = Object.assign(new Error(), {
+                  code: "disconnected",
+                });
+              heard(address, result === "upgraded");
+            },
+            (error: unknown) => {
+              failures[index] = error;
+              heard(address, false);
+            },
+          );
+        }, index * wait.headStart),
+      );
+    });
+    looking.signal.addEventListener("abort", () =>
+      timers.forEach(clearTimeout),
+    );
+  }).finally(() => looking.abort());
+}

@@ -1,11 +1,16 @@
 import { t } from "../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { studioHome } from "./home.ts";
+import { nameBesideAddress } from "./home-name.ts";
 import type { Remote } from "./session.ts";
 
 type Item = QuickPickItem & { command?: string };
 
-export async function homeMenu(remote: Remote, desktop: boolean) {
+export async function homeMenu(
+  remote: Remote,
+  desktop: boolean,
+  canRename: boolean,
+) {
   const items: Item[] = [];
   function section(label: string) {
     items.push({ label: t(label), kind: QuickPickItemKind.Separator });
@@ -47,6 +52,7 @@ export async function homeMenu(remote: Remote, desktop: boolean) {
   add("connect", "arrow-swap", "Switch Home…");
   add("reconnect", "refresh", "Reconnect");
   if (desktop) add("manageHomes", "settings-gear", "Manage Homes…");
+  else if (canRename) add("renameHome", "edit", "Rename in Spook…");
   if (remote.home !== studioHome) add("signOut", "sign-out", "Sign Out…");
   add("aiAssistance", "sparkle", "AI Assistance…");
   add("details", "info", "Connection Details");
@@ -55,6 +61,8 @@ export async function homeMenu(remote: Remote, desktop: boolean) {
   const address =
     remote.home === studioHome ? "Studio Code Server" : remote.home;
   return (
-    await window.showQuickPick(items, { title: remote.name + " · " + address })
+    await window.showQuickPick(items, {
+      title: nameBesideAddress(remote) + " · " + address,
+    })
   )?.command;
 }

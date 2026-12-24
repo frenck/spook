@@ -9,6 +9,7 @@ import {
   type ExtensionContext,
   type Uri,
 } from "vscode";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { registerLinkedEditor } from "../../configuration/linked-editor.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
@@ -101,7 +102,7 @@ export function registerReplacement(
     const pick = await pickReplacement(
       inventory,
       ref,
-      scope + " · " + remote.name,
+      scope + " · " + homeName(remote),
       { renamed },
     );
     if (!pick || !current()) return;
@@ -151,7 +152,7 @@ export function registerReplacement(
       files,
       ref.id,
       pick.id,
-      remote.name + (partial ? " · " + t("Partial results") : ""),
+      homeName(remote) + (partial ? " · " + t("Partial results") : ""),
       skipped,
       (file) =>
         previews.show(
@@ -174,7 +175,7 @@ export function registerReplacement(
       {
         modal: true,
         detail: [
-          remote.name + " · " + scope,
+          homeName(remote) + " · " + scope,
           managed
             ? t(
                 "Review and save each changed draft to publish it to Home Assistant.",
@@ -281,7 +282,7 @@ async function reviewApplied(
       description,
     })),
     {
-      title: t("Changed files") + " · " + remote.name,
+      title: t("Changed files") + " · " + homeName(remote),
       matchOnDescription: true,
     },
   );

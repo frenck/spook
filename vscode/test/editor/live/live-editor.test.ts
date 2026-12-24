@@ -96,6 +96,7 @@ for (const hide of [true, false]) {
     const calls: { type: string; ids?: string[]; stops: number }[] = [];
     const remote = {
       home: "home",
+      address: "home",
       client: {
         async subscribe(type: string, fields: { entity_ids?: string[] }) {
           const call = { type, ids: fields.entity_ids, stops: 0 };
@@ -190,6 +191,7 @@ conditions:
   );
   live.changeHome({
     home: "home",
+    address: "home",
     client: {
       async subscribe(
         type: string,
@@ -314,6 +316,7 @@ actions:
     }[] = [];
     live.changeHome({
       home: nextHome,
+      address: nextHome,
       client: {
         async subscribe(
           type: string,
@@ -531,6 +534,7 @@ function watched(text: string) {
   const remote = (home = "home") =>
     ({
       home,
+      address: home,
       client: {
         async subscribe(
           type: string,
@@ -815,6 +819,7 @@ test("a connection that comes, drops, changes or goes leaves the practice marks 
   const remote = (home: string) =>
     ({
       home,
+      address: home,
       client: {
         async subscribe(type: string) {
           asked.push(type);

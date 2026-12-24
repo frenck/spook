@@ -1,7 +1,11 @@
 import { t } from "../../i18n.ts";
 import type { Memento } from "vscode";
 import { mapping } from "../../protocol/values.ts";
+import { writeDown } from "../../written.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
+
+const same = (left: DocumentRef, right: DocumentRef) =>
+  left.kind === right.kind && left.id === right.id;
 
 const limit = 10;
 export const pinLimit = 30;
@@ -105,5 +109,28 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
     });
   }
 
-  return { record, list, pins, setPinned, clearPins };
+  // Two homes that become one, the one that stays first.
+  function together(read: typeof pins, from: string, into: string) {
+    const kept = read(into);
+    return [
+      ...kept,
+      ...read(from).filter((ref) => !kept.some((other) => same(ref, other))),
+    ];
+  }
+
+  const tooMany = (from: string, into: string) =>
+    Math.max(0, together(pins, from, into).length - pinLimit);
+
+  function adopt(from: string, into: string) {
+    return enqueue(async () => {
+      await writeDown(globalState, pinKey(into), () =>
+        together(pins, from, into),
+      );
+      await writeDown(globalState, key(into), () =>
+        together(list, from, into).slice(0, limit),
+      );
+    });
+  }
+
+  return { record, list, pins, setPinned, clearPins, tooMany, adopt };
 }

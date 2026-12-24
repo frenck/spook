@@ -1,7 +1,6 @@
 import { t } from "../../i18n.ts";
 import { WebSocket } from "ws";
 import type { TerminalDimensions } from "vscode";
-import { homeURL } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 
@@ -54,7 +53,7 @@ export async function openShell(
   write: (data: string) => void,
   ended: (failed: boolean) => void,
 ) {
-  const url = new URL(homeURL(remote.home));
+  const url = new URL(remote.address);
   const origin = url.origin;
   url.pathname += app.route.slice(1) + "ws";
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";

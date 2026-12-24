@@ -19,7 +19,8 @@ nav{margin-top:14px}
 `;
 
 // Only what stands still: the answer comes later, as text and never as HTML.
-// Every message can say which mood of Spook fits what it tells, and the id of
+// Every message says what the home is called now, as that can change. It can
+// say which mood of Spook fits what it tells, and the id of
 // the one button that is the likely next step, or none.
 export function answerPage({
   home,
@@ -47,7 +48,7 @@ export function answerPage({
 <title>${escape(title)}</title>
 <style nonce="${nonce}">${styles}${answerStyles}${style}</style></head>
 <body><main>
-<header><div class="kicker">${escape(home)}</div><div role="status" id="status"></div></header>
+<header><div class="kicker" id="home-name">${escape(home)}</div><div role="status" id="status"></div></header>
 <div class="top"><h1 id="heading" tabindex="-1"></h1>${ghost.html}</div>
 ${body}
 </main>
@@ -86,6 +87,7 @@ function lead(id){
     button.classList.toggle("primary",!!id&&button.id===id);
 }
 window.addEventListener("message",({data})=>{
+  announce("home-name",data.home);
   feel(data.mood);
   if(data.main!==undefined)lead(data.main);
 });

@@ -1,6 +1,6 @@
 import { commands, window, workspace, type TextDocument } from "vscode";
 import type { Away } from "../../connection/away.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
@@ -235,7 +235,7 @@ export function lostSaves({
   function tell(save: LostSave, outcome: SaveOutcome) {
     const { remote, draft, submitted, path } = save;
     const name = savedName(draft.ref, submitted);
-    const home = displayName(remote.name, homeHost(remote.home));
+    const home = homeName(remote);
     const compare = {
       title: t("Compare with Saved"),
       command: "spook.compareDocument",

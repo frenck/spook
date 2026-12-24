@@ -11,11 +11,11 @@ import {
   SetupRequired,
   type SetupHandler,
 } from "../protocol/setup.ts";
-import { displayName, homeURL, studioHome } from "./home.ts";
+import { displayName, studioHome, type Address } from "./home.ts";
 
 // The home of the app has no address to show, so its own name has to do.
-async function destination(home: string, request: EditorClient["request"]) {
-  if (home !== studioHome) return homeURL(home);
+async function destination(address: Address, request: EditorClient["request"]) {
+  if (address !== studioHome) return address;
   const config = await request<{ location_name?: unknown }>("get_config").catch(
     () => undefined,
   );
@@ -23,7 +23,7 @@ async function destination(home: string, request: EditorClient["request"]) {
 }
 
 export function setup(
-  home: string,
+  address: Address,
   flow: FlowRequest | undefined,
   version: string,
   signal: AbortSignal,
@@ -40,7 +40,7 @@ export function setup(
 
     let guided = false;
     async function approve(action: string, detail: string) {
-      const place = await destination(home, request);
+      const place = await destination(address, request);
       if (stopped()) return false;
       const approveAction = { title: action };
       const choice = await window.showWarningMessage(

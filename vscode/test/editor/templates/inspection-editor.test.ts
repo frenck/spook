@@ -49,6 +49,8 @@ function host(
   const sent: unknown[] = [];
   let stops = 0;
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: {
       async subscribe(

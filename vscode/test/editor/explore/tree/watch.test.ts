@@ -23,6 +23,7 @@ function host() {
   function remote(home: string) {
     return {
       home,
+      address: home,
       client: {
         subscribe(
           type: string,

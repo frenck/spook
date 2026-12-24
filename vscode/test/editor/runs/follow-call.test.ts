@@ -49,6 +49,7 @@ test("follow uses the retained child without requiring the parent or searching c
   let disconnect = false;
   const remote = {
     home: "demo",
+    address: "demo",
     client: {
       result: { capabilities },
       async request(command: string, fields: unknown) {

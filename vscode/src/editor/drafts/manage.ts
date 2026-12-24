@@ -1,6 +1,6 @@
 import { t } from "../../i18n.ts";
 import { requireSpook } from "../too-old.ts";
-import { homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import {
@@ -57,7 +57,7 @@ export function requireSaved(
     throw new Error(
       t(
         "Connect to {0} to {1} this {2}.",
-        homeHost(draft.home),
+        homeName(draft.home),
         t(action),
         t(draft.kind),
       ),

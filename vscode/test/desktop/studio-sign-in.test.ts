@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CancellationToken, InputBoxOptions } from "vscode";
@@ -26,7 +27,7 @@ const { studioSignIn } =
     hooks.deregister(),
   );
 
-const home = "https://home.example.test/";
+const home = "https://home.example.test/" as Address;
 const token = "header.payload.signature";
 
 function fixture(choice = "Paste Access Token") {
@@ -92,7 +93,7 @@ test("untrusted workspaces and HTTP homes never request a token", async () => {
   for (const trusted of [false, true]) {
     const { calls } = fixture();
     workspace.isTrusted = trusted;
-    const url = trusted ? "http://home.example.test/" : home;
+    const url = trusted ? ("http://home.example.test/" as Address) : home;
     assert.equal(await studioSignIn(url), undefined);
     assert.deepEqual(calls, ["error"]);
   }

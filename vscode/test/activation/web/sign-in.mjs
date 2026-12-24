@@ -3,13 +3,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import { testHome } from "./home.mjs";
 import { workbench } from "./workbench.mjs";
 
-// Each denial on an interactive reconnect and a part of the notice it shows.
+// Each denial on an interactive reconnect and a part of the notice it shows. Two
+// that show the same one do not follow each other, so none is taken for the next.
 const refusals = [
   ["client_too_old", "Update the Spook extension"],
   ["server_too_old", "Update the Spook integration"],
   ["home_assistant_too_old", "Home Assistant 2025.1.1 is installed"],
-  ["unauthorized", "administrator"],
   ["malformed_protocol", "Unexpected Home Assistant response"],
+  ["unauthorized", "administrator"],
   ["no_overlap", "Unexpected Home Assistant response"],
 ];
 

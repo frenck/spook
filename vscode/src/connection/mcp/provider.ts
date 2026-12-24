@@ -11,7 +11,8 @@ import {
   type Event,
   type ExtensionContext,
 } from "vscode";
-import { studioHome } from "../home.ts";
+import { type Address, studioHome } from "../home.ts";
+import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import { mcpAddress, mentionsEndpoint } from "./endpoint.ts";
 
@@ -148,8 +149,8 @@ export function registerMcp(
       return { status: "signin" };
     const home =
       remote.home === studioHome
-        ? workspace.getConfiguration("spook.studio").get<string>("browserUrl")
-        : remote.home;
+        ? workspace.getConfiguration("spook.studio").get<Address>("browserUrl")
+        : remote.address;
     if (!home) return { status: "studio" };
     const address = mcpAddress(home, remote.client.homeassistant);
     if ("skipped" in address) return { status: address.skipped };
@@ -171,7 +172,7 @@ export function registerMcp(
       loaded === false
     )
       return [];
-    const label = `Home Assistant: ${remote.name}`;
+    const label = `Home Assistant: ${homeName(remote)}`;
     const version = `${remote.client.homeassistant}+${remote.client.result.version}`;
     if (!proxy || remote.home === studioHome)
       return [api.definition(label, Uri.parse(url), version)];

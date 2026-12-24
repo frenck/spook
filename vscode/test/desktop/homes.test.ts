@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import test from "node:test";
-import { cleanName, Homes, maxNameLength } from "../../src/desktop/homes.ts";
+import { Homes } from "../../src/desktop/homes.ts";
 
 function storage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -21,12 +22,6 @@ function storage(initial: Record<string, string> = {}) {
 const kitchen = { clientId: "client", refreshToken: "kitchen-token" };
 const garage = { clientId: "client", refreshToken: "garage-token" };
 
-test("clean names to one short visible line", () => {
-  assert.equal(cleanName("  Beach\n  house​ "), "Beach house");
-  assert.equal(cleanName(" \t "), undefined);
-  assert.equal(cleanName("x".repeat(100))?.length, maxNameLength);
-});
-
 test("rename keeps the session and its place", async () => {
   const secrets = storage();
   const homes = new Homes(secrets);
@@ -38,8 +33,18 @@ test("rename keeps the session and its place", async () => {
     true,
   );
   assert.deepEqual(await homes.list(), [
-    { home: "https://kitchen.example/", name: undefined },
-    { home: "https://garage.example/", name: "Workshop" },
+    {
+      home: "https://kitchen.example/",
+      name: undefined,
+      chosenName: undefined,
+      addresses: ["https://kitchen.example/"],
+    },
+    {
+      home: "https://garage.example/",
+      name: "Garage",
+      chosenName: "Workshop",
+      addresses: ["https://garage.example/"],
+    },
   ]);
   assert.equal(
     (await homes.get("https://garage.example/"))?.refreshToken,
@@ -47,7 +52,9 @@ test("rename keeps the session and its place", async () => {
   );
 
   assert.equal(await homes.rename("https://garage.example/", ""), true);
-  assert.equal((await homes.get("https://garage.example/"))?.name, undefined);
+  const garageHome = await homes.get("https://garage.example/");
+  assert.equal(garageHome?.name, "Garage");
+  assert.equal(garageHome?.chosenName, undefined);
   assert.equal(await homes.rename("https://missing.example/", "Nope"), false);
 });
 
@@ -82,20 +89,24 @@ test("concurrent changes to different homes keep all updates in order", async ()
     first.rename(a, "Kitchen"),
     second.forget(b, garage.refreshToken),
   ]);
-  assert.deepEqual(await first.list(), [{ home: a, name: "Kitchen" }]);
+  assert.deepEqual(await first.list(), [
+    { home: a, name: undefined, chosenName: "Kitchen", addresses: [a] },
+  ]);
 });
 
 test("the plain HTTP choice lives and dies with the sign-in", async () => {
   const homes = new Homes(storage());
-  const home = "http://homeassistant.local:8123/";
+  const home = "http://homeassistant.local:8123/" as Address;
   await homes.update(home, kitchen);
-  await homes.allowHTTP(home, "another-token");
+  await homes.allowHTTP(home, "another-token", home);
   assert.equal((await homes.get(home))?.allowsHTTP, undefined);
-  await homes.allowHTTP(home, kitchen.refreshToken);
+  await homes.allowHTTP(home, kitchen.refreshToken, home);
   await homes.rename(home, "Kitchen");
-  assert.equal((await homes.get(home))?.allowsHTTP, true);
+  assert.deepEqual((await homes.get(home))?.allowsHTTP, [home]);
   // Pickers only need to know what a home is called.
-  assert.deepEqual(await homes.list(), [{ home, name: "Kitchen" }]);
+  assert.deepEqual(await homes.list(), [
+    { home, name: undefined, chosenName: "Kitchen", addresses: [home] },
+  ]);
 
   await homes.forget(home);
   await homes.update(home, kitchen);
@@ -145,14 +156,60 @@ test("picker choices use one read and track the chosen session independently of 
   };
   const [first, second] = await homes.choices();
   assert.equal(reads, 1);
-  assert.deepEqual(first.entry, { home: b, name: undefined });
-  assert.deepEqual(second.entry, { home: a, name: undefined });
+  assert.deepEqual(first.entry, {
+    home: b,
+    name: undefined,
+    chosenName: undefined,
+    addresses: [b],
+  });
+  assert.deepEqual(second.entry, {
+    home: a,
+    name: undefined,
+    chosenName: undefined,
+    addresses: [a],
+  });
   await homes.rename(b, "Workshop");
   await homes.update(a, { ...kitchen, refreshToken: "new" });
-  assert.equal((await first.current())?.name, "Workshop");
+  assert.equal((await first.current())?.chosenName, "Workshop");
   assert.equal(await second.current(), undefined);
   assert.equal(await second.rename("Stale"), false);
-  assert.equal((await homes.get(a))?.name, undefined);
+  assert.equal((await homes.get(a))?.chosenName, undefined);
+});
+
+test("the name of the home itself is kept next to the chosen one", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  const home = "https://kitchen.example/";
+  await homes.update(home, kitchen);
+  await homes.rename(home, "Cabin");
+  await homes.learn(home, "Old login", "another-token");
+  assert.equal((await homes.get(home))?.name, undefined);
+
+  await homes.learn(home, "Kitchen\n", kitchen.refreshToken);
+  let saved = await homes.get(home);
+  assert.deepEqual([saved?.name, saved?.chosenName], ["Kitchen", "Cabin"]);
+
+  // Other windows read the list again for every write, so nothing new is none.
+  secrets.store = async () => assert.fail("unexpected write");
+  await homes.learn(home, "Kitchen", kitchen.refreshToken);
+  await homes.learn(home, undefined, kitchen.refreshToken);
+  saved = await homes.get(home);
+  assert.equal(saved?.name, "Kitchen");
+});
+
+test("sharing a name is told once for each home", async () => {
+  const homes = new Homes(storage());
+  const [a, b, c] = ["a", "b", "c"].map((name) => `https://${name}.example/`);
+  await homes.update(a, kitchen);
+  assert.equal(await homes.tellSharedName(b, [a]), false);
+
+  await homes.update(b, garage);
+  assert.equal(await homes.tellSharedName(b, [a]), true);
+  assert.equal(await homes.tellSharedName(b, [a]), false);
+  assert.equal(await homes.tellSharedName(a, [b]), false);
+
+  await homes.update(c, garage);
+  assert.equal(await homes.tellSharedName(c, [a, b]), true);
 });
 
 test("different storage wrappers preserve a legacy login and both additions", async () => {
@@ -211,4 +268,75 @@ test("separate extension hosts serialize credential updates", async (t) => {
     sessions.map((s: { home: string }) => s.home).sort(),
     addresses,
   );
+});
+
+const near = "http://homeassistant.local:8123/" as Address;
+const far = "https://home.example/" as Address;
+const third = "https://third.example/" as Address;
+
+test("an address that goes takes what was allowed there along", async () => {
+  const homes = new Homes(storage());
+  const token = kitchen.refreshToken;
+  await homes.update(near, { ...kitchen, addresses: [near, far] });
+  await homes.allowHTTP(near, token, near);
+  assert.equal(await homes.removeAddress(near, "another", near), false);
+  assert.equal(await homes.removeAddress(near, token, near), true);
+  // There is always one left.
+  assert.equal(await homes.removeAddress(near, token, far), false);
+  const saved = await homes.get(near);
+  assert.deepEqual([saved?.addresses, saved?.allowsHTTP], [[far], undefined]);
+
+  await homes.addAddress(near, token, near);
+  const back = await homes.get(near);
+  assert.deepEqual(
+    [back?.addresses, back?.allowsHTTP],
+    [[far, near], undefined],
+  );
+  // It is new here again, so it has to prove itself.
+  assert.deepEqual(back?.unproven, [near]);
+  await homes.proved(near, token, near);
+  assert.equal((await homes.get(near))?.unproven, undefined);
+});
+
+test("two windows that change the addresses both get what they changed", async () => {
+  const [token, shared] = [kitchen.refreshToken, storage()];
+  const [here, there] = [new Homes(shared), new Homes(shared)];
+  await here.update(near, { ...kitchen, addresses: [near, far] });
+  await Promise.all([
+    here.addAddress(near, token, third),
+    there.removeAddress(near, token, far),
+    here.moveAddress(near, token, near, 1),
+  ]);
+  assert.deepEqual((await here.get(near))?.addresses, [third, near]);
+
+  // An address that went in the meantime does not come back by moving it.
+  assert.equal(await there.moveAddress(near, token, far, -1), true);
+  assert.deepEqual((await here.get(near))?.addresses, [third, near]);
+});
+
+test("a new sign-in keeps what changed while somebody was in the browser", async () => {
+  const homes = new Homes(storage());
+  await homes.update(near, { ...kitchen, addresses: [near, far] });
+  await homes.addAddress(near, kitchen.refreshToken, third);
+  await homes.rename(near, "Cabin");
+  await homes.update(near, { ...garage, name: "Home" }, far);
+  const saved = await homes.get(near);
+  assert.deepEqual(saved, {
+    ...kitchen,
+    ...garage,
+    home: near,
+    name: "Home",
+    chosenName: "Cabin",
+    addresses: [near, far, third],
+    unproven: [third],
+  });
+});
+
+test("an address is of one home, also when two windows add it", async () => {
+  const homes = new Homes(storage());
+  await homes.update(near, kitchen);
+  await homes.update(far, garage);
+  assert.equal(await homes.addAddress(near, kitchen.refreshToken, third), true);
+  assert.equal(await homes.addAddress(far, garage.refreshToken, third), false);
+  assert.equal((await homes.get(far))?.addresses, undefined);
 });

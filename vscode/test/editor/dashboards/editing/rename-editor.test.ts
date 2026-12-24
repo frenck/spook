@@ -81,6 +81,7 @@ function fixture() {
   const state = {
     remote: {
       home: "one",
+      address: "one",
       client: {
         result: { capabilities: ["editor.search"] },
         request: async () => ({ files: [], truncated: false }),

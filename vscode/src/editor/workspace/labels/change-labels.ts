@@ -2,7 +2,8 @@ import { compareText, t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
-import { displayName, homeHost, studioHome } from "../../../connection/home.ts";
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
@@ -15,13 +16,12 @@ async function applyLabels(
   remote: Remote,
   expected: Expected,
   labels: Label[],
-  address: string,
 ) {
   const unconfirmed = new Error(
     t(
       "Could not confirm the labels for {0} on {1}. Refresh Home before trying again.",
       expected.entity_id,
-      address,
+      homeName(remote),
     ),
   );
   let result: unknown;
@@ -79,10 +79,10 @@ export function registerLabelChange(
           draft?.ref.id === id &&
           draft.revision === expected.revision);
     if (!here()) return;
-    const host = homeHost(remote.home);
+    const home = homeName(remote);
     if (!available.length) {
       void window.showInformationMessage(
-        t("No labels exist on {0}. Create one in Home Assistant first.", host),
+        t("No labels exist on {0}. Create one in Home Assistant first.", home),
       );
       return;
     }
@@ -97,7 +97,7 @@ export function registerLabelChange(
         value: label,
       }));
     const picked = await window.showQuickPick(choices, {
-      title: `${t("Change labels")} · ${id} · ${host}`,
+      title: `${t("Change labels")} · ${id} · ${home}`,
       placeHolder: t(
         "Select the labels to keep or add. Clear all to remove every label.",
       ),
@@ -109,11 +109,10 @@ export function registerLabelChange(
     const after = new Set(selected.map((label) => label.id));
     if (choices.every(({ value: { id } }) => before.has(id) === after.has(id)))
       return;
-    const address = remote.home === studioHome ? host : remote.home;
-    await applyLabels(remote, expected, selected, address);
+    await applyLabels(remote, expected, selected);
     if (here())
       window.setStatusBarMessage(
-        "$(check) " + t("Updated labels for {0}", id) + " · " + host,
+        "$(check) " + t("Updated labels for {0}", id) + " · " + home,
         3500,
       );
   }

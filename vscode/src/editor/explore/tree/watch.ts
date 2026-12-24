@@ -2,6 +2,7 @@ import { t } from "../../../i18n.ts";
 import type { Memento } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import { liveStates } from "./live-states.ts";
+import { writeDown } from "../../../written.ts";
 
 const limit = 50;
 function valid(id: unknown): id is string {
@@ -30,6 +31,32 @@ function enqueue(state: Storage, change: () => PromiseLike<void>) {
   return write;
 }
 
+function savedIds(state: Storage, home: string) {
+  const stored = state.get(key(home));
+  if (!Array.isArray(stored)) return [];
+  const result = new Set<string>();
+  for (const id of stored) {
+    if (valid(id)) result.add(id);
+    if (result.size === limit) break;
+  }
+  return [...result];
+}
+
+// Two homes that become one, the one that stays first.
+export function entityWatches(state: Storage) {
+  const together = (from: string, into: string) => [
+    ...new Set([...savedIds(state, into), ...savedIds(state, from)]),
+  ];
+  return {
+    tooMany: (from: string, into: string) =>
+      Math.max(0, together(from, into).length - limit),
+    adopt: (from: string, into: string) =>
+      enqueue(state, () =>
+        writeDown(state, key(into), () => together(from, into)),
+      ),
+  };
+}
+
 export function clearEntityWatches(state: Storage, home: string) {
   return enqueue(state, () => state.update(key(home), undefined));
 }
@@ -52,16 +79,7 @@ export function watchList(
     if (!disposed) changed();
   }
 
-  function saved(home: string) {
-    const stored = state.get(key(home));
-    if (!Array.isArray(stored)) return [];
-    const result = new Set<string>();
-    for (const id of stored) {
-      if (valid(id)) result.add(id);
-      if (result.size === limit) break;
-    }
-    return [...result];
-  }
+  const saved = (home: string) => savedIds(state, home);
 
   function sameOrder(other: string[]) {
     return ids.length === other.length && other.every((id, i) => ids[i] === id);

@@ -32,6 +32,7 @@ type Provider = {
 function remote(home: string, name = "Home", homeassistant = "2026.12.1") {
   return {
     home,
+    address: home,
     name,
     client: { homeassistant, result: { version: "1.0.0" } },
   } as unknown as Remote;

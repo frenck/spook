@@ -260,6 +260,7 @@ export function fakeHome(
   const connect = () =>
     ({
       home,
+      address: home,
       name,
       client: {
         result: { capabilities: ["editor.folder"] },

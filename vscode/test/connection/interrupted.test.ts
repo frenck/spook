@@ -187,7 +187,7 @@ test("Reconnect while Home Assistant is still starting must not end reconnection
 test("a sign-in that cannot be remembered stays connected, as the warning says", async (t) => {
   let sockets: any[] = [];
   const h = host(t, {
-    async signIn(_a, _n, _s, stage) {
+    async signIn(_home, _signal, stage) {
       stage!({
         accept: async () => {
           throw new Error("keychain unavailable");
@@ -250,7 +250,7 @@ test("Retry Connection after the access token expired signs in with a fresh one"
   const h = host(
     t,
     {
-      async signIn(_a, _n, _s, stage) {
+      async signIn(_home, _signal, stage) {
         stage!({
           accept: async () => {},
           discard: () => discarded++,
@@ -308,8 +308,8 @@ for (const dropped of [true, false])
       const other = "https://other.example/";
       let signedIn: (token: string) => void = () => {};
       const { controller, sockets } = host(t, {
-        signIn: async (address) =>
-          address === home
+        signIn: async (asked) =>
+          asked.home === home
             ? "token"
             : new Promise((resolve) => (signedIn = resolve)),
       });

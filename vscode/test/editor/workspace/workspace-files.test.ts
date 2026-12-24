@@ -51,6 +51,7 @@ test("mounted scenes use negotiated listings, workspace symbols and root change 
   function remote(supported: boolean) {
     return {
       home,
+      address: home,
       client: {
         result: {
           capabilities: supported
@@ -115,6 +116,7 @@ test("a catalog invalidated during its first request retries before listing", as
   let calls = 0;
   files.update({
     home,
+    address: home,
     client: {
       result: { capabilities: ["editor.files"] },
       async subscribe(_cmd: string, _params: unknown, listener: () => void) {
@@ -143,6 +145,7 @@ test("a folder says why its items cannot be listed instead of looking empty", as
   t.after(() => files.dispose());
   files.update({
     home,
+    address: home,
     client: {
       result: { capabilities: ["editor.files"] },
       async subscribe() {},

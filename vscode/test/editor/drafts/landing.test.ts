@@ -36,6 +36,7 @@ function fixture(t: TestContext) {
   }[] = [];
   const remote = {
     home: "https://home.example/",
+    address: "https://home.example/",
     name: "My Home",
     client: {
       async subscribe(
@@ -108,7 +109,7 @@ test("a saved automation is on or off once the home says so", async (t) => {
   follow.listener({ c: { "automation.hallway": { "+": { s: "off" } } } });
   assert.match(status.text, /It is off\.$/);
   assert.equal(told.at(-1), true);
-  assert.match(status.accessibilityInformation.label, /home\.example.*is off/);
+  assert.match(status.accessibilityInformation.label, /My Home.*is off/);
   follow.listener(says("unavailable"));
   assert.match(status.text, /My Home\.$/);
 

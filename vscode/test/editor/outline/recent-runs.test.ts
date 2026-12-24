@@ -22,6 +22,7 @@ function fixture(result: unknown) {
   const calls: unknown[] = [];
   const remote = {
     home: "home",
+    address: "home",
     client: {
       result: { capabilities: [] },
       async request(type: string, fields: unknown) {
@@ -126,6 +127,7 @@ function watcher(
   let subscription: unknown;
   const remote = {
     home: "home",
+    address: "home",
     client: {
       result: { capabilities: [] },
       request,

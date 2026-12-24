@@ -28,6 +28,7 @@ hooks.deregister();
 function remote(capabilities: string[] = []) {
   return {
     home: "https://home.example/",
+    address: "https://home.example/",
     client: { result: { capabilities } },
   } as unknown as Remote;
 }

@@ -1,6 +1,6 @@
 import { t } from "../../i18n.ts";
 import { window } from "vscode";
-import { homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { suggestedPath } from "../drafts/create.ts";
 
@@ -10,11 +10,7 @@ export async function dashboardDetails(
   suggestion: string,
   current: () => boolean,
 ) {
-  const title = t(
-    "New dashboard · {0} ({1})",
-    remote.name,
-    homeHost(remote.home),
-  );
+  const title = t("New dashboard · {0}", homeName(remote));
   const name = (
     await window.showInputBox({
       title: t("{0} (1 of 2)", title),

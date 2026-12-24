@@ -9,6 +9,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Away } from "../../../connection/away.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { tellAway } from "../../away-notice.ts";
@@ -91,7 +92,7 @@ export function registerTryMacro(options: Options): Disposable & {
     signal: AbortSignal,
   ) {
     const choice = await pickEntity(
-      remote.name,
+      homeName(remote),
       await entities(),
       title,
       signal,
@@ -168,7 +169,15 @@ export function registerTryMacro(options: Options): Disposable & {
     const file = doc.uri.path.split("/").at(-1) ?? "";
     await show(
       name,
-      tryText({ home: remote.name, source, file, macro, values, output, mark }),
+      tryText({
+        home: homeName(remote),
+        source,
+        file,
+        macro,
+        values,
+        output,
+        mark,
+      }),
     );
   }
 

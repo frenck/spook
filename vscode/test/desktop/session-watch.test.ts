@@ -41,6 +41,7 @@ function fixture() {
   };
   const remote = {
     home,
+    address: home,
     client: {
       close() {
         state.closes++;
@@ -144,6 +145,7 @@ test("external sign-out retires the connected session without automatic reconnec
     async (closed) =>
       ({
         home,
+        address: home,
         client: { close: () => closed("closed") },
       }) as unknown as Remote,
     undefined,

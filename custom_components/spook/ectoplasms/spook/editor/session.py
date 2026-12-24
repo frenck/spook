@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
+ADDRESSES: Final = "spook/editor/addresses"
 VALIDATE: Final = "spook/editor/validate"
 AUDIT: Final = "spook/editor/audit"
 SEARCH: Final = "spook/editor/search"
@@ -180,6 +181,7 @@ def negotiate(
             (CREATE_HELPER, "editor.create_helper"),
             (HELPER_HINTS, "editor.helper_hints"),
             (FILL_IN_BLUEPRINT, "editor.fill_in_blueprint"),
+            (ADDRESSES, "editor.addresses"),
         )
         if command in commands
     ]

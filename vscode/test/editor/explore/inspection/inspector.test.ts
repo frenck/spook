@@ -33,6 +33,8 @@ function host(...steps: (string | undefined)[]) {
   window.setStatusBarMessage = () => {};
   env.clipboard.writeText = (text: string) => copied.push(text);
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: {
       result: { capabilities: [] as string[] },

@@ -29,6 +29,7 @@ import {
 } from "../../connection/entity-link.ts";
 import { xrayLink } from "../../connection/panel-link.ts";
 import type { Away } from "../../connection/away.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { tellAway } from "../away-notice.ts";
 import { requireSpook } from "../too-old.ts";
@@ -290,7 +291,7 @@ export function registerEntities(
     const leaf = picked ?? tree.leaf(id);
     if (!leaf) {
       void window.showInformationMessage(
-        t("{0} is not available on {1}.", id, remote.name),
+        t("{0} is not available on {1}.", id, homeName(remote)),
       );
       return;
     }
@@ -442,7 +443,7 @@ export function registerEntities(
               controller.signal,
             )
           : pickEntity(
-              remote.name,
+              homeName(remote),
               mode === "whyNot"
                 ? [...catalog.entities.values()].filter((leaf) =>
                     leaf.id.startsWith("automation."),

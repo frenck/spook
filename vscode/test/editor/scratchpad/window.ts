@@ -429,6 +429,7 @@ export function editor(
   const makeRemote = (name = "Home") =>
     ({
       home: "https://" + name.toLowerCase() + ".test/",
+      address: "https://" + name.toLowerCase() + ".test/",
       name,
       client: {
         result: { capabilities: ["template.check", "template.format"] },

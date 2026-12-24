@@ -48,6 +48,7 @@ function fixture(
   }[] = [];
   const remote = {
     home,
+    address: home,
     client: {
       result: {
         capabilities: [

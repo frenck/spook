@@ -31,7 +31,7 @@ export async function checkAutoSave(page, home) {
   const checkDestination = async () => {
     await local.waitFor();
     await expect(local).toHaveAccessibleName(
-      /This draft is not in Test Home \(Studio Code Server\) yet\. Saving creates it there\. Auto Save only keeps the draft\./,
+      /This draft is not in Test Home yet\. Saving creates it there\. Auto Save only keeps the draft\./,
     );
   };
   const alias = "Auto Save local example";

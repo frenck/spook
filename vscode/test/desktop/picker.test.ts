@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { InputBoxOptions, QuickPickItem } from "vscode";
-import type { Home } from "../../src/connection/home.ts";
+import { homeURL, type Home } from "../../src/connection/home.ts";
 
 const stub =
   "data:text/javascript," +
@@ -60,7 +60,10 @@ test("a typed address says what it becomes, and needs no second box", async () =
     "Connects to http://homeassistant.local:8123/",
   );
   h.accept(h.manual());
-  assert.deepEqual(await picked, { home: "http://homeassistant.local:8123/" });
+  assert.deepEqual(await picked, {
+    home: "http://homeassistant.local:8123/",
+    only: "http://homeassistant.local:8123/",
+  });
 });
 
 test("an address that cannot be used goes to the box that explains it", async () => {
@@ -83,7 +86,8 @@ test("an address that cannot be used goes to the box that explains it", async ()
 });
 
 test("only look around where homes on the network can be reached", async () => {
-  const nearby = { home: "http://homeassistant.local:8123/", name: "My Home" };
+  const address = homeURL("http://homeassistant.local:8123/");
+  const nearby = { home: address, only: address, name: "My Home" };
   const h = picker();
   const picked = pickHome([], "desktop", (found: (home: Home) => void) => {
     found(nearby);

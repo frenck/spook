@@ -182,6 +182,7 @@ test("the browser alone gets the proof and a stale home never opens", async () =
   let active = true;
   const remote = {
     home,
+    address: home,
     client: {
       async request(type: string, fields: { origin: string; digest: string }) {
         assert.equal(type, "spook/editor/browser");
@@ -220,6 +221,7 @@ test("authenticated detail tabs reuse the exact destination and keep IDs in the 
   const home = "https://home.example/";
   const remote = {
     home,
+    address: home,
     client: { request: async () => true },
   } as unknown as import("../../src/connection/session.ts").Remote;
   const calls: { url: string; reuseUrlFilter: string }[] = [];

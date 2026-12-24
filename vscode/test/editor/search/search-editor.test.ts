@@ -94,6 +94,7 @@ function host(id = "light.hall") {
   const labels: string[] = [];
   const remote = {
     home: "https://house.test/",
+    address: "https://house.test/",
     name: "House",
     client: {
       result: { capabilities: ["editor.search", "xray.browse"] },

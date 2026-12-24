@@ -1,6 +1,6 @@
 import { mapping } from "../../protocol/values.ts";
 import { meetsMin } from "../../protocol/compatibility.ts";
-import { homeURL, IngressAddressError } from "../home.ts";
+import { type Address, homeURL, IngressAddressError } from "../home.ts";
 
 // The first Home Assistant the documentation of Spook's MCP tools covers.
 export const mcpMinimum = "2026.12.1";
@@ -15,12 +15,12 @@ const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 // Where the MCP server of Home Assistant listens, or why we leave it alone.
 export function mcpAddress(
-  home: string,
+  address: Address,
   homeassistant: string,
 ): { url: string } | { skipped: Skipped } {
   let base: URL;
   try {
-    base = new URL(homeURL(home));
+    base = new URL(homeURL(address));
   } catch (error) {
     if (error instanceof IngressAddressError) return { skipped: "internal" };
     return { skipped: "address" };

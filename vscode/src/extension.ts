@@ -26,7 +26,7 @@ import {
   connectionController,
   type ConnectionHost,
 } from "./connection/controller.ts";
-import { pickWebHome, registerWebSignOut } from "./web/homes.ts";
+import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
 import {
   commands,
   StatusBarAlignment,
@@ -35,7 +35,9 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "./connection/session.ts";
-import { homeHost, studioHome, type Home } from "./connection/home.ts";
+import { studioHome, type Home } from "./connection/home.ts";
+import { homeName, onHomeNames, whereIs } from "./connection/home-name.ts";
+import { joinedHomes } from "./connection/joined.ts";
 import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
 import {
   documentChoices,
@@ -44,6 +46,7 @@ import {
 import { newCommand } from "./editor/drafts/create-editor.ts";
 import {
   configurationScheme,
+  sameLabel,
   workspaceHome,
 } from "./editor/workspace/home-workspace.ts";
 import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
@@ -66,7 +69,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       void window.showWarningMessage(
         t(
           "Could not delete the earlier versions of {0} from this device.",
-          homeHost(home),
+          homeName(home),
         ),
       );
     }
@@ -117,7 +120,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
             {
               modal: true,
               detail: [
-                home === studioHome ? "Studio Code Server" : home,
+                home === studioHome ? "Studio Code Server" : whereIs(home),
                 name,
                 legacy
                   ? t(
@@ -132,6 +135,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       },
       (home) => forget(home),
       keeper.signedIn,
+      (home) =>
+        Object.entries(joinedHomes(context.globalState))
+          .filter(([, into]) => into === home)
+          .map(([old]) => old),
     ),
     (home) => void forgetVersions(home),
   );
@@ -170,9 +177,9 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   registerProblemReport(context, () => session.current, surroundings);
 
   function details(remote: Remote) {
-    const { client, home } = remote;
+    const { client, home, address } = remote;
     return [
-      home === studioHome ? "Studio Code Server" : home,
+      home === studioHome ? "Studio Code Server" : address,
       `Home Assistant ${client.homeassistant} · Spook ${client.result.version} · Extension ${version} · Protocol ${client.result.protocol}`,
     ].join("\n");
   }
@@ -186,14 +193,14 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   function showStatus(remote?: Remote, away?: Away) {
     if (remote) {
       status.text = remote.starting
-        ? `$(remote) ${t("{0} is starting", remote.name)}`
-        : `$(remote) ${remote.name}`;
+        ? `$(remote) ${t("{0} is starting", homeName(remote))}`
+        : `$(remote) ${homeName(remote)}`;
       status.tooltip = details(remote);
     } else if (away) {
       const state = awayState(away);
       const asks = away.state === "unanswered" || away.state === "stopped";
       status.text = away.trying
-        ? "$(loading~spin) " + t("Reconnecting to {0}", away.name)
+        ? "$(loading~spin) " + t("Reconnecting to {0}", homeName(away))
         : "$(debug-disconnect) " + (asks ? t("{0}. Try Again", state) : state);
       status.tooltip = [
         away.since === undefined ? state : awayNotice(away),
@@ -204,11 +211,13 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       status.tooltip = t("Connect to Home Assistant");
     }
     // VS Code says the name of the home itself in a window of its folder.
-    // Keep our own item for local projects and connection failures.
+    // Keep our own item for local projects and connection failures, and for a
+    // home that goes by another name since then: VS Code keeps the first one.
     if (
       folder?.root.scheme === configurationScheme &&
       remote?.home === folder.home &&
-      !remote.starting
+      !remote.starting &&
+      sameLabel(folder.root, homeName(remote))
     )
       status.hide();
     else status.show();
@@ -325,19 +334,19 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     if (session.current !== remote) return;
     if (missing.length) {
       void window.showWarningMessage(
-        t("Could not list {0} on {1}.", missing.join(", "), remote.name),
+        t("Could not list {0} on {1}.", missing.join(", "), homeName(remote)),
       );
       if (!items.length) return;
     }
     if (!items.length) {
-      void window.showInformationMessage(noneFound(kind, remote.name));
+      void window.showInformationMessage(noneFound(kind, homeName(remote)));
       return;
     }
     const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
     // Newer hosts keep the prompt visible while filtering. Older hosts
     // ignore it, so keep the title and search placeholder self-contained.
     const options = {
-      title: `${t("Open {0}", t(title))} · ${remote.name} (${homeHost(remote.home)})`,
+      title: `${t("Open {0}", t(title))} · ${homeName(remote)}`,
       prompt: t(
         "Managed drafts stay local until you choose Save to Home Assistant (Ctrl+S or ⌘S). Linked YAML saves to the workspace.",
       ),
@@ -377,19 +386,28 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     });
     if (remote && host.desktop)
       await openHomeTab(remote, () => session.current, true);
+    return remote;
   }
 
   async function menu() {
     if (lost) return tryAgain();
     if (!session.current) return connect();
     const remote = session.current;
-    const command = await homeMenu(remote, host.desktop);
+    // A pasted token is not remembered, and neither is a name for its home.
+    const saved = host.desktop ? [] : ((await host.savedHomes?.()) ?? []);
+    const command = await homeMenu(
+      remote,
+      host.desktop,
+      saved.some(({ home }) => home === remote.home),
+    );
+    if (command === "spook.renameHome") return host.renameHome?.(remote.home);
     if (command && session.current === remote)
       await commands.executeCommand(command);
   }
 
   context.subscriptions.push(
     status,
+    onHomeNames(() => showStatus(shown, lost)),
     commands.registerCommand("spook.connection", menu),
     commands.registerCommand("spook.remoteHome", menu),
     commands.registerCommand("spook.aiAssistance", () =>
@@ -448,7 +466,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     commands.registerCommand("spook.connect", () => connect()),
     commands.registerCommand("spook.disconnect", () => disconnect()),
   );
-  const { updateLiveHome, depart, hasDrafts, assistanceContext } =
+  const { updateLiveHome, depart, hasDrafts, keepBoth, assistanceContext } =
     registerDocuments(
       context,
       editorAPI(() => session.current, choose),
@@ -462,7 +480,14 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       host.inStudio,
     );
   start();
-  return { disconnect, depart, forgetVersions };
+  return {
+    disconnect,
+    depart,
+    forgetVersions,
+    keepBoth,
+    connect,
+    current: () => session.current,
+  };
 }
 
 export function activate(context: ExtensionContext) {
@@ -474,10 +499,13 @@ export function activate(context: ExtensionContext) {
   const { disconnect, depart } = register(context, {
     desktop: false,
     registerHandoff: registerWebHandoff,
-    async signIn(home, name, signal, stage) {
-      return access(home, await signIn(home, name, signal, stage));
+    async signIn(home, signal, stage) {
+      return access(home.home, await signIn(home, signal, stage));
     },
-    savedHomes: async () => sessions.homes().map((home) => ({ home })),
+    savedHomes: async () => sessions.homes(),
+    renameHome: async (home) => renameWebHome(sessions, home),
+    tellSharedName: async (home, others) =>
+      sessions.tellSharedName(home, others),
     pick: () => pickWebHome(sessions),
     askAddress: (home) => manualAddress(home, "web"),
     refresh: async (home, signal) =>

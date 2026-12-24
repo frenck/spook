@@ -3,16 +3,18 @@ import { EventEmitter } from "node:events";
 import http from "node:http";
 import https from "node:https";
 import test from "node:test";
-import { studioHome } from "../../src/connection/home.ts";
+import { type Address, studioHome } from "../../src/connection/home.ts";
 import { probeWebSocket } from "../../src/desktop/diagnosis.ts";
 
 test("probe only the selected WebSocket endpoint without credentials or redirects", async (t) => {
   const request = new EventEmitter();
   const get = t.mock.method(https, "get", () => request);
-  const base = "https://home.example/prefix/";
+  const base = "https://home.example/prefix/" as Address;
   await assert.rejects(probeWebSocket(studioHome));
-  await assert.rejects(probeWebSocket(base + "?token=secret"));
-  await assert.rejects(probeWebSocket("https://user:secret@home.example/"));
+  await assert.rejects(probeWebSocket((base + "?token=secret") as Address));
+  await assert.rejects(
+    probeWebSocket("https://user:secret@home.example/" as Address),
+  );
   assert.equal(get.mock.callCount(), 0);
 
   const pending = probeWebSocket(base);
@@ -46,7 +48,10 @@ test("close a successful upgrade immediately and propagate cancellation", async 
   const request = new EventEmitter();
   const get = t.mock.method(http, "get", () => request);
   const controller = new AbortController();
-  const pending = probeWebSocket("http://localhost:8123/", controller.signal);
+  const pending = probeWebSocket(
+    "http://localhost:8123/" as Address,
+    controller.signal,
+  );
   const destroy = t.mock.fn();
   request.emit("upgrade", { statusCode: 101 }, { destroy });
   assert.equal(await pending, "upgraded");

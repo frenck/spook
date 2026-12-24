@@ -16,7 +16,7 @@ export async function managed(home, observer) {
   const contract = JSON.parse(readFileSync("dist/contract.json", "utf8"));
   let active = true;
   const remote = await connectHome(
-    home.url + "/",
+    { home: home.url + "/", address: home.url + "/" },
     home.token,
     version,
     contract,

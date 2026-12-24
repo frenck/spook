@@ -56,6 +56,7 @@ test("translated run labels leave trace identity and icon selection intact", asy
   );
   const remote = {
     home: "home",
+    address: "home",
     client: {
       result: { capabilities: [] },
       async request() {

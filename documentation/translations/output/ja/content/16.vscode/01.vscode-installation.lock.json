@@ -41,28 +41,38 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "6a39ba4b04cb1f4d",
-      "source": "d2ace12ae6853033",
+      "hash": "0ec79dcb7ffa5ca4",
+      "source": "09fc7a2d5ed74f1b",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
+        "device": "デバイス",
         "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-time",
-      "hash": "4656042b04fb588f",
-      "source": "78e412a175ee8fcd",
+      "hash": "9d1ed804599fceb9",
+      "source": "f123eb069aea52e6",
       "glossary": {
+        "device": "デバイス",
         "restart": "再起動",
         "sidebar": "サイドバー"
       },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "8d5f5200e625350a",
+      "source": "f5a31516ddfe879f",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-24"
     },

@@ -6,7 +6,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { configuration } from "../configuration/project.ts";
 
@@ -77,7 +77,7 @@ export function remoteSaveStatus(
       const remote = workspace.isTrusted && destination(uri);
       if (!remote) return;
 
-      const name = displayName(remote.name, homeHost(remote.home));
+      const name = homeName(remote);
       return {
         name,
         saves: t("Save writes this file directly to {0}.", name),

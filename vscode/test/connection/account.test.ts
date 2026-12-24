@@ -29,6 +29,7 @@ function fixture(during?: (step: "confirm" | "write") => void) {
     accept: false,
     current: true,
   };
+  let former: string[] = [];
   const guard = () =>
     accountGuard(
       state,
@@ -41,8 +42,15 @@ function fixture(during?: (step: "confirm" | "write") => void) {
       },
       undefined,
       (address, account) => void signedIn.push([address, account]),
+      () => former,
     );
-  function check(id: string, address = home, admin = true) {
+  function check(
+    id: string,
+    address = home,
+    admin = true,
+    before: string[] = [],
+  ) {
+    former = before;
     const remote = {
       home: address,
       name: "House",
@@ -56,7 +64,7 @@ function fixture(during?: (step: "confirm" | "write") => void) {
     // Reconstruct the guard to exercise persisted bindings after reload.
     return guard()(remote, () => settings.current);
   }
-  return { check, settings, writes, prompts, signedIn };
+  return { check, settings, writes, prompts, signedIn, values };
 }
 
 test("bind a new workspace without prompting and recognize the same account after reload", async () => {
@@ -196,4 +204,20 @@ test("the history hears who signed in, also when the workspace keeps another acc
   settings.current = true;
   await assert.rejects(check(first, home, false), { code: "unauthorized" });
   assert.equal(signedIn.length, 2);
+});
+
+test("a workspace that knew the home by its old key keeps its account", async () => {
+  const old = "http://homeassistant.local:8123/";
+  const { check, settings, prompts, values } = fixture();
+  await check(first, old);
+  settings.drafts = true;
+
+  // The same person, and then somebody else who has to be asked for.
+  await check(first, home, true, [old]);
+  assert.deepEqual(prompts, []);
+  for (const key of [...values.keys()].slice(1)) values.delete(key);
+  await assert.rejects(check(other, home, true, [old]), {
+    code: "account_cancelled",
+  });
+  assert.equal(prompts.length, 1);
 });

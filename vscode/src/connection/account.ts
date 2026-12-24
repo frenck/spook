@@ -4,7 +4,7 @@ import { editorError } from "../protocol/client.ts";
 import { displayName } from "./home.ts";
 import type { Remote } from "./session.ts";
 
-async function fingerprint(...parts: string[]) {
+export async function fingerprint(...parts: string[]) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(JSON.stringify(parts)),
@@ -22,7 +22,20 @@ export function accountGuard(
   switched?: (home: string) => void,
   // Whoever signed in, also when this workspace keeps another account.
   signedIn?: (home: string, account: string) => void,
+  // What this home was called here before it was joined with another one.
+  former: (home: string) => string[] = () => [],
 ) {
+  // The account of a workspace that never saw the home under its key of now.
+  async function boundBefore(home: string, user: string) {
+    for (const old of former(home)) {
+      const account = state.get<string>(
+        "spook.account." + (await fingerprint(old)),
+      );
+      if (account === (await fingerprint(old, user))) return true;
+    }
+    return false;
+  }
+
   let pending = Promise.resolve();
   return async function check(remote: Remote, current: () => boolean) {
     const { home, client } = remote;
@@ -39,8 +52,9 @@ export function accountGuard(
       !/^[a-f0-9]{32}$/.test(user.id)
     )
       throw editorError("invalid_response");
+    const userId = user.id;
     const key = "spook.account." + (await fingerprint(home));
-    const id = await fingerprint(home, user.id);
+    const id = await fingerprint(home, userId);
     if (!current()) return;
     remote.account = id;
     signedIn?.(home, id);
@@ -49,6 +63,10 @@ export function accountGuard(
       if (!current()) return;
       const previous = state.get<string>(key);
       if (previous === id) return;
+      if (previous === undefined && (await boundBefore(home, userId))) {
+        if (current()) await state.update(key, id);
+        return;
+      }
       const legacy = previous === undefined;
       const blocked = () =>
         Object.assign(new Error("Workspace account mismatch"), {

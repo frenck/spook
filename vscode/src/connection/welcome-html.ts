@@ -92,6 +92,7 @@ ${studio ? "" : `<button id="openConfigurationFolder" class="link">${local("Open
 const api=acquireVsCodeApi();
 const get=id=>document.getElementById(id);
 const main=document.querySelector('main'),heading=document.querySelector('h1');
+const rows=new Map();
 // The host ignores these as well while the home is away.
 const needsHome=['openAutomation','openScript','openScene','openDashboard','openConfigurationFolder'];
 for(const button of document.querySelectorAll('button'))button.onclick=()=>api.postMessage(button.id);
@@ -114,14 +115,19 @@ function show({view,title,detail,away,offers}){
 }
 window.addEventListener('message',({data})=>{
  if(data.view){show(data);return}
- if(data.reset){get('saved').replaceChildren();get('nearby').replaceChildren();get('homes').hidden=true;say(get('looking'),'');say(get('notice'),'');return}
+ if(data.reset){rows.clear();get('saved').replaceChildren();get('nearby').replaceChildren();get('homes').hidden=true;say(get('looking'),'');say(get('notice'),'');return}
  if('looking' in data){get('homes').hidden=false;get('homes').classList.add('looks');say(get('looking'),data.looking);return}
  if('notice' in data){say(get('notice'),data.notice);return}
- const row=document.createElement('button');row.className='row';
- const name=document.createElement('span');name.textContent=data.name;
- const detail=document.createElement('small');detail.textContent=get('homes').dataset[data.nearby?'nearby':'saved']+(data.address===data.name?'':' · '+data.address);
- row.append(name,detail);row.onclick=()=>api.postMessage(data.id);
- get(data.nearby?'nearby':'saved').append(row);get('homes').hidden=false;
+ let row=rows.get(data.id);
+ if(!row){
+  row=document.createElement('button');row.className='row';
+  row.append(document.createElement('span'),document.createElement('small'));
+  row.onclick=()=>api.postMessage(data.id);
+  rows.set(data.id,row);
+  get(data.nearby?'nearby':'saved').append(row);get('homes').hidden=false;
+ }
+ say(row.firstChild,data.name);
+ say(row.lastChild,get('homes').dataset[data.nearby?'nearby':'saved']+(data.address===data.name?'':' · '+data.address));
 });
 api.postMessage('ready');
 </script></body></html>`;

@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
 import type { Remote } from "../../../src/connection/session.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import {
   changed,
@@ -30,6 +31,7 @@ hooks.deregister();
 
 type Piece = string | { name: string; target: number };
 type View = {
+  home: string;
   heading: string;
   question: string;
   rows: { text: Piece[]; buttons: { label: string; target: number }[] }[];
@@ -464,4 +466,19 @@ test("next to what went wrong there is no ghost, and Ask Again stands out", asyn
   lost.why.ask(lost.remote, "light.hallway");
   await lost.connect(undefined, lost.remote.home);
   assert.equal(lost.view().mood, undefined);
+});
+
+test("an open answer follows the name of the home, and moves nobody", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const h = host();
+  h.why.ask(h.remote, "light.hallway");
+  await h.answer(chain);
+  const before = h.view();
+  assert.equal(before.home, "Home");
+  const { home } = h.remote;
+  knowSavedHomes([{ home, name: "Home", chosenName: "Cabin" }]);
+  const after = h.view();
+  assert.deepEqual(after, { ...before, home: "Cabin", focus: false });
+  assert.equal(h.panels[0].reveals, 0);
+  assert.equal(h.requests.length, 1);
 });

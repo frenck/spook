@@ -2,6 +2,7 @@ import { locale, t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
 import { requireSpook } from "../too-old.ts";
 import { commands, window, type Uri, type ExtensionContext } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
@@ -189,7 +190,8 @@ export function registerEntityInvestigation(
               description: name ? id : undefined,
             })),
             {
-              title: t("Find runs that used an entity") + " · " + remote.name,
+              title:
+                t("Find runs that used an entity") + " · " + homeName(remote),
               placeHolder: t("Choose an entity by name or ID"),
               matchOnDescription: true,
             },

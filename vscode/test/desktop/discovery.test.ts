@@ -11,7 +11,11 @@ test("prefer secure Home Assistant URLs and accept legacy announcements", () => 
       "internal_url=http://192.168.1.8:8123",
       "external_url=https://home.example",
     ]),
-    { name: "Hallway = Home", home: "https://home.example/" },
+    {
+      name: "Hallway = Home",
+      home: "https://home.example/",
+      only: "https://home.example/",
+    },
   );
   assert.equal(
     advertisedHome("Home", ["base_url=http://homeassistant.local:8123"])?.home,
@@ -86,14 +90,24 @@ test("migrate an existing session, isolate same-name homes, and sign out indepen
     refreshToken: "secret2",
   });
   assert.deepEqual(await homes.list(), [
-    { home: second, name: "Home" },
-    { home: first.home, name: "Home" },
+    {
+      home: second,
+      name: "Home",
+      chosenName: undefined,
+      addresses: [second],
+    },
+    {
+      home: first.home,
+      name: "Home",
+      chosenName: undefined,
+      addresses: [first.home],
+    },
   ]);
   assert.equal((await homes.get(second))?.refreshToken, "secret2");
   assert.equal(await homes.get("https://one.example/other/"), undefined);
-  await homes.update(second);
+  await homes.forget(second);
   assert.deepEqual(await homes.get(first.home), first);
   assert.equal(await homes.get(second), undefined);
-  await homes.update(first.home);
+  await homes.forget(first.home);
   assert.equal(value, undefined);
 });

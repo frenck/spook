@@ -218,6 +218,7 @@ test("inspecting a visit drops pending variable changes on step or connection ch
   let active = true;
   const remote = {
     home: "home",
+    address: "home",
     client: {
       request(type: string, fields: unknown) {
         assert.equal(type, "trace/get");
@@ -396,6 +397,7 @@ test("step both ways through repeated visits without wrapping or calling Home As
   const requests: string[] = [];
   const remote = {
     home: "home",
+    address: "home",
     client: {
       async request(type: string) {
         requests.push(type);
@@ -666,6 +668,7 @@ test("the full error is read when somebody asks, with a warning, and copied only
   const calls: string[] = [];
   const remote = {
     home: "home",
+    address: "home",
     client: {
       async request(type: string) {
         calls.push(type);

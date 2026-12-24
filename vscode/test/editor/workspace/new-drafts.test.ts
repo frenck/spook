@@ -26,6 +26,10 @@ export class Disposable {}
 export class EventEmitter {fire(){}}
 export class Uri {
   static from(fields){return Object.assign(new Uri(),fields)}
+  static parse(text){
+    const {groups}=/^(?<scheme>[^:]*):[/][/](?<authority>[^/]*)(?<path>.*)$/.exec(text);
+    return Uri.from(groups);
+  }
   toString(){return this.scheme+"://"+this.authority+this.path}
 }
 export const window={registerFileDecorationProvider(){},showWarningMessage(){}};
@@ -57,6 +61,8 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
+const { knowConnectedHome } =
+  await import("../../../src/connection/home-name.ts");
 const { registerFiles } =
   await import("../../../src/editor/workspace/draft-files.ts");
 hooks.deregister();
@@ -76,7 +82,7 @@ const item: ManagedDocument = {
 const submitted = "# local comment\n" + render(item.config);
 const edited = submitted.replace("Hall", "Evening");
 
-function fixture(current?: () => { home: string; name: string }) {
+function fixture() {
   const state = new Map<string, unknown>();
   const secrets = new Map<string, string>();
   const context = {
@@ -89,6 +95,7 @@ function fixture(current?: () => { home: string; name: string }) {
         else state.set(key, value);
       },
     },
+    globalState: { get: () => undefined },
     secrets: {
       async get(key: string) {
         return secrets.get(key);
@@ -115,7 +122,7 @@ function fixture(current?: () => { home: string; name: string }) {
       return { revision: "r2", loaded: true, load_error: null };
     },
   };
-  const reload = () => registerFiles(context, api, undefined, current);
+  const reload = () => registerFiles(context, api);
   return { reload, files: reload(), api, state, secrets, calls };
 }
 
@@ -472,16 +479,16 @@ test("automatic Home Assistant YAML leaves local YAML alone", () => {
   assert.equal(doc.languageId, "yaml");
 });
 
-test("breadcrumbs use the connected home's name without changing document identity", async () => {
-  let name = "Canal House";
-  const { files } = fixture(() => ({ home, name }));
+test("breadcrumbs use the name of the home without changing document identity", async () => {
+  const { files } = fixture();
+  knowConnectedHome({ home, name: "Canal House" });
   const uri = await files.sourceUri(home, ref, item.key);
   assert.equal(uri.path, "/Canal House/automations/hall.yaml");
-  name = "North / West";
+  knowConnectedHome({ home, name: "North / West" });
   const renamed = await files.sourceUri(home, ref, item.key);
   assert.equal(renamed.authority, uri.authority);
   assert.equal(renamed.path, "/North ∕ West/automations/hall.yaml");
-  name = "..";
+  knowConnectedHome({ home, name: ".." });
   assert.equal(
     (await files.sourceUri(home, ref, item.key)).path,
     "/house.example/automations/hall.yaml",

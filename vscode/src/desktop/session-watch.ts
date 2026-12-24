@@ -99,7 +99,7 @@ export function sessionWatch(
         if (cached && cached.expiresAt > Date.now()) return cached;
         // Concurrent requests share one exchange. A caller that already
         // started its HTTP request keeps its original Authorization header.
-        renewing ??= mcpGrant(home, saved, lifetime.signal)
+        renewing ??= mcpGrant(remote.address, saved, lifetime.signal)
           .then((grant) => {
             if (!grant) return;
             const remaining = grant.expiresAt - Date.now();
@@ -133,7 +133,7 @@ export function sessionWatch(
         return grant;
       }
       sessions.set(remote, { current, grant });
-      remote.repairRequest = repairRequests(home, grant);
+      remote.repairRequest = repairRequests(remote.address, grant);
       verified.emit("ready", remote);
       return { dispose };
     } catch (error) {

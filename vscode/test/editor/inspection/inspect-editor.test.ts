@@ -76,6 +76,7 @@ function host(key = "hall") {
   };
   state.current = {
     home: studioHome,
+    address: studioHome,
     client: {
       result: { capabilities: ["editor.inspect"] },
       async subscribe(_: string, fields: { session: string }) {

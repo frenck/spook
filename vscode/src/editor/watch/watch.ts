@@ -9,6 +9,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { wasState, type Away } from "../../connection/away.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
@@ -419,7 +420,7 @@ export function registerWatch(
       const choice = await window.showInformationMessage(
         t(
           "Send this template to {0} while Watch is visible?",
-          display(remote.name),
+          homeName(remote),
         ),
         {
           modal: true,

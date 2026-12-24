@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Reconnect } from "../../src/connection/reconnect.ts";
 import { refreshSaved } from "../../src/desktop/oauth.ts";
+import { homeURL } from "../../src/connection/home.ts";
 
 for (const code of [
   "EHOSTUNREACH",
@@ -26,7 +27,12 @@ for (const code of [
       }),
     };
     await retry.run(false, async (signal) => {
-      await refreshSaved(homes, "https://one.example/", signal);
+      await refreshSaved(
+        homes,
+        "https://one.example/",
+        homeURL("https://one.example/"),
+        signal,
+      );
       return undefined;
     });
     assert.equal(attempts, 20, `attempts: ${attempts}`);

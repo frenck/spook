@@ -3,7 +3,13 @@ import test from "node:test";
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { fakeHome } from "./home.ts";
-import { mock, openConfigurationFolder, openWindow } from "./vscode.ts";
+import {
+  configurationHome,
+  mock,
+  openConfigurationFolder,
+  openWindow,
+  settle,
+} from "./vscode.ts";
 
 function start(server = fakeHome(), options: { mounted?: boolean } = {}) {
   const view = openWindow(server, { mounted: false, ...options });
@@ -109,6 +115,7 @@ test("Studio Code Server has the folder itself, so nothing opens", async () => {
 
 test("a folder in the window that nobody knew the home of starts over with it", async () => {
   const { view, open, revealed } = start(fakeHome(), { mounted: true });
+  await settle();
   // As if another computer made this window.
   view.bound.delete("spook.workspaceRoots");
   await assert.rejects(view.provider.readDirectory(view.root), /does not know/);
@@ -122,4 +129,46 @@ test("a folder in the window that nobody knew the home of starts over with it", 
 
   await open();
   assert.equal(revealed().length, 1);
+});
+
+test("VS Code knows whose folder it is before it looks at it", async () => {
+  for (const folders of [
+    [],
+    [{ name: "project", uri: mock.Uri.parse("file:///project") }],
+  ]) {
+    const h = start();
+    const key = "spook.workspaceRoots";
+    h.view.workspace.workspaceFolders = folders;
+
+    await settle();
+    // An older write comes back, and takes the place of this one.
+    h.view.bound.delete(key);
+    const { globalState } = h.view.context;
+    const { update } = globalState;
+    let lost = 0;
+    globalState.update = async (name: string, value: unknown) => {
+      const before = h.view.bound.get(name);
+      await update(name, value);
+      if (name !== key || lost++ >= 2) return;
+      await Promise.resolve();
+      h.view.bound.set(name, before);
+    };
+
+    await h.open();
+    const root = folders.length ? h.added()[0].uri : h.opened()[0][1];
+    assert.equal(
+      configurationHome(h.view.context, root)?.home,
+      h.view.remote.home,
+    );
+  }
+});
+
+test("a folder VS Code cannot remember is not opened", async () => {
+  const h = start();
+  await settle();
+  h.view.bound.delete("spook.workspaceRoots");
+  h.view.context.globalState.update = async () => {};
+  await h.open();
+  assert.match(h.view.messages()[0], /Could not open the configuration folder/);
+  assert.deepEqual([...h.opened(), ...h.added()], []);
 });

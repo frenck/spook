@@ -15,13 +15,16 @@ import {
 } from "vscode";
 import type { Away } from "../../connection/away.ts";
 import { studioHome } from "../../connection/home.ts";
+import { hasName, homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { locale, t } from "../../i18n.ts";
 import {
   configurationHome,
   configurationRoot,
   configurationScheme,
+  gaveFolderName,
   mountedFolder,
+  keepFolder,
 } from "../workspace/home-workspace.ts";
 import { configurationFolder, type ConfigurationFolder } from "./folder.ts";
 import { nameOf } from "./listings.ts";
@@ -166,7 +169,7 @@ export function registerConfigurationFolders(
     void window.showInformationMessage(
       t(
         "This is the configuration folder of {0}, with the code that runs there. Other extensions and AI agents in this window can read and change these files too.",
-        connected.name,
+        homeName(connected),
       ),
     );
   }
@@ -202,7 +205,11 @@ export function registerConfigurationFolders(
     for (const { name, uri } of workspace.workspaceFolders ?? []) {
       const folder = folderAt(uri);
       const waitsFor = folder?.waitsFor();
-      if (folder && waitsFor) return { name, home: folder.home, waitsFor };
+      if (!folder || !waitsFor) continue;
+
+      // Without a name of its own, it is the folder somebody sees.
+      const { home } = folder;
+      return { name: hasName(home) ? homeName(home) : name, home, waitsFor };
     }
   }
 
@@ -216,6 +223,40 @@ export function registerConfigurationFolders(
     );
     if (choice && waiting()?.waitsFor === "connection")
       await connectLinked(folder.home);
+  }
+
+  // The Explorer shows a name that somebody can change. Only one that came from
+  // Spook follows the home. The window of one folder has none: VS Code shows
+  // its address there, and that never changes.
+  const toFollow = new Set<string>();
+  function followNames() {
+    if (!workspace.workspaceFile || !workspace.isTrusted) return;
+    const mounted = workspace.workspaceFolders ?? [];
+    for (const { index, name, uri } of mounted) {
+      const home = folderAt(uri)?.home;
+      if (!home || !toFollow.delete(home) || !hasName(home)) continue;
+
+      const next = homeName(home);
+      if (name === next || !gaveFolderName(context, uri, name)) continue;
+
+      // VS Code takes one change at a time, and tells when it is done.
+      void keepFolder(context, { home, root: uri }, next).catch(
+        () => undefined,
+      );
+      if (!workspace.updateWorkspaceFolders(index, 1, { uri, name: next }))
+        toFollow.add(home);
+      return;
+    }
+  }
+
+  function renamed() {
+    for (const { uri } of workspace.workspaceFolders ?? []) {
+      const home = folderAt(uri)?.home;
+      if (home) toFollow.add(home);
+    }
+    followNames();
+    showContext();
+    showDestination();
   }
 
   const noticeTitles = {
@@ -308,7 +349,11 @@ export function registerConfigurationFolders(
     workspace.onDidCloseTextDocument(
       each((folder, doc) => folder.documentClosed(doc)),
     ),
-    workspace.onDidChangeWorkspaceFolders(showContext),
+    onHomeNames(renamed),
+    workspace.onDidChangeWorkspaceFolders(() => {
+      showContext();
+      followNames();
+    }),
     workspace.onDidChangeConfiguration((event) => {
       if (
         event.affectsConfiguration("spook.configurationFolder.hideSystemFiles")

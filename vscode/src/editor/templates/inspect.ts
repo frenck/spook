@@ -9,6 +9,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { decodedTemplate, selectedTemplate, templateText } from "./decoded.ts";
@@ -133,7 +134,7 @@ export function registerTemplateInspection(
         source.samples,
       );
       if (remote !== current() || !workspace.isTrusted || !valid()) return;
-      const lines = [remote.name];
+      const lines = [homeName(remote)];
       if (
         !source.templateFlow &&
         !source.templateEntity &&

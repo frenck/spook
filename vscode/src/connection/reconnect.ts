@@ -3,8 +3,8 @@ import { SetupRequired } from "../protocol/setup.ts";
 import { homeURL, plainLAN, type Home } from "./home.ts";
 import type { Remote } from "./session.ts";
 
-// Homes on plain HTTP that somebody allowed for good. The choice is kept with
-// the sign-in, so this only holds what was read from there.
+// Homes known by an address on plain HTTP that can still connect by themselves.
+// Why is kept with the sign-in, so this only holds what was read from there.
 const allowed = new Set<string>();
 
 export function allowPlainHTTP(home: string, allow: boolean) {
@@ -102,6 +102,7 @@ function mayPass(error: Error) {
   return (
     code === "disconnected" ||
     code === "timeout" ||
+    code === "unproven" ||
     error.name === "TimeoutError"
   );
 }

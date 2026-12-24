@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, QuickPickItem } from "vscode";
 import { studioHome } from "../../src/connection/home.ts";
+import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { DocumentChoice } from "../../src/editor/workspace/document-picker.ts";
 import type { Remote } from "../../src/connection/session.ts";
 
@@ -26,8 +27,8 @@ const stub =
     return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
   }
   export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
-    showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
-    registerWebSignOut=noop, newCommand=noop,configurationScheme="spook-config",workspaceHome=()=>session.folder,
+    renameWebHome=noop, showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
+    registerWebSignOut=noop, newCommand=noop,configurationScheme="spook-config",sameLabel=(root,name)=>root.authority===name,workspaceHome=()=>session.folder,
     openConfigurationFolder=(_,remote)=>session.opened.push(remote.home);
 `);
 const { window, commands, session } = await import(stub);
@@ -44,6 +45,8 @@ const hooks = registerHooks({
           "./connection/details/commands.ts",
           "./connection/details/problem.ts",
           "./connection/home.ts",
+          "./connection/home-name.ts",
+          "./connection/joined.ts",
           "./connection/away.ts",
           "./editor/drafts/api.ts",
         ].includes(name))
@@ -56,7 +59,7 @@ const { register } = await import("../../src/extension.ts");
 hooks.deregister();
 
 type Item = QuickPickItem & { command?: string };
-function start(home = "https://home.example/", desktop = true) {
+function start(home = "https://home.example/", desktop = true, host = {}) {
   session.tabs = [];
   session.opened = [];
   session.live = [];
@@ -65,6 +68,7 @@ function start(home = "https://home.example/", desktop = true) {
   const requests: string[] = [];
   session.current = {
     home,
+    address: home,
     name: "Lake house",
     client: {
       homeassistant: "2026.12.1",
@@ -118,6 +122,7 @@ function start(home = "https://home.example/", desktop = true) {
       savedSignOut: (remote: Remote) => async () => {
         signedOut.push(remote);
       },
+      ...host,
     } as unknown as Parameters<typeof register>[1],
   );
   return {
@@ -239,10 +244,7 @@ test("Open and direct pickers keep save guidance separate from the disappearing 
     ) => {
       assert.deepEqual(rows, choices);
       const label = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
-      assert.equal(
-        options.title,
-        "Open " + label + " · Lake house (home.example)",
-      );
+      assert.equal(options.title, "Open " + label + " · Lake house");
       assert.equal(options.matchOnDescription, true);
       assert.equal(options.matchOnDetail, true);
       assert.match(
@@ -412,7 +414,10 @@ test("waiting for the first connection shows no views yet", () => {
 
 test("a mounted configuration uses one connected indicator and restores the disconnected action", () => {
   const home = "https://example.test/";
-  session.folder = { home, root: { scheme: "spook-config" } };
+  session.folder = {
+    home,
+    root: { scheme: "spook-config", authority: "Lake house" },
+  };
   try {
     const { status } = start(home);
     assert.equal(status.visible, false);
@@ -426,6 +431,49 @@ test("a mounted configuration uses one connected indicator and restores the disc
   }
 });
 
+test("another name for the home changes the status, also in a window of its folder", (t) => {
+  const home = "https://home.example/";
+  t.after(() => {
+    delete session.folder;
+    knowSavedHomes([]);
+  });
+  session.folder = {
+    home,
+    root: { scheme: "spook-config", authority: "Lake house" },
+  };
+  const { status } = start(home);
+  assert.equal(status.visible, false);
+
+  // VS Code keeps the first name of such a window, so ours has to be there.
+  knowSavedHomes([{ home, name: "Lake house", chosenName: "Cabin" }]);
+  assert.equal(status.text, "$(remote) Cabin");
+  assert.equal(status.visible, true);
+
+  knowSavedHomes([{ home, name: "Lake house" }]);
+  assert.equal(status.text, "$(remote) Lake house");
+  assert.equal(status.visible, false);
+
+  // A second home with the same name makes the address part of both.
+  knowSavedHomes([
+    { home, name: "Lake house" },
+    { home: "https://second.example/", name: "Lake house" },
+  ]);
+  assert.equal(status.text, "$(remote) Lake house (home.example)");
+  assert.equal(status.visible, true);
+  session.display(undefined, {
+    home,
+    since: 1,
+    state: "unanswered",
+    trying: false,
+  });
+  assert.match(
+    status.text,
+    /^\$\(debug-disconnect\) Lake house \(home\.example\) /,
+  );
+  knowSavedHomes([{ home, name: "Lake house" }]);
+  assert.doesNotMatch(status.text, /home\.example/);
+});
+
 test("the browser opens with the folder of the home and stays closed on reconnect", (t) => {
   t.after(() => delete session.folder);
   const home = "https://home.example/";
@@ -437,4 +485,25 @@ test("the browser opens with the folder of the home and stays closed on reconnec
   session.display(undefined);
   session.display(session.current);
   assert.deepEqual(session.tabs, [home]);
+});
+
+test("a browser has the place to rename a home in its menu, once it is signed in", async () => {
+  const home = "https://home.example/";
+  const renamed: string[] = [];
+  const saved: { home: string }[] = [];
+  const { click } = start(home, false, {
+    savedHomes: async () => saved,
+    renameHome: async (address: string) => void renamed.push(address),
+  });
+  const offered: boolean[] = [];
+  window.showQuickPick = (items: Item[]) => {
+    const item = items.find(({ command }) => command === "spook.renameHome");
+    offered.push(!!item);
+    return item;
+  };
+  await click();
+  assert.deepEqual([offered, renamed], [[false], []]);
+  saved.push({ home });
+  await click();
+  assert.deepEqual([offered, renamed], [[false, true], [home]]);
 });

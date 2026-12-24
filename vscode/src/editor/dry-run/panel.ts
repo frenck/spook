@@ -5,6 +5,7 @@ import {
   type TextDocumentChangeEvent,
   type WebviewPanel,
 } from "vscode";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder, type Mood } from "../../pages/ghost.ts";
@@ -311,6 +312,7 @@ export function registerTryPanel(
       const hint = !!told && !sameAsAsked(told.changed);
       void panel.webview.postMessage({
         ...drawn,
+        home: homeName(remote),
         version: targets.version,
         focus,
         status: statusText(),
@@ -569,14 +571,16 @@ export function registerTryPanel(
         tell();
       },
     };
+    const names = onHomeNames(() => tell());
     panel.onDidDispose(() => {
+      names.dispose();
       request++;
       clearTimeout(looking);
       edits.dispose();
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = tryPage(remote.name, panel.webview);
+    panel.webview.html = tryPage(homeName(remote), panel.webview);
     return open;
   }
 

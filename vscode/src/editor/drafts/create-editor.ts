@@ -15,7 +15,7 @@ import type {
   ExplorerCategory,
   ExplorerFolder,
 } from "../workspace/explorer-model.ts";
-import { homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, DocumentKind, PendingCategory } from "./draft.ts";
 import { canCreate } from "./create.ts";
@@ -46,11 +46,7 @@ export function registerCreation(
       : await openNew(...args);
     if (current() !== remote) {
       void window.showInformationMessage(
-        t(
-          "The new {0} is in Local Drafts for {1}.",
-          t(kind),
-          remote?.home === home ? remote.name : homeHost(home),
-        ),
+        t("The new {0} is in Local Drafts for {1}.", t(kind), homeName(home)),
       );
       return;
     }
@@ -157,7 +153,7 @@ export function registerCreation(
     await open(draft.home, draft.kind, plan, remote);
     if (current() === remote)
       window.setStatusBarMessage(
-        t("Created a local copy for {0}.", homeHost(draft.home)),
+        t("Created a local copy for {0}.", homeName(draft.home)),
         4000,
       );
   };

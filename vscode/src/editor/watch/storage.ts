@@ -150,6 +150,32 @@ export function templatePins(secrets: SecretStorage) {
     });
   }
 
+  // Two homes that become one, the one that stays first. Somebody agreed to
+  // send a template to the home it was for, so that is asked again.
+  async function together(from: string, into: string) {
+    const [kept, more] = await Promise.all([list(into), list(from)]);
+    if (kept.trouble || more.trouble)
+      throw new Error("The template watches cannot be read");
+    return [
+      ...kept.pins,
+      ...more.pins
+        .filter(
+          ({ template }) => !kept.pins.some((pin) => pin.template === template),
+        )
+        .map(({ accounts: _, ...pin }) => pin),
+    ];
+  }
+
+  async function tooMany(from: string, into: string) {
+    return Math.max(0, (await together(from, into)).length - limit);
+  }
+
+  async function adopt(from: string, into: string) {
+    const pins = await together(from, into);
+    const kept = await change(into, () => pins);
+    if (kept?.trouble) throw new Error("The template watches were not stored");
+  }
+
   // Also hears this window itself.
   function onChange(run: () => void) {
     return secrets.onDidChange(({ key }) => {
@@ -157,5 +183,5 @@ export function templatePins(secrets: SecretStorage) {
     });
   }
 
-  return { list, change, clear, onChange };
+  return { list, change, clear, onChange, tooMany, adopt };
 }

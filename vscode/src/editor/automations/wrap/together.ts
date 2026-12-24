@@ -5,7 +5,8 @@ import {
   WorkspaceEdit,
   type TextDocument,
 } from "vscode";
-import { displayName, homeHost } from "../../../connection/home.ts";
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { listText, t } from "../../../i18n.ts";
 import type { DocumentRef, Draft, Snapshot } from "../../drafts/draft.ts";
@@ -43,8 +44,6 @@ type Kept = {
 };
 
 type Caller = { doc: TextDocument; draft: Draft; remote: Remote; text: string };
-
-const homeName = ({ name, home }: Remote) => displayName(name, homeHost(home));
 
 const callsIn = (text: string) =>
   new Set(calledScripts(text).map(({ id }) => id));

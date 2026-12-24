@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { PendingLogin } from "../../src/connection/controller.ts";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
+import type { WebSessions } from "../../src/web/sessions.ts";
 import {
   callbackAddress,
   createHost,
@@ -12,6 +13,8 @@ import {
 
 const home = "https://home.example/";
 const jwt = "aaaa.bbbb.cccc";
+const addresses = (sessions: WebSessions) =>
+  sessions.homes().map(({ home }) => home);
 
 function answer(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -81,7 +84,7 @@ test("sign in through the editor callback with PKCE", async (t) => {
     "code=replayed&state=" + state,
   ]);
 
-  assert.equal(await signIn(home), "access");
+  assert.equal(await signIn({ home }), "access");
 
   const login = seen[0];
   assert.equal(login.origin + login.pathname, home + "auth/authorize");
@@ -132,7 +135,7 @@ test("ignore a callback for another path", async (t) => {
     return true;
   };
 
-  assert.equal(await signIn(home), "access");
+  assert.equal(await signIn({ home }), "access");
   assert.equal(requests[0].fields.get("code"), "right");
 });
 
@@ -141,8 +144,8 @@ test("reuse the session in memory, then revoke it on dispose", async (t) => {
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
 
-  assert.equal(await signIn(home), "access");
-  assert.equal(await signIn(home), "fresh");
+  assert.equal(await signIn({ home }), "access");
+  assert.equal(await signIn({ home }), "fresh");
   assert.equal(host.opened.length, 1);
   assert.equal(requests[1].fields.get("grant_type"), "refresh_token");
   assert.equal(requests[1].fields.get("refresh_token"), "refresh");
@@ -163,8 +166,8 @@ test("sign in again when Home Assistant forgot the session", async (t) => {
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
 
-  await signIn(home);
-  assert.equal(await signIn(home), "access");
+  await signIn({ home });
+  assert.equal(await signIn({ home }), "access");
   assert.equal(forgotten, true);
   assert.equal(host.opened.length, 2);
 });
@@ -176,7 +179,7 @@ test("offer the manual token when the callback is unusable", async (t) => {
   host.warningChoice = "Paste Access Token";
   host.tokenInput = ` ${jwt} `;
 
-  assert.equal(await signIn(home), jwt);
+  assert.equal(await signIn({ home }), jwt);
   assert.deepEqual(host.opened, []);
   assert.equal(requests.length, 0);
   assert.match(host.warnings[0], /cannot receive a callback/);
@@ -192,7 +195,7 @@ test("never use the manual token without being asked", async (t) => {
   host.resolved = "http://vscode.dev/callback";
   host.tokenInput = jwt;
 
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.equal(host.warnings.length, 1);
   assert.deepEqual(host.inputs, []);
 });
@@ -206,7 +209,7 @@ test("offer the manual token when the browser cannot read the answer", async (t)
   host.warningChoice = "Paste Access Token";
   host.tokenInput = jwt;
 
-  assert.equal(await signIn(home), jwt);
+  assert.equal(await signIn({ home }), jwt);
   assert.match(host.warnings[0], /could not read the answer/);
 });
 
@@ -215,7 +218,7 @@ test("offer the manual token when Home Assistant refuses", async (t) => {
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
 
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.match(host.warnings[0], /did not accept/);
 });
 
@@ -224,7 +227,7 @@ test("offer the manual token when the browser reports an error", async (t) => {
   const { host, signIn } = setup(t);
   browser(host, (state) => ["error=access_denied&state=" + state]);
 
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.match(host.warnings[0], /did not allow/);
   assert.equal(requests.length, 0);
 });
@@ -234,7 +237,7 @@ test("offer the manual token when the browser does not open", async (t) => {
   const { host, signIn } = setup(t);
   host.openExternal = () => false;
 
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.match(host.warnings[0], /browser did not open/);
   assert.equal(requests.length, 0);
 });
@@ -248,7 +251,7 @@ test("stay quiet when the person cancels", async (t) => {
     return true;
   };
 
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.deepEqual(host.warnings, []);
   assert.equal(requests.length, 0);
 
@@ -262,7 +265,7 @@ test("give up when the browser never comes back", async (t) => {
   const { host, signIn } = setup(t);
   host.openExternal = () => true;
 
-  const result = signIn(home);
+  const result = signIn({ home });
   await new Promise((resolve) => setImmediate(resolve));
   t.mock.timers.tick(180000);
 
@@ -298,9 +301,9 @@ test("let a newer sign-in replace an older one", async (t) => {
     return true;
   };
 
-  const first = signIn(home);
+  const first = signIn({ home });
   await firstBrowser;
-  const second = signIn("https://other.example/");
+  const second = signIn({ home: "https://other.example/" });
 
   assert.equal(await first, undefined);
   assert.equal(await second, "access");
@@ -312,8 +315,11 @@ test("let a newer sign-in replace an older one", async (t) => {
 test("refuse an address the web editor cannot reach", async (t) => {
   const { host, signIn } = setup(t);
 
-  assert.equal(await signIn("not an address"), undefined);
-  assert.equal(await signIn("http://homeassistant.local:8123"), undefined);
+  assert.equal(await signIn({ home: "not an address" }), undefined);
+  assert.equal(
+    await signIn({ home: "http://homeassistant.local:8123" }),
+    undefined,
+  );
   assert.equal(host.errors.length, 2);
   assert.deepEqual(host.opened, []);
   assert.deepEqual(host.warnings, []);
@@ -324,23 +330,23 @@ test("allow a Home Assistant on this machine over http", async (t) => {
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
 
-  assert.equal(await signIn("http://localhost:8123"), "access");
-  assert.equal(await signIn("http://[::1]:8123"), "access");
+  assert.equal(await signIn({ home: "http://localhost:8123" }), "access");
+  assert.equal(await signIn({ home: "http://[::1]:8123" }), "access");
 });
 
 test("refresh in this tab only and revoke a single home without touching the other", async (t) => {
   const requests = network(t, tokens);
   const { host, signIn, sessions } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  await signIn(home);
+  await signIn({ home });
   const other = "https://other.example/ha/";
-  await signIn(other);
-  assert.deepEqual(sessions.homes(), [home, other]);
+  await signIn({ home: other });
+  assert.deepEqual(addresses(sessions), [home, other]);
   assert.equal(await sessions.refresh(home), "fresh");
   await sessions.signOut(home);
   assert.equal(await sessions.refresh(home), undefined);
   assert.equal(requests.at(-1)?.url, home + "auth/revoke");
-  assert.deepEqual(sessions.homes(), [other]);
+  assert.deepEqual(addresses(sessions), [other]);
   assert.equal(await sessions.refresh(other), "fresh");
   assert.equal(requests.at(-1)?.url, other + "auth/token");
   assert.equal(host.opened.length, 2);
@@ -355,7 +361,7 @@ test("a server outage preserves the session for a silent retry", async (t) => {
   );
   const { host, signIn, sessions } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  await signIn(home);
+  await signIn({ home });
   await assert.rejects(sessions.refresh(home), { code: "disconnected" });
   offline = false;
   assert.equal(await sessions.refresh(home), "fresh");
@@ -373,12 +379,12 @@ test("a late token response cannot revive a signed-out tab session", async (t) =
   );
   const { host, signIn, sessions } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  await signIn(home);
+  await signIn({ home });
   const pending = sessions.refresh(home);
   await sessions.signOut(home);
   finish(answer({ access_token: "stale" }));
   assert.equal(await pending, undefined);
-  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(addresses(sessions), []);
 });
 
 test("signing out during a refresh does not start a new browser sign-in", async (t) => {
@@ -392,12 +398,12 @@ test("signing out during a refresh does not start a new browser sign-in", async 
   );
   const { host, signIn, sessions } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  await signIn(home);
-  const pending = signIn(home);
+  await signIn({ home });
+  const pending = signIn({ home });
   await sessions.signOut(home);
   finish(answer({ access_token: "stale" }));
   assert.equal(await pending, undefined);
-  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(addresses(sessions), []);
   assert.equal(host.opened.length, 1);
   assert.deepEqual(host.warnings, []);
 });
@@ -406,8 +412,8 @@ test("only the latest sign-in may open the browser after the refresh check", asy
   const requests = network(t, tokens);
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  const first = signIn(home);
-  const second = signIn("https://other.example/");
+  const first = signIn({ home });
+  const second = signIn({ home: "https://other.example/" });
   assert.equal(await first, undefined);
   assert.equal(await second, "access");
   assert.equal(host.opened.length, 1);
@@ -421,8 +427,8 @@ test("cancel during token exchange discards late credentials without prompting",
     return tokens(fields);
   });
   browser(host, (state) => ["code=good&state=" + state]);
-  assert.equal(await signIn(home), undefined);
-  assert.deepEqual(sessions.homes(), []);
+  assert.equal(await signIn({ home }), undefined);
+  assert.deepEqual(addresses(sessions), []);
   assert.deepEqual(host.warnings, []);
   assert.equal(requests[1].url, home + "auth/revoke");
   assert.equal(requests[1].fields.get("token"), "refresh");
@@ -432,10 +438,10 @@ test("dispose before the browser opens prevents this and later sign-ins", async 
   const requests = network(t, tokens);
   const { host, signIn } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
-  const pending = signIn(home);
+  const pending = signIn({ home });
   disposeAll(host);
   assert.equal(await pending, undefined);
-  assert.equal(await signIn(home), undefined);
+  assert.equal(await signIn({ home }), undefined);
   assert.deepEqual(host.opened, []);
   assert.deepEqual(requests, []);
 });
@@ -446,13 +452,13 @@ test("only an accepted login can refresh the tab session", async (t) => {
   browser(host, (state) => ["code=good&state=" + state]);
   const staged: PendingLogin[] = [];
   const stage = (login: PendingLogin) => staged.push(login);
-  assert.equal(await signIn(home, undefined, undefined, stage), "access");
-  assert.deepEqual(sessions.homes(), []);
+  assert.equal(await signIn({ home }, undefined, stage), "access");
+  assert.deepEqual(addresses(sessions), []);
   assert.equal(await sessions.refresh(home), undefined);
   await staged[0].accept();
   staged[0].discard();
-  assert.deepEqual(sessions.homes(), [home]);
-  assert.equal(await signIn(home, undefined, undefined, stage), "fresh");
+  assert.deepEqual(addresses(sessions), [home]);
+  assert.equal(await signIn({ home }, undefined, stage), "fresh");
   assert.equal(staged.length, 1);
   assert.equal(requests.length, 2);
 });
@@ -466,12 +472,13 @@ for (const reason of ["discard", "abort", "dispose", "supersede"]) {
       browser(host, (state) => ["code=good&state=" + state]);
       const controller = new AbortController();
       let staged!: PendingLogin;
-      await signIn(home, undefined, controller.signal, (login) => {
+      await signIn({ home }, controller.signal, (login) => {
         staged = login;
       });
       if (reason === "abort") controller.abort();
       else if (reason === "dispose") disposeAll(host);
-      else if (reason === "supersede") await signIn("https://other.example/");
+      else if (reason === "supersede")
+        await signIn({ home: "https://other.example/" });
       else staged.discard();
       await staged.accept();
       staged.discard();

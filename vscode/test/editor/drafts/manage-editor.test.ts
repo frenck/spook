@@ -49,6 +49,7 @@ function fixture(
   const removals: Removal[] = [];
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: ["script.delete"] },
       async request(type: string) {
@@ -153,6 +154,7 @@ test("rename prefills the saved name and refuses changes to the draft or connect
     };
     let remote = {
       home,
+      address: home,
       client: { result: { capabilities: ["script.save"] } },
     } as unknown as Remote;
     let prompts = 0;

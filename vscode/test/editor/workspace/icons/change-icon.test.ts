@@ -50,6 +50,7 @@ function fixture() {
   const remote = {
     name: "My home",
     home: "https://example.test/ha/",
+    address: "https://example.test/ha/",
     client: {
       result: { capabilities: ["editor.change_icon"] },
       async request(type: string, fields: unknown) {
@@ -107,7 +108,7 @@ test("Explorer picks from the registry override and returns true for a confirmed
     current: () => boolean,
   ) => {
     assert.equal(home, data);
-    assert.match(title, /script\.welcome.*example\.test/);
+    assert.match(title, /script\.welcome · /);
     assert.equal(icon, expected.current);
     assert.equal(current(), true);
     return "mdi:sun";
@@ -256,6 +257,7 @@ for (const outcome of ["reset", "cancel", "edited", "disconnected", "dirty"]) {
     let refreshed = false;
     let active: Remote | undefined = {
       home: draft.home,
+      address: draft.home,
       client: {
         result: { capabilities: ["dashboard.icon"] },
         async request(type: string, fields: unknown) {

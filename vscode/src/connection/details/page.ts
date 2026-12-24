@@ -2,6 +2,7 @@ import { escape, htmlText as local } from "../../webview-text.ts";
 import { locale, t } from "../../i18n.ts";
 import { homeAssistantLogo } from "../../home-assistant-logo.ts";
 import { displayName, studioHome } from "../home.ts";
+import { nameBesideAddress } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import {
   activityRows,
@@ -69,7 +70,7 @@ export function detailsPage(
   used = "",
 ) {
   const nonce = crypto.randomUUID();
-  const { client, home } = remote;
+  const { client, home, address } = remote;
   const { result } = client;
   const studio = home === studioHome;
   const activity = client.activity?.();
@@ -90,7 +91,7 @@ export function detailsPage(
 <header><span class="kicker">${local("Connection Details")}</span><button data-action="test" data-testing="${local("Testing…")}">${local("Test Connection")}</button></header>
 <div class="hero">
   ${homeAssistantLogo.replace("<svg ", '<svg class="mark" aria-hidden="true" ')}
-  <div class="identity"><h1>${escape(remote.name)}</h1><span>${studio ? "Studio Code Server" : escape(home)}</span></div>
+  <div class="identity"><h1>${escape(nameBesideAddress(remote))}</h1><span>${studio ? "Studio Code Server" : escape(address)}</span></div>
   <div class="state ${ok ? "" : "failed"}" role="status">${escape(report.status)}</div>
 </div>
 <nav aria-label="${local("Connection controls")}">
@@ -144,6 +145,11 @@ const buttons=[...document.querySelectorAll("button")];
 // once VS Code gives this page the focus, so it is never taken from an editor.
 const used=buttons.find(({dataset})=>dataset.action===document.querySelector("main").dataset.used);
 if(used) addEventListener("focus",()=>used.focus(),{once:true});
+// Another name for the home moves nothing else on this page.
+addEventListener("message",({data})=>{
+ document.querySelector("h1").textContent=data.name;
+ document.querySelector(".state").textContent=data.status;
+});
 for(const button of buttons) button.addEventListener("click",()=>{
  if(button.dataset.action==="test"){ button.disabled=true; button.textContent=button.dataset.testing; }
  api.postMessage(button.dataset.action);

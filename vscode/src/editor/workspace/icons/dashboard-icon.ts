@@ -1,6 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { requireSpook } from "../../too-old.ts";
-import { homeHost } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
@@ -8,7 +8,7 @@ import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
 function requireDashboard(remote: Remote, draft: Draft) {
   if (remote.home !== draft.home)
     throw new Error(
-      t("Connect to {0} to change this dashboard icon.", homeHost(draft.home)),
+      t("Connect to {0} to change this dashboard icon.", homeName(draft.home)),
     );
   if (
     draft.kind !== "dashboard" ||

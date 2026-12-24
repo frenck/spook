@@ -201,6 +201,7 @@ test("managed references overlay closed and open edits without opening tabs", as
   let connected = true;
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: ["editor.search"] },
       async request(type: string, args: unknown) {
@@ -274,6 +275,7 @@ test("a link can find its closed destination without opening an editor", async (
   const draft = { home, kind: "dashboard", ref: { id: "entry" } } as Draft;
   const remote = {
     home,
+    address: home,
     client: { result: { capabilities: [] } },
   } as unknown as import("../../../src/connection/session.ts").Remote;
   const reads: string[] = [];

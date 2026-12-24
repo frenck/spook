@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
@@ -1087,6 +1088,7 @@ test("permission loss suppresses a valid service list already queued for complet
   const session = new Session(() => {});
   const ready = session.switchTo(async (closed) => ({
     home: "https://example.test",
+    address: "https://example.test" as Address,
     name: "Test",
     client: await connectEditor(socket, "test", "1.0.0", contract, closed),
   }));

@@ -128,7 +128,6 @@ function drawSamples(samples){
   el("take").hidden=!samples.take;
 }
 window.addEventListener("message",({data})=>{
-  document.querySelector(".kicker").textContent=data.home;
   announce("heading",data.heading);
   announce("status",data.status);
   announce("say",data.say);

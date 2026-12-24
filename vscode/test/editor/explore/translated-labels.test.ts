@@ -98,6 +98,8 @@ test("inspector pairs translated integration and domain names with literal IDs",
   });
   env.clipboard.writeText = () => {};
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: { result: { capabilities: [] as string[] } },
   } as unknown as Remote;

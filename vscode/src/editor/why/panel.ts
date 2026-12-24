@@ -1,4 +1,5 @@
 import { ViewColumn, window, type WebviewPanel } from "vscode";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder, type Mood } from "../../pages/ghost.ts";
@@ -226,6 +227,7 @@ export function registerWhyPanel(
       const { question } = visit;
       void panel.webview.postMessage({
         ...drawn,
+        home: homeName(remote),
         version: targets.version,
         focus,
         left,
@@ -405,12 +407,14 @@ export function registerWhyPanel(
         tell();
       },
     };
+    const names = onHomeNames(() => tell());
     panel.onDidDispose(() => {
+      names.dispose();
       request++;
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = whyPage(remote.name, panel.webview);
+    panel.webview.html = whyPage(homeName(remote), panel.webview);
     return open;
   }
 

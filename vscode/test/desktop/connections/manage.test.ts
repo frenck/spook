@@ -6,12 +6,11 @@ import type { Home } from "../../../src/connection/home.ts";
 import { Homes } from "../../../src/desktop/homes.ts";
 import {
   forgetHome,
-  homeLabel,
   manageHomes,
   renameHome,
+  renameSavedHome,
   signOutHome,
   signOutForRemote,
-  validateName,
   type Action,
   type ConnectionDeps,
 } from "../../../src/desktop/connections/manage.ts";
@@ -51,16 +50,20 @@ async function setup(
       async pickAction() {
         return answers.action;
       },
-      async askName(_, validate) {
-        if (answers.name !== undefined)
-          assert.equal(validate(answers.name), undefined);
+      async askName() {
         return answers.name;
       },
+      pickAddress: async () => undefined,
+      pickAddressAction: async () => undefined,
+      askAddress: async () => undefined,
+      confirmAddress: async () => false,
+      confirmUnseen: async () => false,
+      looking: async (_, work) => work(),
       info: (message) => void log.push("info: " + message),
       warn: (message) => void log.push("warn: " + message),
     },
-    async revoke(home, saved) {
-      revoked.push(home + " " + saved.refreshToken);
+    async revoke(saved) {
+      revoked.push(saved.home + " " + saved.refreshToken);
       if (answers.revokeFails) throw new Error("offline");
     },
     confirmNetwork: async () => answers.network ?? true,
@@ -70,6 +73,10 @@ async function setup(
     disconnect: (home) => void disconnected.push(home),
     clearPins: async (home) => void cleared.push(home),
     forgetVersions: async (home) => void versions.push(home),
+    current: () => undefined,
+    connect: async () => undefined,
+    suggestions: () => [],
+    prove: async () => {},
   };
   return {
     deps,
@@ -83,22 +90,45 @@ async function setup(
   };
 }
 
-test("label homes by name, else host", () => {
-  assert.equal(homeLabel({ home: address, name: "Beach" }), "Beach");
-  assert.equal(homeLabel({ home: address }), "home.example");
-  assert.match(validateName("x".repeat(65)) ?? "", /64/);
-});
-
 test("rename keeps the session connected", async () => {
   const { deps, homes, log, disconnected, cleared } = await setup({
     name: "Beach house",
   });
   await renameHome(deps);
-  assert.equal((await homes.get(address))?.name, "Beach house");
+  assert.equal((await homes.get(address))?.chosenName, "Beach house");
+  assert.equal((await homes.get(address))?.name, "Home");
   assert.equal((await homes.get(address))?.refreshToken, "secret-token");
   assert.deepEqual(disconnected, []);
   assert.deepEqual(cleared, []);
-  assert.deepEqual(log, [`info: Renamed ${address} to Beach house.`]);
+  assert.deepEqual(log, [
+    "info: Spook calls this home Beach house on this device. Its name in Home Assistant is still the same.",
+  ]);
+});
+
+for (const name of ["", " \n ", "Home"])
+  test(`the name ${JSON.stringify(name)} goes back to the one of the home`, async () => {
+    const { deps, homes, log } = await setup({ name });
+    await homes.rename(address, "Beach house");
+    await renameHome(deps);
+    assert.equal((await homes.get(address))?.chosenName, undefined);
+    assert.deepEqual(log, [
+      "info: This home has its name from Home Assistant again: Home.",
+    ]);
+  });
+
+test("a rename from a message is about that home only", async () => {
+  const { deps, homes, log } = await setup({ name: "Cabin" });
+  deps.ui.pickHome = async () => assert.fail("unexpected picker");
+  const cabin = "https://cabin.example/";
+  await homes.update(cabin, { ...session, name: "Home" });
+  await renameSavedHome(deps, cabin);
+  assert.equal((await homes.get(cabin))?.chosenName, "Cabin");
+  assert.equal((await homes.get(address))?.chosenName, undefined);
+
+  log.length = 0;
+  await homes.forget(cabin);
+  await renameSavedHome(deps, cabin);
+  assert.match(log[0], /session .*changed/);
 });
 
 test("cancelled rename changes nothing", async () => {
@@ -215,7 +245,10 @@ for (const action of ["signOut", "forget"] as const) {
         action,
       });
       deps.depart = async (home, _, leave) => {
-        await homes.update(home, { ...session, refreshToken: "replacement" });
+        await homes.update(home, {
+          ...session,
+          refreshToken: "replacement",
+        });
         await leave();
       };
       await manageHomes(deps);
@@ -231,9 +264,9 @@ for (const action of ["signOut", "forget"] as const) {
 
 test("sign out leaves a new login intact when revocation completes", async () => {
   const { deps, homes, cleared, disconnected, log } = await setup();
-  deps.revoke = async (home, saved) => {
+  deps.revoke = async (saved) => {
     assert.equal(saved.refreshToken, session.refreshToken);
-    await homes.update(home, { ...session, refreshToken: "replacement" });
+    await homes.update(saved.home, { ...session, refreshToken: "replacement" });
   };
   await signOutHome(deps);
   assert.deepEqual(cleared, []);
@@ -278,7 +311,12 @@ for (const action of ["signOut", "forget"] as const) {
       });
       const replace = () =>
         homes.update(address, { ...session, refreshToken: "replacement" });
-      const entry = { home: address, name: "Home" };
+      const entry = {
+        home: address,
+        name: "Home",
+        chosenName: undefined,
+        addresses: [address],
+      };
       deps.ui.pickHome = async (list) => {
         assert.deepEqual(list, [entry]);
         if (prompt === "home") await replace();
@@ -309,7 +347,12 @@ for (const action of ["signOut", "forget"] as const) {
 test("a replacement login keeps its name when the rename prompt is open", async () => {
   const { deps, homes, log } = await setup({ action: "rename" });
   deps.ui.askName = async (entry) => {
-    assert.deepEqual(entry, { home: address, name: "Home" });
+    assert.deepEqual(entry, {
+      home: address,
+      name: "Home",
+      chosenName: undefined,
+      addresses: [address],
+    });
     await homes.update(address, {
       ...session,
       refreshToken: "replacement",
@@ -379,9 +422,9 @@ for (const phase of ["network", "drafts", "revoke"]) {
         };
       if (phase === "revoke") {
         const revoke = deps.revoke;
-        deps.revoke = async (home, saved) => {
+        deps.revoke = async (saved) => {
           active = false;
-          await revoke(home, saved);
+          await revoke(saved);
         };
       }
       await signOut(() => active);

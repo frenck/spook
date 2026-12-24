@@ -40,6 +40,7 @@ function host() {
   const nodes = new Set<unknown>([floor, area, device, entity, label]);
   const remote = {
     home: "https://house.test/",
+    address: "https://house.test/",
     name: "House",
     client: {
       async request(type: string, fields: unknown) {
@@ -83,7 +84,7 @@ function host() {
     choice: string,
   ) => {
     assert.ok(options.modal);
-    assert.match(options.detail, /house.test/);
+    assert.match(options.detail, /^House\n/);
     return choice;
   };
   window.showErrorMessage = window.showInformationMessage = (message: string) =>

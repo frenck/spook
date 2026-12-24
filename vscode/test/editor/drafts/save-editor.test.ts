@@ -712,6 +712,7 @@ for (const confirmed of [true, false]) {
     };
     const remote = {
       home,
+      address: home,
       name: "One",
       client: {
         result: {
@@ -911,6 +912,7 @@ function pair(alias = "Lights") {
   const entity_id = "script." + key;
   const remote = {
     home,
+    address: home,
     name: "One",
     client: {
       result: { capabilities: ["script.create", "script.open", "script.save"] },

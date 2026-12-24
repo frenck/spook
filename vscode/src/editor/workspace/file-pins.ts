@@ -1,5 +1,6 @@
 import { t } from "../../i18n.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, DocumentRef } from "../drafts/draft.ts";
 import { pinLimit, type recentDocuments } from "./recent.ts";
@@ -69,7 +70,7 @@ export function registerFilePins(
         };
       }),
       {
-        title: t("Unpin in Home") + " · " + remote.name,
+        title: t("Unpin in Home") + " · " + homeName(remote),
         placeHolder: t("Remove a shortcut from this device"),
       },
     );

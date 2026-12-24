@@ -171,6 +171,7 @@ function host(
   function connect(home: string, data?: HomeData, as = account) {
     active = {
       home,
+      address: home,
       name: home,
       account: as,
       client: {

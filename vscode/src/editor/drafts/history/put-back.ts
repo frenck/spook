@@ -7,7 +7,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { homeHost } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
@@ -186,7 +186,7 @@ export function puttingBack({
       "vscode.diff",
       now,
       files.originalComparison(uri, then),
-      `${item.ref.id} · ${homeHost(item.home)} · ${saved ? "Saved" : "Draft"} ↔ ${name}`,
+      `${item.ref.id} · ${homeName(item.home)} · ${saved ? "Saved" : "Draft"} ↔ ${name}`,
       { preview: false },
     );
     if (!valid()) return;

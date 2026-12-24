@@ -141,7 +141,12 @@ const features = {
     "editor.fill_in_blueprint",
     "editor.create_helper",
   ],
-  Navigation: ["editor.find", "editor.esphome", "editor.handoff"],
+  Navigation: [
+    "editor.find",
+    "editor.esphome",
+    "editor.handoff",
+    "editor.addresses",
+  ],
   Categories: [
     "automation.categories",
     "editor.categories",
@@ -188,6 +193,7 @@ const names: Record<string, string> = {
   "editor.find": "search Home Assistant by synonym and location",
   "editor.esphome": "find ESPHome devices",
   "editor.handoff": "open items from Home Assistant",
+  "editor.addresses": "more addresses for one home",
   "automation.categories": "automation categories",
   "editor.ownership": "item sources",
   "editor.categories": "item categories",
@@ -233,6 +239,8 @@ export function featureGroups(
   }
   return Object.entries(features).flatMap(([label, keys]) => {
     const description = keys
+      // A browser keeps no homes, so there is nothing to give an address to.
+      .filter((key) => desktop || key !== "editor.addresses")
       .filter((key) => offered(key) === supported)
       .map((key) => t(names[key] ?? key.split(".")[1]))
       .join(", ");

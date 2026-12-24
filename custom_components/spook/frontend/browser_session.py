@@ -73,7 +73,8 @@ def _browser_token(token: RefreshToken) -> bool:
     )
 
 
-def _eligible(token: RefreshToken | None) -> bool:
+def is_editor_sign_in(token: RefreshToken | None) -> bool:
+    """Tell whether an administrator signed in with VS Code on a desktop."""
     return bool(
         token
         and token.user.is_admin
@@ -94,7 +95,7 @@ def prepare_browser(
     if pending is None or not parent or not connection.remote:
         return False
     token = hass.auth.async_get_refresh_token(parent)
-    if not token or token.user is not connection.user or not _eligible(token):
+    if not token or token.user is not connection.user or not is_editor_sign_in(token):
         return False
     now = monotonic()
     for key, (until, *_) in list(pending.items()):
@@ -177,7 +178,7 @@ class BrowserSessionView(HomeAssistantView):
         token = hass.auth.async_get_refresh_token(parent)
         if (
             not token
-            or not _eligible(token)
+            or not is_editor_sign_in(token)
             or async_user_not_allowed_do_auth(hass, token.user, request)
         ):
             raise web.HTTPForbidden
@@ -202,7 +203,7 @@ class BrowserSessionView(HomeAssistantView):
         if (
             hass.data.get(_PENDING) is not pending
             or hass.auth.async_get_refresh_token(parent) is not token
-            or not _eligible(token)
+            or not is_editor_sign_in(token)
         ):
             hass.auth.async_remove_refresh_token(child)
             raise web.HTTPForbidden
@@ -242,7 +243,7 @@ async def async_setup_browser_sessions(hass: HomeAssistant) -> CALLBACK_TYPE:
         for child in list(user.refresh_tokens.values()):
             if _browser_token(child) and (client := child.client_id):
                 parent = client.removeprefix(_CLIENT)
-                if _eligible(user.refresh_tokens.get(parent)):
+                if is_editor_sign_in(user.refresh_tokens.get(parent)):
                     _link(hass, parent, child)
                 else:
                     hass.auth.async_remove_refresh_token(child)

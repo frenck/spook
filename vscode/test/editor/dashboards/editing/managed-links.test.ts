@@ -45,6 +45,7 @@ function fixture() {
   };
   const remote = {
     home,
+    address: home,
     client: { result: state, request: async () => state.search() },
   } as unknown as Remote;
   function add(id: string, text = link, source = home) {

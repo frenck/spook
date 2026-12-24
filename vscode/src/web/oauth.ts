@@ -1,4 +1,5 @@
 import { t } from "../i18n.ts";
+import type { Address } from "../connection/home.ts";
 import { SignInProblem } from "./problem.ts";
 
 // Home Assistant sign-in with IndieAuth and PKCE (S256). Protocol only: this
@@ -35,7 +36,7 @@ export async function challengeFor(crypto: Random, verifier: string) {
 }
 
 export function authorizeUrl(
-  home: string,
+  address: Address,
   request: {
     clientId: string;
     redirectUri: string;
@@ -43,7 +44,7 @@ export function authorizeUrl(
     challenge: string;
   },
 ) {
-  const url = new URL("auth/authorize", home);
+  const url = new URL("auth/authorize", address);
   url.search = new URLSearchParams({
     response_type: "code",
     client_id: request.clientId,
@@ -57,7 +58,7 @@ export function authorizeUrl(
 }
 
 async function post(
-  home: string,
+  address: Address,
   path: string,
   fields: Record<string, string>,
   { fetch: send = fetch, signal }: Options,
@@ -67,7 +68,7 @@ async function post(
   let body: string;
 
   try {
-    response = await send(new URL(path, home), {
+    response = await send(new URL(path, address), {
       method: "POST",
       body: new URLSearchParams(fields),
       redirect: "error",
@@ -115,7 +116,7 @@ const unavailable = () =>
   );
 
 export async function exchangeCode(
-  home: string,
+  address: Address,
   grant: {
     clientId: string;
     redirectUri: string;
@@ -125,7 +126,7 @@ export async function exchangeCode(
   options: Options = {},
 ): Promise<Tokens> {
   const { status, ok, data } = await post(
-    home,
+    address,
     "auth/token",
     {
       grant_type: "authorization_code",
@@ -155,12 +156,12 @@ export async function exchangeCode(
 
 // Returns nothing when Home Assistant no longer knows the refresh token.
 export async function refreshAccessToken(
-  home: string,
+  address: Address,
   session: { clientId: string; refreshToken: string },
   options: Options = {},
 ) {
   const { status, ok, data } = await post(
-    home,
+    address,
     "auth/token",
     {
       grant_type: "refresh_token",
@@ -180,12 +181,12 @@ export async function refreshAccessToken(
 }
 
 export async function revokeToken(
-  home: string,
+  address: Address,
   refreshToken: string,
   options: Options = {},
 ) {
   const { ok } = await post(
-    home,
+    address,
     "auth/revoke",
     { token: refreshToken },
     options,

@@ -1453,6 +1453,8 @@ when the window reloads. Automatic connections require HTTPS, loopback, or a
 home on plain HTTP that you let Spook remember. For another home on plain
 HTTP, or with a pasted access token, choose
 **Spook: Try Again** yourself. Disconnect to stop automatic reconnection.
+A home with [several addresses](#one-home-with-several-addresses) comes back
+through the first one that answers.
 Disconnecting, signing out or switching homes clears what the sidebar showed
 and closes the remote files without unsaved changes.
 
@@ -1473,8 +1475,8 @@ the same automation from a different workspace starts from Home Assistant’s
 saved version. Older copies can still be recovered in workspaces that
 already tracked the document. Signing out leaves drafts available locally.
 Spook checks the signed-in Home Assistant account before connecting a
-workspace to that home. It stores a fingerprint of the account ID and home
-address in workspace storage. Older drafts without an account prompt you
+workspace to that home. It stores a fingerprint of the account ID and the
+home in workspace storage. Older drafts without an account prompt you
 to confirm their owner before live checks resume. Cancel to stay offline.
 
 To use another account, open a separate workspace. To switch in the same
@@ -3298,7 +3300,21 @@ Expand a section to inspect request categories, subscriptions or editor access.
 It stays open when the connection drops.
 **Reconnect** stays on that home.
 **Where things go** says what leaves VS Code and where it goes.
-Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
+Spook calls a home by its name everywhere. When two of your homes share a name,
+the address stands behind it everywhere too, like **Home (cabin.example)**. A
+restart, a reload and other questions about what stops your home always say
+both.
+
+Rather have a name of your own? Connecting to a home whose name is taken offers
+**Rename in Spook…** once. You also find it in **Manage Saved Homes…** on
+desktop, and in the home menu in the status bar in a browser. It changes the
+name on this device only, never in Home Assistant. In a browser it lasts as
+long as the tab. Leave it empty to use the name from Home Assistant again. What
+is open follows the new name. A window that has only the configuration folder
+keeps the name it was opened with, and shows the new one in the status bar.
+Tabs that compare two versions keep their title as well.
+
+Use **Manage Saved Homes…** on desktop to rename a home, sign out or
 forget a session. Signing out revokes the session in Home Assistant. Forgetting
 removes it from this device only. Other desktop windows using that saved
 sign-in disconnect when VS Code reports its removal or replacement. Stored
@@ -3353,8 +3369,9 @@ it does not, choose **Try Again**, or **Change Address…** to correct what you
 typed.
 
 Sign in as an administrator in your browser. Desktop VS Code receives the
-one-time authorization code on a temporary loopback port. Each home URL
-has its own refresh token in VS Code SecretStorage. Run **Spook: Sign Out**
+one-time authorization code on a temporary loopback port. Each home
+has its own refresh token in VS Code SecretStorage, also when it has several
+addresses. Run **Spook: Sign Out**
 and select the home whose session you want to revoke. In **Connection Details**,
 **Disconnect** keeps the saved login. **Sign Out** under **Account** revokes
 the displayed desktop login across windows without another home picker.
@@ -3363,9 +3380,34 @@ Desktop prefers HTTPS and asks before using unencrypted HTTP on a private
 IPv4 address, a `.local` hostname or a name without a dot. Check the address
 before signing in. **Connect and Remember for This Home** keeps your answer
 with the saved sign-in, for that home only. Spook then connects and reconnects
-to it without asking. Others on the network may read the sign-in, and another
-network can have a home with the same name. Signing out or forgetting the home
-forgets this choice.
+to it without asking. Others on the network may read the sign-in. Signing out
+or forgetting the home forgets this choice.
+
+Another network can have a device at the same address, or with the same name.
+So on every address without HTTPS, your home first proves who it is, before
+Spook sends the saved sign-in there. It shows that it knows the sign-in, and
+neither side sends it for that. No right answer, no sign-in. This starts once
+you connected to a home with a Spook that can do it. **Connection Details**
+lists it as **more addresses for one home**.
+
+Did your home not prove itself? Then Spook says so, and there is nothing wrong
+with your password. Most likely the sign-in ended: Home Assistant drops one
+after 90 days without use, somebody can remove it in their profile, and a
+restored backup may not have it. Your account also has to be an administrator
+still. Home Assistant can also be starting, Spook can be off or removed there,
+or another device has the address now. Choose **Sign In Again** only when you
+are sure it is your home.
+
+Did you sign in again, and is it another home that lives there now? Then Spook
+keeps the two apart. The new one is saved as a home of its own. The old one
+keeps its drafts, earlier versions and pinned items, and has no address any
+more. Did it move? Give it the new one with **Addresses…** in **Manage Saved
+Homes…**. Did you set up your home again from scratch? Then forget the old one.
+
+Only HTTPS stops a device in between that passes everything on to your real
+home, and reads along. The same goes for one that takes over the address right
+after your home proved itself. Use HTTPS on a network you do not trust.
+
 The browser and the desktop extension host must share the same loopback interface. In VS Code for the web, Spook opens Home Assistant sign-in using the
 editor’s callback URL. Use HTTPS or localhost. Refresh tokens stay in memory
 for that tab. Switch homes or sign out within the tab. Spook can reconnect
@@ -3377,6 +3419,63 @@ for the current connection. A reverse proxy must preserve the CORS headers on `/
 The extension host must be able to reach Home Assistant directly.
 **Spook: Disconnect from Home Assistant** closes the current connection
 and leaves saved sign-ins available.
+
+### One home with several addresses
+
+A home often has more than one address: a local one, and one for when you are
+away. On desktop, Spook can use them all for one home, with one sign-in, one
+set of drafts, earlier versions and pinned items.
+
+Open **Manage Saved Homes…**, select your home and choose **Addresses…**. You
+see it when the Spook in that home supports it, after you connected once.
+
+- **Add an Address…** takes one you type. Addresses your home knows for itself
+  are in the list as a suggestion. Spook sends nothing there until you add
+  them. Before an address is added, the home behind it proves that it is
+  yours. Nobody there now? Then Spook asks whether to add it anyway, and the
+  home proves itself there first once it answers, also over HTTPS.
+- **Move Up** and **Move Down** set the order. It counts from the next
+  connection.
+- **Connect Through This Address** switches this window to it.
+- **Remove This Address** takes it away. When this window uses it, Spook
+  connects through another one first. If none answers, the address stays. The
+  last address cannot go: forget the home instead.
+
+Spook connects through the first address that answers. Addresses with HTTPS, on
+this computer or on plain HTTP that you let Spook remember go first, in your
+order. The other ones on plain HTTP come after those, and Spook asks before it
+uses one. So with a local address you did not let Spook remember, you go
+through the outside one at home too.
+
+The connection stays on its address until it drops. Come home with your laptop,
+and Spook looks again when the outside connection ends. Your tabs and drafts
+stay as they are, and Spook never sends an interrupted write again by itself.
+Links to Home Assistant use the address you are connected through. Two windows
+can use different addresses of one home.
+
+**Already signed in at both addresses?** Connect to one, and Spook notices that
+they are the same home. Its word is not enough: it has to know both sign-ins.
+Spook asks before it makes them one, and tells you what comes along. The same
+item changed in both keeps both changes, each as a local draft, and Spook says
+so. When there are more pinned items than fit, or one of the addresses is not
+of your home any more, you hear that first, and nothing changes. The window
+reloads afterwards. Did VS Code close halfway? Then Spook goes on with it the
+next time. You cannot split them again: you can remove an address later, but
+what was joined stays together. **Keep Apart** leaves them as two homes.
+
+A copy of your home, or a backup restored on another machine, says that it is
+the same home too. When both run, Spook tells you, and keeps them apart. When a
+home does not remember your last connection, Spook asks before it connects:
+after a restored backup that is fine, with a copy it is not. For this, your
+home keeps a list of made-up IDs, one for each time it started, up to 100. No
+times, and nothing about you.
+
+Is an address the one of another home now? Then Spook says which address it is,
+and stops there. Your drafts do not go to that home.
+
+VS Code keeps the addresses with your sign-in, on this device. Signing out or
+forgetting the home removes them all. In a browser and in Studio Code Server, a
+home has one address.
 
 ## Studio Code Server
 

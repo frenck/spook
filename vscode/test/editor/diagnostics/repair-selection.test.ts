@@ -22,6 +22,7 @@ test("source resolution uses current ownership and refuses ambiguous, missing an
   };
   const remote = {
     home: "https://home.test/",
+    address: "https://home.test/",
     client: {
       result: {
         capabilities: [

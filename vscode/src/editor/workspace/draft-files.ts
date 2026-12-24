@@ -1,6 +1,12 @@
 import { t } from "../../i18n.ts";
-import { homeBreadcrumb, homeHost, type Home } from "../../connection/home.ts";
+import { joinedHomes } from "../../connection/joined.ts";
 import {
+  homeAddress,
+  homeName,
+  onHomeNames,
+} from "../../connection/home-name.ts";
+import {
+  commands,
   Disposable,
   EventEmitter,
   FileChangeType,
@@ -54,15 +60,36 @@ function readonlyOperation(): never {
   );
 }
 
+function tellLeftBehind(drafts: TabAddress[]) {
+  if (!drafts.length) return;
+  const show = t("Show Local Drafts");
+  void window
+    .showInformationMessage(
+      drafts.length === 1
+        ? t(
+            "{0} has a draft from both addresses of this home. Both are under Local Drafts. Compare them, and discard the one you do not need.",
+            drafts[0].ref.id,
+          )
+        : t(
+            "{0} items have a draft from both addresses of this home. All of them are under Local Drafts. Compare them, and discard the ones you do not need.",
+            drafts.length,
+          ),
+      show,
+    )
+    .then((choice) => {
+      if (choice) void commands.executeCommand("spook.showLocalChanges");
+    });
+}
+
 // VS Code owns saving the local buffer. Only the explicit command holds a
 // reference to the editor API and can publish changes to Home Assistant.
 export function registerFiles(
   context: ExtensionContext,
   api: EditorAPI,
   startup?: () => Promise<unknown>,
-  current?: () => Home | undefined,
 ) {
-  const storage = recoveryStore(context);
+  const storage = recoveryStore(context, joinedHomes(context.globalState));
+  void storage.moved.then(tellLeftBehind, () => undefined);
   const events = new EventEmitter<FileChangeEvent[]>();
   const folder = workspaceHome(context);
   const mounted = workspaceFiles(folder, startup, (changes) => {
@@ -263,10 +290,8 @@ export function registerFiles(
     }
     if (!address || address.uri !== key)
       throw FileSystemError.FileNotFound(uri);
-    const id =
-      native || uri.authority.startsWith("new-")
-        ? await identity(address.home, address.ref.kind, address.key)
-        : uri.authority;
+    // The tab keeps its address when its home goes on under another key.
+    const id = await identity(address.home, address.ref.kind, address.key);
     if (
       native &&
       (address.home !== folder.home ||
@@ -483,11 +508,18 @@ export function registerFiles(
   };
 
   const paths = new Map<string, Uri>();
+
+  // One segment of the path. The authority says which document it is, so an
+  // open one keeps the name its home had.
+  function breadcrumb(home: string) {
+    const name = homeName(home).replace(/[/\\]+/g, "∕");
+    return name === "." || name === ".." ? homeAddress(home) : name;
+  }
   function detachedUri(id: string, home: string, ref: DocumentRef) {
     return Uri.from({
       scheme: "spook",
       authority: id,
-      path: `/${homeBreadcrumb(home, current?.())}/${ref.kind}s/${documentFilename(ref)}`,
+      path: `/${breadcrumb(home)}/${ref.kind}s/${documentFilename(ref)}`,
     });
   }
 
@@ -526,6 +558,30 @@ export function registerFiles(
         : [];
     });
     return storage.list(open, cache, home, missing);
+  }
+
+  // Two homes are about to become one, and then a document has one draft.
+  // Typing lives in its tab only, so what was typed in the same document of
+  // both becomes a local draft first. The next start then keeps the two apart.
+  async function keepBoth(from: string, into: string) {
+    const { found } = await localChanges();
+    const item = (kind: string, key: string) => JSON.stringify([kind, key]);
+    const changedIn = (home: string) =>
+      new Set(
+        found
+          .filter((entry) => entry.home === home)
+          .map(({ ref, key }) => item(ref.kind, key)),
+      );
+    const [one, other] = [changedIn(from), changedIn(into)];
+
+    for (const doc of workspace.textDocuments) {
+      const draft = doc.isDirty && lookup(doc.uri);
+      if (!draft || (draft.home !== from && draft.home !== into)) continue;
+      const changed = item(draft.kind, draft.key);
+      if (one.has(changed) && other.has(changed) && !(await doc.save()))
+        return false;
+    }
+    return true;
   }
 
   async function forgetMissing(entry: LocalDraft) {
@@ -845,6 +901,10 @@ export function registerFiles(
     },
     events,
     decorations,
+    // The tooltip of a draft says which home it is for.
+    onHomeNames(() => {
+      for (const key of files.keys()) decorations.fire(Uri.parse(key));
+    }),
     window.registerFileDecorationProvider({
       onDidChangeFileDecorations: decorations.event,
       provideFileDecoration(uri) {
@@ -853,7 +913,7 @@ export function registerFiles(
         if (draft?.snapshot) {
           return {
             badge: "M",
-            tooltip: t("Not saved to {0} yet", homeHost(draft.home)),
+            tooltip: t("Not saved to {0} yet", homeName(draft.home)),
           };
         }
         return;
@@ -891,6 +951,7 @@ export function registerFiles(
     discard,
     hasDrafts,
     localChanges,
+    keepBoth,
     lastEdited,
     forgetMissing,
     copies: storage.copies,

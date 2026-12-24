@@ -71,6 +71,7 @@ async function audit(
   });
   const remote = {
     home: "https://home.example.test/",
+    address: "https://home.example.test/",
     name: "Home",
     client: {
       result: { capabilities: ["editor.audit", "editor.ignored"] },

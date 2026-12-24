@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { build } from "esbuild";
 import type { ExtensionContext } from "vscode";
 import { studioHome } from "../../src/connection/home.ts";
+import { homeName } from "../../src/connection/home-name.ts";
 import { studioConnection, studioFlow } from "../../src/desktop/studio.ts";
 import {
   homeassistant,
@@ -302,7 +303,7 @@ test("a home without a name still gets a question that makes sense", async (t) =
   h.answers.question = first;
   const remote = await h.select();
   assert.equal(h.questions[0].message, "Install Spook on Home Assistant?");
-  assert.equal(remote?.name, "Studio Code Server");
+  assert.equal(homeName(remote!), "Studio Code Server");
 });
 
 for (const spook of ["missing", "unconfigured"] as const) {

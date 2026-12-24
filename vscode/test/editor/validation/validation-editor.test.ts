@@ -93,6 +93,7 @@ function fixture(oldSyntax = true) {
   const issues: unknown[] = [];
   const remote = {
     home: draft.home,
+    address: draft.home,
     client: {
       result: { capabilities: ["editor.validate"] },
       async request(_type: string, payload: unknown) {

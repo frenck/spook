@@ -174,11 +174,12 @@ export function versionFiles(
     folder: string,
     key: CryptoKey,
     content: Content,
+    id: string = randomUUID(),
   ) {
     const { at } = content.version;
     const text = await compress(JSON.stringify(content));
     const size = nonceSize + text.length + tagSize;
-    const name = `${at}-${size}-${randomUUID()}`;
+    const name = `${at}-${size}-${id}`;
     const nonce = crypto.getRandomValues(new Uint8Array(nonceSize));
     const data = await crypto.subtle.encrypt(
       sealed(folder, name, nonce),
@@ -236,15 +237,7 @@ export function versionFiles(
   }
 
   async function trim() {
-    const kept = [];
-    for (const { folder } of Object.values(await read())) {
-      for (const item of await names(join(root, folder))) {
-        const path = join(folder, item);
-        for (const file of await versionsIn(join(root, path)))
-          kept.push({ ...file, item: path });
-      }
-    }
-    for (const { item, name } of overLimit(kept, limits))
+    for (const { item, name } of overLimit(await everyFile(), limits))
       await remove(item, name);
   }
 
@@ -255,8 +248,92 @@ export function versionFiles(
     }
   }
 
+  // Moves one file at a time, so nothing ever counts twice and pushes out the
+  // versions of another home. A copy keeps the ID of its file: whoever starts
+  // this again after a crash writes the same file, and not one more.
+  async function move(old: Entry, kept: Entry, into: string) {
+    const [oldKey, key] = await Promise.all([fileKey(old), fileKey(kept)]);
+    for (const folder of await names(join(root, old.folder)))
+      for (const { name } of await versionsIn(join(root, old.folder, folder))) {
+        const content = await open(old, folder, oldKey, name).catch((error) => {
+          // A damaged file could not be shown before either. One the disk does
+          // not give now can still be fine.
+          if (error.syscall && !missing(error)) throw error;
+          return undefined;
+        });
+        if (!content) continue;
+
+        const item = { ...content.item, home: into };
+        const target = await itemFolder(kept, item);
+        const path = join(root, kept.folder, target);
+        await mkdir(path, { recursive: true, mode: 0o700 });
+        await write(kept, target, key, { ...content, item }, name.slice(-36));
+        await remove(old.folder, folder, name);
+      }
+  }
+
+  async function everyFile() {
+    const files = [];
+    for (const { folder } of Object.values(await read()))
+      for (const item of await names(join(root, folder))) {
+        const path = join(folder, item);
+        for (const file of await versionsIn(join(root, path)))
+          files.push({ ...file, item: path });
+      }
+    return files;
+  }
+
+  async function forget(home: string) {
+    accounts.delete(home);
+    const entry = (await read())[home];
+    if (!entry) return;
+
+    const [locked, removed] = await Promise.allSettled([
+      change((entries) => {
+        delete entries[home];
+      }),
+      remove(entry.folder),
+    ]);
+    // Without its key, a file that stayed behind cannot be read.
+    if (locked.status === "rejected" && removed.status === "rejected")
+      throw locked.reason;
+  }
+
   return {
     lasting: true,
+
+    async crowded(from, into) {
+      const entries = await read();
+      const [old, kept] = [entries[from], entries[into]];
+      if (!old || !kept) return 0;
+
+      const files = await everyFile();
+      const targets = new Map<string, string>();
+      for (const folder of await names(join(root, old.folder))) {
+        const { found } = await newest(old, folder, 1);
+        for (const { item } of found)
+          targets.set(
+            join(old.folder, folder),
+            join(kept.folder, await itemFolder(kept, item)),
+          );
+      }
+      const together = files.map((file) => ({
+        ...file,
+        item: targets.get(file.item) ?? file.item,
+      }));
+      return (
+        overLimit(together, limits).length - overLimit(files, limits).length
+      );
+    },
+
+    async adopt(from, into) {
+      const { [from]: old, [into]: kept } = await read();
+      if (!old) return;
+      if (!kept) throw new Error("This home keeps no versions yet");
+      await move(old, kept, into);
+      await forget(from);
+      await trim();
+    },
 
     async signedIn(home, account) {
       // From here on nobody sees what another account left, whatever happens
@@ -324,21 +401,7 @@ export function versionFiles(
     // These stay when a tab closes.
     async drop() {},
 
-    async forget(home) {
-      accounts.delete(home);
-      const entry = (await read())[home];
-      if (!entry) return;
-
-      const [locked, removed] = await Promise.allSettled([
-        change((entries) => {
-          delete entries[home];
-        }),
-        remove(entry.folder),
-      ]);
-      // Without its key, a file that stayed behind cannot be read.
-      if (locked.status === "rejected" && removed.status === "rejected")
-        throw locked.reason;
-    },
+    forget,
 
     async clear() {
       async function removeKeys() {
@@ -375,6 +438,8 @@ export function beside(
       await memory.forget(home);
       await files.forget(home);
     },
+    crowded: files.crowded,
+    adopt: files.adopt,
     async clear() {
       await memory.clear();
       await files.clear();

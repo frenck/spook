@@ -27,6 +27,7 @@ function setup(answers: (string | undefined)[]) {
   };
   const remote = {
     home: "https://home.example.test/",
+    address: "https://home.example.test/",
     name: "Home",
     client: {
       request: async () => ({ "dashboard-ribingu": {} }),

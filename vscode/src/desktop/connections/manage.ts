@@ -1,34 +1,44 @@
 import { t } from "../../i18n.ts";
 import { watchedLogin } from "../session-watch.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { Home } from "../../connection/home.ts";
-import { cleanName, maxNameLength, type Homes } from "../homes.ts";
+import { homeName } from "../../connection/home-name.ts";
+import { chosenName, renamedNotice } from "../../connection/rename.ts";
+import type { Address, Home } from "../../connection/home.ts";
+import type { Homes, Saved } from "../homes.ts";
 import type { Session } from "../oauth.ts";
+import { manageAddresses, type AddressUI } from "./addresses.ts";
 
-// Three ways to let go of a home, and they are not the same:
+// What somebody can do with a home, and it is not the same:
 // - sign out: revoke the session in Home Assistant, then forget it here;
 // - forget: drop it from this device only, the session stays valid in
 //   Home Assistant until someone revokes it there;
-// - rename: keep everything, change what the pickers call it.
+// - rename: keep everything, change what Spook calls it on this device;
+// - addresses: keep everything, change where Spook looks for it.
 // None of them touch drafts, those live under their own keys.
 
-export type Action = "rename" | "signOut" | "forget";
+export type Action = "rename" | "addresses" | "signOut" | "forget";
 
 export type ConnectionUI = {
   pickHome(homes: Home[], title: string): PromiseLike<Home | undefined>;
-  pickAction(home: Home): PromiseLike<Action | undefined>;
-  askName(
-    home: Home,
-    validate: (value: string) => string | undefined,
-  ): PromiseLike<string | undefined>;
+  pickAction(home: Home, addressable: boolean): PromiseLike<Action | undefined>;
+  askName(home: Home): PromiseLike<string | undefined>;
   info(message: string): void;
   warn(message: string): void;
-};
+} & AddressUI;
 
 export type ConnectionDeps = {
-  homes: Pick<Homes, "choices" | "forget">;
+  homes: Pick<
+    Homes,
+    | "choices"
+    | "forget"
+    | "list"
+    | "addAddress"
+    | "removeAddress"
+    | "moveAddress"
+    | "allowHTTP"
+  >;
   ui: ConnectionUI;
-  revoke(home: string, session: Session): Promise<void>;
+  revoke(saved: Saved): Promise<void>;
   confirmNetwork(home: string): Promise<boolean>;
   depart(
     home: string,
@@ -40,19 +50,16 @@ export type ConnectionDeps = {
   clearPins(home: string): Promise<void>;
   // Says it by itself when it could not.
   forgetVersions(home: string): Promise<void>;
+  // The connection of this window, and a way to get another one.
+  current(): Remote | undefined;
+  connect(home: Home): Promise<Remote | undefined>;
+  // Where the home itself says that it can be reached.
+  suggestions(home: string): Address[];
+  // Fails when this is not the home of the sign-in, or nobody answers.
+  prove(address: Address, session: Session): Promise<void>;
 };
 
-export function homeLabel(entry: Home) {
-  return entry.name || new URL(entry.home).host;
-}
-
-export function validateName(value: string) {
-  if (value.trim().length > maxNameLength)
-    return t("Use at most {0} characters.", maxNameLength);
-  return undefined;
-}
-
-type Choice = Awaited<ReturnType<Homes["choices"]>>[number];
+export type Choice = Awaited<ReturnType<Homes["choices"]>>[number];
 
 async function choose(deps: ConnectionDeps, title: string) {
   const list = await deps.homes.choices();
@@ -67,35 +74,43 @@ async function choose(deps: ConnectionDeps, title: string) {
   return list.find(({ entry }) => entry.home === selected?.home);
 }
 
+// The home can be gone again by the time somebody answers.
+export async function renameSavedHome(deps: ConnectionDeps, home: string) {
+  const choice = (await deps.homes.choices()).find(
+    ({ entry }) => entry.home === home,
+  );
+  if (choice) await renameHome(deps, choice);
+  else sessionChanged(deps, home);
+}
+
 export async function renameHome(deps: ConnectionDeps, choice?: Choice) {
   choice ??= await choose(deps, "Rename a Home Assistant home");
   if (!choice) return;
 
   const { entry: home } = choice;
-  const name = await deps.ui.askName(home, validateName);
+  const name = await deps.ui.askName(home);
   if (name === undefined) return;
 
-  if (!(await choice.rename(name))) {
+  if (!(await choice.rename(chosenName(name, home)))) {
     sessionChanged(deps, home.home);
     return;
   }
 
-  const cleaned = cleanName(name);
-  deps.ui.info(
-    cleaned
-      ? t("Renamed {0} to {1}.", home.home, cleaned)
-      : t("Removed the name of {0}.", home.home),
-  );
+  deps.ui.info(renamedNotice(name, home));
 }
 
-function sessionChanged(deps: ConnectionDeps, home: string) {
+export function sessionChanged(deps: ConnectionDeps, home: string) {
   deps.ui.warn(
-    t("The saved session for {0} changed. Choose the home again.", home),
+    t(
+      "The saved session for {0} changed. Choose the home again.",
+      homeName(home),
+    ),
   );
 }
 
-async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
+async function removeHome(deps: ConnectionDeps, saved: Saved) {
   const { home } = saved;
+  const name = homeName(saved);
   const forgotten = await deps.homes.forget(home, saved.refreshToken);
   if (!forgotten) {
     sessionChanged(deps, home);
@@ -111,7 +126,7 @@ async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
     deps.ui.warn(
       t(
         "Could not clear pinned items or saved watches for {0} on this device.",
-        home,
+        name,
       ),
     );
   }
@@ -139,6 +154,8 @@ export async function signOutHome(
   if (!saved) return sessionChanged(deps, choice.entry.home);
   if (!(await deps.confirmNetwork(saved.home)) || !active()) return;
   const { current } = choice;
+  // Without its sign-in, a home soon has no name here any more.
+  const name = homeName(saved);
   await deps.depart(saved.home, "signOut", async () => {
     const verified = await current();
     if (!active()) return;
@@ -147,7 +164,7 @@ export async function signOutHome(
     // Revoke first: once forgotten, there is no token left to revoke with.
     let revoked = true;
     try {
-      await deps.revoke(saved.home, saved);
+      await deps.revoke(saved);
     } catch {
       revoked = false;
     }
@@ -155,7 +172,7 @@ export async function signOutHome(
     // Finish removing the revoked login even if another home was selected
     // in flight.
     if (!(await removeHome(deps, saved))) return;
-    if (revoked) deps.ui.info(t("Signed out of {0}.", saved.home));
+    if (revoked) deps.ui.info(t("Signed out of {0}.", name));
     else
       deps.ui.warn(
         t(
@@ -170,13 +187,14 @@ export async function forgetHome(deps: ConnectionDeps, choice?: Choice) {
   if (!choice) return;
   const saved = await choice.current();
   if (!saved) return sessionChanged(deps, choice.entry.home);
+  const name = homeName(saved);
   await deps.depart(saved.home, "forget", async () => {
     if (!(await removeHome(deps, saved))) return;
 
     deps.ui.info(
       t(
         "Forgot {0} on this device. Its session stays valid until you revoke it in your Home Assistant profile.",
-        saved.home,
+        name,
       ),
     );
   });
@@ -186,8 +204,9 @@ export async function manageHomes(deps: ConnectionDeps) {
   const choice = await choose(deps, "Manage Home Assistant homes");
   if (!choice) return;
 
-  const action = await deps.ui.pickAction(choice.entry);
+  const action = await deps.ui.pickAction(choice.entry, choice.addressable);
   if (action === "rename") return renameHome(deps, choice);
+  if (action === "addresses") return manageAddresses(deps, choice);
   if (action === "signOut") return signOutHome(deps, choice);
   if (action === "forget") return forgetHome(deps, choice);
 }

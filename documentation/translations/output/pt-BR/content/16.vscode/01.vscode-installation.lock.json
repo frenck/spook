@@ -42,27 +42,37 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "44dff881147e1d8e",
-      "source": "d2ace12ae6853033",
+      "hash": "2611ba73552bfa10",
+      "source": "09fc7a2d5ed74f1b",
       "glossary": {
         "automation": "automação",
         "condition": "condição",
         "dashboard": "dashboard",
+        "device": "dispositivo",
         "restart": "reiniciar",
         "scene": "cena",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-time",
-      "hash": "64e83e7a4cefef74",
-      "source": "78e412a175ee8fcd",
+      "hash": "7defbd5b72899d02",
+      "source": "f123eb069aea52e6",
       "glossary": {
+        "device": "dispositivo",
         "restart": "reiniciar",
         "sidebar": "barra lateral"
       },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "8d5f5200e625350a",
+      "source": "f5a31516ddfe879f",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-24"
     },

@@ -1,6 +1,6 @@
 import { t } from "../i18n.ts";
 import { desktopSocket } from "./socket.ts";
-import { studioHome } from "../connection/home.ts";
+import { studioHome, type Address } from "../connection/home.ts";
 import { connectSocket, type StudioConnection } from "../connection/session.ts";
 import {
   flowRequests,
@@ -36,7 +36,7 @@ export function studioConnection(
     if (!trusted())
       throw new Error(t("Trust this workspace to use Studio Code Server."));
     return connectSocket(
-      studioHome,
+      { home: studioHome, address: studioHome },
       desktopSocket("ws://supervisor/core/websocket"),
       token,
       version,
@@ -56,7 +56,7 @@ export function studioFlow(
 ): FlowRequest | undefined {
   const token = credential(environment);
   if (!token) return;
-  return flowRequests("http://supervisor/core/", () =>
+  return flowRequests("http://supervisor/core/" as Address, () =>
     trusted() ? token : undefined,
   );
 }

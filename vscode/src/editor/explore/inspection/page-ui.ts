@@ -169,6 +169,7 @@ window.addEventListener("message",({data})=>{
     renderChart(data.history);
   }
   if(!data.values)return;
+  el("home-name").textContent=data.home;
   // Buttons that need the home stay in place without it, and keep the focus.
   offline=!!data.offline;
   for(const button of document.querySelectorAll("[data-action],[data-index],[data-hours],#matches button"))

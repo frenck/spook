@@ -9,6 +9,7 @@ import type {
   ExtensionTerminalOptions,
 } from "vscode";
 import type { Remote } from "../../src/connection/session.ts";
+import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import { terminals } from "../../src/desktop/terminal/ingress.ts";
 
 const api =
@@ -50,6 +51,7 @@ function fixture(home = "https://home.example/") {
   };
   const remote = {
     home,
+    address: home,
     name: "Canal House",
     supervisor: true,
     client: {
@@ -402,4 +404,20 @@ test("the direct command waits for restoration and creates only an extension ter
   connected = undefined;
   await terminal.open();
   assert.equal(shown, 1);
+});
+
+test("an open terminal follows the name of the home until it closes", async () => {
+  const h = fixture();
+  const { pty, name } = (await h.provide())!;
+  assert.equal(name, "Home Assistant · Canal House");
+  // The question before it says exactly which home this is.
+  assert.match(h.messages.join(), /on Canal House \(home\.example\)\?/);
+  const names: string[] = [];
+  pty.onDidChangeName!((next) => names.push(next));
+  const { home } = h.remote;
+  knowSavedHomes([{ home, chosenName: "Cabin" }]);
+  assert.deepEqual(names, ["Home Assistant · Cabin"]);
+  pty.close();
+  knowSavedHomes([]);
+  assert.equal(names.length, 1);
 });

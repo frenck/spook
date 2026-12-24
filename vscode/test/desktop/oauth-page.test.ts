@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import { readFile } from "node:fs/promises";
 import test, { type TestContext } from "node:test";
 import type { l10n } from "vscode";
@@ -16,7 +17,7 @@ async function visit(t: TestContext, answer: string) {
   );
   let page!: Promise<{ response: Response; body: string }>;
   await authorize(
-    "https://home.example/",
+    "https://home.example/" as Address,
     async (url) => {
       const params = new URL(url).searchParams;
       page = send(

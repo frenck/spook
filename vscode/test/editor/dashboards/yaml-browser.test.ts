@@ -68,6 +68,7 @@ function host() {
   };
   const remote = {
     home: studioHome,
+    address: studioHome,
     client: {
       result: { capabilities: ["dashboard.open"] },
       async request(type: string) {

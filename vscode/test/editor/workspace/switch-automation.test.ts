@@ -50,6 +50,7 @@ function fixture(t: TestContext) {
   });
   const remote = {
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       async request(type: string, fields: unknown) {
         calls.push([type, fields]);

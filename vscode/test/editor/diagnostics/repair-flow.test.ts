@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
 import { parseRepairs } from "../../../src/editor/diagnostics/diagnostics-model.ts";
 import {
@@ -139,7 +140,7 @@ test("a lost response never replays a submission and auth is scoped to the repai
     assert.equal(options.method, "POST");
     return new Response(null, { status: 401 });
   });
-  const request = repairRequests("https://home.test/", async () => ({
+  const request = repairRequests("https://home.test/" as Address, async () => ({
     accessToken: "example",
     invalidate() {
       invalid = true;

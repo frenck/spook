@@ -63,6 +63,7 @@ async function replace(
   };
   const remote = {
     home: "test",
+    address: "test",
     client: {
       result: { capabilities: ["editor.search"] },
       request: async () => ({ files: [], truncated: false }),

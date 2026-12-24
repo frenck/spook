@@ -217,6 +217,7 @@ function host(
     return {
       name,
       home,
+      address: home,
       client: {
         async request(type: string, fields?: unknown) {
           requests.push({ home, type, fields });

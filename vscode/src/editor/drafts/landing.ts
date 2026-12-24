@@ -7,7 +7,8 @@ import {
   type Uri,
 } from "vscode";
 import { validLinkId } from "../../connection/entity-link.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessible } from "../accessibility.ts";
 import type { Entity } from "../home/entities.ts";
@@ -57,7 +58,7 @@ export function saveLanding(
     88,
   );
   status.name = t("Spook last save");
-  let landed: (Landed & { name: string; home: string }) | undefined;
+  let landed: (Landed & { name: string }) | undefined;
   let state: string | undefined;
   let stop: (() => void) | undefined;
   let hide: ReturnType<typeof setTimeout> | undefined;
@@ -103,14 +104,14 @@ export function saveLanding(
 
   function display() {
     if (!landed) return;
-    const { doc, remote, ref, name, home, loaded, newer, first } = landed;
+    const { doc, remote, ref, name, loaded, newer, first } = landed;
     const extra = [proof(landed), outcome(landed)];
     const sentence = (name: string, home: string) =>
       [t("Saved {0} to {1}.", name, home), ...extra].filter(Boolean).join(" ");
 
     status.text =
       (loaded ? "$(check) " : "$(warning) ") +
-      sentence(shorten(name, 40), shorten(home, 24));
+      sentence(shorten(name, 40), homeName(remote, 24));
     // Both work on the editor in front, so only offer them there.
     const inFront =
       !doc.isClosed &&
@@ -122,7 +123,7 @@ export function saveLanding(
     const open = t("Open in Home Assistant");
     if (view) status.text += " $(link-external) " + open;
     status.tooltip = [
-      sentence(name, `${home} (${homeHost(remote.home)})`),
+      sentence(name, homeName(remote)),
       undo &&
         t("Select to see the version before this save, and go back to it."),
       view && t("Select to open it in Home Assistant."),
@@ -191,7 +192,6 @@ export function saveLanding(
     landed = {
       ...save,
       name: savedName(save.ref, save.submitted),
-      home: displayName(save.remote.name, homeHost(save.remote.home)),
     };
     display();
     follow(save);
@@ -200,6 +200,7 @@ export function saveLanding(
 
   context.subscriptions.push(
     status,
+    onHomeNames(display),
     window.onDidChangeActiveTextEditor(display),
     { dispose: clear },
   );

@@ -2,7 +2,8 @@ import { compareText, t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
 import { requireSpook } from "../too-old.ts";
 import { commands, window, type ExtensionContext, type Uri } from "vscode";
-import { displayName, homeHost, studioHome } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
@@ -80,14 +81,13 @@ async function applyCategory(
   remote: Remote,
   expected: Omit<NonNullable<ReturnType<typeof options>>, "categories">,
   selected: Category | null,
-  address: string,
 ) {
   const id = expected.entity_id;
   const unconfirmed = new Error(
     t(
       "Could not confirm the category of {0} on {1}. Refresh Home before trying again.",
       id,
-      address,
+      homeName(remote),
     ),
   );
   let result: unknown;
@@ -153,7 +153,7 @@ export async function assignCreatedCategory(
     const selected = findFolder(categories, destination);
     if (!selected) return false;
     if (expected.current) return expected.current.id === selected.id;
-    await applyCategory(remote, expected, selected, remote.home);
+    await applyCategory(remote, expected, selected);
     return current();
   } catch {
     return false;
@@ -198,8 +198,7 @@ export function registerCategoryChange(
     const { categories, ...expected } = available;
     const nameOf = (item: Category | null) =>
       item ? displayName(item.name, item.id) : t("No category");
-    const host = homeHost(remote.home);
-    const address = remote.home === studioHome ? host : remote.home;
+    const home = homeName(remote);
     // A drop can miss its folder. A choice from the list needs no second one.
     const dropped = destination !== undefined;
     if (destination === undefined) {
@@ -210,14 +209,14 @@ export function registerCategoryChange(
           t(
             "No {0} categories exist on {1}. Right-click {2} in Home and choose New Folder.",
             t(ref.kind),
-            host,
+            home,
             t(folder),
           ),
         );
         return;
       }
       const picked = await window.showQuickPick(items, {
-        title: `${t("Change category")} · ${id} · ${host}`,
+        title: `${t("Change category")} · ${id} · ${home}`,
         placeHolder: expected.current
           ? t("Current category · {0}", nameOf(expected.current))
           : t("Choose a category"),
@@ -235,19 +234,19 @@ export function registerCategoryChange(
     if (selected?.id === expected.current?.id) return;
     if (dropped) {
       const answer = await window.showWarningMessage(
-        t("Change the category of {0} on {1}?", id, remote.name),
+        t("Change the category of {0} on {1}?", id, home),
         {
           modal: true,
-          detail: `${address}\n${nameOf(expected.current)} → ${nameOf(selected)}\n${t("Only the Home Assistant category will change.")}`,
+          detail: `${nameOf(expected.current)} → ${nameOf(selected)}\n${t("Only the Home Assistant category will change.")}`,
         },
         t(selected ? "Change Category" : "Remove Category"),
       );
       if (!answer || !here()) return;
     }
-    await applyCategory(remote, expected, selected, address);
+    await applyCategory(remote, expected, selected);
     if (here())
       window.setStatusBarMessage(
-        "$(check) " + t("Updated category for {0}", id) + " · " + host,
+        "$(check) " + t("Updated category for {0}", id) + " · " + home,
         3500,
       );
   }

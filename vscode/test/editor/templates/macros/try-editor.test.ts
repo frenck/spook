@@ -130,6 +130,7 @@ function setUp(context: TestContext, text = source, options = {}) {
   state.remote ??= {
     name: "Home",
     home: "home",
+    address: "home",
     client: {
       async subscribe(
         _: string,
@@ -300,7 +301,7 @@ test("needs the home of the file, a trusted folder and a connection", async (con
 test("says that the home is away, before and during the questions", async (context) => {
   const { run, state, templates } = setUp(context);
   host.asked.box = (box: Box) => {
-    state.away = { name: "Home" };
+    state.away = { home: "https://home.test/", name: "Home" };
     state.remote = undefined;
     box.type("1");
     box.accept();

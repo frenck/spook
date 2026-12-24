@@ -8,6 +8,7 @@ import {
   type WebviewPanel,
 } from "vscode";
 import type { Away } from "../../connection/away.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { momentText, t } from "../../i18n.ts";
 import { ghostFolder } from "../../pages/ghost.ts";
@@ -67,6 +68,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
     liveFeedback(workspace.getConfiguration("spook.live").get("feedback")) !==
     "off";
 
+  const names = onHomeNames(() => draw());
   let timer: ReturnType<typeof setTimeout> | undefined;
   let due = 0;
   let last = 0;
@@ -121,7 +123,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
       say: lost
         ? t(
             "{0} is not connected. You can go on writing. The result comes back with your home.",
-            lost.name,
+            homeName(lost),
           )
         : t("Connect to a home to see what this template gives."),
       help: lost ? t("Try Again") : t("Connect to Home Assistant"),
@@ -183,6 +185,11 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
       : { status: t("No answer"), say: mistake.message };
   }
 
+  function shownHome() {
+    const home = current() ?? away();
+    return home ? homeName(home) : "";
+  }
+
   function view(subject: Subject): ScratchView {
     const samples = samplesOf(subject.id);
     const blank = !templateOf(subject).trim();
@@ -191,7 +198,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
     const old = !live.answered || !!live.mistake || !!block;
     const count = Object.keys(samples.values).length;
     return {
-      home: current()?.name ?? away()?.name ?? "",
+      home: shownHome(),
       heading: subject.label,
       status: "",
       say: "",
@@ -347,10 +354,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
         live.watch(made.visible);
       });
       made.webview.onDidReceiveMessage((message: unknown) => void run(message));
-      made.webview.html = scratchPage(
-        current()?.name ?? away()?.name ?? "",
-        made.webview,
-      );
+      made.webview.html = scratchPage(shownHome(), made.webview);
       onVisible();
     }
     live.keep(allowed());
@@ -397,6 +401,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
       draw();
     },
     dispose() {
+      names.dispose();
       live.dispose();
       panel?.dispose();
     },

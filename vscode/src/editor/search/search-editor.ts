@@ -34,6 +34,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Entity } from "../home/entities.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import { documentFilename } from "../workspace/explorer-model.ts";
@@ -202,7 +203,7 @@ export function registerSearch(
     return window.withProgress(
       {
         location: ProgressLocation.Window,
-        title: t("Searching {0}", remote.name),
+        title: t("Searching {0}", homeName(remote)),
       },
       async () => {
         const result = await managed(
@@ -235,7 +236,7 @@ export function registerSearch(
     if (!hits.length) {
       if (retry) {
         const choice = await window.showWarningMessage(
-          t("Spook could not read all saved YAML on {0}.", remote.name),
+          t("Spook could not read all saved YAML on {0}.", homeName(remote)),
           t("Try Again"),
         );
         if (choice && current() === remote) await retry();
@@ -243,7 +244,7 @@ export function registerSearch(
       }
       void window.showInformationMessage(
         !truncated
-          ? t("No matches in managed YAML on {0}.", remote.name)
+          ? t("No matches in managed YAML on {0}.", homeName(remote))
           : t("Nothing found in what Spook could read."),
       );
       return;
@@ -254,12 +255,12 @@ export function registerSearch(
         label: "$(refresh) " + t("Try Again"),
         description: t(
           "Spook could not read all saved YAML on {0}.",
-          remote.name,
+          homeName(remote),
         ),
         again: true,
       });
     const picked = await window.showQuickPick(rows, {
-      title: [remote.name, query, found].join(" · "),
+      title: [homeName(remote), query, found].join(" · "),
       placeHolder: t("Filter by line, item ID or dashboard path"),
       matchOnDescription: true,
     });
@@ -417,7 +418,7 @@ export function registerSearch(
           detail: [entity.state, entity.unit].filter(Boolean).join(" "),
         })),
         {
-          title: t("Find where an entity is used") + " · " + remote.name,
+          title: t("Find where an entity is used") + " · " + homeName(remote),
           placeHolder: t("Choose an entity by name or ID"),
           matchOnDescription: true,
         },
@@ -460,7 +461,7 @@ export function registerSearch(
     }
     if (!result) return;
     const pick = await pickReference(
-      remote.name,
+      homeName(remote),
       id,
       result,
       linked.current() ? linked : { hits: [], truncated: true, failed: true },
@@ -513,7 +514,7 @@ export function registerSearch(
         : "";
     const query = (
       await window.showInputBox({
-        title: t("Search Text in Home Files") + " · " + remote.name,
+        title: t("Search Text in Home Files") + " · " + homeName(remote),
         prompt: searchesFolder(remote)
           ? t("Find text in what you can edit, and in the configuration folder")
           : remote.client.result.capabilities.includes("editor.search_scenes")
@@ -554,7 +555,8 @@ export function registerSearch(
     folder?: FolderResults,
   ) {
     return [
-      failed && t("Spook could not read all saved YAML on {0}.", remote.name),
+      failed &&
+        t("Spook could not read all saved YAML on {0}.", homeName(remote)),
       !failed &&
         truncated &&
         !limited &&
@@ -562,7 +564,7 @@ export function registerSearch(
       folder?.failed &&
         t(
           "Spook could not search the configuration folder of {0}.",
-          remote.name,
+          homeName(remote),
         ),
       folder?.cut && t("There can be more in the configuration folder."),
       folder?.unread &&
@@ -596,8 +598,8 @@ export function registerSearch(
         partial
           ? t("Nothing found in what Spook could read.")
           : folder
-            ? t("No matches on {0}.", remote.name)
-            : t("No matches in managed YAML on {0}.", remote.name),
+            ? t("No matches on {0}.", homeName(remote))
+            : t("No matches in managed YAML on {0}.", homeName(remote)),
         ...missing,
       ].join(" ");
       const again = t("Try Again");
@@ -643,7 +645,7 @@ export function registerSearch(
 
     const picked = await window.showQuickPick(rows, {
       title: [
-        remote.name,
+        homeName(remote),
         query,
         result.limited
           ? t("First {0}. Narrow your search.", count)
@@ -743,7 +745,8 @@ export function registerSearch(
       void window.showWarningMessage(
         locations.length
           ? t("Only some matching Home Assistant references are shown.")
-          : nothingFound(id, remote.name, result, linkedHits, xray).message,
+          : nothingFound(id, homeName(remote), result, linkedHits, xray)
+              .message,
       );
     return locations;
   }

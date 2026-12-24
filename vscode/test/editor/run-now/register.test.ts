@@ -135,6 +135,7 @@ function setup({
 
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities },
       async request(type: string, payload: Raw) {

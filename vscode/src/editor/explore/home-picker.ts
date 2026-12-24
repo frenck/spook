@@ -6,6 +6,7 @@ import {
   type QuickInputButton,
   type QuickPickItem,
 } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
@@ -54,7 +55,7 @@ export async function searchHome(
     tooltip: t("Open device in Home Assistant"),
   };
   picker.title =
-    t("Search Devices, Areas and Entities") + " · " + display(remote.name);
+    t("Search Devices, Areas and Entities") + " · " + homeName(remote);
   picker.placeholder = t(
     "Enter a phrase to send to this home, such as hallway lamp",
   );
@@ -148,7 +149,7 @@ export async function searchHome(
           const query = picker.value.trim();
           if (!query || Array.from(query).length > 120) {
             picker.title =
-              t("Enter 1 to 120 characters") + " · " + display(remote.name);
+              t("Enter 1 to 120 characters") + " · " + homeName(remote);
             return;
           }
           picker.busy = true;
@@ -174,7 +175,7 @@ export async function searchHome(
               " · " +
               (found.more
                 ? t("First {0}. Narrow your search.", 100)
-                : display(remote.name));
+                : homeName(remote));
             picker.placeholder = t(
               "Filter results or select a group to browse its entities",
             );
@@ -215,11 +216,12 @@ export async function searchHome(
   if ("leaf" in selected || "device" in selected) return selected;
   const group = members(selected, entities.values());
   const name = display(selected.name);
-  if (group.length) return pickEntity(remote.name, group, name, signal, find);
+  if (group.length)
+    return pickEntity(homeName(remote), group, name, signal, find);
   const message = t(
     "No visible entities for “{0}” on {1}.",
     name,
-    display(remote.name),
+    homeName(remote),
   );
   if (selected.kind !== "device" || !validLinkId("device", selected.id)) {
     void window.showInformationMessage(message);

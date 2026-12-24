@@ -91,6 +91,7 @@ export async function everyPage() {
   const remote = {
     name: "Home",
     home: "https://home.test/",
+    address: "https://home.test/",
     client: { result: { capabilities: [] }, request: async () => ({}) },
   } as unknown as Remote;
   const report = await connectionReport(remote);

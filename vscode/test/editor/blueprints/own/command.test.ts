@@ -84,6 +84,7 @@ function setup(answer: Answer = { config, not_kept: [] }) {
   };
   state.remote = {
     home,
+    address: home,
     name: "Home",
     client: {
       result: { capabilities: ["editor.fill_in_blueprint"] },

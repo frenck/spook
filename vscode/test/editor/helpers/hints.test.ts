@@ -115,6 +115,7 @@ function setup(t: TestContext, { text = draftText, file = false } = {}) {
   });
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: ["editor.helper_hints"] },
       async request(_: string, asked: Asked) {

@@ -11,10 +11,10 @@ const stub =
   encodeURIComponent(`
   export const commands = { registerCommand(name, run) { commands[name] = run; } };
   export const env = {}, window = {}, workspace = {}, shared = {};
-  export const ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 }, Uri = { parse: value => value, joinPath: () => ({ fsPath: "/nowhere" }) };
+  export const ownContract = async () => ({}), offerJoin = async () => {}, finishJoins = async () => {}, ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 }, Uri = { parse: value => value, joinPath: () => ({ fsPath: "/nowhere" }) };
   export const register = (context, host) => {
     shared.host = host;
-    return { disconnect() {}, async forgetVersions(home) { (shared.forgotten ??= []).push(home); }, depart: (home, action, leave) => leave() };
+    return { disconnect() {}, connect() {}, current() {}, async forgetVersions(home) { (shared.forgotten ??= []).push(home); }, depart: (home, action, leave) => leave() };
   };
   export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {},
     clearHomePins = async () => {}, connectionUI = {}, CancellationTokenSource = {};
@@ -27,6 +27,8 @@ const hooks = registerHooks({
     return [
       "vscode",
       "./extension.ts",
+      "./connection/controller.ts",
+      "./desktop/join.ts",
       "./desktop/terminal/profile.ts",
       "./desktop/socket.ts",
       "./desktop/handoff/receiver.ts",
@@ -42,6 +44,15 @@ const { activate } = await import("../../src/desktop.ts");
 hooks.deregister();
 
 const home = "http://homeassistant.local:8123/";
+
+const state = () => {
+  const kept = new Map<string, unknown>();
+  return {
+    get: (key: string) => kept.get(key),
+    update: async (key: string, value: unknown) => void kept.set(key, value),
+    keys: () => [...kept.keys()],
+  };
+};
 
 function start(t: TestContext, saved: object[]) {
   const secrets = new Map([[sessionKey, JSON.stringify(saved)]]);
@@ -63,6 +74,8 @@ function start(t: TestContext, saved: object[]) {
   });
   activate({
     subscriptions: [],
+    globalState: state(),
+    workspaceState: state(),
     secrets: {
       get: async (key: string) => secrets.get(key),
       store: async (key: string, value: string) => void secrets.set(key, value),
@@ -70,8 +83,12 @@ function start(t: TestContext, saved: object[]) {
       onDidChange: () => ({ dispose() {} }),
     },
   } as unknown as ExtensionContext);
+  const host: ConnectionHost = shared.host;
   return {
-    host: shared.host as ConnectionHost,
+    host,
+    // What somebody answers counts for one attempt.
+    signIn: (home: string) =>
+      host.signIn({ home }, new AbortController().signal),
     asked,
     sent,
     saved: () => JSON.parse(secrets.get(sessionKey) ?? "[]"),
@@ -86,7 +103,7 @@ const signal = new AbortController().signal;
 
 test("plain HTTP asks every time, and never connects by itself", async (t) => {
   const h = start(t, [login]);
-  assert.equal(await h.host.signIn(home), undefined);
+  assert.equal(await h.signIn(home), undefined);
   assert.deepEqual(h.sent, []);
   assert.deepEqual(h.asked[0].actions, [
     "Connect",
@@ -96,10 +113,10 @@ test("plain HTTP asks every time, and never connects by itself", async (t) => {
   assert.match(h.asked[0].detail, /another network can have a home/);
 
   h.answer("Connect");
-  assert.ok(await h.host.signIn(home));
-  assert.ok(await h.host.signIn(home));
+  assert.ok(await h.signIn(home));
+  assert.ok(await h.signIn(home));
   assert.equal(h.asked.length, 3);
-  assert.equal(await h.host.allowsHTTP?.(home), false);
+  assert.equal(await h.host.mayResume?.(home), false);
 
   // The saved sign-in is not even sent.
   h.sent.length = 0;
@@ -112,11 +129,11 @@ test("the remembered choice is for one home, until that sign-in is gone", async 
   const other = "http://192.168.1.10:8123/";
   const h = start(t, [login, { ...login, home: other }]);
   h.answer("Connect and Remember for This Home");
-  assert.ok(await h.host.signIn(home));
-  assert.ok(await h.host.signIn(home));
+  assert.ok(await h.signIn(home));
+  assert.ok(await h.signIn(home));
   assert.equal(h.asked.length, 1);
-  assert.equal(await h.host.allowsHTTP?.(home), true);
-  assert.equal(await h.host.allowsHTTP?.(other), false);
+  assert.equal(await h.host.mayResume?.(home), true);
+  assert.equal(await h.host.mayResume?.(other), false);
   assert.ok(await h.host.refresh(home, signal));
   assert.equal(await h.host.refresh(other, signal), undefined);
 
@@ -132,7 +149,7 @@ test("the remembered choice is for one home, until that sign-in is gone", async 
     h.saved().map((entry: { home: string }) => entry.home),
     [other],
   );
-  assert.equal(await h.host.allowsHTTP?.(home), false);
+  assert.equal(await h.host.mayResume?.(home), false);
 });
 
 test("HTTPS and loopback addresses never ask", async (t) => {
@@ -142,7 +159,7 @@ test("HTTPS and loopback addresses never ask", async (t) => {
     homes.map((home) => ({ ...login, home })),
   );
   for (const address of homes) {
-    assert.ok(await h.host.signIn(address));
+    assert.ok(await h.signIn(address));
     assert.ok(await h.host.refresh(address, signal));
   }
   assert.deepEqual(h.asked, []);

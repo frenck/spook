@@ -61,6 +61,7 @@ function fixture(options: { uri?: unknown; home?: string } = {}) {
   const remote = {
     name: "My home",
     home: "https://example.test/ha/",
+    address: "https://example.test/ha/",
     client: {
       result: { capabilities: ["editor.change_category"] },
       async request(type: string, fields: unknown) {
@@ -227,10 +228,7 @@ test("folder moves skip the picker but still confirm the live assignment and hom
       ["spook/editor/category_options", { entity_id: expected.entity_id }],
       ["spook/editor/change_category", { ...expected, category: destination }],
     ]);
-    assert.match(
-      confirmations[0],
-      /automation.hall on My home.*https:\/\/example.test\/ha\/\n/,
-    );
+    assert.match(confirmations[0], /automation\.hall on My home\?/);
     assert.ok(
       confirmations[0].includes(
         "Night → " + (destination?.name ?? "No category"),

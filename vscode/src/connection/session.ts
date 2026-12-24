@@ -6,10 +6,15 @@ import {
   type EditorClient,
 } from "../protocol/client.ts";
 import type { Contract } from "../protocol/compatibility.ts";
-import { endpoint, displayName, homeHost } from "./home.ts";
+import { endpoint, type Address } from "./home.ts";
+import { cleanName } from "./home-name.ts";
 export type Remote = {
+  // What this home is known by on this device. Never where to send something.
   home: string;
-  name: string;
+  // Where this connection goes. The same home can have more addresses.
+  address: Address;
+  // What the home calls itself, when it says so. Texts use `homeName`.
+  name?: string;
   client: EditorClient;
   // Who signed in, as a fingerprint.
   account?: string;
@@ -23,6 +28,8 @@ export type Remote = {
   detachDebuggers?: Set<() => Promise<void>>;
 };
 
+export type Place = Pick<Remote, "home" | "address">;
+
 export type StudioConnection = (
   version: string,
   contract: Contract,
@@ -32,7 +39,7 @@ export type StudioConnection = (
 ) => Promise<Remote>;
 
 export async function connectHome(
-  home: string,
+  place: Place,
   token: string,
   version: string,
   contract: Contract,
@@ -42,8 +49,8 @@ export async function connectHome(
   signal?: AbortSignal,
 ): Promise<Remote> {
   return connectSocket(
-    home,
-    socket(endpoint(home)),
+    place,
+    socket(endpoint(place.address)),
     token,
     version,
     contract,
@@ -54,7 +61,7 @@ export async function connectHome(
 }
 
 export async function connectSocket(
-  home: string,
+  { home, address }: Place,
   socket: WebSocket,
   token: string,
   version: string,
@@ -87,8 +94,9 @@ export async function connectSocket(
       Array.isArray(config?.components) && config.components.includes("hassio");
     return {
       home,
+      address,
       client,
-      name: remoteName(config, home),
+      name: remoteName(config),
       mcpServer,
       supervisor,
       timeZone: knownZone(config?.time_zone),
@@ -239,11 +247,8 @@ function knownZone(timeZone: unknown) {
   }
 }
 
-function remoteName(config: unknown, home: string) {
-  return displayName(
-    config && typeof config === "object" && "location_name" in config
-      ? config.location_name
-      : undefined,
-    homeHost(home),
-  );
+function remoteName(config: unknown) {
+  return config && typeof config === "object" && "location_name" in config
+    ? cleanName(config.location_name) || undefined
+    : undefined;
 }

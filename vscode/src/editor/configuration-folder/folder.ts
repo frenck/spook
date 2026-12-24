@@ -19,7 +19,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Away } from "../../connection/away.ts";
-import { homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import {
@@ -105,7 +105,7 @@ export function configurationFolder(
   let starting: Away | undefined;
   // Goes up when an answer that is still on its way is about another moment.
   let generation = 0;
-  let name = homeHost(home);
+  const name = () => homeName(connected ?? starting ?? home);
   const returning = new Set<() => void>();
 
   const listings = folderListings();
@@ -116,7 +116,7 @@ export function configurationFolder(
   );
   const saves = editorSaves();
   const droppedTexts = droppedText();
-  const uploads = transfers(() => name);
+  const uploads = transfers(name);
   const saving = new Set<string>();
   // Files with an offer to compare on the screen.
   const conflicts = new Set<string>();
@@ -166,22 +166,22 @@ export function configurationFolder(
     FileSystemError.Unavailable(
       t(
         "The connection dropped before this was done, and nothing changed on {0}. Try again.",
-        name,
+        name(),
       ),
     );
 
   function waiting() {
     if (away)
       return FileSystemError.Unavailable(
-        t("{0} is not connected. Try again when it is back.", away.name),
+        t("{0} is not connected. Try again when it is back.", name()),
       );
     return FileSystemError.Unavailable(
       starting && starting.state !== "stopped"
         ? t(
             "Waiting for {0}. Its configuration folder opens when it answers.",
-            starting.name,
+            name(),
           )
-        : t("Connect to {0} to open its configuration folder.", homeHost(home)),
+        : t("Connect to {0} to open its configuration folder.", name()),
     );
   }
 
@@ -190,7 +190,7 @@ export function configurationFolder(
       throw FileSystemError.NoPermissions(
         t(
           "Trust this workspace to open the configuration folder of {0}.",
-          homeHost(home),
+          name(),
         ),
       );
   }
@@ -217,7 +217,7 @@ export function configurationFolder(
     try {
       return await work;
     } catch (error) {
-      throw error instanceof Refused ? fileError(error, name, uri) : error;
+      throw error instanceof Refused ? fileError(error, name(), uri) : error;
     }
   }
 
@@ -442,7 +442,7 @@ export function configurationFolder(
     return FileSystemError.NoPermissions(
       t(
         "This file changed on {0} after you opened it, so nothing was written.",
-        name,
+        name(),
       ),
     );
   }
@@ -510,12 +510,12 @@ export function configurationFolder(
         ? t(
             "{0} is gone from {1}. VS Code deleted the old file first, and the new one did not arrive. Upload it again. With a full disk, the old one can be next to it, with .old- in its name.",
             path,
-            name,
+            name(),
           )
         : t(
             "VS Code deleted {0} to replace it, and the new file did not arrive. Look whether the old one is still on {1}.",
             path,
-            name,
+            name(),
           ),
     );
   }
@@ -524,7 +524,7 @@ export function configurationFolder(
     FileSystemError.Unavailable(
       t(
         "{0} did not answer, so this may or may not be done. Spook does not send it again. Look at how it is before you try again.",
-        name,
+        name(),
       ),
     );
 
@@ -567,7 +567,7 @@ export function configurationFolder(
       throw FileSystemError.Unavailable(
         t(
           "{0} is not connected, so this file is not saved. Your changes stay in the editor. Save again when it is back.",
-          away.name,
+          name(),
         ),
       );
     if (saving.has(path))
@@ -651,7 +651,7 @@ export function configurationFolder(
       return FileSystemError.NoPermissions(
         t(
           "This file is gone from {0}, so nothing was written. Save again to put it back.",
-          name,
+          name(),
         ),
       );
     return error;
@@ -843,7 +843,7 @@ export function configurationFolder(
       t(
         "Spook cannot tell whether you have seen what {0} is now on {1}, so nothing was deleted. Look at it and try again.",
         path,
-        name,
+        name(),
       ),
     );
 
@@ -974,7 +974,6 @@ export function configurationFolder(
     away = undefined;
     generation++;
     if (mine) {
-      name = mine.name;
       for (const resolve of [...returning]) resolve();
       for (const doc of documents()) void bases.shown(relative(doc.uri), doc);
       // Files can have changed while the home was away.

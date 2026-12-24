@@ -256,6 +256,7 @@ function setUp(
       house.away = undefined;
       house.current = {
         home,
+        address: home,
         name: "Home",
         client: {
           result: { capabilities: ["editor.search"] },

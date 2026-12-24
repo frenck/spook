@@ -1,5 +1,6 @@
 import { t } from "../i18n.ts";
 import { env, Uri, window, type CancellationToken } from "vscode";
+import type { Address } from "./home.ts";
 
 // A long-lived access token is a JWT: three base64url parts.
 const shape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
@@ -8,7 +9,7 @@ const shape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 // own: the person is told why, and has to choose it. The token is used for
 // this session only, nothing stores it.
 export async function manualToken(
-  home: string,
+  address: Address,
   message: string,
   options?: {
     confirmDestination: boolean;
@@ -22,7 +23,7 @@ export async function manualToken(
   const choice = options?.confirmDestination
     ? await window.showWarningMessage(
         message,
-        { modal: true, detail: home },
+        { modal: true, detail: address },
         paste,
         open,
       )
@@ -30,14 +31,16 @@ export async function manualToken(
   if (!choice || !current()) return;
 
   if (choice === open) {
-    await env.openExternal(Uri.parse(new URL("profile/security", home).href));
+    await env.openExternal(
+      Uri.parse(new URL("profile/security", address).href),
+    );
     if (!current()) return;
   }
 
   const token = await window.showInputBox(
     {
       title: options?.confirmDestination
-        ? t("Home Assistant access token for {0}", home)
+        ? t("Home Assistant access token for {0}", address)
         : t("Home Assistant access token"),
       prompt: t(
         "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",

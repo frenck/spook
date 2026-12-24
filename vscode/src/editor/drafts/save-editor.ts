@@ -19,7 +19,7 @@ import { keepNotes } from "../roundtrip/keep-notes.ts";
 import { applied, keepAsNotes } from "../roundtrip/notes.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { schemasFor, fieldProblems } from "../validation/input-problems.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessIssue } from "./incoming.ts";
 import {
@@ -172,7 +172,7 @@ export function draftEdits({
         },
       ],
       {
-        title: `${draft.ref.id} · ${homeHost(draft.home)}`,
+        title: `${draft.ref.id} · ${homeName(draft.home)}`,
         placeHolder: t(
           "Home Assistant changed since you started this draft. Choose what to compare it with.",
         ),
@@ -220,7 +220,7 @@ export function draftEdits({
       "vscode.diff",
       uri,
       doc.uri,
-      `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Draft`,
+      `${draft.ref.id} · ${homeName(draft.home)} · Saved ↔ Draft`,
       fromTheTop(),
     );
     show(uri, doc.uri);
@@ -265,7 +265,7 @@ export function draftEdits({
         "vscode.diff",
         left,
         right,
-        `${draft.ref.id} · ${homeHost(draft.home)} · ${known ? "Before ↔ Saved" : "Saved ↔ Draft"}`,
+        `${draft.ref.id} · ${homeName(draft.home)} · ${known ? "Before ↔ Saved" : "Saved ↔ Draft"}`,
         fromTheTop(),
       );
       show(left, right);
@@ -313,7 +313,7 @@ export function draftEdits({
           "Replace the draft of {0} with the saved {1} from {2}?",
           draft.ref.id,
           t(draft.kind),
-          homeHost(draft.home),
+          homeName(draft.home),
         ),
         { modal: true, detail: t("Local changes will be discarded.") },
         t("Reload"),
@@ -382,7 +382,7 @@ export function draftEdits({
       return true;
 
     const choice = await window.showWarningMessage(
-      t("Save this scene to {0}?", remote.name),
+      t("Save this scene to {0}?", homeName(remote)),
       {
         modal: true,
         detail: t(
@@ -628,7 +628,7 @@ export function draftEdits({
           t(
             "Created {0} on {1}, but couldn't confirm its category “{2}”. Refresh Home and use Change Category if needed.",
             created.ref.id,
-            remote.name,
+            homeName(remote),
             folder.name,
           ),
         );
@@ -741,7 +741,7 @@ export function draftEdits({
           t(
             "Saved {0} to {1}, but Home Assistant did not confirm that it loaded. The version before it may still be running.",
             draft.ref.id,
-            displayName(remote.name, homeHost(draft.home)),
+            homeName(remote),
           ) +
             " " +
             (result.load_error ?? "") +

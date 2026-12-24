@@ -33,7 +33,7 @@ export class Uri {
 }
 export const window={registerFileDecorationProvider(){},
   showWarningMessage(message){this.messages.push(message)},
-  showInformationMessage(message){this.messages.push(message)},
+  async showInformationMessage(message){this.messages.push(message)},
   setStatusBarMessage(message){this.messages.push(message)},messages:[]};
 export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
@@ -74,7 +74,7 @@ export const workspace={
   },
 };
 `);
-const { workspace, Uri: MockUri } = await import(stub);
+const { window, workspace, Uri: MockUri } = await import(stub);
 const hooks = registerHooks({
   resolve: (name, context, next) =>
     name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
@@ -87,6 +87,7 @@ hooks.deregister();
 
 const home = "https://house.example/";
 const ref = { kind: "automation", id: "automation.hall" } as const;
+const night = { kind: "script", id: "script.night" } as const;
 
 function setup() {
   const state = new Map<string, unknown>();
@@ -191,6 +192,91 @@ test("unsaved typing in a managed draft can still be saved after a window reload
   assert.equal(files.lookup(uri)?.revision, "r1");
   assert.ok(await doc.save());
   assert.equal((await files.localChanges()).found.length, 1);
+});
+
+test("an open tab with typing goes along when its home was joined with another one", async () => {
+  const kept = "https://kept.example/";
+  const house = setup();
+  const { uri, backup } = await typedThenReloaded(house);
+  house.state.set("spook.joinedHomes", { [home]: kept });
+
+  const { files } = house.start();
+  const doc = workspace.document(uri, backup, true);
+  await settle();
+  assert.equal(files.lookup(uri)?.home, kept);
+  assert.equal(files.lookup(uri)?.revision, "r1");
+  assert.ok(await doc.save());
+  const { found } = await files.localChanges();
+  assert.deepEqual(
+    found.map((draft) => draft.home),
+    [kept],
+  );
+
+  // Opening the item from the home that stays finds this same tab.
+  const again = await files.attach(kept, ref, house.saved());
+  assert.equal(again.toString(), uri.toString());
+  assert.equal(doc.getText(), backup);
+});
+
+test("the same item typed in for both homes stays apart when they are joined", async () => {
+  const kept = "https://kept.example/";
+  const house = setup();
+  const { files } = house.start();
+  const docs = [];
+  for (const [from, name] of [
+    [home, "Old"],
+    [kept, "Kept"],
+  ]) {
+    const uri = await files.attach(from, ref, house.saved());
+    const doc = await workspace.openTextDocument(uri);
+    await settle();
+    doc.type(render(house.saved().config).replace("Hall", name));
+    docs.push(doc);
+  }
+  // Something else that is typed in stays as it is.
+  const other = await files.attach(home, night, {
+    ...house.saved(),
+    key: "night",
+  });
+  const elsewhere = await workspace.openTextDocument(other);
+  await settle();
+  elsewhere.type("alias: Night\n");
+
+  assert.equal(await files.keepBoth(home, kept), true);
+  assert.deepEqual(
+    [...docs, elsewhere].map((doc) => doc.isDirty),
+    [false, false, true],
+  );
+  house.state.set("spook.joinedHomes", { [home]: kept });
+  workspace.textDocuments = [];
+
+  const { files: after } = house.start();
+  const { found } = await after.localChanges();
+  assert.deepEqual(
+    found.map((draft) => [draft.home, draft.name ?? draft.ref.id]).sort(),
+    [
+      [home, ref.id],
+      [kept, ref.id],
+    ].sort(),
+  );
+  assert.match(window.messages.at(-1), /has a draft from both addresses/);
+});
+
+test("typing that cannot be kept is told, and stays in its tab", async () => {
+  const kept = "https://kept.example/";
+  const house = setup();
+  const { files } = house.start();
+  const docs = [];
+  for (const from of [home, kept]) {
+    const uri = await files.attach(from, ref, house.saved());
+    const doc = await workspace.openTextDocument(uri);
+    await settle();
+    doc.type("alias: " + from + "\n");
+    doc.save = async () => false;
+    docs.push(doc);
+  }
+  assert.equal(await files.keepBoth(home, kept), false);
+  assert.ok(docs.every((doc) => doc.isDirty));
 });
 
 test("opening it again from Home Assistant keeps the typing and the tab", async () => {
@@ -397,6 +483,7 @@ function mountedHome(t: { after(fn: () => void): void }) {
   let listing: unknown[] = [];
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: ["editor.files"] },
       subscribe: async () => () => {},

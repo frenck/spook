@@ -5,10 +5,14 @@ export function detailsHost(window: { createWebviewPanel?: unknown }) {
   let close: () => void;
   let created = 0;
   let disposed = 0;
+  const posted: unknown[] = [];
   const panel = {
     visible: true,
     webview: {
       html: "",
+      postMessage(message: unknown) {
+        posted.push(message);
+      },
       onDidReceiveMessage(handler: typeof receive) {
         receive = handler;
       },
@@ -42,6 +46,7 @@ export function detailsHost(window: { createWebviewPanel?: unknown }) {
   };
   return {
     panel,
+    posted,
     html: () => panel.webview.html,
     send: (action: unknown) => receive(action),
     created: () => created,

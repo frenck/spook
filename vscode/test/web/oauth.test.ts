@@ -1,4 +1,5 @@
 import { parseCallback } from "../../src/connection/oauth-callback.ts";
+import type { Address } from "../../src/connection/home.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -10,7 +11,7 @@ import {
   revokeToken,
 } from "../../src/web/oauth.ts";
 
-const home = "https://home.example/prefix/";
+const home = "https://home.example/prefix/" as Address;
 const grant = {
   clientId: "https://vscode.dev/",
   redirectUri:

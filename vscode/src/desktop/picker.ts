@@ -1,6 +1,6 @@
 import { t } from "../i18n.ts";
 import { window, QuickPickItemKind, type QuickPickItem } from "vscode";
-import { studioHome, type Home } from "../connection/home.ts";
+import { sameHome, studioHome, type Home } from "../connection/home.ts";
 import type { discover } from "./discovery.ts";
 import {
   addressProblem,
@@ -9,14 +9,17 @@ import {
   manualAddress,
   type Place,
 } from "../connection/address.ts";
-import { homeLabel } from "./connections/manage.ts";
+import { nameBesideAddress } from "../connection/home-name.ts";
 
 export function homeItem(entry: Home) {
   return {
-    label: homeLabel(entry),
+    label: nameBesideAddress(entry),
     description:
-      entry.home === studioHome ? t("Home Assistant app") : entry.home,
+      entry.home === studioHome
+        ? t("Home Assistant app")
+        : (entry.addresses ?? [entry.home]).join(" · ") || t("no address"),
     home: entry.home,
+    only: entry.only,
   };
 }
 
@@ -27,7 +30,9 @@ export async function pickHome(
   place: Place,
   look?: typeof discover,
 ) {
-  const picker = window.createQuickPick<QuickPickItem & { home?: string }>();
+  const picker = window.createQuickPick<
+    QuickPickItem & Partial<Pick<Home, "home" | "only">>
+  >();
   picker.title = t("Connect to Home Assistant");
   picker.placeholder = t("Choose a home or enter a URL");
   picker.matchOnDescription = true;
@@ -55,7 +60,11 @@ export async function pickHome(
         : []),
     ];
     const match = picker.items.find(
-      (item) => item === active || (active?.home && active.home === item.home),
+      (item) =>
+        item === active ||
+        (active?.home &&
+          active.home === item.home &&
+          active.only === item.only),
     );
     if (match) picker.activeItems = [match];
   }
@@ -77,7 +86,7 @@ export async function pickHome(
         (entry) => {
           if (
             nearby.size >= 64 ||
-            saved.some((item) => item.home === entry.home) ||
+            saved.some((known) => sameHome(known, entry)) ||
             nearby.has(entry.home)
           )
             return;
@@ -92,12 +101,14 @@ export async function pickHome(
       picker.busy = false;
     }
     const choice = await new Promise<
-      { home?: string; value: string } | undefined
+      (Partial<Home> & { value: string }) | undefined
     >((resolve) => {
       picker.onDidHide(() => resolve(undefined));
       picker.onDidAccept(() => {
         const selected = picker.selectedItems[0];
-        if (selected) resolve({ home: selected.home, value: picker.value });
+        if (!selected) return;
+        const { home, only } = selected;
+        resolve({ home, only, value: picker.value });
       });
       picker.show();
     });
@@ -105,16 +116,15 @@ export async function pickHome(
     stop = undefined;
     if (!choice) return;
     if (choice.home)
-      return (
-        nearby.get(choice.home) ??
-        saved.find((entry) => entry.home === choice.home)
-      );
+      return choice.only
+        ? nearby.get(choice.home)
+        : saved.find((entry) => entry.home === choice.home);
     picker.hide();
     // The input box explains how to fix an address that cannot be used.
     const home = addressProblem(choice.value, place)
       ? await manualAddress(choice.value, place)
       : await chooseAddress(choice.value);
-    return home ? { home } : undefined;
+    return home ? { home, only: home } : undefined;
   } finally {
     stop?.();
     picker.dispose();

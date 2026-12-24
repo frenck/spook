@@ -10,11 +10,12 @@ import {
   type CancellationToken,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
+import { studioHome, plainLAN } from "../../connection/home.ts";
 import {
-  confirmationAddress,
-  studioHome,
-  plainLAN,
-} from "../../connection/home.ts";
+  homeName,
+  homeNameAndAddress,
+  onHomeNames,
+} from "../../connection/home-name.ts";
 import { openShell, terminals } from "./ingress.ts";
 
 export function registerTerminal(
@@ -145,12 +146,12 @@ export function registerTerminal(
     const app = selected && apps[options.indexOf(selected)];
     if (!app || !valid() || token.isCancellationRequested) return;
     const choice = t("Open Terminal");
-    const warning = plainLAN(new URL(remote.home))
+    const warning = plainLAN(new URL(remote.address))
       ? t("This connection is unencrypted.") + " "
       : "";
     if (
       !(await window.showWarningMessage(
-        t("Open {0} on {1}?", app.label, confirmationAddress(remote.home)),
+        t("Open {0} on {1}?", app.label, homeNameAndAddress(remote)),
         {
           modal: true,
           detail:
@@ -169,6 +170,9 @@ export function registerTerminal(
     const controller = new AbortController();
     const output = new EventEmitter<string>();
     const exit = new EventEmitter<void>();
+    const renamed = new EventEmitter<string>();
+    const title = () => "Home Assistant · " + homeName(remote);
+    const names = onHomeNames(() => renamed.fire(title()));
     let shell: Awaited<ReturnType<typeof openShell>> | undefined;
     let dimensions: TerminalDimensions = { columns: 80, rows: 24 };
     function close(failed = false) {
@@ -182,15 +186,18 @@ export function registerTerminal(
           ),
         );
       exit.fire();
+      names.dispose();
+      renamed.dispose();
       output.dispose();
       exit.dispose();
     }
     return new TerminalProfile({
-      name: "Home Assistant · " + remote.name,
+      name: title(),
       isTransient: true,
       pty: {
         onDidWrite: output.event,
         onDidClose: exit.event,
+        onDidChangeName: renamed.event,
         open(initial) {
           if (!valid() || controller.signal.aborted) return close();
           sessions.add(close);

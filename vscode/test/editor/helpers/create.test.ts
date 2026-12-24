@@ -42,6 +42,7 @@ function setup() {
   const connection = (): Remote =>
     ({
       home,
+      address: home,
       name: "My Home",
       client: {
         result: { capabilities: ["editor.create_helper"] },

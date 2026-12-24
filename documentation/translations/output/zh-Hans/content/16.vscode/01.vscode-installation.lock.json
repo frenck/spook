@@ -41,28 +41,38 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "ec9f4db7ff9a88de",
-      "source": "d2ace12ae6853033",
+      "hash": "9fac1e9a2c302183",
+      "source": "09fc7a2d5ed74f1b",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
         "dashboard": "仪表盘",
+        "device": "设备",
         "restart": "重启",
         "scene": "场景",
         "script": "脚本",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-time",
-      "hash": "553201ec6a7609d6",
-      "source": "78e412a175ee8fcd",
+      "hash": "b2d73590e620c8bd",
+      "source": "f123eb069aea52e6",
       "glossary": {
+        "device": "设备",
         "restart": "重启",
         "sidebar": "侧边栏"
       },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "8d5f5200e625350a",
+      "source": "f5a31516ddfe879f",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-24"
     },

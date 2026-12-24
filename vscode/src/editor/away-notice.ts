@@ -1,5 +1,6 @@
 import { commands, window, type Disposable, type TreeView } from "vscode";
 import { awayNotice, type Away } from "../connection/away.ts";
+import { homeName, onHomeNames } from "../connection/home-name.ts";
 import { t } from "../i18n.ts";
 
 type Voice = {
@@ -55,6 +56,9 @@ export function sidebarVoice<Node>(
   };
 }
 
+// Lives as long as the extension does, like the voices.
+onHomeNames(speak);
+
 export function tellSidebar(next?: Away) {
   if (!next || !away) {
     clearTimeout(timer);
@@ -70,10 +74,13 @@ export function tellSidebar(next?: Away) {
 }
 
 // Somebody selected something that only the home can answer.
-export async function tellAway({ name }: Pick<Away, "name">) {
+export async function tellAway(home: Pick<Away, "home" | "name">) {
   const again = t("Try Again");
   const choice = await window.showInformationMessage(
-    t("{0} is not connected. This works again when it is back.", name),
+    t(
+      "{0} is not connected. This works again when it is back.",
+      homeName(home),
+    ),
     again,
   );
   if (choice === again) await commands.executeCommand("spook.tryAgain");

@@ -20,6 +20,8 @@ hooks.deregister();
 
 const home = "https://home.example/";
 const other = "https://other.example/";
+const addresses = (sessions: WebSessions) =>
+  sessions.homes().map(({ home }) => home);
 
 function fixture(
   t: TestContext,
@@ -39,7 +41,7 @@ function fixture(
   window.showInformationMessage = window.showWarningMessage = (
     message: string,
   ) => messages.push(message);
-  window.showQuickPick = (homes: string[]) => homes[0];
+  window.showQuickPick = (homes: unknown[]) => homes[0];
   t.mock.method(globalThis, "fetch", async (_url: URL, init: RequestInit) => {
     events.push(
       "revoke " + new URLSearchParams(String(init.body)).get("token"),
@@ -95,7 +97,7 @@ test("sign-out checks drafts before disconnecting and revoking only the selected
     "revoke private",
   ]);
   assert.equal(events.at(-1), "guard released");
-  assert.deepEqual(sessions.homes(), [other]);
+  assert.deepEqual(addresses(sessions), [other]);
 });
 
 test("sign-out preserves a replacement session created during watch cleanup", async (t) => {
@@ -133,13 +135,13 @@ test("cancelled selection, refused departure and failed draft checks leave sign-
   window.showQuickPick = () => undefined;
   await run();
   assert.deepEqual(events, []);
-  window.showQuickPick = () => home;
+  window.showQuickPick = () => ({ home });
   await run();
   assert.deepEqual(messages, []);
   failed = true;
   await run();
   assert.deepEqual(events, ["signOut " + home, "signOut " + home]);
-  assert.deepEqual(sessions.homes(), [home, other]);
+  assert.deepEqual(addresses(sessions), [home, other]);
   assert.equal(sessions.signal(home), original);
   assert.equal(original?.aborted, false);
   assert.deepEqual(messages, [
@@ -161,13 +163,13 @@ test("a replacement session at the same address invalidates both picker and draf
   }
   window.showQuickPick = () => {
     replace();
-    return home;
+    return { home };
   };
   await run();
   assert.deepEqual(events, []);
-  window.showQuickPick = () => home;
+  window.showQuickPick = () => ({ home });
   await run();
   assert.deepEqual(events, ["signOut " + home]);
-  assert.deepEqual(sessions.homes(), [home, other]);
+  assert.deepEqual(addresses(sessions), [home, other]);
   assert.deepEqual(messages, []);
 });

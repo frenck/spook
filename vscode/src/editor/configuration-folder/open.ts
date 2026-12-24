@@ -8,12 +8,14 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { studioHome } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
 import {
   configurationRoot,
   mountedFolder,
+  keepFolder,
 } from "../workspace/home-workspace.ts";
 import { listFolders, Refused } from "./protocol.ts";
 import { fileError } from "./reasons.ts";
@@ -42,7 +44,7 @@ export async function openConfigurationFolder(
     const choice = await window.showInformationMessage(
       t(
         "Trust this workspace to open the configuration folder of {0}.",
-        remote.name,
+        homeName(remote),
       ),
       manage,
     );
@@ -62,13 +64,19 @@ export async function openConfigurationFolder(
     if (!(error instanceof Refused))
       return showFailure(
         error,
-        t("Could not open the configuration folder of {0}.", remote.name),
+        t("Could not open the configuration folder of {0}.", homeName(remote)),
       );
-    void window.showErrorMessage(fileError(error, remote.name, root).message);
+    void window.showErrorMessage(
+      fileError(error, homeName(remote), root).message,
+    );
     return;
   }
   if (!valid()) return;
 
+  const notOpened = () =>
+    void window.showErrorMessage(
+      t("Could not open the configuration folder of {0}.", homeName(remote)),
+    );
   if (mountedFolder(context, remote.home)) {
     // It can be in a window this computer did not know the home of until now,
     // like one from a workspace file. The Explorer gave up on that folder, and
@@ -80,15 +88,21 @@ export async function openConfigurationFolder(
 
   const folders = workspace.workspaceFolders ?? [];
   if (folders.length) {
+    const name = homeName(remote);
+    try {
+      await keepFolder(context, { home: remote.home, root }, name);
+    } catch {
+      return notOpened();
+    }
+    if (!valid()) return;
+    const at = workspace.workspaceFolders?.length ?? 0;
     if (
-      !workspace.updateWorkspaceFolders(folders.length, 0, {
+      !workspace.updateWorkspaceFolders(at, 0, {
         uri: root,
-        name: remote.name,
+        name,
       })
     )
-      void window.showErrorMessage(
-        t("Could not open the configuration folder of {0}.", remote.name),
-      );
+      notOpened();
     return;
   }
 
@@ -97,11 +111,12 @@ export async function openConfigurationFolder(
   const web = env.uiKind === UIKind.Web;
   const keep = occupied() || (await hasDrafts());
   if (!valid()) return;
+  let newWindow = false;
   if (keep || web) {
     const here = { title: t("Open Here") };
     const separate = { title: t("Open in New Window") };
     const choice = await window.showInformationMessage(
-      t("Open the configuration folder of {0}?", remote.name),
+      t("Open the configuration folder of {0}?", homeName(remote)),
       {
         modal: true,
         detail: [
@@ -112,7 +127,7 @@ export async function openConfigurationFolder(
           web &&
             t(
               "A browser does not keep your sign-in, so you sign in to {0} once more after that.",
-              remote.name,
+              homeName(remote),
             ),
         ]
           .filter(Boolean)
@@ -121,12 +136,18 @@ export async function openConfigurationFolder(
       ...(web ? [here] : [separate, here]),
     );
     if (!choice || !valid()) return;
-    if (choice === separate)
-      return commands.executeCommand("vscode.openFolder", root, {
-        forceNewWindow: true,
-      });
+    newWindow = choice === separate;
   }
-  await commands.executeCommand("vscode.openFolder", root, {
-    forceReuseWindow: true,
-  });
+
+  try {
+    await keepFolder(context, { home: remote.home, root });
+  } catch {
+    return notOpened();
+  }
+  if (!valid()) return;
+  await commands.executeCommand(
+    "vscode.openFolder",
+    root,
+    newWindow ? { forceNewWindow: true } : { forceReuseWindow: true },
+  );
 }

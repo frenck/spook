@@ -129,6 +129,7 @@ function remote(
   const home = {
     name,
     home: "https://" + name.toLowerCase() + ".example/",
+    address: "https://" + name.toLowerCase() + ".example/",
     client: {
       homeassistant: "2026.12.1",
       result: { reason: null, version: "4.0", protocol: 1, capabilities },

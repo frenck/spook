@@ -5,19 +5,18 @@ import {
   momentText,
   t,
 } from "../../../i18n.ts";
-import { displayName, homeHost } from "../../../connection/home.ts";
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Answer } from "./answers.ts";
 import { blockedOriginal, type RevisionState } from "./revisions.ts";
 import { newestFirst, type LocalDraft } from "../../drafts/restore.ts";
 
 function homeLabel(home: string) {
-  try {
-    // Recovery metadata can outlive a connection. Never display a raw URL.
-    if (/^https?:\/\//i.test(home)) return homeHost(home);
-  } catch {
-    // A malformed address should not hide drafts from other homes.
-  }
-  return t("Unknown home");
+  // Recovery metadata can outlive a connection. Never display what is not an
+  // address, and never let it hide drafts from other homes.
+  return /^https?:\/\//i.test(home) && URL.canParse(home)
+    ? homeName(home)
+    : t("Unknown home");
 }
 
 // Number visible homes first so missing recovery entries never renumber the tree.
@@ -31,10 +30,10 @@ export function draftHomeLabels(
     const homes = new Set(entries.map(({ home }) => home));
     for (const home of [...homes].sort((a, b) => compareText(a, b))) {
       if (labels.has(home)) continue;
-      const host = homeLabel(home);
-      const index = (counts.get(host) ?? 0) + 1;
-      counts.set(host, index);
-      labels.set(home, index === 1 ? host : host + " (" + index + ")");
+      const label = homeLabel(home);
+      const index = (counts.get(label) ?? 0) + 1;
+      counts.set(label, index);
+      labels.set(home, index === 1 ? label : label + " (" + index + ")");
     }
   }
   return labels;

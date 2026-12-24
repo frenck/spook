@@ -116,6 +116,7 @@ function home(name: string, options: HomeOptions = {}) {
   const remote = {
     name,
     home: "https://" + name.toLowerCase() + ".example/",
+    address: "https://" + name.toLowerCase() + ".example/",
     client: {
       homeassistant: "2026.12.1",
       result: {

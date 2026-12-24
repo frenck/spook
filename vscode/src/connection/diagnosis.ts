@@ -1,10 +1,11 @@
 import { t } from "../i18n.ts";
 import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { editorError } from "../protocol/client.ts";
-import { studioHome } from "./home.ts";
+import { studioHome, type Address } from "./home.ts";
+import { HomeProblem } from "./home-problem.ts";
 
 export type ConnectionProbe = (
-  home: string,
+  address: Address,
   signal?: AbortSignal,
 ) => Promise<"upgraded" | "refused" | "unavailable">;
 
@@ -89,11 +90,11 @@ export function worthAnotherTry(error: unknown) {
 // Look whether somebody answers before a browser opens on a page that never
 // loads. An answer or a failure that says nothing certain is no reason to stop.
 export async function lookForHome(
-  home: string,
+  address: Address,
   probe: ConnectionProbe,
   signal: AbortSignal,
 ) {
-  const result = await probe(home, signal).catch((error: unknown) => {
+  const result = await probe(address, signal).catch((error: unknown) => {
     if (!signal.aborted && worthAnotherTry(error)) throw error;
   });
   if (result === "unavailable") throw editorError("disconnected");
@@ -103,7 +104,7 @@ export async function lookForHome(
 // Fetch can include the request URL in an exception or its cause.
 export async function connectionFailure(
   error: unknown,
-  home?: string,
+  address?: Address,
   probe?: ConnectionProbe,
   signal?: AbortSignal,
   fallback = t(
@@ -111,7 +112,8 @@ export async function connectionFailure(
   ),
 ): Promise<string> {
   if (!(error instanceof Error)) return fallback;
-  if (error instanceof HomeAssistantUpgrade) return error.message;
+  if (error instanceof HomeAssistantUpgrade || error instanceof HomeProblem)
+    return error.message;
   const network = networkFailure(error) ?? networkFailure(error.cause);
   if (network) return network;
   const code = "code" in error ? error.code : undefined;
@@ -121,13 +123,13 @@ export async function connectionFailure(
         "This workspace uses a different Home Assistant account. Reconnect with the original account or open a separate workspace for this account.",
       );
     case "auth_invalid":
-      return home === studioHome
+      return address === studioHome
         ? t(
             "Home Assistant rejected the app session. Restart Studio Code Server.",
           )
         : t("Home Assistant rejected this session. Sign in again.");
     case "unauthorized":
-      return home === studioHome
+      return address === studioHome
         ? t(
             "Studio Code Server lacks permission to use the editor. Check the app’s Home Assistant access.",
           )
@@ -139,7 +141,7 @@ export async function connectionFailure(
         "This Spook installation lacks the requested editor feature. Check for an integration update.",
       );
     case "client_too_old":
-      return home === studioHome
+      return address === studioHome
         ? t(
             "Update the Studio Code Server app to get a compatible Spook extension, then reconnect.",
           )
@@ -152,17 +154,17 @@ export async function connectionFailure(
     case "error":
       return editorError(code).message;
     case "disconnected":
-      if (home === studioHome)
+      if (address === studioHome)
         return t(
           "Studio Code Server lost its connection to Home Assistant. Check that Home Assistant is running.",
         );
-      if (!home || signal?.aborted) return unavailable();
+      if (!address || signal?.aborted) return unavailable();
       if (!probe)
         return t(
           "Could not connect to Home Assistant. Check that the address opens in your browser and allows WebSocket connections.",
         );
       try {
-        const result = await probe(home, signal);
+        const result = await probe(address, signal);
         if (result === "refused")
           return t(
             "The server refused the WebSocket upgrade. Check that the Home Assistant address and reverse proxy support /api/websocket.",

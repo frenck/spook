@@ -10,6 +10,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 
@@ -67,7 +68,7 @@ export function registerValidateOpen(
     const tabs = openDrafts(remote.home, lookup);
     if (!tabs.length) {
       window.setStatusBarMessage(
-        t("No open drafts for {0}", remote.name),
+        t("No open drafts for {0}", homeName(remote)),
         3500,
       );
       return;
@@ -75,7 +76,7 @@ export function registerValidateOpen(
     await window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: t("Validating open drafts · {0}", remote.name),
+        title: t("Validating open drafts · {0}", homeName(remote)),
         cancellable: true,
       },
       async (progress, token) => {

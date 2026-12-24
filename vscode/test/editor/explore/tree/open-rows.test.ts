@@ -11,6 +11,7 @@ function follower(open: string[], refuse = () => false) {
   const stopped: number[] = [];
   const remote = {
     home: "https://house.test/",
+    address: "https://house.test/",
     client: {
       async subscribe(_: string, { entity_ids }: { entity_ids: string[] }) {
         const index = asked.push(entity_ids) - 1;

@@ -9,6 +9,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { studioHome } from "../home.ts";
+import { homeName } from "../home-name.ts";
 import { browserHome } from "../browser.ts";
 import type { Remote } from "../session.ts";
 import type { Skipped } from "./endpoint.ts";
@@ -111,7 +112,7 @@ export async function showMcpStatus(
       break;
   }
   const message =
-    remote.name +
+    homeName(remote) +
     " · " +
     mcpMessage(status) +
     (status === "offered" || status === "duplicate"

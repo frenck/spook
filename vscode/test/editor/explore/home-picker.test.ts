@@ -77,6 +77,8 @@ function open(capabilities = ["editor.find", "editor.search"]) {
   });
   let send!: (event: unknown) => void;
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: {
       result: { capabilities },

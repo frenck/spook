@@ -47,6 +47,7 @@ function fixture() {
   const result = { refreshes: 0, statuses: 0 };
   const remote = {
     home: "https://example.test/",
+    address: "https://example.test/",
     name: "Main",
     client: {
       result: { capabilities: ["editor.edit_category"] },
@@ -101,7 +102,7 @@ test("rename validates sibling names, permits case changes, and writes the revie
   const h = fixture();
   window.showInputBox = async (options: InputBoxOptions) => {
     assert.equal(options.value, "Hall");
-    assert.match(options.title!, /Hall.*example\.test/);
+    assert.match(options.title!, /Hall · Main/);
     for (const invalid of ["", " oTHER ", "a/b", "..", "$(tag)"])
       assert.ok(await options.validateInput!(invalid));
     assert.equal(await options.validateInput!("HALL"), undefined);
@@ -129,7 +130,7 @@ test("folder icons use the connected home's picker for both selection and reset"
       here: () => boolean,
     ) => {
       assert.equal(data, h.data);
-      assert.match(title, /Hall.*example\.test/);
+      assert.match(title, /Hall · Main/);
       assert.equal(current, category.icon);
       assert.ok(here());
       return value;
@@ -176,7 +177,7 @@ test("only an explicitly confirmed empty category can be deleted", async () => {
   ) => {
     assert.match(message, /Hall.*Main/);
     assert.equal(options.modal, true);
-    assert.match(options.detail!, /script.*example\.test/);
+    assert.match(options.detail!, /script/);
     return confirm;
   };
   h.responses[edit] = { ...category, deleted: true };

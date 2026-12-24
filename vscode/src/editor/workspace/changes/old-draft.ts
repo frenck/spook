@@ -5,7 +5,7 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
-import { displayName, homeHost } from "../../../connection/home.ts";
+import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { longAgoText, t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
@@ -63,13 +63,12 @@ export function oldDraftNotice(
     const sentence = (nameLimit: number, homeLimit: number) => {
       if (!moved) return age;
       const name = draftTitle(doc.getText(), draft.kind) ?? draft.ref.id;
-      const home = displayName(remote.name, homeHost(remote.home));
       return [
         age,
         t(
           "{0} changed in {1} since.",
           shorten(name, nameLimit),
-          shorten(home, homeLimit),
+          homeName(remote, homeLimit),
         ),
       ].join(" ");
     };
@@ -94,6 +93,7 @@ export function oldDraftNotice(
 
   context.subscriptions.push(
     status,
+    onHomeNames(display),
     files.onDraftChange(display),
     window.onDidChangeActiveTextEditor(display),
     workspace.onDidChangeTextDocument(({ document }) => {

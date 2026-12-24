@@ -1,3 +1,4 @@
+import { homeName } from "../../connection/home-name.ts";
 import { window } from "vscode";
 import { t } from "../../i18n.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
@@ -28,7 +29,7 @@ export function deletedItems(
     const { kind } = draft;
     const message = [
       loaded
-        ? t("Deleted {0} from {1}.", name, remote.name)
+        ? t("Deleted {0} from {1}.", name, homeName(remote))
         : t(
             "Deleted {0}, but Home Assistant could not confirm the runtime change. Check its logs.",
             name,
@@ -47,7 +48,7 @@ export function deletedItems(
       throw new Error(
         t(
           "This window let go of {0}, so the deleted text is gone.",
-          remote.name,
+          homeName(remote),
         ),
       );
     await openAsNew(remote.home, kind, text, name);

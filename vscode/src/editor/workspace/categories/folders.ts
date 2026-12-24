@@ -2,7 +2,8 @@ import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext } from "vscode";
-import { displayName, homeHost } from "../../../connection/home.ts";
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { ExplorerFolder } from "../explorer-model.ts";
@@ -95,16 +96,12 @@ export function registerNewFolder(
     }
     requireSpook(remote, "editor.change_category", "category");
     const scope = folder.kind;
-    const host = homeHost(remote.home);
+    const home = homeName(remote);
     const folders = await categoryFolders(remote, scope);
     if (current() !== remote) return;
     const answer = await window.showInputBox({
-      title: `${t("New Folder")} · ${folder.label} · ${host}`,
-      prompt: t(
-        "Create a Home Assistant {0} category on {1}.",
-        t(scope),
-        remote.name,
-      ),
+      title: `${t("New Folder")} · ${folder.label} · ${home}`,
+      prompt: t("Create a Home Assistant {0} category on {1}.", t(scope), home),
       placeHolder: t("Folder name"),
       validateInput: (value) => validateName(value, folders),
     });
@@ -139,13 +136,13 @@ export function registerNewFolder(
       throw new Error(
         t(
           "Could not confirm folder creation on {0}. Refresh Home before trying again.",
-          host,
+          home,
         ),
       );
     if (current() !== remote) return;
     refresh();
     window.setStatusBarMessage(
-      "$(check) " + t("Created {0} in {1}", name, folder.label) + " · " + host,
+      "$(check) " + t("Created {0} in {1}", name, folder.label) + " · " + home,
       3500,
     );
   }

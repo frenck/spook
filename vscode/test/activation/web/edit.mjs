@@ -1112,9 +1112,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await signOut();
   await button("Review Drafts").click();
   await dialog.waitFor({ state: "hidden" });
-  await picker
-    .getByText("Local Drafts · " + new URL(home.url).host, { exact: true })
-    .waitFor();
+  await picker.getByText("Local Drafts · Test Home", { exact: true }).waitFor();
   await picker.locator("input").first().fill("Browser smoke copy");
   await picker
     .locator(".monaco-list-row.focused:visible")

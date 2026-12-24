@@ -1,4 +1,4 @@
-import { homeURL } from "../../src/connection/home.ts";
+import { type Address, homeURL } from "../../src/connection/home.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
@@ -35,7 +35,7 @@ test("use a one-time loopback callback, PKCE, refresh and revocation", async (t)
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address !== "string");
-  const home = "http://127.0.0.1:" + address.port + "/home/";
+  const home = homeURL("http://127.0.0.1:" + address.port + "/home/");
   let callback = "",
     challenge = "";
   const result = await authorize(
@@ -56,7 +56,9 @@ test("use a one-time loopback callback, PKCE, refresh and revocation", async (t)
       assert.equal(requests.length, 0);
       const state = login.searchParams.get("state");
       for (const suffix of ["&state=other", "?extra"]) {
-        const ambiguous = await fetch(callback + "?code=bad&state=" + state + suffix);
+        const ambiguous = await fetch(
+          callback + "?code=bad&state=" + state + suffix,
+        );
         assert.equal(ambiguous.status, 400);
         assert.equal(requests.length, 0);
       }
@@ -92,7 +94,7 @@ test("reject repeated authorization codes before token exchange", async (t) => {
   );
   await assert.rejects(
     authorize(
-      "https://home.example/",
+      "https://home.example/" as Address,
       async (url) => {
         const params = new URL(url).searchParams;
         const callback = new URL(params.get("redirect_uri")!);
@@ -114,7 +116,7 @@ test("cancelled browser sign-in stops listening", async () => {
   let callback = "";
   await assert.rejects(
     authorize(
-      "https://example.org",
+      "https://example.org" as Address,
       async (url) => {
         callback = new URL(url).searchParams.get("redirect_uri")!;
         abort.abort();
@@ -129,7 +131,7 @@ test("cancelled browser sign-in stops listening", async () => {
 });
 
 test("only a rejected current saved session prompts for reauthentication", async (t) => {
-  const home = "https://home.example/";
+  const home = homeURL("https://home.example/");
   const session = {
     home,
     name: "Kitchen",
@@ -153,20 +155,24 @@ test("only a rejected current saved session prompts for reauthentication", async
         },
       },
       home,
+      home,
       signal,
     ),
     undefined,
   );
-  assert.equal(await refreshSaved(saved, home, AbortSignal.abort()), undefined);
+  assert.equal(
+    await refreshSaved(saved, home, home, AbortSignal.abort()),
+    undefined,
+  );
   assert.equal(request.mock.callCount(), 0);
-  await assert.rejects(refreshSaved(saved, home, signal), {
+  await assert.rejects(refreshSaved(saved, home, home, signal), {
     code: "auth_invalid",
   });
   assert.equal(await refresh(home, session, signal), undefined);
   request.mock.mockImplementation(async () =>
     Response.json({}, { status: 503 }),
   );
-  await assert.rejects(refreshSaved(saved, home, signal), {
+  await assert.rejects(refreshSaved(saved, home, home, signal), {
     code: "disconnected",
   });
   request.mock.mockImplementation(async () =>
@@ -174,7 +180,7 @@ test("only a rejected current saved session prompts for reauthentication", async
   );
   let verified = false;
   assert.equal(
-    await refreshSaved(saved, home, signal, (login) => {
+    await refreshSaved(saved, home, home, signal, (login) => {
       verified = login === session;
     }),
     "fresh",
@@ -183,7 +189,7 @@ test("only a rejected current saved session prompts for reauthentication", async
 });
 
 test("late background refresh replies never apply to a replacement session", async (t) => {
-  const home = "https://home.example/";
+  const home = homeURL("https://home.example/");
   const original = {
     home,
     name: "Kitchen",
@@ -204,14 +210,18 @@ test("late background refresh replies never apply to a replacement session", asy
   };
   const signal = new AbortController().signal;
   assert.equal(
-    await refreshSaved(homes, home, signal, () => assert.fail("stale login")),
+    await refreshSaved(homes, home, home, signal, () =>
+      assert.fail("stale login"),
+    ),
     undefined,
   );
   assert.deepEqual(saved, replacement);
   saved = original;
   reply = Response.json({ access_token: "stale" });
   assert.equal(
-    await refreshSaved(homes, home, signal, () => assert.fail("stale login")),
+    await refreshSaved(homes, home, home, signal, () =>
+      assert.fail("stale login"),
+    ),
     undefined,
   );
   assert.deepEqual(saved, replacement);
@@ -226,7 +236,7 @@ test("network and host unreachable both allow startup retries", async (t) => {
   });
   for (code of ["ENETUNREACH", "EHOSTUNREACH"])
     await assert.rejects(
-      refresh("https://home.example/", {
+      refresh("https://home.example/" as Address, {
         clientId: "client",
         refreshToken: "token",
       }),

@@ -43,7 +43,7 @@ export function page(
 <title>${escape(title)}</title>
 <style nonce="${nonce}">${styles}${inspectionStyles}${chartStyles}</style></head>
 <body><main>
-<header><div class="kicker">${device ? htmlText("Device") : htmlText("Entity")} · ${escape(home)}</div><div role="status" id="status">${htmlText("Connecting…")}</div></header>
+<header><div class="kicker">${device ? htmlText("Device") : htmlText("Entity")} · <span id="home-name">${escape(home)}</span></div><div role="status" id="status">${htmlText("Connecting…")}</div></header>
 <div class="hero"><div class="identity"><h1>${escape(title)}</h1>
 ${location ? `<div class="location">${escape(location)}</div>` : ""}
 <div class="id"><code>${escape(id)}</code>

@@ -123,6 +123,7 @@ function host(
     ({
       name,
       home: "https://" + name + ".test/",
+      address: "https://" + name + ".test/",
       client: {
         async subscribe(
           _: string,

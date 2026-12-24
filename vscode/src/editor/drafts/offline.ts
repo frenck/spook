@@ -1,6 +1,6 @@
 import { commands, window } from "vscode";
 import type { Away } from "../../connection/away.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
@@ -15,10 +15,9 @@ export function offlineSaves(
 ) {
   function sentence({ home }: Draft) {
     const lost = away();
-    const name = lost?.home === home ? lost.name : undefined;
     return t(
       "Kept as a draft. {0} is not connected.",
-      displayName(name, homeHost(home)),
+      homeName(lost?.home === home ? lost : home),
     );
   }
 

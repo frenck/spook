@@ -29,6 +29,8 @@ const hall = {
 function session(response: unknown = hall) {
   const calls: unknown[] = [];
   const remote = {
+    home: "https://home.test/",
+    address: "https://home.test/",
     name: "Home",
     client: {
       request: async (type: string, fields: { target: unknown }) => {

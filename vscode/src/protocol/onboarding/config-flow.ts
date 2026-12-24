@@ -1,3 +1,4 @@
+import type { Address } from "../../connection/home.ts";
 import { mapping } from "../values.ts";
 
 // Starts a setup, takes the next step in it, or without input ends it.
@@ -9,7 +10,7 @@ export type FlowRequest = (
 
 // The caller decides where the credential goes. A redirect never does.
 export function flowRequests(
-  base: string,
+  base: Address,
   token: () => string | undefined,
 ): FlowRequest {
   const flows = new URL("api/config/config_entries/flow", base).href;

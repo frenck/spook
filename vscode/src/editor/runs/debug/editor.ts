@@ -1,5 +1,5 @@
 import { t } from "../../../i18n.ts";
-import { confirmationAddress } from "../../../connection/home.ts";
+import { homeName, homeNameAndAddress } from "../../../connection/home-name.ts";
 import {
   commands,
   debug,
@@ -206,10 +206,10 @@ export function registerDebugger(
       if (
         (await window.showWarningMessage(
           t(
-            "Attach to {0} on {1} ({2})?",
+            "Attach to {0} on {1}?",
             uri.path.split("/").at(-1) ?? uri.path,
-            remote.name,
-            confirmationAddress(remote.home),
+            // A breakpoint stops what runs in this home.
+            homeNameAndAddress(remote),
           ),
           {
             modal: true,
@@ -271,7 +271,7 @@ export function registerDebugger(
       const config = {
         type: "spook",
         request: "attach",
-        name: "Home Assistant · " + remote.name,
+        name: "Home Assistant · " + homeName(remote),
         nonce,
       };
       // F5 owns the launch. Expire an approval if VS Code cancels before

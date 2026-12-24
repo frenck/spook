@@ -2,11 +2,11 @@ import { HomeAssistantUpgrade } from "../../src/protocol/compatibility.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connectionFailure } from "../../src/connection/diagnosis.ts";
-import { studioHome } from "../../src/connection/home.ts";
+import { type Address, studioHome } from "../../src/connection/home.ts";
 import { editorError } from "../../src/protocol/client.ts";
 import { AuthenticationError } from "../../src/protocol/handshake.ts";
 
-const home = "https://home.example/secret/";
+const home = "https://home.example/secret/" as Address;
 const disconnected = editorError("disconnected");
 function failure(code: string) {
   return Object.assign(new Error("secret"), { code });

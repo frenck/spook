@@ -214,6 +214,7 @@ slugify
 spook/agent_tools/list
 spook/batteries/subscribe
 spook/editor/action_schema
+spook/editor/addresses
 spook/editor/audit
 spook/editor/category_options
 spook/editor/dashboard_routes

@@ -47,6 +47,7 @@ function fixture() {
   const remote = {
     name: "Main home",
     home: "https://example.test/",
+    address: "https://example.test/",
     client: {
       result: { capabilities: ["editor.change_category"] },
       async request(type: string, fields: unknown) {
@@ -98,7 +99,7 @@ test("list existing categories including empty folders within one scope", async 
 test("show the home and root, then create one trimmed category and refresh", async () => {
   const { run, root, prompts, calls, outcome } = fixture();
   await run(root);
-  assert.match(prompts[0].title!, /Scripts.*example\.test/);
+  assert.match(prompts[0].title!, /Scripts · Main home/);
   assert.match(prompts[0].prompt!, /script category.*Main home/);
   for (const name of [
     "",

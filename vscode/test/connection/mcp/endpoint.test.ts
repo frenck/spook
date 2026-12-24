@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
 import {
   mcpAddress,
@@ -7,24 +8,30 @@ import {
 } from "../../../src/connection/mcp/endpoint.ts";
 
 test("point at the MCP server of a home that meets the contract", () => {
-  assert.deepEqual(mcpAddress("https://home.example.org", mcpMinimum), {
-    url: "https://home.example.org/api/mcp",
-  });
-  assert.deepEqual(mcpAddress("https://example.org/home/", "2027.1.0"), {
-    url: "https://example.org/home/api/mcp",
-  });
+  assert.deepEqual(
+    mcpAddress("https://home.example.org" as Address, mcpMinimum),
+    {
+      url: "https://home.example.org/api/mcp",
+    },
+  );
+  assert.deepEqual(
+    mcpAddress("https://example.org/home/" as Address, "2027.1.0"),
+    {
+      url: "https://example.org/home/api/mcp",
+    },
+  );
   for (const home of [
     "http://localhost:8123",
     "http://127.0.0.1:8123/",
     "http://[::1]:8123",
   ])
-    assert.ok("url" in mcpAddress(home, mcpMinimum), home);
+    assert.ok("url" in mcpAddress(home as Address, mcpMinimum), home);
 });
 
 test("leave unreachable, plain and synthetic addresses alone", () => {
   const skipped = (home: string, version = mcpMinimum) =>
-    "skipped" in mcpAddress(home, version)
-      ? mcpAddress(home, version)
+    "skipped" in mcpAddress(home as Address, version)
+      ? mcpAddress(home as Address, version)
       : undefined;
 
   assert.deepEqual(skipped("not a url"), { skipped: "address" });

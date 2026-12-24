@@ -10,6 +10,7 @@ function page() {
 }
 
 const view = {
+  home: "Home",
   version: 1,
   focus: true,
   heading: "Hallway light is on, since 23:14",
@@ -164,4 +165,15 @@ test("the page is in the language of the editor and lets nothing in", (context) 
   assert.match(html, /&lt;Home&gt;/);
   assert.match(html, /<div role="status" id="status">/);
   assert.doesNotMatch(html, /Ask Again|Why Did This Not Run/);
+});
+
+test("the name of the home changes in place", () => {
+  const h = page();
+  h.show();
+  const [button] = h.buttons();
+  button?.focus();
+  const focused = focus();
+  h.show({ home: "<Cabin>", focus: false });
+  assert.equal(h.get("home-name").textContent, "<Cabin>");
+  assert.equal(focus(), focused);
 });

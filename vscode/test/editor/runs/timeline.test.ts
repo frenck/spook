@@ -64,6 +64,7 @@ function setup(domain: "automation" | "script" | "dashboard" = "script") {
   };
   let remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: [] },
       async request(type: string, fields: { run_id?: string }) {

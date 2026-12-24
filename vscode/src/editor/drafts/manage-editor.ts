@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import { confirmationAddress, homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import {
   Range,
   TabInputText,
@@ -74,7 +74,7 @@ export function documentManagement(
     const { remote, name, check } = await prepare(doc, draft, "rename");
     const title = (
       await window.showInputBox({
-        title: t("Rename {0} · {1}", t(draft.kind), homeHost(remote.home)),
+        title: t("Rename {0} · {1}", t(draft.kind), homeName(remote)),
         prompt: t(
           "Change the name in Home Assistant. {0} stays the same.",
           draft.ref.id,
@@ -128,10 +128,10 @@ export function documentManagement(
     );
     check();
     const confirmed = await window.showWarningMessage(
-      t("Delete “{0}” from {1}?", name, remote.name),
+      t("Delete “{0}” from {1}?", name, homeName(remote)),
       {
         modal: true,
-        detail: `${draft.ref.id} · ${confirmationAddress(remote.home)}\n${t("This permanently deletes the {0} from Home Assistant.", t(draft.kind))}\n\n${impact?.detail ?? t("Could not check references. Other items may stop working.")}`,
+        detail: `${draft.ref.id}\n${t("This permanently deletes the {0} from Home Assistant.", t(draft.kind))}\n\n${impact?.detail ?? t("Could not check references. Other items may stop working.")}`,
       },
       { title: t("Delete"), id: "delete" },
       ...(impact?.result.hits.length

@@ -69,6 +69,7 @@ import {
 } from "vscode";
 import { followTour } from "../connection/tour.ts";
 import type { SavedPlace } from "../connection/handoff.ts";
+import { homeName } from "../connection/home-name.ts";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects, folderOf } from "./configuration/workspace.ts";
@@ -233,7 +234,7 @@ export function registerDocuments(
       if (!unanswered.unconfirmed(draft)) revisions.noticed(draft, item, told);
     },
   };
-  const files = registerFiles(context, api, startup, current);
+  const files = registerFiles(context, api, startup);
   const {
     attach,
     sourceUri,
@@ -716,7 +717,7 @@ export function registerDocuments(
       t(
         "Home Assistant loads {0} from YAML. Spook couldn't identify a unique source in the configuration folders linked to {1}.",
         ref.id,
-        remote.name,
+        homeName(remote),
       ),
       ...(workspace.isTrusted && workspace.workspaceFolders?.length
         ? [link]
@@ -1530,6 +1531,7 @@ export function registerDocuments(
   return {
     updateLiveHome,
     depart,
+    keepBoth: files.keepBoth,
     assistanceContext() {
       const doc = window.activeTextEditor?.document;
       const draft = doc && lookup(doc.uri);

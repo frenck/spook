@@ -1,5 +1,10 @@
 import mdns from "multicast-dns";
-import { displayName, homeURL, type Home } from "../connection/home.ts";
+import {
+  displayName,
+  homeURL,
+  type Address,
+  type Home,
+} from "../connection/home.ts";
 
 const service = "_home-assistant._tcp.local";
 
@@ -17,7 +22,7 @@ export function advertisedHome(
     values.get("location_name") || name,
     "Home Assistant",
   );
-  const candidates: string[] = [];
+  const candidates: Address[] = [];
   for (const key of ["internal_url", "external_url", "base_url"]) {
     const value = values.get(key);
     if (!value) continue;
@@ -29,7 +34,7 @@ export function advertisedHome(
   }
   const home =
     candidates.find((url) => url.startsWith("https:")) ?? candidates[0];
-  return home ? { home, name: label } : undefined;
+  return home ? { home, only: home, name: label } : undefined;
 }
 
 export function discover(found: (home: Home) => void, finished: () => void) {

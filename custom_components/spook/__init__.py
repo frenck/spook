@@ -36,6 +36,8 @@ from .ectoplasms.lovelace.dashboards import (
 )
 from .ectoplasms.media_player.fading import async_setup_volume_fades
 from .ectoplasms.scene.snapshots import async_setup_scene_snapshots
+from .ectoplasms.spook.editor.addresses import async_remove_editor_starts
+from .ectoplasms.spook.editor.proof import async_setup_editor_proof
 from .energy_dashboard.home_batteries import async_setup_home_batteries
 from .frontend.browser_session import async_setup_browser_sessions
 from .frontend.browser_tab import (
@@ -270,6 +272,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Before the API for assistants and the websocket commands: both change
     # the icon, and one cleared before this would never be deleted.
     entry.async_on_unload(await async_setup_browser_sessions(hass))
+    entry.async_on_unload(async_setup_editor_proof(hass))
     entry.async_on_unload(await async_setup_browser_tab(hass))
 
     # Spook's own API for assistants, with the tools found once here, for as
@@ -427,6 +430,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
         async_remove_browser_tab_icons,
         async_remove_settings,
         async_remove_entity_renames,
+        async_remove_editor_starts,
         async_remove_lasts,
         async_remove_timeline,
         async_remove_device_availability,

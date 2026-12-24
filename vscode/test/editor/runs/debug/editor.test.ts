@@ -76,6 +76,7 @@ function host(
   };
   const remote = {
     home,
+    address: home,
     name: "Test",
     client: {
       result: { capabilities: ["script.open"] },

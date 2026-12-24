@@ -143,6 +143,7 @@ function open(
   );
   const remote = {
     home,
+    address: home,
     name: "Home",
     client: { result: { capabilities: [] } },
   } as unknown as Remote;

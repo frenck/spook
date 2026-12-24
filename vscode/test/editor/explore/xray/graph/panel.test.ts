@@ -79,6 +79,7 @@ async function host(
   } as unknown as ExtensionContext);
   const remote = {
     home: "https://one.example/",
+    address: "https://one.example/",
     client: {
       result: { capabilities: ["xray.browse"] },
       async request(type: string, fields: Record<string, string>) {

@@ -2,32 +2,43 @@ import { t } from "./i18n.ts";
 import "./initialize-i18n.ts";
 import { registerTerminal } from "./desktop/terminal/profile.ts";
 import { desktopSocket } from "./desktop/socket.ts";
-import type { PendingLogin } from "./connection/controller.ts";
+import type { SessionWatch } from "./connection/session.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioSignIn } from "./desktop/studio-sign-in.ts";
 import { studioConnection, studioFlow, studioHost } from "./desktop/studio.ts";
 import { desktopMcp } from "./desktop/mcp-proxy.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
-import { Homes } from "./desktop/homes.ts";
+import { Homes, sessionKey } from "./desktop/homes.ts";
+import { savedSignIn } from "./desktop/sign-in.ts";
+import { finishJoins, offerJoin } from "./desktop/join.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
 import {
   manageHomes,
+  renameSavedHome,
   signOutHome,
   signOutForRemote,
+  type ConnectionDeps,
 } from "./desktop/connections/manage.ts";
 import { connectionUI } from "./desktop/connections/ui.ts";
-import { connectionFailure } from "./connection/diagnosis.ts";
 import { discover } from "./desktop/discovery.ts";
 import { pickHome } from "./desktop/picker.ts";
 import { homeURL, studioHome } from "./connection/home.ts";
-import { plainHome } from "./connection/reconnect.ts";
+import {
+  homeName,
+  knowJoinedHomes,
+  knowSavedHomes,
+} from "./connection/home-name.ts";
+import {
+  forgetJoined,
+  joinedHomes,
+  moveWorkspaceLinks,
+} from "./connection/joined.ts";
+import { ownContract } from "./connection/controller.ts";
+import { connectHome } from "./connection/session.ts";
 import { manualAddress } from "./connection/address.ts";
-import type { ConnectingNotice } from "./connection/connecting.ts";
-import { confirmPlainHTTP } from "./desktop/plain-http.ts";
 import {
   commands,
   env,
-  ProgressLocation,
   UIKind,
   Uri,
   window,
@@ -38,7 +49,10 @@ import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { beside, versionFiles } from "./desktop/version-files.ts";
 import { register } from "./extension.ts";
 import { clearHomePins } from "./editor/workspace/clear-pins.ts";
-import { authorize, refresh, refreshSaved, revoke } from "./desktop/oauth.ts";
+import { prove } from "./desktop/proof.ts";
+
+const proveNow: ConnectionDeps["prove"] = (address, { refreshToken }) =>
+  prove(address, refreshToken, AbortSignal.timeout(10_000));
 
 // Only a window that runs on this computer writes versions down.
 function keptVersions(context: ExtensionContext, inStudio: boolean) {
@@ -57,169 +71,189 @@ export function activate(context: ExtensionContext) {
   const trusted = () => workspace.isTrusted;
   const studio = studioConnection(process.env, trusted);
   const homes = new Homes(context.secrets);
-  async function allowsHTTP(home: string) {
-    return !!(await homes.get(home))?.allowsHTTP;
+  const joined = () => joinedHomes(context.globalState);
+  knowJoinedHomes(joined());
+  moveWorkspaceLinks(context.workspaceState, joined());
+
+  // Another window can save, rename or forget a home as well.
+  const readNames = () =>
+    void homes
+      .list()
+      .then(knowSavedHomes)
+      .catch(() => undefined);
+  readNames();
+  context.subscriptions.push(
+    context.secrets.onDidChange(({ key }) => {
+      if (key === sessionKey) readNames();
+    }),
+  );
+
+  function watchSaved(home: string, refreshToken: string): SessionWatch {
+    const watch = sessionWatch(context.secrets, homes, home, refreshToken);
+    return async (remote) => {
+      const subscription = await watch(remote);
+      void homes.learn(home, remote.name, refreshToken).catch(() => undefined);
+      return subscription;
+    };
   }
-  async function signIn(
-    address: string,
-    name?: string,
-    signal?: AbortSignal,
-    stage?: (session: PendingLogin) => void,
-    notice?: ConnectingNotice,
-  ) {
-    const home = homeURL(address);
-    if (inStudio) return studioSignIn(home, signal);
-    const known = await homes.get(home);
-    let allows = known?.allowsHTTP;
-    if (plainHome(home) && !allows) {
-      notice?.hide();
-      const choice = await confirmPlainHTTP(home, true);
-      if (choice === "no") return;
-      allows = choice === "always";
-      notice?.show();
-    }
-    signal?.throwIfAborted();
-    const saved = await homes.get(home);
-    signal?.throwIfAborted();
-    if (saved) {
-      const token = await refresh(home, saved, signal);
-      signal?.throwIfAborted();
-      if (token) {
-        if ((await homes.get(home))?.refreshToken !== saved.refreshToken)
-          return;
-        if (allows && !saved.allowsHTTP)
-          await homes.allowHTTP(home, saved.refreshToken);
-        return {
-          token,
-          watch: sessionWatch(context.secrets, homes, home, saved.refreshToken),
-        };
-      }
-      if (!(await homes.forget(home, saved.refreshToken))) return;
-      // Home Assistant ended this sign-in, so it ends here as well.
-      await forgetVersions(home);
-    }
-    signal?.throwIfAborted();
-    notice?.hide();
-    return window.withProgress(
-      {
-        location: ProgressLocation.Notification,
-        title: t("Sign in to Home Assistant in your browser"),
-        cancellable: true,
-      },
-      async (_, cancel) => {
-        const controller = new AbortController();
-        const subscription = cancel.onCancellationRequested(() =>
-          controller.abort(),
-        );
-        const timeout = setTimeout(() => controller.abort(), 180000);
-        try {
-          const login = await authorize(
-            home,
-            (url) => env.openExternal(Uri.parse(url)),
-            signal
-              ? AbortSignal.any([controller.signal, signal])
-              : controller.signal,
-          );
-          const discard = () => {
-            void revoke(home, login.session).catch(() => undefined);
-          };
-          if (controller.signal.aborted || signal?.aborted) {
-            discard();
-            return;
-          }
-          const accept = async () => {
-            await homes.update(home, {
-              name: name ?? saved?.name,
-              ...(allows && { allowsHTTP: true }),
-              ...login.session,
-            });
-            return sessionWatch(
-              context.secrets,
-              homes,
-              home,
-              login.session.refreshToken,
-            );
-          };
-          const renew = (signal: AbortSignal) =>
-            refresh(home, login.session, signal);
-          if (stage) stage({ accept, discard, renew });
-          else await accept();
-          return login.accessToken;
-        } catch (error) {
-          const message = await connectionFailure(
-            error,
-            home,
-            undefined,
-            signal,
-            t("Home Assistant sign-in failed or timed out. Try again."),
-          );
-          if (!cancel.isCancellationRequested && !signal?.aborted)
-            void window.showErrorMessage(message);
-          return;
-        } finally {
-          clearTimeout(timeout);
-          subscription.dispose();
-        }
-      },
-    );
-  }
+
+  const saved = savedSignIn({
+    homes,
+    joined,
+    probe: probeWebSocket,
+    watchSaved,
+    forgetVersions: (home) => forgetVersions(home),
+    open: async (place, token, signal) =>
+      connectHome(
+        place,
+        token,
+        context.extension.packageJSON.version,
+        await ownContract(context),
+        () => undefined,
+        undefined,
+        desktopSocket,
+        signal,
+      ),
+  });
 
   async function savedHomes() {
     const entries = await homes.list();
-    if (studio && workspace.isTrusted)
-      entries.unshift({ home: studioHome, name: "Studio Code Server" });
+    if (studio && workspace.isTrusted) entries.unshift({ home: studioHome });
     return entries;
   }
-  const { disconnect, depart, forgetVersions } = register(context, {
-    desktop: true,
-    versions: keptVersions(context, inStudio),
-    savedSignOut(remote) {
-      return signOutForRemote(deps, remote);
-    },
-    socket: desktopSocket,
-    registerHandoff,
-    mcpProxy: inStudio ? undefined : desktopMcp,
-    registerTerminal: inStudio ? undefined : registerTerminal,
-    probe: probeWebSocket,
-    signIn,
-    discoverHomes: inStudio ? undefined : discover,
-    savedHomes,
-    pick: async () =>
-      pickHome(
-        await savedHomes(),
-        inStudio ? "studio" : "desktop",
-        inStudio ? undefined : discover,
-      ),
-    allowsHTTP,
-    inStudio,
-    askAddress: (home) => manualAddress(home, inStudio ? "studio" : "desktop"),
-    async refresh(home, signal) {
-      // Another network can have a home with the same name. Never send it a
-      // saved sign-in by itself, unless somebody allowed that.
-      if (plainHome(home) && !(await allowsHTTP(home))) return;
-      let watch: ReturnType<typeof sessionWatch> | undefined;
-      const token = await refreshSaved(homes, home, signal, (saved) => {
-        watch = sessionWatch(context.secrets, homes, home, saved.refreshToken);
-      });
-      if (token && watch) return { token, watch };
-    },
-    studio,
-    studioFlow: studioFlow(process.env, trusted),
-  });
-  const deps = {
+  const versions = keptVersions(context, inStudio);
+  const { disconnect, depart, forgetVersions, keepBoth, connect, current } =
+    register(context, {
+      desktop: true,
+      versions,
+      savedSignOut(remote) {
+        return signOutForRemote(deps, remote);
+      },
+      renameHome: (home) => renameSavedHome(deps, home),
+      tellSharedName: (home, others) => homes.tellSharedName(home, others),
+      socket: desktopSocket,
+      registerHandoff,
+      mcpProxy: inStudio ? undefined : desktopMcp,
+      registerTerminal: inStudio ? undefined : registerTerminal,
+      probe: probeWebSocket,
+      place: inStudio ? undefined : saved.place,
+      signIn: inStudio
+        ? async ({ home }, signal) => studioSignIn(homeURL(home), signal)
+        : saved.signIn,
+      recognise: inStudio ? undefined : saved.recognise,
+      connected: inStudio
+        ? undefined
+        : (remote, connected) =>
+            void offerJoin(remote, connected, {
+              context,
+              homes,
+              versions,
+              twin: saved.twin,
+              keepBoth: (from, into) => keepBoth(from, into),
+              prove: proveNow,
+              revoke: saved.revokeJoined,
+            }).catch(() => undefined),
+      discoverHomes: inStudio ? undefined : discover,
+      savedHomes,
+      pick: async () =>
+        pickHome(
+          await savedHomes(),
+          inStudio ? "studio" : "desktop",
+          inStudio ? undefined : discover,
+        ),
+      mayResume: saved.mayResume,
+      inStudio,
+      askAddress: (home) =>
+        manualAddress(home, inStudio ? "studio" : "desktop"),
+      refresh: saved.renew,
+      studio,
+      studioFlow: studioFlow(process.env, trusted),
+    });
+  const deps: ConnectionDeps = {
     homes,
     ui: connectionUI,
-    revoke,
-    confirmNetwork: async (home: string) =>
-      (await allowsHTTP(home)) ||
-      (await confirmPlainHTTP(home, false)) !== "no",
+    revoke: saved.revokeSaved,
+    confirmNetwork: saved.confirmNetwork,
     disconnect,
     depart,
     clearPins: (home: string) => clearHomePins(context, home),
-    forgetVersions,
+    async forgetVersions(home) {
+      await forgetVersions(home);
+      // Also what did not move yet of the homes that became part of it.
+      const parts = Object.entries(joined()).filter(
+        ([, into]) => into === home,
+      );
+      await Promise.allSettled(
+        parts.flatMap(([from]) => [
+          versions.forget(from),
+          clearHomePins(context, from),
+        ]),
+      );
+      await forgetJoined(context.globalState, home);
+    },
+    current,
+    connect,
+    suggestions: saved.suggestions,
+    prove: proveNow,
   };
+  void finishJoins({
+    context,
+    homes,
+    versions,
+    revoke: saved.revokeJoined,
+  }).catch(() => undefined);
   context.subscriptions.push(
+    followJoins(context, () => current()?.home, keepBoth),
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),
     commands.registerCommand("spook.manageHomes", () => manageHomes(deps)),
   );
+}
+
+// Another window can join the home of this one with another home. What this
+// window has of it finds its new place when it starts again.
+function followJoins(
+  context: ExtensionContext,
+  current: () => string | undefined,
+  keepBoth: (from: string, into: string) => Promise<boolean>,
+) {
+  // What VS Code keeps for all windows arrives a moment after the secrets do.
+  const moment = 1500;
+  let told = false;
+  let connected: string | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  async function look() {
+    const joined = joinedHomes(context.globalState);
+    knowJoinedHomes(joined);
+    const home =
+      connected ?? context.workspaceState.get<string>("spook.connectedHome");
+    const into = home && joined[home];
+    if (told || !into) return;
+    told = true;
+    // When this fails, both tabs are still there with what was typed.
+    await keepBoth(home, into).catch(() => false);
+    const reload = t("Reload Window");
+    const choice = await window.showInformationMessage(
+      t(
+        "The home of this window was joined with {0} in another window. Reload this window to go on. Drafts that are not saved yet stay.",
+        homeName(into),
+      ),
+      reload,
+    );
+    if (choice === reload)
+      await commands.executeCommand("workbench.action.reloadWindow");
+  }
+  const listener = context.secrets.onDidChange(({ key }) => {
+    if (key !== sessionKey) return;
+    // The connection ends together with the sign-in.
+    connected = current() ?? connected;
+    clearTimeout(timer);
+    timer = setTimeout(() => void look(), moment);
+  });
+  return {
+    dispose() {
+      clearTimeout(timer);
+      listener.dispose();
+    },
+  };
 }

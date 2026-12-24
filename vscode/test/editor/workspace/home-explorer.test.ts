@@ -5,6 +5,7 @@ import { useDutch } from "../../dutch.ts";
 import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import { recentDocuments } from "../../../src/editor/workspace/recent.ts";
 
 const api =
@@ -114,6 +115,7 @@ test("filter cached roots, refresh labels, and discard late input from another h
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: {
         capabilities: [
@@ -194,6 +196,7 @@ test("category folders expose their own context and use registry icons or the fo
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: {
         capabilities: [
@@ -250,6 +253,7 @@ function scripts() {
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: { capabilities: ["script.open"] },
       async request(type: string) {
@@ -663,6 +667,7 @@ test("generated dashboards open in Home Assistant without managed file actions",
   const { update, tree, generated } = explorer();
   const remote = {
     home: "https://house.example/",
+    address: "https://house.example/",
     name: "House",
     client: {
       result: { capabilities: ["dashboard.open", "dashboard.sources"] },
@@ -701,11 +706,11 @@ test("generated dashboards open in Home Assistant without managed file actions",
   assert.deepEqual(generated, ["hall"]);
 });
 
-test("the home heading follows the connection and falls back to Home", () => {
+test("the home heading follows the connection, also without a name", () => {
   const { update } = explorer();
   const { remote } = scripts();
   update({ ...remote, name: "  " });
-  assert.equal(window.view.title, "Home");
+  assert.equal(window.view.title, "house.example");
   update(remote);
   assert.equal(window.view.title, "House");
   update();
@@ -763,6 +768,7 @@ test("rows, filter and open folders survive a drop, and fresh rows take over whe
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: { capabilities: ["editor.ownership", "script.open"] },
       async request(type: string) {
@@ -1025,6 +1031,7 @@ test("script updates patch the catalog even during initial load and preserve cus
   let requests = 0;
   update({
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: { capabilities: ["script.open"] },
       async request(type: string) {
@@ -1070,6 +1077,7 @@ function busyHome(attributes: Record<string, unknown>, capabilities = []) {
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: { capabilities: ["automation.open", ...capabilities] },
       async request() {
@@ -1262,6 +1270,7 @@ test("an empty folder helps, unless reading failed or a filter hides it all", as
   const remote = {
     name: "House",
     home: "https://house.example/",
+    address: "https://house.example/",
     client: {
       result: {
         capabilities: [
@@ -1310,4 +1319,20 @@ test("an empty folder helps, unless reading failed or a filter hides it all", as
   assert.deepEqual(await rows(), []);
   const [folder] = tree.getChildren();
   assert.match((await tree.getTreeItem(folder)).description, /^Unavailable/);
+});
+
+test("the home heading follows another name, and the tree stays as it is", (t) => {
+  t.after(() => knowSavedHomes([]));
+  const { update } = explorer();
+  const { remote, calls } = scripts();
+  update(remote);
+  const before = calls.length;
+  knowSavedHomes([{ home: remote.home, name: "House", chosenName: "Cabin" }]);
+  assert.equal(window.view.title, "Cabin");
+  knowSavedHomes([
+    { home: remote.home, name: "House" },
+    { home: "https://second.example/", name: "House" },
+  ]);
+  assert.equal(window.view.title, "House (house.example)");
+  assert.equal(calls.length, before);
 });

@@ -152,8 +152,8 @@ test("link a selected remote folder without an active file and choose another ho
   };
   await h.run("spook.linkConfiguration");
   assert.deepEqual(h.errors, []);
-  assert.match(prompts[0], /house\//);
-  assert.match(prompts[1], /cabin\//);
+  assert.equal(prompts[0], "Link cabin to House?");
+  assert.equal(prompts[1], "Link cabin to Cabin?");
   assert.equal(h.state.get(key(second)), cabin.home);
   assert.equal(h.state.has(key(first)), false);
   assert.equal(h.binding.matches(h.source(second)), true);
@@ -188,7 +188,11 @@ test("linking tells what is sent, when, and which settings turn it off", async (
 });
 
 test("Studio folder links show the app name and retain the exact internal home", async () => {
-  const h = host(undefined, false, { ...house, home: studioHome });
+  const h = host(undefined, false, {
+    ...house,
+    home: studioHome,
+    name: undefined,
+  });
   h.state.set(key(second), cabin.home);
   window.activeTextEditor = { document: first };
   const prompts: string[] = [];

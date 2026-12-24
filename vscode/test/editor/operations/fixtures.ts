@@ -1,4 +1,5 @@
 import type { Remote } from "../../../src/connection/session.ts";
+import type { Address } from "../../../src/connection/home.ts";
 
 export interface Call {
   type: string;
@@ -19,6 +20,7 @@ export function fakeRemote(
   const calls: Call[] = [];
   const remote: Remote = {
     home,
+    address: home as Address,
     name: "Home",
     client: {
       homeassistant: "2026.12.2",

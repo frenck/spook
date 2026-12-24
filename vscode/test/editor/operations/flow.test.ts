@@ -93,7 +93,7 @@ test("a check names the home and what it did not include", async () => {
   await createOperations(() => remote, ui, instantClock).checkServerConfig();
   assert.deepEqual(serviceCalls(calls), ["homeassistant.check_config"]);
   assert.equal(seen.confirmations.length, 0);
-  assert.match(seen.notices[0]?.message ?? "", /Home · home\.example/);
+  assert.match(seen.notices[0]?.message ?? "", /saved on Home is valid/);
   assert.match(
     seen.notices[0]?.message ?? "",
     /2 editors have unsaved changes/,
@@ -118,8 +118,8 @@ test("a reload waits for a choice and a confirmation", async () => {
   await createOperations(() => remote, declined.ui, instantClock).reloadHome();
   assert.deepEqual(serviceCalls(calls), []);
   assert.match(
-    declined.seen.confirmations[0]?.detail ?? "",
-    /Home · home\.example/,
+    declined.seen.confirmations[0]?.message ?? "",
+    /Home \(home\.example\)/,
   );
 
   const nothing = person({ pick: () => undefined, confirm: true });
@@ -235,8 +235,8 @@ test("a restart is done when the home comes back on a new connection", async () 
   ).restartHome();
   assert.deepEqual(serviceCalls(first.calls), ["homeassistant.restart"]);
   assert.deepEqual(seen.updates, [
-    "Restart accepted. Waiting for Home to come back…",
-    "Reconnecting to Home",
+    "Restart accepted. Waiting for Home (home.example) to come back…",
+    "Reconnecting to Home (home.example)",
   ]);
   assert.equal(seen.notices[0]?.level, "info");
   assert.match(
@@ -273,10 +273,10 @@ test("the waiting for a restart follows the real retry to its end", async () => 
       step.state && { home: original.home, name: "Home", state: step.state },
   ).restartHome();
   assert.deepEqual(seen.updates, [
-    "Restart accepted. Waiting for Home to come back…",
-    "Reconnecting to Home",
-    "Home is not answering",
-    "Home is starting",
+    "Restart accepted. Waiting for Home (home.example) to come back…",
+    "Reconnecting to Home (home.example)",
+    "Home (home.example) is not answering",
+    "Home (home.example) is starting",
   ]);
   assert.equal(seen.notices.length, 1);
   assert.equal(seen.notices[0].level, "info");
@@ -328,7 +328,7 @@ test("a lost answer does not count a reconnect as a confirmed restart", async ()
   const { ui, seen } = person({ confirm: true });
   await createOperations(() => selected, ui, instantClock).restartHome();
   assert.deepEqual(seen.updates, [
-    "Restart unconfirmed. Waiting for Home to reconnect…",
+    "Restart unconfirmed. Waiting for Home (home.example) to reconnect…",
   ]);
   assert.equal(seen.notices[0]?.level, "warning");
   assert.match(seen.notices[0]?.message ?? "", /never confirmed/);

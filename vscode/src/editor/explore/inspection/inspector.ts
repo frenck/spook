@@ -1,6 +1,7 @@
 import { locale, t } from "../../../i18n.ts";
 import { env, window, type QuickPickItem } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
@@ -210,7 +211,7 @@ export async function inspectHistory(
     void window.showInformationMessage(
       t(
         "Could not read state history from {0}. Check the connection and the Home Assistant History integration.",
-        remote.name,
+        homeName(remote),
       ),
     );
     return;
@@ -273,7 +274,7 @@ export async function inspectEntity(
   const title = [
     display(card.title, 64),
     display(card.value ?? "", 48),
-    display(remote.name, 48),
+    homeName(remote, 48),
   ].join(" · ");
   let spot: Spot | undefined;
   while (current()) {

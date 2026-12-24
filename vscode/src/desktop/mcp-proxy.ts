@@ -18,7 +18,7 @@ export async function desktopMcpProxy(
   signal: AbortSignal,
   active: () => boolean,
 ) {
-  const target = mcpAddress(remote.home, remote.client.homeassistant);
+  const target = mcpAddress(remote.address, remote.client.homeassistant);
   if ("skipped" in target || signal.aborted || !active()) return;
   const upstream = target.url;
   const authorization = "Bearer " + randomBytes(32).toString("hex");

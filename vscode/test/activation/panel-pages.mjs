@@ -39,6 +39,7 @@ const sensor = {
 const remote = {
   name: longName,
   home: "https://example.test/",
+  address: "https://example.test/",
   client: {
     result: { capabilities: ["script.open"] },
     request: async () => ({}),
@@ -259,6 +260,7 @@ export async function fullPages(bundle) {
   const busy = {
     ...remote,
     home: "https://canal-house-upstairs-hallway.example.test:8123/",
+    address: "https://canal-house-upstairs-hallway.example.test:8123/",
     client: {
       homeassistant: "2026.12.3",
       result: {

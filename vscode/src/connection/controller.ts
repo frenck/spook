@@ -18,6 +18,7 @@ import {
   SetupHandled,
   type SetupHandler,
 } from "../protocol/setup.ts";
+import type { Contract } from "../protocol/compatibility.ts";
 import { offerSetup } from "./setup.ts";
 import { connectingNotice, type ConnectingNotice } from "./connecting.ts";
 import {
@@ -39,11 +40,21 @@ import {
   Session,
   connectHome,
   isStarting,
+  type Place,
   type Remote,
   type StudioConnection,
   type SessionWatch,
 } from "./session.ts";
-import { homeHost, homeURL, studioHome, type Home } from "./home.ts";
+import { homeURL, studioHome, type Address, type Home } from "./home.ts";
+import { GoOnWith } from "./home-problem.ts";
+import {
+  homeName,
+  homeNameAndAddress,
+  knowConnectedHome,
+  knowPlace,
+  whereIs,
+} from "./home-name.ts";
+import { offerRename, type RenameHost } from "./rename-prompt.ts";
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
 import {
@@ -59,7 +70,9 @@ export type PendingLogin = {
   renew?(signal: AbortSignal): Promise<string | undefined>;
 };
 
-type Access = string | { token: string; watch: SessionWatch };
+// Without an address, a home is at the only one it has here.
+export type Access =
+  string | { token: string; address?: Address; watch?: SessionWatch };
 
 export type SavedSignOut = (active: () => boolean) => Promise<void>;
 
@@ -70,30 +83,50 @@ export type ConnectionHost = {
   registerTerminal?: typeof import("../desktop/terminal/profile.ts").registerTerminal;
   socket?: (url: string) => WebSocket;
   registerHandoff?: RegisterHandoff;
+  // Which home somebody means, and where it can be. Without it, an address is
+  // all there is to know about a home.
+  place?(requested: Home): Promise<Home>;
   signIn(
-    address: string,
-    name?: string,
-    signal?: AbortSignal,
+    home: Home,
+    signal: AbortSignal,
     stage?: (session: PendingLogin) => void,
     notice?: ConnectingNotice,
   ): PromiseLike<Access | undefined>;
-  // Whether somebody allowed plain HTTP for this home for good.
-  allowsHTTP?(home: string): Promise<boolean>;
+  // Whether this home can connect without somebody there. Over plain HTTP,
+  // that needs an address where somebody allowed it for good.
+  mayResume?(home: string): Promise<boolean>;
+  // Stops when this is not the home it should be. That can take a question,
+  // and only somebody who asked for the connection gets one.
+  recognise?(
+    remote: Remote,
+    attempt: { login: boolean; asked: boolean; signal: AbortSignal },
+  ): Promise<void>;
+  // Somebody connected, and has a moment for something that can wait.
+  connected?(remote: Remote, current: () => boolean): void;
   // Asks for an address, starting with the one that did not work.
-  askAddress?(home?: string): PromiseLike<string | undefined>;
+  askAddress?(home?: string): PromiseLike<Address | undefined>;
   // The app has its own home, and cannot do all that a desktop can.
   inStudio?: boolean;
   pick(): Promise<Home | undefined>;
   savedHomes?(): Promise<Home[]>;
   discoverHomes?(found: (home: Home) => void, finished: () => void): () => void;
-  refresh(home: string, signal: AbortSignal): Promise<Access | undefined>;
+  refresh(
+    home: string,
+    signal: AbortSignal,
+    at?: Address,
+  ): Promise<Access | undefined>;
   studio?: StudioConnection;
   // Sets up an integration in the home of the app, which has its own route.
   studioFlow?: FlowRequest;
   // Where earlier versions are kept. Without it, only in memory.
   versions?: VersionStore;
   probe?: ConnectionProbe;
-};
+} & Partial<RenameHost>;
+
+function placeOf(home: string, access?: Access, where?: Address): Place {
+  const address = typeof access === "object" ? access.address : undefined;
+  return { home, address: address ?? where ?? homeURL(home) };
+}
 
 type Selection = {
   // A folder or a link belongs to one home, so no other address will do.
@@ -101,6 +134,16 @@ type Selection = {
   // Connects again the way it was asked for, with everything that comes after.
   again?: (home: Home) => unknown;
 };
+
+// What this extension can talk about with Spook in a home.
+export async function ownContract({
+  extensionUri,
+}: ExtensionContext): Promise<Contract> {
+  const bytes = await workspace.fs.readFile(
+    Uri.joinPath(extensionUri, "dist/contract.json"),
+  );
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
 
 // Only while a home is starting, which takes a minute or so.
 const startCheck = 3000;
@@ -127,20 +170,37 @@ export function connectionController(
   signInEnded: (home: string) => void = () => {},
 ) {
   const { desktop, pick, studio } = host;
-  const signIn: ConnectionHost["signIn"] = (
-    home,
-    name,
-    signal,
-    stage,
-    notice,
-  ) =>
-    timed(
-      "sign in",
-      () => host.signIn(home, name, signal, stage, notice),
-      signal,
+  const signIn: ConnectionHost["signIn"] = (home, signal, stage, notice) =>
+    timed("sign in", () => host.signIn(home, signal, stage, notice), signal);
+  const refresh: ConnectionHost["refresh"] = (home, signal, at) =>
+    timed("renew sign-in", () => host.refresh(home, signal, at), signal);
+  // A connection to a home that may turn out to be another one.
+  async function openHome(
+    place: Place,
+    token: string,
+    agreement: Contract,
+    closed: (reason?: string) => void,
+    attempt: { login: boolean; asked: boolean; signal: AbortSignal },
+    onboard?: SetupHandler,
+  ) {
+    const remote = await connectHome(
+      place,
+      token,
+      version,
+      agreement,
+      closed,
+      onboard,
+      host.socket,
+      attempt.signal,
     );
-  const refresh: ConnectionHost["refresh"] = (home, signal) =>
-    timed("renew sign-in", () => host.refresh(home, signal), signal);
+    try {
+      await host.recognise?.(remote, attempt);
+    } catch (error) {
+      remote.client.close();
+      throw error;
+    }
+    return remote;
+  }
   const switchTo: Session["switchTo"] = (open, signal, watch) =>
     timed("connect", () => session.switchTo(open, signal, watch), signal);
   const version: string = context.extension.packageJSON.version;
@@ -152,6 +212,7 @@ export function connectionController(
       unsaved = undefined;
     }
     if (disposed) return;
+    if (remote) knowConnectedHome(remote);
     if (lost) note("lost", { reason: lost.reason });
     if (lost && endsSignIn(lost.reason)) signInEnded(lost.remote.home);
     // Publish the reconnect target before the old debugger finishes detaching.
@@ -213,18 +274,13 @@ export function connectionController(
       void context.workspaceState.update(workspaceKey, resumable(target) ?? "");
   }
 
-  async function contract() {
-    const bytes = await workspace.fs.readFile(
-      Uri.joinPath(context.extensionUri, "dist/contract.json"),
-    );
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
+  const contract = () => ownContract(context);
 
   // Only known once the sign-in is saved, as the choice is kept with it.
   async function recallNetworkChoice(remote: Remote) {
     const { home } = remote;
-    if (!plainHome(home) || !host.allowsHTTP) return;
-    const allows = await host.allowsHTTP(home).catch(() => false);
+    if (!plainHome(home) || !host.mayResume) return;
+    const allows = await host.mayResume(home).catch(() => false);
     allowPlainHTTP(home, allows);
     if (allows && session.current === remote) rememberHome(home);
   }
@@ -272,7 +328,6 @@ export function connectionController(
     if (away?.state !== "reconnecting") {
       away = {
         home,
-        name: homeHost(home),
         ...away,
         state: "reconnecting",
         trying: false,
@@ -295,11 +350,13 @@ export function connectionController(
           });
         return;
       }
-      const message = await connectionFailure(error, home);
+      const message = await connectionFailure(error, whereIs(home));
       if (!current()) return;
       // Do not block startup or draft recovery on a notification.
       const action =
-        home !== studioHome && "code" in error && error.code === "auth_invalid"
+        home !== studioHome &&
+        "code" in error &&
+        ["auth_invalid", "not_accepted"].includes(String(error.code))
           ? t("Sign In")
           : t("Reconnect");
       void window.showWarningMessage(message, action).then((choice) => {
@@ -319,6 +376,9 @@ export function connectionController(
             "account_changed",
             "auth_invalid",
             "unauthorized",
+            "not_accepted",
+            "other_home",
+            "unsure_home",
           ].includes(String(error.code));
     const restore = reconnect
       .run(
@@ -341,16 +401,11 @@ export function connectionController(
           if (signal.aborted) return;
           return switchTo(
             (closed) =>
-              connectHome(
-                home,
-                token,
-                version,
-                agreement,
-                closed,
-                undefined,
-                host.socket,
+              openHome(placeOf(home, access), token, agreement, closed, {
+                login: false,
+                asked: false,
                 signal,
-              ),
+              }),
             signal,
             typeof access === "object" ? access.watch : undefined,
           );
@@ -358,6 +413,8 @@ export function connectionController(
         {
           failed(error, unanswered, signal) {
             const starting = error instanceof SetupRequired;
+            // Home Assistant answers before Spook does, so this can pass too.
+            const unproven = "code" in error && error.code === "unproven";
             triedAgain?.();
             updateAway({
               state: starting
@@ -368,7 +425,7 @@ export function connectionController(
             });
             if (!unanswered) return;
             stopWaiting();
-            if (!starting || explained) return;
+            if ((!starting && !unproven) || explained) return;
             explained = true;
             void report(error, signal);
           },
@@ -433,27 +490,33 @@ export function connectionController(
     );
     if (!choice || pending || disposed) return;
     if (choice !== change) return void again(home);
-    const address = await host.askAddress?.(home.home);
-    if (address && !pending && !disposed) again({ home: address });
+    const address = await host.askAddress?.(whereIs(home.home));
+    if (address && !pending && !disposed)
+      again({ home: address, only: address });
   }
 
   async function connect(
     controller: AbortController,
     requested: Home | undefined,
     selection: Selection,
-  ) {
+  ): Promise<Remote | undefined> {
     const { signal } = controller;
     let probe: ConnectionProbe | undefined;
     let login: PendingLogin | undefined;
     let settingUp = false;
     let attempt: Home | undefined;
+    let where: Address | undefined;
     try {
       const mounted: Home | undefined =
         folder && !session.current ? { home: folder.home } : undefined;
       if (!requested && mounted) selection = { ...selection, exact: true };
       const selected = requested ?? mounted ?? (await pick());
       if (!selected || signal.aborted) return;
-      const home = homeURL(selected.home);
+      // Signing out of it counts from here on, also while it is looked up.
+      selectedHome = homeURL(selected.home);
+      const placed = host.place ? await host.place(selected) : selected;
+      if (signal.aborted) return;
+      const home: string = homeURL(placed.home);
       selectedHome = home;
       if (!host.socket && typeof WebSocket === "undefined") {
         void window.showErrorMessage(
@@ -468,22 +531,25 @@ export function connectionController(
         );
         return;
       }
-      attempt = { ...selected, home };
-      const notice = connectingNotice(selected.name ?? homeHost(home), () =>
+      attempt = { ...placed, home };
+      where = placed.only ?? placed.addresses?.[0] ?? homeURL(home);
+      knowPlace(home, where);
+      const notice = connectingNotice(homeName(attempt), () =>
         controller.abort(),
       );
       connecting = notice;
       if (!app && host.probe) {
         notice.show();
         probe = host.probe;
-        await lookForHome(home, probe, signal);
+        // Signing in looks which one of more addresses answers.
+        if (placed.only || (placed.addresses?.length ?? 1) === 1)
+          await lookForHome(where, probe, signal);
         if (signal.aborted) return;
       }
       const access = app
         ? undefined
         : await signIn(
-            home,
-            selected.name,
+            attempt,
             signal,
             (session) => {
               login = session;
@@ -493,8 +559,11 @@ export function connectionController(
       let token = typeof access === "string" ? access : access?.token;
       if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
-      const flow = app ? host.studioFlow : flowRequests(home, () => token);
-      const steps = setup(home, flow, version, signal);
+      const place = placeOf(home, access, where);
+      const flow = app
+        ? host.studioFlow
+        : flowRequests(place.address, () => token);
+      const steps = setup(place.address, flow, version, signal);
       const onboard: SetupHandler = (...step) => {
         // This asks its own questions, and can install something.
         notice.hide();
@@ -505,7 +574,7 @@ export function connectionController(
         if (app) return;
         const renewed = login
           ? await login.renew?.(signal)
-          : await refresh(home, signal);
+          : await refresh(home, signal, place.address);
         token =
           (typeof renewed === "string" ? renewed : renewed?.token) ?? token;
       }
@@ -516,15 +585,13 @@ export function connectionController(
             (closed) =>
               app
                 ? studio!(version, agreement, closed, signal, onboard)
-                : connectHome(
-                    home,
+                : openHome(
+                    place,
                     token!,
-                    version,
                     agreement,
                     closed,
+                    { login: !!login, asked: true, signal },
                     onboard,
-                    host.socket,
-                    signal,
                   ),
             signal,
             typeof access === "object" ? access.watch : undefined,
@@ -555,11 +622,22 @@ export function connectionController(
               }
             }
             await recallNetworkChoice(remote);
+            void offerRename(
+              remote.home,
+              host,
+              () => session.current === remote,
+            );
+            host.connected?.(remote, () => session.current === remote);
           }
           return session.current === remote ? remote : undefined;
         } catch (error) {
           if (signal.aborted) return;
           notice.hide();
+          if (error instanceof GoOnWith) {
+            login?.discard();
+            login = undefined;
+            return connect(controller, error.home, selection);
+          }
           if (error instanceof SetupHandled) {
             if (!error.retry) return;
             await renewToken();
@@ -590,9 +668,9 @@ export function connectionController(
         attempt && noAnswer(error)
           ? t(
               "No answer from {0}. Is it on, and are you on the same network?",
-              homeHost(attempt.home),
+              homeNameAndAddress(attempt),
             )
-          : await connectionFailure(error, selectedHome, probe, signal);
+          : await connectionFailure(error, where, probe, signal);
       if (signal.aborted) return;
       // Trying again starts over, and setting up Spook must never run twice.
       if (attempt && !settingUp && worthAnotherTry(error))
@@ -693,10 +771,10 @@ export function connectionController(
       context.workspaceState.get<string>(workspaceKey) ??
       (folder ? undefined : mountedHome(context));
     const plain = plainHome(saved ?? folder?.home);
-    if (plain && host.allowsHTTP && (!folder || folder.home === plain)) {
+    if (plain && host.mayResume && (!folder || folder.home === plain)) {
       // Only the saved sign-in knows whether somebody allowed plain HTTP.
       const check = host
-        .allowsHTTP(plain)
+        .mayResume(plain)
         .catch(() => false)
         .then((allows) => {
           if (discovering !== check) return;

@@ -69,6 +69,7 @@ function setup(states: unknown[]) {
   } as unknown as Draft;
   state.remote = {
     home,
+    address: home,
     client: {
       async request(type: string) {
         assert.equal(type, "get_states");

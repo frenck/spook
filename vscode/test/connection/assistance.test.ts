@@ -306,6 +306,7 @@ test("inspect backend permissions on demand without exposing instructions or inf
   state.home = {
     name: "Test",
     home: "https://example.org/prefix/",
+    address: "https://example.org/prefix/",
     client: {
       async request(command: string) {
         reads++;
@@ -359,6 +360,7 @@ test("permission management opens only the selected home’s agent settings", as
   const { state, open, calls } = host();
   state.home = {
     home: "https://example.org/base/",
+    address: "https://example.org/base/",
     name: "Home",
     client: {
       request: async () => ({

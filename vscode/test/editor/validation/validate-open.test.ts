@@ -42,6 +42,7 @@ function fixture() {
   function connect(home: string) {
     remote = {
       home,
+      address: home,
       name: home,
       client: { result: { capabilities: ["editor.validate"] } },
     } as Remote;

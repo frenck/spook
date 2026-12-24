@@ -285,7 +285,9 @@ export async function checkLive(page) {
     .click();
   const dialog = page
     .locator(".monaco-dialog-box:visible")
-    .filter({ hasText: "Reload automations on Test Home?" })
+    .filter({
+      hasText: "Reload automations on Test Home (Studio Code Server)?",
+    })
     .filter({
       hasText:
         "Added, changed and removed automations across all YAML files and the automation editor.",

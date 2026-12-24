@@ -45,7 +45,7 @@ const inHome: User = {
 test("goes to the place where it is used, wherever that is now", async () => {
   const text = "alias: One\nactions:\n  - action: script.hall\n";
   const loaded: unknown[] = [];
-  const remote = {} as Remote;
+  const remote = { home: "https://home.test/", name: "Home" } as Remote;
   const state = {
     remote: remote as Remote | undefined,
     away: undefined as object | undefined,
@@ -81,7 +81,7 @@ test("goes to the place where it is used, wherever that is now", async () => {
   ]);
 
   state.remote = undefined;
-  state.away = { name: "Home" };
+  state.away = { home: "https://home.test/", name: "Home" };
   await open(inHome, target);
   await open({ ...inHome, place: { entity: "automation.yaml" } }, target);
   assert.equal(host.said.length, 2);

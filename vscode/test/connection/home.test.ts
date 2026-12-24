@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  type Address,
   confirmationAddress,
   endpoint,
   homeURL,
@@ -10,11 +11,11 @@ import {
 
 test("construct the socket URL and reject unsafe public addresses", () => {
   assert.equal(
-    endpoint("https://example.org/home/"),
+    endpoint("https://example.org/home/" as Address),
     "wss://example.org/home/api/websocket",
   );
   assert.equal(
-    endpoint("http://127.0.0.1:8123"),
+    endpoint("http://127.0.0.1:8123" as Address),
     "ws://127.0.0.1:8123/api/websocket",
   );
   for (const address of [
@@ -23,7 +24,7 @@ test("construct the socket URL and reject unsafe public addresses", () => {
     "file:///tmp",
     "http://localhost.example.org",
   ]) {
-    assert.throws(() => endpoint(address));
+    assert.throws(() => endpoint(address as Address));
   }
 });
 
@@ -65,7 +66,7 @@ test("do not turn private ingress paths into connection endpoints", () => {
     "/proxy/api/hassio_ingress/private-value?folder=/config",
   ])
     assert.throws(
-      () => endpoint("https://example.org" + path),
+      () => endpoint(("https://example.org" + path) as Address),
       (error: Error) => {
         assert.match(error.message, /ingress/);
         assert.doesNotMatch(error.message, /private-value/);
@@ -73,7 +74,9 @@ test("do not turn private ingress paths into connection endpoints", () => {
       },
     );
   assert.equal(
-    endpoint("https://example.org/app%20prefix/api/hassio_ingress_demo"),
+    endpoint(
+      "https://example.org/app%20prefix/api/hassio_ingress_demo" as Address,
+    ),
     "wss://example.org/app%20prefix/api/hassio_ingress_demo/api/websocket",
   );
 });
@@ -81,7 +84,7 @@ test("do not turn private ingress paths into connection endpoints", () => {
 test("inspect nested escapes without changing valid reverse proxy paths", () => {
   for (const prefix of ["50%25", "app%2520prefix", "caf%C3%A9", "proxy%252Fha"])
     assert.equal(
-      endpoint("https://example.org/" + prefix),
+      endpoint(("https://example.org/" + prefix) as Address),
       "wss://example.org/" + prefix + "/api/websocket",
     );
 });
@@ -94,7 +97,7 @@ test("invalid addresses never escape in parser errors", () => {
     "https://example.org/?",
     "https://example.org/#",
   ])
-    assert.throws(() => endpoint(address), {
+    assert.throws(() => endpoint(address as Address), {
       message: "Invalid Home Assistant address",
     });
 });

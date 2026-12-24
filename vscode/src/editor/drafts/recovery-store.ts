@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import type { ExtensionContext } from "vscode";
 import { identity, type Draft, type Snapshot } from "./draft.ts";
+import type { Joined } from "../../connection/joined.ts";
 import {
   localDrafts,
   readSnapshot,
@@ -36,7 +37,10 @@ function sameSnapshot(stored: Snapshot, expected: Snapshot) {
   );
 }
 
-export function recoveryStore({ workspaceState: state, secrets }: Storage) {
+export function recoveryStore(
+  { workspaceState: state, secrets }: Storage,
+  joined: Joined = {},
+) {
   // SecretStorage is shared by workspaces. Only pre-upgrade locators in
   // this workspace can authorize a read of an old, unscoped secret.
   let namespace = state.get<string>(namespaceKey);
@@ -163,6 +167,59 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     await state.update(recoveryPrefix + id, { ...address, scoped: true });
     return true;
   }
+
+  // Drafts of a home that goes on under another key go along, before anything
+  // reads them. When both have a draft of the same item, the other one stays
+  // where it is. It is still a local change, of the home by its old address.
+  async function moveJoined() {
+    const left: TabAddress[] = [];
+    const placed = (prefix: string) =>
+      state.keys().flatMap((name) => {
+        if (!name.startsWith(prefix)) return [];
+        const entry = state.get<Locator | Forgotten>(name);
+        return entry && "home" in entry && joined[entry.home]
+          ? [{ name, entry, home: joined[entry.home]! }]
+          : [];
+      });
+
+    const staying = new Set<string>();
+    for (const { name, entry, home } of placed(recoveryPrefix)) {
+      const { ref, key } = entry;
+      const old = await identity(entry.home, ref.kind, key);
+      const id = await identity(home, ref.kind, key);
+      try {
+        const copy = await raw(old, entry.home);
+        const there = await raw(id, home);
+        if (copy === undefined) continue;
+        if (there !== undefined && there !== copy) {
+          staying.add(old);
+          left.push(entry);
+          continue;
+        }
+        // Never let go of the old copy before the new one can be read.
+        await secrets.store(secretKey(id), copy);
+        if ((await secrets.get(secretKey(id))) !== copy)
+          throw new Error("The copy was not stored");
+        await state.update(recoveryPrefix + id, {
+          ...entry,
+          home,
+          scoped: true,
+        });
+        await state.update(name, undefined);
+        await secrets.delete(secretKey(old));
+      } catch {
+        // It is still there, and the next start tries again.
+        staying.add(old);
+      }
+    }
+    for (const { name, entry, home } of placed(tabPrefix))
+      if (!staying.has(await identity(entry.home, entry.ref.kind, entry.key)))
+        await state.update(name, { ...entry, home });
+    return left;
+  }
+  const moved = Object.keys(joined).length
+    ? enqueue(moveJoined)
+    : Promise.resolve([]);
 
   function persist(address: TabAddress, draft: Draft) {
     const snapshot = draft.recovery;
@@ -405,6 +462,8 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
   }
 
   return {
+    // The drafts that could not go along with their home.
+    moved,
     persist,
     persistIfUnchanged,
     read,

@@ -27,6 +27,7 @@ export const optionalReads = new Set([
   "spook/agent_tools/list",
   "spook/editor/ownership",
   "spook/editor/action_schema",
+  "spook/editor/addresses",
   "spook/editor/audit",
   "spook/editor/automation_categories",
   "spook/editor/find",

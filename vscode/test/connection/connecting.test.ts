@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext, MessageItem, Uri } from "vscode";
@@ -142,7 +143,7 @@ function start(
         return opened;
       },
       pick: async () => ({ home }),
-      async signIn(address) {
+      async signIn({ home: address }) {
         calls.push("sign in " + address);
         return { token: "token", watch: async () => ({ dispose() {} }) };
       },
@@ -208,7 +209,7 @@ test("nobody there says so without a browser, and Try Again connects", async (t)
 });
 
 test("Change Address starts with the address that did not answer", async (t) => {
-  const other = "http://192.168.1.10:8123/";
+  const other = "http://192.168.1.10:8123/" as Address;
   const asked: string[] = [];
   const again: unknown[] = [];
   const h = start(t, {
@@ -231,7 +232,7 @@ test("Change Address starts with the address that did not answer", async (t) => 
   }
   assert.deepEqual(asked, [home, home]);
   // Without a new address there is nothing to connect to.
-  assert.deepEqual(again, [{ home: other }]);
+  assert.deepEqual(again, [{ home: other, only: other }]);
 });
 
 test("an ignored message leaves connecting to another home alone", async (t) => {
@@ -333,7 +334,7 @@ test("connecting says so after 400 ms, not sooner, and can be cancelled", async 
 test("a cancelled sign-in stays silent and shows no notice next to the browser", async (t) => {
   let finish!: () => void;
   const h = start(t, {
-    async signIn(_address, _name, _signal, _stage, notice) {
+    async signIn(_home, _signal, _stage, notice) {
       notice?.hide();
       await new Promise<void>((resolve) => {
         finish = resolve;
@@ -377,7 +378,7 @@ test("nothing offers to start over once Spook is being set up", async (t) => {
 });
 
 const allowed = {
-  allowsHTTP: async () => true,
+  mayResume: async () => true,
 } satisfies Partial<ConnectionHost>;
 
 test("plain HTTP that somebody allowed for good resumes at startup and after a drop", async (t) => {
@@ -405,7 +406,7 @@ test("a first connection remembers the home only when plain HTTP is allowed for 
     [true, home],
     [false, ""],
   ] as const) {
-    const h = start(t, { allowsHTTP: async () => allows });
+    const h = start(t, { mayResume: async () => allows });
     await h.controller.select({ home });
     assert.equal(h.written.at(-1), kept);
     h.sockets[0].onclose();
@@ -418,13 +419,13 @@ test("a first connection remembers the home only when plain HTTP is allowed for 
 });
 
 test("without that choice a plain HTTP home never connects by itself", async (t) => {
-  for (const allowsHTTP of [
+  for (const mayResume of [
     async () => false,
     async () => {
       throw new Error("The keychain is locked");
     },
   ]) {
-    const h = start(t, { allowsHTTP }, { saved: home });
+    const h = start(t, { mayResume }, { saved: home });
     await h.controller.startup();
     await flush();
     assert.deepEqual(h.calls, []);
@@ -433,7 +434,7 @@ test("without that choice a plain HTTP home never connects by itself", async (t)
   }
 
   // A folder of such a home asks, as it always did.
-  const h = start(t, { allowsHTTP: async () => false }, { mounted: home });
+  const h = start(t, { mayResume: async () => false }, { mounted: home });
   await h.controller.startup();
   assert.deepEqual(h.calls, ["look " + home, "sign in " + home]);
 });
@@ -444,7 +445,7 @@ test("choosing a home while the saved choice is read wins", async (t) => {
   const h = start(
     t,
     {
-      allowsHTTP: () =>
+      mayResume: () =>
         new Promise((resolve) => {
           known = resolve;
         }),

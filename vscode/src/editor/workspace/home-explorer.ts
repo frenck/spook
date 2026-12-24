@@ -2,7 +2,6 @@ import { t } from "../../i18n.ts";
 import { wasState, type Away } from "../../connection/away.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
-import { display } from "../explore/inspection/attributes.ts";
 import { groupByLabel } from "./labels/groups.ts";
 import { registerFilePins, type FilePins } from "./file-pins.ts";
 import { categoryDrag } from "./categories/drag.ts";
@@ -19,6 +18,7 @@ import {
   type TreeViewOptions,
   type Uri,
 } from "vscode";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, DocumentRef, Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -616,6 +616,10 @@ export function registerExplorer(
     revision++;
   }
 
+  function entitle() {
+    view.title = current ? homeName(current) : t("Home");
+  }
+
   function update(remote?: Remote, icons?: HomeData["icons"], lost?: Away) {
     if (lost && current?.home === lost.home) {
       away = lost;
@@ -635,7 +639,7 @@ export function registerExplorer(
       stop();
       if (!returned) byLabelOff();
       current = remote;
-      view.title = display(remote?.name ?? "") || t("Home");
+      entitle();
       // After a reconnect, the rows wait for the fresh ones to take over.
       if (!returned || !view.visible) {
         generation++;
@@ -738,6 +742,7 @@ export function registerExplorer(
   context.subscriptions.push(
     view,
     voice,
+    onHomeNames(entitle),
     change,
     window.onDidChangeActiveTextEditor(revealActive),
     view.onDidChangeVisibility(() => {

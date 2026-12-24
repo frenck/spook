@@ -52,6 +52,10 @@ export type VersionStore = {
   items(home: string): Promise<{ item: HistoryItem; newest: Version }[]>;
   drop(item: HistoryItem): Promise<void>;
   forget(home: string): Promise<void>;
+  // For two homes that become one: how many versions do not fit any more, and
+  // moving the ones of the first to the second. Only for versions that last.
+  crowded?(from: string, into: string): Promise<number>;
+  adopt?(from: string, into: string): Promise<void>;
   // Only for versions in memory, when this window lets go of its home.
   leave?(): Promise<void>;
   clear(): Promise<void>;

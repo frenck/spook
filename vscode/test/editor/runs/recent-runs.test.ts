@@ -4,6 +4,7 @@ import test, { type TestContext } from "node:test";
 import { setImmediate as flush } from "node:timers/promises";
 import type { ExtensionContext, TreeItem } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 
 const api =
   "data:text/javascript," +
@@ -452,4 +453,24 @@ test("an older Spook gets one plain line", async (t) => {
   await h.visible();
   assert.equal(h.reads(), 0);
   assert.match(h.view.message!, /newer Spook.*the runs of your home/);
+});
+
+test("the view follows the name of the home, and its rows stay", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const h = host(t);
+  h.state.answer.runs = [entry("automation.hall", 1)];
+  await h.visible();
+  const rows = await h.children();
+  h.changes.length = 0;
+  const home = "https://home.example/";
+  knowSavedHomes([
+    { home, name: "Home" },
+    { home: "https://second.example/", name: "Home" },
+  ]);
+  assert.equal(h.view.description, "Home (home.example)");
+  knowSavedHomes([{ home, chosenName: "Cabin" }]);
+  assert.equal(h.view.description, "Cabin");
+  assert.equal(await h.children(), rows);
+  assert.deepEqual(h.changes, []);
+  assert.equal(h.reads(), 1);
 });

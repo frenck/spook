@@ -1,6 +1,12 @@
 import { t } from "../i18n.ts";
 import { window, type InputBoxValidationSeverity } from "vscode";
-import { homeURL, IngressAddressError, loopback, plainLAN } from "./home.ts";
+import {
+  homeURL,
+  IngressAddressError,
+  loopback,
+  plainLAN,
+  type Address,
+} from "./home.ts";
 
 // Where the extension runs decides which addresses it can reach. Only the
 // desktop may use plain HTTP, and only on the network somebody is on.
@@ -41,7 +47,7 @@ function withScheme(input: string) {
 // What somebody typed or pasted, as addresses that can be a home. A page of
 // Home Assistant gives the home it is on first, and then the whole path, as a
 // home can live below one. Every form goes through the guards of `homeURL`.
-export function homeAddresses(input: string): string[] {
+export function homeAddresses(input: string): Address[] {
   const text = withScheme(input.trim());
 
   // The search and the fragment belong to a page, never to a home. They can
@@ -53,7 +59,7 @@ export function homeAddresses(input: string): string[] {
 
   const page = parts.findIndex((part) => pages.has(part));
   const prefix = page > 0 ? parts.slice(0, page).join("/") + "/" : "";
-  return [origin + "/" + prefix, whole];
+  return [homeURL(origin + "/" + prefix), whole];
 }
 
 export function addressProblem(value: string, place: Place) {
@@ -91,7 +97,7 @@ export async function chooseAddress(value: string) {
       placeHolder: t("Which address does your home have?"),
     },
   );
-  return choice?.label;
+  return choice?.label as Address | undefined;
 }
 
 export async function manualAddress(
@@ -116,5 +122,5 @@ export async function manualAddress(
       };
     },
   });
-  return input && chooseAddress(input);
+  return input ? chooseAddress(input) : undefined;
 }

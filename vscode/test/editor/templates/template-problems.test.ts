@@ -96,6 +96,7 @@ function fixture(
   const draft = { home: "https://one.test", kind: "script" } as Draft;
   const remote = {
     home: draft.home,
+    address: draft.home,
     client: {
       result: { capabilities: ["template.check"] },
       async request(type: string, payload: unknown) {

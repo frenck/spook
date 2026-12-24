@@ -3,6 +3,8 @@ import test from "node:test";
 import { WebSessions } from "../../src/web/sessions.ts";
 
 const home = "https://home.example/";
+const addresses = (sessions: WebSessions) =>
+  sessions.homes().map(({ home }) => home);
 
 test("replacing or removing a session aborts only its outstanding refreshes", async (t) => {
   const signals: AbortSignal[] = [];
@@ -33,7 +35,7 @@ test("replacing or removing a session aborts only its outstanding refreshes", as
   assert.ok(signals[1].aborted);
   assert.ok(!signals[2].aborted);
   assert.equal(await second, undefined);
-  assert.deepEqual(sessions.homes(), [home]);
+  assert.deepEqual(addresses(sessions), [home]);
 
   sessions.discard(home, "second");
   assert.deepEqual(revoked, ["first"]);
@@ -41,7 +43,7 @@ test("replacing or removing a session aborts only its outstanding refreshes", as
   assert.ok(signals[2].aborted);
   assert.equal(await third, undefined);
   assert.deepEqual(revoked, ["first", "second"]);
-  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(addresses(sessions), []);
 });
 
 test("resume reports a rejected refresh token and drops the remembered session", async (t) => {
@@ -56,7 +58,7 @@ test("resume reports a rejected refresh token and drops the remembered session",
     code: "auth_invalid",
   });
   assert.ok(lifetime.aborted);
-  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(addresses(sessions), []);
 });
 
 test("resume is silent when no session is remembered", async (t) => {
@@ -87,7 +89,7 @@ test("resume is silent when the caller cancels and keeps the session", async (t)
   controller.abort();
   assert.equal(await resumed, undefined);
   assert.ok(signals[0].aborted);
-  assert.deepEqual(sessions.homes(), [home]);
+  assert.deepEqual(addresses(sessions), [home]);
 });
 
 test("refresh stays silent when Home Assistant rejects the refresh token", async (t) => {
@@ -98,7 +100,7 @@ test("refresh stays silent when Home Assistant rejects the refresh token", async
   sessions.remember(home, { clientId: "editor", refreshToken: "gone" });
 
   assert.equal(await sessions.refresh(home), undefined);
-  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(addresses(sessions), []);
 });
 
 test("repair access is bound to the web login that opened it", async (t) => {

@@ -8,7 +8,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { homeHost, studioHome } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { Draft } from "../../drafts/draft.ts";
@@ -44,10 +44,10 @@ export async function pickDashboardIcon(
     draft.revision === revision;
   const previous = await readDashboardIcon(remote, draft);
   if (!valid()) return;
-  const host = homeHost(remote.home);
+  const home = homeName(remote);
   const icon = await chooseDocumentIcon(
     data,
-    `${t("Change Icon")} · ${key} · ${host}`,
+    `${t("Change Icon")} · ${key} · ${home}`,
     previous,
     valid,
   );
@@ -56,7 +56,7 @@ export async function pickDashboardIcon(
   if (current() === remote) {
     refresh();
     window.setStatusBarMessage(
-      "$(check) " + t("Updated icon for {0}", key) + " · " + host,
+      "$(check) " + t("Updated icon for {0}", key) + " · " + home,
       3500,
     );
   }
@@ -84,13 +84,12 @@ async function applyIcon(
   remote: Remote,
   expected: Expected,
   icon: string | null,
-  address: string,
 ) {
   const unconfirmed = new Error(
     t(
       "Could not confirm the icon for {0} on {1}. Refresh Home before trying again.",
       expected.entity_id,
-      address,
+      homeName(remote),
     ),
   );
   let result: unknown;
@@ -166,20 +165,19 @@ export function registerIconChange(
           draft.key === expected.key &&
           draft.revision === expected.revision);
     if (!here()) return;
-    const host = homeHost(remote.home);
+    const home = homeName(remote);
     const icon = await chooseDocumentIcon(
       data,
-      `${t("Change Icon")} · ${node?.label || id} · ${host}`,
+      `${t("Change Icon")} · ${node?.label || id} · ${home}`,
       expected.current ?? undefined,
       here,
     );
     if (icon === undefined || icon === expected.current || !here()) return;
-    const address = remote.home === studioHome ? host : remote.home;
-    await applyIcon(remote, expected, icon, address);
+    await applyIcon(remote, expected, icon);
     if (!here()) return;
     refresh?.();
     window.setStatusBarMessage(
-      "$(check) " + t("Updated icon for {0}", id) + " · " + host,
+      "$(check) " + t("Updated icon for {0}", id) + " · " + home,
       3500,
     );
     return true;

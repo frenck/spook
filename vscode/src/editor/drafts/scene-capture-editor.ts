@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import { SpookTooOld } from "../too-old.ts";
 import { window, Selection } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { entityCatalog } from "../home/entities.ts";
@@ -41,7 +42,7 @@ export async function captureScene(
     throw new Error(t("No lights or switches found in this home."));
   choices.sort((a, b) => Number(b.picked) - Number(a.picked));
   const selected = await window.showQuickPick(choices, {
-    title: t("Capture scene") + " · " + remote.name,
+    title: t("Capture scene") + " · " + homeName(remote),
     placeHolder: t("Choose lights and switches to snapshot in a local draft"),
     canPickMany: true,
     matchOnDescription: true,

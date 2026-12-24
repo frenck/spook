@@ -34,6 +34,7 @@ function fixture(
   const remote = {
     name: "My home",
     home: "https://example.test/",
+    address: "https://example.test/",
     client: {
       async request(type: string, fields: unknown) {
         calls.push([type, fields]);

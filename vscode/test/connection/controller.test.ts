@@ -33,6 +33,13 @@ const { connectionController } =
   await import("../../src/connection/controller.ts");
 hooks.deregister();
 
+const app = () =>
+  ({
+    home: studioHome,
+    address: studioHome,
+    client: { close() {} },
+  }) as unknown as Remote;
+
 function start({
   saved,
   mounted,
@@ -100,7 +107,7 @@ function start({
       async studio(...args) {
         calls.push(studioHome);
         if (studio) return studio(...args);
-        return { home: studioHome, client: { close() {} } } as Remote;
+        return app();
       },
     },
     mounted ? { home: mounted, root: {} as Uri } : undefined,
@@ -226,7 +233,7 @@ test("Dutch Reconnect on a version warning opens the same home explicitly", asyn
     async studio() {
       if (++attempts === 1)
         throw Object.assign(new Error(), { code: "server_too_old" });
-      return { home: studioHome, client: { close() {} } } as Remote;
+      return app();
     },
   });
   await controller.startup();
@@ -287,7 +294,7 @@ test("Studio offers setup once somebody connects, and waits for explicit setup a
   const controller = start({
     async studio() {
       if (++attempts <= 2) throw new SetupRequired("unconfigured");
-      return { home: studioHome, client: { close() {} } } as Remote;
+      return app();
     },
   });
   await controller.startup();
@@ -370,6 +377,7 @@ for (const { name, issue, message, choice } of linkedCases) {
         if (controller.calls.length === 1) throw new SetupRequired(issue);
         return {
           home: studioHome,
+          address: studioHome,
           client: {
             close() {},
             result: { capabilities: ["script.open"] },
@@ -494,7 +502,7 @@ for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
           }),
         async studio(_version, _contract, closed) {
           drop = closed;
-          return { home: studioHome, client: { close() {} } } as Remote;
+          return app();
         },
       });
       const first = await controller.startup();
@@ -549,7 +557,7 @@ test("a new home can drop while the previous debugger is detaching", async (t) =
     saved: old,
     async studio(_version, _contract, closed) {
       drop = closed;
-      return { home: studioHome, client: { close() {} } } as Remote;
+      return app();
     },
   });
   await controller.startup();
@@ -557,6 +565,7 @@ test("a new home can drop while the previous debugger is detaching", async (t) =
     async () =>
       ({
         home: old,
+        address: old,
         client: { close() {} },
         detachDebuggers: new Set([() => new Promise<void>(() => {})]),
       }) as Remote,
@@ -596,7 +605,7 @@ function studioFixture() {
       } as unknown as WebSocket;
       sockets.push(socket);
       return connectSocket(
-        studioHome,
+        { home: studioHome, address: studioHome },
         socket,
         "fixture",
         version,
@@ -724,7 +733,7 @@ for (const [reason, revoked] of [
       saved: studioHome,
       async studio(_version, _contract, closed) {
         close = closed;
-        return { home: studioHome, client: { close() {} } } as Remote;
+        return app();
       },
     });
     await controller.startup();
@@ -754,7 +763,7 @@ test("a home that refuses the saved sign-in ends it, one that is away does not",
   const controller = start({
     saved: studioHome,
     async studio() {
-      return { home: studioHome, client: { close() {} } } as Remote;
+      return app();
     },
   });
   await controller.startup();

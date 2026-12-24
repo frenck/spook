@@ -40,6 +40,7 @@ const gone = {
   back: "",
 };
 const view = {
+  home: "Home",
   version: 1,
   focus: false,
   heading: "Hallway light on motion",
@@ -241,4 +242,15 @@ test("one main button, and no button of the answer joins it", () => {
     h.show({ main });
     assert.deepEqual(h.main(), main ? [main] : []);
   }
+});
+
+test("the name of the home changes in place", () => {
+  const h = page();
+  h.show();
+  const [button] = h.buttons();
+  button?.focus();
+  const focused = focus();
+  h.show({ home: "<Cabin>", focus: false });
+  assert.equal(h.get("home-name").textContent, "<Cabin>");
+  assert.equal(focus(), focused);
 });

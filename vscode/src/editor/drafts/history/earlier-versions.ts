@@ -8,7 +8,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Away } from "../../../connection/away.ts";
-import { homeHost } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { agoText, locale, momentText, t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
@@ -205,7 +205,7 @@ export function earlierVersions({
         item,
       })),
       {
-        title: `${t("Earlier Versions")} · ${homeHost(home)}`,
+        title: `${t("Earlier Versions")} · ${homeName(home)}`,
         placeHolder: t("Select an item to see its earlier versions."),
         matchOnDescription: true,
         matchOnDetail: true,
@@ -308,7 +308,7 @@ export function earlierVersions({
     const choice = await window.showQuickPick(
       versionRows(versions, saved?.revision),
       {
-        title: `${t("Earlier Versions")} · ${itemName(versions[0], item)} · ${homeHost(item.home)}`,
+        title: `${t("Earlier Versions")} · ${itemName(versions[0], item)} · ${homeName(item.home)}`,
         placeHolder: [
           placeHolder(now, !!tab),
           unreadable && t("Some versions could not be read."),

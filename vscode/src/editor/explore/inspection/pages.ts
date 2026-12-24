@@ -2,6 +2,7 @@ import { countText, locale, momentText, t } from "../../../i18n.ts";
 import type { Destination } from "../../../connection/entity-link.ts";
 import { env, window, type WebviewPanel } from "vscode";
 import { ghostFolder } from "../../../pages/ghost.ts";
+import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { domainName } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
@@ -273,6 +274,7 @@ export function livePages(
         display(targetCard("entity", leaf, latest(leaf).entity).value ?? ""),
       );
       void panel.webview.postMessage({
+        home: homeName(remote),
         status: statusText(),
         offline,
         values,
@@ -474,7 +476,9 @@ export function livePages(
           if (running && visible() && watched !== tools.watched(target.id))
             render();
         });
+    const names = onHomeNames(render);
     panel.onDidDispose(() => {
+      names.dispose();
       watch?.dispose();
       pause();
       if (panels.get(key)?.panel === panel) panels.delete(key);
@@ -488,7 +492,7 @@ export function livePages(
         void run(action).catch(() => {
           if (valid())
             void window.showErrorMessage(
-              t("Could not complete the action on {0}.", remote.name),
+              t("Could not complete the action on {0}.", homeName(remote)),
             );
         }),
     );
@@ -554,7 +558,7 @@ export function livePages(
     }
     function loadPage() {
       panel.webview.html = page(
-        remote.name,
+        homeName(remote),
         display(target.name),
         target.id,
         leaves,

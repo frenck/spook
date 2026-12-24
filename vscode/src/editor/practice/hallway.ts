@@ -1,3 +1,4 @@
+import type { Address } from "../../connection/home.ts";
 import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -176,6 +177,7 @@ function answer(type: string, fields: Record<string, unknown>) {
 
 export const practiceRemote: Remote = {
   home: practiceHome,
+  address: practiceHome as Address,
   get name() {
     return t("Practice hallway");
   },

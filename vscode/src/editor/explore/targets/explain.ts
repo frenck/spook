@@ -1,5 +1,6 @@
 import { countText, t } from "../../../i18n.ts";
 import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import {
@@ -171,12 +172,12 @@ export async function explainTarget(
       title: pending.length
         ? t(
             "Partial target on {0} · {1} unresolved",
-            remote.name,
+            homeName(remote),
             pending.length,
           )
         : t(
             "Target on {0} · {1} included · {2} excluded",
-            remote.name,
+            homeName(remote),
             included.length,
             excluded.length,
           ),
@@ -275,7 +276,7 @@ export async function compareTarget(
     {
       title: t(
         "Target change on {0} · {1} added · {2} removed · {3} unchanged",
-        remote.name,
+        homeName(remote),
         added.length,
         removed.length,
         kept,

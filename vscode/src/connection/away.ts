@@ -1,10 +1,12 @@
 import { momentText, t } from "../i18n.ts";
+import { homeName } from "./home-name.ts";
 
 // A home that dropped without a goodbye. What it showed stays on the screen,
 // so everything that shows it needs to know from when it is.
 export type Away = {
   home: string;
-  name: string;
+  // What the home calls itself. Texts use `homeName`.
+  name?: string;
   // When the home was last heard. A window that is still waiting for its
   // first connection has nothing from before.
   since?: number;
@@ -33,8 +35,8 @@ export function endsSignIn(reason: unknown) {
   return reason === "unauthorized" || reason === "auth_invalid";
 }
 
-export function awayState({ name, state }: Away) {
-  switch (state) {
+export function awayState(away: Away, name = homeName(away)) {
+  switch (away.state) {
     case "reconnecting":
       return t("Reconnecting to {0}", name);
     case "starting":
@@ -47,9 +49,10 @@ export function awayState({ name, state }: Away) {
 }
 
 // What a list with rows from before the drop has to say about them.
-export function awayNotice({ name, state, since = Date.now() }: Away) {
-  const time = momentText(since);
-  switch (state) {
+export function awayNotice(away: Away) {
+  const name = homeName(away);
+  const time = momentText(away.since ?? Date.now());
+  switch (away.state) {
     case "reconnecting":
       return t("Reconnecting. This is how it was at {0}.", time);
     case "starting":

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../src/connection/home.ts";
 import test, { type TestContext } from "node:test";
 import {
   configure,
   flowRequests,
 } from "../../../src/protocol/onboarding/config-flow.ts";
 
-const home = "https://example.org/home/";
+const home = "https://example.org/home/" as Address;
 const url = home + "api/config/config_entries/flow";
 const flow = { flow_id: "a".repeat(32), handler: "spook" };
 const resource = url + "/" + flow.flow_id;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import { fakePage, focus } from "../answer/fake-page.ts";
 import { editor } from "./window.ts";
 
@@ -339,4 +340,16 @@ test("what somebody types in the sample values is not written over", async (t) =
   assert.equal(field.value, "a: 12");
   t.mock.timers.tick(300);
   assert.deepEqual(page.sent.at(-1), { action: "samples", text: "a: 12" });
+});
+
+test("the page follows the name of the home without asking again", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const h = await opened(t, "{{ 5 }}");
+  assert.equal((await answer(h, 5)).home, "Home");
+  const asked = h.questions.length;
+  knowSavedHomes([{ home: "https://home.test/", chosenName: "Cabin" }]);
+  const view = await h.view();
+  assert.equal(view.home, "Cabin");
+  assert.equal(view.result?.text, "5");
+  assert.equal(h.questions.length, asked);
 });

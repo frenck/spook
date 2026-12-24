@@ -24,6 +24,7 @@ function fixture(...responses: unknown[]) {
   const draft = new Draft(home, { kind: "dashboard", id: saved.key }, saved);
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: ["dashboard.icon"] },
       async request(type: string, fields: unknown) {

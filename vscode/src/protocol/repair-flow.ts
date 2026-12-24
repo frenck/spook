@@ -1,4 +1,4 @@
-import { homeURL, studioHome } from "../connection/home.ts";
+import { studioHome, type Address } from "../connection/home.ts";
 
 type Grant = { accessToken: string; invalidate(): void };
 export type RepairRequest = (
@@ -8,12 +8,12 @@ export type RepairRequest = (
 ) => Promise<unknown>;
 
 export function repairRequests(
-  home: string,
+  address: Address,
   grant: (signal: AbortSignal) => Promise<Grant | undefined>,
 ): RepairRequest {
   return async (flowId, input, abort) => {
     if (
-      home === studioHome ||
+      address === studioHome ||
       (flowId !== undefined &&
         !/^(?:[a-f0-9]{32}|[0-7][0-9A-HJKMNP-TV-Z]{25})$/.test(flowId)) ||
       (!flowId && !input)
@@ -24,7 +24,7 @@ export function repairRequests(
     if (!auth || signal.aborted) throw Error();
     const url = new URL(
       "api/repairs/issues/fix" + (flowId ? "/" + flowId : ""),
-      homeURL(home),
+      address,
     );
     // A submission may have changed the home even if its response was lost.
     // Never replay it automatically.

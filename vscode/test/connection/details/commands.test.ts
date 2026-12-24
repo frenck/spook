@@ -7,6 +7,7 @@ import { runInNewContext } from "node:vm";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { studioHome } from "../../../src/connection/home.ts";
+import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 
 const api =
   "data:text/javascript," +
@@ -41,6 +42,7 @@ function host(home = "https://home.example/", desktop = true, saved = true) {
   const remote = {
     name: "House",
     home,
+    address: home,
     client: {
       homeassistant: "2026.12.1",
       result: {
@@ -307,6 +309,8 @@ test("details explain a missing configuration folder and host-specific navigatio
       "editor.esphome",
       "editor.web_handoff",
     );
+    // Only the desktop keeps homes, so a browser does not miss this.
+    if (desktop) capabilities.push("editor.addresses");
     await h.show();
     assert.doesNotMatch(
       missing(),
@@ -317,6 +321,7 @@ test("details explain a missing configuration folder and host-specific navigatio
       supported(),
       /search Home Assistant by synonym and location, find ESPHome devices, open items from Home Assistant/,
     );
+    assert.equal(supported().includes("more addresses for one home"), desktop);
   }
 });
 
@@ -368,6 +373,49 @@ test("details say where things go and lead to the report", async () => {
   assert.deepEqual(h.executed, ["spook.reportProblem"]);
 });
 
+test("another name for the home shows up in the open page, and moves nothing in it", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const h = host();
+  const { home } = h.state.current;
+  await h.show();
+  const html = h.html();
+  assert.match(html, /<h1>House<\/h1>/);
+
+  knowSavedHomes([{ home, name: "House", chosenName: "<Cabin>" }]);
+  const [message] = h.posted as { name: string; status: string }[];
+  assert.equal(message.name, "<Cabin>");
+  assert.match(message.status, /^Connected · /);
+  assert.equal(h.html(), html);
+
+  // The page itself, with only what a rename touches.
+  const heading = { textContent: "House" };
+  const state = { textContent: "" };
+  let receive = (_: { data: unknown }) => {};
+  runInNewContext(pageScript(html), {
+    acquireVsCodeApi: () => ({ postMessage() {} }),
+    addEventListener(type: string, run: typeof receive) {
+      if (type === "message") receive = run;
+    },
+    document: {
+      querySelectorAll: () => [],
+      querySelector: (what: string) =>
+        ({ h1: heading, ".state": state })[what] ?? { dataset: { used: "" } },
+    },
+  });
+  receive({ data: message });
+  assert.equal(heading.textContent, "<Cabin>");
+  assert.equal(state.textContent, message.status);
+
+  // The address is next to it already, so a second home changes nothing.
+  knowSavedHomes([
+    { home, name: "House" },
+    { home: "https://second.example/", name: "House" },
+  ]);
+  assert.equal((h.posted.at(-1) as { name: string }).name, "House");
+  await h.send("test");
+  assert.match(h.html(), /<h1>House<\/h1><span>https:\/\/home\.example\//);
+});
+
 test("a new report gives the button that was used its focus back, once the page has it", async () => {
   const h = host();
   function run() {
@@ -383,6 +431,7 @@ test("a new report gives the button that was used its focus back, once the page 
     runInNewContext(pageScript(h.html()), {
       acquireVsCodeApi: () => ({ postMessage() {} }),
       addEventListener(type: string, fn: () => void, options: object) {
+        if (type === "message") return;
         assert.equal(type, "focus");
         assert.deepEqual({ ...options }, { once: true });
         focus = fn;

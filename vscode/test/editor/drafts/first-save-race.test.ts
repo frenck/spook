@@ -156,6 +156,7 @@ test("a rejected creation keeps newer edits staged in the reopened tab", async (
   let reject!: (error: Error) => void;
   const remote = {
     home,
+    address: home,
     client: {
       result: {
         capabilities: [

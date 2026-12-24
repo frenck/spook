@@ -12,6 +12,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { wasState, type Away } from "../../../connection/away.ts";
+import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { DomainTitles } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -493,20 +494,25 @@ export function entityTree(
     return true;
   }
 
+  function describe() {
+    const home = active && homeName(active);
+    view.description =
+      exclusions.size && catalog && home
+        ? t(
+            "{0} · Filtered · {1} of {2}",
+            home,
+            tree.visible.size.toLocaleString(locale),
+            catalog.entities.size.toLocaleString(locale),
+          )
+        : home;
+  }
+
   function regroup() {
     tree = hierarchy(
       catalog?.groupedBy(grouping) ?? [],
       exclusions.size ? include : undefined,
     );
-    view.description =
-      exclusions.size && catalog && active
-        ? t(
-            "{0} · Filtered · {1} of {2}",
-            active.name,
-            tree.visible.size.toLocaleString(locale),
-            catalog.entities.size.toLocaleString(locale),
-          )
-        : active?.name;
+    describe();
     changes.fire(undefined);
     rows.moved();
   }
@@ -640,6 +646,7 @@ export function entityTree(
   context.subscriptions.push(
     view,
     voice,
+    onHomeNames(describe),
     changes,
     watched,
     watchChanges,
@@ -798,7 +805,7 @@ export function entityTree(
       catalog = undefined;
       tree = hierarchy([]);
       pins.clear();
-      view.description = remote?.name;
+      describe();
       voice.say();
       watched.connect(remote);
       changes.fire(undefined);

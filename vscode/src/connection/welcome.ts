@@ -12,13 +12,13 @@ import { awayNotice, awayState, type Away } from "./away.ts";
 import type { ConnectionHost } from "./controller.ts";
 import { homeContents } from "./home-contents.ts";
 import type { Remote } from "./session.ts";
+import { sameHome, studioHome, type Home } from "./home.ts";
 import {
-  confirmationAddress,
-  displayName,
-  homeHost,
-  studioHome,
-  type Home,
-} from "./home.ts";
+  homeAddress,
+  homeName,
+  nameBesideAddress,
+  onHomeNames,
+} from "./home-name.ts";
 import { welcomeHtml } from "./welcome-html.ts";
 
 // What the connected page can start, and what the home has to know for it.
@@ -33,7 +33,7 @@ const offers = {
 export function welcomePage(
   context: ExtensionContext,
   host: ConnectionHost,
-  connect: (home?: Home) => Promise<void>,
+  connect: (home?: Home) => Promise<unknown>,
 ) {
   let current: WebviewPanel | undefined;
   let remote: Remote | undefined;
@@ -41,7 +41,10 @@ export function welcomePage(
   let contents: { remote: Remote; text: string } | undefined;
   let counting: Remote | undefined;
   let changed: (() => void) | undefined;
-  context.subscriptions.push({ dispose: () => current?.dispose() });
+  context.subscriptions.push(
+    { dispose: () => current?.dispose() },
+    onHomeNames(() => changed?.()),
+  );
 
   // The page is told in place, also when it is not the one that connected.
   // One that is hidden stays hidden, and asks again when somebody looks.
@@ -59,8 +62,10 @@ export function welcomePage(
     if (remote) {
       const known = contents?.remote === remote ? contents.text : "";
       return {
-        title: t("Connected to {0}", remote.name),
-        detail: remote.starting ? t("{0} is starting", remote.name) : known,
+        title: t("Connected to {0}", homeName(remote)),
+        detail: remote.starting
+          ? t("{0} is starting", homeName(remote))
+          : known,
         away: false,
         offers: Object.entries(offers)
           .filter(([, capability]) =>
@@ -106,32 +111,38 @@ export function welcomePage(
     let revision = 0;
     let busy = false;
     let view: "start" | "home" | undefined;
-    const entries = new Map<string, Home>();
+    const entries = new Map<string, { item: Home; nearby: boolean }>();
     const allowed = () =>
       current === panel && panel.visible && workspace.isTrusted;
     function send(data: unknown) {
       if (current === panel) void webview.postMessage(data);
     }
-    function add(item: Home, nearby: boolean, sharedHost = false) {
-      if (
-        !allowed() ||
-        entries.size >= 64 ||
-        [...entries.values()].some((entry) => entry.home === item.home)
-      )
-        return;
-      // Only a random handle crosses back from the webview. Keep session details
-      // and paths private unless a shared host needs disambiguation.
-      const id = crypto.randomUUID();
-      const address = sharedHost
-        ? confirmationAddress(item.home)
-        : homeHost(item.home);
-      entries.set(id, item);
+    // Only a random handle crosses back from the webview. A path stays private,
+    // unless the host alone does not say which home this is.
+    function row(
+      id: string,
+      { item, nearby }: { item: Home; nearby: boolean },
+    ) {
+      const { home } = item;
       send({
         id,
         nearby,
-        name: displayName(item.name, address),
-        address: item.home === studioHome ? t("Home Assistant app") : address,
+        name: nameBesideAddress(item),
+        address:
+          home === studioHome ? t("Home Assistant app") : homeAddress(home),
       });
+    }
+    function add(item: Home, nearby: boolean) {
+      if (
+        !allowed() ||
+        entries.size >= 64 ||
+        [...entries.values()].some((entry) => sameHome(entry.item, item))
+      )
+        return;
+      const id = crypto.randomUUID();
+      const entry = { item, nearby };
+      entries.set(id, entry);
+      row(id, entry);
     }
     function clear() {
       revision++;
@@ -150,8 +161,10 @@ export function welcomePage(
         return;
       }
 
-      // The list of homes stays as it is while somebody may be using it.
+      // The list of homes stays as it is while somebody may be using it. Only
+      // what a home in it is called can change.
       if (view === "start" && !again) {
+        for (const [id, entry] of entries) row(id, entry);
         send({ notice: away ? awayState(away) : "" });
         return;
       }
@@ -170,15 +183,7 @@ export function welcomePage(
       try {
         const saved = (await host.savedHomes?.()) ?? [];
         if (generation !== revision) return;
-        const hosts = new Set<string>();
-        const shared = new Set<string>();
-        for (const { home } of saved) {
-          const host = homeHost(home);
-          if (hosts.has(host)) shared.add(host);
-          hosts.add(host);
-        }
-        for (const item of saved)
-          add(item, false, shared.has(homeHost(item.home)));
+        for (const item of saved) add(item, false);
       } catch {
         send({
           notice: t(
@@ -271,9 +276,9 @@ export function welcomePage(
       if (busy || (!known && (!selected || !allowed()))) return;
       busy = true;
       try {
-        if (message !== "connect") return await connect(selected);
+        if (message !== "connect") return await connect(selected?.item);
         const home = await host.askAddress?.();
-        if (home) await connect({ home });
+        if (home) await connect({ home, only: home });
       } finally {
         busy = false;
       }

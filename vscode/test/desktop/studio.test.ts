@@ -169,6 +169,7 @@ function host(
   const state = new Map<string, string>();
   const context = {
     subscriptions: [],
+    globalState: { get: () => undefined },
     workspaceState: {
       get: (key: string, fallback?: string) =>
         (key === "spook.connectedHome" ? remembered : state.get(key)) ??
@@ -180,12 +181,12 @@ function host(
     },
     extension: { packageJSON: { version: "1.2.3" } },
   } as unknown as ExtensionContext;
-  let choice = studioHome;
+  let choice: string = studioHome;
   const oauth: string[] = [];
   const studio = studioConnection(app, () => workspace.isTrusted)!;
   const { disconnect } = register(context, {
     desktop,
-    async signIn(home) {
+    async signIn({ home }) {
       oauth.push(home);
       return "interactive";
     },
@@ -358,7 +359,7 @@ test("reconnect sticks to the active or dropped home after a cancelled switch", 
 test("disconnect cancels sign-in and prevents a late token opening a socket", async (t) => {
   let signal: AbortSignal | undefined;
   const h = host(t, true, "", true, {
-    async signIn(_address, _name, abort) {
+    async signIn(_home, abort) {
       signal = abort;
       await settle();
       return "late";
@@ -496,7 +497,7 @@ test(
       fail = () => reject(new Error("keychain unavailable"));
     });
     const h = host(t, true, "", true, {
-      async signIn(_address, _name, _signal, stage) {
+      async signIn(_home, _signal, stage) {
         stage!({ accept: () => saving, discard() {} });
         return "interactive";
       },

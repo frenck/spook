@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { Away } from "../../src/connection/away.ts";
+import { knowSavedHomes } from "../../src/connection/home-name.ts";
 
 const api =
   "data:text/javascript," +
@@ -140,4 +141,15 @@ test("only a selected action that takes long shows progress", async (t) => {
   await assert.rejects(slow, /gone/);
   // The progress ends quietly. The error belongs to who asked.
   await shown[0].work;
+});
+
+test("the notice follows the name of the home", (t) => {
+  t.after(() => knowSavedHomes([]));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { tree } = view(t, 0);
+  tellSidebar({ ...lost, state: "unanswered" });
+  t.mock.timers.tick(2000);
+  assert.match(tree.message!, /^My Home is not answering/);
+  knowSavedHomes([{ home: lost.home, chosenName: "Cabin" }]);
+  assert.match(tree.message!, /^Cabin is not answering/);
 });

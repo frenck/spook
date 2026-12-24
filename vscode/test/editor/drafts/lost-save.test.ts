@@ -122,6 +122,7 @@ async function setup(kind: DocumentKind = "script") {
   const connection = () =>
     ({
       home,
+      address: home,
       name: "My Home",
       client: { result: { capabilities: [] } },
     }) as unknown as Remote;
@@ -509,6 +510,7 @@ async function lostDashboard(list: unknown, found?: ManagedDocument["config"]) {
   const opened: string[] = [];
   const remote = {
     home,
+    address: home,
     name: "My Home",
     client: {
       result: { capabilities: [] },

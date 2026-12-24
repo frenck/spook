@@ -2,23 +2,46 @@ import { t } from "../i18n.ts";
 import { clearHomePins } from "../editor/workspace/clear-pins.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { manualAddress } from "../connection/address.ts";
+import { homeName, nameBesideAddress } from "../connection/home-name.ts";
+import type { Home } from "../connection/home.ts";
+import { chosenName, renamedNotice } from "../connection/rename.ts";
+import { askHomeName } from "../connection/rename-prompt.ts";
 import type { WebSessions } from "./sessions.ts";
+
+function homeItem(entry: Home) {
+  const label = nameBesideAddress(entry);
+  return { label, description: entry.home, home: entry.home };
+}
+
+export async function renameWebHome(sessions: WebSessions, home: string) {
+  // Each sign-in gets a distinct lifetime, even at the same address.
+  const session = sessions.signal(home);
+  const entry = sessions.homes().find((item) => item.home === home);
+  const name = entry && (await askHomeName(entry));
+  if (name === undefined || sessions.signal(home) !== session) return;
+
+  sessions.rename(home, chosenName(name, entry!));
+  void window.showInformationMessage(renamedNotice(name, entry!));
+}
 
 export async function pickWebHome(sessions: WebSessions) {
   const saved = sessions.homes();
   if (saved.length) {
     const choice = await window.showQuickPick(
       [
-        ...saved.map((home) => ({ label: home, home })),
+        ...saved.map(homeItem),
         { label: "$(add) " + t("Connect to Another Home…"), home: undefined },
       ],
-      { title: t("Home Assistant sessions in this tab") },
+      {
+        title: t("Home Assistant sessions in this tab"),
+        matchOnDescription: true,
+      },
     );
     if (!choice) return;
     if (choice.home) return { home: choice.home };
   }
   const home = await manualAddress("", "web");
-  return home ? { home } : undefined;
+  return home ? { home, only: home } : undefined;
 }
 
 export function registerWebSignOut(
@@ -44,12 +67,15 @@ export function registerWebSignOut(
       }
       // Each sign-in gets a distinct lifetime, even at the same address.
       const offered = new Map(
-        homes.map((home) => [home, sessions.signal(home)]),
+        homes.map(({ home }) => [home, sessions.signal(home)]),
       );
-      const home = await window.showQuickPick(homes, {
+      const choice = await window.showQuickPick(homes.map(homeItem), {
         title: t("Sign out of Home Assistant in this tab"),
+        matchOnDescription: true,
       });
-      if (!home) return;
+      if (!choice) return;
+      const { home } = choice;
+      const name = homeName(home);
       const session = offered.get(home);
       if (!session || sessions.signal(home) !== session) return;
       try {
@@ -73,7 +99,7 @@ export function registerWebSignOut(
               ),
             );
           else if (!sessions.signal(home))
-            void window.showInformationMessage(t("Signed out of {0}", home));
+            void window.showInformationMessage(t("Signed out of {0}", name));
         });
       } catch {
         void window.showWarningMessage(

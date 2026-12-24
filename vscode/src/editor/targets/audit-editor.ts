@@ -9,6 +9,7 @@ import {
   window,
   type QuickPickItem,
 } from "vscode";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { readFiles } from "../search/home-search.ts";
@@ -76,7 +77,7 @@ export function registerAudit(
       const result = await window.withProgress(
         {
           location: ProgressLocation.Notification,
-          title: t("Checking targets on {0}", remote.name),
+          title: t("Checking targets on {0}", homeName(remote)),
           cancellable: true,
         },
         async (_, token) => {
@@ -143,7 +144,7 @@ export function registerAudit(
           title(
             t(
               "No issues found in the supported targets checked on {0}",
-              remote.name,
+              homeName(remote),
             ),
             leftAlone,
           ),
@@ -165,7 +166,7 @@ export function registerAudit(
             ],
             {
               title: title(
-                remote.name,
+                homeName(remote),
                 limited
                   ? t("First {0}. There are more.", findings.length)
                   : countText(
@@ -180,7 +181,10 @@ export function registerAudit(
         : { ignored: true };
       if (picked?.ignored && leftAlone && current() === remote)
         picked = await window.showQuickPick(rows(ignored, true), {
-          title: title(remote.name, limited ? t("Partial results") : leftAlone),
+          title: title(
+            homeName(remote),
+            limited ? t("Partial results") : leftAlone,
+          ),
           ...filtering(),
         });
       if (!picked?.finding || current() !== remote) return;

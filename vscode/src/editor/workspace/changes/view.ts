@@ -12,6 +12,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Away } from "../../../connection/away.ts";
+import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { EditorAPI } from "../../drafts/draft.ts";
 import { affectsDraft } from "../../drafts/incoming.ts";
@@ -76,6 +77,8 @@ export function registerLocalDrafts(
             node.label,
             TreeItemCollapsibleState.Expanded,
           );
+          // Open or closed, also under another name.
+          item.id = "home:" + node.home;
           item.iconPath = new ThemeIcon("home");
           item.description = [
             node.home === current()?.home ? t("Connected") : "",
@@ -275,7 +278,7 @@ export function registerLocalDrafts(
           monitor.refresh();
           if (!result.size)
             window.setStatusBarMessage(
-              t("No existing drafts to check for {0}.", remote.name),
+              t("No existing drafts to check for {0}.", homeName(remote)),
               4000,
             );
         },
@@ -351,6 +354,7 @@ export function registerLocalDrafts(
     view,
     change,
     monitor,
+    onHomeNames(show),
     { dispose: () => generation++ },
     view.onDidChangeVisibility(({ visible }) => {
       if (visible) reread();

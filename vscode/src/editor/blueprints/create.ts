@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import { window } from "vscode";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { render } from "../drafts/draft.ts";
@@ -13,14 +14,17 @@ export async function prepareBlueprint(
   current: () => boolean,
 ): Promise<{ text: string; offset: number; label: string } | undefined> {
   if (!current()) return;
-  const title = `${kind === "automation" ? t("New automation") : t("New script")} · ${remote.name} (${homeHost(remote.home)})`;
+  const title = `${kind === "automation" ? t("New automation") : t("New script")} · ${homeName(remote)}`;
   const installed = await blueprints(remote.client, kind);
   if (!current()) return;
   if (!installed.length) {
     void window.showInformationMessage(
       kind === "automation"
-        ? t("No usable automation blueprints were found on {0}.", remote.name)
-        : t("No usable script blueprints were found on {0}.", remote.name),
+        ? t(
+            "No usable automation blueprints were found on {0}.",
+            homeName(remote),
+          )
+        : t("No usable script blueprints were found on {0}.", homeName(remote)),
     );
     return;
   }

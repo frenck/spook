@@ -133,6 +133,7 @@ async def test_compatibility(
             "editor.create_helper",
             "editor.helper_hints",
             "editor.fill_in_blueprint",
+            "editor.addresses",
             "editor.handoff",
             "editor.web_handoff",
             "editor.search_scenes",

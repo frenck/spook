@@ -3,35 +3,61 @@ import { t } from "../i18n.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { homeURL } from "../connection/home.ts";
+import type { Address } from "../connection/home.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import type { Homes } from "./homes.ts";
+import { prove } from "./proof.ts";
 
-export type Session = { clientId: string; refreshToken: string };
+export type Session = {
+  clientId: string;
+  refreshToken: string;
+  // Spook in this home can prove that it is the home this belongs to.
+  proves?: boolean;
+  // Addresses that never proved yet that they know this sign-in.
+  unproven?: Address[];
+};
 
 async function post(
-  home: string,
+  address: Address,
   path: string,
   fields: Record<string, string>,
   signal?: AbortSignal,
 ) {
-  return fetch(new URL(path, homeURL(home)), {
+  return fetch(new URL(path, address), {
     method: "POST",
     body: new URLSearchParams(fields),
     redirect: "error",
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-      : AbortSignal.timeout(15000),
+    signal: timely(signal),
   });
 }
 
+const timely = (signal?: AbortSignal) =>
+  signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+    : AbortSignal.timeout(15000);
+
+// The one door a saved sign-in leaves through. HTTPS says that this is the
+// address somebody meant, and not that it is their home. So an address that is
+// new has to prove that once, whatever it uses.
+async function mayHave(
+  address: Address,
+  { refreshToken, proves, unproven }: Session,
+  signal?: AbortSignal,
+) {
+  if (
+    unproven?.includes(address) ||
+    (proves && new URL(address).protocol === "http:")
+  )
+    await prove(address, refreshToken, timely(signal));
+}
+
 async function exchange(
-  home: string,
+  address: Address,
   fields: Record<string, string>,
   signal?: AbortSignal,
 ) {
-  const response = await post(home, "auth/token", fields, signal);
+  const response = await post(address, "auth/token", fields, signal);
   if (response.status >= 500)
     throw Object.assign(new Error(t("Home Assistant unavailable")), {
       code: "disconnected",
@@ -68,19 +94,23 @@ const transient = new Set([
 ]);
 
 async function refreshGrant(
-  home: string,
+  address: Address,
   session: Session,
   signal?: AbortSignal,
 ) {
-  const tokens = await exchange(
-    home,
-    {
-      grant_type: "refresh_token",
-      client_id: session.clientId,
-      refresh_token: session.refreshToken,
-    },
-    signal,
-  ).catch((error: unknown) => {
+  async function ask() {
+    await mayHave(address, session, signal);
+    return exchange(
+      address,
+      {
+        grant_type: "refresh_token",
+        client_id: session.clientId,
+        refresh_token: session.refreshToken,
+      },
+      signal,
+    );
+  }
+  const tokens = await ask().catch((error: unknown) => {
     if (
       error instanceof TypeError &&
       error.cause instanceof Error &&
@@ -99,20 +129,20 @@ async function refreshGrant(
 }
 
 export async function refresh(
-  home: string,
+  address: Address,
   session: Session,
   signal?: AbortSignal,
 ) {
-  return (await refreshGrant(home, session, signal))?.accessToken;
+  return (await refreshGrant(address, session, signal))?.accessToken;
 }
 
 export async function mcpGrant(
-  home: string,
+  address: Address,
   session: Session,
   signal: AbortSignal,
 ) {
   const started = Date.now();
-  const result = await refreshGrant(home, session, signal);
+  const result = await refreshGrant(address, session, signal);
   if (
     !result ||
     typeof result.lifetime !== "number" ||
@@ -132,12 +162,13 @@ export async function mcpGrant(
 export async function refreshSaved(
   homes: Pick<Homes, "get">,
   home: string,
+  address: Address,
   signal: AbortSignal,
   verified?: (session: Session) => void,
 ) {
   const saved = await homes.get(home);
   if (!saved || signal.aborted) return;
-  const token = await refresh(home, saved, signal);
+  const token = await refresh(address, saved, signal);
   if (signal.aborted) return;
   const current = await homes.get(home);
   if (signal.aborted || current?.refreshToken !== saved.refreshToken) return;
@@ -149,30 +180,31 @@ export async function refreshSaved(
   return token;
 }
 
-export async function revoke(home: string, session: Session) {
-  const response = await post(home, "auth/revoke", {
+export async function revoke(address: Address, session: Session) {
+  await mayHave(address, session);
+  const response = await post(address, "auth/revoke", {
     token: session.refreshToken,
   });
   if (!response.ok) throw new Error(t("Revocation failed"));
 }
 
 export async function authorize(
-  home: string,
+  address: Address,
   open: (url: string) => PromiseLike<boolean>,
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
-  const login = new URL("auth/authorize", homeURL(home));
+  const login = new URL("auth/authorize", address);
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const server = createServer();
   try {
     server.listen(0, "127.0.0.1");
     await once(server, "listening", { signal });
-    const address = server.address();
-    if (!address || typeof address === "string")
+    const listening = server.address();
+    if (!listening || typeof listening === "string")
       throw new Error(t("Missing callback port"));
-    const host = "127.0.0.1:" + address.port;
+    const host = "127.0.0.1:" + listening.port;
     const clientId = "http://" + host + "/";
     const redirect = clientId + "callback";
     login.search = new URLSearchParams({
@@ -227,7 +259,7 @@ export async function authorize(
     });
     signal.throwIfAborted();
     const tokens = await exchange(
-      home,
+      address,
       {
         grant_type: "authorization_code",
         code,

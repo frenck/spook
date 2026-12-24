@@ -1,7 +1,7 @@
 import { compareText, t } from "../../../i18n.ts";
 import { window, workspace } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
-import { confirmationAddress } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
 import { display } from "../inspection/attributes.ts";
@@ -60,12 +60,7 @@ export async function organizeHome(
         message,
         {
           modal: true,
-          detail:
-            display(remote.name) +
-            " · " +
-            confirmationAddress(remote.home) +
-            "\n\n" +
-            detail,
+          detail: homeName(remote) + "\n\n" + detail,
         },
         choice,
       )) ||

@@ -28,6 +28,7 @@ hooks.deregister();
 const remote = {
   name: "Lee's house",
   home: "https://kitchen.example:8123/",
+  address: "https://kitchen.example:8123/",
   client: {
     homeassistant: "2026.12.1",
     result: {

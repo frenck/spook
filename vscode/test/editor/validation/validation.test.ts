@@ -21,6 +21,7 @@ const issue = {
 function home(result: unknown, key: string | undefined = draft.key) {
   return {
     home: draft.home,
+    address: draft.home,
     client: {
       result: { capabilities: ["editor.validate"] },
       async request(type: string, payload: unknown) {

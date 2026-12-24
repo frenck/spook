@@ -44,8 +44,9 @@ async function fixture(
   const url = "http://127.0.0.1:" + address.port + "/prefix/";
   const remote = {
     home: url,
+    address: url,
     client: { homeassistant: "2026.12.1" },
-  } as Remote;
+  } as unknown as Remote;
   const saved = { home: url, clientId: "editor", refreshToken: "saved" };
   const sub = await sessionWatch(
     { onDidChange: () => ({ dispose() {} }) },

@@ -2,7 +2,8 @@ import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import { requireSpook } from "../../too-old.ts";
 import { commands, window, type ExtensionContext } from "vscode";
-import { displayName, homeHost } from "../../../connection/home.ts";
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -63,17 +64,17 @@ export function registerFolderEdits(
       throw new Error(changed);
     const { saved } = existing;
 
-    const host = homeHost(remote.home);
+    const home = homeName(remote);
     let value: string | null | undefined;
     if (change === "rename") {
       const others = folders.filter((item) => item.id !== id);
       const start = validateName(saved, others) ? name : saved;
       const answer = await window.showInputBox({
-        title: `${t("Rename Folder")} · ${name} · ${host}`,
+        title: `${t("Rename Folder")} · ${name} · ${home}`,
         prompt: t(
           "Rename this Home Assistant {0} category on {1}.",
           t(scope),
-          remote.name,
+          home,
         ),
         value: start,
         validateInput: (input) => validateName(input, others),
@@ -89,7 +90,7 @@ export function registerFolderEdits(
       const active = () => here() && homeData() === data;
       value = await chooseDocumentIcon(
         data,
-        `${t("Change Icon")} · ${name} · ${host}`,
+        `${t("Change Icon")} · ${name} · ${home}`,
         icon,
         active,
       );
@@ -97,13 +98,13 @@ export function registerFolderEdits(
     } else {
       const confirm = t("Delete Folder");
       const answer = await window.showWarningMessage(
-        t("Delete the empty folder “{0}” on {1}?", name, remote.name),
+        t("Delete the empty folder “{0}” on {1}?", name, home),
         {
           modal: true,
           detail: t(
             "This removes the {0} category from Home Assistant on {1}.",
             t(scope),
-            host,
+            home,
           ),
         },
         confirm,
@@ -115,7 +116,7 @@ export function registerFolderEdits(
     const unconfirmed = new Error(
       t(
         "Could not confirm the folder change on {0}. Refresh Home before trying again.",
-        host,
+        home,
       ),
     );
     let result: unknown;
@@ -166,7 +167,7 @@ export function registerFolderEdits(
         : change === "rename"
           ? t("Renamed {0} to {1}.", name, displayName(result.name, ""))
           : t("Updated icon for {0}", name);
-    window.setStatusBarMessage(`$(check) ${status} · ${host}`, 3500);
+    window.setStatusBarMessage(`$(check) ${status} · ${home}`, 3500);
   }
 
   function register(command: string, change: Change) {

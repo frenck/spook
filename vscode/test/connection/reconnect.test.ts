@@ -12,6 +12,7 @@ import { editorError } from "../../src/protocol/client.ts";
 
 const remote = {
   home: "https://one.example/",
+  address: "https://one.example/",
   client: { close() {} },
 } as Remote;
 test("only HTTPS and loopback homes can reconnect without a network confirmation", () => {

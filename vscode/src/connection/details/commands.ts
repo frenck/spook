@@ -8,6 +8,7 @@ import {
 } from "vscode";
 import { awayState, type Away } from "../away.ts";
 import { studioHome } from "../home.ts";
+import { nameBesideAddress, onHomeNames } from "../home-name.ts";
 import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import type { Remote } from "../session.ts";
 import { activityRows, connectionReport } from "./report.ts";
@@ -56,6 +57,15 @@ export function registerConnectionDetails(
       !!signOut && !away,
       used,
     );
+  }
+
+  function renamed() {
+    if (!active?.report) return;
+    const { panel, remote, report } = active;
+    void panel.webview.postMessage({
+      name: nameBesideAddress(remote),
+      status: away ? awayState(away) : report.status,
+    });
   }
 
   async function load() {
@@ -158,6 +168,7 @@ export function registerConnectionDetails(
 
   context.subscriptions.push(
     { dispose: () => changed() },
+    onHomeNames(renamed),
     commands.registerCommand("spook.details", show),
   );
   return changed;

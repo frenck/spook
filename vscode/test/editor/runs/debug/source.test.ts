@@ -42,6 +42,7 @@ function host(text = simple, domain: DocumentKind = "script") {
   };
   const remote = {
     home,
+    address: home,
     client: {
       result: { capabilities: [domain + ".open"] },
       async request(type: string, fields: unknown) {

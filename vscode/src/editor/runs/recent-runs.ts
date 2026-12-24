@@ -15,6 +15,7 @@ import { homeClockNotice, homeMoment } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { tooOldMessage } from "../too-old.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { documentOwnership, type Ownership } from "../workspace/ownership.ts";
 import { canKeepMore, keepsSource, keepsText } from "./keep-more-runs.ts";
@@ -242,7 +243,7 @@ export function registerRecentRuns(
   function describe() {
     view.description =
       [
-        remote?.name,
+        remote && homeName(remote),
         filter !== "all" && t(filters[filter]),
         newer && t("Refresh for newer runs"),
       ]
@@ -427,6 +428,7 @@ export function registerRecentRuns(
   context.subscriptions.push(
     view,
     voice,
+    onHomeNames(describe),
     change,
     view.onDidChangeVisibility(visibility),
     view.onDidExpandElement(({ element }) => {

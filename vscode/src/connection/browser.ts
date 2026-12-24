@@ -1,12 +1,13 @@
 import { t } from "../i18n.ts";
 import * as vscode from "vscode";
 import { homeURL, IngressAddressError, studioHome } from "./home.ts";
+import { whereIs } from "./home-name.ts";
 import { manualAddress } from "./address.ts";
 
 // Browser navigation and Supervisor authentication have separate destinations.
 // Only a user setting may provide the app's public browser address.
 export async function browserHome(home: string) {
-  if (home !== studioHome) return homeURL(home);
+  if (home !== studioHome) return whereIs(home);
   const settings = vscode.workspace.getConfiguration("spook.studio");
   const saved = settings.get<string>("browserUrl");
   const address =

@@ -6,8 +6,8 @@ import { endpoint } from "../connection/home.ts";
 
 // WebSocket hides DNS, TLS and HTTP upgrade failures. Repeat just the
 // upgrade on explicit connect, without authenticating or following redirects.
-export const probeWebSocket: ConnectionProbe = async (home, signal) => {
-  const url = new URL(endpoint(home));
+export const probeWebSocket: ConnectionProbe = async (address, signal) => {
+  const url = new URL(endpoint(address));
   url.protocol = url.protocol === "wss:" ? "https:" : "http:";
   const transport = url.protocol === "https:" ? https : http;
   // Looking up a .local name alone can take five seconds.

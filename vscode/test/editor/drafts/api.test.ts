@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
 import { documentItems, editorAPI } from "../../../src/editor/drafts/api.ts";
 import { Draft, entityReference } from "../../../src/editor/drafts/draft.ts";
@@ -13,6 +14,7 @@ function fixture(
   let closed = false;
   const remote: Remote = {
     home,
+    address: home as Address,
     name: "Home",
     client: {
       homeassistant: "2026.12.2",

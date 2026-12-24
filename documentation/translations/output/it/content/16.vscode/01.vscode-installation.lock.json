@@ -41,28 +41,38 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "ae040431e0d91bff",
-      "source": "d2ace12ae6853033",
+      "hash": "757a41249fecab39",
+      "source": "09fc7a2d5ed74f1b",
       "glossary": {
         "automation": "automazione",
         "condition": "condizione",
         "dashboard": "plancia",
+        "device": "dispositivo",
         "restart": "riavviare",
         "scene": "scena",
         "script": "script",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-24"
     },
     {
       "id": "next-time",
-      "hash": "a014ae4c32211ae7",
-      "source": "78e412a175ee8fcd",
+      "hash": "a8c7799921e292b6",
+      "source": "f123eb069aea52e6",
       "glossary": {
+        "device": "dispositivo",
         "restart": "riavviare",
         "sidebar": "barra laterale"
       },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "8d5f5200e625350a",
+      "source": "f5a31516ddfe879f",
+      "glossary": {},
       "model": "manual",
       "date": "2026-12-24"
     },

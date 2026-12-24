@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import { homeHost } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 import {
   commands,
   Range,
@@ -308,7 +308,7 @@ export function registerMerge(
           "vscode.diff",
           comparison(doc.uri, saved),
           doc.uri,
-          `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Draft`,
+          `${draft.ref.id} · ${homeName(draft.home)} · Saved ↔ Draft`,
         );
       },
     );
@@ -368,7 +368,7 @@ export function registerMerge(
         "vscode.diff",
         comparison(doc.uri, saved, text),
         uri,
-        `${draft.ref.id} · ${homeHost(draft.home)} · Saved ↔ Proposed draft`,
+        `${draft.ref.id} · ${homeName(draft.home)} · Saved ↔ Proposed draft`,
         { preview: false },
       );
       check(review);

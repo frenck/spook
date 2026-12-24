@@ -21,6 +21,7 @@ CREATE_SCRIPT = {
     "type": "spook/editor/create_script",
     "config": {"alias": "My copy", "sequence": []},
 }
+ADDRESSES = {"type": "spook/editor/addresses"}
 VALIDATE = {
     "type": "spook/editor/validate",
     "kind": "automation",

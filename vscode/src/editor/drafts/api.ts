@@ -2,7 +2,8 @@ import { compareText, t } from "../../i18n.ts";
 import { requireSpook } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
-import { displayName, homeHost } from "../../connection/home.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
 
 export function documentItems(
   result: unknown,
@@ -76,7 +77,7 @@ export function editorAPI(
       throw new Error(
         t(
           "Connect to {0} to work on this draft. Your draft is still here.",
-          homeHost(home),
+          homeName(home),
         ),
       );
     requireSpook(active, capability, "edit");

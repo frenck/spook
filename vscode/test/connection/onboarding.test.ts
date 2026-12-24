@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { EditorClient } from "../../src/protocol/client.ts";
@@ -28,8 +29,8 @@ function session() {
   const controller = new AbortController();
   const catalog = marketplace();
   const handle = setup(
-    "https://home.example/",
-    flowRequests("https://home.example/", () => "secret"),
+    "https://home.example/" as Address,
+    flowRequests("https://home.example/" as Address, () => "secret"),
     version,
     controller.signal,
   );
