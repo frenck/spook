@@ -19,6 +19,7 @@ import { chromium } from "playwright";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { assistant } from "../web/home/assistant.mjs";
 import { install } from "./install.mjs";
+import { requestSuggestions } from "./offline.mjs";
 import { server } from "./server.mjs";
 import { openFile, runCommand } from "../palette.mjs";
 
@@ -373,13 +374,18 @@ async function measure(page, root, traffic, lightCount, home) {
   await line("automations.yaml").click();
   await keyboard.press("End");
   for (const _ of " automations.yaml") await keyboard.press("ArrowLeft");
-  const offline = performance.now();
-  await keyboard.press("Control+Space");
-  await page
+  const tag = page
     .locator(".suggest-widget .monaco-list-row:visible")
     .filter({ hasText: "!include_dir_named" })
-    .first()
-    .waitFor();
+    .first();
+  // Spook gives a file its own language right after it opens, and VS Code then
+  // closes the suggestions. So measure once the file is ready for them.
+  await requestSuggestions(page, tag);
+  await keyboard.press("Escape");
+  await tag.waitFor({ state: "hidden" });
+  const offline = performance.now();
+  await keyboard.press("Control+Space");
+  await tag.waitFor();
   results.offlineCompletionMs = Math.round(performance.now() - offline);
   assert.equal(pairs(), 3);
   // Enforce measurement integrity, not machine-dependent latency budgets.

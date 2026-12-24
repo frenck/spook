@@ -47,8 +47,9 @@ class _File(StringIO):
 
 def _write_home(home: Path) -> None:
     """Write everything that a made up dashboard can lean on."""
-    secrets = {"name0": "Secret 0", "name1": "Secret 1", "name2": "Secret 2"}
-    files: dict[str, Any] = {"secrets": secrets}
+    files: dict[str, Any] = {
+        "secrets": {f"name{number}": f"Secret {number}" for number in range(3)}
+    }
     for number in range(3):
         files[f"card{number}"] = {"type": "from a file", "number": number}
         files[f"view{number}"] = {"title": f"From a file {number}"}

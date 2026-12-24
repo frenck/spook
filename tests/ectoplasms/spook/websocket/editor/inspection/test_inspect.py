@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from custom_components.spook.frontend.draft_panel import DRAFT_URL_PREFIX
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.components.frontend import DATA_PANELS, async_panel_exists
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.frontend.draft_panel import DRAFT_URL_PREFIX
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:

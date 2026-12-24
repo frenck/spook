@@ -73,7 +73,7 @@ def _constant(name: str, file: Path, root: Path) -> str | None:
 def _text(node: ast.expr, file: Path, root: Path) -> str | None:
     """Work out a text that is written, named or put together."""
     match node:
-        case ast.Constant(value=str(text)):
+        case ast.Constant(value=str() as text):
             return text
         case ast.Name(id=name):
             return _constant(name, file, root)

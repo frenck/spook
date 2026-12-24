@@ -344,7 +344,7 @@ export async function offline(page) {
   );
 }
 
-async function requestSuggestions(page, suggestion) {
+export async function requestSuggestions(page, suggestion) {
   // Providers are registered once the opened file is recognized.
   for (let attempt = 0; ; attempt++) {
     await page.keyboard.press("Control+Space");
