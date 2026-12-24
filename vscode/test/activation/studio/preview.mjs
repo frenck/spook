@@ -243,15 +243,14 @@ try {
       await lines.filter({ hasText: "# offline" }).first().waitFor();
       await page.keyboard.press("ControlOrMeta+s");
       // The active tab can still look clean until the workbench processes
-      // the edit. Wait for the actual write on the server.
+      // the edit. Wait for the actual write on the server, which empties the
+      // file first.
+      const saved = include + " # offline\n";
       for (let i = 0; i < 100; i++) {
-        if (readFileSync(configuration, "utf8") !== include + "\n") break;
+        if (readFileSync(configuration, "utf8") === saved) break;
         await delay(50);
       }
-      assert.equal(
-        readFileSync(configuration, "utf8"),
-        include + " # offline\n",
-      );
+      assert.equal(readFileSync(configuration, "utf8"), saved);
     },
   });
   console.log("Completed an include and saved local YAML without an app token");
