@@ -1,4 +1,4 @@
-import { checkCondition } from "./hallway-marks.mjs";
+import { checkCondition, readHover } from "./hallway-marks.mjs";
 import { runCommand } from "../palette.mjs";
 
 // The current draft and the finished run have the same YAML. The light
@@ -22,20 +22,20 @@ export async function checkOverlay(page) {
   await recorded.waitFor();
 
   await checkCondition(page, false);
-  const hover = page.locator(".monaco-hover:visible");
-  await page
-    .locator(".monaco-editor .view-line:visible")
-    .filter({ hasText: "input_number.hallway_lux" })
-    .nth(1)
-    .getByText("entity_id")
-    .first()
-    .hover();
-  await hover
-    .filter({ hasText: "Passed" })
-    .filter({ hasText: /Value\s+12(?!\d)/ })
-    .first()
-    .waitFor();
-  await page.keyboard.press("Escape");
+  await readHover(
+    page,
+    page
+      .locator(".monaco-editor .view-line:visible")
+      .filter({ hasText: "input_number.hallway_lux" })
+      .nth(1)
+      .getByText("entity_id")
+      .first(),
+    page
+      .locator(".monaco-hover:visible")
+      .filter({ hasText: "Passed" })
+      .filter({ hasText: /Value\s+12(?!\d)/ })
+      .first(),
+  );
   await command("View: Close Editor Group");
   await recorded.waitFor({ state: "hidden" });
   await conditions.nth(1).waitFor({ state: "hidden" });

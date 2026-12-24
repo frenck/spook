@@ -1,19 +1,29 @@
+// What covers the text makes Playwright scroll the editor, and then the line
+// can end up below the lines that stick to the top. Scroll back with the wheel,
+// which leaves the cursor where it is, from below the text, where nothing has
+// a hover.
+async function scrollToTop(page, target) {
+  const editor = target.locator(
+    "xpath=ancestor::div[contains(concat(@class, ' '), 'monaco-editor ')][1]",
+  );
+  const { x, y, width, height } = await editor.boundingBox();
+
+  await page.mouse.move(x + width / 2, y + height - 40);
+  await page.mouse.wheel(0, -5000);
+}
+
 // A hover already on screen can still show the previous subscription result.
 // Reopen it while waiting for Home Assistant to evaluate the new draft.
-async function checkHover(page, token, expected) {
-  const target = page
-    .locator(".monaco-editor .view-line:visible span")
-    .getByText(token)
-    .first();
-  const result = page
-    .locator(".monaco-hover:visible p")
-    .filter({ hasText: expected })
-    .first();
+export async function readHover(page, target, result) {
+  const hover = page.locator(".monaco-hover:visible").first();
   for (let attempt = 0; ; attempt++) {
     await page.mouse.move(0, 0);
     await page.keyboard.press("Escape");
-    await target.hover();
+    await hover.waitFor({ state: "hidden" });
+    if (attempt) await scrollToTop(page, target);
+
     try {
+      await target.hover({ timeout: 5000 });
       await result.waitFor({ timeout: 1500 });
       return;
     } catch (error) {
@@ -22,6 +32,20 @@ async function checkHover(page, token, expected) {
       await page.keyboard.press("Escape");
     }
   }
+}
+
+async function checkHover(page, token, expected) {
+  await readHover(
+    page,
+    page
+      .locator(".monaco-editor .view-line:visible span")
+      .getByText(token)
+      .first(),
+    page
+      .locator(".monaco-hover:visible p")
+      .filter({ hasText: expected })
+      .first(),
+  );
 }
 
 export async function checkCondition(page, passed) {
