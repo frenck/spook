@@ -8,6 +8,7 @@ import {
 } from "vscode";
 
 import { t } from "../../../i18n.ts";
+import { noSuggestions } from "../../completion/no-suggestions.ts";
 import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stepChoices } from "./more-steps.ts";
@@ -78,7 +79,9 @@ export function registerEntityFirst(resolve: ResolveSource) {
         if (token.isCancellationRequested || !source?.current()) return;
         const spoken = spokenStep(source, cursor);
         if (!spoken) return;
-        const choices = await choicesFor(source.data, spoken).catch(() => []);
+        const choices = await choicesFor(source.data, spoken).catch(
+          noSuggestions,
+        );
         if (token.isCancellationRequested || !source.current()) return;
 
         const range = new Range(doc.positionAt(spoken.slot.start), position);

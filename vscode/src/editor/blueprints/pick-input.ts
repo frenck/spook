@@ -17,6 +17,7 @@ import type { BlueprintInput } from "./catalog.ts";
 type Choice = QuickPickItem & { value: unknown; targetKind?: TargetKind };
 type Answer = { value: unknown };
 
+// Gives nothing when there are no choices because the home gave no answer.
 async function targets(
   data: HomeData,
   kind: TargetKind | undefined,
@@ -25,21 +26,23 @@ async function targets(
   const [registry, states] = await Promise.all([
     data.targets(),
     // The names are enough to choose from. States only add to them.
-    needsStates(kind, settings) ? data.entities().catch(() => []) : [],
+    needsStates(kind, settings) ? data.entities().catch(() => undefined) : [],
   ]);
-  return selectorCandidates(registry, states, settings, kind).map(
-    (item): Choice => ({
-      targetKind: item.kind,
-      label: displayName(item.name, item.id),
-      description:
-        item.kind === "entity" ? item.id : item.kind + " · " + item.id,
-      detail:
-        [item.detail, item.integrations?.join(", ")]
-          .filter(Boolean)
-          .join(" · ") || undefined,
-      value: item.id,
-    }),
-  );
+  const candidates = selectorCandidates(registry, states ?? [], settings, kind);
+  // Entities are in the list by their state, the rest by the registry.
+  const isAnswered = states && (registry || kind === "entity");
+  if (!candidates.length && !isAnswered) return;
+
+  return candidates.map((item): Choice => ({
+    targetKind: item.kind,
+    label: displayName(item.name, item.id),
+    description: item.kind === "entity" ? item.id : item.kind + " · " + item.id,
+    detail:
+      [item.detail, item.integrations?.join(", ")]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    value: item.id,
+  }));
 }
 
 // The generated document stores JSON-compatible values. Never resolve a
@@ -129,12 +132,12 @@ export async function pickInput(
   const options =
     type === "select" ? { select: { ...settings, multiple: false } } : selector;
   // Without a list to choose from, the value can still be typed below.
-  const choices: Choice[] =
+  const choices =
     kind || target
-      ? await targets(data, kind, settings).catch(() => [])
+      ? await targets(data, kind, settings)
       : selectorOptions(options).map(choiceOf);
   if (!current()) return;
-  if (choices.length) {
+  if (choices?.length) {
     for (const choice of choices) {
       const selected =
         target && mapping(initial)
@@ -196,12 +199,19 @@ export async function pickInput(
       return;
     return { value: n };
   }
-  const written = text || number ? String : JSON.stringify;
+  function startingText() {
+    if (initial === undefined) return;
+    if (!text && !number) return JSON.stringify(initial);
+    // A list or a mapping is no start for a text or a number.
+    return typeof initial === "object" ? "" : String(initial);
+  }
   const value = await window.showInputBox({
     title,
     prompt: [
       kind || target
-        ? t("No matching choices available. Enter YAML manually.")
+        ? choices
+          ? t("No matching choices available. Enter YAML manually.")
+          : t("Could not load the choices. Enter YAML manually.")
         : undefined,
       prompt,
       hint,
@@ -210,7 +220,7 @@ export async function pickInput(
       .join(" · "),
     ignoreFocusOut: true,
     password: text && settings.type === "password",
-    value: initial === undefined ? undefined : written(initial),
+    value: startingText(),
     placeHolder,
     validateInput: (value) => (parse(value) ? undefined : problem),
   });

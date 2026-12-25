@@ -15,6 +15,7 @@ import {
 
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { noteMistake } from "../../../log.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { applyEdits, difference } from "../../yaml/spans.ts";
@@ -318,7 +319,8 @@ export class PreviewSession {
     // One that goes wrong does not stop the ones after it.
     this.changes = this.changes
       .then(() => this.take(change))
-      .catch(() => {
+      .catch((error: unknown) => {
+        noteMistake("live dashboard", error);
         this.refuse(change.id, "locked");
         this.updateSoon();
       })

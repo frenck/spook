@@ -171,7 +171,8 @@ export function draftVersions(file: boolean) {
     add(text: string, trusted: Trust = trustIn([])): Version {
       const then = options(trusted, new Set(made));
       const shown = readShown(text, then);
-      if (!isDashboard(shown.root.value)) throw new Error();
+      if (!isDashboard(shown.root.value))
+        throw new Error("This is no dashboard");
 
       const repeats =
         !!latest && same(latest.shown.root.value, shown.root.value);

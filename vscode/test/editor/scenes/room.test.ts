@@ -114,8 +114,11 @@ entities:
   light.away: "on"
   light.gone: "on"
   sensor.power: 12
+  light.sofa:
+    state: { value: "on" }
 `,
     state("light.away", "unavailable"),
+    state("light.sofa", "on"),
     state("sensor.power", "80"),
   );
   assert.equal(compared, 0);
@@ -125,6 +128,7 @@ entities:
     `# light.away: Not compared. It is unavailable now.
 # light.gone: Not compared. It has no state now.
 # sensor.power: Not compared. A scene cannot set this.
+# light.sofa: Not compared. A scene cannot set this.
 `,
   );
 });

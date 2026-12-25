@@ -127,8 +127,10 @@ function alike(value: unknown, now: unknown) {
   return one === other ? now : value;
 }
 
-function notCompared(id: string, current?: CurrentState) {
-  if (!canBeSet(id)) return t("Not compared. A scene cannot set this.");
+function notCompared(id: string, entry: Attributes, current?: CurrentState) {
+  const isState = typeof entry.state !== "object" || entry.state === null;
+  if (!canBeSet(id) || !isState)
+    return t("Not compared. A scene cannot set this.");
   if (current?.state === "unavailable")
     return t("Not compared. It is unavailable now.");
   if (!hasState(current)) return t("Not compared. It has no state now.");
@@ -142,7 +144,7 @@ export function besideTheRoom(text: string, room: Room) {
 
   for (const [id, entry] of sceneEntities(text)) {
     const current = room.get(id);
-    const reason = notCompared(id, current);
+    const reason = notCompared(id, entry, current);
     if (reason || !hasState(current)) {
       // The same on both sides, so it is said and is not a difference.
       const line = `# ${id}: ${reason}\n`;

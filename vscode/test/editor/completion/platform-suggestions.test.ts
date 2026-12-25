@@ -116,6 +116,10 @@ test("dotted triggers and nested conditions use their own options and target fil
     "enabled",
   ]);
   const items = await suggestions(data, cursor(trigger + "|"), "");
+  assert.deepEqual(
+    items.filter((item) => item.opensMapping).map((item) => item.label),
+    ["target", "options"],
+  );
   assert.match(
     items.find(({ label }) => label === "note")!.description!,
     /keeps the note/,

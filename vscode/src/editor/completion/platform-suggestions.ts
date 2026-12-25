@@ -13,7 +13,12 @@ import {
   selectorKind,
   selectorOptions,
 } from "./action-fields.ts";
-import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
+import {
+  fieldItem,
+  mappingItem,
+  optionItem,
+  type Suggestion,
+} from "./completion-items.ts";
 import { deviceOptions } from "./platform-device.ts";
 import type { PlatformContext } from "./platform-position.ts";
 
@@ -153,7 +158,10 @@ export async function platformSuggestions(
     const common = await data.platforms.base(scope);
     const outer = new Map(items.map((id) => [id, {}]));
     return inputSuggestions(outer, existing, common, discriminators(scope)).map(
-      (field) => fieldItem(described(field)),
+      (field) =>
+        outer.has(field.id)
+          ? mappingItem(field.id)
+          : fieldItem(described(field)),
     );
   }
   if (!modern && section) return [];

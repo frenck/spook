@@ -58,7 +58,7 @@ function setup(before = hall, inFile = false) {
     choices: [] as (string | undefined)[],
     // Anything can happen while something is asked.
     meanwhile: () => {},
-    known: ["my_blueprints/hall_light.yaml"],
+    known: ["my_blueprints/hall_light.yaml"] as string[] | undefined,
     files: new Map<string, string>(),
     // The folders in VS Code that are linked to the home, and what is in them.
     folders: [] as { name: string; uri: Resource }[],
@@ -227,6 +227,7 @@ function setup(before = hall, inFile = false) {
     inventory: async () => undefined,
     blueprints: async (_: string, age: number) => {
       assert.equal(age, 0);
+      if (!state.known) throw new Error("No answer");
       return state.known.map((path) => ({ path }));
     },
   } as unknown as HomeData;
@@ -428,6 +429,16 @@ test("never writes over a file that is there", async () => {
   );
   // This home does not list it, so somebody has to know.
   assert.match(host.page(), /does not list it yet/);
+});
+
+test("says so when the home does not tell whether it lists the blueprint", async () => {
+  const host = setup();
+  host.state.known = undefined;
+  await host.run();
+  await host.act("save");
+  assert.match(host.page(), /Your blueprint is saved/);
+  assert.match(host.page(), /could not check whether your home lists it/);
+  assert.doesNotMatch(host.page(), /does not list it yet/);
 });
 
 test("does not save what Home Assistant fills in differently", async () => {

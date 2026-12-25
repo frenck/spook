@@ -131,6 +131,11 @@ const places = [
 const systems = ["Windows", "macOS", "Linux"];
 const steps = ["sign in", "renew sign-in", "connect"] as const;
 
+const parts = ["suggestions", "hovers", "live dashboard"] as const;
+// What JavaScript calls a mistake in the code. Everything else that goes wrong
+// can come from the home or the text, and has another way to show.
+const mistakes = ["TypeError", "RangeError", "ReferenceError"];
+
 const entry = <Fields extends Record<string, Field>>(
   level: "info" | "warn",
   text: string,
@@ -183,6 +188,10 @@ const entries = {
       milliseconds: whole,
     },
   ),
+  mistake: entry("warn", "Spook made a mistake in the {part}: {kind}", {
+    part: oneOf(parts),
+    kind: oneOf(mistakes),
+  }),
   requestSlow: entry("info", "{group}: {request} took {milliseconds} ms", {
     group: oneOf(activityGroups),
     request: oneOf(requestNames),
@@ -257,6 +266,13 @@ export function lastLines() {
 
 function known(value: unknown): value is Reason {
   return (reasons as readonly unknown[]).includes(value);
+}
+
+// For an error that people do not get to see, as they can do nothing with it. A
+// mistake of Spook itself would then look the same as a home without an answer.
+export function noteMistake(part: (typeof parts)[number], error: unknown) {
+  if (error instanceof Error && mistakes.includes(error.name))
+    note("mistake", { part, kind: error.name });
 }
 
 // The text of an error can quote an address, so only its code or kind counts.

@@ -153,7 +153,11 @@ export class ProposalPage {
     const notes: string[] = [];
     if (folder && !studio) notes.push(await this.saveLocal(folder, file));
     if (this.closed) return;
-    if (!known?.some((one) => one.path === path))
+    if (!known)
+      notes.push(
+        t("Spook could not check whether your home lists it already."),
+      );
+    else if (!known.some((one) => one.path === path))
       notes.push(
         t(
           "Your home does not list it yet. Reload your automations and scripts in Home Assistant, and it does.",

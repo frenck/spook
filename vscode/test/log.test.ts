@@ -7,6 +7,7 @@ import {
   lastLines,
   line,
   note,
+  noteMistake,
   openLog,
   reasonOf,
   timed,
@@ -42,6 +43,7 @@ const fields: Record<EntryName, string[]> = {
   failed: ["step", "reason", "milliseconds"],
   requestFailed: ["group", "request", "reason", "milliseconds"],
   requestSlow: ["group", "request", "milliseconds"],
+  mistake: ["part", "kind"],
 };
 
 function open(t: TestContext) {
@@ -126,6 +128,16 @@ test("a failure that repeats is one line with a count", (t) => {
   assert.equal(lines.length, 2);
   assert.match(lines[0], /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ Disconnected$/);
   assert.match(lines[1], /timeout, after 99 ms \(100 times\)$/);
+});
+
+test("only a mistake of Spook itself is written down as one", (t) => {
+  const lines = open(t);
+  noteMistake("suggestions", new TypeError("light.hallway is not a function"));
+  noteMistake("suggestions", new Error("The home did not answer"));
+  noteMistake("hovers", "light.hallway");
+  assert.deepEqual(lines, [
+    "warn Spook made a mistake in the suggestions: TypeError",
+  ]);
 });
 
 test("the report keeps the last lines only, and closing clears them", (t) => {

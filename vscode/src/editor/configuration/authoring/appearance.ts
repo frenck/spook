@@ -205,7 +205,10 @@ export function appearance(section: Section): Analysis {
       : undefined;
     analysis.symbols.push({
       ...symbol,
-      detail: friendly == null ? undefined : String(friendly),
+      detail:
+        friendly == null || typeof friendly === "object"
+          ? undefined
+          : String(friendly),
     });
     customization(entry.value, entry.key, report, explain);
   }

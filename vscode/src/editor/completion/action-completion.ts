@@ -28,6 +28,7 @@ import { registerActionHover } from "./action-hover.ts";
 import { scriptInputsAt } from "./action-position.ts";
 import { durationKeys, durationPosition } from "./duration.ts";
 import { durationStart } from "./duration-start.ts";
+import { noSuggestions } from "./no-suggestions.ts";
 import {
   type ReferencePosition,
   referencePositions,
@@ -163,9 +164,10 @@ function references(positionFor: ReferencePosition): Suggest {
     if ("device" in span && span.device && !workspace.isTrusted) return [];
 
     const quote = text[span.start - 1];
-    // While typing, a home without an answer is no reason for an error.
     const found = data
-      ? await suggestions(data, span, quote, { text, offset }).catch(() => [])
+      ? await suggestions(data, span, quote, { text, offset }).catch(
+          noSuggestions,
+        )
       : await offlineSuggestions(span, quote);
     if (stale()) return;
     const items = renderSuggestions(found, request, span, inputs?.indent);

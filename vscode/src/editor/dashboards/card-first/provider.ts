@@ -7,6 +7,7 @@ import {
 } from "vscode";
 
 import { countText, t } from "../../../i18n.ts";
+import { noSuggestions } from "../../completion/no-suggestions.ts";
 import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { cardTypes } from "../card-types.ts";
@@ -31,7 +32,7 @@ export function registerCardFirst(resolve: ResolveSource) {
         if (kind !== "dashboard" || !data) return;
         const slot = partSlot(text, cursor - start);
         if (!slot) return;
-        const choices = await partChoices(data, slot).catch(() => []);
+        const choices = await partChoices(data, slot).catch(noSuggestions);
         const titles = await data.domainTitles().catch(() => undefined);
         if (token.isCancellationRequested || !source.current()) return;
 

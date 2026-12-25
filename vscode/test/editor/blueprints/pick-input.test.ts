@@ -227,6 +227,63 @@ test("explain why a missing live choice falls back to YAML", async () => {
   );
 });
 
+test("choices that could not be loaded are not the same as none", async () => {
+  const data = homeData(
+    { request: async () => Promise.reject(new Error("No answer")) },
+    ["target.registry"],
+  );
+  const prompts: (string | undefined)[] = [];
+  window.showInputBox = ({ prompt }: InputBoxOptions) => {
+    prompts.push(prompt);
+    return undefined;
+  };
+  for (const type of ["area", "entity"])
+    await pickInput(
+      { id: "input", name: "Input", required: true, selector: { [type]: {} } },
+      undefined,
+      data,
+      () => true,
+    );
+  assert.equal(prompts.length, 2);
+  for (const prompt of prompts)
+    assert.match(prompt!, /Could not load the choices/);
+});
+
+test("entities can still be chosen when only their states are there", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type !== "get_states") throw new Error("No answer");
+        return [{ entity_id: "light.hall", state: "on" }] as T;
+      },
+    },
+    ["target.registry"],
+  );
+  window.showQuickPick = (rows: Row[]) => rows[0];
+  assert.deepEqual(
+    await pickInput(
+      { id: "input", name: "Input", required: true, selector: { entity: {} } },
+      undefined,
+      data,
+      () => true,
+    ),
+    { value: "light.hall" },
+  );
+});
+
+test("a text or number that is a mapping now starts empty", async () => {
+  const { pick } = fixture();
+  const started: (string | undefined)[] = [];
+  window.showInputBox = ({ value }: InputBoxOptions) => {
+    started.push(value);
+    return undefined;
+  };
+  await pick({ text: {} }, { from: "elsewhere" });
+  await pick({ number: {} }, [1]);
+  await pick({ text: {} }, "Hall");
+  assert.deepEqual(started, ["", "", "Hall"]);
+});
+
 test("a device input can require a sensor with a specific live class", async () => {
   const { pick } = fixture();
   assert.deepEqual(

@@ -126,6 +126,8 @@ test("customize names entities with their friendly name and checks attributes", 
     Kitchen Light:
       icon: mdi:lamp
     switch.plug: off
+    switch.lamp:
+      friendly_name: { of: Lamp }
 `;
   const result = analyze(text, ["homeassistant", "customize"]);
   assert.deepEqual(
@@ -134,6 +136,7 @@ test("customize names entities with their friendly name and checks attributes", 
       ["light.kitchen", "Kitchen"],
       ["Kitchen Light", undefined],
       ["switch.plug", undefined],
+      ["switch.lamp", undefined],
     ],
   );
   assert.deepEqual(messages(result, text), [
@@ -143,10 +146,11 @@ test("customize names entities with their friendly name and checks attributes", 
       "Kitchen Light is not a valid entity ID. Use customize_domain for a whole domain, or customize_glob for a pattern.",
     ],
     ["off", "Customization takes a mapping of attributes to their values."],
+    ["{ of: Lamp }", "friendly_name takes a name."],
   ]);
   assert.deepEqual(
     result.fields.map((field) => field.label),
-    ["friendly_name", "assumed_state", "icon"],
+    ["friendly_name", "assumed_state", "icon", "friendly_name"],
   );
 
   const keys = result

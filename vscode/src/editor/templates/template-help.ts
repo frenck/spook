@@ -10,6 +10,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { noSuggestions } from "../completion/no-suggestions.ts";
 import { attachCard, showCard } from "../completion/render-suggestions.ts";
 import type { CompletionSource, ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -92,7 +93,7 @@ async function argumentItems(
   source: CompletionSource,
   cursor: TemplatePosition,
 ) {
-  const choices = await argumentChoices(source, cursor).catch(() => []);
+  const choices = await argumentChoices(source, cursor).catch(noSuggestions);
   return choices.map((choice) => {
     const { value, displayName, entityPreview, card } = choice;
     const named = displayName
@@ -116,7 +117,7 @@ async function memberItems(
   start: number,
   path: string[],
 ) {
-  const found = await members(source, start, path).catch(() => []);
+  const found = await members(source, start, path).catch(noSuggestions);
   return found.map((member) => {
     const item = new CompletionItem(member.name, CompletionItemKind.Property);
     item.detail = member.detail;
@@ -147,7 +148,7 @@ async function itemsAt(source: CompletionSource, cursor: TemplatePosition) {
   if (cursor.quote) return argumentItems(source, cursor);
   if (cursor.path) return memberItems(source, cursor.start, cursor.path);
   const functions = data
-    ? await functionItems(data, cursor, text).catch(() => [])
+    ? await functionItems(data, cursor, text).catch(noSuggestions)
     : [];
   return [...functions, ...variableItems(source, cursor)];
 }

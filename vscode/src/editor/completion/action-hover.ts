@@ -1,5 +1,6 @@
 import { Hover, languages, type TextDocument } from "vscode";
 
+import { noteMistake } from "../../log.ts";
 import { selectorHover } from "../configuration/blueprints/selector-items.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
@@ -134,7 +135,7 @@ async function knownReference(
   const entry = await describe(data, span, id, {
     text,
     offset: span.start,
-  }).catch(() => undefined);
+  }).catch((error: unknown) => noteMistake("hovers", error));
   if (!entry || stale()) return;
   const card = referenceCard(cardKind(span), id, entry);
 
