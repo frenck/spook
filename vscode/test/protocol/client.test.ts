@@ -24,17 +24,15 @@ function session(setup?: SetupHandler, signal?: AbortSignal) {
       closed++;
     },
   } as unknown as WebSocket;
-  const ready = connectEditor(
-    socket,
-    "secret",
-    "1.2.3",
+  const ready = connectEditor(socket, "secret", {
+    version: "1.2.3",
     contract,
-    () => {
+    closed() {
       notified++;
     },
     setup,
     signal,
-  );
+  });
   function receive(message: object) {
     socket.onmessage?.(
       new MessageEvent("message", { data: JSON.stringify(message) }),

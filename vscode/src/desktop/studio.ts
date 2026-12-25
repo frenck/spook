@@ -32,18 +32,14 @@ export function studioConnection(
 ): StudioConnection | undefined {
   const token = credential(environment);
   if (!token) return;
-  return (version, contract, closed, signal, setup) => {
+  return (opening) => {
     if (!trusted())
       throw new Error(t("Trust this workspace to use Studio Code Server."));
     return connectSocket(
       { home: studioHome, address: studioHome },
       desktopSocket("ws://supervisor/core/websocket"),
       token,
-      version,
-      contract,
-      closed,
-      setup,
-      signal,
+      opening,
     );
   };
 }

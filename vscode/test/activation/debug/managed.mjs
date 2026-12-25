@@ -18,10 +18,12 @@ export async function managed(home, observer) {
   const remote = await connectHome(
     { home: home.url + "/", address: home.url + "/" },
     home.token,
-    version,
-    contract,
-    () => {
-      active = false;
+    {
+      version,
+      contract,
+      closed() {
+        active = false;
+      },
     },
   );
   let session;

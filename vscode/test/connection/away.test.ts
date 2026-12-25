@@ -3,10 +3,10 @@ import test from "node:test";
 import {
   awayNotice,
   awayState,
-  saysGoodbye,
   wasState,
   type Away,
 } from "../../src/connection/away.ts";
+import { saysGoodbye } from "../../src/connection/reasons.ts";
 import { momentText } from "../../src/i18n.ts";
 
 const home = "https://house.example/";

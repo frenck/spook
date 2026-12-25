@@ -10,7 +10,8 @@ export function validLinkId(kind: Destination, id: unknown): id is string {
     : id.length <= 255 && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
 }
 
-function linkBase(base: string) {
+// Where a browser finds this home. The app has no address of its own.
+export function linkBase(base: string) {
   const home = homeURL(base);
   if (home === studioHome)
     throw new Error(t("Set a Home Assistant browser address."));

@@ -82,7 +82,7 @@ function setup(
     async connect(home: string, only = undefined as typeof local | undefined) {
       const signal = attempt();
       const placed = await signIn.place({ home, only });
-      const access = await signIn.signIn(placed, signal);
+      const access = await signIn.signIn(placed, signal, () => {});
       if (typeof access !== "object" || !access.address) return undefined;
       const remote = outdoors.remote(placed.home, access.address);
       await signIn.recognise(remote, { login: false, asked: true, signal });

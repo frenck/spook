@@ -1,5 +1,6 @@
 import { t } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
+import { errorCode } from "../../protocol/values.ts";
 import { awayState, type Away } from "../../connection/away.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { resumable } from "../../connection/reconnect.ts";
@@ -253,12 +254,6 @@ export function noHome() {
 
 export function noReloads(remote: Remote) {
   return t("{0} does not offer any reload.", homeName(remote));
-}
-
-export function errorCode(error: unknown) {
-  return error instanceof Error && "code" in error
-    ? String(error.code)
-    : undefined;
 }
 
 // The connection reports only a code for a failed call, never Home

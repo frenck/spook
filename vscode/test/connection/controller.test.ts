@@ -560,7 +560,7 @@ for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
           new Promise((resolve) => {
             choose = resolve;
           }),
-        async studio(_version, _contract, closed) {
+        async studio({ closed }) {
           drop = closed;
           return app();
         },
@@ -615,7 +615,7 @@ test("a new home can drop while the previous debugger is detaching", async (t) =
   let drop!: (reason?: string) => void;
   const controller = start({
     saved: old,
-    async studio(_version, _contract, closed) {
+    async studio({ closed }) {
       drop = closed;
       return app();
     },
@@ -654,7 +654,7 @@ function studioFixture() {
   let closes = 0;
   const controller = start({
     saved: studioHome,
-    studio(version, _, closed, signal) {
+    studio(opening) {
       const socket = {
         send(data: string) {
           sent.push(JSON.parse(data).type);
@@ -668,11 +668,7 @@ function studioFixture() {
         { home: studioHome, address: studioHome },
         socket,
         "fixture",
-        version,
-        contract,
-        closed,
-        undefined,
-        signal,
+        { ...opening, contract, setup: undefined },
       );
     },
   });
@@ -791,7 +787,7 @@ for (const [reason, revoked] of [
     let close!: (reason?: string) => void;
     const controller = start({
       saved: studioHome,
-      async studio(_version, _contract, closed) {
+      async studio({ closed }) {
         close = closed;
         return app();
       },

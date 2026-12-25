@@ -1,6 +1,7 @@
 import { t } from "../i18n.ts";
 import type { Memento } from "vscode";
 import { editorError } from "../protocol/client.ts";
+import { hex } from "../protocol/values.ts";
 import { displayName } from "./home.ts";
 import type { Remote } from "./session.ts";
 
@@ -9,21 +10,28 @@ export async function fingerprint(...parts: string[]) {
     "SHA-256",
     new TextEncoder().encode(JSON.stringify(parts)),
   );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return hex(new Uint8Array(digest));
 }
 
 export function accountGuard(
   state: Pick<Memento, "get" | "update">,
-  hasDrafts: (home: string) => Promise<boolean>,
-  active: (home: string) => boolean,
-  confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>,
-  switched?: (home: string) => void,
-  // Whoever signed in, also when this workspace keeps another account.
-  signedIn?: (home: string, account: string) => void,
-  // What this home was called here before it was joined with another one.
-  former: (home: string) => string[] = () => [],
+  {
+    hasDrafts,
+    active,
+    confirm,
+    switched,
+    signedIn,
+    former = () => [],
+  }: {
+    hasDrafts: (home: string) => Promise<boolean>;
+    active: (home: string) => boolean;
+    confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>;
+    switched?: (home: string) => void;
+    // Whoever signed in, also when this workspace keeps another account.
+    signedIn?: (home: string, account: string) => void;
+    // What this home was called here before it was joined with another one.
+    former?: (home: string) => string[];
+  },
 ) {
   // The account of a workspace that never saw the home under its key of now.
   async function boundBefore(home: string, user: string) {

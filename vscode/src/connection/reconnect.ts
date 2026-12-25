@@ -1,7 +1,9 @@
 import { t } from "../i18n.ts";
 import { SetupRequired } from "../protocol/setup.ts";
+import { errorCode } from "../protocol/values.ts";
 import { networkMayPass } from "./diagnosis.ts";
 import { homeURL, plainLAN, type Home } from "./home.ts";
+import { passes } from "./reasons.ts";
 import type { Remote } from "./session.ts";
 
 // Homes known by an address on plain HTTP that can still connect by themselves.
@@ -99,13 +101,7 @@ type Watcher = {
 // Only a home that is down or still starting can come back by itself.
 function mayPass(error: Error) {
   if (error instanceof SetupRequired) return error.starting;
-  const code = "code" in error ? error.code : undefined;
-  return (
-    code === "disconnected" ||
-    code === "timeout" ||
-    code === "unproven" ||
-    networkMayPass(error)
-  );
+  return passes(errorCode(error)) || networkMayPass(error);
 }
 
 export class Reconnect {

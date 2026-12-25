@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { PendingLogin } from "../../src/connection/controller.ts";
+import type { Home } from "../../src/connection/home.ts";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
 import type { WebSessions } from "../../src/web/sessions.ts";
@@ -71,7 +72,26 @@ function setup(t: TestContext) {
   const host = createHost();
   t.after(() => disposeAll(host));
 
-  return { host, ...registerWebSignIn(host.context) };
+  const { signIn, sessions } = registerWebSignIn(host.context);
+  return {
+    host,
+    sessions,
+    // Most of these are about somebody whose connection works, and then the
+    // controller accepts the sign-in. The others decide that themselves.
+    async signIn(
+      home: Home,
+      signal?: AbortSignal,
+      stage?: (login: PendingLogin) => void,
+    ) {
+      if (stage) return signIn(home, signal, stage);
+      let login: PendingLogin | undefined;
+      const token = await signIn(home, signal, (session) => {
+        login = session;
+      });
+      await login?.accept();
+      return token;
+    },
+  };
 }
 
 test("sign in through the editor callback with PKCE", async (t) => {

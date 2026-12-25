@@ -97,7 +97,10 @@ async function startup(
   t.after(() => session.disconnect());
   const studio = studioConnection(app, () => true)!;
   const remote = await retry.run(true, (signal) =>
-    session.switchTo((closed) => studio("1.2.3", contract, closed), signal),
+    session.switchTo(
+      (closed) => studio({ version: "1.2.3", contract, closed }),
+      signal,
+    ),
   );
   return { remote, waits, sockets };
 }

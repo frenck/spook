@@ -31,19 +31,17 @@ function fixture(during?: (step: "confirm" | "write") => void) {
   };
   let former: string[] = [];
   const guard = () =>
-    accountGuard(
-      state,
-      async () => settings.drafts,
-      () => settings.active,
-      async (address, name, legacy) => {
+    accountGuard(state, {
+      hasDrafts: async () => settings.drafts,
+      active: () => settings.active,
+      async confirm(address, name, legacy) {
         prompts.push({ address, name, legacy });
         during?.("confirm");
         return settings.accept;
       },
-      undefined,
-      (address, account) => void signedIn.push([address, account]),
-      () => former,
-    );
+      signedIn: (address, account) => void signedIn.push([address, account]),
+      former: () => former,
+    });
   function check(
     id: string,
     address = home,

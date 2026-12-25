@@ -26,7 +26,7 @@ const stub =
   export function documentChoices(remote,kind){
     return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
   }
-  export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,hasDrafts)=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
+  export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,{hasDrafts})=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
     renameWebHome=noop, showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
     registerWebSignOut=noop, newCommand=noop,configurationScheme="spook-config",sameLabel=(root,name)=>root.authority===name,workspaceHome=()=>session.folder,
     openConfigurationFolder=(_,remote)=>session.opened.push(remote.home);
@@ -36,6 +36,14 @@ const hooks = registerHooks({
   resolve(name, ctx, next) {
     if (
       name === "vscode" ||
+      // The parts of it that this test looks at take the same stand-ins.
+      (/\/(status-bar|choose-document)\.ts$/.test(ctx.parentURL ?? "") &&
+        [
+          "../editor/workspace/home-workspace.ts",
+          "../drafts/create-editor.ts",
+          "../taking-its-time.ts",
+          "./document-picker.ts",
+        ].includes(name)) ||
       (ctx.parentURL?.endsWith("/src/extension.ts") &&
         ![
           "./i18n.ts",
@@ -47,7 +55,9 @@ const hooks = registerHooks({
           "./connection/home.ts",
           "./connection/home-name.ts",
           "./connection/joined.ts",
-          "./connection/away.ts",
+          "./connection/status-bar.ts",
+          "./connection/account-question.ts",
+          "./editor/workspace/choose-document.ts",
           "./editor/drafts/api.ts",
         ].includes(name))
     )

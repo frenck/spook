@@ -1,5 +1,6 @@
 import { t } from "../i18n.ts";
 import { commands, window, workspace } from "vscode";
+import { hex } from "../protocol/values.ts";
 import { entityLink, type Destination } from "./entity-link.ts";
 import { browserHome } from "./browser.ts";
 import { studioHome } from "./home.ts";
@@ -23,12 +24,6 @@ function idle() {
         );
       }),
     )
-  );
-}
-
-function hex(bytes: Uint8Array) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
   );
 }
 

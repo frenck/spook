@@ -1,11 +1,11 @@
 import { t } from "../../i18n.ts";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { errorCode } from "../../protocol/values.ts";
 import {
   checkCancelled,
   checkPassed,
   checkStarted,
-  errorCode,
   failure,
   homeChanged,
   noHome,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
-import { saysGoodbye } from "../../src/connection/away.ts";
+import { saysGoodbye } from "../../src/connection/reasons.ts";
 import { Session, type Remote } from "../../src/connection/session.ts";
 import {
   sessionWatch,

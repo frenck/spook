@@ -1,4 +1,5 @@
 import { t } from "../i18n.ts";
+import { mapping } from "./values.ts";
 export type Contract = {
   protocol_min: number;
   protocol_max: number;
@@ -70,19 +71,15 @@ export function meetsMin(version: string, minimum: string): boolean {
   return !v[3]; // pre-release < same-base release
 }
 
-function isObj(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null && !Array.isArray(x);
-}
-
 export function check(
   homeassistant: string,
   contract: Contract,
   response: unknown,
 ): CompatibilityResult {
-  if (!isObj(response)) return { reason: "invalid_response" };
+  if (!mapping(response)) return { reason: "invalid_response" };
 
   if (response["success"] === false) {
-    if (!isObj(response["error"])) return { reason: "error" };
+    if (!mapping(response["error"])) return { reason: "error" };
     const code = response["error"]["code"];
     if (code === "unauthorized") return { reason: "unauthorized" };
     // Home Assistant retains Spook's commands across unloads. Both replies
@@ -95,7 +92,7 @@ export function check(
   if (response["success"] !== true) return { reason: "invalid_response" };
 
   const result = response["result"];
-  if (!isObj(result)) return { reason: "invalid_response" };
+  if (!mapping(result)) return { reason: "invalid_response" };
 
   const {
     version,

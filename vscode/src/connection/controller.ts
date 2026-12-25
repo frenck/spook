@@ -9,6 +9,7 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
+import type { Opening } from "../protocol/client.ts";
 import {
   flowRequests,
   type FlowRequest,
@@ -19,6 +20,7 @@ import {
   type SetupHandler,
 } from "../protocol/setup.ts";
 import type { Contract } from "../protocol/compatibility.ts";
+import { errorCode } from "../protocol/values.ts";
 import { offerSetup } from "./setup.ts";
 import { connectingNotice, type ConnectingNotice } from "./connecting.ts";
 import {
@@ -28,12 +30,14 @@ import {
   worthAnotherTry,
   type ConnectionProbe,
 } from "./diagnosis.ts";
+import type { Away } from "./away.ts";
 import {
-  endsSignIn,
-  mayBeAnotherHome,
-  saysGoodbye,
-  type Away,
-} from "./away.ts";
+  notInstalled,
+  offerAnotherTry,
+  tellNotBack,
+  worthTelling,
+} from "./failure-notice.ts";
+import { endsSignIn, mayBeAnotherHome, saysGoodbye } from "./reasons.ts";
 import {
   allowPlainHTTP,
   connectLinkedHome,
@@ -57,15 +61,11 @@ import {
   homeNameAndAddress,
   knowConnectedHome,
   knowPlace,
-  whereIs,
 } from "./home-name.ts";
 import { offerRename, type RenameHost } from "./rename-prompt.ts";
-import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
+import { startupHome } from "./startup.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
-import {
-  mountedHome,
-  type HomeWorkspace,
-} from "../editor/workspace/home-workspace.ts";
+import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 import { takingItsTime } from "../editor/taking-its-time.ts";
 
 export type PendingLogin = {
@@ -94,7 +94,8 @@ export type ConnectionHost = {
   signIn(
     home: Home,
     signal: AbortSignal,
-    stage?: (session: PendingLogin) => void,
+    // Nothing of a new sign-in is saved before its connection works.
+    stage: (session: PendingLogin) => void,
     notice?: ConnectingNotice,
   ): PromiseLike<Access | undefined>;
   // Whether this home can connect without somebody there. Over plain HTTP,
@@ -128,9 +129,8 @@ export type ConnectionHost = {
   probe?: ConnectionProbe;
 } & Partial<RenameHost>;
 
-function placeOf(home: string, access?: Access, where?: Address): Place {
-  const address = typeof access === "object" ? access.address : undefined;
-  return { home, address: address ?? where ?? homeURL(home) };
+function partsOf(access?: Access): Partial<Exclude<Access, string>> {
+  return typeof access === "string" ? { token: access } : (access ?? {});
 }
 
 type Selection = {
@@ -150,9 +150,6 @@ export async function ownContract({
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-// Only while a home is starting, which takes a minute or so.
-const startCheck = 3000;
-
 // Nobody has to answer a question that does not count any more.
 async function untilAborted<T>(asking: Promise<T>, signal: AbortSignal) {
   let stop!: () => void;
@@ -167,18 +164,54 @@ async function untilAborted<T>(asking: Promise<T>, signal: AbortSignal) {
   }
 }
 
-// Spook is not there yet. Only somebody who asked for the home hears about it.
-function notInstalled(error: unknown) {
-  return (
-    error instanceof SetupRequired &&
-    (error.issue === "missing" || error.issue === "unconfigured")
-  );
+// Only while a home is starting, which takes a minute or so.
+const startCheck = 3000;
+
+// The connection can be back long before the home is.
+async function followStart(
+  remote: Remote,
+  connected: () => boolean,
+  started: (remote: Remote) => void,
+) {
+  while (connected()) {
+    await new Promise((resolve) => setTimeout(resolve, startCheck));
+    if (!connected()) return;
+    const config = await remote.client
+      .request<{ state?: unknown }>("get_config")
+      .catch(() => undefined);
+    if (!config || isStarting(config)) continue;
+    if (!connected()) return;
+    remote.starting = false;
+    started(remote);
+    return;
+  }
+}
+
+// Everybody who tries again before the home answered waits for the same answer.
+function sharedTry() {
+  let waiting: Promise<Error | undefined> | undefined;
+  let answer: ((ended?: Error) => void) | undefined;
+  return {
+    next: () =>
+      (waiting ??= takingItsTime(
+        new Promise<Error | undefined>((resolve) => {
+          answer = resolve;
+        }),
+      ).finally(() => {
+        waiting = undefined;
+      })),
+    // With the error that ended the retry, when that is what happened.
+    answered: (ended?: Error) => answer?.(ended),
+  };
 }
 
 // Neither a remote nor an away means there is no home, or a goodbye. The same
 // remote again means that it finished starting.
 export type Display = (remote?: Remote, away?: Away) => void;
 
+// The one connection of this window. Somebody asks for it (`select`), or it
+// comes back by itself (`resume`): at the start, and after a drop. Only one of
+// the two runs at a time, and somebody who asks goes first.
 export function connectionController(
   context: ExtensionContext,
   host: ConnectionHost,
@@ -190,40 +223,43 @@ export function connectionController(
   signInEnded: (home: string, certain: boolean) => void = () => {},
 ) {
   const { desktop, pick, studio } = host;
-  const signIn: ConnectionHost["signIn"] = (home, signal, stage, notice) =>
-    timed("sign in", () => host.signIn(home, signal, stage, notice), signal);
-  const refresh: ConnectionHost["refresh"] = (home, signal, at) =>
-    timed("renew sign-in", () => host.refresh(home, signal, at), signal);
-  // A connection to a home that may turn out to be another one.
-  async function openHome(
-    place: Place,
-    token: string,
-    agreement: Contract,
-    closed: (reason?: string) => void,
-    attempt: { login: boolean; asked: boolean; signal: AbortSignal },
-    onboard?: SetupHandler,
-  ) {
-    const remote = await connectHome(
-      place,
-      token,
-      version,
-      agreement,
-      closed,
-      onboard,
-      host.socket,
-      attempt.signal,
-    );
-    try {
-      await host.recognise?.(remote, attempt);
-    } catch (error) {
-      remote.client.close();
-      throw error;
-    }
-    return remote;
-  }
-  const switchTo: Session["switchTo"] = (open, signal, watch) =>
-    timed("connect", () => session.switchTo(open, signal, watch), signal);
   const version: string = context.extension.packageJSON.version;
+  let disposed = false;
+
+  // The home to come back to. It stays after a drop, until somebody connects to
+  // another one or disconnects.
+  let target: string | undefined;
+  // The home that dropped without a goodbye, until it is back.
+  let away: Away | undefined;
+
+  // Coming back by itself, for as long as that goes on.
+  let restoring: Promise<Remote | undefined> | undefined;
+  // Ends with the retry, or once waiting for the home stops making sense.
+  let patience: Promise<Remote | undefined> | undefined;
+
+  // From the moment somebody asks for a home, until it is there or not. The
+  // other three only have something for as long as that takes.
+  let pending: Promise<Remote | undefined> | undefined;
+  let interactive: AbortController | undefined;
+  let selectedHome: string | undefined;
+  let connecting: ConnectingNotice | undefined;
+  // The target dropped in the meantime. What to do about it waits.
+  let deferredDrop: string | undefined;
+
+  // A pasted token is never saved. A login that could not be saved is kept
+  // until its connection ends, as Home Assistant closes a revoked one.
+  let unsaved: { remote: Remote; login?: PendingLogin } | undefined;
+  // The last connection that dropped was one of those.
+  let unremembered = false;
+
+  // The rest of the extension asks about the startup while it registers, which
+  // is before anything here has started.
+  let started!: () => void;
+  const hasStarted = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+
+  const triedAgain = sharedTry();
   const reconnect = new Reconnect();
   const session = new Session((remote, lost) => {
     unremembered = !!lost && unsaved?.remote === lost.remote;
@@ -260,49 +296,52 @@ export function connectionController(
     // Letting go of the home before this one can still take a moment.
     if (remote) connecting?.hide();
     display(remote);
-    if (remote?.starting) void followStart(remote);
+    if (remote?.starting)
+      void followStart(
+        remote,
+        () => session.current === remote && !disposed,
+        display,
+      );
   }, guard);
-  const workspaceKey = "spook.connectedHome";
-  // Trust can be granted after activation, before the first connection.
-  const canRemember = () =>
-    desktop && workspace.isTrusted && !!workspace.workspaceFolders?.length;
-  let target: string | undefined;
-  let discovering: Promise<Remote | undefined> | undefined;
-  let awaitingTrust = desktop && !workspace.isTrusted;
-  // The rest of the extension asks about the startup while it registers, which
-  // is before anything here has started.
-  let started!: () => void;
-  const hasStarted = new Promise<void>((resolve) => {
-    started = resolve;
+  const atStart = startupHome(context, host, folder, {
+    busy: () => disposed || !!session.current || !!pending || !!restoring,
+    goBack(home) {
+      target = home;
+      void commands.executeCommand("setContext", "spook.canReconnect", true);
+      return resume(home, true);
+    },
+    connect: () => select(),
   });
-  let disposed = false;
-  let away: Away | undefined;
-  let restoring: Promise<Remote | undefined> | undefined;
-  // Ends with the retry, or once waiting for the home stops making sense.
-  let patience: Promise<Remote | undefined> | undefined;
-  let triedAgain: ((ended?: Error) => void) | undefined;
-  // Everybody who tries again before the home answered waits for this.
-  let tryingAgain: Promise<Error | undefined> | undefined;
-  let interactive: AbortController | undefined;
-  let connecting: ConnectingNotice | undefined;
-  let selectedHome: string | undefined;
-  let pending: Promise<Remote | undefined> | undefined;
-  let deferredDrop: string | undefined;
-  // A pasted token is never saved. A login that could not be saved is kept
-  // until its connection ends, as Home Assistant closes a revoked one.
-  let unsaved: { remote: Remote; login?: PendingLogin } | undefined;
-  let unremembered = false;
-  function rememberHome(home?: string) {
-    // A connection or disconnect in this window supersedes saved startup state.
-    awaitingTrust = false;
-    discovering = undefined;
-    target = home;
-    void commands.executeCommand("setContext", "spook.canReconnect", !!home);
-    if (canRemember())
-      void context.workspaceState.update(workspaceKey, resumable(target) ?? "");
+
+  const signIn: ConnectionHost["signIn"] = (home, signal, stage, notice) =>
+    timed("sign in", () => host.signIn(home, signal, stage, notice), signal);
+  const refresh: ConnectionHost["refresh"] = (home, signal, at) =>
+    timed("renew sign-in", () => host.refresh(home, signal, at), signal);
+  const switchTo: Session["switchTo"] = (open, signal, watch) =>
+    timed("connect", () => session.switchTo(open, signal, watch), signal);
+
+  // A connection to a home that may turn out to be another one.
+  async function openHome(
+    place: Place,
+    token: string,
+    opening: Opening,
+    attempt: { login: boolean; asked: boolean; signal: AbortSignal },
+  ) {
+    const remote = await connectHome(place, token, opening, host.socket);
+    try {
+      await host.recognise?.(remote, attempt);
+    } catch (error) {
+      remote.client.close();
+      throw error;
+    }
+    return remote;
   }
 
-  const contract = () => ownContract(context);
+  function rememberHome(home?: string) {
+    target = home;
+    void commands.executeCommand("setContext", "spook.canReconnect", !!home);
+    atStart.remember(home);
+  }
 
   // Only known once the sign-in is saved, as the choice is kept with it.
   async function recallNetworkChoice(remote: Remote) {
@@ -334,21 +373,35 @@ export function connectionController(
     display();
   }
 
-  // The connection can be back long before the home is.
-  async function followStart(remote: Remote) {
-    const connected = () => session.current === remote && !disposed;
-    while (connected()) {
-      await new Promise((resolve) => setTimeout(resolve, startCheck));
-      if (!connected()) return;
-      const config = await remote.client
-        .request<{ state?: unknown }>("get_config")
-        .catch(() => undefined);
-      if (!config || isStarting(config)) continue;
-      if (!connected()) return;
-      remote.starting = false;
-      display(remote);
-      return;
+  // Connects with the sign-in that is saved, so nobody has to be there.
+  async function reopen(home: string, signal: AbortSignal) {
+    if (desktop && !workspace.isTrusted) return;
+    if (home === studioHome) {
+      if (!studio || !workspace.isTrusted) return;
+      const contract = await ownContract(context);
+      if (signal.aborted) return;
+      return switchTo(
+        (closed) => studio({ version, contract, closed, signal }),
+        signal,
+      );
     }
+
+    const access = await refresh(home, signal);
+    const { token, address = homeURL(home), watch } = partsOf(access);
+    if (!token || signal.aborted) return;
+    const contract = await ownContract(context);
+    if (signal.aborted) return;
+    return switchTo(
+      (closed) =>
+        openHome(
+          { home, address },
+          token,
+          { version, contract, closed, signal },
+          { login: false, asked: false, signal },
+        ),
+      signal,
+      watch,
+    );
   }
 
   function resume(home: string, startup: boolean) {
@@ -368,114 +421,51 @@ export function connectionController(
     const waited = new Promise<undefined>((resolve) => {
       stopWaiting = () => resolve(undefined);
     });
-    async function report(error: Error, signal: AbortSignal) {
-      const current = () =>
-        !signal.aborted && !disposed && target === home && !session.current;
-      if (error instanceof SetupRequired) {
-        if (current())
-          void offerSetup(home, error.issue, current).then((retry) => {
-            if (retry && current()) void select({ home });
-          });
-        return;
-      }
-      const message = await connectionFailure(error, whereIs(home));
-      if (!current()) return;
-      // Do not block startup or draft recovery on a notification.
-      const action =
-        home !== studioHome &&
-        "code" in error &&
-        ["auth_invalid", "not_accepted"].includes(String(error.code))
-          ? t("Sign In")
-          : t("Reconnect");
-      void window.showWarningMessage(message, action).then((choice) => {
-        if (choice && current()) void select({ home });
-      });
-    }
-    // Do not repeat what the status bar already says: most errors only tell
-    // that something went wrong that Try Again can fix.
-    const worthTelling = (error: Error) =>
-      error instanceof SetupRequired
-        ? !notInstalled(error)
-        : "code" in error &&
-          [
-            "client_too_old",
-            "server_too_old",
-            "home_assistant_too_old",
-            "account_changed",
-            "auth_invalid",
-            "unauthorized",
-            "not_accepted",
-            "other_home",
-            "unsure_home",
-          ].includes(String(error.code));
+    const tell = (error: Error, signal: AbortSignal) =>
+      tellNotBack(
+        error,
+        home,
+        () =>
+          !signal.aborted && !disposed && target === home && !session.current,
+        () => select({ home }),
+      );
+
     const restore = reconnect
-      .run(
-        startup,
-        async (signal) => {
-          if (desktop && !workspace.isTrusted) return;
-          if (home === studioHome) {
-            if (!studio || !workspace.isTrusted) return;
-            const agreement = await contract();
-            if (signal.aborted) return;
-            return switchTo(
-              (closed) => studio(version, agreement, closed, signal),
-              signal,
-            );
-          }
-          const access = await refresh(home, signal);
-          const token = typeof access === "string" ? access : access?.token;
-          if (!token || signal.aborted) return;
-          const agreement = await contract();
-          if (signal.aborted) return;
-          return switchTo(
-            (closed) =>
-              openHome(placeOf(home, access), token, agreement, closed, {
-                login: false,
-                asked: false,
-                signal,
-              }),
-            signal,
-            typeof access === "object" ? access.watch : undefined,
-          );
+      .run(startup, (signal) => reopen(home, signal), {
+        failed(error, unanswered, signal) {
+          const starting = error instanceof SetupRequired;
+          // Home Assistant answers before Spook does, so this can pass too.
+          const unproven = errorCode(error) === "unproven";
+          triedAgain.answered();
+          updateAway({
+            state: starting
+              ? "starting"
+              : unanswered
+                ? "unanswered"
+                : "reconnecting",
+          });
+          if (!unanswered) return;
+          stopWaiting();
+          if ((!starting && !unproven) || explained) return;
+          explained = true;
+          void tell(error, signal);
         },
-        {
-          failed(error, unanswered, signal) {
-            const starting = error instanceof SetupRequired;
-            // Home Assistant answers before Spook does, so this can pass too.
-            const unproven = "code" in error && error.code === "unproven";
-            triedAgain?.();
-            updateAway({
-              state: starting
-                ? "starting"
-                : unanswered
-                  ? "unanswered"
-                  : "reconnecting",
-            });
-            if (!unanswered) return;
-            stopWaiting();
-            if ((!starting && !unproven) || explained) return;
-            explained = true;
-            void report(error, signal);
-          },
-          async stopped(error, signal) {
-            ended = { error };
-            if (error && "code" in error && endsSignIn(error.code))
-              signInEnded(home, !mayBeAnotherHome(error.code));
-            if (error && worthTelling(error)) await report(error, signal);
-          },
+        async stopped(error, signal) {
+          ended = { error };
+          const code = errorCode(error);
+          if (endsSignIn(code)) signInEnded(home, !mayBeAnotherHome(code));
+          if (error && worthTelling(error)) await tell(error, signal);
         },
-      )
+      })
       .finally(() => {
-        triedAgain?.(ended?.error);
+        triedAgain.answered(ended?.error);
         if (restoring !== restore) return;
         restoring = undefined;
         // It would hold on to the first connection for as long as VS Code runs.
         patience = undefined;
         if (!ended || session.current || disposed) return;
         const { error } = ended;
-        const forgotten = error
-          ? saysGoodbye("code" in error && error.code)
-          : !unremembered;
+        const forgotten = error ? saysGoodbye(errorCode(error)) : !unremembered;
         if (forgotten || away?.since === undefined) goodbye();
         else updateAway({ state: "stopped" });
       });
@@ -503,24 +493,45 @@ export function connectionController(
     return session.disconnect();
   }
 
-  async function offerAnotherTry(
-    message: string,
-    home: Home,
-    { exact, again = (home) => select(home) }: Selection,
-  ) {
-    const retry = { title: t("Try Again") };
-    const change = { title: t("Change Address…") };
-    const choice = await window.showErrorMessage(
-      message,
-      ...(exact || !host.askAddress || home.home === studioHome
-        ? [retry]
-        : [retry, change]),
-    );
-    if (!choice || pending || disposed) return;
-    if (choice !== change) return void again(home);
-    const address = await host.askAddress?.(whereIs(home.home));
-    if (address && !pending && !disposed)
-      again({ home: address, only: address });
+  // Why this window cannot connect to a home, wherever that is.
+  function impossible(home: string) {
+    if (!host.socket && typeof WebSocket === "undefined")
+      return t("Update VS Code to an extension host with WebSocket support.");
+    if (home === studioHome && (!studio || !workspace.isTrusted))
+      return t("Open this home in a trusted Studio Code Server workspace.");
+  }
+
+  // A new sign-in is only saved once its connection works. Says whether to go on
+  // with that connection.
+  async function saveLogin(remote: Remote, login: PendingLogin) {
+    let watch: void | SessionWatch;
+    try {
+      watch = await login.accept();
+    } catch {
+      if (session.current !== remote) {
+        login.discard();
+        return false;
+      }
+      void window.showWarningMessage(
+        t("Connected, but this sign-in could not be remembered."),
+      );
+      unsaved = { remote, login };
+      return true;
+    }
+
+    try {
+      if (watch) await session.watchSaved(remote, watch);
+      return true;
+    } catch {
+      if (session.current !== remote) return false;
+      remote.client.close();
+      void window.showWarningMessage(
+        t(
+          "Disconnected because the saved Home Assistant sign-in could not be verified.",
+        ),
+      );
+      return false;
+    }
   }
 
   async function connect(
@@ -538,30 +549,26 @@ export function connectionController(
       const mounted: Home | undefined =
         folder && !session.current ? { home: folder.home } : undefined;
       if (!requested && mounted) selection = { ...selection, exact: true };
-      const selected = requested ?? mounted ?? (await pick());
-      if (!selected || signal.aborted) return;
+      const chosen = requested ?? mounted ?? (await pick());
+      if (!chosen || signal.aborted) return;
       // Signing out of it counts from here on, also while it is looked up.
-      selectedHome = homeURL(selected.home);
-      const placed = host.place ? await host.place(selected) : selected;
+      selectedHome = homeURL(chosen.home);
+      const placed = host.place ? await host.place(chosen) : chosen;
       if (signal.aborted) return;
       const home: string = homeURL(placed.home);
       selectedHome = home;
-      if (!host.socket && typeof WebSocket === "undefined") {
-        void window.showErrorMessage(
-          t("Update VS Code to an extension host with WebSocket support."),
-        );
+      const problem = impossible(home);
+      if (problem) {
+        void window.showErrorMessage(problem);
         return;
       }
-      const app = home === studioHome;
-      if (app && (!studio || !workspace.isTrusted)) {
-        void window.showErrorMessage(
-          t("Open this home in a trusted Studio Code Server workspace."),
-        );
-        return;
-      }
+
       attempt = { ...placed, home };
-      where = placed.only ?? placed.addresses?.[0] ?? homeURL(home);
+      const { only, addresses } = placed;
+      const app = home === studioHome;
+      where = only ?? addresses?.[0] ?? homeURL(home);
       knowPlace(home, where);
+
       const notice = connectingNotice(homeName(attempt), () =>
         controller.abort(),
       );
@@ -570,10 +577,11 @@ export function connectionController(
         notice.show();
         probe = host.probe;
         // Signing in looks which one of more addresses answers.
-        if (placed.only || (placed.addresses?.length ?? 1) === 1)
+        if (only || (addresses?.length ?? 1) === 1)
           await lookForHome(where, probe, signal);
         if (signal.aborted) return;
       }
+
       const access = app
         ? undefined
         : await signIn(
@@ -584,14 +592,12 @@ export function connectionController(
             },
             notice,
           );
-      let token = typeof access === "string" ? access : access?.token;
+      let { token } = partsOf(access);
+      const { address = where, watch } = partsOf(access);
       if ((!app && !token) || signal.aborted) return;
-      const agreement = await contract();
-      const place = placeOf(home, access, where);
-      const flow = app
-        ? host.studioFlow
-        : flowRequests(place.address, () => token);
-      const steps = setup(place.address, flow, version, signal);
+      const contract = await ownContract(context);
+      const flow = app ? host.studioFlow : flowRequests(address, () => token);
+      const steps = setup(address, flow, version, signal);
       const onboard: SetupHandler = (...step) => {
         // This asks its own questions, and can install something.
         notice.hide();
@@ -602,62 +608,47 @@ export function connectionController(
         if (app) return;
         const renewed = login
           ? await login.renew?.(signal)
-          : await refresh(home, signal, place.address);
-        token =
-          (typeof renewed === "string" ? renewed : renewed?.token) ?? token;
+          : await refresh(home, signal, address);
+        token = partsOf(renewed).token ?? token;
       }
+
+      // Once more after every step that sets up Spook there.
       while (!signal.aborted) {
         notice.show();
         try {
           const remote = await switchTo(
-            (closed) =>
-              app
-                ? studio!(version, agreement, closed, signal, onboard)
-                : openHome(
-                    place,
-                    token!,
-                    agreement,
-                    closed,
-                    { login: !!login, asked: true, signal },
-                    onboard,
-                  ),
+            (closed) => {
+              const opening = {
+                version,
+                contract,
+                closed,
+                setup: onboard,
+                signal,
+              };
+              return app
+                ? studio!(opening)
+                : openHome({ home, address }, token!, opening, {
+                    login: !!login,
+                    asked: true,
+                    signal,
+                  });
+            },
             signal,
-            typeof access === "object" ? access.watch : undefined,
+            watch,
           );
-          if (!signal.aborted && session.current === remote) {
+          const current = () => session.current === remote;
+          if (!signal.aborted && current()) {
             if (typeof access === "string" && !login) unsaved = { remote };
             if (login) {
-              try {
-                const watch = await login.accept();
-                login = undefined;
-                if (watch) await session.watchSaved(remote, watch);
-              } catch {
-                if (session.current !== remote) return;
-                if (!login) {
-                  remote.client.close();
-                  void window.showWarningMessage(
-                    t(
-                      "Disconnected because the saved Home Assistant sign-in could not be verified.",
-                    ),
-                  );
-                  return;
-                }
-                void window.showWarningMessage(
-                  t("Connected, but this sign-in could not be remembered."),
-                );
-                unsaved = { remote, login };
-                login = undefined;
-              }
+              const accepted = login;
+              login = undefined;
+              if (!(await saveLogin(remote, accepted))) return;
             }
             await recallNetworkChoice(remote);
-            void offerRename(
-              remote.home,
-              host,
-              () => session.current === remote,
-            );
-            host.connected?.(remote, () => session.current === remote);
+            void offerRename(remote.home, host, current);
+            host.connected?.(remote, current);
           }
-          return session.current === remote ? remote : undefined;
+          return current() ? remote : undefined;
         } catch (error) {
           if (signal.aborted) return;
           notice.hide();
@@ -678,20 +669,10 @@ export function connectionController(
         }
       }
     } catch (error) {
-      if (
-        signal.aborted ||
-        (error instanceof Error &&
-          "code" in error &&
-          error.code === "account_cancelled")
-      )
-        return;
-      if (
-        attempt &&
-        error instanceof Error &&
-        "code" in error &&
-        endsSignIn(error.code)
-      )
-        signInEnded(attempt.home, !mayBeAnotherHome(error.code));
+      const code = errorCode(error);
+      if (signal.aborted || code === "account_cancelled") return;
+      if (attempt && endsSignIn(code))
+        signInEnded(attempt.home, !mayBeAnotherHome(code));
       const message =
         attempt && noAnswer(error)
           ? t(
@@ -702,7 +683,11 @@ export function connectionController(
       if (signal.aborted) return;
       // Trying again starts over, and setting up Spook must never run twice.
       if (attempt && !settingUp && worthAnotherTry(error))
-        void offerAnotherTry(message, attempt, selection);
+        void offerAnotherTry(message, attempt, {
+          askAddress: selection.exact ? undefined : host.askAddress,
+          idle: () => !pending && !disposed,
+          again: selection.again ?? select,
+        });
       else void window.showErrorMessage(message);
       return;
     } finally {
@@ -718,7 +703,7 @@ export function connectionController(
     if (pending) return pending;
     const interrupted = restoring && target;
     reconnect.cancel();
-    discovering = undefined;
+    atStart.cancel();
     interactive = new AbortController();
     pending = connect(interactive, requested, selection).finally(() => {
       selectedHome = undefined;
@@ -735,23 +720,13 @@ export function connectionController(
     return pending;
   }
 
-  function nextTry() {
-    return (tryingAgain ??= takingItsTime(
-      new Promise<Error | undefined>((resolve) => {
-        triedAgain = resolve;
-      }),
-    ).finally(() => {
-      tryingAgain = undefined;
-    }));
-  }
-
   async function reconnectHome() {
     if (pending || disposed) return;
     // Without trust only signing in again works, never a saved sign-in.
     if (restoring && (!desktop || workspace.isTrusted)) {
       updateAway({ state: away?.state ?? "reconnecting", trying: true });
       reconnect.tryNow();
-      const ended = await nextTry();
+      const ended = await triedAgain.next();
       // The retry itself says nothing about this, but here somebody asked.
       if (!notInstalled(ended) || session.current || pending || disposed)
         return;
@@ -785,6 +760,7 @@ export function connectionController(
     {
       dispose() {
         disposed = true;
+        atStart.cancel();
         reconnect.cancel();
         interactive?.abort();
         void session.disconnect();
@@ -797,99 +773,22 @@ export function connectionController(
     }),
   );
 
-  function restoreStartup(afterTrust = false) {
-    if (!canRemember()) return;
-    // VS Code starts over when a second folder joins a window, and that new
-    // window was never connected. The folder of a home still says which home.
-    const saved =
-      context.workspaceState.get<string>(workspaceKey) ??
-      (folder ? undefined : mountedHome(context));
-    const plain = plainHome(saved ?? folder?.home);
-    if (plain && host.mayResume && (!folder || folder.home === plain)) {
-      // Only the saved sign-in knows whether somebody allowed plain HTTP.
-      const check = host
-        .mayResume(plain)
-        .catch(() => false)
-        .then((allows) => {
-          if (discovering !== check) return;
-          discovering = undefined;
-          if (disposed || !canRemember()) return;
-          allowPlainHTTP(plain, allows);
-          restoreHome(saved, afterTrust);
-          return patience ?? pending;
-        });
-      discovering = check;
-      return;
-    }
-    restoreHome(saved, afterTrust);
-  }
-
-  function restoreHome(saved: string | undefined, afterTrust: boolean) {
-    const home = resumable(saved ?? folder?.home);
-    if (home && (!folder || folder.home === home)) {
-      target = home;
-      void commands.executeCommand("setContext", "spook.canReconnect", true);
-      void resume(home, true);
-    } else if (saved === undefined && folder) {
-      // A LAN home needs explicit HTTP consent in this window.
-      if (!afterTrust) void select();
-    } else if (saved === undefined && studio) {
-      // A manual selection or disconnect supersedes the asynchronous check.
-      discovering = hasConfiguration().then((found) => {
-        if (!discovering) return;
-        discovering = undefined;
-        if (!found || disposed || !canRemember()) return;
-        target = studioHome;
-        void commands.executeCommand("setContext", "spook.canReconnect", true);
-        return resume(studioHome, true);
-      });
-    }
-  }
-
-  async function hasConfiguration() {
-    for (const root of workspace.workspaceFolders ?? []) {
-      const { scheme } = root.uri;
-      if (scheme !== "file" && scheme !== "vscode-remote") continue;
-      if (await recognizeConfiguration(root)) return true;
-      if (!discovering || disposed) break;
-    }
-    return false;
-  }
-
-  function start() {
-    void commands.executeCommand("setContext", "spook.canReconnect", false);
-    if (awaitingTrust)
-      context.subscriptions.push(
-        workspace.onDidGrantWorkspaceTrust(() => {
-          if (
-            !awaitingTrust ||
-            disposed ||
-            session.current ||
-            pending ||
-            restoring
-          )
-            return;
-          awaitingTrust = false;
-          restoreStartup(true);
-        }),
-      );
-    else restoreStartup();
-    started();
-  }
-
   return {
     session,
-    start,
+    start() {
+      atStart.start();
+      started();
+    },
     select,
     disconnect,
     linked,
     forget,
     tryAgain: reconnectHome,
     disconnected: () =>
-      !disposed && !session.current && !away && !pending && !discovering,
+      !disposed && !session.current && !away && !pending && !atStart.looking(),
     async startup() {
       await hasStarted;
-      return restoring ? patience : (pending ?? discovering);
+      return restoring ? patience : (pending ?? atStart.looking());
     },
   };
 }

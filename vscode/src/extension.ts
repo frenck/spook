@@ -6,7 +6,9 @@ import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
 import { welcomePage } from "./connection/welcome.ts";
 import { manualAddress } from "./connection/address.ts";
 import { accountGuard } from "./connection/account.ts";
-import { awayNotice, awayState, type Away } from "./connection/away.ts";
+import { askAccount } from "./connection/account-question.ts";
+import type { Away } from "./connection/away.ts";
+import { connectionStatus } from "./connection/status-bar.ts";
 import { registerWebHandoff } from "./web/handoff.ts";
 import { registerWebSignIn } from "./web/sign-in.ts";
 import { homeMenu } from "./connection/menu.ts";
@@ -27,35 +29,43 @@ import {
   type ConnectionHost,
 } from "./connection/controller.ts";
 import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
-import {
-  commands,
-  StatusBarAlignment,
-  Uri,
-  window,
-  type ExtensionContext,
-} from "vscode";
+import { commands, Uri, window, type ExtensionContext } from "vscode";
 import type { Remote } from "./connection/session.ts";
 import { studioHome, type Home } from "./connection/home.ts";
-import { homeName, onHomeNames, whereIs } from "./connection/home-name.ts";
+import { homeName, onHomeNames } from "./connection/home-name.ts";
 import { joinedHomes } from "./connection/joined.ts";
 import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
-import {
-  documentChoices,
-  noneFound,
-} from "./editor/workspace/document-picker.ts";
-import { newCommand } from "./editor/drafts/create-editor.ts";
+import { chooseDocument } from "./editor/workspace/choose-document.ts";
 import {
   configurationScheme,
-  sameLabel,
   workspaceHome,
 } from "./editor/workspace/home-workspace.ts";
 import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
 import { registerDocuments } from "./editor/documents.ts";
-import { takingItsTime } from "./editor/taking-its-time.ts";
 import type { DocumentKind } from "./editor/drafts/draft.ts";
 import { versionKeeper } from "./editor/drafts/history/keeper.ts";
 import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { editorAPI } from "./editor/drafts/api.ts";
+
+// What a menu or a button can offer, and what the Spook of the home has to know
+// for that.
+const abilities: Record<string, string[]> = {
+  "spook.canFindEntityRuns": ["entity.runs"],
+  "spook.canAskWhy": ["entity.why"],
+  "spook.canAskWhyNot": ["automation.why_not"],
+  "spook.canTry": ["editor.dry_run"],
+  "spook.canRunNow": ["editor.dry_run", "editor.run_now"],
+  "spook.canFindHome": ["editor.find"],
+  "spook.canCategorize": ["editor.change_category"],
+  "spook.canEditCategory": ["editor.edit_category"],
+  "spook.canChangeDashboardIcon": ["dashboard.icon"],
+  "spook.canChangeIcon": ["editor.change_icon"],
+  "spook.canLabel": ["editor.change_labels"],
+};
+
+function setContext(key: string, value: boolean) {
+  void commands.executeCommand("setContext", key, value);
+}
 
 export function register(context: ExtensionContext, host: ConnectionHost) {
   initializeGhosts(Uri.joinPath(context.extensionUri, "media"));
@@ -81,14 +91,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   const folder =
     workspaceHome(context, configurationScheme) ?? workspaceHome(context);
   const recent = recentDocuments(context);
-  const status = window.createStatusBarItem(
-    "spook.connection",
-    StatusBarAlignment.Left,
-    90,
-  );
-  status.name = t("Spook connection");
-  status.command = "spook.connection";
   const version: string = context.extension.packageJSON.version;
+  const status = connectionStatus(folder, version);
   const output = window.createOutputChannel("Spook", { log: true });
   const surroundings = whereItRuns(version, !!host.inStudio);
   context.subscriptions.push(output, openLog(output));
@@ -110,40 +114,17 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     host,
     folder,
     display,
-    accountGuard(
-      context.workspaceState,
-      (home) => hasDrafts(home),
-      (home): boolean => session.current?.home === home,
-      async (home, name, legacy) => {
-        const choice = legacy ? t("Use This Account") : t("Switch Account");
-        return (
-          (await window.showWarningMessage(
-            legacy
-              ? t("Use this account with existing local drafts?")
-              : t("Switch the Home Assistant account for this workspace?"),
-            {
-              modal: true,
-              detail: [
-                home === studioHome ? "Studio Code Server" : whereIs(home),
-                name,
-                legacy
-                  ? t(
-                      "These drafts were created before Spook recorded their account. Continue only if they belong to this account. Live checks can send draft content to Home Assistant.",
-                    )
-                  : t("This workspace will use the new account for this home."),
-              ].join("\n\n"),
-            },
-            choice,
-          )) === choice
-        );
-      },
-      (home) => forget(home),
-      keeper.signedIn,
-      (home) =>
+    accountGuard(context.workspaceState, {
+      hasDrafts: (home) => hasDrafts(home),
+      active: (home): boolean => session.current?.home === home,
+      confirm: askAccount,
+      switched: (home) => forget(home),
+      signedIn: keeper.signedIn,
+      former: (home) =>
         Object.entries(joinedHomes(context.globalState))
           .filter(([, into]) => into === home)
           .map(([old]) => old),
-    ),
+    }),
     (home, certain) =>
       void (certain ? forgetVersions(home) : hideVersions(home)),
   );
@@ -181,203 +162,14 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   );
   registerProblemReport(context, () => session.current, surroundings);
 
-  function details(remote: Remote) {
-    const { client, home, address } = remote;
-    return [
-      home === studioHome ? "Studio Code Server" : address,
-      `Home Assistant ${client.homeassistant} · Spook ${client.result.version} · Extension ${version} · Protocol ${client.result.protocol}`,
-    ].join("\n");
-  }
-
-  function setContext(key: string, value: boolean) {
-    void commands.executeCommand("setContext", key, value);
-  }
-
-  // The status bar is the one place that is always there, so it always says
-  // how the connection is. Only somebody who asked sees something turn.
-  function showStatus(remote?: Remote, away?: Away) {
-    if (remote) {
-      status.text = remote.starting
-        ? `$(remote) ${t("{0} is starting", homeName(remote))}`
-        : `$(remote) ${homeName(remote)}`;
-      status.tooltip = details(remote);
-    } else if (away) {
-      const state = awayState(away);
-      const asks = away.state === "unanswered" || away.state === "stopped";
-      status.text = away.trying
-        ? "$(loading~spin) " + t("Reconnecting to {0}", homeName(away))
-        : "$(debug-disconnect) " + (asks ? t("{0}. Try Again", state) : state);
-      status.tooltip = [
-        away.since === undefined ? state : awayNotice(away),
-        t("Select to try again now."),
-      ].join("\n");
-    } else {
-      status.text = "$(debug-disconnect) Spook: " + t("Disconnected");
-      status.tooltip = t("Connect to Home Assistant");
-    }
-    // VS Code says the name of the home itself in a window of its folder.
-    // Keep our own item for local projects and connection failures, and for a
-    // home that goes by another name since then: VS Code keeps the first one.
-    if (
-      folder?.root.scheme === configurationScheme &&
-      remote?.home === folder.home &&
-      !remote.starting &&
-      sameLabel(folder.root, homeName(remote))
-    )
-      status.hide();
-    else status.show();
-
-    setContext("spook.reconnecting", !!away && away.state !== "stopped");
-    setContext(
-      "spook.notAnswering",
-      away?.state === "unanswered" || away?.state === "stopped",
-    );
-  }
-
-  // A drop is noted where its reason is known.
-  function noteConnection(remote?: Remote, away?: Away) {
-    if (remote) note("connected", connectionFacts(remote));
-    else if (!away && (shown || lost)) note("disconnected", {});
-  }
-
-  let firstConnection = true;
+  // What is on the screen now.
   let shown: Remote | undefined;
   let lost: Away | undefined;
-  function display(remote?: Remote, away?: Away) {
-    showStatus(remote, away);
-    updateDetails(remote, away);
-    welcome.update(remote, away);
-    // Trying again, or finishing the start, moves nothing else on the screen.
-    const waiting = !remote && away && (lost || away.since === undefined);
-    const started = remote && remote === shown;
-    if (!waiting && !started) noteConnection(remote, away);
-    shown = remote;
-    lost = away;
-    if (waiting || started) return updateLiveHome(remote, away);
-
-    if (firstConnection && remote) {
-      firstConnection = false;
-      // Opening the configuration folder restarts the extension host.
-      if (
-        host.desktop &&
-        !selecting &&
-        folder?.root.scheme === configurationScheme &&
-        folder.home === remote.home
-      )
-        void openHomeTab(remote, () => session.current, true);
-    }
-    setContext("spook.workspace", !!folder && remote?.home === folder.home);
-    // Studio Code Server has the folder itself, so it needs no other way to it.
-    setContext("spook.folderIsLocal", remote?.home === studioHome);
-    if (remote) setContext("spook.panelAvailable", true);
-    setContext(
-      "spook.canFindEntityRuns",
-      !!remote?.client.result.capabilities.includes("entity.runs"),
-    );
-    setContext(
-      "spook.canAskWhy",
-      !!remote?.client.result.capabilities.includes("entity.why"),
-    );
-    setContext(
-      "spook.canAskWhyNot",
-      !!remote?.client.result.capabilities.includes("automation.why_not"),
-    );
-    setContext(
-      "spook.canTry",
-      !!remote?.client.result.capabilities.includes("editor.dry_run"),
-    );
-    setContext(
-      "spook.canRunNow",
-      ["editor.dry_run", "editor.run_now"].every((needed) =>
-        remote?.client.result.capabilities.includes(needed),
-      ),
-    );
-    setContext(
-      "spook.canFindHome",
-      !!remote?.client.result.capabilities.includes("editor.find"),
-    );
-    setContext(
-      "spook.canCategorize",
-      !!remote?.client.result.capabilities.includes("editor.change_category"),
-    );
-    setContext(
-      "spook.canEditCategory",
-      !!remote?.client.result.capabilities.includes("editor.edit_category"),
-    );
-    setContext(
-      "spook.canChangeDashboardIcon",
-      !!remote?.client.result.capabilities.includes("dashboard.icon"),
-    );
-    setContext(
-      "spook.canChangeIcon",
-      !!remote?.client.result.capabilities.includes("editor.change_icon"),
-    );
-    setContext(
-      "spook.canLabel",
-      !!remote?.client.result.capabilities.includes("editor.change_labels"),
-    );
-    terminal?.refresh(remote);
-    mcp.update(remote);
-    setupMcp(remote);
-    updateLiveHome(remote, away);
-    setContext("spook.connected", !!remote);
-    // What a home showed stays until a goodbye, so its views do too.
-    setContext("spook.hasHome", !!(remote || away));
-  }
 
   async function choose(kind?: DocumentKind) {
     const remote = session.current ?? (await select());
     if (!remote) return;
-    const { items, missing } = await takingItsTime(
-      documentChoices(
-        remote,
-        kind,
-        recent.list(remote.home),
-        recent.pins(remote.home),
-      ),
-    );
-    if (session.current !== remote) return;
-    if (missing.length) {
-      void window.showWarningMessage(
-        t("Could not list {0} on {1}.", missing.join(", "), homeName(remote)),
-      );
-      if (!items.length) return;
-    }
-    if (!items.length) {
-      void window.showInformationMessage(noneFound(kind, homeName(remote)));
-      return;
-    }
-    const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
-    // Newer hosts keep the prompt visible while filtering. Older hosts
-    // ignore it, so keep the title and search placeholder self-contained.
-    const options = {
-      title: `${t("Open {0}", t(title))} · ${homeName(remote)}`,
-      prompt: t(
-        "Managed drafts stay local until you choose Save to Home Assistant (Ctrl+S or ⌘S). Linked YAML saves to the workspace.",
-      ),
-      placeHolder: !kind
-        ? t(
-            "Search by name, label, category, type, entity ID or dashboard path",
-          )
-        : kind === "dashboard"
-          ? t("Search by title or URL path")
-          : t("Search by name, label, category or entity ID"),
-      matchOnDescription: true,
-      matchOnDetail: true,
-    };
-    const selected = await window.showQuickPick(items, options);
-    if (!selected || session.current !== remote) return;
-    const { documentKind, id } = selected;
-    if (!id) {
-      await commands.executeCommand(newCommand(documentKind));
-      return;
-    }
-    return {
-      home: remote.home,
-      ref: { kind: documentKind, id },
-      file: selected.file,
-      generated: selected.generated,
-    };
+    return chooseDocument(remote, kind, recent, () => session.current);
   }
 
   let selecting = false;
@@ -411,8 +203,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   }
 
   context.subscriptions.push(
-    status,
-    onHomeNames(() => showStatus(shown, lost)),
+    status.item,
+    onHomeNames(() => status.show(shown, lost)),
     commands.registerCommand("spook.connection", menu),
     commands.registerCommand("spook.remoteHome", menu),
     commands.registerCommand("spook.aiAssistance", () =>
@@ -484,6 +276,62 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       sidebarWelcome(context, disconnected, welcome.show).visible,
       host.inStudio,
     );
+
+  // A drop is noted where its reason is known.
+  function noteConnection(remote?: Remote, away?: Away) {
+    if (remote) note("connected", connectionFacts(remote));
+    else if (!away && (shown || lost)) note("disconnected", {});
+  }
+
+  let firstConnection = true;
+  // Everything above it is there by now: nothing gets displayed before `start`.
+  function display(remote?: Remote, away?: Away) {
+    status.show(remote, away);
+    setContext("spook.reconnecting", !!away && away.state !== "stopped");
+    setContext(
+      "spook.notAnswering",
+      away?.state === "unanswered" || away?.state === "stopped",
+    );
+    updateDetails(remote, away);
+    welcome.update(remote, away);
+    // Trying again, or finishing the start, moves nothing else on the screen.
+    const waiting = !remote && away && (lost || away.since === undefined);
+    const started = remote && remote === shown;
+    if (!waiting && !started) noteConnection(remote, away);
+    shown = remote;
+    lost = away;
+    if (waiting || started) return updateLiveHome(remote, away);
+
+    if (firstConnection && remote) {
+      firstConnection = false;
+      // Opening the configuration folder restarts the extension host.
+      if (
+        host.desktop &&
+        !selecting &&
+        folder?.root.scheme === configurationScheme &&
+        folder.home === remote.home
+      )
+        void openHomeTab(remote, () => session.current, true);
+    }
+    setContext("spook.workspace", !!folder && remote?.home === folder.home);
+    // Studio Code Server has the folder itself, so it needs no other way to it.
+    setContext("spook.folderIsLocal", remote?.home === studioHome);
+    if (remote) setContext("spook.panelAvailable", true);
+    const known = remote?.client.result.capabilities ?? [];
+    for (const [key, needed] of Object.entries(abilities))
+      setContext(
+        key,
+        needed.every((capability) => known.includes(capability)),
+      );
+    terminal?.refresh(remote);
+    mcp.update(remote);
+    setupMcp(remote);
+    updateLiveHome(remote, away);
+    setContext("spook.connected", !!remote);
+    // What a home showed stays until a goodbye, so its views do too.
+    setContext("spook.hasHome", !!(remote || away));
+  }
+
   start();
   return {
     disconnect,

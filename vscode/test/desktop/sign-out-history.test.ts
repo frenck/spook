@@ -154,7 +154,7 @@ test("a sign-in that Home Assistant ended takes the history along", async (t) =>
   );
   window.withProgress = async () => undefined;
   const { host, files, secrets } = await start(t);
-  assert.equal(await host.signIn({ home }, signal), undefined);
+  assert.equal(await host.signIn({ home }, signal, () => {}), undefined);
   assert.equal(await files(), 0);
   assert.equal(secrets.has(historyKey), false);
 });
@@ -164,7 +164,9 @@ test("a home that does not answer keeps its history", async (t) => {
     throw new TypeError("fetch failed");
   });
   const { host, files } = await start(t);
-  await host.signIn({ home }, signal).then(undefined, () => undefined);
+  await host
+    .signIn({ home }, signal, () => {})
+    .then(undefined, () => undefined);
   await host.refresh(home, new AbortController().signal).catch(() => undefined);
   assert.equal(await files(), 1);
 });

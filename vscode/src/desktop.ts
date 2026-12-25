@@ -113,12 +113,13 @@ export function activate(context: ExtensionContext) {
       connectHome(
         place,
         token,
-        context.extension.packageJSON.version,
-        await ownContract(context),
-        () => undefined,
-        undefined,
+        {
+          version: context.extension.packageJSON.version,
+          contract: await ownContract(context),
+          closed: () => undefined,
+          signal,
+        },
         desktopSocket,
-        signal,
       ),
   });
 

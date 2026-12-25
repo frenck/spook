@@ -198,8 +198,8 @@ export function registerWebSignIn(context: ExtensionContext) {
 
   async function signIn(
     requested: Home,
-    signal?: AbortSignal,
-    stage?: (session: PendingLogin) => void,
+    signal: AbortSignal | undefined,
+    stage: (session: PendingLogin) => void,
   ) {
     if (disposed || signal?.aborted) return;
     let home: Address;
@@ -257,11 +257,6 @@ export function registerWebSignIn(context: ExtensionContext) {
         sessions.discard(home, refreshToken);
         return;
       }
-      if (!stage) {
-        sessions.remember(home, { clientId, refreshToken });
-        return tokens.accessToken;
-      }
-
       // Keep the new credentials out of the tab's sessions until the
       // connection has verified the account. Only one decision can win.
       function finish() {

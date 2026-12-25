@@ -1090,7 +1090,11 @@ test("permission loss suppresses a valid service list already queued for complet
     home: "https://example.test",
     address: "https://example.test" as Address,
     name: "Test",
-    client: await connectEditor(socket, "test", "1.0.0", contract, closed),
+    client: await connectEditor(socket, "test", {
+      version: "1.0.0",
+      contract,
+      closed,
+    }),
   }));
   receive({ type: "auth_required" });
   receive({ type: "auth_ok", ha_version: contract.homeassistant_min });

@@ -1,11 +1,10 @@
 import type { RepairRequest } from "../protocol/repair-flow.ts";
-import type { SetupHandler } from "../protocol/setup.ts";
 import {
   connectEditor,
   editorError,
   type EditorClient,
+  type Opening,
 } from "../protocol/client.ts";
-import type { Contract } from "../protocol/compatibility.ts";
 import { endpoint, type Address } from "./home.ts";
 import { cleanName } from "./home-name.ts";
 export type Remote = {
@@ -30,55 +29,25 @@ export type Remote = {
 
 export type Place = Pick<Remote, "home" | "address">;
 
-export type StudioConnection = (
-  version: string,
-  contract: Contract,
-  closed: (reason?: string) => void,
-  signal?: AbortSignal,
-  setup?: SetupHandler,
-) => Promise<Remote>;
+export type StudioConnection = (opening: Opening) => Promise<Remote>;
 
 export async function connectHome(
   place: Place,
   token: string,
-  version: string,
-  contract: Contract,
-  closed: (reason?: string) => void,
-  setup?: SetupHandler,
+  opening: Opening,
   socket: (url: string) => WebSocket = (url) => new WebSocket(url),
-  signal?: AbortSignal,
 ): Promise<Remote> {
-  return connectSocket(
-    place,
-    socket(endpoint(place.address)),
-    token,
-    version,
-    contract,
-    closed,
-    setup,
-    signal,
-  );
+  return connectSocket(place, socket(endpoint(place.address)), token, opening);
 }
 
 export async function connectSocket(
   { home, address }: Place,
   socket: WebSocket,
   token: string,
-  version: string,
-  contract: Contract,
-  closed: (reason?: string) => void,
-  setup?: SetupHandler,
-  signal?: AbortSignal,
+  opening: Opening,
 ): Promise<Remote> {
-  const client = await connectEditor(
-    socket,
-    token,
-    version,
-    contract,
-    closed,
-    setup,
-    signal,
-  );
+  const { signal } = opening;
+  const client = await connectEditor(socket, token, opening);
   signal?.addEventListener("abort", client.close, { once: true });
   try {
     signal?.throwIfAborted();

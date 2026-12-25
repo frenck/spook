@@ -7,7 +7,7 @@ import {
   type ActivitySnapshot,
   type Outcome,
 } from "./activity.ts";
-import { mapping } from "./values.ts";
+import { validResult } from "./answers.ts";
 import { note, type Reason } from "../log.ts";
 import {
   createCommands,
@@ -104,70 +104,6 @@ function requestError(type: string, fallback: string) {
   return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
 }
 
-function validReload(value: object) {
-  return (
-    "loaded" in value &&
-    typeof value.loaded === "boolean" &&
-    "load_error" in value &&
-    (value.load_error === null || typeof value.load_error === "string")
-  );
-}
-
-function validResult(type: string, value: unknown) {
-  if (deleteCommands.has(type))
-    return (
-      !!value &&
-      typeof value === "object" &&
-      "deleted" in value &&
-      value.deleted === true &&
-      validReload(value)
-    );
-  if (type === "get_states") return Array.isArray(value);
-  if (
-    !saveCommands.has(type) &&
-    !openCommands.has(type) &&
-    !createCommands.has(type)
-  )
-    return value !== undefined;
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("revision" in value) ||
-    typeof value.revision !== "string" ||
-    !value.revision
-  )
-    return false;
-  const newEntity =
-    createCommands.has(type) && type !== "spook/editor/create_dashboard";
-  if (newEntity) {
-    if (
-      !("key" in value) ||
-      typeof value.key !== "string" ||
-      !value.key ||
-      !("entity_id" in value)
-    )
-      return false;
-    const id = value.entity_id;
-    if (
-      id !== null &&
-      (typeof id !== "string" ||
-        !/^(automation|script|scene)\.[a-z0-9_]+$/.test(id) ||
-        !type.endsWith("_" + id.split(".")[0]))
-    )
-      return false;
-  }
-  if (saveCommands.has(type) || newEntity) return validReload(value);
-  return (
-    "key" in value &&
-    typeof value.key === "string" &&
-    !!value.key &&
-    "ownership" in value &&
-    value.ownership === "managed" &&
-    "config" in value &&
-    mapping(value.config)
-  );
-}
-
 // Without an answer to one of these, nobody knows what the home has now. A
 // slow answer to anything else is only about that request.
 function mustAnswer(type: string) {
@@ -206,14 +142,20 @@ function noteRequest(
 const idleInterval = 45_000;
 const pongTimeout = 15_000;
 
+// What goes along with every connection, whatever it is to.
+export type Opening = {
+  version: string;
+  contract: Contract;
+  // Called once, when a connection that worked ends, whoever ended it.
+  closed: (reason?: string) => void;
+  setup?: SetupHandler;
+  signal?: AbortSignal;
+};
+
 export async function connectEditor(
   socket: WebSocket,
   token: string,
-  version: string,
-  contract: Contract,
-  onClose: (reason: string) => void,
-  setup?: SetupHandler,
-  signal?: AbortSignal,
+  { version, contract, closed: onClose, setup, signal }: Opening,
 ): Promise<EditorClient> {
   const { homeassistant, result } = await negotiate(
     socket,

@@ -98,9 +98,7 @@ async function stepOnce(
     { home: "http://localhost/", address: "http://localhost/" as Address },
     socketFor(url),
     "t",
-    "1.2.3",
-    contract,
-    () => {},
+    { version: "1.2.3", contract, closed() {} },
   );
   t.after(() => remote.client.close());
   const hits: string[] = [];

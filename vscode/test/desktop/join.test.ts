@@ -258,7 +258,7 @@ test("an address where nobody is now proves itself before it gets the sign-in", 
 
   h.neighbours[third] = impostor;
   const place = { home: outside, only: third };
-  await h.signIn.signIn(place, new AbortController().signal);
+  await h.signIn.signIn(place, new AbortController().signal, () => {});
   assert.match(h.asked.at(-1)!.message, /could not prove/);
   assert.equal(h.got(third, "outside-token"), false);
 });

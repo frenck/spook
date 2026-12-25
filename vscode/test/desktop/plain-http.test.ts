@@ -89,7 +89,7 @@ function start(t: TestContext, saved: object[]) {
     host,
     // What somebody answers counts for one attempt.
     signIn: (home: string) =>
-      host.signIn({ home }, new AbortController().signal),
+      host.signIn({ home }, new AbortController().signal, () => {}),
     asked,
     sent,
     saved: () => JSON.parse(secrets.get(sessionKey) ?? "[]"),

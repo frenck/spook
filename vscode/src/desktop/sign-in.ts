@@ -292,7 +292,7 @@ export function savedSignIn({
     { home, name }: Home,
     address: Address,
     signal: AbortSignal,
-    stage?: (session: PendingLogin) => void,
+    stage: (session: PendingLogin) => void,
   ): Promise<Access | undefined> {
     return window.withProgress(
       {
@@ -341,8 +341,7 @@ export function savedSignIn({
           };
           const renew = (signal: AbortSignal) =>
             refresh(address, login.session, signal);
-          if (stage) stage({ accept, discard, renew });
-          else await accept();
+          stage({ accept, discard, renew });
           return { token: login.accessToken, address };
         } catch (error) {
           const message = await connectionFailure(
@@ -366,7 +365,7 @@ export function savedSignIn({
   async function signIn(
     requested: Home,
     signal: AbortSignal,
-    stage?: (session: PendingLogin) => void,
+    stage: (session: PendingLogin) => void,
     notice?: ConnectingNotice,
   ): Promise<Access | undefined> {
     const { home, only, addresses } = requested;
@@ -520,6 +519,111 @@ export function savedSignIn({
     return undefined;
   }
 
+  // One of the addresses of a home can be of another one by now, or of a copy.
+  // Then it only goes on when somebody says so.
+  async function checkAddress(
+    { home, address }: Remote,
+    saved: Saved,
+    before: Told,
+    answer: Answer | undefined,
+    { asked, attempt }: { asked: boolean; attempt: Attempt },
+  ) {
+    async function remove(): Promise<never> {
+      await homes.removeAddress(home, saved.refreshToken, address);
+      const { except } = attempt;
+      throw new GoOnWith({ home, ...(except && { except }) });
+    }
+
+    if (answer && answer.told.id !== before.id) {
+      if (!asked)
+        throw new HomeProblem(
+          "other_home",
+          t(
+            "{0} is the address of another home now, not of {1}.",
+            address,
+            homeName(home),
+          ),
+        );
+      if (await askOther(home, address)) return remove();
+      throw cancelled();
+    }
+
+    if (before.address === address || (answer && remembers(answer, before)))
+      return;
+    if (!asked)
+      throw new HomeProblem(
+        "unsure_home",
+        t(
+          "The home at {0} does not remember your last connection to {1}.",
+          address,
+          homeName(home),
+        ),
+      );
+    const choice = await askUnsure(home, address);
+    if (choice === "remove") return remove();
+    if (choice !== "connect") throw cancelled();
+  }
+
+  // Somebody signed in to a home that is here already, under another key. One
+  // home or two, that is up to them.
+  async function offerTwin(
+    remote: Remote,
+    answer: Answer,
+    // The home that had this address, when it moves to the other one.
+    from: string | undefined,
+    signal: AbortSignal,
+  ) {
+    const { home, address } = remote;
+    const found = await twin(remote, answer, signal);
+    if (!found) return;
+    const { other, certain } = found;
+    const choice = await askJoin({ home: other.home, address, certain });
+    signal.throwIfAborted();
+    if (choice === "join") {
+      // The new sign-in is not needed: the one of the home works here too.
+      const added = await homes.addAddress(
+        other.home,
+        other.refreshToken,
+        address,
+        { from },
+      );
+      if (!added) throw changed(other.home);
+      if (from) tellMadeRoom(from, address);
+      throw new GoOnWith({ home: other.home, only: address });
+    }
+    if (choice !== "apart") throw cancelled();
+    await homes.keepApart(other.home, other.refreshToken, [home]);
+  }
+
+  // Another home lives at the address of a saved one. The drafts, history and
+  // pins of that one are not for this one. So the new home gets a place of its
+  // own, and the old one stays without this address.
+  async function makePlace(
+    remote: Remote,
+    saved: Saved,
+    { told }: Answer,
+    attempt: Attempt,
+  ): Promise<never> {
+    const { home: key, address } = remote;
+    const { http } = attempt;
+    const fresh: Saved = {
+      ...attempt.login!,
+      home: key,
+      name: cleanName(remote.name) || undefined,
+      addresses: [address],
+      told,
+      proves: true,
+      ...(http.get(address) === "always" && { allowsHTTP: [address] }),
+    };
+    if (!(await homes.makeRoom(saved, fresh))) throw changed(saved.home);
+    attempt.login = undefined;
+    // Somebody signed in over plain HTTP just now, so that is not asked again
+    // before the next time. What was allowed for good was for the old home.
+    if (!http.has(address)) http.set(address, "once");
+    tellMadeRoom(saved.home, address);
+    throw new GoOnWith({ home: key, only: address });
+  }
+
   // Before anything of this home is shown or sent: is this the home it has to
   // be? It throws when it is not, or when nobody is there to ask.
   async function recognise(
@@ -530,7 +634,7 @@ export function savedSignIn({
       signal,
     }: { login: boolean; asked: boolean; signal: AbortSignal },
   ) {
-    const { home, address } = remote;
+    const { home } = remote;
     const attempt = attemptOf(signal);
     const saved = await homes.get(home);
     const before = saved?.told;
@@ -547,44 +651,8 @@ export function savedSignIn({
     signal.throwIfAborted();
     if (answer) attempt.told = answer.told;
 
-    async function remove(): Promise<never> {
-      await homes.removeAddress(home, saved!.refreshToken, address);
-      const { except } = attempt;
-      throw new GoOnWith({ home, ...(except && { except }) });
-    }
-
-    if (several && before && answer && answer.told.id !== before.id) {
-      if (!asked)
-        throw new HomeProblem(
-          "other_home",
-          t(
-            "{0} is the address of another home now, not of {1}.",
-            address,
-            homeName(home),
-          ),
-        );
-      if (await askOther(home, address)) return remove();
-      throw cancelled();
-    }
-    if (
-      several &&
-      before &&
-      before.address !== address &&
-      !(answer && remembers(answer, before))
-    ) {
-      if (!asked)
-        throw new HomeProblem(
-          "unsure_home",
-          t(
-            "The home at {0} does not remember your last connection to {1}.",
-            address,
-            homeName(home),
-          ),
-        );
-      const choice = await askUnsure(home, address);
-      if (choice === "remove") return remove();
-      if (choice !== "connect") throw cancelled();
-    }
+    if (several && before)
+      await checkAddress(remote, saved, before, answer, { asked, attempt });
     signal.throwIfAborted();
     // Somebody signed in where the home was, and another one lives there now.
     const another =
@@ -596,47 +664,10 @@ export function savedSignIn({
       await homes.recognise(home, saved.refreshToken, answer.told);
     if (!login || (before && !another)) return;
 
-    const key = another ? madeUpKey() : home;
-    const found = await twin({ ...remote, home: key }, answer, signal);
-    if (found) {
-      const { other, certain } = found;
-      const choice = await askJoin({ home: other.home, address, certain });
-      signal.throwIfAborted();
-      if (choice === "join") {
-        // The new sign-in is not needed: the one of the home works here too.
-        const added = await homes.addAddress(
-          other.home,
-          other.refreshToken,
-          address,
-          { from: another ? home : undefined },
-        );
-        if (!added) throw changed(other.home);
-        if (another) tellMadeRoom(home, address);
-        throw new GoOnWith({ home: other.home, only: address });
-      }
-      if (choice !== "apart") throw cancelled();
-      await homes.keepApart(other.home, other.refreshToken, [key]);
-    }
-    if (!another) return;
-
-    // Its drafts, history and pins are not for this one. So the new home gets
-    // a place of its own, and the old one stays without this address.
-    const fresh: Saved = {
-      ...attempt.login!,
-      home: key,
-      name: cleanName(remote.name) || undefined,
-      addresses: [address],
-      told: answer.told,
-      proves: true,
-      ...(attempt.http.get(address) === "always" && { allowsHTTP: [address] }),
-    };
-    if (!(await homes.makeRoom(saved!, fresh))) throw changed(home);
-    attempt.login = undefined;
-    // Somebody signed in over plain HTTP just now, so that is not asked again
-    // before the next time. What was allowed for good was for the old home.
-    if (!attempt.http.has(address)) attempt.http.set(address, "once");
-    tellMadeRoom(home, address);
-    throw new GoOnWith({ home: key, only: address });
+    if (!another) return offerTwin(remote, answer, undefined, signal);
+    const fresh = { ...remote, home: madeUpKey() };
+    await offerTwin(fresh, answer, home, signal);
+    return makePlace(fresh, saved!, answer, attempt);
   }
 
   // Any address that takes a sign-in without a question will do.

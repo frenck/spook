@@ -15,32 +15,6 @@ export type Away = {
   trying?: boolean;
 };
 
-// A saved sign-in that is refused, changed or removed is a goodbye, just like
-// signing out. Everything else is a drop, and may come back.
-const goodbyes = new Set([
-  "closed",
-  "unauthorized",
-  "auth_invalid",
-  "account_changed",
-  "account_cancelled",
-]);
-
-export function saysGoodbye(reason: unknown) {
-  return typeof reason === "string" && goodbyes.has(reason);
-}
-
-// The home itself no longer takes the sign-in. Closing a connection does not
-// end it, and another account is told apart by who it is.
-export function endsSignIn(reason: unknown) {
-  return reason === "unauthorized" || reason === "auth_invalid";
-}
-
-// While connecting, that can also be another home that has the address now. An
-// open connection is always with the home itself.
-export function mayBeAnotherHome(reason: unknown) {
-  return reason === "auth_invalid";
-}
-
 export function awayState(away: Away, name = homeName(away)) {
   switch (away.state) {
     case "reconnecting":

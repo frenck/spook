@@ -75,7 +75,7 @@ const hooks = registerHooks({
       "vscode",
       "./connection/mcp/provider.ts",
       "./editor/documents.ts",
-      "./editor/drafts/create-editor.ts",
+      "../drafts/create-editor.ts",
     ].includes(name)
       ? { shortCircuit: true, url: api }
       : next(name, ctx);
@@ -238,7 +238,10 @@ test("trust gates both interactive and automatic app connections and is checked 
   const h = host(t, false);
   await h.connect(studioHome);
   assert.equal(h.errors.length, 1);
-  assert.throws(() => h.studio("1.2.3", contract, () => {}), /trust/i);
+  assert.throws(
+    () => h.studio({ version: "1.2.3", contract, closed() {} }),
+    /trust/i,
+  );
   assert.equal(h.sockets.length, 0);
   h.grant();
   await settle();
