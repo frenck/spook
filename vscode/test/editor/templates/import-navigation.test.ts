@@ -1,27 +1,27 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const FileType={File:1,Directory:2};
-  export const languages={registerDefinitionProvider(selector,provider){this.selector=selector;this.resolve=provider.provideDefinition}};
-  export const Uri={joinPath:(base,name)=>({path:base.path+"/"+name})};
-  export class Location { constructor(uri,start){this.path=uri.path;this.start=start} }
-  export const workspace={isTrusted:true, getWorkspaceFolder:()=>({uri:{path:"/home",toString:()=>"/home"}}), fs:{}};
-`);
-const { languages, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { languages, workspace } = fakeVscode({
+  languages: {
+    registerDefinitionProvider(selector, provider) {
+      this.selector = selector;
+      this.resolve = provider.provideDefinition;
+    },
+  },
+  workspace: {
+    isTrusted: true,
+    getWorkspaceFolder: () => ({
+      uri: { path: "/home", toString: () => "/home" },
+    }),
+    fs: {},
   },
 });
+
 const { registerTemplateImports } =
   await import("../../../src/editor/templates/import-navigation.ts");
-hooks.deregister();
 
 test("F12 follows imports in the same trusted configuration and rejects symlinks and stale lookups", async () => {
   let recognized = true;
@@ -32,12 +32,10 @@ test("F12 follows imports in the same trusted configuration and rejects symlinks
     projects as unknown as Parameters<typeof registerTemplateImports>[0],
   );
   const source = "{% import 'lib/site.jinja' as lib %}{{ lib.title() }}";
-  const doc = {
+  const doc = fakeDocument('value: "' + source + '"', {
     uri: { scheme: "file", path: "/home/configuration.yaml" },
-    version: 1,
-    getText: () => 'value: "' + source + '"',
     offsetAt: () => doc.getText().indexOf("title"),
-  };
+  });
   const resolve = () => languages.resolve(doc, 0, {});
   let symlink = false;
   workspace.fs.stat = async ({ path }: { path: string }) => ({
@@ -54,19 +52,16 @@ test("F12 follows imports in the same trusted configuration and rejects symlinks
   workspace.openTextDocument = async () => {
     opened++;
     if (edit) doc.version++;
-    return {
-      getText: () => "{% macro title() %}",
-      positionAt: (i: number) => i,
-    };
+    return fakeDocument("{% macro title() %}");
   };
   const result = await resolve();
-  assert.equal(result.path, "/home/custom_templates/lib/site.jinja");
-  assert.equal(result.start, 9);
+  assert.equal(result.uri.path, "/home/custom_templates/lib/site.jinja");
+  assert.equal(result.range, 9);
   recognized = false;
   assert.equal(await resolve(), undefined);
   doc.uri.path = "/home/custom_templates/source.jinja";
   doc.getText = () => source;
-  assert.equal((await resolve()).start, 9);
+  assert.equal((await resolve()).range, 9);
   symlink = true;
   assert.equal(await resolve(), undefined);
   symlink = false;
@@ -90,11 +85,11 @@ test("F12 follows imports in the same trusted configuration and rejects symlinks
     if (path === "/home/configuration.yaml") throw Error("not shared");
     return stat({ path });
   };
-  assert.equal((await resolve()).start, 9);
+  assert.equal((await resolve()).range, 9);
   recognized = true;
   doc.uri.path = "/home/configuration.yaml";
   doc.getText = () => 'value: "' + source + '"';
-  assert.equal((await resolve()).start, 9);
+  assert.equal((await resolve()).range, 9);
   workspace.fs.stat = async () => {
     throw Error("grant revoked");
   };

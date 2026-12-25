@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Location, QuickPickItem, QuickPickOptions } from "vscode";
@@ -9,24 +8,12 @@ import {
   type SearchResults,
 } from "../../../src/editor/search/home-search.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const window = {};
- export const QuickPickItemKind = {Separator:-1};
-`);
-const { window, QuickPickItemKind } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+const { window, QuickPickItemKind } = fakeVscode();
+
 const { pickReference } =
   await import("../../../src/editor/search/reference-picker.ts");
-hooks.deregister();
 
 const id = "light.hall";
 const managed = searchFiles(

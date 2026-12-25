@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Remote } from "../../src/connection/session.ts";
 import {
   type Feature,
   requireSpook,
@@ -10,17 +9,12 @@ import {
   tooOldMessage,
 } from "../../src/editor/too-old.ts";
 import { useDutch } from "../dutch.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const api =
-  "data:text/javascript,export const commands={},window={},workspace={},env={},Uri={parse:value=>value}";
-const { env, window } = await import(api);
+const { env, window } = fakeVscode({ Uri: { parse: String } });
+// Only a test needs to see the whole table, so the module does not export it.
 const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-  // Only a test needs to see the whole table, so the module does not export it.
   load(url, context, next) {
     const module = next(url, context);
     return url.endsWith("/too-old.ts?features")
@@ -35,11 +29,7 @@ const { showFailure, tellTooOld } =
 hooks.deregister();
 
 function remote(capabilities: string[] = []) {
-  return {
-    home: "https://home.example/",
-    address: "https://home.example/",
-    client: { result: { capabilities } },
-  } as unknown as Remote;
+  return fakeRemote({ home: "https://home.example/", capabilities });
 }
 
 function host(answer?: string) {

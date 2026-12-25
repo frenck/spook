@@ -7,17 +7,11 @@ import type { Diagnostic, ExtensionContext, TextDocument } from "vscode";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
-import { Range as SharedRange } from "../../vscode.ts";
 
 const nothing = () => {};
-class Range extends SharedRange {
-  contains(other: Range) {
-    return this.start <= other.start && other.end <= this.end;
-  }
-}
-const { commands, languages, window, workspace } = fakeVscode({ Range });
-commands.registerCommand = nothing;
+const { languages, window, workspace, Range } = fakeVscode();
 Object.assign(languages, {
   registerCodeActionsProvider: nothing,
   registerHoverProvider: nothing,
@@ -33,7 +27,6 @@ Object.assign(window, {
 });
 Object.assign(workspace, {
   isTrusted: true,
-  getConfiguration: () => ({ get: (_: string, fallback: unknown) => fallback }),
   getWorkspaceFolder: () => ({ uri: { scheme: "file" } }),
   onDidSaveTextDocument: nothing,
   onDidChangeConfiguration: nothing,
@@ -73,12 +66,7 @@ async function fixture(
     path: "/home/scripts.yaml",
     toString: () => "/home/scripts.yaml",
   };
-  const doc = {
-    uri,
-    version: 1,
-    getText: () => text,
-    positionAt: (i: number) => i,
-  };
+  const doc = fakeDocument(() => text, { uri });
   const draft = { kind: "script" } as Draft;
   let reads = 0;
   const data = homeData(

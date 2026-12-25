@@ -1,35 +1,29 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const executed = [], listeners = {}, registered = {};
-  export const window = {
-    onDidChangeActiveTextEditor(listener) { listeners.editor = listener },
-    onDidChangeTextEditorSelection(listener) { listeners.selection = listener },
-  };
-  export const commands = {
-    registerCommand(id, run) { registered[id] = run },
-    async executeCommand(...args) { executed.push(args) },
-  };
-  export class Disposable { static from() {} }
-  export class Position {
-    constructor(line, character) { this.line = line; this.character = character }
-  }
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end }
-  }
-`);
-const { window, executed, listeners, registered } = await import(api);
-const hooks = registerHooks({
-  resolve: (id, context, next) =>
-    id === "vscode" ? { url: api, shortCircuit: true } : next(id, context),
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const executed: any[] = [];
+const listeners: any = {};
+const { commands, window } = fakeVscode({
+  window: {
+    onDidChangeActiveTextEditor(listener) {
+      listeners.editor = listener;
+    },
+    onDidChangeTextEditorSelection(listener) {
+      listeners.selection = listener;
+    },
+  },
+  commands: {
+    async executeCommand(...args) {
+      executed.push(args);
+    },
+  },
 });
+
 const { registerTemplateComments } =
   await import("../../../../src/editor/templates/writing/comment-command.ts");
-hooks.deregister();
 
 type Position = { line: number; character: number };
 type Edit = { range: { start: Position; end: Position }; text: string };
@@ -72,8 +66,7 @@ const cursor = (line: number, character = 3): [Position, Position] => [
   { line, character },
   { line, character },
 ];
-const toggle = () => registered["spook.toggleTemplateComment"]();
-const settle = () => new Promise((done) => setImmediate(done));
+const toggle = () => commands["spook.toggleTemplateComment"]();
 registerTemplateComments(async () => true);
 
 test("comment the selected lines of a template and take it back", async () => {
@@ -118,13 +111,13 @@ test("outside a template VS Code writes its own comment", async () => {
 test("the key follows the cursor", async () => {
   const state = open("a: >\n  {{ b }}\nc: 1", [cursor(1)]);
   listeners.editor();
-  await settle();
+  await setImmediate();
   window.activeTextEditor.selections = [cursor(2)].map(([start, end]) => ({
     start,
     end,
   }));
   listeners.selection({ textEditor: window.activeTextEditor });
-  await settle();
+  await setImmediate();
   assert.deepEqual(executed, [
     ["setContext", "spook.templateBlock", true],
     ["setContext", "spook.templateBlock", false],
@@ -136,7 +129,7 @@ test("the key follows the cursor", async () => {
   state.text = "a: >\n  {{ b }}\n  c: 1";
   window.activeTextEditor.document.version++;
   listeners.selection({ textEditor: window.activeTextEditor });
-  await settle();
+  await setImmediate();
   assert.deepEqual(executed.at(-1), [
     "setContext",
     "spook.templateBlock",

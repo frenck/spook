@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument } from "vscode";
@@ -9,25 +8,13 @@ import {
   Draft,
   type Snapshot,
 } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window={}, workspace={};
-  export class Range {constructor(start,end){this.start=start;this.end=end}}
-  export class WorkspaceEdit {
-    edits=[];
-    replace(uri,range,text){this.edits.push({uri,range,text})}
-  }
-`);
-const { window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
-});
+const { window, workspace } = fakeVscode();
+
 const { savedTogether } =
   await import("../../../src/editor/drafts/together.ts");
-hooks.deregister();
 
 const home = "https://one.example/";
 const calling = (...ids: string[]) =>
@@ -61,15 +48,11 @@ function house() {
   };
 
   function openDoc(name: string, draft: Draft, text: string) {
-    const doc = {
+    const doc: Doc = fakeDocument(() => doc.text, {
       uri: { toString: () => name },
       text,
-      isDirty: false,
-      isClosed: false,
-      getText: () => doc.text,
-      positionAt: (offset: number) => offset,
       save: async () => true,
-    } as unknown as Doc;
+    });
     docs.set(name, doc);
     drafts.set(name, draft);
     return doc;

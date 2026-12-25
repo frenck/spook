@@ -9,6 +9,7 @@ import {
   type ManagedDocument,
   render,
 } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
 import { home, languages, storage, workspace } from "../drafts/draft-window.ts";
 
 const { knowConnectedHome } =
@@ -24,13 +25,7 @@ Object.assign(workspace, {
   async openTextDocument(uri: Uri) {
     const bytes = await workspace.provider.readFile(uri);
     const text = new TextDecoder().decode(bytes);
-    const doc = {
-      uri,
-      languageId: "yaml",
-      isClosed: false,
-      isDirty: false,
-      getText: () => text,
-    };
+    const doc = fakeDocument(text, { uri, languageId: "yaml" });
     workspace.textDocuments.push(doc);
     workspace.opened(doc);
     return doc;

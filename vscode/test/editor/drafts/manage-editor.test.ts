@@ -1,33 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { TextDocument } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
 import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, workspace = {};
-  export class Range {}
-  export class TabInputText {}
-  export class WorkspaceEdit {}
-`);
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { documentManagement } =
   await import("../../../src/editor/drafts/manage-editor.ts");
 const { deletedItems } = await import("../../../src/editor/drafts/deleted.ts");
-hooks.deregister();
 
 const home = "https://one.example/";
 const ref = { kind: "script", id: "script.hall" } as const;
@@ -45,22 +32,19 @@ function fixture(
     ownership: "managed",
   } as const;
   const draft = new Draft(home, { ...ref }, item);
-  const doc = { getText: () => draft.text, version: 1 } as TextDocument;
+  const doc = fakeDocument(() => draft.text);
   const calls: unknown[] = [];
   const warnings: string[] = [];
   const removals: Removal[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["script.delete"] },
-      async request(type: string) {
-        calls.push(type);
-        if (reply instanceof Error) throw reply;
-        return reply;
-      },
+    capabilities: ["script.delete"],
+    async request(type: string) {
+      calls.push(type);
+      if (reply instanceof Error) throw reply;
+      return reply;
     },
-  } as unknown as Remote;
+  });
   window.showWarningMessage = (
     message: string,
     options?: { modal: boolean },
@@ -149,16 +133,8 @@ test("rename prefills the saved name and refuses changes to the draft or connect
       ownership: "managed",
     } as const;
     const draft = new Draft(home, { ...ref }, item);
-    const doc = {
-      getText: () => draft.text,
-      version: 1,
-      isDirty: change === "dirty",
-    };
-    let remote = {
-      home,
-      address: home,
-      client: { result: { capabilities: ["script.save"] } },
-    } as unknown as Remote;
+    const doc = fakeDocument(() => draft.text, { isDirty: change === "dirty" });
+    let remote = fakeRemote({ home, capabilities: ["script.save"] });
     let prompts = 0;
     window.showInputBox = ({ value }: { value: string }) => {
       prompts++;
@@ -228,8 +204,6 @@ test("a deleted item is handed over with its text, whether or not it reloaded", 
   }
 });
 
-const settled = () => new Promise((done) => setImmediate(done));
-
 for (const kind of ["automation", "script", "scene", "dashboard"] as const)
   test(`Keep as Draft opens the deleted ${kind} as a new draft`, async () => {
     const opened: unknown[] = [];
@@ -269,21 +243,21 @@ for (const kind of ["automation", "script", "scene", "dashboard"] as const)
     assert.match(messages[0], /Deleted Hall from Beach house\./);
     assert.match(messages[0], /another ID/);
     answer!("Keep as Draft");
-    await settled();
+    await setImmediate();
     assert.deepEqual(opened, [[home, kind, "alias: Hall # mine\n", "Hall"]]);
     assert.deepEqual(shown, ["document"]);
 
     offer({ ...removal, loaded: false });
     assert.match(messages[1], /could not confirm.*new draft/);
     answer!();
-    await settled();
+    await setImmediate();
     assert.equal(opened.length, 1);
 
     // Signing out takes the text along, however long the message stays.
     offer(removal);
     visit++;
     answer!("Keep as Draft");
-    await settled();
+    await setImmediate();
     assert.equal(opened.length, 1);
     assert.match(messages.at(-1)!, /let go of Beach house/);
   });

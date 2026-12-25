@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeRemote } from "../../home.ts";
 import { pickEntity, window } from "./quick-pick-host.ts";
 
 const script: Leaf = {
@@ -34,20 +34,18 @@ function open(
 ) {
   const controller = new AbortController();
   const subscriptions: { ids: string[]; send: (event: unknown) => void }[] = [];
-  const remote = {
-    client: {
-      result: { capabilities },
-      async subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        send: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        subscriptions.push({ ids: fields.entity_ids, send });
-        return () => {};
-      },
+  const remote = fakeRemote({
+    capabilities,
+    async subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      send: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      subscriptions.push({ ids: fields.entity_ids, send });
+      return () => {};
     },
-  } as unknown as Remote;
+  });
   let input!: (value: string) => void;
   let disposed = false;
   let accept!: () => void;

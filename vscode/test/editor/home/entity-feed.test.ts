@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { entityOptions } from "../../../src/editor/completion/entity-options.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
@@ -225,7 +226,6 @@ test("following entities ends for good, also before the home answered", async ()
       (states) => said.push(states.get("light.hall")?.state ?? "missing"),
       () => said.push("failed"),
     );
-  const answered = () => new Promise(setImmediate);
   const on = { a: { "light.hall": { s: "on", a: {} } } };
 
   follow([])();
@@ -234,13 +234,13 @@ test("following entities ends for good, also before the home answered", async ()
   // Stopped while the home still had to answer.
   follow(["light.hall"])();
   events[0](on);
-  await answered();
+  await setImmediate();
   assert.deepEqual(said.splice(0), ["unsubscribed"]);
 
   // Stopped twice, after the answer.
   const stop = follow(["light.hall"]);
   events[1](on);
-  await answered();
+  await setImmediate();
   stop();
   stop();
   events[1](on);
@@ -250,6 +250,6 @@ test("following entities ends for good, also before the home answered", async ()
   answer = Promise.reject(new Error("refused"));
   follow(["light.hall"]);
   follow(["light.hall"])();
-  await answered();
+  await setImmediate();
   assert.deepEqual(said, ["failed"]);
 });

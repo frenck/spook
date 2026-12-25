@@ -5,6 +5,8 @@ import type { MessageItem } from "vscode";
 
 import type { Address } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { fakeRemote } from "../home.ts";
+import { fakeSecrets } from "../storage.ts";
 
 // Homes that answer at addresses, the way Home Assistant with Spook does it.
 // Everything that arrives anywhere is written down, so a test can say who got
@@ -128,31 +130,26 @@ export function street(t: TestContext, homes: Record<string, Neighbour>) {
       const found = homes[address];
       if (!found || found === impostor) throw new Error("Nobody to talk to");
       opened.push(address);
-      return {
+      return fakeRemote({
         home,
         address,
         name: "Home",
-        client: {
-          result: {
-            capabilities:
-              found.spook && !found.older ? ["editor.addresses"] : [],
-          },
-          async request(type: string, { seen }: { seen?: string } = {}) {
-            calls.push(type);
-            if (type === "auth/current_user") return { id: found.user };
-            if (seen) heard.push(seen);
-            return {
-              id: found.id,
-              start: found.start,
-              addresses: found.says,
-              ...(seen && {
-                knows: seen === found.start || found.starts.includes(seen),
-              }),
-            };
-          },
-          close() {},
+        capabilities: found.spook && !found.older ? ["editor.addresses"] : [],
+        async request(type: string, { seen }: { seen?: string } = {}) {
+          calls.push(type);
+          if (type === "auth/current_user") return { id: found.user };
+          if (seen) heard.push(seen);
+          return {
+            id: found.id,
+            start: found.start,
+            addresses: found.says,
+            ...(seen && {
+              knows: seen === found.start || found.starts.includes(seen),
+            }),
+          };
         },
-      } as unknown as Remote;
+        client: { close() {} },
+      });
     },
   };
 }
@@ -243,13 +240,8 @@ export function dialogs(window: Record<string, unknown>) {
   return { asked, told, answers };
 }
 
+// The keychain, with these homes signed in.
 export function secretStorage(entries: object[]) {
   const values = new Map([["spook.session", JSON.stringify(entries)]]);
-  return {
-    values,
-    get: async (key: string) => values.get(key),
-    store: async (key: string, value: string) => void values.set(key, value),
-    delete: async (key: string) => void values.delete(key),
-    onDidChange: () => ({ dispose() {} }),
-  };
+  return { values, ...fakeSecrets(values) };
 }

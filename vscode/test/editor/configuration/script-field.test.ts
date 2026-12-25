@@ -10,6 +10,7 @@ import {
   scriptFieldDefinition,
 } from "../../../src/editor/configuration/script-field.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { inMemory } from "./files.ts";
 
 const caller = `automation:
   - alias: 🌙
@@ -27,21 +28,7 @@ async function fixture(
 ) {
   const all: Record<string, string> = files;
   all[configuration] = root;
-  const data = await project({
-    async read(path) {
-      return all[path];
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const entries = new Map<string, boolean>();
-      for (const key of Object.keys(all)) {
-        if (!key.startsWith(prefix)) continue;
-        const [name, child] = key.slice(prefix.length).split("/");
-        entries.set(name, !!child);
-      }
-      return [...entries].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(all));
   return { data, source, text: all[source] };
 }
 

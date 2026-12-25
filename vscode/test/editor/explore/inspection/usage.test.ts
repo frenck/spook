@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { usedIn } from "../../../../src/editor/explore/inspection/usage.ts";
 import { evidenceRanges } from "../../../../src/editor/explore/xray/evidence.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const id = "light.hall";
 const device = "d".repeat(32);
 function remote(files: unknown[]) {
-  return {
-    client: {
-      result: { capabilities: ["editor.search"] },
-      async request(type: string, { query }: { query: string }) {
-        assert.equal(type, "spook/editor/search");
-        assert.ok(query === id || query === device);
-        return { files, truncated: true };
-      },
+  return fakeRemote({
+    capabilities: ["editor.search"],
+    async request(type: string, { query }: { query: string }) {
+      assert.equal(type, "spook/editor/search");
+      assert.ok(query === id || query === device);
+      return { files, truncated: true };
     },
-  } as unknown as Remote;
+  });
 }
 function file(kind: string, config: object) {
   return {
@@ -100,17 +98,15 @@ test("Used in follows a renamed script by its key, and leaves another script alo
       key: "other",
     },
   ];
-  const home = {
-    client: {
-      result: { capabilities: ["editor.search"] },
-      request: async (_type: string, { query }: { query: string }) => ({
-        files: files.filter(({ config }) =>
-          JSON.stringify(config).includes(query),
-        ),
-        truncated: false,
-      }),
-    },
-  } as unknown as Remote;
+  const home = fakeRemote({
+    capabilities: ["editor.search"],
+    request: async (_type: string, { query }: { query: string }) => ({
+      files: files.filter(({ config }) =>
+        JSON.stringify(config).includes(query),
+      ),
+      truncated: false,
+    }),
+  });
   const used = async (id: string, action?: string | null) => {
     const { items, mentions, truncated } = await usedIn(
       home,
@@ -159,15 +155,13 @@ test("scene evidence points at the exact quoted member key", () => {
 test("scene searches require explicit server support and only apply to entities", async () => {
   const capabilities = ["editor.search"];
   const calls: unknown[] = [];
-  const home = {
-    client: {
-      result: { capabilities },
-      request: async (_type: string, params: unknown) => {
-        calls.push(params);
-        return { files: [], truncated: false };
-      },
+  const home = fakeRemote({
+    capabilities,
+    request: async (_type: string, params: unknown) => {
+      calls.push(params);
+      return { files: [], truncated: false };
     },
-  } as unknown as Remote;
+  });
   await usedIn(home, id, false);
   capabilities.push("editor.search_scenes");
   await usedIn(home, id, false);

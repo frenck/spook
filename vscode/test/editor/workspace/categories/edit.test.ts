@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, InputBoxOptions, MessageOptions } from "vscode";
@@ -7,24 +6,15 @@ import type { ExtensionContext, InputBoxOptions, MessageOptions } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { useDutch } from "../../../dutch.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {};
-  export function chooseDocumentIcon(...args) { return window.pick(...args); }
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" || name === "../../icons/icon-picker.ts"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
+const { commands, window } = fakeVscode();
+fakeModule("../../icons/icon-picker.ts", {
+  chooseDocumentIcon: (...given) => window.pick(...given),
 });
 const { registerFolderEdits } =
   await import("../../../../src/editor/workspace/categories/edit.ts");
-hooks.deregister();
 
 const list = "config/category_registry/list";
 const edit = "spook/editor/edit_category";
@@ -34,11 +24,6 @@ const icon = "spook.changeCategoryIcon";
 const remove = "spook.deleteCategoryFolder";
 
 function fixture() {
-  const handlers = new Map<string, (source: unknown) => Promise<void>>();
-  commands.registerCommand = (
-    id: string,
-    handler: (source: unknown) => Promise<void>,
-  ) => handlers.set(id, handler);
   const responses: Record<string, unknown> = {
     [list]: [category, { category_id: "other", name: "Other", icon: null }],
     [edit]: { ...category, name: "Kitchen", deleted: false },
@@ -47,20 +32,17 @@ function fixture() {
   const errors: string[] = [];
   const messages: string[] = [];
   const result = { refreshes: 0, statuses: 0 };
-  const remote = {
+  const remote = fakeRemote({
     home: "https://example.test/",
-    address: "https://example.test/",
     name: "Main",
-    client: {
-      result: { capabilities: ["editor.edit_category"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        const reply = responses[type];
-        if (reply instanceof Error) throw reply;
-        return reply;
-      },
+    capabilities: ["editor.edit_category"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      const reply = responses[type];
+      if (reply instanceof Error) throw reply;
+      return reply;
     },
-  } as unknown as Remote;
+  });
   const folder = {
     remote,
     kind: "category",
@@ -93,7 +75,7 @@ function fixture() {
     remote,
     folder,
     data,
-    run: (id: string, source: unknown = folder) => handlers.get(id)!(source),
+    run: (id: string, source: unknown = folder) => commands[id](source),
     disconnect() {
       active = undefined;
     },

@@ -1,24 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { Disposable, ExtensionContext } from "vscode";
 
+import { fakeVscode } from "../../../fake-vscode.ts";
 import { settings } from "../../../settings.ts";
 
-const api =
-  "data:text/javascript,export const commands={},workspace={},window={}";
-const { commands, workspace, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+const { commands, workspace, window } = fakeVscode();
+
 const { sidebarWelcome } =
   await import("../../../../src/editor/explore/tree/welcome.ts");
-hooks.deregister();
 
 function host(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });

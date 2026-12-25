@@ -1,37 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri, WorkspaceFolder } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
-import { folder } from "../configuration-host.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
+import { inMemory, workspaceFolder } from "../files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {};
-  export const Uri = { joinPath: (uri, ...parts) => {
-    const path = [uri.path, ...parts].join("/");
-    return { ...uri, path, toString: () => path };
-  } };
-  export const FileType = {};
-  export class FileSystemError extends Error {}
-  export class Range { constructor(line, character) { this.start = {line, character}; } }
-  export class Location { constructor(uri, range) { Object.assign(this, {uri, range}); } }
-`);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
-const { workspace } = await import(api);
+const { workspace, Position } = fakeVscode();
+
 const { linkedSource } =
   await import("../../../../src/editor/configuration/source/linked-source.ts");
-hooks.deregister();
 
 const remote = { home: "house" } as Remote;
 const script = { kind: "script", id: "script.renamed" } as const;
@@ -48,20 +29,13 @@ async function host(extra = "", current = remote) {
     "evening.yaml":
       "- name: Old name\n  id: 9876543210987654321\n  entities: {}",
   };
-  const data = await project({
-    async list() {
-      return Object.keys(files).map((name) => ({ name, directory: false }));
-    },
-    async read(path) {
-      return files[path];
-    },
-  });
+  const data = await project(inMemory(files));
   const reads: string[] = [];
   workspace.isTrusted = true;
   workspace.workspaceFolders = [
-    folder("house"),
-    folder("other"),
-    folder("mounted", "spook"),
+    workspaceFolder("house"),
+    workspaceFolder("other"),
+    workspaceFolder("mounted", "spook"),
   ];
   workspace.getWorkspaceFolder = (uri: Uri) =>
     workspace.workspaceFolders.find((root: WorkspaceFolder) =>
@@ -84,13 +58,13 @@ test("only exact indexed keys and automation configuration IDs in linked files",
   const { find, reads } = await host();
   assert.equal(
     (await find(remote, script, "lights"))?.uri.toString(),
-    "/house/scripts.yaml",
+    "file:///house/scripts.yaml",
   );
   assert.deepEqual(reads, ["house"]);
   assert.equal(await find(remote, script), undefined);
   const hit = await find(remote, automation, "0012");
-  assert.equal(hit?.uri.toString(), "/house/rules.yaml");
-  assert.deepEqual(hit?.range.start, { line: 1, character: 9 });
+  assert.equal(hit?.uri.toString(), "file:///house/rules.yaml");
+  assert.deepEqual(hit?.range.start, new Position(1, 9));
   for (const id of [undefined, "lights", "12", automation.id])
     assert.equal(await find(remote, automation, id), undefined);
 });
@@ -99,7 +73,7 @@ test("declines duplicates within and across roots and incomplete scans", async (
   const duplicate = await host("script more: {lights: {sequence: []}}");
   assert.equal(await duplicate.find(remote, script, "lights"), undefined);
   const { find, data } = await host();
-  workspace.workspaceFolders.push(folder("copy"));
+  workspace.workspaceFolders.push(workspaceFolder("copy"));
   assert.equal(await find(remote, script, "lights"), undefined);
   workspace.workspaceFolders.pop();
   data.limited = true;
@@ -122,13 +96,13 @@ test("open a declared dashboard in a remote workspace only when unique", async (
   const { find } = await host(
     "lovelace:\n  dashboards:\n    wall-panel:\n      mode: yaml\n      filename: wall.yaml\n",
   );
-  workspace.workspaceFolders = [folder("remote", "vscode-remote")];
+  workspace.workspaceFolders = [workspaceFolder("remote", "vscode-remote")];
   const dashboard = { kind: "dashboard", id: "wall-panel" } as const;
   assert.equal(
     (await find(remote, dashboard))?.uri.toString(),
-    "/remote/wall.yaml",
+    "vscode-remote:/remote/wall.yaml",
   );
-  workspace.workspaceFolders.push(folder("copy"));
+  workspace.workspaceFolders.push(workspaceFolder("copy"));
   assert.equal(await find(remote, dashboard), undefined);
 });
 
@@ -136,7 +110,7 @@ test("a new owner during lookup blocks stale script and automation locations", a
   const { find } = await host();
   const scriptHit = find(remote, script, "lights");
   const automationHit = find(remote, automation, "0012");
-  workspace.getWorkspaceFolder = () => folder("other");
+  workspace.getWorkspaceFolder = () => workspaceFolder("other");
   assert.equal(await scriptHit, undefined);
   assert.equal(await automationHit, undefined);
 });
@@ -145,7 +119,7 @@ test("recheck the remote root after resolving a dashboard declaration", async ()
   const { find, data } = await host(
     "lovelace:\n  dashboards:\n    wall-panel:\n      mode: yaml\n      filename: wall.yaml\n",
   );
-  workspace.workspaceFolders = [folder("remote", "vscode-remote")];
+  workspace.workspaceFolders = [workspaceFolder("remote", "vscode-remote")];
   const resolve = data.dashboardSource;
   data.dashboardSource = async (id) => {
     const source = await resolve(id);
@@ -169,32 +143,30 @@ const registry = {
 const scenes = "scene: !include evening.yaml\n";
 
 function sceneHome(response: unknown = registry) {
-  return {
+  return fakeRemote({
     ...remote,
-    client: {
-      async request(type: string, args: unknown) {
-        assert.equal(type, "config/entity_registry/get");
-        assert.deepEqual(args, { entity_id: scene.id });
-        if (response instanceof Error) throw response;
-        return response;
-      },
+    async request(type: string, args: unknown) {
+      assert.equal(type, "config/entity_registry/get");
+      assert.deepEqual(args, { entity_id: scene.id });
+      if (response instanceof Error) throw response;
+      return response;
     },
-  } as unknown as Remote;
+  });
 }
 
 test("scene locations use exact registry identities in includes and packages even after renames", async () => {
   const home = sceneHome();
   const { find } = await host(scenes, home);
   const hit = await find(home, scene, sceneId);
-  assert.equal(hit?.uri.toString(), "/house/evening.yaml");
-  assert.deepEqual(hit?.range.start, { line: 1, character: 6 });
+  assert.equal(hit?.uri.toString(), "file:///house/evening.yaml");
+  assert.deepEqual(hit?.range.start, new Position(1, 6));
   const packaged = await host(
     `homeassistant:\n  packages:\n    movies:\n      scene:\n        - id: "${sceneId}"\n          name: Movie\n          entities: {}\n`,
     home,
   );
   assert.equal(
     (await packaged.find(home, scene))?.uri.toString(),
-    "/house/configuration.yaml",
+    "file:///house/configuration.yaml",
   );
 });
 
@@ -219,7 +191,7 @@ test("scenes reject missing or stale identities, other integrations and ambiguou
   );
   assert.equal(await duplicate.find(home, scene), undefined);
   const { find } = await host(scenes, home);
-  workspace.workspaceFolders.push(folder("copy"));
+  workspace.workspaceFolders.push(workspaceFolder("copy"));
   assert.equal(await find(home, scene), undefined);
 });
 

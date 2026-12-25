@@ -11,6 +11,7 @@ import {
   roundTripGuard,
 } from "../../../src/editor/roundtrip/guard.ts";
 import type { RoundTripReview } from "../../../src/editor/roundtrip/review.ts";
+import { fakeMemento } from "../../storage.ts";
 
 const config = { alias: "Hall", actions: [{ action: "light.turn_on" }] };
 
@@ -27,14 +28,7 @@ function fixture(choices: RoundTripChoice[]) {
   const values = new Map<string, unknown>();
   const asked: RoundTripReview[] = [];
   const guard = roundTripGuard({
-    globalState: {
-      get<T>(key: string, fallback?: T): T {
-        return (values.get(key) ?? fallback) as T;
-      },
-      async update(key: string, value: unknown) {
-        values.set(key, value);
-      },
-    },
+    globalState: fakeMemento(values),
     async ask(review) {
       asked.push(review);
       return choices.shift();

@@ -1,31 +1,24 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
 
 import type { Recording } from "../../../src/editor/runs/recording.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={},window={},Uri={from({authority}){return authority}};
-  export const workspace={
-    registerTextDocumentContentProvider(_,provider){ this.read=provider.provideTextDocumentContent },
-    onDidCloseTextDocument(listener){this.close=listener}
-  };
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
+const { commands, window, workspace } = fakeVscode({
+  workspace: {
+    registerTextDocumentContentProvider(_, provider) {
+      this.read = provider.provideTextDocumentContent;
+    },
+    onDidCloseTextDocument(listener) {
+      this.close = listener;
+    },
   },
 });
+
 const { registerRunDiff } =
   await import("../../../src/editor/runs/run-diff.ts");
-hooks.deregister();
 
 function recording(start: number, outcome: string): Recording {
   return {

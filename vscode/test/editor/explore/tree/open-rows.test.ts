@@ -1,26 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   liveLimit,
   openRows,
 } from "../../../../src/editor/explore/tree/open-rows.ts";
+import { fakeRemote } from "../../../home.ts";
 
 function follower(open: string[], refuse = () => false) {
   const asked: string[][] = [];
   const stopped: number[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://house.test/",
-    address: "https://house.test/",
-    client: {
-      async subscribe(_: string, { entity_ids }: { entity_ids: string[] }) {
-        const index = asked.push(entity_ids) - 1;
-        if (refuse()) throw new Error("unknown_command");
-        return () => stopped.push(index);
-      },
+    async subscribe(_: string, { entity_ids }: { entity_ids: string[] }) {
+      const index = asked.push(entity_ids) - 1;
+      if (refuse()) throw new Error("unknown_command");
+      return () => stopped.push(index);
     },
-  } as unknown as Remote;
+  });
   let notices = 0;
   const rows = openRows(
     () => open,
@@ -33,14 +31,12 @@ function follower(open: string[], refuse = () => false) {
   return { rows, asked, stopped, notices: () => notices };
 }
 
-const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
-
 test("opening everything follows the first rows only, and says so", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const open = Array.from({ length: liveLimit + 1 }, (_, i) => "light.l" + i);
   const { rows, asked, stopped } = follower(open);
   t.mock.timers.tick(250);
-  await settle();
+  await setImmediate();
   assert.equal(asked[0].length, liveLimit);
   assert.equal(rows.limited(), true);
 
@@ -63,7 +59,7 @@ test("a home that refuses to follow is asked again only on the next refresh", as
   let refuse = true;
   const { rows, asked } = follower(["light.hall"], () => refuse);
   t.mock.timers.tick(250);
-  await settle();
+  await setImmediate();
   assert.equal(rows.failed(), true);
   t.mock.timers.tick(60_000);
   assert.equal(asked.length, 1);
@@ -71,7 +67,7 @@ test("a home that refuses to follow is asked again only on the next refresh", as
   refuse = false;
   rows.moved();
   t.mock.timers.tick(250);
-  await settle();
+  await setImmediate();
   assert.equal(asked.length, 2);
   assert.equal(rows.failed(), false);
 });

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext, MessageItem, Uri } from "vscode";
@@ -7,25 +6,20 @@ import type { ExtensionContext, MessageItem, Uri } from "vscode";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Address } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 import { turns as flush } from "../wait-for.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand() {}, executeCommand() {} };
-  export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
-  export const FileSystemError = {};
-  export const FileType = { File: 1 }, ProgressLocation = { Notification: 15 };
-  export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
-`);
-const { workspace, window } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
+const { workspace, window } = fakeVscode({
+  commands: { executeCommand() {} },
+  window: { onDidChangeWindowState() {} },
+  Uri: {
+    parse: String,
+    joinPath: (_, name) => ({ path: name }),
+  },
 });
+
 const { connectionController } =
   await import("../../src/connection/controller.ts");
-hooks.deregister();
 
 const contract = {
   protocol_min: 1,

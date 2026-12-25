@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { project } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 const dashboard = `views:
   - title: 👻
@@ -32,21 +33,7 @@ const files: Record<string, string> = {
 };
 function read(changes: Record<string, string> = {}) {
   const tree = { ...files, ...changes };
-  return project({
-    async list(dir) {
-      const prefix = dir ? dir + "/" : "";
-      const names = Object.keys(tree)
-        .filter((name) => name.startsWith(prefix))
-        .map((name) => name.slice(prefix.length).split("/")[0]);
-      return [...new Set(names)].map((name) => ({
-        name,
-        directory: !(prefix + name in tree),
-      }));
-    },
-    async read(path) {
-      return tree[path];
-    },
-  });
+  return project(inMemory(tree));
 }
 
 test("package themes and merged files resolve view and card references independently", async () => {

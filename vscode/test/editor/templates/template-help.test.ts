@@ -1,35 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {
-    registerCompletionItemProvider(_, provider) { this.provider = provider },
-    registerSignatureHelpProvider() {}
-  };
-  export class CompletionItem { constructor(label, kind){this.label=label;this.kind=kind} }
-  export const CompletionItemKind={Variable:5};
-  export class Range { constructor(start,end){this.start=start;this.end=end} }
-  export class Disposable {static from(){return {dispose(){}}}}
-  export class ParameterInformation {}
-  export class SignatureHelp {}
-  export class SignatureInformation {}
-  export class SnippetString {}
-  export function cardMarkdown() {}
-`);
-const { languages, CompletionItemKind } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode" || id === "../hover/hover-markdown.ts"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+
+const { languages, CompletionItemKind } = fakeVscode({
+  languages: {
+    registerCompletionItemProvider(_, provider) {
+      this.provider = provider;
+      return { dispose() {} };
+    },
+    registerSignatureHelpProvider: () => ({ dispose() {} }),
   },
 });
+fakeModule("../hover/hover-markdown.ts", { cardMarkdown() {} });
 const { registerTemplateHelp } =
   await import("../../../src/editor/templates/template-help.ts");
-hooks.deregister();
 
 type Item = {
   label: string;

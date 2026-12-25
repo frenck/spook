@@ -1,95 +1,85 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { Remote } from "../../../../src/connection/session.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
+import { EventEmitter } from "../../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export class EventEmitter {
-    listeners = new Set();
-    event = (listener) => {
-      this.listeners.add(listener);
-      return { dispose: () => this.listeners.delete(listener) };
-    };
-    fire(value) { for (const listener of [...this.listeners]) listener(value); }
-    dispose() {}
-  }
-  export class Uri {
-    constructor(parts) { Object.assign(this, parts); }
-    static from(parts) { return new Uri(parts); }
-    static parse(text) {
-      const [, scheme, authority, path] = /^(.*?):\\/\\/(.*?)(\\/.*)$/.exec(text);
-      return new Uri({ scheme, authority, path });
-    }
-    toString() { return this.scheme + "://" + (this.authority ?? "") + this.path; }
-  }
-  export class ThemeIcon { constructor(id) { this.id = id; } }
-  export const ViewColumn = { Beside: -2 };
-  export const QuickInputButtons = { Back: { back: true } };
-  export const InputBoxValidationSeverity = { Error: 3 };
-  export const said = [];
-  export const shown = [];
-  export const boxes = [];
-  export const asked = { box: undefined, pick: undefined };
-  export const registered = new Map();
-  export const content = {};
-  export const closing = new EventEmitter();
-  export const commands = {
-    registerCommand(name, run) { registered.set(name, run); return { dispose() {} }; },
-    executeCommand: async () => {},
+const said: any[] = [];
+const shown: any[] = [];
+const boxes: any[] = [];
+const asked: any = {};
+const content: any = {};
+const closing = new EventEmitter();
+function input(): any {
+  const accept = new EventEmitter<void>();
+  const hide = new EventEmitter<void>();
+  const button = new EventEmitter();
+  const change = new EventEmitter();
+  return {
+    onDidAccept: accept.event,
+    onDidHide: hide.event,
+    onDidTriggerButton: button.event,
+    onDidChangeValue: change.event,
+    onDidTriggerItemButton: () => {},
+    type(value: any) {
+      this.value = value;
+      change.fire(value);
+    },
+    accept: () => accept.fire(),
+    hide: () => hide.fire(),
+    press: (which: any) => button.fire(which),
+    dispose() {},
   };
-  export const workspace = {
+}
+const host = fakeVscode({
+  commands: {
+    executeCommand: async () => {},
+  },
+  workspace: {
     isTrusted: true,
-    openTextDocument: async (uri) => workspace.doc,
+    openTextDocument: async () => host.workspace.doc,
     onDidCloseTextDocument: closing.event,
-    registerTextDocumentContentProvider(scheme, provider) {
-      content.of = (uri) => provider.provideTextDocumentContent(uri);
+    registerTextDocumentContentProvider(_, provider) {
+      content.of = (uri: any) => provider.provideTextDocumentContent(uri);
       return { dispose() {} };
     },
-  };
-  function input() {
-    const accept = new EventEmitter(), hide = new EventEmitter();
-    const button = new EventEmitter(), change = new EventEmitter();
-    return {
-      onDidAccept: accept.event, onDidHide: hide.event,
-      onDidTriggerButton: button.event, onDidChangeValue: change.event,
-      onDidTriggerItemButton: () => {},
-      type(value) { this.value = value; change.fire(value); },
-      accept: () => accept.fire(), hide: () => hide.fire(),
-      press: (which) => button.fire(which),
-      dispose() {},
-    };
-  }
-  export const window = {
-    showInformationMessage: async (text) => { said.push(text); },
-    showErrorMessage: async (text) => { said.push(text); },
-    showTextDocument: async (uri) => { shown.push(uri); },
+  },
+  window: {
+    showInformationMessage: async (text) => {
+      said.push(text);
+    },
+    showErrorMessage: async (text) => {
+      said.push(text);
+    },
+    showTextDocument: async (uri) => {
+      shown.push(uri);
+    },
     showQuickPick: async (items) => asked.pick(items),
     createInputBox() {
       const box = input();
-      box.show = () => { boxes.push(box); setImmediate(() => asked.box(box)); };
+      box.show = () => {
+        boxes.push(box);
+        setImmediate(() => asked.box(box));
+      };
       return box;
     },
     createQuickPick() {
       const picker = input();
-      picker.show = () => setImmediate(() => {
-        picker.activeItems = [picker.items[0]];
-        picker.accept();
-      });
+      picker.show = () =>
+        setImmediate(() => {
+          picker.activeItems = [picker.items[0]];
+          picker.accept();
+        });
       return picker;
     },
-  };
-`);
-const host = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
+  },
 });
+
 const { registerTryMacro } =
   await import("../../../../src/editor/templates/macros/try-editor.ts");
-hooks.deregister();
 
 type Box = {
   title: string;
@@ -107,16 +97,11 @@ const source = `{% macro greet(name, last='!') %}
 {% endmacro %}`;
 
 function setUp(context: TestContext, text = source, options = {}) {
-  for (const list of [host.said, host.shown, host.boxes]) list.length = 0;
+  for (const list of [said, shown, boxes]) list.length = 0;
   host.workspace.isTrusted = true;
-  const doc = {
-    uri: new host.Uri({
-      scheme: "file",
-      path: "/config/custom_templates/tools.jinja",
-    }),
-    isClosed: false,
-    getText: () => text,
-  };
+  const doc = fakeDocument(() => text, {
+    uri: host.Uri.file("/config/custom_templates/tools.jinja"),
+  });
   host.workspace.doc = doc;
   const templates: string[] = [];
   const state = {
@@ -128,22 +113,19 @@ function setUp(context: TestContext, text = source, options = {}) {
     remote: undefined as Remote | undefined,
     ...options,
   };
-  state.remote ??= {
+  state.remote ??= fakeRemote({
     name: "Home",
     home: "home",
-    address: "home",
-    client: {
-      async subscribe(
-        _: string,
-        { template }: { template: string },
-        tell: (event: object) => void,
-      ) {
-        templates.push(template);
-        tell(state.answer(template));
-        return () => {};
-      },
+    async subscribe(
+      _: string,
+      { template }: { template: string },
+      tell: (event: object) => void,
+    ) {
+      templates.push(template);
+      tell(state.answer(template));
+      return () => {};
     },
-  } as unknown as Remote;
+  });
   const tries = registerTryMacro({
     current: () => state.remote,
     away: () => state.away as never,
@@ -158,9 +140,8 @@ function setUp(context: TestContext, text = source, options = {}) {
     templates,
     tries,
     change: (next: string) => (text = next),
-    run: (name?: string) =>
-      host.registered.get("spook.tryMacro")(doc.uri, name),
-    result: () => host.content.of(host.shown[0]),
+    run: (name?: string) => host.commands["spook.tryMacro"](doc.uri, name),
+    result: () => content.of(shown[0]),
   };
 }
 
@@ -169,13 +150,13 @@ const problem = (box: Box) => box.validationMessage?.message;
 
 test("asks a value for every argument, starting with its default", async (context) => {
   const { run, templates, result } = setUp(context);
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     if (box.title.endsWith("name")) box.type("'you'");
     box.accept();
   };
   await run("greet");
   assert.deepEqual(
-    host.boxes.map(({ title, value }: Box) => [title, value]),
+    boxes.map(({ title, value }: Box) => [title, value]),
     [
       ["greet · name", "'you'"],
       ["greet · last", "'!'"],
@@ -190,7 +171,7 @@ test("asks a value for every argument, starting with its default", async (contex
 test("does not go on without a value the macro needs", async (context) => {
   const { run, templates } = setUp(context);
   const said: (string | undefined)[] = [];
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     box.accept();
     said.push(problem(box));
     box.type("hall");
@@ -210,21 +191,21 @@ test("does not go on without a value the macro needs", async (context) => {
 test("takes a value from an entity, and shows it before it is used", async (context) => {
   const { run, templates } = setUp(context);
   let first = true;
-  host.asked.pick = async (items: object[]) => items[0];
-  host.asked.box = (box: Box) => {
+  asked.pick = async (items: object[]) => items[0];
+  asked.box = (box: Box) => {
     if (!first) return box.accept();
     first = false;
     box.press(box.buttons.at(-1));
   };
   await run("greet");
-  assert.equal(host.boxes[1].value, "states('light.hall')");
+  assert.equal(boxes[1].value, "states('light.hall')");
   assert.match(templates[0], /greet\(name=states\('light\.hall'\)\)/);
 });
 
 test("Back goes to the value before, as it was", async (context) => {
   const { run } = setUp(context);
   let step = 0;
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     step++;
     if (step === 1) box.type("1");
     if (step === 2) return box.press(host.QuickInputButtons.Back);
@@ -232,7 +213,7 @@ test("Back goes to the value before, as it was", async (context) => {
   };
   await run("greet");
   assert.deepEqual(
-    host.boxes.map(({ value }: Box) => value),
+    boxes.map(({ value }: Box) => value),
     ["1", "'!'", "1", "'!'"],
   );
 });
@@ -240,7 +221,7 @@ test("Back goes to the value before, as it was", async (context) => {
 test("Back keeps what was typed so far", async (context) => {
   const { run, templates } = setUp(context);
   let step = 0;
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     step++;
     if (step === 1) box.type("'you'");
     if (step === 2) {
@@ -255,7 +236,7 @@ test("Back keeps what was typed so far", async (context) => {
 
 test("uses the text on the screen, also when it changed during the questions", async (context) => {
   const { run, change, templates } = setUp(context);
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     change(source.replace("Hi", "Hello"));
     box.type("1");
     box.accept();
@@ -286,7 +267,7 @@ test("needs the home of the file, a trusted folder and a connection", async (con
   const text =
     "Connect to the home linked to this document in a trusted workspace.";
   const { run, state, templates } = setUp(context);
-  host.asked.box = enter;
+  asked.box = enter;
   state.linked = false;
   await run("greet");
   state.linked = true;
@@ -295,13 +276,13 @@ test("needs the home of the file, a trusted folder and a connection", async (con
   host.workspace.isTrusted = true;
   state.remote = undefined;
   await run("greet");
-  assert.deepEqual(host.said, [text, text, text]);
-  assert.deepEqual([templates.length, host.boxes.length], [0, 0]);
+  assert.deepEqual(said, [text, text, text]);
+  assert.deepEqual([templates.length, boxes.length], [0, 0]);
 });
 
 test("says that the home is away, before and during the questions", async (context) => {
   const { run, state, templates } = setUp(context);
-  host.asked.box = (box: Box) => {
+  asked.box = (box: Box) => {
     state.away = { home: "https://home.test/", name: "Home" };
     state.remote = undefined;
     box.type("1");
@@ -309,8 +290,8 @@ test("says that the home is away, before and during the questions", async (conte
   };
   await run("greet");
   await run("greet");
-  assert.equal(host.said.length, 2);
-  for (const text of host.said) assert.match(text, /^Home is not connected/);
+  assert.equal(said.length, 2);
+  for (const text of said) assert.match(text, /^Home is not connected/);
   assert.equal(templates.length, 0);
 });
 

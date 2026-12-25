@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, TextDocument } from "vscode";
@@ -10,24 +9,14 @@ import {
   Draft,
   parseDraft,
 } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={}, window={}, workspace={}, FileSystemError={};
-  export class Selection {constructor(start,end){this.start=start;this.end=end}}
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window } = fakeVscode();
+
 const { registerCreation } =
   await import("../../../src/editor/drafts/create-editor.ts");
-hooks.deregister();
 
 const kinds = ["automation", "script", "dashboard"] as const;
 const home = "https://example.test/";
@@ -38,7 +27,6 @@ function fixture(
 ) {
   window.activeTextEditor = undefined;
   const destinations: unknown[][] = [];
-  const handlers = new Map<string, (source?: unknown) => Promise<void>>();
   const effects: string[] = [];
   const drafts: Draft[] = [];
   const messages: string[] = [];
@@ -48,29 +36,22 @@ function fixture(
     selection: { start: number; end: number };
     preview: boolean;
   }[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: {
-        capabilities: [
-          ...(categories ? ["editor.change_category"] : []),
-          ...kinds.flatMap((kind) =>
-            ["create", "open", "save"].map((op) => kind + "." + op),
-          ),
-        ],
-      },
-      request(type: string, { domain }: { domain: string }) {
-        effects.push(type);
-        return {
-          "test/hall.yaml": { metadata: { domain, name: "Hall", input: {} } },
-        };
-      },
+    capabilities: [
+      ...(categories ? ["editor.change_category"] : []),
+      ...kinds.flatMap((kind) =>
+        ["create", "open", "save"].map((op) => kind + "." + op),
+      ),
+    ],
+    request(type: string, { domain }: { domain: string }) {
+      effects.push(type);
+      return {
+        "test/hall.yaml": { metadata: { domain, name: "Hall", input: {} } },
+      };
     },
-  } as unknown as Remote;
+  });
   let active = connected ? remote : undefined;
-  commands.registerCommand = (name: string, handler: () => Promise<void>) =>
-    handlers.set(name, handler);
   window.setStatusBarMessage = window.showInformationMessage = (
     message: string,
   ) => messages.push(message);
@@ -104,15 +85,12 @@ function fixture(
           { key: "new:local", snapshot: { text, revision: "" } },
         ),
       );
-      return {
-        getText: () => text,
-        positionAt: (offset: number) => offset,
-      } as unknown as TextDocument;
+      return fakeDocument(text);
     },
     scene,
   );
   return {
-    run: (id: string, source?: unknown) => handlers.get("spook." + id)!(source),
+    run: (id: string, source?: unknown) => commands["spook." + id](source),
     duplicate,
     messages,
     selections: () => selections,
@@ -406,12 +384,9 @@ test("selected device lights can be captured directly into a same-home scene edi
   });
   const updates: string[] = [];
   window.activeTextEditor = {
-    document: {
+    document: fakeDocument("name: Evening\nentities:\n  switch.porch: off\n", {
       uri: {},
-      version: 1,
-      getText: () => "name: Evening\nentities:\n  switch.porch: off\n",
-      positionAt: (offset: number) => offset,
-    },
+    }),
     edit: (
       apply: (edit: {
         replace: (range: unknown, text: string) => void;

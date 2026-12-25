@@ -1,65 +1,35 @@
 import "./own-lock.ts";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext, MessageItem } from "vscode";
 
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import { sessionKey } from "../../src/desktop/homes.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento, fakeSecrets } from "../storage.ts";
+import { Uri } from "../vscode.ts";
+import { desktopEntry } from "./entry.ts";
 
-// The real desktop entry, up to where it hands its host to the rest.
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand(name, run) { commands[name] = run; } };
-  export const env = {}, window = {}, workspace = {}, shared = {};
-  export const ownContract = async () => ({}), offerJoin = async () => {}, finishJoins = async () => {}, ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 }, Uri = { parse: value => value, joinPath: () => ({ fsPath: "/nowhere" }) };
-  export const register = (context, host) => {
-    shared.host = host;
-    return { disconnect() {}, connect() {}, current() {}, async forgetVersions(home) { (shared.forgotten ??= []).push(home); }, depart: (home, action, leave) => leave() };
-  };
-  export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {},
-    // No home answers. Really looking for one takes seconds, on a real network.
-    probeWebSocket = async () => { throw new Error("nobody there"); },
-    clearHomePins = async () => {}, connectionUI = {}, CancellationTokenSource = {};
-`);
-const { commands, window, workspace, shared, connectionUI } = await import(
-  stub
-);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return [
-      "vscode",
-      "./extension.ts",
-      "./connection/controller.ts",
-      "./desktop/join.ts",
-      "./desktop/terminal/profile.ts",
-      "./desktop/socket.ts",
-      "./desktop/handoff/receiver.ts",
-      "./desktop/mcp-proxy.ts",
-      "./desktop/connections/ui.ts",
-      "./desktop/diagnosis.ts",
-      "./editor/workspace/clear-pins.ts",
-    ].includes(name)
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
+const { commands, window, workspace } = fakeVscode();
+let host: ConnectionHost;
+const connectionUI: Record<string, unknown> = {};
+const { activate } = await desktopEntry(
+  (_: unknown, desktop: ConnectionHost) => {
+    host = desktop;
+    return {
+      disconnect() {},
+      connect() {},
+      current() {},
+      async forgetVersions() {},
+      depart: (_home: string, _action: string, leave: () => unknown) => leave(),
+    };
   },
-});
-const { activate } = await import("../../src/desktop.ts");
-hooks.deregister();
+  { "./desktop/connections/ui.ts": { connectionUI } },
+);
 
 const home = "http://homeassistant.local:8123/";
-
-const state = () => {
-  const kept = new Map<string, unknown>();
-  return {
-    get: (key: string) => kept.get(key),
-    update: async (key: string, value: unknown) => void kept.set(key, value),
-    keys: () => [...kept.keys()],
-  };
-};
 
 function start(t: TestContext, saved: object[]) {
   const secrets = new Map([[sessionKey, JSON.stringify(saved)]]);
@@ -81,16 +51,11 @@ function start(t: TestContext, saved: object[]) {
   });
   activate({
     subscriptions: [],
-    globalState: state(),
-    workspaceState: state(),
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => void secrets.set(key, value),
-      delete: async (key: string) => void secrets.delete(key),
-      onDidChange: () => ({ dispose() {} }),
-    },
+    globalState: fakeMemento(),
+    workspaceState: fakeMemento(),
+    globalStorageUri: Uri.file("/nowhere"),
+    secrets: fakeSecrets(secrets),
   } as unknown as ExtensionContext);
-  const host: ConnectionHost = shared.host;
   return {
     host,
     // What somebody answers counts for one attempt.

@@ -1,30 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const languages = {registerDefinitionProvider(selector,provider) {return provider}};
- export const workspace = {};
- export class Position {}
- export class Range { constructor(start,end){this.start=start;this.end=end} }
- export class Location { constructor(uri,range){this.uri=uri;this.range=range} }
- export function registerVariableTools(){return ()=>undefined;}
-`);
-const { workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name.endsWith("/variables/variable-tools.ts")
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+const { workspace } = fakeVscode({
+  languages: { registerDefinitionProvider: (_, provider) => provider },
+});
+fakeModule((name) => name.endsWith("/variables/variable-tools.ts"), {
+  registerVariableTools: () => () => undefined,
 });
 const { registerDefinitions } =
   await import("../../../src/editor/navigation/definitions.ts");
-hooks.deregister();
 
 const direct = 'actions: [{action: script.greet, data: {"person": Ada}}]';
 const background = `sequence:
@@ -43,17 +31,8 @@ sequence: []`.replaceAll("\n", "\r\n");
 function setup(text = direct) {
   const home = "https://home.test";
   const remote = { home };
-  const source = {
-    uri: "source",
-    version: 1,
-    getText: () => text,
-    offsetAt: (n: number) => n,
-  };
-  const target = {
-    uri: "target",
-    getText: () => targetText,
-    positionAt: (n: number) => n,
-  };
+  const source = fakeDocument(text, { uri: "source" });
+  const target = fakeDocument(targetText, { uri: "target" });
   const destination = {
     home,
     key: "greet",

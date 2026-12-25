@@ -1,29 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   createDocument,
   dashboardPath,
   newConfig,
   suggestedPath,
 } from "../../../src/editor/drafts/create.ts";
+import { fakeRemote } from "../../home.ts";
 
 function fixture(kind: string, ...results: unknown[]) {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      result: {
-        capabilities: ["open", "create", "save"].map(
-          (action) => kind + "." + action,
-        ),
-      },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        return results.shift();
-      },
+  const remote = fakeRemote({
+    capabilities: ["open", "create", "save"].map(
+      (action) => kind + "." + action,
+    ),
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      return results.shift();
     },
-  } as unknown as Remote;
+  });
   return { remote, calls };
 }
 
@@ -61,7 +57,7 @@ test("copies preserve the draft and override an enabled automation, including bl
 // A home that spells a title out, and has these pages already.
 function spells(result: unknown, panels: unknown = {}) {
   const asked: unknown[] = [];
-  const client = {
+  const remote = fakeRemote({
     async request(type: string) {
       assert.equal(type, "get_panels");
       if (panels instanceof Error) throw panels;
@@ -78,8 +74,8 @@ function spells(result: unknown, panels: unknown = {}) {
       if (result !== undefined) listener({ result });
       return async () => {};
     },
-  };
-  return { remote: { client } as unknown as Remote, asked };
+  });
+  return { remote, asked };
 }
 
 test("a dashboard title in any alphabet gets a path somebody can read", async () => {

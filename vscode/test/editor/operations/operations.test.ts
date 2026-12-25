@@ -1,44 +1,31 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-import { fakeRemote } from "./fixtures.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { recordingHome } from "./fixtures.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  const listen = () => ({ dispose() {} });
-  export const commands = {}, workspace = {
+const listen = () => ({ dispose() {} });
+const { commands, window } = fakeVscode({
+  workspace: {
     textDocuments: [],
     onDidOpenTextDocument: listen,
     onDidChangeTextDocument: listen,
     onWillSaveTextDocument: listen,
     onDidSaveTextDocument: listen,
-  };
-  export const StatusBarAlignment = {}, TextDocumentSaveReason = {};
-  export const Uri = {}, MarkdownString = class {}, Range = class {};
-  export const ProgressLocation = {}, QuickPickItemKind = {};
-  export const window = {
-    createStatusBarItem: () => ({ show() {}, hide() {} }),
-    withProgress: (_, run) => run({}, {onCancellationRequested() {}}),
-  };
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
+  },
+  window: {
+    withProgress: (_, run) => run({}, { onCancellationRequested() {} }),
   },
 });
+
 const { registerOperations } =
   await import("../../../src/editor/operations/operations.ts");
-hooks.deregister();
 
 async function check(code: string, mode = "accept") {
-  const { remote } = fakeRemote(() => {
+  const { remote } = recordingHome(() => {
     throw Object.assign(new Error("private server detail"), { code });
   });
   let current = remote;
@@ -98,7 +85,7 @@ test("permissions and connection failures never offer repairs", async () => {
 
 test("linked YAML suggests the matching service and guards it through confirmation", async () => {
   for (const mode of ["confirm", "unlink", "move", "unrelated", "manual"]) {
-    const { remote, calls } = fakeRemote(() => ({
+    const { remote, calls } = recordingHome(() => ({
       automation: { reload: {} },
       script: { reload: {} },
       homeassistant: { reload_all: {} },
@@ -108,10 +95,7 @@ test("linked YAML suggests the matching service and guards it through confirmati
       if (id === "spook.reloadHome") run = fn;
     };
     const editor = {
-      document: {
-        offsetAt: (pos: number) => pos,
-        getText: () => "script:\n  hall:\n    sequence: []\n",
-      },
+      document: fakeDocument("script:\n  hall:\n    sequence: []\n"),
       selection: { active: 1 },
     };
     window.activeTextEditor = editor;

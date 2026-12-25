@@ -1,49 +1,39 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import type { ExtensionContext, TextDocument } from "vscode";
+import type { ExtensionContext } from "vscode";
 
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {
+const { window, workspace } = fakeVscode({
+  window: {
     activeColorTheme: { kind: 2 },
-    createTextEditorDecorationType() {return {}},
+    createTextEditorDecorationType() {
+      return {};
+    },
     onDidChangeVisibleTextEditors() {},
-    onDidChangeTextEditorVisibleRanges(fn) { window.scrolled = fn; },
+    onDidChangeTextEditorVisibleRanges(fn) {
+      window.scrolled = fn;
+    },
     onDidChangeActiveColorTheme() {},
-  };
-  export const workspace = {
-    onDidChangeConfiguration(fn) { workspace.changed = fn; }
-  };
-  export const FileType={}, FileSystemError=class{}, MarkdownString=class{};
-  export const ColorThemeKind={Dark:2,HighContrast:3};
-  export const Uri={parse:value=>value};
-  export class Range {constructor(start,end){Object.assign(this,{start,end})}}
-`);
-const { window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(id, ctx, next) {
-    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+  },
+  workspace: {
+    onDidChangeConfiguration(fn) {
+      workspace.changed = fn;
+    },
   },
 });
+
 const { registerIconPreview } =
   await import("../../../src/editor/icons/icon-preview.ts");
-hooks.deregister();
 
 function host(text = "icon: mdi:home") {
-  const doc = {
+  const doc = linedDocument(text, {
     uri: { scheme: "spook" },
-    version: 1,
-    getText: () => text,
-    positionAt: (i: number) => ({
-      line: text.slice(0, i).split("\n").length - 1,
-    }),
-  } as unknown as TextDocument;
+  });
   const painted: number[] = [];
   let lines: number[] = [];
   const editor = {

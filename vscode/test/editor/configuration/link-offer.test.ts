@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
-import type { ExtensionContext, WorkspaceFolder } from "vscode";
+import type { ExtensionContext, Uri, WorkspaceFolder } from "vscode";
 
-import { folder, linkOffer, window, workspace } from "./configuration-host.ts";
+import { linkOffer, window, workspace } from "./configuration-host.ts";
+import { workspaceFolder } from "./files.ts";
 
 function host(...roots: WorkspaceFolder[]) {
   const stats: string[] = [];
@@ -24,7 +25,7 @@ function host(...roots: WorkspaceFolder[]) {
   workspace.workspaceFolders = roots;
   workspace.fs = {
     readFile: async () => new TextEncoder().encode("homeassistant: {}"),
-    async stat(path: string) {
+    async stat({ path }: Uri) {
       stats.push(path);
       if (path.includes("absent")) throw Error("missing");
       return { size: 20, type: path.includes("symlink") ? 65 : 1 };
@@ -64,15 +65,15 @@ function host(...roots: WorkspaceFolder[]) {
 
 test("only trusted local roots with a regular configuration file get an offer", async () => {
   const h = host(
-    folder("home", "spook"),
-    folder("query", "file", "x"),
-    folder("absent"),
-    folder("symlink"),
-    folder("bound"),
-    folder("away", "vscode-remote"),
-    folder("remote-home", "spook-config"),
-    folder("virtual", "memfs"),
-    folder("local"),
+    workspaceFolder("home", "spook"),
+    workspaceFolder("query", "file", "x"),
+    workspaceFolder("absent"),
+    workspaceFolder("symlink"),
+    workspaceFolder("bound"),
+    workspaceFolder("away", "vscode-remote"),
+    workspaceFolder("remote-home", "spook-config"),
+    workspaceFolder("virtual", "memfs"),
+    workspaceFolder("local"),
   );
   h.linked.add("bound");
   workspace.isTrusted = false;
@@ -80,7 +81,7 @@ test("only trusted local roots with a regular configuration file get an offer", 
   assert.deepEqual(h.stats, []);
   workspace.isTrusted = true;
   offer.refresh();
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.stats, [
     "/absent/configuration.yaml",
     "/symlink/configuration.yaml",
@@ -91,29 +92,29 @@ test("only trusted local roots with a regular configuration file get an offer", 
   assert.deepEqual(h.choices[0], ["Link Folder…", "Keep Offline"]);
   assert.deepEqual(h.opened, []);
   h.choose("Link Folder…");
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.opened, ["local"]);
   offer.dispose();
 });
 
 test("serialize offers and distinguish a session dismissal from Keep Offline", async () => {
-  const h = host(folder("one"), folder("two"));
+  const h = host(workspaceFolder("one"), workspaceFolder("two"));
   const offer = h.start();
   offer.refresh();
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 1);
   h.choose("Keep Offline");
-  await tick();
+  await setImmediate();
   assert.match(h.prompts[1], /two/);
   h.choose();
-  await tick();
+  await setImmediate();
   offer.refresh();
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 2);
   assert.equal(h.stats.length, 3);
   offer.dispose();
   const next = h.start();
-  await tick();
+  await setImmediate();
   assert.match(h.prompts[2], /two/);
   next.dispose();
   h.choose();
@@ -128,10 +129,10 @@ test("late answers cannot link a stale, suppressed or already linked root", asyn
     "disposed",
     "missing",
   ]) {
-    const root = folder(reason);
+    const root = workspaceFolder(reason);
     const h = host(root);
     const offer = h.start();
-    await tick();
+    await setImmediate();
     if (reason === "trust") workspace.isTrusted = false;
     if (reason === "removed") workspace.workspaceFolders = [];
     if (reason === "bound") h.linked.add(reason);
@@ -139,50 +140,50 @@ test("late answers cannot link a stale, suppressed or already linked root", asyn
     if (reason === "disposed") offer.dispose();
     if (reason === "missing") workspace.fs.stat = async () => ({ type: 2 });
     h.choose("Link Folder…");
-    await tick();
+    await setImmediate();
     assert.deepEqual(h.opened, [], reason);
     offer.dispose();
   }
 });
 
 test("creating configuration.yaml retries only the missing root and respects earlier decisions", async () => {
-  const root = folder("absent");
-  const suppressed = folder("absent-suppressed");
-  const other = folder("absent-other");
-  const bound = folder("bound");
+  const root = workspaceFolder("absent");
+  const suppressed = workspaceFolder("absent-suppressed");
+  const other = workspaceFolder("absent-other");
+  const bound = workspaceFolder("bound");
   const h = host(root, suppressed, other, bound);
   h.linked.add("bound");
   const offer = h.start();
-  await tick();
+  await setImmediate();
   assert.equal(h.stats.length, 3);
   assert.equal(h.prompts.length, 0);
   offer.suppress(suppressed);
   h.linked.clear();
-  workspace.fs.stat = async (path: string) => {
+  workspace.fs.stat = async ({ path }: Uri) => {
     h.stats.push(path);
     return { size: 20, type: 1 };
   };
   offer.refresh();
   offer.refresh(suppressed);
   offer.refresh(bound);
-  await tick();
+  await setImmediate();
   assert.equal(h.stats.length, 3);
   offer.refresh(root);
-  await tick();
+  await setImmediate();
   assert.equal(h.stats.length, 4);
   assert.equal(h.stats.at(-1), "/absent/configuration.yaml");
   assert.equal(h.prompts.length, 1);
   h.choose();
-  await tick();
+  await setImmediate();
   offer.refresh(root);
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 1);
   assert.equal(h.stats.length, 4);
   offer.dispose();
 });
 
 test("a create event during the initial stat survives a stale negative result", async () => {
-  const root = folder("race");
+  const root = workspaceFolder("race");
   const h = host(root);
   let resolve!: (stat: { type: number }) => void;
   workspace.fs.stat = () =>
@@ -193,27 +194,27 @@ test("a create event during the initial stat survives a stale negative result", 
   offer.refresh(root);
   workspace.fs.stat = async () => ({ size: 20, type: 1 });
   resolve({ type: 2 });
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 1);
   offer.dispose();
   h.choose();
 });
 
 test("re-adding a dismissed folder offers linking again while Keep Offline persists", async () => {
-  const offline = folder("offline");
-  const dismissed = folder("dismissed");
+  const offline = workspaceFolder("offline");
+  const dismissed = workspaceFolder("dismissed");
   const h = host(offline, dismissed);
   const offer = h.start();
-  await tick();
+  await setImmediate();
   h.choose("Keep Offline");
-  await tick();
+  await setImmediate();
   h.choose();
-  await tick();
+  await setImmediate();
   workspace.workspaceFolders = [];
   offer.refresh();
   workspace.workspaceFolders = [offline, dismissed];
   offer.refresh();
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 3);
   assert.match(h.prompts[2], /dismissed/);
   offer.dispose();
@@ -222,25 +223,25 @@ test("re-adding a dismissed folder offers linking again while Keep Offline persi
 
 test("replacing a root at the same URI invalidates pending decisions even before a debounced refresh", async () => {
   for (const choice of ["Link Folder…", "Keep Offline"]) {
-    const h = host(folder("home"));
+    const h = host(workspaceFolder("home"));
     const offer = h.start();
-    await tick();
-    workspace.workspaceFolders = [folder("home")];
+    await setImmediate();
+    workspace.workspaceFolders = [workspaceFolder("home")];
     h.choose(choice);
-    await tick();
+    await setImmediate();
     offer.refresh();
-    await tick();
+    await setImmediate();
     assert.deepEqual(h.opened, []);
     assert.equal(h.prompts.length, 2);
     h.choose("Link Folder…");
-    await tick();
+    await setImmediate();
     assert.deepEqual(h.opened, ["home"]);
     offer.dispose();
   }
 });
 
 test("a late file check cannot mark a re-added root as scanned", async () => {
-  const root = folder("home");
+  const root = workspaceFolder("home");
   const h = host(root);
   let resolve!: (stat: { type: number }) => void;
   workspace.fs.stat = () =>
@@ -254,28 +255,28 @@ test("a late file check cannot mark a re-added root as scanned", async () => {
   workspace.fs.stat = async () => ({ type: 2 });
   offer.refresh();
   resolve({ type: 1 });
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 0);
   workspace.fs.stat = async () => ({ size: 20, type: 1 });
   offer.refresh(root);
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 1);
   offer.dispose();
   h.choose();
 });
 
 test("Keep Offline persists for that folder and never links it", async () => {
-  const home = folder("home");
+  const home = workspaceFolder("home");
   const h = host(home);
   const first = h.start();
-  await tick();
+  await setImmediate();
   h.choose("Keep Offline");
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.opened, []);
   first.dispose();
 
   const second = h.start();
-  await tick();
+  await setImmediate();
   assert.equal(h.prompts.length, 1);
   assert.deepEqual(h.opened, []);
   second.dispose();
@@ -290,14 +291,14 @@ for (const text of [
   test(
     "skip linking unrelated configuration.yaml with " + text.split("\n")[0],
     async () => {
-      const h = host(folder("service"));
+      const h = host(workspaceFolder("service"));
       workspace.fs.readFile = async () => new TextEncoder().encode(text);
       workspace.fs.stat = async (path: string) => ({
         size: text.length,
         type: path.endsWith(".HA_VERSION") ? 0 : 1,
       });
       const offer = h.start();
-      await tick();
+      await setImmediate();
       assert.deepEqual(h.prompts, []);
       offer.dispose();
     },

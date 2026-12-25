@@ -1,32 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 import { parse } from "yaml";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand(name, run) { this[name] = run } };
-  export const window = {};
-  export class Range { constructor(start, end) { Object.assign(this, {start, end}) } }
-  export class SnippetString { constructor(value) { this.value = value } }
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+const { commands, window } = fakeVscode();
+
 const { registerTargetInsertion } =
   await import("../../../src/editor/target-insertion/target-editor.ts");
-hooks.deregister();
 
 type Choice = { id: string; label: string; field?: string };
 
@@ -82,7 +67,7 @@ async function insert(change?: "membership" | "editor" | "connection") {
       throw new Error("Unexpected request " + type);
     },
   };
-  let remote = { home: "https://home.example/", client } as unknown as Remote;
+  let remote = fakeRemote({ home: "https://home.example/", client });
   const data = homeData(client, ["target.registry"]);
   window.activeTextEditor = editor;
   window.showInformationMessage = window.showWarningMessage = (

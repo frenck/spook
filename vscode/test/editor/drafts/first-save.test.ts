@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 import { firstSave } from "../../../src/editor/drafts/first-save.ts";
+import { fakeRemote } from "../../home.ts";
 
 const text =
   "alias: Test\ninitial_state: false\nuse_blueprint:\n  path: hall.yaml\n  input:\n    lamp: light.hall\n";
@@ -15,42 +15,33 @@ function setup(error?: string) {
     { key: "new:1", snapshot: { revision: "", text } },
   );
   const events: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: {
-        capabilities: [
-          "automation.create",
-          "automation.open",
-          "automation.save",
-        ],
-      },
-      async request(type: string) {
-        events.push(type);
-        if (type === "blueprint/list")
-          return {
-            "hall.yaml": {
-              metadata: {
-                name: "Hall",
-                domain: "automation",
-                input: { lamp: { name: "Light" } },
-              },
+    capabilities: ["automation.create", "automation.open", "automation.save"],
+    async request(type: string) {
+      events.push(type);
+      if (type === "blueprint/list")
+        return {
+          "hall.yaml": {
+            metadata: {
+              name: "Hall",
+              domain: "automation",
+              input: { lamp: { name: "Light" } },
             },
-          };
-        if (type === "spook/editor/create_automation") {
-          if (error) throw Object.assign(new Error(error), { code: error });
-          return {
-            revision: "saved",
-            loaded: true,
-            entity_id: "automation.test",
-            key: "42",
-          };
-        }
-        return { key: "42", revision: "saved" };
-      },
+          },
+        };
+      if (type === "spook/editor/create_automation") {
+        if (error) throw Object.assign(new Error(error), { code: error });
+        return {
+          revision: "saved",
+          loaded: true,
+          entity_id: "automation.test",
+          key: "42",
+        };
+      }
+      return { key: "42", revision: "saved" };
     },
-  } as unknown as Remote;
+  });
   const save = (current = () => true) =>
     firstSave({
       draft,

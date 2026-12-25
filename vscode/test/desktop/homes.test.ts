@@ -5,21 +5,11 @@ import test from "node:test";
 
 import type { Address } from "../../src/connection/home.ts";
 import { Homes } from "../../src/desktop/homes.ts";
+import { fakeSecrets } from "../storage.ts";
 
 function storage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
-  return {
-    values,
-    async get(key: string) {
-      return values.get(key);
-    },
-    async store(key: string, value: string) {
-      values.set(key, value);
-    },
-    async delete(key: string) {
-      values.delete(key);
-    },
-  };
+  return { values, ...fakeSecrets(values) };
 }
 
 const kitchen = { clientId: "client", refreshToken: "kitchen-token" };

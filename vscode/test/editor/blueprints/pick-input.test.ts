@@ -1,23 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { InputBoxOptions, QuickPickOptions } from "vscode";
 
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api = "data:text/javascript,export const window={}";
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { pickInput } =
   await import("../../../src/editor/blueprints/pick-input.ts");
-hooks.deregister();
 
 type Row = { label: string; value: unknown; picked: boolean };
 function fixture() {

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   clearEntityWatches,
   watchList,
 } from "../../../../src/editor/explore/tree/watch.ts";
+import { fakeRemote } from "../../../home.ts";
+import { fakeMemento } from "../../../storage.ts";
 
 const lamp = "light.hall";
 const fan = "fan.kitchen";
@@ -22,43 +23,34 @@ function host() {
     stopped: boolean;
   }[] = [];
   function remote(home: string) {
-    return {
+    return fakeRemote({
       home,
-      address: home,
-      client: {
-        subscribe(
-          type: string,
-          fields: { entity_ids: string[] },
-          send: (event: unknown) => void,
-        ) {
-          assert.equal(type, "subscribe_entities");
-          assert.ok(fields.entity_ids.length);
-          return new Promise<() => void>((resolve, reject) => {
-            const sub = {
-              home,
-              ids: fields.entity_ids,
-              send,
-              ack: () =>
-                resolve(() => {
-                  sub.stopped = true;
-                }),
-              fail: () => reject(Error("denied")),
-              stopped: false,
-            };
-            subscriptions.push(sub);
-          });
-        },
+      subscribe(
+        type: string,
+        fields: { entity_ids: string[] },
+        send: (event: unknown) => void,
+      ) {
+        assert.equal(type, "subscribe_entities");
+        assert.ok(fields.entity_ids.length);
+        return new Promise<() => void>((resolve, reject) => {
+          const sub = {
+            home,
+            ids: fields.entity_ids,
+            send,
+            ack: () =>
+              resolve(() => {
+                sub.stopped = true;
+              }),
+            fail: () => reject(Error("denied")),
+            stopped: false,
+          };
+          subscriptions.push(sub);
+        });
       },
-    } as unknown as Remote;
+    });
   }
   let changes = 0;
-  const state = {
-    get: <T>(key: string) => storage.get(key) as T,
-    async update(key: string, value: unknown) {
-      if (value === undefined) storage.delete(key);
-      else storage.set(key, value);
-    },
-  };
+  const state = fakeMemento(storage);
   const list = watchList(state, () => changes++);
   list.connect(remote("house"));
   return {
@@ -91,7 +83,7 @@ test("watch only visible pins, apply Core snapshots and patches, retain no state
     },
   });
   sub.ack();
-  await tick();
+  await setImmediate();
   assert.equal(list.status(), "live");
   assert.equal(list.states().size, 2);
   assert.equal(list.states().get(fan), undefined);
@@ -137,17 +129,17 @@ test("ignore old callbacks and release late subscriptions across homes and dispo
   const count = changes();
   old.send({ a: { [lamp]: { s: "on" } } });
   old.ack();
-  await tick();
+  await setImmediate();
   assert.equal(old.stopped, true);
   assert.equal(changes(), count);
   active.fail();
-  await tick();
+  await setImmediate();
   assert.equal(list.status(), "unavailable");
   list.connect(remote("house"));
   assert.deepEqual(list.ids(), [lamp]);
   list.dispose();
   subscriptions[2].ack();
-  await tick();
+  await setImmediate();
   assert.equal(subscriptions[2].stopped, true);
   assert.equal(list.status(), "paused");
 });
@@ -242,10 +234,10 @@ test("forgetting a home clears its watches after the last in-flight write", asyn
     await update(key, value);
   };
   const adding = list.add(lamp);
-  await tick();
+  await setImmediate();
   list.connect();
   const clearing = clearEntityWatches(state, "house");
-  await tick();
+  await setImmediate();
   assert.deepEqual(writes, [[lamp]]);
   finish();
   await Promise.all([adding, clearing]);
@@ -261,7 +253,7 @@ test("reconnecting during sign-out never subscribes to old or pending watches", 
   await list.add(lamp);
   const update = state.update;
   state.update = async (key, value) => {
-    await tick();
+    await setImmediate();
     await update(key, value);
   };
   const adding = list.add(fan);

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { entityCatalog } from "../../../src/editor/home/entities.ts";
@@ -9,27 +8,12 @@ import {
   attributeTarget,
 } from "../../../src/editor/hover/attribute-link.ts";
 import { targetCard } from "../../../src/editor/hover/hover-card.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={}, env={}, window={}, workspace={}, Uri={}, ColorThemeKind={};
-  export class MarkdownString {
-    constructor(value = ""){this.value=value}
-    appendText(text){this.value+=text;return this}
-    appendMarkdown(text){return this.appendText(text)}
-  }
-`);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+fakeVscode();
+
 const { hoverContents, cardMarkdown } =
   await import("../../../src/editor/hover/hover-markdown.ts");
-hooks.deregister();
 
 test("a hover answers first, then says why, and ends with the details", () => {
   const { value } = cardMarkdown({

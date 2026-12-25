@@ -1,31 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument } from "vscode";
 
 import { lineEnds } from "../../../../src/editor/live/line-ends.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const window={}, languages={}, workspace={}, extensions={};
- export const DiagnosticSeverity={Error:0, Warning:1, Information:2, Hint:3};
- export class ThemeColor { constructor(id){this.id=id;} }
- export class Range { constructor(start,end){this.start=start;this.end=end;} }
- export class Disposable {static from(...items){return {dispose(){for(const item of items)item.dispose()}}}}
-`);
-const { window, languages, workspace, extensions } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
-  },
-});
+const { window, languages, workspace, extensions } = fakeVscode();
+
 const { registerInlineDiagnostics } =
   await import("../../../../src/editor/validation/inline/diagnostics.ts");
-hooks.deregister();
 
 function issue(
   line: number,

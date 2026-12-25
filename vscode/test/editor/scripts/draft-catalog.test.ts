@@ -7,6 +7,7 @@ import { Draft } from "../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { draftCatalog } from "../../../src/editor/scripts/draft-catalog.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { fakeDocument } from "../../document.ts";
 
 const home = "https://one.test";
 const identity = {
@@ -31,16 +32,11 @@ function setup() {
         revision: "A",
       },
     );
-    const doc = {
-      uri: { scheme: "spook" } as Uri,
-      version: 1,
-      isClosed: false,
+    const doc = fakeDocument(() => doc.text, {
+      uri: { scheme: "spook" },
       text: edited,
-      getText() {
-        return this.text;
-      },
-    };
-    documents.push(doc as unknown as TextDocument);
+    });
+    documents.push(doc);
     drafts.set(doc.uri, draft);
     return { doc, draft };
   }

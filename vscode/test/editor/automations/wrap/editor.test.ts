@@ -1,51 +1,22 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { parse } from "yaml";
 
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {registerCommand: (id, run) => {commands[id] = run}};
-  export const window = {};
-  export const languages = {
-    registerCodeActionsProvider: (_, provider) => {languages.provider = provider},
-  };
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class CodeAction {constructor(title, kind) {this.title = title; this.kind = kind}}
-  const kind = (name) => ({name, contains: (other) => other.name.startsWith(name)});
-  export const CodeActionKind = {
-    RefactorRewrite: kind("refactor.rewrite"),
-    RefactorExtract: kind("refactor.extract"),
-  };
-  export const CodeActionTriggerKind = {Invoke: 1, Automatic: 2};
-  export const ViewColumn = {Beside: -2};
-  export const Disposable = {from: () => ({})};
-  export class SnippetString {
-    value = "";
-    appendText(text) {this.value += text; return this}
-    appendTabstop() {this.value += "¦"; return this}
-  }
-  export class SnippetTextEdit {
-    static replace(range, snippet) {return {range, newText: snippet.value}}
-  }
-  export class WorkspaceEdit {
-    edits = [];
-    set(_, edits) {this.edits = edits}
-    replace(_, range, newText) {this.edits.push({range, newText})}
-  }
-`);
-const { commands, languages, window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+const { commands, languages, window } = fakeVscode({
+  languages: {
+    registerCodeActionsProvider: (_, provider) => {
+      languages.provider = provider;
+    },
+  },
 });
+
 const { registerStepWrapping } =
   await import("../../../../src/editor/automations/wrap/editor.ts");
-hooks.deregister();
 
 const original = `actions:
   - delay: 1
@@ -59,13 +30,7 @@ function open(initial = original) {
   const messages: string[] = [];
   const created: string[] = [];
   const state = { current: true };
-  const doc = {
-    uri: { scheme: "spook" },
-    getText: (range?: { start: number; end: number }) =>
-      range ? text.slice(range.start, range.end) : text,
-    offsetAt: (position: number) => position,
-    positionAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(() => text, { uri: { scheme: "spook" } });
   const resolve = (async () => ({
     text,
     start: 0,
@@ -133,11 +98,11 @@ test("a selection of whole lines offers every block", async () => {
   const [edit] = found[0].edit.edits;
   const { start, end } = edit.range;
   assert.equal(
-    original.slice(0, start) + edit.newText + original.slice(end),
+    original.slice(0, start) + edit.snippet.value + original.slice(end),
     `actions:
   - delay: 1
   - if:
-      - ¦
+      - $0
     then:
       - delay: 2
       - delay: 3

@@ -1,24 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { fakeMemento } from "../../../storage.ts";
 import {
   executed,
-  loadTyping,
-  memento,
   openEditor,
   type Options as EditorOptions,
   settings,
 } from "../typing-editor.ts";
 
-const { registerNewLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/new-line/typing.ts"),
-);
-const { ownChanges } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
-);
+const { registerNewLines } =
+  await import("../../../../src/editor/yaml/new-line/typing.ts");
+const { ownChanges } =
+  await import("../../../../src/editor/yaml/typing/own-changes.ts");
 
 const register = (recognized = true) =>
-  registerNewLines(async () => recognized, ownChanges(memento()));
+  registerNewLines(async () => recognized, ownChanges(fakeMemento()));
 
 type Options = EditorOptions & { typed?: string; recognized?: boolean };
 

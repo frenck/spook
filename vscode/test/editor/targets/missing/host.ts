@@ -1,5 +1,3 @@
-import { registerHooks } from "node:module";
-
 import type { ExtensionContext, QuickPickItem } from "vscode";
 
 import { sections } from "../../../../src/editor/configuration/sections.ts";
@@ -10,31 +8,20 @@ import {
   targetReferences,
 } from "../../../../src/editor/targets/target-references.ts";
 import { templateEntityReferences } from "../../../../src/editor/targets/template-references.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
+import { type WorkspaceEdit } from "../../../vscode.ts";
 import { turns } from "../../../wait-for.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={registerCommand(id,run){this[id]=run}}, window={}, workspace={};
-export const QuickInputButtons={Back:{}}, QuickPickItemKind={Separator:-1};
-export class Range {constructor(start,end){this.start=start;this.end=end}}
-export class WorkspaceEdit {
-  changes=[];
-  replace(uri,{start,end},text){this.changes.push({start,end,text})}
-}
-export function registerYamlReview(){return (...args)=>window.review(...args)}
-`);
-const { commands, window, workspace, QuickInputButtons } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" || name.endsWith("/yaml/review.ts")
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { commands, window, workspace, QuickInputButtons } = fakeVscode();
+fakeModule((name) => name.endsWith("/yaml/review.ts"), {
+  registerYamlReview:
+    () =>
+    (...given: unknown[]) =>
+      window.review(...given),
 });
 const { registerMissingReplacement } =
   await import("../../../../src/editor/targets/missing/editor.ts");
-hooks.deregister();
 
 export type Row = QuickPickItem & { answer?: unknown };
 export type Picker = {
@@ -83,13 +70,7 @@ export function missingHost(
     scheme: kind === "linked" ? "file" : "spook",
     toString: () => "page",
   };
-  const doc = {
-    uri,
-    version: 1,
-    isClosed: false,
-    getText: () => host.text,
-    positionAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(() => host.text, { uri });
   const host = {
     text,
     home,
@@ -149,11 +130,12 @@ export function missingHost(
       typeof host.approve === "function" ? host.approve() : host.approve;
     return approved && current();
   };
-  workspace.applyEdit = async ({
-    changes,
-  }: {
-    changes: { start: number; end: number; text: string }[];
-  }) => {
+  workspace.applyEdit = async ({ edits }: WorkspaceEdit) => {
+    const changes = edits.map(({ range: { start, end }, text }) => ({
+      start,
+      end,
+      text,
+    }));
     host.edits.push(changes);
     host.text = changes.reduceRight(
       (result, { start, end, text }) =>

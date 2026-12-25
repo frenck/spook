@@ -1,33 +1,17 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as turn } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import { waitFor } from "../../wait-for.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, workspace = {}, env = {};
-  export const ProgressLocation = { Window: 10 };
-  export const InputBoxValidationSeverity = { Info: 1 };
-  export const QuickInputButtons = { Back: { tooltip: "Back" } };
-  export class ThemeIcon {}
-  export class Uri {}
-`);
-const { commands, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window, workspace } = fakeVscode();
+
 const { registerRunNow } =
   await import("../../../src/editor/run-now/register.ts");
-hooks.deregister();
 
 type Raw = Record<string, unknown>;
 type Asked = { text: string; detail?: string; buttons: string[] };
@@ -135,25 +119,22 @@ function setup({
   let run!: (target?: unknown) => Promise<void>;
   let look = 0;
 
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities },
-      async request(type: string, payload: Raw) {
-        if (type === "spook/editor/run_now") {
-          sent.push(payload);
-          return answer();
-        }
-        assert.equal(type, "spook/editor/dry_run");
-        looked.push(payload);
-        // The one that is only for the conditions.
-        if (!payload.trigger) return conditions(says);
-        const value = looks[Math.min(look++, looks.length - 1)];
-        return typeof value === "function" ? value() : value;
-      },
+    capabilities,
+    async request(type: string, payload: Raw) {
+      if (type === "spook/editor/run_now") {
+        sent.push(payload);
+        return answer();
+      }
+      assert.equal(type, "spook/editor/dry_run");
+      looked.push(payload);
+      // The one that is only for the conditions.
+      if (!payload.trigger) return conditions(says);
+      const value = looks[Math.min(look++, looks.length - 1)];
+      return typeof value === "function" ? value() : value;
     },
-  };
+  });
   const connection = {
     now: remote as typeof remote | undefined,
     lose: () => (connection.now = undefined),
@@ -531,7 +512,7 @@ test("does not know whether it ran when the answer never came", async () => {
       select: ({ buttons }) => buttons[0],
     });
     await made.run();
-    await turn();
+    await setImmediate();
 
     assert.deepEqual(texts(made.asked), [
       "Run Hall now?",
@@ -555,7 +536,7 @@ test("a connection that drops while it runs still leads to its runs", async () =
     select: ({ buttons }) => buttons[0],
   });
   await run();
-  await turn();
+  await setImmediate();
   assert.match(asked[1].text, /^Spook does not know whether Hall ran\./);
   assert.equal(asked.length, 2);
   assert.equal(sent.length, 1);

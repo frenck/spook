@@ -1,44 +1,41 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { TextDocument } from "vscode";
+import type { Location, TextDocument } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window={messages:[],showInformationMessage(message){this.messages.push(message)}};
-export const commands={
-  registerCommand(id,run){this.id=id;this.run=run},
-  executeCommand(...args){this.executed=args},
-};
-export const languages={registerReferenceProvider(selector,provider){this.provider=provider}};
-export const FileType={File:1,Directory:2}, FileSystemError=Error;
-export const workspace={};
-export class Uri{
-  constructor(path){this.path=path;this.scheme="file"}
-  static joinPath(root,...parts){return new Uri([root.path,...parts].join("/"))}
-  toString(){return "file:"+this.path}
-}
-export class Range{constructor(...args){this.values=args}}
-export class Location{constructor(uri,range){this.path=uri.path;this.range=range.values}}
-`);
-const { window, commands, languages, workspace, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { window, commands, languages, workspace, Range, Uri } = fakeVscode({
+  window: {
+    messages: [],
+    showInformationMessage(message) {
+      this.messages.push(message);
+    },
+  },
+  commands: {
+    registerCommand(id, run) {
+      this.id = id;
+      this.run = run;
+    },
+    executeCommand(...args) {
+      this.executed = args;
+    },
+  },
+  languages: {
+    registerReferenceProvider(_, provider) {
+      this.provider = provider;
+    },
   },
 });
+
 const { registerIncludingFiles, registerIncludeReferences } =
   await import("../../../../src/editor/configuration/parents/references.ts");
 const { configurationProjects } =
   await import("../../../../src/editor/configuration/workspace.ts");
-hooks.deregister();
 
 function fixture() {
-  const folder = { uri: new Uri("/home") };
+  const folder = { uri: Uri.file("/home") };
   const files = new Map([
     [
       "/home/configuration.yaml",
@@ -71,13 +68,8 @@ function fixture() {
       return [...entries];
     },
   };
-  function doc(path: string, text = files.get(path)) {
-    return {
-      uri: new Uri(path),
-      getText: () => text,
-      version: 1,
-      offsetAt: (pos: number) => pos,
-    } as unknown as TextDocument;
+  function doc(path: string, text = files.get(path)!) {
+    return fakeDocument(text, { uri: Uri.file(path) });
   }
   const dirty = doc(
     "/home/packages/day.yaml",
@@ -104,7 +96,6 @@ function fixture() {
   return { root, dirty, doc, reads, files, projects, references };
 }
 
-type Hit = { path: string; range: number[] };
 test("show direct and nested parents from the current project, using dirty text and one location per path occurrence", async () => {
   const { doc, reads, references, dirty, root } = fixture();
   const leaf = doc("/home/lights.yaml");
@@ -116,12 +107,12 @@ test("show direct and nested parents from the current project, using dirty text 
   assert.equal(uri, leaf.uri);
   assert.equal(position, 3);
   assert.deepEqual(
-    locations.map(({ path, range }: Hit) => [path, range]),
+    locations.map(({ uri, range }: Location) => [uri.path, range]),
     [
-      ["/home/packages/day.yaml", [0, 15, 0, 31]],
-      ["/home/packages/day.yaml", [1, 16, 1, 30]],
-      ["/home/packages/sub/night.yaml", [0, 17, 0, 34]],
-      ["/home/configuration.yaml", [1, 31, 1, 39]],
+      ["/home/packages/day.yaml", new Range(0, 15, 0, 31)],
+      ["/home/packages/day.yaml", new Range(1, 16, 1, 30)],
+      ["/home/packages/sub/night.yaml", new Range(0, 17, 0, 34)],
+      ["/home/configuration.yaml", new Range(1, 31, 1, 39)],
     ],
   );
   const before = reads.slice();

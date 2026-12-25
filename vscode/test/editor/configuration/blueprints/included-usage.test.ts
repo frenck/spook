@@ -6,6 +6,7 @@ import {
   instanceReferences,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 const definition = "blueprints/automation/hall.yaml";
 const parent = "automations.yaml";
@@ -35,23 +36,7 @@ actions:
     "options/nested/values.yaml": nested,
     [other]: "lamp: light.other\nwrong: true",
   };
-  const data = await project({
-    async read(path) {
-      const text = files[path];
-      if (text === undefined) throw new Error("Unreadable");
-      return text;
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(files)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(files));
   return {
     data,
     problems: (path: string) => blueprintProblems({ data, path }, files[path]!),

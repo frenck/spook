@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { templateEntityScope } from "../../../src/editor/variables/template-entities.ts";
+import { fakeDocument } from "../../document.ts";
 
 function scope(text: string, mark: string, area = "template") {
   const offset = text.indexOf(mark);
   assert.notEqual(offset, -1, mark);
-  return templateEntityScope({ version: 1, getText: () => text }, area, offset)
-    ?.variables;
+  return templateEntityScope(fakeDocument(text), area, offset)?.variables;
 }
 
 function names(text: string, mark: string, area = "template") {
@@ -151,7 +151,7 @@ test("scope follows inline, named and merged package contexts and legacy action 
   assert.equal(scope(body, "metadata", "fragment"), undefined);
   assert.equal(
     templateEntityScope(
-      { version: 1, getText: () => body },
+      fakeDocument(body),
       undefined,
       body.indexOf("metadata"),
     ),
@@ -214,7 +214,7 @@ test("return the owning block in source coordinates for trigger member completio
     sensor: {state: "{{ first }}"}
   - triggers: [{trigger: event}]
     sensor: {state: "{{ second }}"}`;
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   const offset = text.indexOf("second");
   const active = templateEntityScope(doc, "root", offset);
   assert.equal(active?.block.range?.[0], text.lastIndexOf("triggers:"));

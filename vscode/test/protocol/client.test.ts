@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { openLog } from "../../src/log.ts";
 import { connectEditor } from "../../src/protocol/client.ts";
@@ -533,7 +534,6 @@ for (const issue of [
 ]) {
   test(`diagnose unavailable editor: ${issue}`, async () => {
     const s = session();
-    const tick = () => new Promise((resolve) => setImmediate(resolve));
     s.authenticate();
     s.failure(1, "unknown_command");
     const rejected = assert.rejects(
@@ -542,11 +542,11 @@ for (const issue of [
         ? { code: issue }
         : { issue },
     );
-    await tick();
+    await setImmediate();
     assert.deepEqual(s.sent.at(-1), { id: 2, type: "auth/current_user" });
     s.success(2, { is_admin: issue !== "unauthorized" });
     if (issue !== "unauthorized") {
-      await tick();
+      await setImmediate();
       assert.deepEqual(s.sent.at(-1), {
         id: 3,
         type: "manifest/get",
@@ -556,7 +556,7 @@ for (const issue of [
       else if (issue === "error") s.failure(3, "unexpected");
       else {
         s.success(3, { domain: "spook" });
-        await tick();
+        await setImmediate();
         assert.deepEqual(s.sent.at(-1), {
           id: 4,
           type: "config_entries/get",
@@ -643,7 +643,6 @@ for (const outcome of ["retry", "cancel", "manual"] as const) {
         await request("marketplace/info");
         return outcome;
       });
-      const tick = () => new Promise((resolve) => setImmediate(resolve));
       const rejected = assert.rejects(
         s.ready,
         outcome === "manual"
@@ -652,11 +651,11 @@ for (const outcome of ["retry", "cancel", "manual"] as const) {
       );
       s.authenticate();
       s.failure(1, "unknown_command");
-      await tick();
+      await setImmediate();
       s.success(2, { is_admin: true });
-      await tick();
+      await setImmediate();
       s.failure(3, "not_found");
-      await tick();
+      await setImmediate();
       assert.equal(s.sent.at(-1)?.type, "marketplace/info");
       s.success(4, {});
       await rejected;

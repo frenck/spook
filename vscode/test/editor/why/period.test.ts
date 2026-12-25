@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," + encodeURIComponent("export const window = {};");
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
-});
+const { window } = fakeVscode();
+
 const { atText, choosePeriod, hoursText } =
   await import("../../../src/editor/why/period.ts");
-hooks.deregister();
 
 const remote = { timeZone: "Europe/Amsterdam" } as Remote;
 

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, TextDocument } from "vscode";
@@ -8,30 +7,27 @@ import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const mock =
-  "data:text/javascript," +
-  encodeURIComponent(`
-const listen=()=>({dispose(){}});
-export const commands={registerCommand:listen}, env={}, Uri={parse:value=>value};
-export const window={tabGroups:{activeTabGroup:{}},onDidChangeTextEditorSelection:listen,onDidChangeVisibleTextEditors:listen};
-export const workspace={onDidChangeTextDocument:listen,onDidCloseTextDocument:listen};
-export const languages={registerHoverProvider:listen};
-export class Range{}
-export class Selection{}
-export const TextEditorRevealType={};
-`);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: mock, shortCircuit: true }
-      : next(name, context);
+const listen = () => ({ dispose() {} });
+const { commands, env, window, workspace } = fakeVscode({
+  commands: { registerCommand: listen },
+  Uri: { parse: String },
+  window: {
+    tabGroups: { activeTabGroup: {} },
+    onDidChangeTextEditorSelection: listen,
+    onDidChangeVisibleTextEditors: listen,
   },
+  workspace: {
+    onDidChangeTextDocument: listen,
+    onDidCloseTextDocument: listen,
+  },
+  languages: { registerHoverProvider: listen },
 });
-const { commands, env, window, workspace } = await import(mock);
+
 const { registerInspection } =
   await import("../../../src/editor/inspection/inspect-editor.ts");
-hooks.deregister();
 
 function host(key = "hall") {
   const internal: string[] = [];
@@ -76,17 +72,14 @@ function host(key = "hall") {
     external.push(url);
     return true;
   };
-  state.current = {
+  state.current = fakeRemote({
     home: studioHome,
-    address: studioHome,
-    client: {
-      result: { capabilities: ["editor.inspect"] },
-      async subscribe(_: string, fields: { session: string }) {
-        state.session = fields.session;
-        return () => state.stops++;
-      },
+    capabilities: ["editor.inspect"],
+    async subscribe(_: string, fields: { session: string }) {
+      state.session = fields.session;
+      return () => state.stops++;
     },
-  } as unknown as Remote;
+  });
   const inspection = registerInspection(
     { subscriptions: [] } as unknown as ExtensionContext,
     { open: async () => item } as unknown as EditorAPI,

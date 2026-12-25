@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import {
   outlineDocument,
@@ -9,6 +8,7 @@ import {
 } from "../../../src/editor/outline/content.ts";
 import { indexNodes } from "../../../src/editor/outline/nodes.ts";
 import { resolvedTargets } from "../../../src/editor/outline/resolved-targets.ts";
+import { fakeRemote } from "../../home.ts";
 import { home as house } from "../targets/reach/home.ts";
 
 const active = () => false;
@@ -30,14 +30,12 @@ const result = {
 
 function home(answer = (): unknown => result) {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      async request(type: string, data: unknown) {
-        calls.push([type, data]);
-        return answer();
-      },
+  const remote = fakeRemote({
+    async request(type: string, data: unknown) {
+      calls.push([type, data]);
+      return answer();
     },
-  } as unknown as Remote;
+  });
   return { calls, remote };
 }
 

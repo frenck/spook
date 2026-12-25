@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, QuickPickItem } from "vscode";
@@ -8,67 +7,58 @@ import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, env = {}, workspace = {};
-  export const Uri = { parse: value => value };
-  export const QuickPickItemKind = { Separator: -1 };
-  export class Selection {
-    constructor(start,end){this.start=start; this.end=end;}
-  }
-  export const tree = {};
-  export const searchHome = () => tree.search();
-  export const entityTree = () => tree;
-  export const livePages = () => ({ changeHome: idle });
-  export const registerGraph = () => graph;
-  export const told = [], graph = {changeHome(remote, home){told.push(home ?? "nobody")}, async open(){}};
-  export const tellAway = async ({ name }) => { told.push(name) };
-  export const picker = {};
-  export const pickEntity = (...args) => picker.pick(...args);
-  function idle() {}
-  export function registerWatch() { return { refreshLinks: idle, update: idle }; }
-  export {
-    idle as organizeHome, idle as firmwareNavigation, idle as devices,
-    idle as browseXray, idle as sourceEntity, idle as registerEntityDrop, idle as registerEntityPaste, idle as registerPasteCommand,
-    idle as inspectEntity,
-    idle as pickDocumentEntity, idle as pickEntityUse, idle as connectionLost
-  };
-`);
-const { commands, env, workspace, tree, told, window, picker } = await import(
-  api
-);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" ||
-      (context.parentURL?.endsWith("/explore/entity-editor.ts") &&
-        !name.startsWith("../../connection/") &&
-        name !== "../../i18n.ts" &&
-        name !== "./targets/explain.ts" &&
-        name !== "../copilot/chat.ts" &&
-        name !== "../too-old.ts" &&
-        name !== "../targets/names/place.ts" &&
-        name !== "../hover/attribute-link.ts" &&
-        name !== "../../protocol/capabilities.ts" &&
-        name !== "../../protocol/values.ts" &&
-        name !== "../scripts/identities.ts" &&
-        name !== "../workspace/ownership.ts" &&
-        name !== "../drafts/draft.ts")
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { commands, env, workspace, window } = fakeVscode({
+  Uri: { parse: String },
 });
+
+// What stands around it only keeps what it is told.
+const told: string[] = [];
+const tree: any = {};
+const picker: any = {};
+const idle = () => {};
+const graph = {
+  changeHome: (_: unknown, home = "nobody") => told.push(home),
+  async open() {},
+};
+fakeModule("../away-notice.ts", {
+  tellAway: async ({ name }) => void told.push(name),
+});
+fakeModule("./entity-picker.ts", {
+  pickEntity: (...given) => picker.pick(...given),
+});
+fakeModule("./home-picker.ts", { searchHome: () => tree.search() });
+fakeModule("./inspection/pages.ts", {
+  livePages: () => ({ changeHome: idle }),
+});
+fakeModule("./tree/entity-tree.ts", { entityTree: () => tree });
+fakeModule("./xray/graph/panel.ts", { registerGraph: () => graph });
+fakeModule("../watch/watch.ts", {
+  registerWatch: () => ({ refreshLinks: idle, update: idle }),
+});
+fakeModule("../esphome/devices.ts", { devices: idle });
+fakeModule("../esphome/navigation.ts", { firmwareNavigation: idle });
+fakeModule("./document-entities.ts", {
+  pickDocumentEntity: idle,
+  pickEntityUse: idle,
+});
+fakeModule("./entity-at.ts", { sourceEntity: idle });
+fakeModule("./inspection/inspector.ts", { inspectEntity: idle });
+fakeModule("./tree/entity-drop.ts", { registerEntityDrop: idle });
+fakeModule("./tree/entity-paste.ts", {
+  registerEntityPaste: idle,
+  registerPasteCommand: idle,
+});
+fakeModule("./tree/organize.ts", { organizeHome: idle });
+fakeModule("./xray/browser.ts", { browseXray: idle });
+fakeModule("./xray/connection-lost.ts", { connectionLost: idle });
 const { registerEntities } =
   await import("../../../src/editor/explore/entity-editor.ts");
-hooks.deregister();
 
 test("open device registry pages only for current selections on the same home", async () => {
-  const calls = new Map<string, (row: unknown) => Promise<void>>();
-  commands.registerCommand = (
-    id: string,
-    run: (row: unknown) => Promise<void>,
-  ) => calls.set(id, run);
   const links: string[] = [];
   env.openExternal = (link: string) => {
     links.push(link);
@@ -89,7 +79,7 @@ test("open device registry pages only for current selections on the same home", 
     async () => undefined,
     {} as Parameters<typeof registerEntities>[3],
   );
-  const open = calls.get("spook.openDeviceInHome")!;
+  const open = commands["spook.openDeviceInHome"];
   workspace.isTrusted = true;
   for (const device of devices) await open(device);
   await open({ ...devices[0] });
@@ -117,11 +107,6 @@ test("open device registry pages only for current selections on the same home", 
 });
 
 test("while the home is away, rows still copy and the rest says why it waits", async () => {
-  const calls = new Map<string, (row: unknown) => Promise<void>>();
-  commands.registerCommand = (
-    id: string,
-    run: (row: unknown) => Promise<void>,
-  ) => calls.set(id, run);
   const copied: string[] = [];
   env.clipboard = { writeText: async (id: string) => copied.push(id) };
   window.setStatusBarMessage = () => {};
@@ -138,8 +123,8 @@ test("while the home is away, rows still copy and the rest says why it waits", a
       typeof registerEntities
     >[3],
   );
-  const copy = calls.get("spook.copyEntityId")!;
-  const graph = calls.get("spook.xrayGraph")!;
+  const copy = commands["spook.copyEntityId"];
+  const graph = commands["spook.xrayGraph"];
   entities.connect(remote);
   await graph("row");
   told.length = 0;
@@ -192,43 +177,29 @@ function linked(
   const section = sections(text, kind)[1];
   const target = text.indexOf("hall");
   const cursor = elsewhere ? text.indexOf("light.turn_on") - 20 : target;
-  const calls = new Map<string, (link?: unknown) => Promise<void>>();
-  commands.registerCommand = (
-    id: string,
-    run: (link?: unknown) => Promise<void>,
-  ) => calls.set(id, run);
   const requests: unknown[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: {
-      async request(type: string, fields: unknown) {
-        requests.push({ type, fields });
-        return {
-          includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
-          excludes: [],
-        };
-      },
+    async request(type: string, fields: unknown) {
+      requests.push({ type, fields });
+      return {
+        includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
+        excludes: [],
+      };
     },
-  } as unknown as Remote;
+  });
   const messages: string[] = [];
   const rows: QuickPickItem[] = [];
   const revealed: string[] = [];
-  const document = {
+  const document = linedDocument(text, {
     uri: {
       scheme: "file",
       path: "/home/" + kind + "s.yaml",
       toString: () => "file:///my%20home/" + kind + "s.yaml",
     },
     version: 3,
-    getText: () => text,
-    offsetAt: (p: { offset: number }) => p.offset,
-    positionAt: (offset: number) => ({
-      offset,
-      line: text.slice(0, offset).split("\n").length - 1,
-    }),
-  };
+  });
   workspace.isTrusted = true;
   window.activeTextEditor = {
     document,
@@ -272,8 +243,8 @@ function linked(
     rows,
     revealed,
     link: { uri: document.uri.toString(), version: 3, offset: target },
-    explain: calls.get("spook.explainTarget")!,
-    compare: calls.get("spook.compareTarget")!,
+    explain: commands["spook.explainTarget"],
+    compare: commands["spook.compareTarget"],
   };
 }
 
@@ -350,9 +321,6 @@ test("a link to text that changed does not turn to the line of the cursor", asyn
 });
 
 test("Search Home Assistant opens the clicked device only on the originating home", async () => {
-  const calls = new Map<string, () => Promise<void>>();
-  commands.registerCommand = (id: string, run: () => Promise<void>) =>
-    calls.set(id, run);
   const links: string[] = [];
   env.openExternal = (link: string) => {
     links.push(link);
@@ -370,7 +338,7 @@ test("Search Home Assistant opens the clicked device only on the originating hom
     async () => undefined,
     { hasFolders: () => false } as Parameters<typeof registerEntities>[3],
   );
-  const find = calls.get("spook.findHome")!;
+  const find = commands["spook.findHome"];
   await find();
   workspace.isTrusted = false;
   await find();
@@ -384,9 +352,6 @@ test("Search Home Assistant opens the clicked device only on the originating hom
 });
 
 test("Open Definition respects ownership, renamed scripts and changes of home", async () => {
-  const calls = new Map<string, () => Promise<void>>();
-  commands.registerCommand = (id: string, run: () => Promise<void>) =>
-    calls.set(id, run);
   workspace.isTrusted = true;
   let id = "automation.renamed";
   let owner = "file";
@@ -394,25 +359,22 @@ test("Open Definition respects ownership, renamed scripts and changes of home", 
   let linked = true;
   let reads = 0;
   const opened: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
-    client: {
-      result: { capabilities: ["editor.ownership"] },
-      async request(type: string) {
-        reads++;
-        assert.equal(type, "spook/editor/ownership");
-        if (change) current = undefined;
-        return [
-          {
-            entity_id: id,
-            ownership: owner,
-            ...(id.startsWith("script.") && { script_key: "key" }),
-          },
-        ];
-      },
+    capabilities: ["editor.ownership"],
+    async request(type: string) {
+      reads++;
+      assert.equal(type, "spook/editor/ownership");
+      if (change) current = undefined;
+      return [
+        {
+          entity_id: id,
+          ownership: owner,
+          ...(id.startsWith("script.") && { script_key: "key" }),
+        },
+      ];
     },
-  } as unknown as Remote;
+  });
   let current: Remote | undefined = remote;
   tree.selected = () => id;
   tree.leaf = () => ({ source: "managed" });
@@ -432,7 +394,7 @@ test("Open Definition respects ownership, renamed scripts and changes of home", 
       },
     } as unknown as Parameters<typeof registerEntities>[3],
   );
-  const open = calls.get("spook.openEntityDefinition")!;
+  const open = commands["spook.openEntityDefinition"];
   await open();
   owner = "managed";
   await open();
@@ -467,11 +429,6 @@ const draft = {
   selection: {},
 };
 function asking(capabilities = ["entity.why", "automation.why_not"]) {
-  const calls = new Map<string, (...args: unknown[]) => Promise<void>>();
-  commands.registerCommand = (
-    id: string,
-    run: (...args: unknown[]) => Promise<void>,
-  ) => calls.set(id, run);
   const entities = new Map(
     ["light.hall", "automation.hall", "automation.other"].map((id) => [
       id,
@@ -490,11 +447,7 @@ function asking(capabilities = ["entity.why", "automation.why_not"]) {
     return undefined;
   };
   const asked: string[] = [];
-  const remote = {
-    home: "https://home.test/",
-    address: "https://home.test/",
-    client: { result: { capabilities } },
-  } as unknown as Remote;
+  const remote = fakeRemote({ home: "https://home.test/", capabilities });
   const data = {
     attributeLinks: new Map([["handle", "automation.hall"]]),
   } as unknown as HomeData;
@@ -515,8 +468,8 @@ function asking(capabilities = ["entity.why", "automation.why_not"]) {
     asked,
     offered,
     wrong,
-    why: (...args: unknown[]) => calls.get("spook.whyState")!(...args),
-    whyNot: (...args: unknown[]) => calls.get("spook.whyNotRun")!(...args),
+    why: (...args: unknown[]) => commands["spook.whyState"](...args),
+    whyNot: (...args: unknown[]) => commands["spook.whyNotRun"](...args),
   };
 }
 

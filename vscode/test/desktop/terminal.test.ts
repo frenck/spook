@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type {
   CancellationToken,
@@ -13,30 +13,20 @@ import { WebSocketServer } from "ws";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { terminals } from "../../src/desktop/terminal/ingress.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window={},workspace={};
-export class CancellationTokenSource {token={isCancellationRequested:false};dispose(){}}
-export class EventEmitter {
- event=cb=>{this.cb=cb}
- fire(data){this.cb?.(data)}
- dispose(){this.cb=undefined}
-}
-export class TerminalProfile {constructor(options){this.options=options}}
-`);
-const hook = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
+const { window, workspace } = fakeVscode({
+  TerminalProfile: class {
+    constructor(options: any) {
+      Object.assign(this, { options });
+    }
   },
 });
+
 const { registerTerminal } =
   await import("../../src/desktop/terminal/profile.ts");
-hook.deregister();
-const { window, workspace } = await import(api);
+
 const token = { isCancellationRequested: false } as CancellationToken;
 
 function fixture(home = "https://home.example/") {
@@ -51,20 +41,17 @@ function fixture(home = "https://home.example/") {
       ingress_url: "/api/hassio_ingress/private_path/",
     }),
   };
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
     name: "Canal House",
     supervisor: true,
-    client: {
-      async request(command: string, { slug }: { slug: string }) {
-        calls.push(command + " " + slug);
-        if (command === "supervisor/ingress/info") return state.info(slug);
-        assert.equal(command, "supervisor/ingress/session");
-        return state.session();
-      },
+    async request(command: string, { slug }: { slug: string }) {
+      calls.push(command + " " + slug);
+      if (command === "supervisor/ingress/info") return state.info(slug);
+      assert.equal(command, "supervisor/ingress/session");
+      return state.session();
     },
-  } as unknown as Remote;
+  });
   workspace.isTrusted = true;
   window.showInformationMessage = (message: string) => messages.push(message);
   window.showWarningMessage = async (
@@ -255,7 +242,7 @@ test("switching homes during Ingress authorization discards the late session", a
   h.profile.refresh();
   assert.equal(closed, 1);
   resolve({ session: "private_cookie" });
-  await new Promise<void>((done) => setImmediate(done));
+  await setImmediate();
   assert.equal(closed, 1);
   assert.doesNotMatch(JSON.stringify(h.messages), /private_|disconnected/);
 });
@@ -347,7 +334,7 @@ for (const mode of ["denied", "route changed", "stopped"]) {
       const [socket] = await connected;
       await once(socket, "message");
       t.mock.timers.tick(30_000);
-      await new Promise<void>((done) => setImmediate(done));
+      await setImmediate();
       assert.equal(h.calls.at(-1), "supervisor/ingress/info a0d7b954_ssh");
       assert.equal(h.calls.length, 4);
       assert.equal(socket.readyState, socket.OPEN);

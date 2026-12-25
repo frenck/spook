@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 import {
   NotLoaded,
   validateDraft,
 } from "../../../src/editor/validation/validation.ts";
+import { fakeRemote } from "../../home.ts";
 
 const draft = {
   home: "https://one.test",
@@ -23,28 +23,22 @@ const issue = {
   message: "expected integer",
 };
 function home(result: unknown, key: string | undefined = draft.key) {
-  return {
+  return fakeRemote({
     home: draft.home,
-    address: draft.home,
-    client: {
-      result: { capabilities: ["editor.validate"] },
-      async request(type: string, payload: unknown) {
-        assert.equal(type, "spook/editor/validate");
-        assert.deepEqual(payload, {
-          kind: "script",
-          ...(key && { key }),
-          config: {
-            alias: "💡",
-            sequence: [
-              { delay: { hours: "bad" } },
-              { service: "light.turn_on" },
-            ],
-          },
-        });
-        return result;
-      },
+    capabilities: ["editor.validate"],
+    async request(type: string, payload: unknown) {
+      assert.equal(type, "spook/editor/validate");
+      assert.deepEqual(payload, {
+        kind: "script",
+        ...(key && { key }),
+        config: {
+          alias: "💡",
+          sequence: [{ delay: { hours: "bad" } }, { service: "light.turn_on" }],
+        },
+      });
+      return result;
     },
-  } as unknown as Remote;
+  });
 }
 test("validation sends structured config without a write, maps errors to values and lint to keys", async () => {
   const lint = {

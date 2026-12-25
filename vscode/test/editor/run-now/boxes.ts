@@ -1,4 +1,4 @@
-import { setImmediate as turn } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 type Listener = (value?: unknown) => void;
 
@@ -52,7 +52,7 @@ export function answerBoxes(
       show() {
         box.open = true;
         shown.push(box);
-        void turn().then(() => act(box, shown.length - 1));
+        void setImmediate().then(() => act(box, shown.length - 1));
       },
       hide: () => tell("hide"),
       dispose: () => (box.open = false),

@@ -1,28 +1,29 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment={Left:1};
-  export const status={show(){this.visible=true},hide(){this.visible=false}};
-  export const window={
-    createStatusBarItem:(id)=>Object.assign(status,{id,visible:false}),
-    onDidChangeActiveTextEditor(fn){this.activate=fn},
-  };
-  export const workspace={onDidChangeTextDocument(fn){this.typed=fn}};
-`);
-const { window, workspace, status } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeStatusBarItem } from "../../../status-bar-item.ts";
+
+const status = fakeStatusBarItem();
+const { window, workspace } = fakeVscode({
+  window: {
+    createStatusBarItem: (id) => Object.assign(status, { id }),
+    onDidChangeActiveTextEditor(fn) {
+      this.activate = fn;
+    },
+  },
+  workspace: {
+    onDidChangeTextDocument(fn) {
+      this.typed = fn;
+    },
+  },
 });
+
 const { oldDraftNotice } =
   await import("../../../../src/editor/workspace/changes/old-draft.ts");
-hooks.deregister();
 
 const now = Date.parse("2026-12-23T12:00:00");
 const day = 86_400_000;
@@ -40,11 +41,7 @@ function fixture(t: TestContext, fields: Record<string, unknown> = {}) {
     edited: now - 22 * day,
     ...fields,
   };
-  const doc = {
-    uri: "spook://hall",
-    isDirty: false,
-    getText: () => "alias: Hallway lighting",
-  };
+  const doc = fakeDocument("alias: Hallway lighting", { uri: "spook://hall" });
   const other = { uri: "file:///notes.txt", isDirty: false };
   const house = { remote: undefined as any };
   window.activeTextEditor = undefined;

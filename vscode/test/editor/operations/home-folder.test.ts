@@ -1,27 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Remote } from "../../../src/connection/session.ts";
-import { fakeRemote } from "./fixtures.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { recordingHome } from "./fixtures.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {isTrusted: true};
-`);
-const { workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
+const { workspace } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { folderOfHome } =
   await import("../../../src/editor/operations/home-folder.ts");
 const { studioHome } = await import("../../../src/connection/home.ts");
-hooks.deregister();
 
-const home = fakeRemote().remote;
-const studio = fakeRemote(undefined, studioHome).remote;
+const home = recordingHome().remote;
+const studio = recordingHome(undefined, studioHome).remote;
 
 function found(
   scheme: string,

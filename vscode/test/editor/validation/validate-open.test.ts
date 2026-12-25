@@ -1,29 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {registerCommand(name, run) { this[name] = run; }};
-  export const window = {}, workspace = {}, ProgressLocation = {};
-  export class TabInputText { constructor(uri) { this.uri = uri; } }
-  export class TabInputTextDiff {}
-`);
-const { commands, window, workspace, TabInputText } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: stub }
-      : next(name, context);
-  },
-});
+const { commands, window, workspace, TabInputText } = fakeVscode();
+
 const { registerValidateOpen } =
   await import("../../../src/editor/validation/validate-open.ts");
-hooks.deregister();
 
 function fixture() {
   const docs = ["one", "two"].map((home) => ({
@@ -38,15 +24,16 @@ function fixture() {
   const summaries: string[] = [];
   window.setStatusBarMessage = window.showWarningMessage = (message: string) =>
     summaries.push(message);
-  window.withProgress = (_options: unknown, task: Function) =>
-    task({ report() {} }, { isCancellationRequested: false });
+  window.withProgress = (
+    _options: unknown,
+    task: (...given: object[]) => unknown,
+  ) => task({ report() {} }, { isCancellationRequested: false });
   function connect(home: string) {
-    remote = {
+    remote = fakeRemote({
       home,
-      address: home,
       name: home,
-      client: { result: { capabilities: ["editor.validate"] } },
-    } as Remote;
+      capabilities: ["editor.validate"],
+    });
   }
   let remote: Remote;
   connect("one");
@@ -140,8 +127,10 @@ test("one question for every draft that needs something installed", async () => 
         { tabs: docs.map(({ uri }) => ({ input: new TabInputText(uri) })) },
       ],
     };
-    window.withProgress = (_options: unknown, task: Function) =>
-      task({ report() {} }, { isCancellationRequested: false });
+    window.withProgress = (
+      _options: unknown,
+      task: (...given: object[]) => unknown,
+    ) => task({ report() {} }, { isCancellationRequested: false });
     const said: string[] = [];
     window.setStatusBarMessage = (message: string) => said.push(message);
     const asked: string[] = [];
@@ -153,11 +142,10 @@ test("one question for every draft that needs something installed", async () => 
       return answer;
     };
 
-    const remote = {
+    const remote = fakeRemote({
       home: "one",
-      address: "one",
-      client: { result: { capabilities: ["editor.validate"] } },
-    } as Remote;
+      capabilities: ["editor.validate"],
+    });
     const needs: Record<string, { domain: string; name: string }[]> = {
       "script.hall": [{ domain: "hue", name: "Philips Hue" }],
       "script.porch": [

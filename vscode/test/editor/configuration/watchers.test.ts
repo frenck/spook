@@ -1,30 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { TextDocument, WorkspaceFolder } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, window = {}, FileType = { File: 1 }, FileChangeType = { Changed: 1, Created: 2, Deleted: 3 };
-  export const Uri = { joinPath: (uri, name) => uri + "/" + name };
-  export class RelativePattern {
-    constructor(folder, pattern) { this.folder = folder; this.pattern = pattern }
-  }
-`);
-const { workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace } = fakeVscode({
+  Uri: { joinPath: (uri, name) => uri + "/" + name },
 });
+
 const { configurationBuffers, configurationWatchers } =
   await import("../../../src/editor/configuration/watchers.ts");
-hooks.deregister();
 
 const yaml = "**/*.{yaml,yml}";
 const anything = "**";
@@ -64,13 +51,13 @@ function host() {
       path.startsWith(item.name + "/"),
     );
   workspace.createFileSystemWatcher = (
-    { folder, pattern }: { folder: WorkspaceFolder; pattern: string },
+    { base, pattern }: { base: WorkspaceFolder; pattern: string },
     ignoreCreate = false,
     ignoreChange = false,
   ) => {
     assert.equal(ignoreCreate, false);
     assert.equal(ignoreChange, pattern === anything);
-    const key = folder.name + "/" + pattern;
+    const key = base.name + "/" + pattern;
     assert.ok(!active.has(key));
     const listeners = new Map<string, (uri: Path) => void>();
     active.set(key, listeners);
@@ -120,7 +107,7 @@ test("only trusted configuration roots get recursive YAML watches", async () => 
   assert.equal(active.size, 0);
   workspace.isTrusted = true;
   watchers.refresh();
-  await tick();
+  await setImmediate();
   assert.deepEqual(
     [...active.keys()],
     ["remote/" + root, "other/" + root, "remote/" + yaml, "remote/" + anything],
@@ -135,17 +122,17 @@ test("only trusted configuration roots get recursive YAML watches", async () => 
 test("creating and deleting configuration.yaml changes the scope and reports each event once", async () => {
   const { active, files, start, fire, created, changed, readAgain } = host();
   const watchers = start();
-  await tick();
+  await setImmediate();
   files.add("home/configuration.yaml");
   fire(root, "create");
-  await tick();
+  await setImmediate();
   fire(yaml, "change", "scripts.yaml");
   fire(root, "change");
   fire(yaml, "change");
   files.clear();
   fire(yaml, "delete");
   fire(root, "delete");
-  await tick();
+  await setImmediate();
   assert.deepEqual([...active.keys()], ["home/" + root]);
   assert.deepEqual(created, ["home"]);
   assert.deepEqual(changed, [
@@ -161,7 +148,7 @@ test("a file that changed is read again, one that comes or goes changes what is 
   const { files, start, fire, changed, readAgain } = host();
   files.add("home/configuration.yaml");
   const watchers = start();
-  await tick();
+  await setImmediate();
 
   fire(yaml, "change", "packages/porch.yaml");
   assert.deepEqual([changed, readAgain], [[], ["home/packages/porch.yaml"]]);
@@ -180,7 +167,7 @@ test("late file checks cannot restore disposed watchers", async () => {
   files.add("home/configuration.yaml");
   const watchers = start();
   watchers.dispose();
-  await tick();
+  await setImmediate();
   assert.equal(active.size, 0);
 });
 
@@ -209,7 +196,7 @@ test("moving or deleting a folder with YAML files reports the configuration", as
   const { files, start, fire, moved, changed } = host();
   files.add("home/configuration.yaml");
   const watchers = start();
-  await tick();
+  await setImmediate();
 
   fire(anything, "delete", "packages/kitchen");
   fire(anything, "create", "packages/dining");

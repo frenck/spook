@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri } from "vscode";
@@ -10,28 +9,13 @@ import {
   proposals,
 } from "../../../../src/editor/targets/refactor/changes.ts";
 import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const workspace={};
- export class Range {constructor(start,end){Object.assign(this,{start,end});}}
- export class WorkspaceEdit {
-   edits=[];
-   replace(uri,range,text){this.edits.push({uri,range,text});}
- }
-`);
-const { workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
-  },
-});
+const { workspace } = fakeVscode();
+
 const { applyChanges } =
   await import("../../../../src/editor/targets/refactor/apply.ts");
-hooks.deregister();
 
 const ref = { kind: "entity", id: "light.old", start: 0, end: 9 } as const;
 const text =
@@ -50,12 +34,7 @@ async function fixture() {
   let active = true;
   const candidates: Candidate[] = ["hall", "study"].map((key) => {
     const uri = { toString: () => key } as Uri;
-    documents.set(uri, {
-      uri,
-      version: 1,
-      getText: () => text,
-      positionAt: (i: number) => i,
-    });
+    documents.set(uri, fakeDocument(text, { uri }));
     return {
       uri,
       label: key,

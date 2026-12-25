@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type {
@@ -8,33 +7,12 @@ import type {
   Uri,
 } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window = {}, workspace = {}, ViewColumn = { Beside: -2 };
-export class EventEmitter {
-  listeners = [];
-  event = (listener) => { this.listeners.push(listener); return { dispose() {} }; };
-  fire(value) { for (const listener of this.listeners) listener(value); }
-  dispose() { this.listeners = []; }
-}
-export const Uri = {
-  from: ({ scheme, authority, path }) => ({
-    scheme, authority, path, toString: () => scheme + "://" + authority + path,
-  }),
-};
-`);
-const { window, workspace, EventEmitter } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { window, workspace, EventEmitter } = fakeVscode();
+
 const { registerBlueprintView } =
   await import("../../../../src/editor/blueprints/preview/view.ts");
-hooks.deregister();
 
 function host() {
   const changed: string[] = [];

@@ -1,28 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { Away } from "../../src/connection/away.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, commands = {};
-  export const ProgressLocation = { Window: 10 };
-`);
-const { window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+const { window, commands } = fakeVscode();
+
 const { sidebarVoice, tellAway, tellSidebar } =
   await import("../../src/editor/away-notice.ts");
 const { takingItsTime } = await import("../../src/editor/taking-its-time.ts");
-hooks.deregister();
 
 const lost: Away = {
   home: "https://house.example/",

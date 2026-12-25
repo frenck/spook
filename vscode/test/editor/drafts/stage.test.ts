@@ -1,22 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { TextDocument } from "vscode";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent("export const workspace={};/* stage */");
-const { workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace } = fakeVscode();
+
 const { stage } = await import("../../../src/editor/drafts/stage.ts");
-hooks.deregister();
 
 type Listener = (doc: TextDocument) => void;
 
@@ -50,8 +42,6 @@ function fixture(result: boolean) {
   return { closed, doc, saved, state, tell, waiting };
 }
 
-const settled = () => new Promise((resolve) => setImmediate(resolve));
-
 test("a save that worked does not wait", async () => {
   const { doc, waiting } = fixture(true);
 
@@ -64,9 +54,9 @@ test("a save that VS Code ignored during an Auto Save waits for that one", async
   let result: boolean | undefined;
   const staging = stage(doc).then((value) => (result = value));
 
-  await settled();
+  await setImmediate();
   tell(saved, {} as TextDocument);
-  await settled();
+  await setImmediate();
   assert.equal(result, undefined, "another document does not count");
 
   state.isDirty = false;
@@ -80,7 +70,7 @@ test("a save that never lands is not reported as done", async (context) => {
   const { doc, waiting } = fixture(false);
   const staging = stage(doc);
 
-  await settled();
+  await setImmediate();
   context.mock.timers.tick(5000);
   assert.equal(await staging, false);
   assert.equal(waiting(), 0);
@@ -90,7 +80,7 @@ test("closing the editor ends the wait", async () => {
   const { closed, doc, state, tell, waiting } = fixture(false);
   const staging = stage(doc);
 
-  await settled();
+  await setImmediate();
   state.isClosed = true;
   tell(closed);
   assert.equal(await staging, false);

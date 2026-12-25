@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { Draft, identity } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
 
 const old = "http://homeassistant.local:8123/";
 const kept = "https://home.example/";
@@ -16,20 +17,8 @@ function workspace() {
   const open = (joined = {}) =>
     recoveryStore(
       {
-        workspaceState: {
-          keys: () => [...state.keys()],
-          get: <T>(key: string, fallback?: T) =>
-            (state.get(key) ?? fallback) as T,
-          async update(key, value) {
-            if (value === undefined) state.delete(key);
-            else state.set(key, value);
-          },
-        },
-        secrets: {
-          get: async (key) => secrets.get(key),
-          store: async (key, value) => void secrets.set(key, value),
-          delete: async (key) => void secrets.delete(key),
-        },
+        workspaceState: fakeMemento(state),
+        secrets: fakeSecrets(secrets),
       },
       joined,
     );

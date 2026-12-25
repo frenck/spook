@@ -1,36 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands = {}, workspace = {};
-export class EventEmitter {
-  listeners = [];
-  event = (listener) => { this.listeners.push(listener); return { dispose() {} }; };
-  fire(value) { for (const listener of this.listeners) listener(value); }
-  dispose() {}
-}
-export const Uri = {
-  from: ({ scheme, authority, path }) => ({
-    scheme, authority, path, toString: () => scheme + "://" + authority + path,
-  }),
-};
-`);
-const { commands, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, workspace } = fakeVscode();
+
 const { registerPreviews } =
   await import("../../../src/editor/yaml/diff-preview.ts");
-hooks.deregister();
 
 type Uri = { scheme: string; authority: string; path: string };
 type Provider = {

@@ -1,31 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as turn } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // Creating the helper a draft already names.
-  export const commands = {}, window = {}, workspace = {}, env = {};
-  export const CodeActionKind = {QuickFix: "quickfix"};
-  export class CodeAction {constructor(title, kind) {this.title = title; this.kind = kind}}
-  export const Uri = {};
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+const { commands, window, workspace } = fakeVscode();
+
 const { registerHelperCreation } =
   await import("../../../src/editor/helpers/create.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/";
 const lost = (code: string) => Object.assign(new Error("lost"), { code });
@@ -42,20 +30,17 @@ function setup() {
   const boxes: Box[] = [];
   const dialogs: { message: string; detail?: string }[] = [];
   const connection = (): Remote =>
-    ({
+    fakeRemote({
       home,
-      address: home,
       name: "My Home",
-      client: {
-        result: { capabilities: ["editor.create_helper"] },
-        async request(_: string, fields: Record<string, unknown>) {
-          requests.push(fields);
-          const answer = state.answer(fields.entity_id as string);
-          if (answer instanceof Error) throw answer;
-          return answer;
-        },
+      capabilities: ["editor.create_helper"],
+      async request(_: string, fields: Record<string, unknown>) {
+        requests.push(fields);
+        const answer = state.answer(fields.entity_id as string);
+        if (answer instanceof Error) throw answer;
+        return answer;
       },
-    }) as unknown as Remote;
+    });
   const state = {
     remote: undefined as Remote | undefined,
     away: undefined as Away | undefined,
@@ -90,9 +75,6 @@ function setup() {
     },
     showQuickPick: async (items: unknown[]) => items[state.picked],
   });
-  const registered = new Map<string, (ticket: unknown) => Promise<void>>();
-  commands.registerCommand = (id: string, run: () => Promise<void>) =>
-    void registered.set(id, run);
   const helpers = registerHelperCreation(
     { subscriptions: [] } as unknown as ExtensionContext,
     {
@@ -116,8 +98,7 @@ function setup() {
       },
     },
   );
-  const run = (ticket: unknown) =>
-    registered.get("spook.createThisHelper")!(ticket);
+  const run = (ticket: unknown) => commands["spook.createThisHelper"](ticket);
   return {
     state,
     told,
@@ -353,7 +334,7 @@ test("without an answer Spook looks once, and never asks for it again", async ()
       message instanceof RegExp ? message : new RegExp(message),
     );
     host.helpers.changeHome(host.connection());
-    await turn();
+    await setImmediate();
     assert.equal(host.told.length, 1);
   }
 });
@@ -374,10 +355,10 @@ test("a lost connection looks when it is back, unless somebody left", async () =
   // A home that is starting does not have everything yet.
   host.state.remote = host.connection();
   host.helpers.changeHome({ ...host.state.remote, starting: true });
-  await turn();
+  await setImmediate();
   assert.equal(host.told.length, 1);
   host.helpers.changeHome(host.state.remote);
-  await turn();
+  await setImmediate();
   assert.equal(host.told[1], "My Home has timer.laundry now.");
   assert.equal(host.requests.length, 1);
 
@@ -386,6 +367,6 @@ test("a lost connection looks when it is back, unless somebody left", async () =
   left.helpers.clear();
   left.state.remote = left.connection();
   left.helpers.changeHome(left.state.remote);
-  await turn();
+  await setImmediate();
   assert.equal(left.told.length, 1);
 });

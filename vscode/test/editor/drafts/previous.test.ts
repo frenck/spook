@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument } from "vscode";
@@ -7,24 +6,12 @@ import type { TextDocument } from "vscode";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { VersionKeeper } from "../../../src/editor/drafts/history/keeper.ts";
 import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, workspace = {};
-  export class TabInputText { constructor(uri) { this.uri = uri; } }
-  `);
-const { window, workspace, TabInputText } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: stub }
-      : next(name, context);
-  },
-});
+const { window, workspace, TabInputText } = fakeVscode();
+
 const { previousRevisions } =
   await import("../../../src/editor/drafts/previous.ts");
-hooks.deregister();
 
 function fixture(lasting = false) {
   const uri = () => ({

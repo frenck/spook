@@ -3,9 +3,9 @@ import { once } from "node:events";
 import { createServer, type ServerResponse } from "node:http";
 import test, { type TestContext } from "node:test";
 
-import type { Remote } from "../../src/connection/session.ts";
 import { desktopMcpProxy } from "../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
+import { fakeRemote } from "../home.ts";
 
 async function fixture(
   t: TestContext,
@@ -43,11 +43,10 @@ async function fixture(
   const address = home.address();
   assert.ok(address && typeof address !== "string");
   const url = "http://127.0.0.1:" + address.port + "/prefix/";
-  const remote = {
+  const remote = fakeRemote({
     home: url,
-    address: url,
     client: { homeassistant: "2026.12.1" },
-  } as unknown as Remote;
+  });
   const saved = { home: url, clientId: "editor", refreshToken: "saved" };
   const sub = await sessionWatch(
     { onDidChange: () => ({ dispose() {} }) },

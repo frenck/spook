@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   affectsCategories,
   explorerFolders,
@@ -10,54 +9,51 @@ import {
   subscribeExplorerStates,
 } from "../../../src/editor/workspace/explorer-model.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeRemote } from "../../home.ts";
 
 function fixture(offline = false) {
-  return {
-    client: {
-      result: {
-        capabilities: [
-          "script.open",
-          "automation.open",
-          "dashboard.open",
-          "automation.create",
-          "automation.save",
-        ],
-      },
-      async request(type: string) {
-        if (type === "get_states")
-          return [
-            {
-              entity_id: "script.hall",
-              state: "on",
-              attributes: { friendly_name: "Evening" },
-            },
-            {
-              entity_id: "automation.hall",
-              state: "off",
-              attributes: {
-                friendly_name: "Evening",
-                icon: "custom:hall",
-                id: "123",
-              },
-            },
-            {
-              entity_id: "automation.a",
-              state: "unavailable",
-              attributes: { friendly_name: "Alarm" },
-            },
-          ];
-        if (offline) throw new Error("offline");
+  return fakeRemote({
+    capabilities: [
+      "script.open",
+      "automation.open",
+      "dashboard.open",
+      "automation.create",
+      "automation.save",
+    ],
+    async request(type: string) {
+      if (type === "get_states")
         return [
           {
-            mode: "storage",
-            url_path: "my-dash",
-            title: "Control",
-            icon: "mdi:lamp",
+            entity_id: "script.hall",
+            state: "on",
+            attributes: { friendly_name: "Evening" },
+          },
+          {
+            entity_id: "automation.hall",
+            state: "off",
+            attributes: {
+              friendly_name: "Evening",
+              icon: "custom:hall",
+              id: "123",
+            },
+          },
+          {
+            entity_id: "automation.a",
+            state: "unavailable",
+            attributes: { friendly_name: "Alarm" },
           },
         ];
-      },
+      if (offline) throw new Error("offline");
+      return [
+        {
+          mode: "storage",
+          url_path: "my-dash",
+          title: "Control",
+          icon: "mdi:lamp",
+        },
+      ];
     },
-  } as unknown as Remote;
+  });
 }
 
 test("Explorer groups searchable documents by kind and keeps stable filenames and refs", async () => {
@@ -285,18 +281,16 @@ test("filter document changes at the home and ignore initial and irrelevant pack
   let receive!: (event: unknown) => void;
   let count = 0;
   let active = true;
-  const remote = {
-    client: {
-      async subscribe(type: string, fields: unknown, listener: typeof receive) {
-        assert.equal(type, "subscribe_entities");
-        assert.deepEqual(fields, {
-          include: { domains: ["automation", "script", "scene"] },
-        });
-        receive = listener;
-        return () => {};
-      },
+  const remote = fakeRemote({
+    async subscribe(type: string, fields: unknown, listener: typeof receive) {
+      assert.equal(type, "subscribe_entities");
+      assert.deepEqual(fields, {
+        include: { domains: ["automation", "script", "scene"] },
+      });
+      receive = listener;
+      return () => {};
     },
-  } as unknown as Remote;
+  });
   const heard: unknown[] = [];
   await subscribeExplorerStates(
     remote,

@@ -5,9 +5,10 @@ import {
   cleanupProblems,
   suggestions,
 } from "../../../src/editor/cleanup/analysis.ts";
+import { fakeDocument } from "../../document.ts";
 
 function document(text: string) {
-  return { version: 1, getText: () => text };
+  return fakeDocument(text);
 }
 
 const block = `- trigger:

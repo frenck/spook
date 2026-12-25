@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument } from "vscode";
@@ -7,19 +6,15 @@ import type { TextDocument } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Recording } from "../../../src/editor/runs/recording.ts";
 import type { Step } from "../../../src/editor/runs/trace-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript,export const window={showInformationMessage(){}}";
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+fakeVscode({
+  window: { showInformationMessage() {} },
 });
+
 const { chooseLinkedRun } =
   await import("../../../src/editor/runs/run-links.ts");
-hooks.deregister();
 
 test("follow uses the retained child without requiring the parent or searching callers", async () => {
   const start = "2026-01-02T00:00:00Z";
@@ -49,19 +44,16 @@ test("follow uses the retained child without requiring the parent or searching c
   const requests: unknown[] = [];
   let response: unknown[] = [child];
   let disconnect = false;
-  const remote = {
+  const remote = fakeRemote({
     home: "demo",
-    address: "demo",
-    client: {
-      result: { capabilities },
-      async request(command: string, fields: unknown) {
-        assert.equal(command, "spook/editor/linked_runs");
-        requests.push(fields);
-        if (disconnect) current = undefined;
-        return { runs: response, limited: false };
-      },
+    capabilities,
+    async request(command: string, fields: unknown) {
+      assert.equal(command, "spook/editor/linked_runs");
+      requests.push(fields);
+      if (disconnect) current = undefined;
+      return { runs: response, limited: false };
     },
-  } as unknown as Remote;
+  });
   let current: Remote | undefined = remote;
   const follow = (selected = step) =>
     chooseLinkedRun(remote, doc, source, selected, () => current, true);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -13,7 +14,7 @@ import type {
   Notice,
 } from "../../../src/editor/operations/messages.ts";
 import type { ReloadTarget } from "../../../src/editor/operations/reloads.ts";
-import { codedError, fakeRemote, services } from "./fixtures.ts";
+import { codedError, recordingHome, services } from "./fixtures.ts";
 
 const instantClock: Clock = {
   now: (() => {
@@ -89,7 +90,7 @@ test("without a home nothing is called", async () => {
 });
 
 test("a check names the home and what it did not include", async () => {
-  const { remote, calls } = fakeRemote();
+  const { remote, calls } = recordingHome();
   const { ui, seen } = person({ unsaved: 2 });
   await createOperations(() => remote, ui, instantClock).checkServerConfig();
   assert.deepEqual(serviceCalls(calls), ["homeassistant.check_config"]);
@@ -102,7 +103,7 @@ test("a check names the home and what it did not include", async () => {
 });
 
 test("an invalid configuration is a failure, not a pass", async () => {
-  const { remote } = fakeRemote(() => {
+  const { remote } = recordingHome(() => {
     throw codedError("error");
   });
   const { ui, seen } = person();
@@ -112,7 +113,7 @@ test("an invalid configuration is a failure, not a pass", async () => {
 });
 
 test("a reload waits for a choice and a confirmation", async () => {
-  const { remote, calls } = fakeRemote(({ type }) =>
+  const { remote, calls } = recordingHome(({ type }) =>
     type === "get_services" ? services : {},
   );
   const declined = person({ pick: pickTarget("reload"), confirm: false });
@@ -135,7 +136,7 @@ test("a reload waits for a choice and a confirmation", async () => {
 });
 
 test("a reload the home does not offer is not in the list", async () => {
-  const { remote } = fakeRemote(({ type }) =>
+  const { remote } = recordingHome(({ type }) =>
     type === "get_services" ? { automation: { reload: {} } } : {},
   );
   const { ui, seen } = person();
@@ -147,7 +148,7 @@ test("a reload the home does not offer is not in the list", async () => {
 });
 
 test("a home with no reloads says so and asks nothing", async () => {
-  const { remote } = fakeRemote(({ type }) =>
+  const { remote } = recordingHome(({ type }) =>
     type === "get_services" ? {} : {},
   );
   const { ui, seen } = person();
@@ -157,7 +158,7 @@ test("a home with no reloads says so and asks nothing", async () => {
 });
 
 test("reload all is confirmed as a broad change", async () => {
-  const { remote, calls } = fakeRemote(({ type }) =>
+  const { remote, calls } = recordingHome(({ type }) =>
     type === "get_services" ? services : {},
   );
   const { ui, seen } = person({
@@ -170,10 +171,10 @@ test("reload all is confirmed as a broad change", async () => {
 });
 
 test("switching home while the dialog is open changes nothing", async () => {
-  const first = fakeRemote(({ type }) =>
+  const first = recordingHome(({ type }) =>
     type === "get_services" ? services : {},
   );
-  const second = fakeRemote(() => ({}), "https://other.example/");
+  const second = recordingHome(() => ({}), "https://other.example/");
   let selected: Remote = first.remote;
   const { ui, seen } = person({
     pick: pickTarget("reload"),
@@ -189,7 +190,7 @@ test("switching home while the dialog is open changes nothing", async () => {
 });
 
 test("a reload that vanished is reported as no longer offered", async () => {
-  const { remote } = fakeRemote(({ type }) => {
+  const { remote } = recordingHome(({ type }) => {
     if (type === "get_services") return services;
     throw codedError("not_found");
   });
@@ -199,7 +200,7 @@ test("a reload that vanished is reported as no longer offered", async () => {
 });
 
 test("a declined restart never calls Home Assistant", async () => {
-  const { remote, calls } = fakeRemote();
+  const { remote, calls } = recordingHome();
   const { ui, seen } = person({ confirm: false, unsaved: 1 });
   await createOperations(() => remote, ui, instantClock).restartHome();
   assert.deepEqual(calls, []);
@@ -209,9 +210,9 @@ test("a declined restart never calls Home Assistant", async () => {
 });
 
 test("a restart is done when the home comes back on a new connection", async () => {
-  const next = fakeRemote();
+  const next = recordingHome();
   let selected: Remote | undefined;
-  const first = fakeRemote(() => {
+  const first = recordingHome(() => {
     // Home Assistant accepts, then the connection goes away.
     selected = undefined;
     return {};
@@ -247,7 +248,7 @@ test("a restart is done when the home comes back on a new connection", async () 
 });
 
 test("the waiting for a restart follows the real retry to its end", async () => {
-  const live = fakeRemote(() => ({})).remote;
+  const live = recordingHome(() => ({})).remote;
   const steps: { remote?: Remote; state?: Away["state"] }[] = [
     { state: "reconnecting" },
     { state: "unanswered" },
@@ -255,7 +256,7 @@ test("the waiting for a restart follows the real retry to its end", async () => 
     { remote: live },
   ];
   let step: (typeof steps)[number] = {};
-  const original = fakeRemote(() => {
+  const original = recordingHome(() => {
     step = steps.shift()!;
     return {};
   }).remote;
@@ -290,7 +291,7 @@ test("a restart never says the home is back when it is not", async () => {
     [undefined, true, /still starting/],
   ] as const) {
     let current: Remote | undefined;
-    const { remote } = fakeRemote(() => {
+    const { remote } = recordingHome(() => {
       current = starting ? { ...remote, starting } : undefined;
       return {};
     });
@@ -309,7 +310,7 @@ test("a restart never says the home is back when it is not", async () => {
 });
 
 test("a refused restart says Home Assistant kept running", async () => {
-  const { remote } = fakeRemote(() => {
+  const { remote } = recordingHome(() => {
     throw codedError("error");
   });
   const { ui, seen } = person({ confirm: true });
@@ -319,9 +320,9 @@ test("a refused restart says Home Assistant kept running", async () => {
 });
 
 test("a lost answer does not count a reconnect as a confirmed restart", async () => {
-  const next = fakeRemote();
+  const next = recordingHome();
   let selected: Remote | undefined;
-  const first = fakeRemote(() => {
+  const first = recordingHome(() => {
     selected = next.remote;
     throw codedError("disconnected");
   });
@@ -336,7 +337,7 @@ test("a lost answer does not count a reconnect as a confirmed restart", async ()
 });
 
 test("a timeout with no disconnect never implies restart acceptance", async () => {
-  const { remote } = fakeRemote(() => {
+  const { remote } = recordingHome(() => {
     throw codedError("timeout");
   });
   const { ui, seen } = person({ confirm: true });
@@ -355,9 +356,9 @@ for (const [operation, expected] of [
 ] as const) {
   test(`cancelling ${operation} stops waiting for a home that does not answer`, async () => {
     const cancel = new AbortController();
-    const { remote } = fakeRemote(({ type }) => {
+    const { remote } = recordingHome(({ type }) => {
       if (type === "get_services") return services;
-      setImmediate(() => cancel.abort());
+      void setImmediate().then(() => cancel.abort());
       return new Promise(() => {});
     });
     const { ui, seen } = person({
@@ -374,7 +375,7 @@ for (const [operation, expected] of [
 }
 
 test("only a reload cannot be cancelled", async () => {
-  const { remote } = fakeRemote(({ type }) =>
+  const { remote } = recordingHome(({ type }) =>
     type === "get_services" ? services : undefined,
   );
   const { ui, seen } = person({ pick: pickTarget("reload"), confirm: true });
@@ -391,14 +392,14 @@ test("only a reload cannot be cancelled", async () => {
 
 test("an answer that fails after cancelling is not reported on top of it", async () => {
   const cancel = new AbortController();
-  const { remote } = fakeRemote(async () => {
+  const { remote } = recordingHome(async () => {
     cancel.abort();
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
     throw codedError("error");
   });
   const { ui, seen } = person({ cancel });
   await createOperations(() => remote, ui, instantClock).checkServerConfig();
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(seen.notices.length, 1);
   assert.match(seen.notices[0].message, /^Stopped waiting/);
 });
@@ -408,7 +409,7 @@ async function reloadSaved(
   answer: (service: string) => unknown,
   names = ["automation.reload", "script.reload"],
 ) {
-  const { remote, calls } = fakeRemote(({ type, fields }) =>
+  const { remote, calls } = recordingHome(({ type, fields }) =>
     type === "get_services" ? services : answer(String(fields?.domain)),
   );
   const { ui, seen } = person({ confirm: true });
@@ -463,7 +464,7 @@ test("only an accepted restart is told as one", async () => {
     ["disconnected", [false]],
     ["error", []],
   ] as const) {
-    const { remote } = fakeRemote(() => {
+    const { remote } = recordingHome(() => {
       if (code) throw codedError(code);
       return {};
     });

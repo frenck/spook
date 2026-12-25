@@ -1,29 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, workspace = {}, window = {};
-`);
-const { commands, workspace, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+const { commands, workspace, window } = fakeVscode();
+
 const { registerLinkedLive } =
   await import("../../../src/editor/live/linked-live.ts");
-hooks.deregister();
 
 const text = `- alias: Morning
   triggers:
@@ -41,17 +30,13 @@ function fixture(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let lookups = 0;
   let written = text;
-  const doc = {
-    version: 1,
+  const doc = fakeDocument(() => written, {
     uri: { scheme: "file", path: "/config/automations.yaml" },
-    getText: () => written,
-    offsetAt: (offset: number) => offset,
-  };
+  });
   const editor = {
     document: doc,
     selection: { active: text.indexOf("Morning") },
   };
-  const handlers = new Map<string, () => Promise<void>>();
   const shown: number[] = [];
   const events: string[] = [];
   let active: number | undefined;
@@ -61,8 +46,6 @@ function fixture(t: TestContext) {
   let pending: Promise<void> | undefined;
   const idle = () => ({ dispose() {} });
   Object.assign(commands, {
-    registerCommand: (key: string, handler: () => Promise<void>) =>
-      handlers.set(key, handler),
     executeCommand: async () => {},
   });
   Object.assign(window, {
@@ -131,17 +114,17 @@ function fixture(t: TestContext) {
     async start() {
       live.autoStart();
       t.mock.timers.tick(250);
-      await tick();
+      await setImmediate();
     },
     breakYaml() {
       written = text + "broken: [";
       doc.version++;
     },
-    stop: () => handlers.get("spook.stopFileChecks")!(),
+    stop: () => commands["spook.stopFileChecks"](),
     async move(alias: string) {
       select(alias);
       t.mock.timers.tick(500);
-      await tick();
+      await setImmediate();
     },
     hold() {
       let release!: () => void;
@@ -160,7 +143,7 @@ test("linking the active local file starts checks and unlinking clears them", as
   assert.deepEqual(h.shown, []);
   h.setLinked(true);
   t.mock.timers.tick(250);
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), 0);
   h.setLinked(false);
   assert.equal(h.active(), undefined);
@@ -174,7 +157,7 @@ test("an edit invalidates an automatic lookup in progress", async (t) => {
   await h.start();
   h.doc.version++;
   release();
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.shown, []);
 });
 
@@ -197,7 +180,7 @@ test("signing out clears checks and only the linked home resumes them", async (t
   h.setHome();
   h.live.refresh();
   t.mock.timers.tick(500);
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), undefined);
   h.setHome("other");
   await h.move("Morning");
@@ -205,7 +188,7 @@ test("signing out clears checks and only the linked home resumes them", async (t
   h.setHome("home");
   h.live.refresh();
   t.mock.timers.tick(500);
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), 0);
 });
 
@@ -218,7 +201,7 @@ test("a late section lookup cannot restart stopped checks", async (t) => {
   assert.equal(h.lookups(), 2);
   h.live.stop();
   release();
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), undefined);
   assert.ok(!h.shown.includes(text.indexOf("- alias: Evening")));
 });
@@ -231,10 +214,10 @@ test("unrelated project refreshes look again once and leave the marks alone", as
   assert.equal(h.active(), 0);
   assert.deepEqual(h.events, ["show"]);
   t.mock.timers.tick(249);
-  await tick();
+  await setImmediate();
   assert.equal(h.lookups(), 1);
   t.mock.timers.tick(1);
-  await tick();
+  await setImmediate();
   assert.equal(h.lookups(), 2);
   assert.equal(h.active(), 0);
   assert.deepEqual(h.events, ["show", "show"]);
@@ -248,7 +231,7 @@ test("leaving a section clears checks immediately before looking up its replacem
   assert.equal(h.active(), undefined);
   assert.equal(h.lookups(), 1);
   t.mock.timers.tick(250);
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), text.indexOf("- alias: Evening"));
   assert.deepEqual(h.events, ["show", "clear", "show"]);
 });
@@ -259,14 +242,14 @@ test("a slow project lookup keeps the marks until it knows better", async (t) =>
   const release = h.hold();
   h.live.refresh();
   t.mock.timers.tick(5000);
-  await tick();
+  await setImmediate();
   assert.equal(h.lookups(), 2);
   assert.deepEqual(h.events, ["show"]);
 
   h.live.stop();
   assert.deepEqual(h.events, ["show", "clear"]);
   release();
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), undefined);
   assert.deepEqual(h.shown, [0]);
 });
@@ -277,7 +260,7 @@ test("a lost connection keeps the marks until the same section is back", async (
   h.setHome();
   h.live.lose();
   t.mock.timers.tick(5000);
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.events, ["show"]);
 
   h.setHome("home");
@@ -311,7 +294,7 @@ test("one broken line leaves the marks of a file alone", async (t) => {
   h.breakYaml();
   h.live.refresh();
   t.mock.timers.tick(250);
-  await tick();
+  await setImmediate();
   assert.equal(h.lookups(), 2);
   assert.deepEqual(h.events, ["show"]);
 });
@@ -321,7 +304,7 @@ test("remote YAML checks follow the cursor automatically and respect Stop", asyn
   h.doc.uri.scheme = "spook-config";
   h.live.autoStart();
   t.mock.timers.tick(500);
-  await tick();
+  await setImmediate();
   assert.equal(h.active(), 0);
   await h.move("Evening");
   assert.equal(h.active(), text.indexOf("- alias: Evening"));
@@ -343,6 +326,6 @@ test("remote checks wait for trust and discard late results from a previous home
   assert.equal(h.lookups(), 1);
   h.setHome("other");
   release();
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.shown, []);
 });

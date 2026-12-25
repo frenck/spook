@@ -1,26 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={},window={},env={},ProgressLocation={};
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window } = fakeVscode();
+
 const { offlineSaves } = await import("../../../src/editor/drafts/offline.ts");
-hooks.deregister();
 
 const home = "https://home.example/";
 const draft = { home, snapshot: {} } as Draft;

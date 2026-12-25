@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type {
@@ -7,39 +6,25 @@ import type {
   DataTransfer,
   DocumentPasteEditContext,
   DocumentPasteEditProvider,
-  Range,
+  Range as VscodeRange,
   TextDocument,
 } from "vscode";
 
 import { sections } from "../../../../src/editor/configuration/sections.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {}, env={clipboard:{}}, window={}, commands={};
-  export class DocumentDropEdit {}
-  export class DataTransferItem {}
-  export const DocumentDropOrPasteEditKind = { Empty: { append: (...parts) => parts.join(".") } };
-  export const DocumentPasteTriggerKind = { PasteAs: 1, Automatic: 0 };
-  export class DocumentPasteEdit {
-    constructor(insertText, title, kind) { Object.assign(this,{insertText,title,kind}); }
-  }
-  export class WorkspaceEdit {
-    edits = [];
-    insert(uri, pos, text) { this.edits.push({uri,pos,text}); }
-  }
-`);
-const { languages, env, window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, ctx);
-  },
-});
+const { languages, env, window, commands, Range, DocumentDropOrPasteEditKind } =
+  fakeVscode({
+    env: { clipboard: {} },
+    DocumentPasteEdit: class {
+      constructor(insertText: any, title: string, kind: any) {
+        Object.assign(this, { insertText, title, kind });
+      }
+    },
+  });
+
 const { registerEntityPaste, registerPasteCommand } =
   await import("../../../../src/editor/explore/tree/entity-paste.ts");
-hooks.deregister();
 
 function host() {
   let provider: DocumentPasteEditProvider;
@@ -50,7 +35,9 @@ function host() {
   ) => {
     provider = edits;
     assert.deepEqual(metadata, {
-      providedPasteEditKinds: ["spook.entityIds"],
+      providedPasteEditKinds: [
+        DocumentDropOrPasteEditKind.Empty.append("spook.entityIds"),
+      ],
       pasteMimeTypes: ["text/plain"],
     });
   };
@@ -111,7 +98,7 @@ function host() {
     } as unknown as DataTransfer;
     const edits = await provider.provideDocumentPasteEdits!(
       doc,
-      [{ start: pos, isEmpty: true } as unknown as Range],
+      [{ start: pos, isEmpty: true } as unknown as VscodeRange],
       transfer,
       { triggerKind: automatic ? 0 : 1 } as DocumentPasteEditContext,
       {
@@ -126,9 +113,14 @@ function host() {
     const {
       edits: [change],
     } = edits[0].additionalEdit as unknown as {
-      edits: { uri: string; pos: number; text: string }[];
+      edits: { uri: string; range: Range; text: string }[];
     };
-    assert.deepEqual(change, { uri: "file", pos, text: change.text });
+    assert.deepEqual(change, {
+      uri: "file",
+      range: new Range(pos, pos),
+      text: change.text,
+      metadata: undefined,
+    });
     return change.text;
   }
   return { paste, state };

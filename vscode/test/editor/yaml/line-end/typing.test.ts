@@ -2,23 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
-import {
-  loadTyping,
-  memento,
-  openEditor,
-  type Options,
-  settings,
-} from "../typing-editor.ts";
+import { fakeMemento } from "../../../storage.ts";
+import { openEditor, type Options, settings } from "../typing-editor.ts";
 
-const { finishesLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/line-end/typing.ts"),
-);
-const { registerAfterEnter } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
-);
-const { ownChanges } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
-);
+const { finishesLines } =
+  await import("../../../../src/editor/yaml/line-end/typing.ts");
+const { registerAfterEnter } =
+  await import("../../../../src/editor/yaml/typing/after-enter.ts");
+const { ownChanges } =
+  await import("../../../../src/editor/yaml/typing/own-changes.ts");
 
 const resolve: ResolveSource = async (doc) => ({
   text: doc.getText(),
@@ -28,7 +20,7 @@ const resolve: ResolveSource = async (doc) => ({
 });
 
 function register() {
-  const own = ownChanges(memento());
+  const own = ownChanges(fakeMemento());
   registerAfterEnter(own, [finishesLines(resolve, own).help]);
 }
 

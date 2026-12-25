@@ -1,38 +1,21 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { MarkdownString } from "../../../vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const extensions={}, languages={}, workspace={};
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
- export class DocumentHighlight {constructor(range,kind){this.range=range;this.kind=kind}}
- export const DocumentHighlightKind={Read:1,Write:2};
- export class WorkspaceEdit {edits=[]; replace(uri,range,text){this.edits.push({uri,range,text})}}
- export class Hover {constructor(body,range){this.body=body;this.range=range}}
- export class MarkdownString {
-   constructor(value){this.value=value}
-   appendText(text){this.value+=text;return this}
-   appendMarkdown(text){this.value+=text;return this}
-   appendCodeblock(text){this.value+="\\n"+text;return this}
- }
- export class Disposable {static from(...items){return {dispose(){for(const item of items)item.dispose()}}}}
-`);
-const { extensions, languages, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
+const { extensions, languages, workspace } = fakeVscode({
+  MarkdownString: class extends MarkdownString {
+    appendCodeblock(text: string) {
+      return this.appendText("\n" + text);
+    }
   },
 });
+
 const { registerAnchorNavigation } =
   await import("../../../../src/editor/yaml/anchors/navigation.ts");
-hooks.deregister();
 
 const text =
   "# 👻\r\nshared: &base {name: private_value}\r\na: *base\r\nb: *base\r\nc: '*base'\r\nother: &other example\r\n";
@@ -44,20 +27,10 @@ function host() {
     hoverAnchor: true,
     current: true,
   };
-  const doc = {
-    version: 1,
+  const doc = linedDocument(text, {
     languageId: "yaml",
     uri: { scheme: "file" },
-    getText: () => text,
-    positionAt: (offset: number) => ({
-      offset,
-      line: text.slice(0, offset).split("\n").length - 1,
-    }),
-    offsetAt: (position: { offset: number }) => position.offset,
-    lineAt: (position: { line: number }) => ({
-      text: text.split("\n")[position.line],
-    }),
-  };
+  });
   const selector = { scheme: "file" };
   const providers = new Map<string, object>();
   for (const kind of [
@@ -177,8 +150,8 @@ test("show the count and content, and yield to enabled Red Hat YAML anchor hover
   const { api, doc, use, state } = host();
   const hover = () => api.provideHover(doc, use, token);
   const shown = await hover();
-  assert.match(shown.body.value, /base.*\n\nDefined on line 2 · 2 aliases/);
-  assert.match(shown.body.value, /\n\{name: private_value\}$/);
+  assert.match(shown.contents.value, /base.*\n\nDefined on line 2 · 2 aliases/);
+  assert.match(shown.contents.value, /\n\{name: private_value\}$/);
   assert.equal(name(shown), "*base");
   state.installed = true;
   assert.equal(await hover(), undefined);

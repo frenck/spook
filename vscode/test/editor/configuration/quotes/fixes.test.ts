@@ -1,44 +1,26 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
 import { quoteProblems } from "../../../../src/editor/configuration/quotes/problems.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = { isTrusted: true }, CodeActionKind = { QuickFix: 'quickfix' };
-  export const languages = {registerCodeActionsProvider: (_, provider) => provider};
-  export class Range {constructor(start,end) { Object.assign(this,{start,end}) }}
-  export class CodeAction {constructor(title) { this.title=title }}
-  export class WorkspaceEdit {
-    edits=[]; replace(_,range,text) { this.edits.push([range.start.offset,range.end.offset,text]) }
-  }
-`);
-const { workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
+const { workspace, Range } = fakeVscode({
+  workspace: { isTrusted: true },
+  languages: {
+    registerCodeActionsProvider: (_, provider) => provider,
+  },
 });
+
 const { registerQuoteFixes } =
-  await import("../../../../src/editor/configuration/quotes/fixes.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/quotes/fixes.ts");
 
 async function fixes(text: string, during = () => {}) {
   workspace.isTrusted = true;
-  const doc = {
+  const doc = linedDocument(text, {
     uri: "file:///automations.yaml",
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => ({
-      offset,
-      line: text.slice(0, offset).split("\n").length - 1,
-    }),
-    offsetAt: ({ offset }: { offset: number }) => offset,
-  };
+  });
   const provider = registerQuoteFixes({
     doc,
     selector: "yaml",
@@ -71,8 +53,10 @@ async function fixes(text: string, during = () => {}) {
     result: action.edit.edits
       .reverse()
       .reduce(
-        (text: string, [start, end, word]: [number, number, string]) =>
-          text.slice(0, start) + word + text.slice(end),
+        (text: string, { range, text: word }: any) =>
+          text.slice(0, range.start.offset) +
+          word +
+          text.slice(range.end.offset),
         text,
       ),
   }));

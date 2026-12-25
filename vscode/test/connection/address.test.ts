@@ -1,22 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { InputBoxOptions, QuickPickItem } from "vscode";
 
-const api =
-  "data:text/javascript," + encodeURIComponent("export const window={};");
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../fake-vscode.ts";
+
+const { window } = fakeVscode();
+
 const { addressProblem, homeAddresses, manualAddress } =
   await import("../../src/connection/address.ts");
-hooks.deregister();
 
 const home = "http://homeassistant.local:8123/";
 

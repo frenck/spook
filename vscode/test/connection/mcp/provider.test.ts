@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import { type Remote, Session } from "../../../src/connection/session.ts";
 import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeRemote } from "../../home.ts";
 import { lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
 
 type Definition = {
@@ -26,12 +28,11 @@ type Provider = {
 };
 
 function remote(home: string, name = "Home", homeassistant = "2026.12.1") {
-  return {
+  return fakeRemote({
     home,
-    address: home,
     name,
     client: { homeassistant, result: { version: "1.0.0" } },
-  } as unknown as Remote;
+  });
 }
 
 function host({
@@ -161,7 +162,7 @@ test("offer the endpoint of the connected home, without credentials", async () =
 
   mcp.connect(remote("https://home.example.org/", "Villa"));
   const [definition, ...others] = await mcp.definitions();
-  await tick();
+  await setImmediate();
 
   assert.equal(others.length, 0);
   assert.equal(definition.label, "Home Assistant: Villa");
@@ -190,7 +191,7 @@ test("clear on disconnect, replace on switch and ignore repeats", async () => {
 
   mcp.connect(undefined);
   assert.deepEqual(await mcp.definitions(), []);
-  await tick();
+  await setImmediate();
   assert.equal(mcp.changes.length, 3);
 });
 
@@ -205,7 +206,7 @@ test("offer nothing for addresses an agent should not use", async () => {
     const mcp = host();
     mcp.connect(remote(home, "Home", version));
     assert.deepEqual(await mcp.definitions(), [], home);
-    await tick();
+    await setImmediate();
   }
 
   const loopback = host();
@@ -221,7 +222,7 @@ test("wait for workspace trust", async () => {
 
   mcp.grantTrust();
   assert.equal((await mcp.definitions()).length, 1);
-  await tick();
+  await setImmediate();
   assert.equal(mcp.changes.length, 2);
 });
 
@@ -235,7 +236,7 @@ test("follow the setting while connected", async () => {
 
   mcp.setEnabled(false);
   assert.deepEqual(await mcp.definitions(), []);
-  await tick();
+  await setImmediate();
 });
 
 test("MCP discovery and startup leave workspace secrets out of the agent definition", async () => {
@@ -278,14 +279,13 @@ test("enabling MCP with an unsaved secrets.yaml tab publishes only the server ad
   const sentinel = "UNSAVED_ALARM_CODE_SENTINEL";
   let reads = 0;
   workspace.textDocuments = [
-    {
-      uri: { scheme: "file", path: "/project/secrets.yaml" },
-      isDirty: true,
-      getText() {
+    fakeDocument(
+      () => {
         reads++;
         return `alarm_code: ${sentinel}\n`;
       },
-    },
+      { uri: { scheme: "file", path: "/project/secrets.yaml" }, isDirty: true },
+    ),
   ];
 
   const home = remote("https://home.example.org");
@@ -342,7 +342,7 @@ test("do nothing where the editor has no MCP support", async () => {
 
   mcp.connect(remote("https://home.example.org"));
   mcp.connect(undefined);
-  await tick();
+  await setImmediate();
   assert.deepEqual(mcp.registered, []);
 });
 

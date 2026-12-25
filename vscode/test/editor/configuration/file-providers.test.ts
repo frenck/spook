@@ -1,52 +1,43 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument } from "vscode";
 
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
 
-// Exercise the real document and range formatter registrations. Keep the
-// unrelated navigation and authoring providers idle.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, languages = {}, window = {}, commands = {};
-  export class RelativePattern { constructor(folder, path) {this.folder=folder;this.path=path} }
-  export class Disposable {
-    constructor(dispose) {this.dispose=dispose}
-    static from(...items) {return new Disposable(() => items.forEach(item => item.dispose()))}
-  }
-  export class Range {}
-  export const TextEdit = {};
-  const register = () => new Disposable(() => {});
-  export {
-    register as registerAnchorNavigation,register as registerAliasCompletion,register as registerAuthoring, register as registerColors, register as registerConfigurationHighlighting,
-    register as registerConfigurationOutline, register as registerSelection,
-    register as registerScriptCompletion, register as registerConfigurationVariables,
-    register as registerConfigurationTriggers, register as registerConfigurationSyntax,
-    register as registerCallHierarchy, register as registerIntegrationFixes,
-    register as registerMigrationFixes, register as registerQuoteFixes,
-    register as registerMistakeFixes, register as fileMistakes,
-  };
-`);
-const { workspace, languages, commands } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    if (
-      name === "vscode" ||
-      (ctx.parentURL?.endsWith("/configuration/file-providers.ts") &&
-        name !== "../yaml/format-provider.ts")
-    )
-      return { shortCircuit: true, url: api };
-    return next(name, ctx);
+const { workspace, languages, commands, Disposable } = fakeVscode();
+
+// Only the document and range formatters are registered for real.
+const idle = () => new Disposable(() => {});
+fakeModule(
+  (name, importer = "") =>
+    importer.endsWith("/configuration/file-providers.ts") &&
+    !["vscode", "../yaml/format-provider.ts"].includes(name),
+  {
+    fileMistakes: idle,
+    registerAliasCompletion: idle,
+    registerAnchorNavigation: idle,
+    registerAuthoring: idle,
+    registerCallHierarchy: idle,
+    registerColors: idle,
+    registerConfigurationHighlighting: idle,
+    registerConfigurationOutline: idle,
+    registerConfigurationSyntax: idle,
+    registerConfigurationTriggers: idle,
+    registerConfigurationVariables: idle,
+    registerIntegrationFixes: idle,
+    registerMigrationFixes: idle,
+    registerMistakeFixes: idle,
+    registerQuoteFixes: idle,
+    registerScriptCompletion: idle,
+    registerSelection: idle,
   },
-});
+);
 const { fileProviders } =
   await import("../../../src/editor/configuration/file-providers.ts");
 const { registerFormatting } =
   await import("../../../src/editor/yaml/format-provider.ts");
-hooks.deregister();
 
 function host(
   get: (
@@ -97,10 +88,10 @@ function host(
   }
   for (const kind of ["Document", "DocumentRange"]) {
     languages["register" + kind + "FormattingEditProvider"] = (selector: {
-      pattern?: { folder: string };
+      pattern?: { base: string };
       scheme: string;
     }) => {
-      const key = (selector.pattern?.folder ?? selector.scheme) + "/" + kind;
+      const key = (selector.pattern?.base ?? selector.scheme) + "/" + kind;
       assert.ok(!active.has(key));
       active.add(key);
       history.push(key);

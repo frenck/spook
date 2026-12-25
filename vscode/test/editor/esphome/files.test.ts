@@ -1,44 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Uri, WorkspaceFolder } from "vscode";
+import type { Uri as Resource, WorkspaceFolder } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error { code = "FileNotFound" }
-  export const Uri = {
-    joinPath: (uri, name) => ({
-      ...uri, path: uri.path + "/" + name,
-      toString() { return this.scheme + ":" + this.path }
-    })
-  };
-  export const workspace = {};
-`);
-const { workspace, FileSystemError } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace, FileSystemError, Uri } = fakeVscode();
+
 const { findFirmware, firmwareName } =
   await import("../../../src/editor/esphome/files.ts");
-hooks.deregister();
 
-function uri(path: string) {
-  return {
-    scheme: "file",
-    path,
-    toString() {
-      return "file:" + path;
-    },
-  } as Uri;
-}
-
+const uri = Uri.file;
 const home = { uri: uri("/home") } as WorkspaceFolder;
 const away = { uri: uri("/away") } as WorkspaceFolder;
 const root = "/home/esphome";
@@ -51,14 +24,14 @@ function host(tree: Record<string, string | number>) {
   workspace.isTrusted = true;
   workspace.textDocuments = [];
   workspace.fs = {
-    async stat({ path }: Uri) {
+    async stat({ path }: Resource) {
       const item = tree[path];
-      if (item === undefined) throw new FileSystemError();
+      if (item === undefined) throw FileSystemError.FileNotFound();
       return typeof item === "string"
         ? { type: 1, size: item.length }
         : { type: item };
     },
-    async readDirectory({ path }: Uri) {
+    async readDirectory({ path }: Resource) {
       return Object.entries(tree)
         .filter(([key]) => key.slice(0, key.lastIndexOf("/")) === path)
         .map(([key, item]) => [
@@ -66,7 +39,7 @@ function host(tree: Record<string, string | number>) {
           typeof item === "string" ? 1 : item,
         ]);
     },
-    async readFile({ path }: Uri) {
+    async readFile({ path }: Resource) {
       reads.push(path);
       return new TextEncoder().encode(String(tree[path]));
     },
@@ -77,13 +50,11 @@ function host(tree: Record<string, string | number>) {
 test("matches the exact name in open YAML across linked roots", async () => {
   const reads = host({ [root]: 2, [root + "/room"]: 2, [file]: source });
   workspace.textDocuments = [
-    {
+    fakeDocument(source + "-new", {
       uri: uri(file),
       isDirty: true,
-      getText: () => source + "-new",
       positionAt: () => source.length + 4,
-      offsetAt: (position: number) => position,
-    },
+    }),
   ];
   assert.deepEqual(await findFirmware([home], "lamp", current), {
     problem: "missing",
@@ -184,7 +155,7 @@ test("overlaps at most four reads and checks later batches for duplicates", asyn
   const read = workspace.fs.readFile;
   let active = 0;
   let peak = 0;
-  workspace.fs.readFile = async (file: Uri) => {
+  workspace.fs.readFile = async (file: Resource) => {
     peak = Math.max(peak, ++active);
     const bytes = await read(file);
     active--;

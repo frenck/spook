@@ -1,33 +1,16 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CancellationToken, InputBoxOptions } from "vscode";
 
 import type { Address } from "../../src/connection/home.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(
-    `export const workspace = {}, window = {}, env = {}, Uri = { parse: value => value };
-    export class CancellationTokenSource {
-      token = { onCancellationRequested: fn => { this.listener = fn } };
-      cancel() { this.listener?.() }
-      dispose() { this.listener = undefined }
-    }`,
-  );
-const { workspace, window, env } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { workspace, window, env } = fakeVscode({
+  Uri: { parse: String },
 });
-const { studioSignIn } =
-  await import("../../src/desktop/studio-sign-in.ts").finally(() =>
-    hooks.deregister(),
-  );
+
+const { studioSignIn } = await import("../../src/desktop/studio-sign-in.ts");
 
 const home = "https://home.example.test/" as Address;
 const token = "header.payload.signature";

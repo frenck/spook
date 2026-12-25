@@ -16,6 +16,8 @@ const { withHomeLock } = await import("../../src/desktop/home-lock.ts");
 async function moveOn(until: () => boolean) {
   while (!until()) {
     mock.timers.tick(50);
+    // Not the one of node:timers/promises: an import of that before the clock is
+    // replaced leaves the lock with the real one.
     await new Promise((resolve) => setImmediate(resolve));
   }
 }

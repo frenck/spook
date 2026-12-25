@@ -2,7 +2,6 @@ import "./own-lock.ts";
 
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -15,6 +14,8 @@ import { versionFiles } from "../../src/desktop/version-files.ts";
 import type { VersionStore } from "../../src/editor/drafts/history/versions.ts";
 import { templatePins } from "../../src/editor/watch/storage.ts";
 import { recentDocuments } from "../../src/editor/workspace/recent.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento } from "../storage.ts";
 import {
   at,
   dialogs,
@@ -25,22 +26,18 @@ import {
   street,
 } from "./street.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, env = {}, workspace = {}, ProgressLocation = {}, FileType = {}, FileSystemError = {};
-  export const commands = { ran: [], async executeCommand(name) { commands.ran.push(name); } };
-  export const Uri = { parse: value => value };
-`);
-const { commands, window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: stub } : next(name, context),
+const { commands, window } = fakeVscode({
+  commands: {
+    ran: [],
+    async executeCommand(name) {
+      commands.ran.push(name);
+    },
+  },
 });
+
 const { finishJoins, offerJoin } = await import("../../src/desktop/join.ts");
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
 const { prove } = await import("../../src/desktop/proof.ts");
-hooks.deregister();
 
 const local = at("http://192.168.1.10:8123/");
 const outside = at("https://home.example/");
@@ -93,12 +90,7 @@ async function setup(
   const homes = new Homes(secrets);
 
   const values = new Map<string, unknown>();
-  const globalState = {
-    get: <T>(key: string, fallback?: T) => (values.get(key) ?? fallback) as T,
-    async update(key: string, value: unknown) {
-      values.set(key, value);
-    },
-  };
+  const globalState = fakeMemento(values);
   const folder = await mkdtemp(join(tmpdir(), "spook-join-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
   const versions = versionFiles(join(folder, "history"), secrets, {

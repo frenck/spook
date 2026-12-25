@@ -3,7 +3,9 @@ import test, { type TestContext } from "node:test";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument, linedDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import {
   EventEmitter,
   FileSystemError,
@@ -24,17 +26,12 @@ const events = {
 };
 const published = new Map<string, any[]>();
 const provider: { item?: any } = {};
-const registered = new Map<string, any>();
 const pickers: any[] = [];
 const executed: string[] = [];
 const settings: Record<string, unknown> = { askHome: true };
 const nothing = { dispose() {} };
 
-const commands = {
-  registerCommand(name: string, run: () => unknown) {
-    registered.set(name, run);
-    return nothing;
-  },
+const commands: any = {
   executeCommand: async (name: string) => void executed.push(name),
 };
 const languages = {
@@ -107,17 +104,10 @@ const { configurationProjects } =
   await import("../../../src/editor/configuration/workspace.ts");
 
 function documentAt(address: string, text: string) {
-  const at = (offset: number) => {
-    const before = text.slice(0, offset).split("\n");
-    return { line: before.length - 1, character: before.at(-1)!.length };
-  };
-  const doc = {
+  const { positionAt: at } = linedDocument(() => text);
+  const doc = fakeDocument(() => text, {
     uri: Uri.parse(address),
-    version: 1,
-    isDirty: false,
-    isClosed: false,
     languageId: "yaml",
-    getText: () => text,
     positionAt: at,
     // Replaces a piece of text, the way an editor tells about it.
     edit(old: string, next: string) {
@@ -150,7 +140,7 @@ function documentAt(address: string, text: string) {
       doc.isDirty = false;
       events.save.fire(doc);
     },
-  };
+  });
   workspace.textDocuments.push(doc);
   window.visibleTextEditors.push({ document: doc });
   events.open.fire(doc);
@@ -242,20 +232,17 @@ function setUp(
     usedBy,
     connect(home = "home") {
       house.away = undefined;
-      house.current = {
+      house.current = fakeRemote({
         home,
-        address: home,
         name: "Home",
-        client: {
-          result: { capabilities: ["editor.search"] },
-          async request(type: string) {
-            house.asked++;
-            return type === "spook/editor/ownership"
-              ? []
-              : { files: house.items, truncated: false };
-          },
+        capabilities: ["editor.search"],
+        async request(type: string) {
+          house.asked++;
+          return type === "spook/editor/ownership"
+            ? []
+            : { files: house.items, truncated: false };
         },
-      } as unknown as Remote;
+      });
       usedBy.changeHome(house.current, home);
     },
     drop() {
@@ -424,7 +411,7 @@ test("select the line to see them by name, and to go to one", async (context) =>
   doc.edit("room", "area");
   await settle();
   const [{ command }] = await provider.item.provideCodeLenses(doc);
-  const selecting = registered.get(command.command)(...command.arguments);
+  const selecting = commands[command.command](...command.arguments);
   await settle();
   const [picker] = pickers;
   assert.equal(picker.title, "Called by 1 automation · 1 no longer fits");
@@ -449,7 +436,7 @@ test("a list of one home closes when another one comes", async (context) => {
   const doc = open(script);
   await settle();
   const [{ command }] = await provider.item.provideCodeLenses(doc);
-  const selecting = registered.get(command.command)(...command.arguments);
+  const selecting = commands[command.command](...command.arguments);
   await settle();
 
   house.items = [];
@@ -469,7 +456,7 @@ test("a check that goes wrong leaves the list as it was", async (context) => {
   drafts.get = () => {
     throw new Error("Cannot be read now");
   };
-  const selecting = registered.get(command.command)(...command.arguments);
+  const selecting = commands[command.command](...command.arguments);
   await settle();
   const [picker] = pickers;
   assert.equal(picker.busy, false);

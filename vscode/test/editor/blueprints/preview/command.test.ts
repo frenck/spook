@@ -1,45 +1,29 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
 import { parse } from "yaml";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { homeBlueprint } from "../../../../src/editor/blueprints/preview/source.ts";
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
 const subscribe = () => ({ dispose() {} });
-export const commands = {
-  registerCommand(id, callback) { commands[id] = callback; return subscribe(); },
-};
-export const window = { onDidChangeActiveTextEditor: subscribe };
-export const workspace = {
-  registerTextDocumentContentProvider(scheme, provider) {
-    workspace.provider = provider;
-    return subscribe();
-  },
-  onDidChangeTextDocument: subscribe,
-  onDidCloseTextDocument: subscribe,
-};
-export class EventEmitter { event = subscribe; fire() {} dispose() {} }
-export const ViewColumn = { Beside: -2 };
-export const Uri = { from: (uri) => ({ ...uri, toString: () => uri.authority }) };
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
+const { commands, window, workspace } = fakeVscode({
+  window: { onDidChangeActiveTextEditor: subscribe },
+  workspace: {
+    registerTextDocumentContentProvider(_, provider) {
+      workspace.provider = provider;
+      return subscribe();
+    },
+    onDidChangeTextDocument: subscribe,
+    onDidCloseTextDocument: subscribe,
   },
 });
+
 const { registerBlueprintPreview } =
   await import("../../../../src/editor/blueprints/preview/command.ts");
-hooks.deregister();
 
 const instance = "use_blueprint: {path: author/test.yaml, input: {wait: 5}}";
 const definition = `blueprint: {domain: automation, input: {wait: {}}}
@@ -93,19 +77,17 @@ const automation: CompletionSource = {
 
 test("a managed draft previews a blueprint of its home and clears it on a home switch", async () => {
   const requests: unknown[] = [];
-  const remote = {
-    client: {
-      result: { capabilities: ["editor.folder"] },
-      async request(...args: unknown[]) {
-        requests.push(args);
-        return {
-          marker: "one",
-          size: definition.length,
-          data: Buffer.from(definition).toString("base64"),
-        };
-      },
+  const remote = fakeRemote({
+    capabilities: ["editor.folder"],
+    async request(...args: unknown[]) {
+      requests.push(args);
+      return {
+        marker: "one",
+        size: definition.length,
+        data: Buffer.from(definition).toString("base64"),
+      };
     },
-  } as unknown as Remote;
+  });
   const { run, read, clear, warnings, opened } = host({
     ...automation,
     readBlueprint: homeBlueprint(remote),

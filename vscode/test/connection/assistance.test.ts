@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, QuickPickItem } from "vscode";
@@ -7,23 +6,17 @@ import type { ExtensionContext, QuickPickItem } from "vscode";
 import manifest from "../../package.json" with { type: "json" };
 import messages from "../../package.nls.json" with { type: "json" };
 import type { Remote } from "../../src/connection/session.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={},env={},window={},workspace={},extensions={};
- export const Uri={parse:value=>value,joinPath:(base,path)=>new URL(path,base).href};
-`);
-const { commands, env, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { commands, env, window, workspace } = fakeVscode({
+  Uri: {
+    parse: String,
+    joinPath: (base, path) => new URL(path, base).href,
   },
 });
+
 const { showAssistance } = await import("../../src/connection/assistance.ts");
-hooks.deregister();
 
 type Row = QuickPickItem & { action: string };
 function host() {
@@ -280,9 +273,7 @@ test("instruction previews distinguish matching topics and never open chat", asy
 
 test("current availability separates an unrelated connection from the document owner", async () => {
   const { state, open, calls } = host();
-  state.home = {
-    client: { result: { capabilities: ["editor.validate", "xray.browse"] } },
-  } as Remote;
+  state.home = fakeRemote({ capabilities: ["editor.validate", "xray.browse"] });
   state.configuration = true;
   state.topics = ["script"];
   state.choose = "context";
@@ -305,38 +296,35 @@ test("current availability separates an unrelated connection from the document o
 test("inspect backend permissions on demand without exposing instructions or inferring MCP access", async () => {
   const { state, open } = host();
   let reads = 0;
-  state.home = {
+  state.home = fakeRemote({
     name: "Test",
     home: "https://example.org/prefix/",
-    address: "https://example.org/prefix/",
-    client: {
-      async request(command: string) {
-        reads++;
-        assert.equal(command, "spook/agent_tools/list");
-        return {
-          instructions: "private",
-          look_only: true,
-          groups_off: ["delete"],
-          tools: [
-            { name: "spook__overview", kind: "looks", handed_out: true },
-            {
-              name: "spook__save_config",
-              kind: "changes",
-              handed_out: false,
-              on: true,
-            },
-            {
-              name: "spook__delete_config",
-              kind: "removes",
-              group: "delete",
-              handed_out: false,
-            },
-            { name: "private", kind: "looks", handed_out: true },
-          ],
-        };
-      },
+    async request(command: string) {
+      reads++;
+      assert.equal(command, "spook/agent_tools/list");
+      return {
+        instructions: "private",
+        look_only: true,
+        groups_off: ["delete"],
+        tools: [
+          { name: "spook__overview", kind: "looks", handed_out: true },
+          {
+            name: "spook__save_config",
+            kind: "changes",
+            handed_out: false,
+            on: true,
+          },
+          {
+            name: "spook__delete_config",
+            kind: "removes",
+            group: "delete",
+            handed_out: false,
+          },
+          { name: "private", kind: "looks", handed_out: true },
+        ],
+      };
     },
-  } as unknown as Remote;
+  });
   await open();
   assert.equal(reads, 0);
   state.choose = "backend";
@@ -360,23 +348,20 @@ test("inspect backend permissions on demand without exposing instructions or inf
 
 test("permission management opens only the selected home’s agent settings", async () => {
   const { state, open, calls } = host();
-  state.home = {
+  state.home = fakeRemote({
     home: "https://example.org/base/",
-    address: "https://example.org/base/",
     name: "Home",
-    client: {
-      request: async () => ({
-        tools: [
-          {
-            name: "spook__overview",
-            kind: "looks",
-            handed_out: false,
-            on: false,
-          },
-        ],
-      }),
-    },
-  } as unknown as Remote;
+    request: async () => ({
+      tools: [
+        {
+          name: "spook__overview",
+          kind: "looks",
+          handed_out: false,
+          on: false,
+        },
+      ],
+    }),
+  });
   state.choose = "backend";
   window.showQuickPick = (rows: Row[]) => {
     if (rows.some((row) => row.action === "backend"))

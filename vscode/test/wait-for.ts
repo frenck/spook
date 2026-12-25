@@ -21,3 +21,15 @@ export async function turns() {
   for (let turn = 0; turn < 20; turn++)
     await new Promise((resolve) => setImmediate(resolve));
 }
+
+// A promise that a test answers when it wants to.
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+
+  return { promise, resolve, reject };
+}

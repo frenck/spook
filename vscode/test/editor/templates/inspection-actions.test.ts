@@ -1,30 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {
-    registerCodeActionsProvider(selector,provider) {this.actions=provider.provideCodeActions;}
-  };
-  export const workspace={isTrusted:true};
-  export const CodeActionKind={Refactor:{}}, CodeActionTriggerKind={Automatic:2};
-  export class CodeAction {constructor(title,kind){this.title=title;this.kind=kind}}
-`);
-const { languages, workspace, CodeActionKind } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
+const { languages, workspace, CodeActionKind } = fakeVscode({
+  languages: {
+    registerCodeActionsProvider(_, provider) {
+      this.actions = provider.provideCodeActions;
+    },
   },
+  workspace: { isTrusted: true },
 });
+
 const { registerInspectionActions } =
   await import("../../../src/editor/templates/inspection-actions.ts");
-hooks.deregister();
 
 const text =
   "alias: 🌙\nmessage: 'Hello {{ private }}!'\nother: '{{ second }}'";

@@ -2,32 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
-import {
-  loadTyping,
-  memento,
-  openEditor,
-  said,
-  settings,
-} from "../typing-editor.ts";
+import { fakeMemento } from "../../../storage.ts";
+import { openEditor, said, settings } from "../typing-editor.ts";
 
-const { finishesLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/line-end/typing.ts"),
-);
-const { registerDashes, startsLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/new-line/enter-typing.ts"),
-);
-const { registerNewLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/new-line/typing.ts"),
-);
-const { closesBlocks } = await loadTyping(
-  () => import("../../../../src/editor/templates/writing/closing-typing.ts"),
-);
-const { registerAfterEnter } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
-);
-const { ownChanges } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
-);
+const { finishesLines } =
+  await import("../../../../src/editor/yaml/line-end/typing.ts");
+const { registerDashes, startsLines } =
+  await import("../../../../src/editor/yaml/new-line/enter-typing.ts");
+const { registerNewLines } =
+  await import("../../../../src/editor/yaml/new-line/typing.ts");
+const { closesBlocks } =
+  await import("../../../../src/editor/templates/writing/closing-typing.ts");
+const { registerAfterEnter } =
+  await import("../../../../src/editor/yaml/typing/after-enter.ts");
+const { ownChanges } =
+  await import("../../../../src/editor/yaml/typing/own-changes.ts");
 
 const resolve: ResolveSource = async (doc) => ({
   text: doc.getText(),
@@ -37,7 +26,7 @@ const resolve: ResolveSource = async (doc) => ({
 });
 
 // An editor with all the help while typing, like the extension sets it up.
-function open(text: string, state = memento()) {
+function open(text: string, state = fakeMemento()) {
   let own!: ReturnType<typeof ownChanges>;
   const editor = openEditor(text, () => {
     own = ownChanges(state);
@@ -198,7 +187,7 @@ test("redo brings the change back, and undoing it again leaves the spot alone", 
 });
 
 test("each kind of help explains itself once, in one window", async () => {
-  const known = memento();
+  const known = fakeMemento();
   const quotes = "Spook added quotes. States are text.";
   const first = open(state + "to: on", known);
   await first.type("\n    ");

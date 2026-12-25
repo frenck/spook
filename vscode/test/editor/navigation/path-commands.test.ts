@@ -1,25 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, env = {}, workspace = { isTrusted: true };
-  export const Disposable = {from() {}}, TextEditorRevealType = {};
-  export class Selection {constructor(start,end){this.start=start;this.end=end}}
-`);
-const { commands, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, window } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { registerPathCommands } =
   await import("../../../src/editor/navigation/path-commands.ts");
-hooks.deregister();
 
 function host(text: string, area: string) {
   let jump!: () => Promise<void>;
@@ -28,13 +18,7 @@ function host(text: string, area: string) {
   };
   const executed: string[] = [];
   commands.executeCommand = async (name: string) => executed.push(name);
-  const doc = {
-    uri: { scheme: "file" },
-    version: 1,
-    getText: () => text,
-    offsetAt: (i: number) => i,
-    positionAt: (i: number) => i,
-  };
+  const doc = fakeDocument(text, { uri: { scheme: "file" } });
   const selected: string[] = [];
   const messages: string[] = [];
   window.activeTextEditor = {

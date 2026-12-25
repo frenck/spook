@@ -1,39 +1,38 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../src/editor/configuration/file-providers.ts";
 import { project } from "../../../src/editor/configuration/project.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { inMemory } from "../configuration/files.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const workspace={textDocuments:[]};
- export class Range {constructor(...points){this.points=points}}
- export class Position {constructor(line,character){Object.assign(this,{line,character})}}
- export const window={warnings:[],showWarningMessage(value){this.warnings.push(value)}};
- export class Location {constructor(uri,range){Object.assign(this,{uri,range})}}
- export const Disposable={from(...items){return items}};
- export const languages={
-   registerDefinitionProvider(_,provider){this.definition=provider.provideDefinition},
-   registerReferenceProvider(_,provider){this.references=provider.provideReferences}
- };
- export const projectUri=(folder,file)=>folder+"/"+file;
-`);
-const { workspace, languages, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    if (name === "vscode" || name.endsWith("/workspace.ts"))
-      return { shortCircuit: true, url: stub };
-    return next(name, ctx);
+const { workspace, languages, window, Position, Range } = fakeVscode({
+  workspace: { textDocuments: [] },
+  window: {
+    warnings: [],
+    showWarningMessage(message) {
+      this.warnings.push(message);
+    },
   },
+  languages: {
+    registerDefinitionProvider(_, provider) {
+      this.definition = provider.provideDefinition;
+    },
+    registerReferenceProvider(_, provider) {
+      this.references = provider.provideReferences;
+    },
+  },
+});
+fakeModule((name) => name.endsWith("/workspace.ts"), {
+  projectUri: (folder, file) => folder + "/" + file,
 });
 const { registerDashboardLinks, registerDraftLinks } =
   await import("../../../src/editor/dashboards/route-references.ts");
 const { draftRoutes } =
   await import("../../../src/editor/dashboards/dashboard-navigation.ts");
-hooks.deregister();
 
 const target =
   'views:\r\n  - {title: "🌙", path: "night"}\r\n  - cards: []\r\n';
@@ -50,14 +49,7 @@ const source = `views:
         navigation_path: /my-home
 `;
 function document(path: string, text: string) {
-  return {
-    uri: { path, scheme: "spook" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    offsetAt: (n: number) => n,
-    positionAt: (n: number) => n,
-  };
+  return fakeDocument(text, { uri: { path, scheme: "spook" } });
 }
 const token = { isCancellationRequested: false };
 
@@ -68,14 +60,7 @@ test("F12 and references use the same local snapshot and preserve UTF-16 ranges"
     "home.yaml": target,
     "other.yaml": source,
   };
-  const data = await project({
-    async list() {
-      return Object.keys(files).map((name) => ({ name, directory: false }));
-    },
-    async read(path) {
-      return files[path];
-    },
-  });
+  const data = await project(inMemory(files));
   let current = true;
   registerDashboardLinks({
     async source(doc: { uri: { path: string } }) {
@@ -93,7 +78,7 @@ test("F12 and references use the same local snapshot and preserve UTF-16 ranges"
   const [destination] = await languages.definition(from, offset, token);
   assert.equal(destination.uri, "one/home.yaml");
   const col = target.split("\r\n")[1].indexOf('"night"');
-  assert.deepEqual(destination.range.points, [1, col, 1, col + 7]);
+  assert.deepEqual(destination.range, new Range(1, col, 1, col + 7));
   const refs = await languages.references(
     to,
     target.indexOf("night"),
@@ -102,7 +87,7 @@ test("F12 and references use the same local snapshot and preserve UTF-16 ranges"
   );
   assert.equal(refs.length, 2);
   assert.equal(refs[0].uri, "one/other.yaml");
-  assert.deepEqual(refs[0].range.points, [2, 15, 2, 15 + link.length]);
+  assert.deepEqual(refs[0].range, new Range(2, 15, 2, 15 + link.length));
   assert.equal(
     (
       await languages.references(
@@ -120,8 +105,8 @@ test("F12 and references use the same local snapshot and preserve UTF-16 ranges"
   );
   assert.deepEqual(
     (await languages.definition(from, source.lastIndexOf("/my-home"), token))[0]
-      .range.points,
-    [0, 0, 0, 0],
+      .range,
+    new Range(0, 0, 0, 0),
   );
   assert.equal(
     await languages.definition(from, offset, { isCancellationRequested: true }),
@@ -200,27 +185,24 @@ test("managed references overlay closed and open edits without opening tabs", as
   const draft = { home, kind: "dashboard", ref: { id: "my-home" } } as Draft;
   const other = { ...draft, ref: { id: "changed" } } as Draft;
   let connected = true;
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["editor.search"] },
-      async request(type: string, args: unknown) {
-        assert.equal(type, "spook/editor/search");
-        assert.deepEqual(args, { query: "/my-home/" });
-        return {
-          truncated: false,
-          files: ["saved", "changed", "deleted", "broken"].map((id) => ({
-            kind: "dashboard",
-            key: id,
-            id,
-            revision: "1",
-            config: { views: [{ subview: true, back_path: "/my-home/night" }] },
-          })),
-        };
-      },
+    capabilities: ["editor.search"],
+    async request(type: string, args: unknown) {
+      assert.equal(type, "spook/editor/search");
+      assert.deepEqual(args, { query: "/my-home/" });
+      return {
+        truncated: false,
+        files: ["saved", "changed", "deleted", "broken"].map((id) => ({
+          kind: "dashboard",
+          key: id,
+          id,
+          revision: "1",
+          config: { views: [{ subview: true, back_path: "/my-home/night" }] },
+        })),
+      };
     },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  });
   const copies = new Map<string, string | undefined>([
     ["deleted", "views: []"],
     ["broken", undefined],
@@ -255,10 +237,7 @@ test("managed references overlay closed and open edits without opening tabs", as
     results.map((result: { uri: { path: string } }) => result.uri.path),
     ["saved", "local", "local"],
   );
-  assert.deepEqual(
-    { ...results[1].range.points[0] },
-    { line: 2, character: 15 },
-  );
+  assert.deepEqual(results[1].range.start, new Position(2, 15));
   assert.equal(window.warnings.length, 1);
   const pending = find();
   connected = false;
@@ -274,11 +253,7 @@ test("a link can find its closed destination without opening an editor", async (
   workspace.textDocuments = [from];
   const home = "https://test.example/";
   const draft = { home, kind: "dashboard", ref: { id: "entry" } } as Draft;
-  const remote = {
-    home,
-    address: home,
-    client: { result: { capabilities: [] } },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const remote = fakeRemote({ home });
   const reads: string[] = [];
   registerDraftLinks(
     {
@@ -314,10 +289,7 @@ test("a link can find its closed destination without opening an editor", async (
   assert.equal(result.length, 3);
   assert.deepEqual(reads, ["my-home"]);
   assert.equal(result[0].uri.path, "my-home");
-  assert.deepEqual(
-    { ...result[0].range.points[0] },
-    { line: 1, character: 10 },
-  );
+  assert.deepEqual(result[0].range.start, new Position(1, 10));
 });
 
 test("completion caches only closed view labels, with live overrides and invalidation", async () => {

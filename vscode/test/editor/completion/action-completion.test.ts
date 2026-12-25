@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Address } from "../../../src/connection/home.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { parsedYaml } from "../../parsed-yaml.ts";
 
 const languages: any = {
   registerCompletionItemProvider(_: unknown, provider: unknown) {
@@ -17,33 +19,11 @@ const languages: any = {
 };
 fakeVscode({
   languages,
-  ParameterInformation: {},
-  SignatureHelp: {},
-  SignatureInformation: {},
 });
 
-const yaml = new URL(import.meta.resolve("yaml"));
-const countedYaml =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export * from "${yaml}";
-  import * as yaml from "${yaml}";
-  export let parses = 0;
-  export function parseDocument(...args) {
-    parses++;
-    return yaml.parseDocument(...args);
-  }
-`);
-const counter = await import(countedYaml);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "yaml"
-      ? { url: countedYaml, shortCircuit: true }
-      : next(name, context),
-});
+const parsed = parsedYaml();
 const { registerActionCompletion } =
   await import("../../../src/editor/completion/action-completion.ts");
-hooks.deregister();
 
 test("offline linked navigation resolves titles and paths only in navigation slots", async () => {
   const text = `views:
@@ -101,9 +81,9 @@ test("dashboard gestures complete offline and explain quoted actions without mov
   );
   const complete = (i: number) =>
     languages.completion.provideCompletionItems(doc, start + i, {});
-  const before = counter.parses;
+  const before = parsed.length;
   const field = await complete(text.length);
-  assert.equal(counter.parses - before, 1);
+  assert.equal(parsed.length - before, 1);
   assert.ok(
     field.some(
       (item: { insertText: string }) => item.insertText === "navigation_path: ",
@@ -1117,7 +1097,7 @@ test("permission loss suppresses a valid service list already queued for complet
     () => session.current === remote,
   );
   const pending = complete();
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.ok(sent.has("get_services"));
   const denied = client.request("spook/editor/ownership");
   // Deliver both frames before the completion provider resumes.
@@ -1217,10 +1197,10 @@ test("script hover shares the template tree with action lookup and numeric range
       return value;
     },
   };
-  const before = counter.parses;
+  const before = parsed.length;
   await languages.hover.provideHover(doc, start + text.length - 1, {});
   assert.deepEqual(ranges, ["250"]);
-  assert.equal(counter.parses - before, 1);
+  assert.equal(parsed.length - before, 1);
 });
 
 test("a step of a script is not looked up among its inputs", async () => {
@@ -1239,9 +1219,9 @@ sequence:
       structure: async () => undefined,
     } as unknown as CompletionSource["data"],
   });
-  const before = counter.parses;
+  const before = parsed.length;
   await complete();
-  assert.equal(counter.parses - before, 4);
+  assert.equal(parsed.length - before, 4);
 });
 
 test("a hover in a dashboard reads the tree that is there already", async () => {
@@ -1251,13 +1231,8 @@ test("a hover in a dashboard reads the tree that is there already", async () => 
         name: "{{ lamp }}"
         entity: light.lamp`;
   completionProvider({ text, start: 0, kind: "dashboard" });
-  const doc = {
-    version: 1,
-    positionAt: (i: number) => i,
-    offsetAt: (i: number) => i,
-    getText: () => text,
-  };
-  const before = counter.parses;
+  const doc = fakeDocument(text);
+  const before = parsed.length;
   const hover = await languages.hover.provideHover(
     doc,
     text.indexOf("name") + 1,
@@ -1265,5 +1240,5 @@ test("a hover in a dashboard reads the tree that is there already", async () => 
   );
   assert.ok(hover);
   await languages.hover.provideHover(doc, text.indexOf("entity") + 1, {});
-  assert.equal(counter.parses - before, 1);
+  assert.equal(parsed.length - before, 1);
 });

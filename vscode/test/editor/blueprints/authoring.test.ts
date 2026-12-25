@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CancellationToken, Position, TextDocument } from "vscode";
@@ -8,46 +7,32 @@ import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
 // Just enough of VS Code to run the real providers. Positions are offsets.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const providers = {};
-  export const CompletionItemKind = { File: 16, Folder: 18, Field: 4, EnumMember: 19, Reference: 17 };
-  export class SnippetString {
-    value = "";
-    appendText(text) {this.value += text; return this}
-    appendTabstop(index) {this.value += "$"+index; return this}
-  }
-  export class CompletionItem { constructor(label, kind) { this.label = label; this.kind = kind; } }
-  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
-  export class Hover { constructor(contents, range) { this.contents = contents; this.range = range; } }
-  export class MarkdownString {
-    constructor(value = "") { this.value = value; }
-    appendMarkdown(value) { this.value += value; return this; }
-    appendText(value) { this.value += value; return this; }
-  }
-  export const Disposable = { from: (...items) => ({ dispose: () => items.forEach((i) => i.dispose()) }) };
-  export const languages = {
+const providers: any = {};
+const vscode = fakeVscode({
+  languages: {
     registerCompletionItemProvider(selector, provider, ...triggers) {
       providers.completion = { selector, provider, triggers };
-      return { dispose() { delete providers.completion; } };
+      return {
+        dispose() {
+          delete providers.completion;
+        },
+      };
     },
     registerHoverProvider(selector, provider) {
       providers.hover = { selector, provider };
-      return { dispose() { delete providers.hover; } };
+      return {
+        dispose() {
+          delete providers.hover;
+        },
+      };
     },
-  };
-`);
-const vscode = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
   },
 });
+
 const {
   blueprintSuggestions,
   registerBlueprintAuthoring,
@@ -63,7 +48,6 @@ const { blueprintPosition } =
   await import("../../../src/editor/blueprints/position.ts");
 const { valueCompletions } =
   await import("../../../src/editor/blueprints/value-suggestions.ts");
-hooks.deregister();
 
 const motion: InstalledBlueprint = {
   path: "homeassistant/motion_light.yaml",
@@ -374,10 +358,8 @@ function harness(
   let current = true;
   let cancelled = false;
   const requests: string[] = [];
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: { scheme: options.scheme ?? "spook" },
-    getText: (range?: { start: number; end: number }) =>
-      range ? text.slice(range.start, range.end) : text,
     getWordRangeAtPosition(position: number, pattern: RegExp) {
       for (const match of text.matchAll(new RegExp(pattern.source, "gu"))) {
         const start = match.index;
@@ -386,9 +368,7 @@ function harness(
           return new vscode.Range(start, end);
       }
     },
-    offsetAt: (value: number) => value,
-    positionAt: (value: number) => value,
-  } as unknown as TextDocument;
+  });
   const data = {
     async blueprints(kind: string) {
       requests.push("blueprints:" + kind);
@@ -434,20 +414,15 @@ function harness(
         () => !cancelled,
       ),
     complete: () =>
-      vscode.providers.completion.provider.provideCompletionItems(
-        doc,
-        offset,
-        token,
-      ),
-    hover: () =>
-      vscode.providers.hover.provider.provideHover(doc, offset, token),
+      providers.completion.provider.provideCompletionItems(doc, offset, token),
+    hover: () => providers.hover.provider.provideHover(doc, offset, token),
   };
 }
 
 test("the providers complete and hover only managed spook documents", async () => {
   const run = harness(header + "  input:\n    motion_entity: |\n");
-  assert.deepEqual(vscode.providers.completion.selector, { scheme: "spook" });
-  assert.deepEqual(vscode.providers.completion.triggers, [" ", "/", '"', "'"]);
+  assert.deepEqual(providers.completion.selector, { scheme: "spook" });
+  assert.deepEqual(providers.completion.triggers, [" ", "/", '"', "'"]);
   const items = await run.complete();
   assert.deepEqual(
     items.map((item: { label: string }) => item.label),
@@ -463,8 +438,8 @@ test("the providers complete and hover only managed spook documents", async () =
     "targets",
   ]);
   run.disposable.dispose();
-  assert.equal(vscode.providers.completion, undefined);
-  assert.equal(vscode.providers.hover, undefined);
+  assert.equal(providers.completion, undefined);
+  assert.equal(providers.hover, undefined);
 
   const script = harness("use_blueprint:\n  path: |\n", { kind: "script" });
   assert.equal((await script.complete()).length, 4);

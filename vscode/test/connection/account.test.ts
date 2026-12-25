@@ -4,7 +4,7 @@ import test from "node:test";
 import type { Memento } from "vscode";
 
 import { accountGuard } from "../../src/connection/account.ts";
-import type { Remote } from "../../src/connection/session.ts";
+import { fakeRemote } from "../home.ts";
 
 const home = "https://house.example/";
 const first = "a".repeat(32);
@@ -51,16 +51,14 @@ function fixture(during?: (step: "confirm" | "write") => void) {
     before: string[] = [],
   ) {
     former = before;
-    const remote = {
+    const remote = fakeRemote({
       home: address,
       name: "House",
-      client: {
-        async request(type: string) {
-          assert.equal(type, "auth/current_user");
-          return { id, is_admin: admin, name: "Test Owner" };
-        },
+      async request(type: string) {
+        assert.equal(type, "auth/current_user");
+        return { id, is_admin: admin, name: "Test Owner" };
       },
-    } as unknown as Remote;
+    });
     // Reconstruct the guard to exercise persisted bindings after reload.
     return guard()(remote, () => settings.current);
   }

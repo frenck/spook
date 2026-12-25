@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { ExtensionContext, Uri, WorkspaceFolder } from "vscode";
+import type {
+  ExtensionContext,
+  Uri as Resource,
+  WorkspaceFolder,
+} from "vscode";
 
 import type { Away } from "../../../../src/connection/away.ts";
 import type { Remote } from "../../../../src/connection/session.ts";
@@ -10,37 +13,16 @@ import type { CompletionSource } from "../../../../src/editor/completion/source.
 import { sections } from "../../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // Making a blueprint of something.
-  export const commands = {}, window = {}, workspace = {}, env = {};
-  export const ViewColumn = {Beside: -2};
-  export const QuickPickItemKind = {Separator: -1};
-  export class ThemeIcon {constructor(id) {this.id = id}}
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class EventEmitter {fire() {} dispose() {}}
-  export const FileType = {File: 1, Directory: 2};
-  export class FileSystemError extends Error {code = "FileNotFound"}
-  export const Uri = {
-    from: (parts) => parts,
-    joinPath: (uri, ...parts) => uriOf([uri.path, ...parts].join("/")),
-  };
-  export const uriOf = (path, scheme = "file") =>
-    ({scheme, path, toString: () => scheme + "://" + path});
-`);
-const { commands, window, workspace, uriOf, FileSystemError } = await import(
-  api
-);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+const { commands, window, workspace, FileSystemError, Uri } = fakeVscode();
+const uriOf = (path: string, scheme = "file") => Uri.from({ scheme, path });
+
 const { registerMakeBlueprint } =
   await import("../../../../src/editor/blueprints/make/command.ts");
 const { studioHome } = await import("../../../../src/connection/home.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/";
 const hall = `alias: Hall light
@@ -78,10 +60,10 @@ function setup(before = hall, inFile = false) {
     known: ["my_blueprints/hall_light.yaml"],
     files: new Map<string, string>(),
     // The folders in VS Code that are linked to the home, and what is in them.
-    folders: [] as { name: string; uri: Uri }[],
+    folders: [] as { name: string; uri: Resource }[],
     local: new Map<string, string>(),
     noRoom: false,
-    studio: undefined as { name: string; uri: Uri } | undefined,
+    studio: undefined as { name: string; uri: Resource } | undefined,
     // Something else than the answer of a home that agrees.
     answer: undefined as Handle | undefined,
   };
@@ -91,14 +73,9 @@ function setup(before = hall, inFile = false) {
   const requests: { type: string; fields: Fields }[] = [];
   const opened: unknown[] = [];
 
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri: inFile ? uriOf("/mine/automations.yaml") : uriOf("/hall", "spook"),
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-    offsetAt: (offset: number) => offset,
-  };
+  });
   const draft = {
     kind: "automation",
     home,
@@ -139,20 +116,15 @@ function setup(before = hall, inFile = false) {
     state.files.set(path, data);
     return { marker: "1", changed: 1, size: data.length, hash: "1" };
   }
-  state.remote = {
+  state.remote = fakeRemote({
     home,
-    address: home,
     name: "Home",
-    client: {
-      result: {
-        capabilities: ["editor.fill_in_blueprint", "editor.folder"],
-      },
-      async request(type: string, fields: Fields) {
-        requests.push({ type, fields });
-        return answerOf(type, fields);
-      },
+    capabilities: ["editor.fill_in_blueprint", "editor.folder"],
+    async request(type: string, fields: Fields) {
+      requests.push({ type, fields });
+      return answerOf(type, fields);
     },
-  } as unknown as Remote;
+  });
 
   let html = "";
   let receive: (action: string) => Promise<void> = async () => {};
@@ -233,13 +205,13 @@ function setup(before = hall, inFile = false) {
   Object.assign(workspace, {
     isTrusted: true,
     openTextDocument: async (options: unknown) => options,
-    getWorkspaceFolder: (uri: Uri) =>
+    getWorkspaceFolder: (uri: Resource) =>
       state.folders.find((folder) => uri.path.startsWith(folder.uri.path)),
     fs: {
-      async stat(uri: Uri) {
-        if (!state.local.has(uri.path)) throw new FileSystemError();
+      async stat(uri: Resource) {
+        if (!state.local.has(uri.path)) throw FileSystemError.FileNotFound();
       },
-      async writeFile(uri: Uri, bytes: Uint8Array) {
+      async writeFile(uri: Resource, bytes: Uint8Array) {
         if (state.noRoom) throw new Error("The disk is full.");
         state.local.set(uri.path, new TextDecoder().decode(bytes));
       },
@@ -248,11 +220,6 @@ function setup(before = hall, inFile = false) {
   Object.defineProperty(workspace, "workspaceFolders", {
     configurable: true,
     get: () => state.folders,
-  });
-  const registered = new Map<string, () => Promise<void>>();
-  Object.assign(commands, {
-    registerCommand: (id: string, run: () => Promise<void>) =>
-      void registered.set(id, run),
   });
 
   const data = {
@@ -281,7 +248,7 @@ function setup(before = hall, inFile = false) {
         const from = state.visit;
         return () => state.visit === from;
       },
-      fileOf: (path) => ({ path }) as Uri,
+      fileOf: (path) => ({ path }) as Resource,
       linked: ({ name }) => name !== "Another home",
       studioFolder: () => state.studio as WorkspaceFolder | undefined,
     },
@@ -299,7 +266,7 @@ function setup(before = hall, inFile = false) {
     text: () => text,
     page: () => html,
     act: (action: string) => receive(action),
-    run: () => registered.get("spook.makeBlueprint")!(),
+    run: () => commands["spook.makeBlueprint"](),
   };
 }
 

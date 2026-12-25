@@ -6,6 +6,7 @@ import {
   planConfigurationRename,
   planVariableRename,
 } from "../../../src/editor/variables/variable-rename.ts";
+import { fakeDocument } from "../../document.ts";
 
 function rename(
   text: string,
@@ -128,7 +129,7 @@ ${extra}`;
 });
 
 function source(text: string) {
-  return { version: 1, getText: () => text };
+  return fakeDocument(text);
 }
 
 test("configuration rename keeps CRLF, quoted keys and sibling automations intact", () => {

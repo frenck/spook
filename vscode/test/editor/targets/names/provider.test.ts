@@ -1,44 +1,26 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { InlayHint, TextDocument } from "vscode";
+import type { InlayHint } from "vscode";
 
 import type { Away } from "../../../../src/connection/away.ts";
 import { lineEnds } from "../../../../src/editor/live/line-ends.ts";
 import type { registerTargetProblems } from "../../../../src/editor/targets/target-problems.ts";
 import { targetReferences } from "../../../../src/editor/targets/target-references.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 import { home, house } from "../reach/home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {}, workspace = {}, Uri = {};
-  export const Disposable = {from: () => ({dispose() {}})};
-  export class EventEmitter {
-    listeners = [];
-    event = (listener) => {this.listeners.push(listener)};
-    fire() {for (const listener of this.listeners) listener()}
-  }
-  export class InlayHint {
-    constructor(position, label) {this.position = position; this.label = label}
-  }
-  export class Range {constructor(start, end) {Object.assign(this, {start, end})}}
-  export class Hover {constructor(contents) {this.contents = contents}}
-  export class MarkdownString {
-    constructor(value = "") {this.value = value}
-    appendText(text) {this.value += text; return this}
-    appendMarkdown(text) {this.value += text; return this}
-  }
-`);
-const { languages, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+const { languages, workspace } = fakeVscode({
+  InlayHint: class {
+    constructor(position: any, label: string) {
+      Object.assign(this, { position, label });
+    }
+  },
 });
+
 const { registerTargetNames } =
   await import("../../../../src/editor/targets/names/provider.ts");
-hooks.deregister();
 
 type Resolve = ReturnType<typeof registerTargetProblems>["resolve"];
 type Provider = {
@@ -60,7 +42,6 @@ const script = `sequence:
 
 function editor(start = script, connected = home()) {
   let text = start;
-  let version = 1;
   let online = true;
   let shown = true;
   let away: Away | undefined;
@@ -83,20 +64,10 @@ function editor(start = script, connected = home()) {
     hovers = own;
   };
 
-  const lines = () => text.split("\n");
-  const doc = {
+  const doc = linedDocument(() => text, {
     uri: { toString: () => "spook:/script" },
-    get version() {
-      return version;
-    },
-    getText: () => text,
     offsetAt: Number,
-    positionAt(offset: number) {
-      const before = text.slice(0, offset).split("\n");
-      return { line: before.length - 1, character: before.at(-1)!.length };
-    },
-    lineAt: (line: number) => ({ text: lines()[line] }),
-  } as unknown as TextDocument;
+  });
 
   const ends = lineEnds();
   const names = registerTargetNames(
@@ -140,7 +111,7 @@ function editor(start = script, connected = home()) {
     type(find: string, put: string) {
       const rangeOffset = text.indexOf(find);
       text = text.replace(find, put);
-      version++;
+      doc.version++;
       changedText({
         document: doc,
         contentChanges: [{ rangeOffset, rangeLength: find.length, text: put }],

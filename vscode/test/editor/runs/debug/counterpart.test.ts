@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { configurationIndex } from "../../../../src/editor/navigation/configuration-symbols.ts";
 import { managedCounterpart } from "../../../../src/editor/runs/debug/counterpart.ts";
+import { fakeRemote } from "../../../home.ts";
 
 function symbols(text: string, domain: string) {
   const path = domain + "s.yaml";
@@ -29,15 +29,13 @@ function message(result: Awaited<ReturnType<typeof managedCounterpart>>) {
 }
 
 function home(files: unknown[]) {
-  return {
-    client: {
-      result: { capabilities: ["editor.files"] },
-      request: async (type: string) => {
-        assert.equal(type, "spook/editor/files");
-        return files;
-      },
+  return fakeRemote({
+    capabilities: ["editor.files"],
+    request: async (type: string) => {
+      assert.equal(type, "spook/editor/files");
+      return files;
     },
-  } as unknown as Remote;
+  });
 }
 
 test("Explorer matches a cursor's managed storage key even after an entity rename", async () => {

@@ -1,26 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent("export const window={};export const commands={};");
-const { window, commands } = await import(stub);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(specifier, context);
-  },
-});
+const { window, commands } = fakeVscode();
+
 const { assignCreatedCategory, registerCategoryChange } =
   await import("../../../src/editor/workspace/change-category.ts");
-hooks.deregister();
 
 const current = { id: "night", name: "Night" };
 const selected = { id: "day", name: "Day" };
@@ -60,24 +51,21 @@ function fixture(options: { uri?: unknown; home?: string } = {}) {
     options: { ...expected, categories: [current, selected] } as unknown,
     change: { entity_id: expected.entity_id, category: selected } as unknown,
   };
-  const remote = {
+  const remote = fakeRemote({
     name: "My home",
     home: "https://example.test/ha/",
-    address: "https://example.test/ha/",
-    client: {
-      result: { capabilities: ["editor.change_category"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        if (type === "spook/editor/category_options") {
-          if (responses.options instanceof Error) throw responses.options;
-          return responses.options;
-        }
-        assert.equal(type, "spook/editor/change_category");
-        if (responses.change instanceof Error) throw responses.change;
-        return responses.change;
-      },
+    capabilities: ["editor.change_category"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      if (type === "spook/editor/category_options") {
+        if (responses.options instanceof Error) throw responses.options;
+        return responses.options;
+      }
+      assert.equal(type, "spook/editor/change_category");
+      if (responses.change instanceof Error) throw responses.change;
+      return responses.change;
     },
-  } as unknown as Remote;
+  });
   const draft = {
     home: options.home ?? remote.home,
     key: "42",

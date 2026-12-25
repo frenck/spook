@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { pickerFeed } from "../../../src/editor/explore/picker-feed.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { fakeRemote } from "../../home.ts";
 
 function leaf(id: string): Leaf {
   return {
@@ -26,26 +26,24 @@ function host(t: TestContext) {
   }[] = [];
   let stops = 0;
   let changes = 0;
-  const remote = {
-    client: {
-      subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        send: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        assert.ok(fields.entity_ids.length);
-        return new Promise<() => void>((resolve, reject) => {
-          calls.push({
-            ids: fields.entity_ids,
-            send,
-            accept: () => resolve(() => stops++),
-            reject,
-          });
+  const remote = fakeRemote({
+    subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      send: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      assert.ok(fields.entity_ids.length);
+      return new Promise<() => void>((resolve, reject) => {
+        calls.push({
+          ids: fields.entity_ids,
+          send,
+          accept: () => resolve(() => stops++),
+          reject,
         });
-      },
+      });
     },
-  } as unknown as Remote;
+  });
   const feed = pickerFeed(remote, () => changes++);
   t.after(() => feed.dispose());
   return {

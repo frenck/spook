@@ -1,46 +1,23 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { CancellationToken, TextDocument } from "vscode";
+import type { CancellationToken } from "vscode";
 
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const CompletionItemKind={}, ColorThemeKind={}, window={}, commands={}, env={}, Uri={}, workspace={isTrusted:true};
-  export class CompletionItem { constructor(label){this.label=label} }
-  export class Range { constructor(start,end){Object.assign(this,{start,end})} }
-  export class MarkdownString {
-    constructor(value){this.value=value}
-    appendText(text){this.value+=text;return this}
-    appendMarkdown(text){return this.appendText(text)}
-  }
-  export class Hover { constructor(contents,range){this.contents=[].concat(contents);this.range=range} }
-`);
-const { workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { workspace, Range } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { customizeHelp } =
-  await import("../../../../src/editor/configuration/authoring/customize-help.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/authoring/customize-help.ts");
 
 function fixture(source: string, area = "customize") {
   const offset = source.indexOf("⌖");
   const text = source.replace("⌖", "");
-  const doc = {
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (n: number) => n,
-  };
+  const doc = fakeDocument(text);
   const token = { isCancellationRequested: false };
   const state = {
     linked: true,
@@ -64,7 +41,7 @@ function fixture(source: string, area = "customize") {
   };
   async function help(hover = false) {
     return customizeHelp(
-      doc as unknown as TextDocument,
+      doc,
       offset,
       area,
       token as CancellationToken,

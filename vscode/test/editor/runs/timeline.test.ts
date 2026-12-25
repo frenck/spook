@@ -1,41 +1,21 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace={}, window={}, QuickPickItemKind={}, ProgressLocation={};
-  export class Uri {}
-  export class Selection {}
-  export class WorkspaceEdit {}
-  export const commands={registerCommand(id,fn){this[id]=fn;return {dispose(){}};}};
-  export class EventEmitter {
-    event=listener=>{this.listener=listener;};
-    fire(uri){this.listener?.(uri);}
-    dispose(){this.listener=undefined;}
-  }
-  export class ThemeIcon {constructor(id){this.id=id}}
-  export function registerTraceViewer(){return recording=>window.shown.push(recording.run.id);}
-`);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name.endsWith("/trace-viewer.ts")
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+const { workspace, commands, window } = fakeVscode();
+fakeModule((name) => name.endsWith("/trace-viewer.ts"), {
+  registerTraceViewer: () => (recording: { run: { id: string } }) =>
+    window.shown.push(recording.run.id),
 });
 const { registerRunTimeline } =
   await import("../../../src/editor/runs/timeline.ts");
 const { registerHistory } =
   await import("../../../src/editor/runs/run-history.ts");
-hooks.deregister();
-const { workspace, commands, window } = await import(stub);
 const uri = { scheme: "spook" } as Uri;
 const key = "original";
 const home = "https://example.test";
@@ -64,30 +44,26 @@ function setup(domain: "automation" | "script" | "dashboard" = "script") {
     canceled: false,
     changes: 0,
   };
-  let remote = {
+  let remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: [] },
-      async request(type: string, fields: { run_id?: string }) {
-        calls.push([type, fields]);
-        state.afterRead();
-        if (type === "trace/list")
-          return [
-            row,
-            row,
-            { ...row, item_id: "wrong" },
-            { ...row, run_id: "second" },
-          ];
-        return {
-          ...row,
-          run_id: fields.run_id,
-          config: { sequence: [] },
-          trace: {},
-        };
-      },
+    async request(type: string, fields: { run_id?: string }) {
+      calls.push([type, fields]);
+      state.afterRead();
+      if (type === "trace/list")
+        return [
+          row,
+          row,
+          { ...row, item_id: "wrong" },
+          { ...row, run_id: "second" },
+        ];
+      return {
+        ...row,
+        run_id: fields.run_id,
+        config: { sequence: [] },
+        trace: {},
+      };
     },
-  } as unknown as Remote;
+  });
   window.shown = [];
   const current = () => remote;
   const api = registerHistory(

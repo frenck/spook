@@ -1,39 +1,41 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeDocument } from "../../../document.ts";
 import { useDutch } from "../../../dutch.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={registerCommand(id,fn){this[id]=fn}};
-export const window={
-  withProgress:(_,fn)=>fn({},{}),
-  showInformationMessage(){},
-  createQuickPick(){return {
-    onDidTriggerItemButton(){},
-    onDidHide(){},
-    onDidAccept(fn){this.accept=fn},
-    show(){this.selectedItems=this.items;this.accept()},
-    dispose(){}
-  }}
-};
-export const workspace={registerTextDocumentContentProvider(){},onDidCloseTextDocument(){}};
-export const ProgressLocation={},Uri={},FileType={},FileSystemError=class{},ThemeIcon=class{},EventEmitter=class{},Range=class{},WorkspaceEdit=class{replace(){}};
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(id, ctx, next) {
-    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+const { commands, window, workspace } = fakeVscode({
+  window: {
+    withProgress: (_, fn) => fn({}, {}),
+    showInformationMessage() {},
+    createQuickPick() {
+      return {
+        onDidTriggerItemButton() {},
+        onDidHide() {},
+        onDidAccept(fn: any) {
+          this.accept = fn;
+        },
+        show() {
+          this.selectedItems = this.items;
+          this.accept();
+        },
+        dispose() {},
+      };
+    },
+  },
+  workspace: {
+    registerTextDocumentContentProvider() {},
+    onDidCloseTextDocument() {},
   },
 });
+
 const { registerReplacement } =
   await import("../../../../src/editor/targets/refactor/command.ts");
-hooks.deregister();
 
 function inventory(rename?: string, reused = false) {
   return {
@@ -57,20 +59,12 @@ async function replace(
   const text =
     "sequence:\n  - action: light.turn_on\n    target: {entity_id: light.old}\n";
   const uri = { scheme: "spook", toString: () => "spook://test" };
-  const doc = {
-    uri,
-    version: 1,
-    getText: () => text,
-    positionAt: (i: number) => i,
-  };
-  const remote = {
+  const doc = fakeDocument(text, { uri });
+  const remote = fakeRemote({
     home: "test",
-    address: "test",
-    client: {
-      result: { capabilities: ["editor.search"] },
-      request: async () => ({ files: [], truncated: false }),
-    },
-  };
+    capabilities: ["editor.search"],
+    request: async () => ({ files: [], truncated: false }),
+  });
   let refreshed = false,
     applied = false;
   const warnings: string[] = [];

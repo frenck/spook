@@ -10,6 +10,8 @@ import type {
   ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
 import { noSummary } from "../summary/none.ts";
 
 export const { commands, languages, window, workspace, Uri } = fakeVscode();
@@ -148,23 +150,12 @@ afterEach(() => {
 export function storage() {
   const state = new Map<string, unknown>();
   const secrets = new Map<string, string>();
-  const memento = {
-    keys: () => [...state.keys()],
-    get: (key: string, fallback?: unknown) => state.get(key) ?? fallback,
-    async update(key: string, value: unknown) {
-      if (value === undefined) state.delete(key);
-      else state.set(key, value);
-    },
-  };
+  const memento = fakeMemento(state);
   const context = {
     subscriptions: [],
     globalState: memento,
     workspaceState: memento,
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => void secrets.set(key, value),
-      delete: async (key: string) => void secrets.delete(key),
-    },
+    secrets: fakeSecrets(secrets),
   } as unknown as ExtensionContext;
   contexts.push(context);
   return { context, state, secrets };
@@ -213,7 +204,7 @@ export function draftHouse() {
       return { revision: saved.revision, loaded: true, load_error: null };
     },
   };
-  const remote = { home, client: { result: { capabilities: [] } } };
+  const remote = fakeRemote({ home });
 
   return {
     // One extension host lifetime: the same storage, fresh in-memory state.
@@ -223,7 +214,7 @@ export function draftHouse() {
         globalState: context.globalState,
         api,
         files,
-        current: () => remote as never,
+        current: () => remote,
       });
       return {
         files,

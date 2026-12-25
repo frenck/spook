@@ -1,37 +1,23 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import manifest from "../../../package.json" with { type: "json" };
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={}, languages={}, workspace={}, window={};
- export const CodeActionKind={QuickFix:"quickfix"};
- export class CodeAction {constructor(title,kind){this.title=title;this.kind=kind}}
-`);
-const { commands, languages, workspace, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, languages, workspace, window } = fakeVscode();
+
 const { registerCopilotActions } =
   await import("../../../src/editor/copilot/actions.ts");
-hooks.deregister();
 
 function host(scheme = "file") {
-  const doc = {
+  const doc = fakeDocument("alias: private", {
     version: 3,
     uri: { scheme, path: "/private.yaml", toString: () => scheme + ":private" },
     languageId: "yaml",
-    getText: () => "alias: private",
-  };
+  });
   const selection = {
     start: { line: 2 },
     end: { line: 6, character: 0 },
@@ -63,8 +49,6 @@ function host(scheme = "file") {
   workspace.getConfiguration = (group: string) => ({
     get: () => (group === "chat" ? state.disabled : state.tools),
   });
-  commands.registerCommand = (name: string, handler: unknown) =>
-    (commands[name] = handler);
   commands.executeCommand = (
     name: string,
     opts: { query: string; isPartialQuery: boolean },

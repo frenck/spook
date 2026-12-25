@@ -2,26 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { nextLine } from "../../../../src/editor/yaml/new-line/enter.ts";
+import { fakeMemento } from "../../../storage.ts";
 import {
-  loadTyping,
-  memento,
   openEditor,
   type Options as EditorOptions,
   settings,
 } from "../typing-editor.ts";
 
-const { registerDashes, startsLines } = await loadTyping(
-  () => import("../../../../src/editor/yaml/new-line/enter-typing.ts"),
-);
-const { registerAfterEnter } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/after-enter.ts"),
-);
-const { ownChanges } = await loadTyping(
-  () => import("../../../../src/editor/yaml/typing/own-changes.ts"),
-);
+const { registerDashes, startsLines } =
+  await import("../../../../src/editor/yaml/new-line/enter-typing.ts");
+const { registerAfterEnter } =
+  await import("../../../../src/editor/yaml/typing/after-enter.ts");
+const { ownChanges } =
+  await import("../../../../src/editor/yaml/typing/own-changes.ts");
 
 function registerEnter(recognized: () => Promise<boolean>) {
-  const own = ownChanges(memento());
+  const own = ownChanges(fakeMemento());
   registerAfterEnter(own, [startsLines(recognized, own)]);
   registerDashes(recognized, own);
 }

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { templateTokens } from "../../../../src/editor/configuration/highlighting/tokens.ts";
+import { fakeDocument } from "../../../document.ts";
 import { settings } from "../../../settings.ts";
 
 function tokens(text: string, domain?: string) {
-  return templateTokens({ version: 1, getText: () => text }, domain).map(
+  return templateTokens(fakeDocument(text), domain).map(
     ({ start, length, type }) => [text.slice(start, start + length), type],
   );
 }
@@ -107,7 +108,7 @@ test("Markdown leaves Jinja tokens intact without overlapping or crossing lines"
           {{ "**value**" }} **more**
         type: markdown`;
   let end = 0;
-  for (const token of templateTokens({ version: 1, getText: () => text })) {
+  for (const token of templateTokens(fakeDocument(text))) {
     assert.ok(token.start >= end);
     end = token.start + token.length;
     assert.doesNotMatch(text.slice(token.start, end), /[\r\n]/);

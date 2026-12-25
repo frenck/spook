@@ -6,31 +6,14 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { projectSummary } from "../../../src/editor/copilot/project.ts";
+import { inMemory } from "../configuration/files.ts";
 
 async function fixture(
   files: Record<string, string>,
   parsed?: Map<string, ParsedFile>,
 ) {
   const reads: string[] = [];
-  const data = await project(
-    {
-      async list(path) {
-        const prefix = path ? path + "/" : "";
-        const entries = new Map<string, boolean>();
-        for (const name of Object.keys(files)) {
-          if (!name.startsWith(prefix)) continue;
-          const [leaf, child] = name.slice(prefix.length).split("/");
-          entries.set(leaf, !!child);
-        }
-        return [...entries].map(([name, directory]) => ({ name, directory }));
-      },
-      async read(path) {
-        reads.push(path);
-        return files[path];
-      },
-    },
-    parsed,
-  );
+  const data = await project(inMemory(files, reads), parsed);
   const before = [...reads];
   return (path: string) => {
     const result = projectSummary({ data, path });

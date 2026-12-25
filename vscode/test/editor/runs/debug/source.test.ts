@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   type DocumentKind,
   Draft,
   parseDraft,
 } from "../../../../src/editor/drafts/draft.ts";
 import { debugSource } from "../../../../src/editor/runs/debug/source.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const simple = "sequence:\n  - delay: 1\n  - stop: done\n";
 const stamp = "2026-12-01T10:00:00.000001Z";
@@ -41,17 +41,14 @@ function host(text = simple, domain: DocumentKind = "script") {
         trace: { [path]: [entry] },
       }) as Record<string, unknown>,
   };
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: [domain + ".open"] },
-      async request(type: string, fields: unknown) {
-        calls.push({ type, fields });
-        return type === "trace/get" ? response.trace() : response.read();
-      },
+    capabilities: [domain + ".open"],
+    async request(type: string, fields: unknown) {
+      calls.push({ type, fields });
+      return type === "trace/get" ? response.trace() : response.read();
     },
-  } as unknown as Remote;
+  });
   return {
     draft,
     remote,

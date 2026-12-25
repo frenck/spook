@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   documentChoices,
   noneFound,
 } from "../../../src/editor/workspace/document-picker.ts";
+import { fakeRemote } from "../../home.ts";
 
 const all = [
   "automation.open",
@@ -16,33 +16,31 @@ const all = [
 ];
 function fixture(capabilities = all, failDashboard = false) {
   const calls: string[] = [];
-  const remote = {
-    client: {
-      result: { capabilities },
-      async request(type: string) {
-        calls.push(type);
-        if (type === "get_states")
-          return [
-            {
-              entity_id: "automation.hall",
-              state: "off",
-              attributes: { friendly_name: "Hall" },
-            },
-            {
-              entity_id: "script.hall",
-              state: "on",
-              attributes: { friendly_name: "Hall" },
-            },
-            { entity_id: "light.hall", state: "on" },
-          ];
-        if (failDashboard) throw new Error("offline");
+  const remote = fakeRemote({
+    capabilities,
+    async request(type: string) {
+      calls.push(type);
+      if (type === "get_states")
         return [
-          { mode: "storage", url_path: "alpha-view", title: "Alpha" },
-          { mode: "yaml", url_path: "yaml-view" },
+          {
+            entity_id: "automation.hall",
+            state: "off",
+            attributes: { friendly_name: "Hall" },
+          },
+          {
+            entity_id: "script.hall",
+            state: "on",
+            attributes: { friendly_name: "Hall" },
+          },
+          { entity_id: "light.hall", state: "on" },
         ];
-      },
+      if (failDashboard) throw new Error("offline");
+      return [
+        { mode: "storage", url_path: "alpha-view", title: "Alpha" },
+        { mode: "yaml", url_path: "yaml-view" },
+      ];
     },
-  } as unknown as Remote;
+  });
   return { calls, remote };
 }
 

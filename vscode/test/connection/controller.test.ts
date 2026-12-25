@@ -1,46 +1,35 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, Uri } from "vscode";
 
 import { studioHome } from "../../src/connection/home.ts";
-import type { Remote, StudioConnection } from "../../src/connection/session.ts";
+import type { StudioConnection } from "../../src/connection/session.ts";
 import { connectSocket } from "../../src/connection/session.ts";
 import { editorAPI } from "../../src/editor/drafts/api.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import { useDutch } from "../dutch.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand() {}, executeCommand() {} };
-  export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
-  export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
-  export const FileSystemError = {};
-  export const Uri = {
-    parse: value => value.startsWith("spook-config:") ? { with: () => value } : value,
-    joinPath: (uri, name) => ({ ...uri, path: uri.path + "/" + name })
-  };
-`);
-const { workspace, window, env } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
+const { workspace, window, env } = fakeVscode({
+  commands: { executeCommand() {} },
+  window: { onDidChangeWindowState() {} },
+  Uri: {
+    parse: (value) =>
+      value.startsWith("spook-config:") ? { with: () => value } : value,
+    joinPath: (uri, name) => ({
+      ...uri,
+      path: uri.path + "/" + name,
+    }),
   },
 });
+
 const { connectionController } =
   await import("../../src/connection/controller.ts");
-hooks.deregister();
 
-const app = () =>
-  ({
-    home: studioHome,
-    address: studioHome,
-    client: { close() {} },
-  }) as unknown as Remote;
+const app = () => fakeRemote({ home: studioHome, client: { close() {} } });
 
 function start({
   saved,
@@ -206,10 +195,10 @@ test("who asks before the start hears about the connection that starts", async (
     mayResume: () => new Promise((resolve) => (allow = resolve)),
     before: ({ startup }) => void startup().then(() => (settled = true)),
   });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(settled, false);
   allow(true);
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(settled, true);
   assert.deepEqual(controller.calls, [plain]);
 
@@ -299,7 +288,7 @@ test("inactive Studio integration offers a check without blocking startup or ope
   assert.equal(notices, 1);
   void controller.disconnect();
   answer("Check Integration");
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.deepEqual(controller.calls, [studioHome]);
 });
 
@@ -311,7 +300,6 @@ test("disconnecting lets go of a setup offer that nobody answered", async () => 
     return new Promise((resolve) => (answer = resolve));
   };
   env.openExternal = async () => assert.fail("a late answer opened a browser");
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const controller = start({
     saved: "",
     async studio() {
@@ -320,15 +308,15 @@ test("disconnecting lets go of a setup offer that nobody answered", async () => 
   });
   let done = false;
   void controller.select({ home: studioHome }).then(() => (done = true));
-  await settle();
+  await setImmediate();
   assert.equal(done, false);
 
   void controller.disconnect();
-  await settle();
+  await setImmediate();
   assert.equal(done, true);
   assert.ok(controller.disconnected());
   answer(action);
-  await settle();
+  await setImmediate();
   assert.deepEqual(controller.calls, [studioHome]);
 });
 
@@ -363,7 +351,7 @@ test("Studio offers setup once somebody connects, and waits for explicit setup a
   assert.equal(attempts, 1);
   assert.equal(notices.length, 0);
   const connecting = controller.select({ home: studioHome });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(notices.length, 1);
   assert.match(
     notices[0].message,
@@ -372,7 +360,7 @@ test("Studio offers setup once somebody connects, and waits for explicit setup a
   assert.deepEqual(notices[0].actions, ["Set Up Spook", "Retry Connection"]);
   assert.deepEqual(links, []);
   choose("Set Up Spook");
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.deepEqual(links, [
     "https://home.example/ha/config/integrations/dashboard/add?domain=spook",
   ]);
@@ -437,17 +425,14 @@ for (const { name, issue, message, choice } of linkedCases) {
       saved: "",
       async studio() {
         if (controller.calls.length === 1) throw new SetupRequired(issue);
-        return {
+        return fakeRemote({
           home: studioHome,
-          address: studioHome,
-          client: {
-            close() {},
-            result: { capabilities: ["script.open"] },
-            async request(type: string, fields: unknown) {
-              requests.push([type, fields]);
-            },
+          capabilities: ["script.open"],
+          async request(type: string, fields: unknown) {
+            requests.push([type, fields]);
           },
-        } as unknown as Remote;
+          client: { close() {} },
+        });
       },
     });
     const api = editorAPI(
@@ -458,7 +443,7 @@ for (const { name, issue, message, choice } of linkedCases) {
     const opening = controller.linked(studioHome).then((remote) => {
       if (remote) return api.open(remote.home, ref);
     });
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
     assert.deepEqual(links, [
       "https://home.example/ha/config/integrations/integration?domain=spook",
     ]);
@@ -573,7 +558,7 @@ for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
       drop("disconnected");
       assert.equal(controller.session.current, undefined);
       t.mock.timers.tick(1000);
-      await new Promise((resolve) => setImmediate(resolve));
+      await setImmediate();
       assert.deepEqual(controller.calls, [studioHome]);
       if (outcome === "disconnect" || outcome === "dispose")
         void controller[outcome]();
@@ -623,17 +608,15 @@ test("a new home can drop while the previous debugger is detaching", async (t) =
     },
   });
   await controller.startup();
-  await controller.session.switchTo(
-    async () =>
-      ({
-        home: old,
-        address: old,
-        client: { close() {} },
-        detachDebuggers: new Set([() => new Promise<void>(() => {})]),
-      }) as Remote,
+  await controller.session.switchTo(async () =>
+    fakeRemote({
+      home: old,
+      client: { close() {} },
+      detachDebuggers: new Set([() => new Promise<void>(() => {})]),
+    }),
   );
   const switching = controller.select({ home: studioHome });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(controller.session.current?.home, studioHome);
   drop("disconnected");
   t.mock.timers.tick(3000);
@@ -674,9 +657,8 @@ function studioFixture() {
       );
     },
   });
-  const flush = () => new Promise((resolve) => setImmediate(resolve));
   async function handshake() {
-    await flush();
+    await setImmediate();
     const socket = sockets.at(-1)!;
     function receive(message: object) {
       socket.onmessage?.(
@@ -695,7 +677,7 @@ function studioFixture() {
       reason: null,
       capabilities: [],
     });
-    await flush();
+    await setImmediate();
     assert.equal(sent.at(-1), "get_config");
     return { socket, success, receive };
   }

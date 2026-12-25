@@ -1,38 +1,25 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../../../src/connection/session.ts";
+import { fakeVscode } from "../../../../fake-vscode.ts";
+import { fakeRemote } from "../../../../home.ts";
 
 const lamp = "light.hall";
 const automation = "automation.hall";
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-    export const window = {};
-    export const ViewColumn = { Beside: -2 };
-    export const Uri = { joinPath: (...parts) => parts.join("/") };
-  `);
+const { window } = fakeVscode({
+  Uri: { joinPath: (...parts) => parts.join("/") },
+});
+const { registerGraph } =
+  await import("../../../../../src/editor/explore/xray/graph/panel.ts");
 
 async function host(
   impact: (id: string) => unknown,
   reach: (id: string) => unknown = (id) => ({ place: { id } }),
 ) {
-  const mock = await import(api);
-  const hooks = registerHooks({
-    resolve(name, context, next) {
-      return name === "vscode"
-        ? { url: api, shortCircuit: true }
-        : next(name, context);
-    },
-  });
-  const { registerGraph } =
-    await import("../../../../../src/editor/explore/xray/graph/panel.ts").finally(
-      () => hooks.deregister(),
-    );
   const calls: string[] = [];
   const inspected: string[] = [];
   const dashboards: string[] = [];
@@ -55,7 +42,7 @@ async function host(
       return { dispose() {} };
     },
   };
-  mock.window.createWebviewPanel = (
+  window.createWebviewPanel = (
     _type: string,
     _title: string,
     column: number | { viewColumn: number },
@@ -79,19 +66,16 @@ async function host(
     subscriptions: [],
     extensionUri: "extension",
   } as unknown as ExtensionContext);
-  const remote = {
+  const remote = fakeRemote({
     home: "https://one.example/",
-    address: "https://one.example/",
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      async request(type: string, fields: Record<string, string>) {
-        if (type === "get_panels") return panelThere ? { spook: {} } : {};
-        if (type === "spook/xray/reach") return reach(fields.place);
-        calls.push(fields.entity_id ?? fields.device_id);
-        return impact(fields.entity_id);
-      },
+    capabilities: ["xray.browse"],
+    async request(type: string, fields: Record<string, string>) {
+      if (type === "get_panels") return panelThere ? { spook: {} } : {};
+      if (type === "spook/xray/reach") return reach(fields.place);
+      calls.push(fields.entity_id ?? fields.device_id);
+      return impact(fields.entity_id);
     },
-  } as unknown as Remote;
+  });
   let connected: Remote | undefined = remote;
   return {
     messages,

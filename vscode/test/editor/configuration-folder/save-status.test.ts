@@ -1,44 +1,24 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as settle } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment={Left:1}, window={}, workspace={};
-  export const Uri={joinPath:(base,path)=>uri(base.path+"/"+path)};
-  export function uri(path){return {path,toString:()=>"file://"+path}}
-`);
-const { uri, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
+
+function uri(path: string) {
+  return { path, toString: () => "file://" + path };
+}
+const { window, workspace } = fakeVscode();
+
 const { studioSaveStatus } =
   await import("../../../src/editor/configuration-folder/save-status.ts");
-hooks.deregister();
 
 type Folder = { uri: { path: string } };
 
 async function host(files: Record<string, unknown> = {}) {
   const listeners: Record<string, (event?: unknown) => void> = {};
   const present = new Set(["/config/configuration.yaml"]);
-  const status = {
-    text: "",
-    tooltip: "",
-    visible: false,
-    accessibilityInformation: { label: "" },
-    show() {
-      status.visible = true;
-    },
-    hide() {
-      status.visible = false;
-    },
-  };
+  const status = fakeStatusBarItem();
   window.activeTextEditor = undefined;
   window.createStatusBarItem = () => status;
   window.onDidChangeActiveTextEditor = (fn: () => void) =>
@@ -64,7 +44,7 @@ async function host(files: Record<string, unknown> = {}) {
     get: (key: string, fallback: unknown) => files[key] ?? fallback,
   });
   studioSaveStatus({ subscriptions: [] });
-  await settle();
+  await setImmediate();
   return {
     status,
     files,
@@ -110,6 +90,6 @@ test("a folder added later counts once it has a configuration", async () => {
   h.open("/second/scenes.yaml");
   assert.equal(h.status.visible, false);
   h.listeners.folders();
-  await settle();
+  await setImmediate();
   assert.equal(h.status.visible, true);
 });

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext, TextDocument } from "vscode";
+
+import { fakeVscode } from "../fake-vscode.ts";
 
 type Listener = (value: unknown) => unknown;
 const editor = {
@@ -11,39 +12,27 @@ const editor = {
   done: [] as unknown[],
 };
 type Doc = { uri: { scheme: string }; isDirty: boolean };
-(globalThis as Record<string, unknown>).__tourEditor = editor;
 
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? {
-          shortCircuit: true,
-          url:
-            "data:text/javascript," +
-            encodeURIComponent(`
-              const editor = globalThis.__tourEditor;
-              const on = (name) => (listener) => {
-                editor.listeners[name] = listener;
-                return { dispose() {} };
-              };
-              export const window = {
-                get activeTextEditor() { return editor.activeTextEditor; },
-                onDidChangeActiveTextEditor: on("active"),
-              };
-              export const workspace = {
-                onDidChangeTextDocument: on("change"),
-                onDidSaveTextDocument: on("save"),
-              };
-              export const commands = {
-                executeCommand: (_, key, value) => editor.done.push([key, value]),
-              };
-            `),
-        }
-      : next(specifier, context);
+const on = (name: string) => (listener: Listener) => {
+  editor.listeners[name] = listener;
+  return { dispose() {} };
+};
+fakeVscode({
+  window: {
+    get activeTextEditor() {
+      return editor.activeTextEditor;
+    },
+    onDidChangeActiveTextEditor: on("active"),
+  },
+  workspace: {
+    onDidChangeTextDocument: on("change"),
+    onDidSaveTextDocument: on("save"),
+  },
+  commands: {
+    executeCommand: (_, key, value) => void editor.done.push([key, value]),
   },
 });
 const { followTour } = await import("../../src/connection/tour.ts");
-hooks.deregister();
 
 const opened = ["spook.tour.opened", true];
 const changed = ["spook.tour.changed", true];

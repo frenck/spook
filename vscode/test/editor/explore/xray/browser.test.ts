@@ -1,29 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import type { Relationship } from "../../../../src/editor/explore/xray/relationships.ts";
+import { fakeRemote } from "../../../home.ts";
 import { answerLists, type List } from "../quick-pick.ts";
 import { browseXray, window } from "../quick-pick-host.ts";
 
 const lamp = "light.hall";
 const automation = "automation.hall";
-const remote = {
-  client: {
-    result: { capabilities: ["xray.browse"] },
-    async request(type: string, { entity_id }: { entity_id?: string }) {
-      if (type === "spook/xray/reach")
-        return { place: { id: automation }, entities: [{ entity_id: lamp }] };
-      return {
-        thing: { entity_id },
-        uses: {
-          automation: [{ id: automation, entities: [lamp] }],
-          dashboard: [{ id: "hall-overview", entities: [lamp] }],
-        },
-      };
-    },
+const remote = fakeRemote({
+  capabilities: ["xray.browse"],
+  async request(type: string, { entity_id }: { entity_id?: string }) {
+    if (type === "spook/xray/reach")
+      return { place: { id: automation }, entities: [{ entity_id: lamp }] };
+    return {
+      thing: { entity_id },
+      uses: {
+        automation: [{ id: automation, entities: [lamp] }],
+        dashboard: [{ id: "hall-overview", entities: [lamp] }],
+      },
+    };
   },
-} as unknown as Remote;
+});
 
 type Item = { action?: string; link?: Relationship };
 
@@ -97,17 +95,15 @@ test("browsing offers to try again and only says none after a complete answer", 
     { not_read: { disabled: { script: 1 } } },
     {},
   ];
-  const home = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      async request(type: string) {
-        if (type === "spook/xray/reach") return { place: { id: automation } };
-        const answer = answers.shift();
-        if (answer instanceof Error) throw answer;
-        return { thing: { entity_id: automation }, uses: {}, ...answer };
-      },
+  const home = fakeRemote({
+    capabilities: ["xray.browse"],
+    async request(type: string) {
+      if (type === "spook/xray/reach") return { place: { id: automation } };
+      const answer = answers.shift();
+      if (answer instanceof Error) throw answer;
+      return { thing: { entity_id: automation }, uses: {}, ...answer };
     },
-  } as unknown as Remote;
+  });
   const seen: string[] = [];
   answerLists(window, (items: Item[], { placeholder }) => {
     seen.push(placeholder!);
@@ -125,15 +121,13 @@ test("browsing says it when the connection is lost while reading", async () => {
   answerLists(window, () => assert.fail("There is nothing to pick from"));
   let current = true;
   let told = 0;
-  const home = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      async request() {
-        current = false;
-        throw new Error("disconnected");
-      },
+  const home = fakeRemote({
+    capabilities: ["xray.browse"],
+    async request() {
+      current = false;
+      throw new Error("disconnected");
     },
-  } as unknown as Remote;
+  });
   await browseXray(
     home,
     lamp,
@@ -147,19 +141,17 @@ test("browsing says it when the connection is lost while reading", async () => {
 });
 
 test("browsing shows what something uses before what uses it", async () => {
-  const home = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      async request(type: string) {
-        return type === "spook/xray/reach"
-          ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
-          : {
-              thing: { entity_id: automation },
-              uses: { script: [{ id: "script.dawn", entities: [automation] }] },
-            };
-      },
+  const home = fakeRemote({
+    capabilities: ["xray.browse"],
+    async request(type: string) {
+      return type === "spook/xray/reach"
+        ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
+        : {
+            thing: { entity_id: automation },
+            uses: { script: [{ id: "script.dawn", entities: [automation] }] },
+          };
     },
-  } as unknown as Remote;
+  });
   let ids: (string | undefined)[] = [];
   answerLists(window, (items: Item[]) => {
     ids = items.flatMap(({ link }) => (link ? [link.target.id] : []));
@@ -169,12 +161,10 @@ test("browsing shows what something uses before what uses it", async () => {
 });
 
 test("browsing does not say that a light needs nothing", async () => {
-  const home = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      request: async () => ({ thing: { entity_id: lamp }, uses: {} }),
-    },
-  } as unknown as Remote;
+  const home = fakeRemote({
+    capabilities: ["xray.browse"],
+    request: async () => ({ thing: { entity_id: lamp }, uses: {} }),
+  });
   let said: string | undefined;
   answerLists(window, (items: Item[], { placeholder }) => {
     said = placeholder;
@@ -187,21 +177,19 @@ test("browsing does not say that a light needs nothing", async () => {
 
 test("Back finds the row and the search as they were left", async () => {
   let gone = false;
-  const home = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      request: async (type: string, { entity_id }: { entity_id?: string }) =>
-        type === "spook/xray/reach"
-          ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
-          : {
-              thing: { entity_id },
-              uses: {
-                automation: gone ? [] : [{ id: automation, entities: [lamp] }],
-                dashboard: [{ id: "hall-overview", entities: [lamp] }],
-              },
+  const home = fakeRemote({
+    capabilities: ["xray.browse"],
+    request: async (type: string, { entity_id }: { entity_id?: string }) =>
+      type === "spook/xray/reach"
+        ? { place: { id: automation }, entities: [{ entity_id: lamp }] }
+        : {
+            thing: { entity_id },
+            uses: {
+              automation: gone ? [] : [{ id: automation, entities: [lamp] }],
+              dashboard: [{ id: "hall-overview", entities: [lamp] }],
             },
-    },
-  } as unknown as Remote;
+          },
+  });
   const chosen = ({ activeItems: [row] }: List) =>
     (row as Item | undefined)?.link?.target.id;
 

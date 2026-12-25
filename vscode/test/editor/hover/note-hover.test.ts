@@ -1,43 +1,38 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Uri } from "vscode";
 
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { ThingNotes } from "../../../src/editor/home/thing-notes.ts";
 import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
 // Escapes the way VS Code does.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {};
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end; }
-  }
-  export class Hover {
-    constructor(contents, range) { this.contents = contents; this.range = range; }
-  }
-  export class MarkdownString {
-    constructor(value) { this.value = value; }
-    appendText(text) {
+const { languages } = fakeVscode({
+  MarkdownString: class {
+    value: any;
+
+    constructor(value: any) {
+      this.value = value;
+    }
+    appendText(text: string) {
       this.value += text
-        .replace(/[\\\\\`*_{}[\\]()#+\\-!~]/g, "\\\\$&")
-        .replace(/\\n/g, "\\n\\n");
+        .replace(/[\\`*_{}[\]()#+\-!~]/g, "\\$&")
+        .replace(/\n/g, "\n\n");
       return this;
     }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+    appendMarkdown(text: string) {
+      this.value += text;
+      return this;
+    }
+  },
 });
+
 const { notesMarkdown, registerNoteHover } =
   await import("../../../src/editor/hover/note-hover.ts");
-hooks.deregister();
 
 const written = new Date("2026-12-03T10:00:00Z");
 const found: ThingNotes = {
@@ -86,12 +81,7 @@ function fixture(options: {
     }),
     entities: async () => [],
   };
-  const doc = {
-    uri: {} as Uri,
-    getText: () => text,
-    offsetAt: (position: number) => position,
-    positionAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(text, { uri: {} as Uri });
   let provider!: {
     provideHover(...args: unknown[]): Promise<Shown>;
   };
@@ -175,7 +165,7 @@ test("notes that take too long are left for the next time", async (t) => {
     notes: () => new Promise((resolve) => (answer = resolve)),
   });
   const pending = h.hover("light.hall");
-  await new Promise(setImmediate);
+  await setImmediate();
   t.mock.timers.tick(2000);
   assert.equal(await pending, undefined);
   answer(found);

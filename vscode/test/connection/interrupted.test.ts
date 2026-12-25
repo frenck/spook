@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -7,25 +6,21 @@ import type { ExtensionContext } from "vscode";
 import type { Away } from "../../src/connection/away.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 import { turns as flush } from "../wait-for.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand(name, fn) { commands[name] = fn; }, executeCommand() {} };
-  export const env = {}, window = {}, workspace = {};
-  export const FileSystemError = {};
-  export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
-  export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
-`);
-const { workspace, window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
+const { workspace, window, commands } = fakeVscode({
+  commands: {
+    executeCommand() {},
+  },
+  Uri: {
+    parse: String,
+    joinPath: (_, name) => ({ path: name }),
+  },
 });
+
 const { connectionController } =
   await import("../../src/connection/controller.ts");
-hooks.deregister();
 
 const contract = {
   protocol_min: 1,

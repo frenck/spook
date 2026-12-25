@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import {
@@ -7,29 +6,35 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { inMemory } from "../configuration/files.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const FileType={},FileSystemError={},Uri={joinPath:(_,path)=>path},workspace={};
- export const SymbolKind={Function:1,Event:2};
- export class Range {constructor(...args){this.args=args}}
- export class CallHierarchyItem {constructor(_,name){this.name=name}}
- export class CallHierarchyIncomingCall {constructor(from){this.from=from}}
- export class CallHierarchyOutgoingCall {constructor(to){this.to=to}}
- export const languages={registerCallHierarchyProvider(_,provider){this.provider=provider}};
-`);
-const { languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { languages } = fakeVscode({
+  Uri: { joinPath: (_, path) => path },
+  CallHierarchyItem: class {
+    constructor(_: any, name: string) {
+      Object.assign(this, { name });
+    }
+  },
+  CallHierarchyIncomingCall: class {
+    constructor(from: any) {
+      Object.assign(this, { from });
+    }
+  },
+  CallHierarchyOutgoingCall: class {
+    constructor(to: any) {
+      Object.assign(this, { to });
+    }
+  },
+  languages: {
+    registerCallHierarchyProvider(_, provider) {
+      this.provider = provider;
+    },
   },
 });
+
 const { registerCallHierarchy } =
   await import("../../../src/editor/navigation/call-hierarchy.ts");
-hooks.deregister();
 
 const text = `script:
   wake:
@@ -50,10 +55,7 @@ const row = {
 };
 
 async function host() {
-  const data = await project({
-    read: async () => text,
-    list: async () => [{ name: configuration, directory: false }],
-  });
+  const data = await project(inMemory({ [configuration]: text }));
   const state = {
     current: true,
     ids: scriptIdentities([row]),

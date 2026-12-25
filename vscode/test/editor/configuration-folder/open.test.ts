@@ -5,15 +5,15 @@ import { studioHome } from "../../../src/connection/home.ts";
 import { fakeHome } from "./home.ts";
 import {
   configurationHome,
-  mock,
   openConfigurationFolder,
   openWindow,
   settle,
+  vscode,
 } from "./vscode.ts";
 
 function start(server = fakeHome(), options: { mounted?: boolean } = {}) {
   const view = openWindow(server, { mounted: false, ...options });
-  mock.env.uiKind = mock.UIKind.Desktop;
+  vscode.env.uiKind = vscode.UIKind.Desktop;
   const done = (id: string) =>
     view.state.commands.filter(([name]: string[]) => name === id);
   return {
@@ -42,7 +42,7 @@ test("an empty window becomes the window of the folder, without a question", asy
 
 test("next to another folder it is added, under the name of the home", async () => {
   const h = start();
-  const project = { name: "project", uri: mock.Uri.parse("file:///project") };
+  const project = { name: "project", uri: vscode.Uri.parse("file:///project") };
   h.view.workspace.workspaceFolders = [project];
   await h.open();
   assert.deepEqual(
@@ -79,10 +79,10 @@ test("what is open in this window is asked about first", async () => {
 
 test("a browser says that somebody signs in once more", async () => {
   const h = start();
-  mock.env.uiKind = mock.UIKind.Web;
+  vscode.env.uiKind = vscode.UIKind.Web;
   h.view.state.answer = (_: string, [, here]: unknown[]) => here;
   await h.open();
-  mock.env.uiKind = mock.UIKind.Desktop;
+  vscode.env.uiKind = vscode.UIKind.Desktop;
   const [{ rest }] = h.view.state.messages;
   assert.match(rest[0].detail, /sign in to Canal House once more/);
   assert.equal(rest.length, 2);
@@ -134,7 +134,7 @@ test("a folder in the window that nobody knew the home of starts over with it", 
 test("VS Code knows whose folder it is before it looks at it", async () => {
   for (const folders of [
     [],
-    [{ name: "project", uri: mock.Uri.parse("file:///project") }],
+    [{ name: "project", uri: vscode.Uri.parse("file:///project") }],
   ]) {
     const h = start();
     const key = "spook.workspaceRoots";

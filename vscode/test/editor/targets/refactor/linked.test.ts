@@ -1,38 +1,22 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import { folder } from "../../configuration/configuration-host.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { workspaceFolder } from "../../configuration/files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {};
-  export const Uri = { joinPath: (uri, ...parts) => {
-    const path = [uri.path, ...parts].join("/");
-    return { ...uri, path, toString: () => uri.scheme + ":" + path };
-  }};
-  export const FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-`);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
-const { workspace, Uri } = await import(api);
+const { workspace, Uri } = fakeVscode();
+
 const { configurationProjects } =
   await import("../../../../src/editor/configuration/workspace.ts");
 const { linkedFiles } =
   await import("../../../../src/editor/targets/refactor/linked.ts");
 const { planChanges } =
   await import("../../../../src/editor/targets/refactor/plan.ts");
-hooks.deregister();
 
 function host() {
-  const root = folder("house");
+  const root = workspaceFolder("house");
   const files: Record<string, string> = {
     "configuration.yaml": [
       "automation: !include rules.yaml",
@@ -52,7 +36,11 @@ function host() {
   };
   const reads: string[] = [];
   workspace.isTrusted = true;
-  workspace.workspaceFolders = [root, folder("other"), folder("home", "spook")];
+  workspace.workspaceFolders = [
+    root,
+    workspaceFolder("other"),
+    workspaceFolder("home", "spook"),
+  ];
   workspace.getWorkspaceFolder = () => root;
   workspace.fs = {
     async readDirectory() {
@@ -70,7 +58,7 @@ function host() {
     },
   };
   const uri = Uri.joinPath(root.uri, "rules.yaml");
-  workspace.textDocuments = [{ uri, getText: () => "- alias: unsaved" }];
+  workspace.textDocuments = [fakeDocument("- alias: unsaved", { uri })];
   const projects = configurationProjects();
   let linked = true;
   const scan = (cancelled = false) =>
@@ -160,7 +148,7 @@ test("respects cancellation, workspace trust and project changes", async () => {
 test("skips a file owned by another workspace and a missing dashboard", async () => {
   const { scan, root } = host();
   workspace.getWorkspaceFolder = ({ path }: { path: string }) =>
-    path.endsWith("rules.yaml") ? folder("different") : root;
+    path.endsWith("rules.yaml") ? workspaceFolder("different") : root;
   const list = workspace.fs.readDirectory;
   workspace.fs.readDirectory = async () =>
     (await list()).filter(([name]: [string]) => name !== "wall.yaml");
@@ -181,9 +169,8 @@ test("refactor overlaps reads while checking ownership and budgets in order", as
   let peak = 0;
   project.data.readSource = async (path) => {
     peak = Math.max(peak, ++pending);
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    if (path === "configuration.yaml")
-      await new Promise<void>((resolve) => setImmediate(resolve));
+    await setImmediate();
+    if (path === "configuration.yaml") await setImmediate();
     pending--;
     return "a".repeat(path === "configuration.yaml" ? 1_000_001 : 1_000_000);
   };

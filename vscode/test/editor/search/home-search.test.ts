@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   deletionImpact,
   savedFiles,
@@ -9,6 +8,7 @@ import {
   searchFiles,
 } from "../../../src/editor/search/home-search.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeRemote } from "../../home.ts";
 
 const script = {
   kind: "script",
@@ -25,16 +25,14 @@ const automation = {
   config: { actions: [{ action: "script.wake" }] },
 };
 function remote(files: unknown[], truncated = false) {
-  return {
-    client: {
-      result: { capabilities: ["editor.search"] },
-      async request(type: string, fields: unknown) {
-        assert.equal(type, "spook/editor/search");
-        assert.deepEqual(fields, { query: "script.wake" });
-        return { files, truncated };
-      },
+  return fakeRemote({
+    capabilities: ["editor.search"],
+    async request(type: string, fields: unknown) {
+      assert.equal(type, "spook/editor/search");
+      assert.deepEqual(fields, { query: "script.wake" });
+      return { files, truncated };
     },
-  } as unknown as Remote;
+  });
 }
 
 test("open edits replace saved mentions and add matches from other buffers", async () => {
@@ -115,18 +113,16 @@ test("deletion finds who calls a renamed script by its key", async () => {
     },
     { ...script, id: "script.morning" },
   ];
-  const home = {
-    client: {
-      result: { capabilities: ["editor.search"] },
-      // The home only looks for the text it gets.
-      request: async (_type: string, { query }: { query: string }) => ({
-        files: files.filter(({ config }) =>
-          JSON.stringify(config).includes(query),
-        ),
-        truncated: query === "script.wake",
-      }),
-    },
-  } as unknown as Remote;
+  const home = fakeRemote({
+    capabilities: ["editor.search"],
+    // The home only looks for the text it gets.
+    request: async (_type: string, { query }: { query: string }) => ({
+      files: files.filter(({ config }) =>
+        JSON.stringify(config).includes(query),
+      ),
+      truncated: query === "script.wake",
+    }),
+  });
   const ref = { kind: "script", id: "script.morning" } as const;
 
   const impact = await deletionImpact(home, ref, "wake");

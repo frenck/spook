@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { Session } from "../../../../src/connection/session.ts";
 import { attach } from "../../../../src/editor/runs/debug/session.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const domain = "automation";
 const target = { domain, key: "porch" } as const;
 const item = { domain, item_id: target.key };
 const point = { ...item, node: "action/0", run_id: "*" };
-const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function home(scoped = false) {
   const hits: unknown[] = [];
@@ -71,7 +71,7 @@ function home(scoped = false) {
       }
     },
   };
-  const remote = { home: "https://example.test", client } as unknown as Remote;
+  const remote = fakeRemote({ home: "https://example.test", client });
   return {
     remote,
     state,
@@ -121,10 +121,10 @@ test("action breaks, per-run step, stop and continue use exact WebSocket fields 
   h.fire("action/0", "foreign", "other");
   await assert.rejects(session.resume("foreign", "continue"));
   h.fire();
-  await tick();
+  await setImmediate();
   await session.resume("run", "step");
   h.fire("action/0/choose/0/sequence/1");
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.hits, [
     { runId: "run", path: "action/0" },
     { runId: "run", path: "action/0/choose/0/sequence/1" },
@@ -132,7 +132,7 @@ test("action breaks, per-run step, stop and continue use exact WebSocket fields 
   await session.resume("run", "stop");
   await assert.rejects(session.resume("run", "stop"));
   h.fire("action/0", "next");
-  await tick();
+  await setImmediate();
   await session.resume("next", "continue");
   await session.close();
   await session.close();
@@ -154,7 +154,7 @@ test("close clears stepping and resumes only pauses from this target even with a
   const session = await h.start();
   await session.set(["action/0"]);
   h.fire();
-  await tick();
+  await setImmediate();
   await session.resume("run", "step");
   h.fire("action/1");
   h.fire("action/0", "second");
@@ -175,7 +175,7 @@ test("another client changing this target prevents commands to any run", async (
   const session = await h.start();
   await session.set(["action/0"]);
   h.fire();
-  await tick();
+  await setImmediate();
   h.list.push({ ...point, node: "*", run_id: "another" });
   await assert.rejects(session.resume("run", "continue"), /Another debugger/);
   await session.close();
@@ -201,7 +201,7 @@ test("disconnect before cleanup warns about unresolved pauses without exposing t
   const session = await h.start();
   await session.set(["action/0"]);
   h.fire();
-  await tick();
+  await setImmediate();
   h.state.before = () => {
     throw new Error("private data");
   };
@@ -246,12 +246,12 @@ test("a second simultaneous resume cannot control a subsequent pause", async () 
   const session = await h.start();
   await session.set(["action/0"]);
   h.fire();
-  await tick();
+  await setImmediate();
   const stepping = session.resume("run", "step");
   await assert.rejects(session.resume("run", "stop"));
   await stepping;
   h.fire("action/1");
-  await tick();
+  await setImmediate();
   await session.resume("run", "continue");
   await session.close();
   assert.deepEqual(h.writes.slice(1, 3), [
@@ -286,7 +286,7 @@ test("negotiated snapshots stay with their own run and malformed scopes fall bac
   ];
   h.scopedHit("a", scope);
   h.scopedHit("b", [{ name: "password", value: "private" }]);
-  await tick();
+  await setImmediate();
   assert.deepEqual(h.hits, [
     { runId: "a", path: point.node, scope },
     { runId: "b", path: point.node },
@@ -301,7 +301,7 @@ for (const code of ["not_found", "timeout"])
     const link = await h.start();
     await link.set([point.node]);
     h.fire();
-    await tick();
+    await setImmediate();
     h.state.before = (type) => {
       if (type === "trace/debug/step")
         throw Object.assign(new Error(), { code });
@@ -330,7 +330,7 @@ for (const switching of [true, false])
       const link = await h.start();
       await link.set([point.node]);
       h.fire();
-      await tick();
+      await setImmediate();
       if (switching) await session.switchTo(async () => home().remote);
       else await session.disconnect();
       assert.deepEqual(h.writes.slice(-2), [

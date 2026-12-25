@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { helperDefinitions } from "../../../../src/editor/navigation/entities/helpers.ts";
+import { fakeDocument } from "../../../document.ts";
 
 function definitions(text: string, area = "root", path = "configuration.yaml") {
-  return helperDefinitions({ version: 1, getText: () => text }, area, path);
+  return helperDefinitions(fakeDocument(text), area, path);
 }
 
 test("select the registry key for each YAML helper without using the display name", () => {

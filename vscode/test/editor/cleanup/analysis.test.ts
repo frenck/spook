@@ -5,6 +5,7 @@ import {
   cleanupProblems,
   suggestions,
 } from "../../../src/editor/cleanup/analysis.ts";
+import { fakeDocument } from "../../document.ts";
 
 const yaml = `alias: Night
 trigger:
@@ -20,7 +21,7 @@ action:
     event_data_template: {value: "{{ level }}"}
 `;
 test("managed drafts support independent cleanup warnings and safe bulk edits offline", () => {
-  const doc = { version: 1, getText: () => yaml };
+  const doc = fakeDocument(yaml);
   const problems = (legacy: boolean, device: boolean) =>
     cleanupProblems(doc, "automation", legacy, device).map(({ start, end }) =>
       yaml.slice(start, end),
@@ -59,13 +60,16 @@ actions:
 `,
   );
   assert.deepEqual(
-    suggestions({ version: 2, getText: () => output }, "automation"),
+    suggestions(
+      fakeDocument(() => output, { version: 2 }),
+      "automation",
+    ),
     [],
   );
 });
 test("editing a package invalidates cleanup results and leaves unrelated YAML alone", () => {
   let text = "automation:\n  - trigger: {platform: device}\n    action: []";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   assert.equal(cleanupProblems(doc, undefined, true, true).length, 4);
   assert.deepEqual(cleanupProblems(doc, "fragment", true, true), []);
   doc.version++;
@@ -74,10 +78,8 @@ test("editing a package invalidates cleanup results and leaves unrelated YAML al
 });
 
 test("template data cleanups require the owning action", () => {
-  const doc = {
-    version: 1,
-    getText: () =>
-      "sequence: [{stop: end, data_template: {}}, {action: light.turn_on, event_data_template: {}}]",
-  };
+  const doc = fakeDocument(
+    "sequence: [{stop: end, data_template: {}}, {action: light.turn_on, event_data_template: {}}]",
+  );
   assert.deepEqual(suggestions(doc, "script"), []);
 });

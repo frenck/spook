@@ -5,11 +5,11 @@ import type { l10n } from "vscode";
 
 import { detailsPage } from "../../../src/connection/details/page.ts";
 import { connectionReport } from "../../../src/connection/details/report.ts";
-import type { Remote } from "../../../src/connection/session.ts";
 import { welcomeHtml } from "../../../src/connection/welcome-html.ts";
 import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
 import { initializeTranslations } from "../../../src/i18n.ts";
 import { styles } from "../../../src/pages/styles.ts";
+import { fakeRemote } from "../../home.ts";
 
 test("translated webviews keep messages out of scripts and preserve numeric stats", async () => {
   const labels: Record<string, string> = {
@@ -27,16 +27,13 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
   const welcome = welcomeHtml("nonce", "desktop");
   assert.match(welcome, /base-uri 'none'/);
   assert.match(welcome, /form-action 'none'/);
-  const remote = {
+  const remote = fakeRemote({
     name: "My home",
     home: "https://example.test/",
-    address: "https://example.test/",
-    client: {
-      result: { capabilities: ["script.open"] },
-      request: async () => ({}),
-      activity: () => ({ count: 9, groups: [] }),
-    },
-  } as unknown as Remote;
+    capabilities: ["script.open"],
+    request: async () => ({}),
+    client: { activity: () => ({ count: 9, groups: [] }) },
+  });
   const details = detailsPage(
     remote,
     await connectionReport(remote),

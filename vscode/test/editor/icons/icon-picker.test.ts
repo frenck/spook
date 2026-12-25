@@ -1,42 +1,26 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { QuickPickItem, TextEditor } from "vscode";
 
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-    export const commands = {}, window = {}, Uri = { parse: value => value };
-    export class Range { constructor(start,end){this.start=start;this.end=end} }
-  `);
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { chooseDocumentIcon, pickIcon } =
   await import("../../../src/editor/icons/icon-picker.ts");
-hooks.deregister();
 
 function open(override?: { icon?: string; current?: () => boolean }) {
   const text = "icon: mdi:home\nicon_on: 'hass:zzz' # keep";
   const edits: string[] = [];
   const batches: string[][] = [];
   const editor = {
-    document: {
-      version: 1,
-      getText: () => text,
-      positionAt: (offset: number) => offset,
-    },
+    document: fakeDocument(text),
     selection: { active: 6 },
-    async edit(apply: Function) {
+    async edit(apply: (builder: object) => void) {
       apply({
         replace({ start, end }: { start: number; end: number }, id: string) {
           edits.push(text.slice(0, start) + id + text.slice(end));

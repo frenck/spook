@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
@@ -7,31 +6,13 @@ import type { ExtensionContext, Uri } from "vscode";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { attributeTarget } from "../../../src/editor/hover/attribute-link.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {};
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end; }
-  }
-  export class Hover {
-    constructor(contents, range) { this.contents = contents; this.range = range; }
-  }
-  export class MarkdownString {
-    constructor(value) { this.value = value; }
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+const { languages } = fakeVscode();
+
 const { registerAliasHover } =
   await import("../../../src/editor/why/alias-hover.ts");
-hooks.deregister();
 
 const text = `alias: Hall
 actions:
@@ -69,12 +50,7 @@ function fixture({ kind = "automation", isNew = false, answers = true } = {}) {
     () =>
       ({ kind, isNew, ref: { kind, id: kind + ".hall" } }) as unknown as Draft,
   );
-  const doc = {
-    uri: {} as Uri,
-    getText: () => text,
-    offsetAt: (position: number) => position,
-    positionAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(text, { uri: {} as Uri });
   return {
     home,
     state,

@@ -1,32 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { QuickPickItem, TextDocument } from "vscode";
+import type { QuickPickItem } from "vscode";
 
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { DraftFiles } from "../../../src/editor/workspace/draft-files.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 import { noSummary } from "../summary/none.ts";
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export class Range {constructor(...at){this.at=at}}
-  export const commands={},window={},workspace={},WorkspaceEdit={};
-  export class TabInputText {constructor(uri){this.uri=uri}}
-  export class TabInputTextDiff {constructor(modified){this.modified=modified}}
-  `);
+
 const { commands, window, workspace, Range, TabInputText, TabInputTextDiff } =
-  await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+  fakeVscode();
+
 const { draftRecovery } =
   await import("../../../src/editor/drafts/recovery-editor.ts");
-hooks.deregister();
 
 const recoveryOf = (files: DraftFiles) =>
   draftRecovery(
@@ -44,16 +32,13 @@ function fixture() {
     key,
     snapshot: { text: "alias: Hallway", revision: "creating" },
   });
-  const doc = {
+  const doc = fakeDocument("alias: Hallway", {
     uri: { toString: () => "spook://new-tab/script.yaml" },
-    version: 1,
-    isDirty: false,
-    getText: () => "alias: Hallway",
-  } as unknown as TextDocument;
+  });
   workspace.textDocuments = [doc];
   const first = { input: new TabInputText(doc.uri) };
   const second = { input: new TabInputText(doc.uri) };
-  const diff = { input: new TabInputTextDiff(doc.uri) };
+  const diff = { input: new TabInputTextDiff(undefined, doc.uri) };
   const other = { input: new TabInputText("spook://different/script.yaml") };
   const calls: string[] = [];
   let active: Draft | undefined = draft;
@@ -120,7 +105,7 @@ test("a new dashboard goes by the title that somebody typed", async () => {
   // With an anchor in it, there is no title in the list of drafts.
   const text = "title: Upstairs\nviews: &views []\n";
   const draft = new Draft(home, ref, { key, snapshot: { text, revision: "" } });
-  workspace.textDocuments = [{ uri: "spook://new", getText: () => text }];
+  workspace.textDocuments = [fakeDocument(text, { uri: "spook://new" })];
   const recovery = recoveryOf({
     lookup: () => draft,
     localChanges: async () => ({
@@ -204,7 +189,7 @@ test("a failed local save or edit during save prevents closing the tab", async (
       },
     });
     const reverting = recovery.revertLocal(doc, draft);
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
     context.mock.timers.tick(5000);
     await reverting;
     assert.deepEqual(calls, []);

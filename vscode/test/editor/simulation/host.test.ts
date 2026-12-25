@@ -1,25 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={},window={},workspace={},ViewColumn={Beside:2};
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, window, workspace } = fakeVscode();
+
 const { registerAutomationSimulation } =
   await import("../../../src/editor/simulation/simulation.ts");
-hooks.deregister();
 
 const home = { home: "https://one.example/" };
 const yaml =
@@ -29,15 +19,13 @@ function host(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let text = yaml;
   const reads: number[] = [];
-  const doc = {
-    version: 1,
-    uri: { path: "/private.yaml", scheme: "spook" },
-    offsetAt: () => 0,
-    getText() {
-      reads.push(this.version);
+  const doc = fakeDocument(
+    () => {
+      reads.push(doc.version);
       return text;
     },
-  };
+    { uri: { path: "/private.yaml", scheme: "spook" }, offsetAt: () => 0 },
+  );
   const draft = { kind: "automation", revision: "1", home: home.home };
   const noop = { dispose() {} };
   const messages: any[] = [];
@@ -69,10 +57,6 @@ function host(t: TestContext) {
       this.disposed = true;
       onDispose();
     },
-  };
-  commands.registerCommand = (name: string, cb: () => Promise<void>) => {
-    commands[name] = cb;
-    return noop;
   };
   workspace.isTrusted = true;
   for (const event of ["Change", "Close", "Open"])

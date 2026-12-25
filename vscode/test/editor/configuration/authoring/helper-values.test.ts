@@ -2,15 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { authoring } from "../../../../src/editor/configuration/authoring/analysis.ts";
+import { fakeDocument } from "../../../document.ts";
 
 function suggest(source: string, area = "root") {
   const offset = source.indexOf("⌖");
   const text = source.replace("⌖", "");
-  const result = authoring(
-    { version: 1, getText: () => text },
-    area,
-    "helpers.yaml",
-  )
+  const result = authoring(fakeDocument(text), area, "helpers.yaml")
     .map((section) => section.values?.(offset))
     .find(Boolean);
   return (

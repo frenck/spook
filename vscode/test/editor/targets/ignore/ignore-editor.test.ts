@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as turn } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type {
   Diagnostic,
@@ -15,42 +14,20 @@ import type { Remote } from "../../../../src/connection/session.ts";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import type { Finding } from "../../../../src/editor/targets/ignore/ignored.ts";
 import type { fileItems } from "../../../../src/editor/targets/ignore/items.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, env = {}, languages = {}, window = {}, workspace = {};
-  export const ColorThemeKind = {};
-  export class Range {}
-  export const CodeActionKind = {QuickFix: {value: "quickfix"}};
-  export class Hover {
-    constructor(contents, range) { Object.assign(this, {contents, range}); }
-  }
-  export class CodeAction {
-    constructor(title, kind) { Object.assign(this, {title, kind}); }
-  }
-  export class MarkdownString {
-    constructor(value = "") { this.value = value; }
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-  export class Uri { static parse(value) { return value; } }
-`);
-const { commands, env, languages, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
+const { commands, env, languages, window, workspace } = fakeVscode({
+  Uri: { parse: String },
 });
+
 const { registerIgnore } =
   await import("../../../../src/editor/targets/ignore/ignore-editor.ts");
 const { sayMissing } =
   await import("../../../../src/editor/targets/ignore/missing.ts");
 const { calmProblems, sortedProblems } =
   await import("../../../../src/editor/validation/calm/calm-problems.ts");
-hooks.deregister();
 
 type Row = Partial<Omit<Finding, "until">> & { until?: string };
 type Command = (ticket: unknown) => Promise<void>;
@@ -119,7 +96,7 @@ function house(...issues: Row[]) {
       return { ignored: found.ignored };
     },
   };
-  const remote = { home: address, name: "Home", client } as unknown as Remote;
+  const remote = fakeRemote({ home: address, name: "Home", client });
   return Object.assign(answer, { remote });
 }
 
@@ -265,8 +242,8 @@ function studio(t: TestContext, itemsIn?: typeof fileItems) {
   }
   async function settle(time = 1) {
     t.mock.timers.tick(time);
-    await turn();
-    await turn();
+    await setImmediate();
+    await setImmediate();
   }
   return {
     open,
@@ -598,11 +575,7 @@ test("where a line in a file belongs is read again in another home", async (t) =
     scheme: "file",
     toString: () => "file:///automations.yaml",
   } as VSCodeUri;
-  vscode.docs.push({
-    uri,
-    getText: () => "light.old_lamp",
-    offsetAt: () => 0,
-  } as unknown as TextDocument);
+  vscode.docs.push(fakeDocument("light.old_lamp", { uri, offsetAt: () => 0 }));
   const find = () =>
     vscode.problems.set(uri, [
       sayMissing({ message: "line", range: range(0) } as never, {
@@ -729,14 +702,12 @@ test("a file goes by the automation a line is in, and unsure keeps the line", as
     scheme: "file",
     toString: () => "file:///automations.yaml",
   } as VSCodeUri;
-  const doc = {
+  const doc = fakeDocument(() => doc.text, {
     uri,
-    isDirty: false,
     text: "light.old_lamp\nlight.old_lamp",
-    getText: () => doc.text,
     offsetAt: ({ line }: { line: number }) => line,
-  };
-  vscode.docs.push(doc as unknown as TextDocument);
+  });
+  vscode.docs.push(doc);
   const check = async () => {
     vscode.problems.set(
       uri,

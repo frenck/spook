@@ -1,73 +1,39 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-// Offsets are positions here, except where the code needs a line.
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {
-    registerCodeActionsProvider: (_, provider) => {languages.actions = provider},
-    registerCompletionItemProvider: (_, provider) => {languages.completion = provider},
-  };
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class CodeAction {constructor(title, kind) {this.title = title; this.kind = kind}}
-  export class CompletionItem {constructor(label) {this.label = label}}
-  export const CompletionItemKind = {};
-  const kind = (name) => ({name, intersects: (other) => other.name.startsWith(name)});
-  export const CodeActionKind = {
-    QuickFix: kind("quickfix"),
-    RefactorInline: kind("refactor.inline"),
-    RefactorExtract: kind("refactor.extract"),
-  };
-  export const CodeActionTriggerKind = {Invoke: 1, Automatic: 2};
-  export class WorkspaceEdit {
-    replace(_, range, text) {this.change = {range, text}}
-  }
-`);
-const { languages } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+const { languages } = fakeVscode({
+  languages: {
+    registerCodeActionsProvider: (_, provider) => {
+      languages.actions = provider;
+    },
+    registerCompletionItemProvider: (_, provider) => {
+      languages.completion = provider;
+    },
+  },
 });
+
 const { registerAnchorEditing } =
   await import("../../../../src/editor/yaml/anchors/editor.ts");
 const { registerAliasCompletion } =
   await import("../../../../src/editor/yaml/anchors/completion.ts");
-hooks.deregister();
 
 type Action = {
   title: string;
-  edit: {
-    change: { range: { start: At; end: At }; text: string };
-  };
+  edit: { edits: { range: { start: At; end: At }; text: string }[] };
 };
 type At = { offset: number; line: number; character: number };
 
 function open(marked: string, scheme = "file") {
   const at = marked.indexOf("¦");
   const text = marked.replace("¦", "");
-  const positionAt = (offset: number): At => {
-    const before = text.slice(0, offset).split("\n");
-    return {
-      offset,
-      line: before.length - 1,
-      character: before.at(-1)!.length,
-    };
-  };
-  const doc = {
+  const doc = linedDocument(text, {
     uri: { scheme },
-    version: 1,
-    getText: () => text,
-    offsetAt: ({ offset }: At) => offset,
-    positionAt,
-    lineAt: (at: number | At) => ({
-      text: text.split("\n")[typeof at === "number" ? at : at.line],
-    }),
-  };
-  return { doc, text, cursor: positionAt(at) };
+  });
+  return { doc, text, cursor: doc.positionAt(at) };
 }
 
 async function actions(marked: string, scheme = "file", triggerKind = 1) {
@@ -81,7 +47,7 @@ async function actions(marked: string, scheme = "file", triggerKind = 1) {
       {},
     );
   return (found ?? []).map(({ title, edit }) => {
-    const { range, text: changed } = edit.change;
+    const { range, text: changed } = edit.edits[0];
     return [
       title,
       text.slice(0, range.start.offset) +

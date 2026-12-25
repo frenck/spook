@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Address } from "../../../src/connection/home.ts";
-import { type Remote, Session } from "../../../src/connection/session.ts";
+import { Session } from "../../../src/connection/session.ts";
 import { documentItems, editorAPI } from "../../../src/editor/drafts/api.ts";
 import { Draft, entityReference } from "../../../src/editor/drafts/draft.ts";
+import { fakeRemote } from "../../home.ts";
 
 function fixture(
   home: string,
@@ -13,25 +13,24 @@ function fixture(
 ) {
   const calls: unknown[] = [];
   let closed = false;
-  const remote: Remote = {
+  const remote = fakeRemote({
     home,
-    address: home as Address,
     name: "Home",
+    capabilities,
+    async request(type: string, fields?: Record<string, unknown>) {
+      calls.push({ type, fields });
+      return respond(type);
+    },
+    async subscribe() {
+      throw new Error("Unexpected subscription");
+    },
     client: {
       homeassistant: "2026.12.2",
-      result: { reason: null, version: "6.1.3", protocol: 1, capabilities },
-      async request<T>(type: string, fields?: Record<string, unknown>) {
-        calls.push({ type, fields });
-        return respond(type) as T;
-      },
-      async subscribe() {
-        throw new Error("Unexpected subscription");
-      },
       close() {
         closed = true;
       },
     },
-  };
+  });
   return { remote, calls, closed: () => closed };
 }
 

@@ -1,29 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { functionCatalog } from "../../../src/editor/templates/template-functions.ts";
 import type { InputFields } from "../../../src/editor/validation/input-schema.ts";
+import { fakeDocument } from "../../document.ts";
+import { parsedYaml } from "../../parsed-yaml.ts";
 
-const yaml = new URL(import.meta.resolve("yaml"));
-const countedYaml =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export * from "${yaml}";
-  import * as yaml from "${yaml}";
-  export const parsed = [];
-  export function parseDocument(text, options) {
-    parsed.push(text);
-    return yaml.parseDocument(text, options);
-  }
-`);
-const { parsed } = (await import(countedYaml)) as { parsed: string[] };
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "yaml"
-      ? { url: countedYaml, shortCircuit: true }
-      : next(name, context),
-});
+const parsed = parsedYaml();
 const { configurationYaml, documentSections, sectionYaml } =
   await import("../../../src/editor/configuration/sections.ts");
 const { sectionProblems } =
@@ -54,7 +37,6 @@ const { configurationKey, configurationSuggestions } =
   await import("../../../src/editor/configuration/authoring/configuration-key.ts");
 const { integrationValues } =
   await import("../../../src/editor/configuration/authoring/integration-values.ts");
-hooks.deregister();
 
 const row = `- triggers:
     - trigger: state
@@ -85,14 +67,12 @@ const functions = functionCatalog([
 ]);
 
 function document(text = row.repeat(2)) {
-  return {
-    version: 1,
-    getText: () => text,
-    type(next: string) {
+  return fakeDocument(() => text, {
+    type(this: { version: number }, next: string) {
       this.version++;
       text = next;
     },
-  };
+  });
 }
 
 async function check(doc: ReturnType<typeof document>) {

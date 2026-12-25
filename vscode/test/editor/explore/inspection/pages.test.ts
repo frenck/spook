@@ -10,6 +10,7 @@ import {
 } from "../../../../src/editor/explore/tree/inventory.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import { useDutch } from "../../../dutch.ts";
+import { fakeRemote } from "../../../home.ts";
 import { livePages, window } from "../quick-pick-host.ts";
 
 const leaf: Leaf = {
@@ -25,26 +26,23 @@ function host(request?: () => Promise<unknown>) {
   const subscriptions: Array<(event: unknown) => void> = [];
   const filters: unknown[] = [];
   let stopped = 0;
-  const remote = {
+  const remote = fakeRemote({
     home: "https://one.example/",
-    address: "https://one.example/",
     name: "<Home>",
-    client: {
-      request,
-      subscribe: async (
-        type: string,
-        params: unknown,
-        event: (event: unknown) => void,
-      ) => {
-        assert.equal(type, "subscribe_entities");
-        filters.push(params);
-        subscriptions.push(event);
-        return () => {
-          stopped++;
-        };
-      },
+    request,
+    subscribe: async (
+      type: string,
+      params: unknown,
+      event: (event: unknown) => void,
+    ) => {
+      assert.equal(type, "subscribe_entities");
+      filters.push(params);
+      subscriptions.push(event);
+      return () => {
+        stopped++;
+      };
     },
-  } as unknown as Remote;
+  });
   function panel(type: string) {
     const messages: {
       history?: { start: number; end: number; items: { state: string }[] };

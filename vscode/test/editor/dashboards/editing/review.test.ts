@@ -1,35 +1,26 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, TextEditor, Uri } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, workspace = {onDidCloseTextDocument() {return {dispose(){}}}};
-  export const ViewColumn = {Beside: -2};
-  export class Range {}
-  export class EventEmitter {fire() {} dispose() {}}
-  export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
-  export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};
-`);
-const { commands, window, workspace, TabInputTextDiff } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { commands, window, workspace, TabInputTextDiff } = fakeVscode({
+  workspace: {
+    onDidCloseTextDocument() {
+      return { dispose() {} };
+    },
   },
 });
+
 const { registerDashboardReview } =
   await import("../../../../src/editor/dashboards/editing/review.ts");
-hooks.deregister();
 
 function host() {
   const before = "views: [{title: Private}]";
   const next = "views: [{title: Updated}]";
-  const doc = { getText: () => before, version: 3, isClosed: false };
+  const doc = fakeDocument(before, { version: 3 });
   const editor = { document: doc, viewColumn: 1 } as unknown as TextEditor;
   window.activeTextEditor = editor;
   const unrelated = { input: new TabInputTextDiff("other", "diff") };

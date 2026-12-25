@@ -1,20 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { linedDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
-import { Range as SharedRange } from "../../vscode.ts";
 import { turns } from "../../wait-for.ts";
-
-// The checks reach many modules, and each of them loads something from VS Code.
-class Unused {}
-const unused = [
-  ..."CallHierarchyIncomingCall CallHierarchyItem".split(" "),
-  ..."CallHierarchyOutgoingCall Color ColorInformation".split(" "),
-  ..."ColorPresentation DocumentHighlight DocumentHighlightKind".split(" "),
-  ..."DocumentLink DocumentSymbol extensions RelativePattern".split(" "),
-  ..."SelectionRange SemanticTokensBuilder SemanticTokensLegend".split(" "),
-  ..."SnippetTextEdit TextEdit".split(" "),
-].map((name) => [name, Unused]);
 
 const idle = () => ({ dispose() {} });
 // Everything the checks register, and nobody looks at.
@@ -23,18 +12,7 @@ const quiet = (own: Record<string, unknown>): any =>
 const published = new Map<string, any[]>();
 const hovers: any[] = [];
 
-class Range extends SharedRange {
-  contains({ line, character }: { line: number; character: number }) {
-    return (
-      this.start.line === line &&
-      this.start.character <= character &&
-      character <= this.end.character
-    );
-  }
-}
 const { workspace, Position, Uri } = fakeVscode({
-  ...Object.fromEntries(unused),
-  Range,
   commands: quiet({}),
   languages: quiet({
     createDiagnosticCollection: (name: string) => ({
@@ -68,27 +46,13 @@ const folder = {
 };
 workspace.workspaceFolders = [folder];
 workspace.getWorkspaceFolder = () => folder;
-workspace.getConfiguration = () => ({
-  get: (_: string, fallback: unknown) => fallback,
-});
 
 function editor(files: Record<string, string>, open: string, home?: object) {
   let text = files[open];
-  const doc = {
+  const doc = linedDocument(() => text, {
     uri: Uri.joinPath(folder.uri, open),
-    version: 1,
-    isClosed: false,
     languageId: "spook-yaml",
-    getText: () => text,
-    positionAt(offset: number) {
-      const before = text.slice(0, offset).split("\n");
-      return new Position(before.length - 1, before.at(-1)!.length);
-    },
-    offsetAt: ({ line, character }: { line: number; character: number }) =>
-      text.split("\n").slice(0, line).join("\n").length +
-      (line && 1) +
-      character,
-  };
+  });
   workspace.textDocuments = [doc];
   const paths = Object.keys(files);
   const pathOf = (uri: { path: string }) =>

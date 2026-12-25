@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { project } from "../../../src/editor/configuration/project.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { inMemory } from "../configuration/files.ts";
 
 function load(scripts: string, automations: string) {
   const files: Record<string, string> = {
@@ -11,11 +12,7 @@ function load(scripts: string, automations: string) {
     "scripts.yaml": scripts,
     "automations.yaml": automations,
   };
-  return project({
-    read: async (path) => files[path],
-    list: async () =>
-      Object.keys(files).map((name) => ({ name, directory: false })),
-  });
+  return project(inMemory(files));
 }
 
 test("group repeated calls by owner with exact ranges and follow nested calls", async () => {
@@ -83,10 +80,7 @@ test("no guessed edges for stop actions, templates, unknown or ambiguous scripts
   assert.equal(data.calls().outgoing.size, 0);
   const text =
     "script:\n  wake:\n    sequence: []\nscript extra:\n  wake:\n    sequence: []\nautomation:\n  alias: Test\n  actions:\n    - action: script.wake";
-  const duplicate = await project({
-    read: async () => text,
-    list: async () => [{ name: "configuration.yaml", directory: false }],
-  });
+  const duplicate = await project(inMemory({ "configuration.yaml": text }));
   assert.equal(duplicate.calls().incoming.size, 0);
   assert.equal(
     duplicate.calls().at("configuration.yaml", text.lastIndexOf("wake")),
@@ -172,10 +166,7 @@ test("a package before or after the root automation keeps its calls", async () =
     [script, outside, inside],
   ]) {
     const text = parts.join("");
-    const data = await project({
-      read: async () => text,
-      list: async () => [{ name: "configuration.yaml", directory: false }],
-    });
+    const data = await project(inMemory({ "configuration.yaml": text }));
     const calls = data.calls();
     const wake = calls.at("configuration.yaml", text.indexOf("wake:"))!;
     const callers = [...calls.incoming.get(wake)!];

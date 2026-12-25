@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   readAnswers,
   uses,
   verdict,
 } from "../../../../src/editor/targets/ignore/ignored.ts";
 import { readIgnored } from "../../../../src/editor/targets/ignore/read-ignored.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const lamp = { finds: "entity", id: "light.old_lamp" } as const;
 const isSaved = () => true;
@@ -119,14 +119,12 @@ test("a name counts when it stands alone", () => {
 
 test("a home with thousands of items is asked in parts that it answers", async () => {
   const sizes: number[] = [];
-  const remote = {
-    client: {
-      async request(_: string, { items }: { items: object[] }) {
-        sizes.push(items.length);
-        return { switched_off: [], items: [] };
-      },
+  const remote = fakeRemote({
+    async request(_: string, { items }: { items: object[] }) {
+      sizes.push(items.length);
+      return { switched_off: [], items: [] };
     },
-  } as unknown as Remote;
+  });
   const items = Array.from({ length: 12_000 }, (_, at) => ({
     kind: "automation" as const,
     key: String(at),

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { ManagedDocument } from "../../../../src/editor/drafts/draft.ts";
@@ -89,7 +90,7 @@ test("keep at most three requests in flight, replenishing slots as they finish",
     {
       async open(_, ref) {
         peak = Math.max(peak, ++active);
-        await new Promise<void>((resolve) => setImmediate(resolve));
+        await setImmediate();
         active--;
         return saved(ref.id.slice("script.".length));
       },

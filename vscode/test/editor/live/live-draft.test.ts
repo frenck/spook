@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { LiveDraft } from "../../../src/editor/live/live-draft.ts";
+import { linedDocument } from "../../document.ts";
 
 const condition =
   "  - condition: numeric_state\n    entity_id: sensor.hall\n    below: 20";
@@ -471,17 +472,10 @@ test("linked template results follow the file offset and stop when previews are 
 
 // What VS Code hands over about one edit, with the document as it is after it.
 function edited(before: string, from: number, to: number, value: string) {
-  const at = (offset: number) => {
-    const lines = before.slice(0, offset).split("\n");
-    return { line: lines.length - 1, character: lines.at(-1)!.length };
-  };
   const after = before.slice(0, from) + value + before.slice(to);
-  const lines = after.split("\n");
-  const doc = {
-    lineCount: lines.length,
-    lineAt: (line: number) => ({ text: lines[line] }),
-  };
-  const range = { start: at(from), end: at(to) };
+  const doc = linedDocument(after);
+  const { positionAt } = linedDocument(before);
+  const range = { start: positionAt(from), end: positionAt(to) };
   const change = {
     range,
     rangeOffset: from,

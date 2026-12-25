@@ -1,72 +1,40 @@
 // A document and editor that change like VS Code's do, for code that reacts to
-// typing. Load the code under test with loadTyping, which supplies the API.
+// typing. Import what is tested after this, as this gives it a VS Code.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 
-import type { Memento } from "vscode";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { SnippetString } from "../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const executed = [], settings = new Map(), listeners = [], said = [];
-  export const window = {setStatusBarMessage: (text) => said.push(text)};
-  export class Position {
-    constructor(line, character) {this.line = line; this.character = character}
-    isEqual(other) {
-      return this.line === other.line && this.character === other.character;
-    }
-    translate(lines, characters) {
-      return new Position(this.line + lines, this.character + characters);
-    }
-  }
-  export class Range {
-    constructor(start, end) {this.start = start; this.end = end}
-    get isEmpty() {return this.start.isEqual(this.end)}
-  }
-  export class SnippetString {
-    value = "";
-    appendText(text) {this.value += text; return this}
-    appendTabstop() {this.value += "¦"; return this}
-  }
-  export const TextDocumentChangeReason = {Undo: 1, Redo: 2};
-  export const commands = {executeCommand: async (id) => {executed.push(id)}};
-  export const workspace = {
+export const executed: string[] = [];
+export const said: string[] = [];
+export const settings = new Map<string, unknown>();
+type Listener = (event: object) => unknown;
+const listeners: Listener[] = [];
+
+const vscode = fakeVscode({
+  window: { setStatusBarMessage: (text) => said.push(text) },
+  commands: { executeCommand: async (id) => void executed.push(id) },
+  workspace: {
     onDidChangeTextDocument(listener) {
       listeners.push(listener);
-      return {dispose() {}};
+      return { dispose() {} };
     },
     getConfiguration: (section) => ({
-      get: (key, fallback) => settings.get(section + "." + key) ?? fallback,
+      get: (key: string, fallback: unknown) =>
+        settings.get(section + "." + key) ?? fallback,
     }),
-  };
-`);
-const vscode = await import(stub);
-export const { executed, said, settings } = vscode;
-
-// What Spook said before, like VS Code remembers it for all windows.
-export function memento() {
-  const values = new Map<string, unknown>();
-  return {
-    get: (key: string, fallback?: unknown) => values.get(key) ?? fallback,
-    async update(key: string, value: unknown) {
-      values.set(key, value);
-    },
-  } as Pick<Memento, "get" | "update">;
-}
-
-export async function loadTyping<T>(load: () => Promise<T>) {
-  const hooks = registerHooks({
-    resolve: (name, ctx, next) =>
-      name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
-  });
-  try {
-    return await load();
-  } finally {
-    hooks.deregister();
-  }
-}
+  },
+  // The cursor is a character here, to see in the text where it ends up.
+  SnippetString: class extends SnippetString {
+    override appendTabstop() {
+      return this.appendText("¦");
+    }
+  },
+});
 
 export type Position = { line: number; character: number };
+type Range = { start: Position; end: Position };
 export type Options = {
   reason?: number;
   cursors?: number;
@@ -95,41 +63,19 @@ export function openEditor(
     stopAfter: undoStopAfter ?? true,
   });
   const report = (event: object) =>
-    Promise.all(
-      vscode.listeners.map((listener: (event: object) => unknown) =>
-        listener({ document, ...event }),
-      ),
-    );
-  const positionAt = (at: number) => {
-    const lines = text.slice(0, at).split("\n");
-    return new vscode.Position(lines.length - 1, lines.at(-1)!.length);
-  };
-  const offsetAt = ({ line, character }: Position) =>
-    text
-      .split("\n")
-      .slice(0, line)
-      .reduce((sum, value) => sum + value.length + 1, character);
-  const document = {
+    Promise.all(listeners.map((listener) => listener({ document, ...event })));
+  const document = linedDocument(() => text, {
     uri: { path: "/config/scripts.yaml" },
-    version: 1,
     isDirty: !saved,
-    getText: () => text,
-    lineAt(line: number) {
-      const content = text.split("\n")[line];
-      const start = new vscode.Position(line, 0);
-      const end = new vscode.Position(line, content.length);
-      return { text: content, range: new vscode.Range(start, end) };
-    },
-    positionAt,
-    offsetAt,
-  };
+  });
+  const { positionAt, offsetAt } = document;
   // What VS Code reports about a change, in terms of the text before it.
-  function reported(range: Record<string, Position>, value: string) {
+  function reported(range: Range, value: string) {
     const rangeOffset = offsetAt(range.start);
     const rangeLength = offsetAt(range.end) - rangeOffset;
     return { text: value, range, rangeOffset, rangeLength };
   }
-  function replace({ start, end }: Record<string, Position>, value: string) {
+  function replace({ start, end }: Range, value: string) {
     text = text.slice(0, offsetAt(start)) + value + text.slice(offsetAt(end));
     document.version++;
   }
@@ -157,13 +103,12 @@ export function openEditor(
       if (refused()) return false;
       const before = text;
       // Every range refers to the text before the edit.
-      const edits: [Record<string, Position>, string][] = [];
+      const edits: [Range, string][] = [];
       change({
-        replace: (range: Record<string, Position>, value: string) =>
-          edits.push([range, value]),
+        replace: (range: Range, value: string) => edits.push([range, value]),
         insert: (at: Position, value: string) =>
           edits.push([{ start: at, end: at }, value]),
-        delete: (range: Record<string, Position>) => edits.push([range, ""]),
+        delete: (range: Range) => edits.push([range, ""]),
       });
       edits.sort(([a], [b]) => offsetAt(b.start) - offsetAt(a.start));
       const contentChanges = edits.map((edit) => reported(...edit));
@@ -175,7 +120,7 @@ export function openEditor(
     // The text shows where the cursor ends up with ¦.
     async insertSnippet(
       { value }: { value: string },
-      range: Record<string, Position>,
+      range: Range,
       options?: Stops,
     ) {
       if (refused()) return false;
@@ -187,7 +132,7 @@ export function openEditor(
       return true;
     },
   };
-  vscode.listeners.length = 0;
+  listeners.length = 0;
   executed.length = said.length = 0;
   register();
 

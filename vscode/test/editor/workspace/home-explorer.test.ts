@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { afterEach } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
@@ -9,42 +8,52 @@ import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { recentDocuments } from "../../../src/editor/workspace/recent.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeMemento } from "../../storage.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const workspace={isTrusted:true}, focusedTreeItem=async view=>view.focused, handlers=new Map(), context=new Map(), Uri={parse:value=>value};
-export const commands={
-  registerCommand:(id,run)=>handlers.set(id,run),
-  executeCommand:(id,key,value)=>{if(id==="setContext") context.set(key,value); else if(id.startsWith("spook.rename"))window.renames.push([id,key])}
-};
-export const window={
-  createTreeView(name,options){
-    if(name!=="spook.home") throw Error(name);
-    return window.view={...options,visible:true,selection:[],
-      async reveal(node){this.revealed=node},
-      onDidChangeVisibility(run){this.show=visible=>{this.visible=visible;run()}},
-    };
+const context = new Map<string, unknown>();
+const { commands, window, workspace } = fakeVscode({
+  workspace: { isTrusted: true },
+  Uri: { parse: String },
+  commands: {
+    executeCommand(id, key, value) {
+      if (id === "setContext") context.set(key, value);
+      else if (id.startsWith("spook.rename")) window.renames.push([id, key]);
+    },
   },
-  onDidChangeActiveTextEditor(run){window.activate=run},
-};
-export class EventEmitter {fire(rows){window.fired.push(rows)}}
-export class DataTransferItem {}
-export class ThemeIcon { constructor(id){ this.id = id } static Folder = new ThemeIcon("folder") }
-export class TreeItem {constructor(label,state){this.label=label;this.state=state}}
-export const TreeItemCollapsibleState={Collapsed:1,Expanded:2};
-`);
-const { window, workspace, handlers, context } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name === "../focused-tree-item.ts"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
+  window: {
+    createTreeView(name, options) {
+      assert.equal(name, "spook.home");
+      options.treeDataProvider.onDidChangeTreeData((rows: unknown) =>
+        window.fired.push(rows),
+      );
+      const view = {
+        ...options,
+        visible: true,
+        selection: [],
+        async reveal(node: unknown) {
+          view.revealed = node;
+        },
+        onDidChangeVisibility(run: () => void) {
+          view.show = (visible: boolean) => {
+            view.visible = visible;
+            run();
+          };
+        },
+      };
+      return (window.view = view);
+    },
+    onDidChangeActiveTextEditor(run) {
+      window.activate = run;
+    },
   },
+});
+fakeModule("../focused-tree-item.ts", {
+  focusedTreeItem: async (view) => view.focused,
 });
 const { registerExplorer } =
   await import("../../../src/editor/workspace/home-explorer.ts");
-hooks.deregister();
 
 // A view that somebody looks at has a clock running.
 let leave: (() => void) | undefined;
@@ -56,15 +65,9 @@ function explorer(
   window.renames = [];
   window.fired = [];
   window.activeTextEditor = undefined;
-  const values = new Map<string, unknown>();
   const extension = {
     subscriptions: [],
-    globalState: {
-      get: (key: string) => values.get(key),
-      async update(key: string, value: unknown) {
-        values.set(key, value);
-      },
-    },
+    globalState: fakeMemento(),
   } as unknown as ExtensionContext;
   const recent = recentDocuments(extension);
   const watched: { remote: Remote; id: string }[] = [];
@@ -112,46 +115,37 @@ test("filter cached roots, refresh labels, and discard late input from another h
   const calls: string[] = [];
   const listeners = new Map<string, () => void>();
   let label = "Morning";
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: {
-        capabilities: [
-          "editor.ownership",
-          "script.open",
-          "editor.change_labels",
-        ],
-      },
-      async request(type: string) {
-        calls.push(type);
-        if (type === "get_states")
-          return [{ entity_id: "script.hall", state: "off" }];
-        return [
-          { entity_id: "script.hall", ownership: "managed", labels: [label] },
-        ];
-      },
-      async subscribe(
-        _: string,
-        { event_type }: { event_type: string },
-        run: () => void,
-      ) {
-        listeners.set(event_type, run);
-        return () => {};
-      },
+    capabilities: ["editor.ownership", "script.open", "editor.change_labels"],
+    async request(type: string) {
+      calls.push(type);
+      if (type === "get_states")
+        return [{ entity_id: "script.hall", state: "off" }];
+      return [
+        { entity_id: "script.hall", ownership: "managed", labels: [label] },
+      ];
     },
-  };
-  const filter = handlers.get("spook.filterExplorer");
-  const clear = handlers.get("spook.clearExplorerFilter");
-  update(remote as unknown as Remote);
+    async subscribe(
+      _: string,
+      { event_type }: { event_type: string },
+      run: () => void,
+    ) {
+      listeners.set(event_type, run);
+      return () => {};
+    },
+  });
+  const filter = commands["spook.filterExplorer"];
+  const clear = commands["spook.clearExplorerFilter"];
+  update(remote);
   await setImmediate();
   const before = calls.length;
   window.showInputBox = async () => "morning";
   await filter();
   assert.equal(context.get("spook.explorerFiltered"), true);
   const [folder] = tree.getChildren();
-  assert.equal((await tree.getTreeItem(folder)).state, 2);
+  assert.equal((await tree.getTreeItem(folder)).collapsibleState, 2);
   assert.match((await tree.getTreeItem(folder.children[0])).tooltip, /Morning/);
   assert.match(
     (await tree.getTreeItem(folder.children[0])).accessibilityInformation.label,
@@ -161,7 +155,7 @@ test("filter cached roots, refresh labels, and discard late input from another h
   assert.equal(context.get("spook.explorerFiltered"), false);
   await filter();
   assert.equal(calls.length, before);
-  await handlers.get("spook.refreshExplorer")();
+  await commands["spook.refreshExplorer"]();
   assert.match(window.view.description, /morning/);
   label = "Evening";
   listeners.get("label_registry_updated")!();
@@ -176,7 +170,7 @@ test("filter cached roots, refresh labels, and discard late input from another h
       ...remote,
       name: "Other",
       home: "https://other.example/",
-    } as unknown as Remote);
+    });
     return "stale";
   };
   await filter();
@@ -193,36 +187,31 @@ test("filter cached roots, refresh labels, and discard late input from another h
 
 test("category folders expose their own context and use registry icons or the folder fallback", async () => {
   const { update, tree } = explorer();
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: {
-        capabilities: [
-          "script.open",
-          "editor.change_category",
-          "editor.edit_category",
-        ],
-      },
-      async request(type: string, fields?: { scope: string }) {
-        if (
-          type !== "config/category_registry/list" ||
-          fields?.scope !== "script"
-        )
-          return [];
-        return [
-          { category_id: "hall", name: "Hall", icon: "custom:lamp" },
-          { category_id: "other", name: "Other", icon: null },
-        ];
-      },
-      async subscribe() {
-        return () => {};
-      },
+    capabilities: [
+      "script.open",
+      "editor.change_category",
+      "editor.edit_category",
+    ],
+    async request(type: string, fields?: { scope: string }) {
+      if (
+        type !== "config/category_registry/list" ||
+        fields?.scope !== "script"
+      )
+        return [];
+      return [
+        { category_id: "hall", name: "Hall", icon: "custom:lamp" },
+        { category_id: "other", name: "Other", icon: null },
+      ];
     },
-  };
+    async subscribe() {
+      return () => {};
+    },
+  });
   const requests: string[][] = [];
-  update(remote as unknown as Remote, async (names) => {
+  update(remote, async (names) => {
     requests.push([...names]);
     return new Map([["custom:lamp", "M0 0L1 1"]]);
   });
@@ -235,8 +224,8 @@ test("category folders expose their own context and use registry icons or the fo
   const [hall, other] = tree.getChildren(root);
   const item = await tree.getTreeItem(hall);
   window.view.focused = hall;
-  await handlers.get("spook.renameExplorerDocument")();
-  await handlers.get("spook.renameExplorerDocument")(root);
+  await commands["spook.renameExplorerDocument"]();
+  await commands["spook.renameExplorerDocument"](root);
   assert.deepEqual(window.renames, [["spook.renameCategoryFolder", hall]]);
   assert.equal(item.contextValue, "spook.scriptCategoryFolder");
   assert.equal(item.id, "script-category/hall");
@@ -250,24 +239,21 @@ test("category folders expose their own context and use registry icons or the fo
 
 function scripts() {
   const calls: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: { capabilities: ["script.open"] },
-      async request(type: string) {
-        calls.push(type);
-        return [
-          { entity_id: "script.hall", state: "off" },
-          { entity_id: "script.kitchen", state: "off" },
-        ];
-      },
-      async subscribe() {
-        return () => {};
-      },
+    capabilities: ["script.open"],
+    async request(type: string) {
+      calls.push(type);
+      return [
+        { entity_id: "script.hall", state: "off" },
+        { entity_id: "script.kitchen", state: "off" },
+      ];
     },
-  } as unknown as Remote;
+    async subscribe() {
+      return () => {};
+    },
+  });
   return { remote, calls };
 }
 
@@ -279,7 +265,7 @@ test("pins use distinct tree nodes with the same open command and filter without
   const [folder] = tree.getChildren();
   const [file] = tree.getChildren(folder);
   assert.equal(file.ref.id, "script.hall");
-  await handlers.get("spook.pinDocument")(file);
+  await commands["spook.pinDocument"](file);
   assert.deepEqual(recent.pins(remote.home), [file.ref]);
   const [group, root] = tree.getChildren();
   assert.equal((await tree.getTreeItem(group)).label, "Pinned");
@@ -302,20 +288,20 @@ test("pins use distinct tree nodes with the same open command and filter without
   assert.deepEqual(shortcut.command, original.command);
 
   window.showInputBox = async () => "hall";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   const [matches] = tree.getChildren();
   assert.equal((await tree.getTreeItem(matches)).label, "Pinned");
   assert.deepEqual(tree.getChildren(matches)[0].ref, file.ref);
 
   window.showInputBox = async () => "kitchen";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   const filtered = tree.getChildren();
   assert.equal(filtered.length, 1);
   assert.equal(tree.getChildren(filtered[0])[0].ref.id, "script.kitchen");
-  handlers.get("spook.clearExplorerFilter")();
+  commands["spook.clearExplorerFilter"]();
   const [restored] = tree.getChildren();
   assert.equal((await tree.getTreeItem(restored)).label, "Pinned");
-  await handlers.get("spook.unpinDocument")(tree.getChildren(restored)[0]);
+  await commands["spook.unpinDocument"](tree.getChildren(restored)[0]);
   assert.deepEqual(recent.pins(remote.home), []);
   assert.deepEqual(
     tree.getChildren().map((node: { label: string }) => node.label),
@@ -383,7 +369,7 @@ test("stale pin and unpin actions cannot change either home after switching", as
   update(remote);
   await setImmediate();
   const [hall, kitchen] = tree.getChildren(tree.getChildren()[0]);
-  await handlers.get("spook.pinDocument")(hall);
+  await commands["spook.pinDocument"](hall);
   const [pin] = tree.getChildren(tree.getChildren()[0]);
   const other = { ...remote, home: "https://other.example/" };
   update(other);
@@ -393,9 +379,9 @@ test("stale pin and unpin actions cannot change either home after switching", as
     ["Scripts", "Scenes"],
   );
   const [otherHall] = tree.getChildren(tree.getChildren()[0]);
-  await handlers.get("spook.pinDocument")(otherHall);
-  await handlers.get("spook.pinDocument")(kitchen);
-  await handlers.get("spook.unpinDocument")(pin);
+  await commands["spook.pinDocument"](otherHall);
+  await commands["spook.pinDocument"](kitchen);
+  await commands["spook.unpinDocument"](pin);
   assert.deepEqual(recent.pins(remote.home), [hall.ref]);
   assert.deepEqual(recent.pins(other.home), [hall.ref]);
   assert.deepEqual(calls, ["get_states", "get_states"]);
@@ -441,12 +427,12 @@ test("label folders give each occurrence a distinct parent and ID while preservi
   const originalRoot = tree.getChildren()[1];
   const [hall] = tree.getChildren(originalRoot);
   assert.equal(hall.ref.id, "script.hall");
-  await handlers.get("spook.pinDocument")(hall);
+  await commands["spook.pinDocument"](hall);
 
   async function groupBy(label: string) {
     window.showQuickPick = async (choices: { label: string }[]) =>
       choices.find((item) => item.label === label);
-    await handlers.get("spook.groupHomeFiles")();
+    await commands["spook.groupHomeFiles"]();
   }
   await groupBy("Labels");
   const [pins, automations, scriptsRoot] = tree.getChildren();
@@ -467,7 +453,7 @@ test("label folders give each occurrence a distinct parent and ID while preservi
     for (const group of groups) {
       const folder = await tree.getTreeItem(group);
       assert.equal(folder.contextValue, "spook.labelFolder");
-      await handlers.get("spook.renameExplorerDocument")(group);
+      await commands["spook.renameExplorerDocument"](group);
       assert.deepEqual(window.renames, []);
       assert.equal(tree.getParent(group), root);
       const [file] = tree.getChildren(group);
@@ -534,7 +520,7 @@ test("label IDs remain usable when the display limit splits an emoji", async () 
   await setImmediate();
   window.showQuickPick = async (choices: { label: string }[]) =>
     choices.find((item) => item.label === "Labels");
-  await handlers.get("spook.groupHomeFiles")();
+  await commands["spook.groupHomeFiles"]();
   const [root] = tree.getChildren();
   const [group] = tree.getChildren(root);
   const [file] = tree.getChildren(group);
@@ -582,7 +568,7 @@ test("watch actual entity IDs from managed files and pinned shortcuts, ignoring 
   } as unknown as Remote;
   update(remote);
   await setImmediate();
-  const watch = handlers.get("spook.watchDocument");
+  const watch = commands["spook.watchDocument"];
   const [automation, script, dashboard] = tree
     .getChildren()
     .map((root: unknown) => tree.getChildren(root)[0]);
@@ -590,7 +576,7 @@ test("watch actual entity IDs from managed files and pinned shortcuts, ignoring 
   assert.equal(automation.savedKey, "12345");
   assert.equal(script.savedKey, "original");
   assert.equal(dashboard.savedKey, "dashboard-hall");
-  const rename = handlers.get("spook.renameExplorerDocument");
+  const rename = commands["spook.renameExplorerDocument"];
   window.view.selection = [script];
   window.view.focused = automation;
   await rename();
@@ -599,7 +585,7 @@ test("watch actual entity IDs from managed files and pinned shortcuts, ignoring 
   await watch(automation);
   await watch(script);
   await watch(dashboard);
-  await handlers.get("spook.pinDocument")(script);
+  await commands["spook.pinDocument"](script);
   const [pin] = tree.getChildren(tree.getChildren()[0]);
   assert.notEqual(pin, script);
   await rename(pin);
@@ -650,7 +636,7 @@ test("watch from the active editor only for an existing draft on the connected h
   t.after(() => {
     window.activeTextEditor = undefined;
   });
-  const watch = handlers.get("spook.watchDocument");
+  const watch = commands["spook.watchDocument"];
   await watch();
   await watch({ remote, ref: { kind: "dashboard", id: "dashboard-hall" } });
   draft.isNew = true;
@@ -665,33 +651,30 @@ test("watch from the active editor only for an existing draft on the connected h
 
 test("generated dashboards open in Home Assistant without managed file actions", async () => {
   const { update, tree, generated } = explorer();
-  const remote = {
+  const remote = fakeRemote({
     home: "https://house.example/",
-    address: "https://house.example/",
     name: "House",
-    client: {
-      result: { capabilities: ["dashboard.open", "dashboard.sources"] },
-      async subscribe() {
-        return () => {};
-      },
-      async request(type: string) {
-        if (type === "spook/editor/dashboard_sources")
-          return { hall: "generated", kitchen: "strategy" };
-        return ["hall", "kitchen"].map((url_path) => ({
-          mode: "storage",
-          url_path,
-          title: url_path,
-        }));
-      },
+    capabilities: ["dashboard.open", "dashboard.sources"],
+    async subscribe() {
+      return () => {};
     },
-  } as unknown as Remote;
+    async request(type: string) {
+      if (type === "spook/editor/dashboard_sources")
+        return { hall: "generated", kitchen: "strategy" };
+      return ["hall", "kitchen"].map((url_path) => ({
+        mode: "storage",
+        url_path,
+        title: url_path,
+      }));
+    },
+  });
   update(remote);
   await setImmediate();
   const [folder] = tree.getChildren();
   const [hall, kitchen] = tree.getChildren(folder);
   const item = await tree.getTreeItem(hall);
   assert.equal(item.contextValue, "spook.generatedDashboard");
-  await handlers.get("spook.renameExplorerDocument")(hall);
+  await commands["spook.renameExplorerDocument"](hall);
   assert.deepEqual(window.renames, []);
   assert.match(item.accessibilityInformation.label, /Generated/);
   assert.doesNotMatch(item.accessibilityInformation.label, /yaml/);
@@ -699,10 +682,10 @@ test("generated dashboards open in Home Assistant without managed file actions",
     (await tree.getTreeItem(kitchen)).description,
     /Stored strategy/,
   );
-  await handlers.get(item.command.command)(...item.command.arguments);
+  await commands[item.command.command](...item.command.arguments);
   assert.deepEqual(generated, ["hall"]);
   update(undefined);
-  await handlers.get(item.command.command)(...item.command.arguments);
+  await commands[item.command.command](...item.command.arguments);
   assert.deepEqual(generated, ["hall"]);
 });
 
@@ -734,7 +717,7 @@ test("The home view pauses subscriptions while hidden and resumes on return", as
   const watchers = starts;
   assert.ok(requests && watchers);
   window.showInputBox = async () => "missing";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   assert.match(window.view.message, /No matching/);
   assert.equal(window.view.title, "House");
   assert.equal(window.view.description, "missing");
@@ -745,7 +728,7 @@ test("The home view pauses subscriptions while hidden and resumes on return", as
   await setImmediate();
   assert.equal(starts, 2 * watchers);
   assert.equal(calls.length, 2 * requests);
-  handlers.get("spook.clearExplorerFilter")();
+  commands["spook.clearExplorerFilter"]();
   assert.equal(window.view.message, undefined);
   assert.deepEqual(
     tree.getChildren().map((node: { label: string }) => node.label),
@@ -767,33 +750,30 @@ test("rows, filter and open folders survive a drop, and fresh rows take over whe
     state = "on",
     answer: Promise<void> | undefined;
   const calls: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: { capabilities: ["editor.ownership", "script.open"] },
-      async request(type: string) {
-        calls.push(type);
-        await answer;
-        if (type === "get_states")
-          return [
-            { entity_id: "script.hall", state },
-            { entity_id: "script.attic", state },
-          ];
-        return ["hall", "attic"].map((id) => ({
-          entity_id: "script." + id,
-          name: id,
-          ownership: "managed",
-          labels: [],
-        }));
-      },
-      async subscribe() {
-        starts++;
-        return () => {};
-      },
+    capabilities: ["editor.ownership", "script.open"],
+    async request(type: string) {
+      calls.push(type);
+      await answer;
+      if (type === "get_states")
+        return [
+          { entity_id: "script.hall", state },
+          { entity_id: "script.attic", state },
+        ];
+      return ["hall", "attic"].map((id) => ({
+        entity_id: "script." + id,
+        name: id,
+        ownership: "managed",
+        labels: [],
+      }));
     },
-  } as unknown as Remote;
+    async subscribe() {
+      starts++;
+      return () => {};
+    },
+  });
   update(remote);
   await setImmediate();
   const [folder] = tree.getChildren();
@@ -822,7 +802,7 @@ test("rows, filter and open folders survive a drop, and fresh rows take over whe
   window.showTextDocument = async (doc: unknown) => shown.push(doc);
   const doc = { uri: "open" };
   workspace.textDocuments = [doc];
-  const open = handlers.get("spook.openExplorerFile");
+  const open = commands["spook.openExplorerFile"];
   const [expected] = before.command.arguments;
   await open(expected, { kind: "script", id: "hall" });
   assert.deepEqual(shown, [doc]);
@@ -913,11 +893,11 @@ test("Scenes use the shared inventory, filter by name and inspect only on the cu
     "Evening glow, scene, scene.sunset",
   );
   const inspect = () =>
-    handlers.get(item.command.command)(...item.command.arguments);
+    commands[item.command.command](...item.command.arguments);
   await inspect();
   assert.deepEqual(inspected, ["scene.sunset"]);
   window.showInputBox = async () => "evening sunset";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   assert.equal(tree.getChildren().length, 1);
   assert.equal(window.view.message, undefined);
   assert.deepEqual(tree.getChildren(tree.getChildren()[0]), [second]);
@@ -977,20 +957,20 @@ test("both scene panes route managed, file-backed and temporary scenes separatel
         row.contextValue,
         row.description === "Managed" ? "spook.sceneDocument" : undefined,
       );
-      await handlers.get("spook.renameExplorerDocument")(node);
-      await handlers.get(row.command.command)(...row.command.arguments);
+      await commands["spook.renameExplorerDocument"](node);
+      await commands[row.command.command](...row.command.arguments);
     }
     assert.deepEqual(descriptions, ["Managed", "YAML file", "Inspect only"]);
   }
   assert.equal(window.renames.length, 1);
   assert.equal(window.renames[0][1].savedKey, "123");
-  await handlers.get("spook.pinDocument")(window.renames[0][1]);
+  await commands["spook.pinDocument"](window.renames[0][1]);
   const [pin] = tree.getChildren(tree.getChildren()[0]);
   assert.equal(
     (await tree.getTreeItem(pin)).contextValue,
     "spook.sceneDocument.pinned",
   );
-  await handlers.get("spook.renameExplorerDocument")(pin);
+  await commands["spook.renameExplorerDocument"](pin);
   assert.equal(window.renames[1][1], pin);
   assert.deepEqual(opened, ["scene.evening", "scene.porch/456"]);
   assert.deepEqual(inspected, ["scene.temporary"]);
@@ -1031,11 +1011,10 @@ test("script updates patch the catalog even during initial load and preserve cus
   const { update, tree } = explorer();
   let send!: (event: unknown) => void;
   let requests = 0;
-  update({
-    home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: { capabilities: ["script.open"] },
+  update(
+    fakeRemote({
+      home: "https://house.example/",
+      capabilities: ["script.open"],
       async request(type: string) {
         requests++;
         assert.equal(type, "get_states");
@@ -1052,8 +1031,8 @@ test("script updates patch the catalog even during initial load and preserve cus
         if (type === "subscribe_entities") send = run;
         return () => {};
       },
-    },
-  } as unknown as Remote);
+    }),
+  );
   send({ a: { "script.hall": { s: "off" } } });
   send({
     c: {
@@ -1076,28 +1055,25 @@ test("script updates patch the catalog even during initial load and preserve cus
 // A home with one automation, that can also tell about a change.
 function busyHome(attributes: Record<string, unknown>, capabilities = []) {
   let send!: (event: unknown) => void;
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: { capabilities: ["automation.open", ...capabilities] },
-      async request() {
-        return ["hall", "attic"].map((id) => ({
-          entity_id: "automation." + id,
-          state: "on",
-          attributes,
-        }));
-      },
-      async subscribe(type: string, _: unknown, run: typeof send) {
-        if (type === "subscribe_entities") {
-          send = run;
-          run({ a: {} });
-        }
-        return () => {};
-      },
+    capabilities: ["automation.open", ...capabilities],
+    async request() {
+      return ["hall", "attic"].map((id) => ({
+        entity_id: "automation." + id,
+        state: "on",
+        attributes,
+      }));
     },
-  } as unknown as Remote;
+    async subscribe(type: string, _: unknown, run: typeof send) {
+      if (type === "subscribe_entities") {
+        send = run;
+        run({ a: {} });
+      }
+      return () => {};
+    },
+  });
   const news = (id: string, added: unknown) =>
     send({ c: { ["automation." + id]: { "+": added } } });
   return { remote, news };
@@ -1194,7 +1170,7 @@ test("looking opens a preview, and the same row again keeps the tab", async () =
   const [attic, hall] = tree.getChildren(tree.getChildren()[0]);
   const select = async (row: unknown) => {
     const { command } = await tree.getTreeItem(row);
-    return handlers.get(command.command)(...command.arguments);
+    return commands[command.command](...command.arguments);
   };
   await select(hall);
   await select(hall);
@@ -1248,16 +1224,16 @@ test("recently opened files stay in place until somebody looks again", async () 
   assert.equal(ids(), "automation.attic,automation.hall");
 
   // What is pinned already has a place at the top.
-  await handlers.get("spook.pinDocument")(tree.getChildren()[0].children[0]);
+  await commands["spook.pinDocument"](tree.getChildren()[0].children[0]);
   assert.deepEqual(
     tree.getChildren().map((node: { kind: string }) => node.kind),
     ["pinned", "recent", "automation", "scene"],
   );
   assert.equal(ids(), "automation.hall");
   window.showInputBox = async () => "hall";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   assert.equal(ids(), undefined);
-  handlers.get("spook.clearExplorerFilter")();
+  commands["spook.clearExplorerFilter"]();
 });
 
 test("an empty folder helps, unless reading failed or a filter hides it all", async () => {
@@ -1269,29 +1245,24 @@ test("an empty folder helps, unless reading failed or a filter hides it all", as
     ],
     "lovelace/dashboards/list": [] as unknown,
   };
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      result: {
-        capabilities: [
-          "editor.ownership",
-          "automation.open",
-          "script.open",
-          "script.create",
-          "script.save",
-        ],
-      },
-      async request(type: keyof typeof answers) {
-        if (!answers[type]) throw new Error("no answer");
-        return answers[type];
-      },
-      async subscribe() {
-        return () => {};
-      },
+    capabilities: [
+      "editor.ownership",
+      "automation.open",
+      "script.open",
+      "script.create",
+      "script.save",
+    ],
+    async request(type: keyof typeof answers) {
+      if (!answers[type]) throw new Error("no answer");
+      return answers[type];
     },
-  } as unknown as Remote;
+    async subscribe() {
+      return () => {};
+    },
+  });
   update(remote);
   await setImmediate();
   const rows = async () => {
@@ -1311,13 +1282,13 @@ test("an empty folder helps, unless reading failed or a filter hides it all", as
   ]);
 
   window.showInputBox = async () => "missing";
-  await handlers.get("spook.filterExplorer")();
+  await commands["spook.filterExplorer"]();
   assert.deepEqual(tree.getChildren(), []);
   assert.match(window.view.message, /No matching/);
-  handlers.get("spook.clearExplorerFilter")();
+  commands["spook.clearExplorerFilter"]();
 
   answers.get_states = undefined;
-  await handlers.get("spook.refreshExplorer")();
+  await commands["spook.refreshExplorer"]();
   assert.deepEqual(await rows(), []);
   const [folder] = tree.getChildren();
   assert.match((await tree.getTreeItem(folder)).description, /^Unavailable/);

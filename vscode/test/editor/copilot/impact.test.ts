@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { project } from "../../../src/editor/configuration/project.ts";
 import { impact, projectHealth } from "../../../src/editor/copilot/impact.ts";
+import { inMemory } from "../configuration/files.ts";
 
 async function fixture() {
   const files: Record<string, string> = {
@@ -22,14 +23,7 @@ private_self:
     - action: script.private_self
 `,
   };
-  const data = await project({
-    async list() {
-      return Object.keys(files).map((name) => ({ name, directory: false }));
-    },
-    async read(path) {
-      return files[path];
-    },
-  });
+  const data = await project(inMemory(files));
   return { data, files };
 }
 

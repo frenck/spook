@@ -3,7 +3,6 @@ import test from "node:test";
 
 import { parseDocument } from "yaml";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 import { outline } from "../../../src/editor/navigation/outline.ts";
 import { templateOutline } from "../../../src/editor/navigation/template-outline.ts";
@@ -12,6 +11,7 @@ import { recentRuns } from "../../../src/editor/outline/recent-runs.ts";
 import { variableBindings } from "../../../src/editor/variables/variable-references.ts";
 import { planVariableRename } from "../../../src/editor/variables/variable-rename.ts";
 import { initializeTranslations } from "../../../src/i18n.ts";
+import { fakeRemote } from "../../home.ts";
 
 const labels: Record<string, string> = {
   Actions: "Acties",
@@ -56,24 +56,20 @@ test("translated run labels leave trace identity and icon selection intact", asy
     { kind: "automation", id: "automation.hall" },
     { key: "77", revision: "1", config: {}, ownership: "managed" },
   );
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      result: { capabilities: [] },
-      async request() {
-        return [
-          {
-            domain: "automation",
-            item_id: "77",
-            run_id: "42",
-            timestamp: { start: "2026-01-01T00:00:00Z" },
-            script_execution: "finished",
-          },
-        ];
-      },
+    async request() {
+      return [
+        {
+          domain: "automation",
+          item_id: "77",
+          run_id: "42",
+          timestamp: { start: "2026-01-01T00:00:00Z" },
+          script_execution: "finished",
+        },
+      ];
     },
-  } as unknown as Remote;
+  });
   const [row] = await recentRuns(remote, draft);
   assert.equal(row.label, "Voltooid");
   assert.equal(row.icon, "pass");

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setImmediate as flush } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { type DocumentKind, Draft } from "../../../src/editor/drafts/draft.ts";
 import {
   type RecentRun,
@@ -10,6 +9,7 @@ import {
   watchRuns,
 } from "../../../src/editor/outline/recent-runs.ts";
 import { runTimestamp } from "../../../src/editor/runs/trace-data.ts";
+import { fakeRemote } from "../../home.ts";
 
 function draft(kind: DocumentKind, key = "77") {
   return new Draft(
@@ -21,18 +21,14 @@ function draft(kind: DocumentKind, key = "77") {
 
 function fixture(result: unknown) {
   const calls: unknown[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      result: { capabilities: [] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        if (result instanceof Error) throw result;
-        return result;
-      },
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      if (result instanceof Error) throw result;
+      return result;
     },
-  } as unknown as Remote;
+  });
   return { remote, calls };
 }
 
@@ -126,20 +122,16 @@ function watcher(
   let send!: (event: unknown) => void;
   let released = 0;
   let subscription: unknown;
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      result: { capabilities: [] },
-      request,
-      async subscribe(type: string, fields: unknown, listener: typeof send) {
-        subscription = [type, fields];
-        send = listener;
-        await ready;
-        return () => released++;
-      },
+    request,
+    async subscribe(type: string, fields: unknown, listener: typeof send) {
+      subscription = [type, fields];
+      send = listener;
+      await ready;
+      return () => released++;
     },
-  } as unknown as Remote;
+  });
   const stop = watchRuns(remote, item, (rows) => updates.push(rows));
   return { send, stop, updates, subscription, released: () => released };
 }
@@ -155,11 +147,11 @@ test("matching starts coalesce and running records refresh until completion", as
     "subscribe_events",
     { event_type: "automation_triggered" },
   ]);
-  await flush();
+  await setImmediate();
   send(null);
   send({ data: { entity_id: "automation.other" } });
   t.mock.timers.tick(1000);
-  await flush();
+  await setImmediate();
   assert.deepEqual([...updates], [[]]);
   value = [{ ...recording(1), state: "running" }];
   const event = { data: { entity_id: "automation.hall" } };
@@ -167,17 +159,17 @@ test("matching starts coalesce and running records refresh until completion", as
   t.mock.timers.tick(200);
   send(event);
   t.mock.timers.tick(200);
-  await flush();
+  await setImmediate();
   assert.equal(updates.length, 1);
   t.mock.timers.tick(100);
-  await flush();
+  await setImmediate();
   assert.equal(updates[1]?.[0].label, "Running");
   value = [recording(1)];
   t.mock.timers.tick(1000);
-  await flush();
+  await setImmediate();
   assert.equal(updates[2]?.[0].label, "Finished");
   t.mock.timers.tick(60000);
-  await flush();
+  await setImmediate();
   assert.equal(updates.length, 3);
   stop();
 });
@@ -193,13 +185,13 @@ test("script polling is bounded and a new start can recover from a failed list",
     "subscribe_events",
     { event_type: "script_started" },
   ]);
-  await flush();
+  await setImmediate();
   assert.deepEqual(updates, [undefined]);
   value = [{ ...recording(1), domain: "script", state: "running" }];
   send({ data: { entity_id: "script.hall" } });
   for (let i = 0; i < 10; i++) {
     t.mock.timers.tick(60000);
-    await flush();
+    await setImmediate();
   }
   assert.equal(updates.length, 8);
   stop();
@@ -217,7 +209,7 @@ test("discard superseded responses and release subscriptions arriving after disp
   );
   const event = { data: { entity_id: "automation.hall" } };
   send(event);
-  await flush();
+  await setImmediate();
   assert.deepEqual(updates, []);
   t.mock.timers.tick(300);
   assert.equal(calls, 2);
@@ -225,7 +217,7 @@ test("discard superseded responses and release subscriptions arriving after disp
   stop();
   resolve();
   send(event);
-  await flush();
+  await setImmediate();
   t.mock.timers.tick(60000);
   assert.equal(calls, 2);
   assert.equal(released(), 1);

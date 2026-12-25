@@ -1,26 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, QuickPickItem } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent("export const window={}, commands={};");
-const { window, commands } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window, commands } = fakeVscode();
+
 const { registerLabelChange } =
   await import("../../../../src/editor/workspace/labels/change-labels.ts");
-hooks.deregister();
 
 const day = { id: "day", name: "Daytime" };
 const night = { id: "night", name: "Night" };
@@ -47,21 +38,18 @@ function fixture() {
     options: { ...expected, labels: [night, hall, day] } as unknown,
     change: { entity_id: ref.id, labels: [hall, day] } as unknown,
   };
-  const remote = {
+  const remote = fakeRemote({
     name: "My home",
     home: "https://example.test/ha/",
-    address: "https://example.test/ha/",
-    client: {
-      result: { capabilities: ["editor.change_labels"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        if (type === "spook/editor/label_options") return responses.options;
-        assert.equal(type, "spook/editor/change_labels");
-        if (responses.change instanceof Error) throw responses.change;
-        return responses.change;
-      },
+    capabilities: ["editor.change_labels"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      if (type === "spook/editor/label_options") return responses.options;
+      assert.equal(type, "spook/editor/change_labels");
+      if (responses.change instanceof Error) throw responses.change;
+      return responses.change;
     },
-  } as unknown as Remote;
+  });
   const draft = {
     ref,
     home: remote.home,

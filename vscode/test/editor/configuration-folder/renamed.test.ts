@@ -7,9 +7,9 @@ import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import { fakeHome } from "./home.ts";
 import {
   configurationRoot,
-  mock,
   openConfigurationFolder,
   openWindow,
+  vscode,
 } from "./vscode.ts";
 
 const home = "https://example.test/";
@@ -24,7 +24,7 @@ async function start({ workspaceFile = true, refuses = false } = {}) {
   const view = openWindow(fakeHome(), { mounted: false });
   const { workspace, state } = view;
   let folders: Folder[] = [
-    { name: "project", uri: mock.Uri.parse("file:///project") },
+    { name: "project", uri: vscode.Uri.parse("file:///project") },
   ];
   const place = () =>
     (workspace.workspaceFolders = folders.map((folder, index) => ({

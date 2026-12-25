@@ -1,33 +1,45 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import type { SketchReason } from "../../../src/editor/dashboards/preview.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const ViewColumn={Beside:2};
- const disposable={dispose(){}};
- export const window={activeTextEditor:{document:{offsetAt:()=>0,uri:{scheme:"spook"}},selection:{}},
- createWebviewPanel(){return this.panel}};
- export const workspace={isTrusted:true,onDidChangeTextDocument(fn){this.change=fn;return disposable},onDidCloseTextDocument(fn){this.close=fn;return disposable},onDidOpenTextDocument(fn){this.reopen=fn;return disposable}};
-`);
-const { window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const disposable = { dispose() {} };
+const { window, workspace } = fakeVscode({
+  window: {
+    activeTextEditor: {
+      document: { offsetAt: () => 0, uri: { scheme: "spook" } },
+      selection: {},
+    },
+    createWebviewPanel() {
+      return this.panel;
+    },
+  },
+  workspace: {
+    isTrusted: true,
+    onDidChangeTextDocument(fn) {
+      this.change = fn;
+      return disposable;
+    },
+    onDidCloseTextDocument(fn) {
+      this.close = fn;
+      return disposable;
+    },
+    onDidOpenTextDocument(fn) {
+      this.reopen = fn;
+      return disposable;
+    },
   },
 });
+
 const { dashboardSketch } =
   await import("../../../src/editor/dashboards/preview.ts");
-hooks.deregister();
 
 type Message = {
   model?: { title: string; index: number };
@@ -37,17 +49,12 @@ type Message = {
   error?: string;
 };
 
-const settle = () => new Promise((resolve) => setImmediate(resolve));
-
 function preview(t: TestContext, scheme = "spook") {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let text = "views: [{title: One, cards: [{type: tile, entity: sensor.lux}]}]";
   let remote: Remote | undefined;
   const home = (address: string) =>
-    ({
-      home: address,
-      client: { subscribe: async () => () => {} },
-    }) as unknown as Remote;
+    fakeRemote({ home: address, subscribe: async () => () => {} });
   const messages: Message[] = [];
   const listener = (name: string) => (fn: unknown) => {
     window[name] = fn;
@@ -93,23 +100,23 @@ function preview(t: TestContext, scheme = "spook") {
       remote = home(address);
       sketch.show(window.activeTextEditor, why);
       window.receive("ready");
-      await settle();
+      await setImmediate();
     },
     async edit(next: string) {
       text = next;
       workspace.change({ document: doc, contentChanges: [{}] });
       t.mock.timers.tick(250);
-      await settle();
+      await setImmediate();
     },
     async select(index: number) {
       window.receive(index);
-      await settle();
+      await setImmediate();
     },
     async connect(address?: string, away?: string, reading = state) {
       state = reading;
       remote = address ? home(address) : undefined;
       sketch.changeHome(address ?? away);
-      await settle();
+      await setImmediate();
     },
   };
 }
@@ -212,15 +219,13 @@ test("preview follows unsaved edits, scopes the feed to known IDs, and stops on 
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const subscriptions: string[][] = [];
   let stops = 0;
-  const remote = {
-    client: {
-      async subscribe(type: string, detail: { entity_ids: string[] }) {
-        assert.equal(type, "subscribe_entities");
-        subscriptions.push(detail.entity_ids);
-        return () => stops++;
-      },
+  const remote = fakeRemote({
+    async subscribe(type: string, detail: { entity_ids: string[] }) {
+      assert.equal(type, "subscribe_entities");
+      subscriptions.push(detail.entity_ids);
+      return () => stops++;
     },
-  } as unknown as Remote;
+  });
   const doc = window.activeTextEditor.document;
   const messages: {
     model?: { title: string };
@@ -263,27 +268,27 @@ test("preview follows unsaved edits, scopes the feed to known IDs, and stops on 
   );
   sketch.show(window.activeTextEditor);
   window.receive("ready");
-  await settle();
+  await setImmediate();
   assert.deepEqual(subscriptions, [["sensor.lux"]]);
   assert.equal(messages.at(-1)?.values.length, 1);
   text = text.replace("Draft", "Edited");
   workspace.change({ document: doc, contentChanges: [{}] });
   t.mock.timers.tick(250);
-  await settle();
+  await setImmediate();
   assert.equal(messages.filter((m) => m.model).at(-1)?.model?.title, "Edited");
   assert.equal(subscriptions.length, 1);
   window.receive(1);
-  await settle();
+  await setImmediate();
   assert.equal(stops, 1);
   assert.equal(subscriptions.length, 1);
   window.receive(0);
-  await settle();
+  await setImmediate();
   panel.visible = false;
   window.visibility();
   assert.equal(stops, 2);
   panel.visible = true;
   window.visibility();
-  await settle();
+  await setImmediate();
   panel.dispose();
   assert.equal(stops, 3);
 });

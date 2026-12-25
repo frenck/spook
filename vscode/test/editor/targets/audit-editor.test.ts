@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
 const { commands, window } = fakeVscode();
 const { registerAudit } =
@@ -49,35 +49,32 @@ async function audit(
       return choose(labels, picks);
     },
   });
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.example.test/",
-    address: "https://home.example.test/",
     name: "Home",
-    client: {
-      result: { capabilities: ["editor.audit", "editor.ignored"] },
-      async request(type: string, fields: { items: { key: string }[] }) {
-        if (type === "spook/editor/audit") return { files, truncated: false };
-        assert.equal(type, "spook/editor/ignored");
-        if (ignored === "fails") throw new Error("busy");
-        return {
-          switched_off: [],
-          items: fields.items.map((item) => ({
-            ...item,
-            excluded: false,
-            findings: [
-              {
-                finds: "entity",
-                issue_id: item.key,
-                ids: ignored,
-                ignored: true,
-                until: null,
-              },
-            ],
-          })),
-        };
-      },
+    capabilities: ["editor.audit", "editor.ignored"],
+    async request(type: string, fields: { items: { key: string }[] }) {
+      if (type === "spook/editor/audit") return { files, truncated: false };
+      assert.equal(type, "spook/editor/ignored");
+      if (ignored === "fails") throw new Error("busy");
+      return {
+        switched_off: [],
+        items: fields.items.map((item) => ({
+          ...item,
+          excluded: false,
+          findings: [
+            {
+              finds: "entity",
+              issue_id: item.key,
+              ids: ignored,
+              ignored: true,
+              until: null,
+            },
+          ],
+        })),
+      };
     },
-  } as unknown as Remote;
+  });
   const data = {
     supportsTargets: true,
     invalidateTargets() {},

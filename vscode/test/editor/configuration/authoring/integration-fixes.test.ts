@@ -1,49 +1,25 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = { isTrusted: true }, CodeActionKind = { QuickFix: 'quickfix' };
-  export const languages = {registerCodeActionsProvider: (_, provider) => provider};
-  export class Range {
-    constructor(start,end) { Object.assign(this,{start,end}) }
-    isEqual(other) { return this.start===other.start && this.end===other.end }
-  }
-  export class CodeAction {
-    constructor(title,kind) { Object.assign(this,{title,kind}) }
-  }
-  export class WorkspaceEdit {
-    replace(uri,range,text,metadata) { Object.assign(this,{uri,range,text,metadata}) }
-  }
-`);
-const { workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { workspace, Range } = fakeVscode({
+  workspace: { isTrusted: true },
+  languages: {
+    registerCodeActionsProvider: (_, provider) => provider,
   },
 });
+
 const { registerIntegrationFixes } =
-  await import("../../../../src/editor/configuration/authoring/integration-fixes.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/authoring/integration-fixes.ts");
 
 function fixture(
   text = "rest_command:\n  porch:\n    urlx: !secret private\n",
 ) {
   workspace.isTrusted = true;
-  const doc = {
-    uri: "file:///packages/porch.yaml",
-    version: 1,
-    isClosed: false,
-    positionAt: (i: number) => i,
-    getText: () => text,
-  };
+  const doc = fakeDocument(text, { uri: "file:///packages/porch.yaml" });
   const state = { current: true, area: "package", during: () => {} };
   const local = {
     doc,
@@ -94,7 +70,7 @@ test("resolve only the named option key, directly or with confirmation", async (
   for (const [index, action] of actions.entries()) {
     assert.equal(action.edit, undefined);
     assert.deepEqual(action.diagnostics, [diagnostic]);
-    const edit = resolve(action);
+    const [edit] = resolve(action).edits;
     assert.equal(edit.uri, doc.uri);
     assert.deepEqual(edit.range, diagnostic.range);
     assert.equal(edit.text, "url");

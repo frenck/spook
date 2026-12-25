@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inspect } from "node:util";
 
-import type { TextDocument, WorkspaceFolder } from "vscode";
+import type { WorkspaceFolder } from "vscode";
 
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 
 fakeVscode();
@@ -21,10 +22,7 @@ const folder = {
 } as unknown as WorkspaceFolder;
 
 function document(text: string) {
-  return {
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-  } as unknown as TextDocument;
+  return fakeDocument(text);
 }
 
 function reference(text: string, name: string, at = text.indexOf(name)) {

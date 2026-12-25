@@ -1,45 +1,40 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={registerCommand(id,fn){this[id]=fn}};
-export const window={
-  onDidChangeActiveTextEditor(fn){this.activate=fn},
-  onDidChangeTextEditorSelection(fn){this.select=fn},
-};
-export const workspace={isTrusted:true,
-  onDidChangeTextDocument(fn){this.edit=fn},
-  onDidCloseTextDocument(fn){this.close=fn},
-  registerTextDocumentContentProvider(_,provider){this.provider=provider}
-};
-export class Uri {
-  static from({authority}){return authority}
-  static parse(value){return Object.assign(new Uri(),{toString:()=>value})}
-}
-export const ViewColumn={Beside:2};
-export class EventEmitter {fire(){}}
-`);
-const { commands, Uri, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
+const { commands, Uri, window, workspace } = fakeVscode({
+  window: {
+    onDidChangeActiveTextEditor(fn) {
+      this.activate = fn;
+    },
+    onDidChangeTextEditorSelection(fn) {
+      this.select = fn;
+    },
+  },
+  workspace: {
+    isTrusted: true,
+    onDidChangeTextDocument(fn) {
+      this.edit = fn;
+    },
+    onDidCloseTextDocument(fn) {
+      this.close = fn;
+    },
+    registerTextDocumentContentProvider(_, provider) {
+      this.provider = provider;
+    },
   },
 });
+
 const { registerTemplateInspection } =
   await import("../../../src/editor/templates/inspect.ts");
-hooks.deregister();
 
 function host(
   source: Partial<CompletionSource> = {},
@@ -50,29 +45,24 @@ function host(
   const subscriptions: ((event: unknown) => void)[] = [];
   const sent: unknown[] = [];
   let stops = 0;
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: {
-      async subscribe(
-        _: string,
-        fields: { template: string },
-        listener: (event: unknown) => void,
-      ) {
-        assert.equal(fields.template, expression);
-        sent.push(fields);
-        subscriptions.push(listener);
-        return () => stops++;
-      },
+    async subscribe(
+      _: string,
+      fields: { template: string },
+      listener: (event: unknown) => void,
+    ) {
+      assert.equal(fields.template, expression);
+      sent.push(fields);
+      subscriptions.push(listener);
+      return () => stops++;
     },
-  } as unknown as Remote;
-  const document = {
+  });
+  const document = fakeDocument(file, {
     version: 2,
     uri: { path: "/test.yaml", toString: () => "spook://test" },
-    offsetAt: Number,
-    getText: () => file,
-  };
+  });
   const selection = {
     start: 11,
     end: 11,

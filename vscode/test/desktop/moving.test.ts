@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { get } from "node:http";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -13,6 +12,7 @@ import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
 import type { Saved } from "../../src/desktop/homes.ts";
+import { fakeModule, fakeVscode } from "../fake-vscode.ts";
 import { turns as flush, waitFor } from "../wait-for.ts";
 import {
   at,
@@ -27,32 +27,23 @@ import {
 } from "./street.ts";
 
 // The real controller with the real sign-in, on a street with fake homes.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { ran: [], registerCommand() {}, executeCommand(...args) { commands.ran.push(args); } };
-  export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
-  export const FileSystemError = {};
-  export const FileType = { File: 1 }, ProgressLocation = { Notification: 15 };
-  export const Uri = { parse: value => value, joinPath: (uri, name) => ({ path: name }) };
-  export const withHomeLock = change => change();
-`);
-const { commands, env, workspace, window } = await import(api);
+const { commands, env, workspace, window } = fakeVscode({
+  commands: {
+    ran: [],
+    executeCommand: (...call) => void commands.ran.push(call),
+  },
+  window: { onDidChangeWindowState() {} },
+  Uri: { parse: String, joinPath: (_, name) => ({ path: name }) },
+});
 // The lock between windows is a real file, which takes real time. The clock of
 // these tests does not wait for that, and other tests can hold the lock.
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    ["vscode", "./home-lock.ts"].includes(name)
-      ? { shortCircuit: true, url: api }
-      : next(name, context),
-});
+fakeModule("./home-lock.ts", { withHomeLock: (change) => change() });
 const { connectionController } =
   await import("../../src/connection/controller.ts");
 const { manageAddresses } =
   await import("../../src/desktop/connections/addresses.ts");
 const { Homes } = await import("../../src/desktop/homes.ts");
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
-hooks.deregister();
 
 const local = at("http://192.168.1.10:8123/");
 const outside = at("https://home.example/");

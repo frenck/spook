@@ -1,35 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as turn } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { Diagnostic, ExtensionContext, TextDocument, Uri } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // Hints about helpers of Spook.
-  export const languages = {}, window = {}, workspace = {};
-  export const DiagnosticSeverity = {Error: 0, Warning: 1, Information: 2, Hint: 3};
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class Diagnostic {
-    constructor(range, message, severity) {Object.assign(this, {range, message, severity})}
-  }
-  export const Uri = {parse: (value) => value};
-`);
 const { DiagnosticSeverity, languages, Range, window, workspace } =
-  await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+  fakeVscode();
+
 const { registerHelperHints } =
   await import("../../../src/editor/helpers/hints.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/";
 const draftText = `alias: Hall
@@ -67,7 +52,7 @@ function setup(t: TestContext, { text = draftText, file = false } = {}) {
     listeners.get(name)?.forEach((run) => run(event));
 
   const settings: Record<string, boolean> = {};
-  const others: Partial<Diagnostic>[] = [];
+  const others: { severity?: number; range?: unknown }[] = [];
   let shown: readonly Diagnostic[] = [];
   const uri = {
     scheme: file ? "file" : "spook",
@@ -75,16 +60,9 @@ function setup(t: TestContext, { text = draftText, file = false } = {}) {
     toString: () => "one",
   } as Uri;
   const state = { text, hints: [] as unknown[], asked: [] as Asked[] };
-  const doc = {
+  const doc = linedDocument(() => state.text, {
     uri,
-    version: 1,
-    isClosed: false,
-    getText: () => state.text,
-    positionAt(offset: number) {
-      const lines = state.text.slice(0, offset).split("\n");
-      return { line: lines.length - 1, character: lines.at(-1)!.length };
-    },
-  };
+  });
   const editor = { document: doc, selections: [{ active: { line: 0 } }] };
   Object.assign(languages, {
     createDiagnosticCollection: () => ({
@@ -115,17 +93,14 @@ function setup(t: TestContext, { text = draftText, file = false } = {}) {
     onDidChangeConfiguration: listen("settings"),
     onDidGrantWorkspaceTrust: listen("trust"),
   });
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["editor.helper_hints"] },
-      async request(_: string, asked: Asked) {
-        state.asked.push(asked);
-        return { hints: state.hints };
-      },
+    capabilities: ["editor.helper_hints"],
+    async request(_: string, asked: Asked) {
+      state.asked.push(asked);
+      return { hints: state.hints };
     },
-  } as unknown as Remote;
+  });
   const draft = { kind: "automation", home } as Draft;
   const context = { subscriptions: [] } as unknown as ExtensionContext;
   const hints = registerHelperHints(
@@ -141,7 +116,7 @@ function setup(t: TestContext, { text = draftText, file = false } = {}) {
 
   async function wait() {
     t.mock.timers.tick(750);
-    await turn();
+    await setImmediate();
   }
   return {
     state,
@@ -286,7 +261,7 @@ test("of a file, only automations, scripts and template entities go along", asyn
   const h = setup(t, { text: fileText, file: true });
   h.hints.changeHome(h.remote, home);
   await h.wait();
-  await turn();
+  await setImmediate();
   assert.deepEqual(
     h.state.asked.map(({ kind, text }) => [kind, text.trim().split("\n")[0]]),
     [
@@ -311,7 +286,7 @@ test("of a file, only automations, scripts and template entities go along", asyn
   h.doc.version++;
   h.hints.refresh();
   await h.wait();
-  await turn();
+  await setImmediate();
   const [item] = h.shown();
   assert.equal(item.range.start.line, 7);
 });

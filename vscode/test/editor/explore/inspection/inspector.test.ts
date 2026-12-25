@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   inventory,
   type Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeRemote } from "../../../home.ts";
 import { answerLists, type List } from "../quick-pick.ts";
 import { env, inspectEntity, window } from "../quick-pick-host.ts";
 
@@ -33,19 +33,16 @@ function host(...steps: (string | undefined)[]) {
   answerLists(window, answer);
   window.setStatusBarMessage = () => {};
   env.clipboard.writeText = (text: string) => copied.push(text);
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: {
-      result: { capabilities: [] as string[] },
-      async request(type: string) {
-        return type === "get_states"
-          ? [{ entity_id: id, attributes: { temperature: 18 } }]
-          : { [id]: [{ s: "18", lu: Date.now() / 1000 - 1 }] };
-      },
+    capabilities: [] as string[],
+    async request(type: string) {
+      return type === "get_states"
+        ? [{ entity_id: id, attributes: { temperature: 18 } }]
+        : { [id]: [{ s: "18", lu: Date.now() / 1000 - 1 }] };
     },
-  } as unknown as Remote;
+  });
   return { calls, copied, remote };
 }
 

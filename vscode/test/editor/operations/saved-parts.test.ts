@@ -12,23 +12,10 @@ import {
   readsFile,
   savedParts,
 } from "../../../src/editor/operations/saved-parts.ts";
+import { inMemory } from "../configuration/files.ts";
 
 async function setup(files: Record<string, string>) {
-  const data = await project({
-    async read(path) {
-      return files[path];
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(files)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child || !!names.get(name));
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(files));
   return {
     data,
     // What has to be read again after this file changes into the new text.

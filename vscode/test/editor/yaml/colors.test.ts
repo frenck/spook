@@ -1,54 +1,47 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../src/editor/configuration/file-providers.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {
+const { languages, workspace, TextEdit } = fakeVscode({
+  workspace: {
     onDidChangeConfiguration(fn) {
       this.change = fn;
-      return {dispose:()=>delete this.change};
-    }
-  };
-  export const languages = {
+      return { dispose: () => delete this.change };
+    },
+  },
+  languages: {
     registrations: new Set(),
     registerColorProvider(selector, provider) {
       this.selector = selector;
       this.provider = provider;
-      const registration = {dispose:()=>this.registrations.delete(registration)};
+      const registration = {
+        dispose: () => this.registrations.delete(registration),
+      };
       this.registrations.add(registration);
       return registration;
+    },
+  },
+  Color: class {
+    constructor(red: any, green: any, blue: any, alpha: any) {
+      Object.assign(this, { red, green, blue, alpha });
     }
-  };
-  export class Color {
-    constructor(red, green, blue, alpha) { Object.assign(this, {red, green, blue, alpha}); }
-  }
-  export class ColorInformation {
-    constructor(range, color) { Object.assign(this, {range, color}); }
-  }
-  export class ColorPresentation {
-    constructor(label) { this.label = label; }
-  }
-  export class Range {
-    constructor(start, end) { Object.assign(this, {start, end}); }
-  }
-  export const TextEdit = { replace: (range, newText) => ({range, newText}) };
-`);
-const { languages, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+  },
+  ColorInformation: class {
+    constructor(range: any, color: any) {
+      Object.assign(this, { range, color });
+    }
+  },
+  ColorPresentation: class {
+    constructor(label: string) {
+      Object.assign(this, { label });
+    }
   },
 });
-const { registerColors } =
-  await import("../../../src/editor/yaml/colors.ts").finally(() =>
-    hooks.deregister(),
-  );
+
+const { registerColors } = await import("../../../src/editor/yaml/colors.ts");
 
 const theme = "Night:\r\n  primary-color: '#ABC' # keep\r\n";
 type Span = { start: number; end: number };
@@ -59,14 +52,9 @@ type Swatch = {
 
 function fixture(text = theme, managed = false) {
   const path = "includes/appearance.yaml";
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: { scheme: managed ? "spook" : "file" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-    offsetAt: (position: number) => position,
-  };
+  });
   const token = { isCancellationRequested: false };
   const state = {
     area: "themes",
@@ -139,10 +127,10 @@ test("theme colors follow the current include area even when the editor version 
   assert.equal(hex.color.green, 187 / 255);
   assert.equal(hex.color.blue, 204 / 255);
   assert.equal(theme.slice(hex.range.start, hex.range.end), "'#ABC'");
-  assert.deepEqual((await h.edits(hex.range))[0].textEdit, {
-    range: hex.range,
-    newText: "'#0FA'",
-  });
+  assert.deepEqual(
+    (await h.edits(hex.range))[0].textEdit,
+    new TextEdit(hex.range, "'#0FA'"),
+  );
   h.state.area = "script";
   assert.deepEqual(await h.edits(hex.range), []);
   assert.deepEqual(await h.colors(), []);

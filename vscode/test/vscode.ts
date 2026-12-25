@@ -2,14 +2,39 @@
 // so a test sees what an editor would get. Enough for more than one test, and
 // never all of VS Code: what a test is about, it adds itself. Positions can be
 // offsets, as most tests have a document that says so.
+import { posix } from "node:path";
+
 import type * as vscode from "vscode";
 
-// Empty, for a test to fill in.
-export const commands: any = {};
+import { fakeStatusBarItem } from "./status-bar-item.ts";
+
+export const version: string = "1.100.0";
+
+// A command that is registered can be run from here, by its name.
+export const commands: any = {
+  registerCommand(id: string, run: unknown) {
+    this[id] = run;
+    return new Disposable(() => delete this[id]);
+  },
+};
+
+// For a test to fill in.
+export const comments: any = {};
+export const debug: any = {};
 export const env: any = {};
+export const extensions: any = {};
 export const languages: any = {};
-export const window: any = {};
-export const workspace: any = {};
+export const window: any = { createStatusBarItem: fakeStatusBarItem };
+export const workspace: any = {
+  // Every setting is as Spook has it by default.
+  getConfiguration: () => ({ get: (_: string, fallback: unknown) => fallback }),
+};
+
+// Below zero when `one` is first, and zero when they are the same.
+function order(one: any, other: any): number {
+  if (typeof one === "number") return one - other;
+  return one.line - other.line || one.character - other.character;
+}
 
 export class Position {
   line;
@@ -18,6 +43,14 @@ export class Position {
   constructor(line: number, character: number) {
     this.line = line;
     this.character = character;
+  }
+
+  isEqual(other: unknown) {
+    return order(this, other) === 0;
+  }
+
+  translate(lines = 0, characters = 0) {
+    return new Position(this.line + lines, this.character + characters);
   }
 }
 
@@ -32,6 +65,35 @@ export class Range {
       ends.length === 4
         ? [new Position(ends[0], ends[1]), new Position(ends[2], ends[3])]
         : ends;
+  }
+
+  get isEmpty() {
+    return order(this.start, this.end) === 0;
+  }
+
+  isEqual(other: Range) {
+    return (
+      order(this.start, other.start) === 0 && order(this.end, other.end) === 0
+    );
+  }
+
+  // Of a range or a position. The end counts, as it does in VS Code.
+  contains(what: any) {
+    const { start = what, end = what } = what;
+    return order(this.start, start) <= 0 && order(end, this.end) <= 0;
+  }
+
+  // Ranges that only touch share an empty range.
+  intersection(other: Range) {
+    const start = order(this.start, other.start) > 0 ? this.start : other.start;
+    const end = order(this.end, other.end) < 0 ? this.end : other.end;
+    return order(start, end) > 0 ? undefined : new Range(start, end);
+  }
+
+  union(other: Range) {
+    const start = order(this.start, other.start) < 0 ? this.start : other.start;
+    const end = order(this.end, other.end) > 0 ? this.end : other.end;
+    return new Range(start, end);
   }
 }
 
@@ -85,13 +147,24 @@ export class Uri implements Parts {
     });
   }
 
+  static file(path: string) {
+    return Uri.from({ scheme: "file", path });
+  }
+
   static joinPath(root: Uri, ...names: string[]) {
-    const path = [root.path, ...names].join("/").replace(/\/+/g, "/");
-    return Uri.from({ ...root, path });
+    return Uri.from({ ...root, path: posix.join(root.path, ...names) });
+  }
+
+  get fsPath() {
+    return this.path;
   }
 
   with(parts: Partial<Parts>) {
     return Uri.from({ ...this, ...parts });
+  }
+
+  toJSON() {
+    return { ...this };
   }
 
   toString() {
@@ -137,6 +210,24 @@ export class EventEmitter<T = any> {
   }
 }
 
+export class CancellationTokenSource {
+  cancelled = new EventEmitter<void>();
+  token = {
+    isCancellationRequested: false,
+    onCancellationRequested: this.cancelled.event,
+  };
+
+  cancel() {
+    if (this.token.isCancellationRequested) return;
+    this.token.isCancellationRequested = true;
+    this.cancelled.fire();
+  }
+
+  dispose() {
+    this.cancelled.dispose();
+  }
+}
+
 const failure = (code: string) => (about?: unknown) =>
   new FileSystemError(String(about ?? code), code);
 
@@ -156,11 +247,59 @@ export class FileSystemError extends Error {
   }
 }
 
+export class TextEdit {
+  range;
+  newText;
+
+  constructor(range: unknown, newText: string) {
+    this.range = range;
+    this.newText = newText;
+  }
+
+  static replace(range: unknown, newText: string) {
+    return new TextEdit(range, newText);
+  }
+
+  static insert(position: unknown, newText: string) {
+    return new TextEdit(new Range(position, position), newText);
+  }
+
+  static delete(range: unknown) {
+    return new TextEdit(range, "");
+  }
+}
+
+export class SnippetTextEdit {
+  range;
+  snippet;
+
+  constructor(range: unknown, snippet: SnippetString) {
+    this.range = range;
+    this.snippet = snippet;
+  }
+
+  static replace(range: unknown, snippet: SnippetString) {
+    return new SnippetTextEdit(range, snippet);
+  }
+
+  static insert(position: unknown, snippet: SnippetString) {
+    return new SnippetTextEdit(new Range(position, position), snippet);
+  }
+}
+
 export class WorkspaceEdit {
   edits: any[] = [];
 
   replace(uri: unknown, range: unknown, text: string, metadata?: unknown) {
     this.edits.push({ uri, range, text, metadata });
+  }
+
+  insert(uri: unknown, position: unknown, text: string, metadata?: unknown) {
+    this.replace(uri, new Range(position, position), text, metadata);
+  }
+
+  set(uri: unknown, edits: (TextEdit | SnippetTextEdit)[]) {
+    for (const edit of edits) this.edits.push({ uri, ...edit });
   }
 }
 
@@ -190,8 +329,14 @@ export class SnippetString {
     this.value = value;
   }
 
+  // VS Code also escapes this text.
   appendText(text: string) {
     this.value += text;
+    return this;
+  }
+
+  appendTabstop(number = 1) {
+    this.value += "$" + number;
     return this;
   }
 }
@@ -200,7 +345,7 @@ export class Hover {
   contents;
   range;
 
-  constructor(contents: unknown, range?: unknown) {
+  constructor(contents: any, range?: any) {
     this.contents = contents;
     this.range = range;
   }
@@ -257,6 +402,9 @@ export class ThemeColor {
 }
 
 export class ThemeIcon {
+  static File = new ThemeIcon("file");
+  static Folder = new ThemeIcon("folder");
+
   id;
   color;
 
@@ -273,6 +421,68 @@ export class TreeItem {
   constructor(label: unknown, collapsibleState = 0) {
     this.label = label;
     this.collapsibleState = collapsibleState;
+  }
+}
+
+export class DataTransferItem {
+  value;
+
+  constructor(value: any) {
+    this.value = value;
+  }
+
+  async asString() {
+    return String(this.value);
+  }
+}
+
+export class DocumentDropEdit {
+  insertText;
+  title;
+  kind;
+
+  constructor(insertText: unknown, title?: string, kind?: unknown) {
+    this.insertText = insertText;
+    this.title = title;
+    this.kind = kind;
+  }
+}
+
+export class DocumentHighlight {
+  range;
+  kind;
+
+  constructor(range: unknown, kind?: unknown) {
+    this.range = range;
+    this.kind = kind;
+  }
+}
+
+export class RelativePattern {
+  base;
+  pattern;
+
+  constructor(base: unknown, pattern: string) {
+    this.base = base;
+    this.pattern = pattern;
+  }
+}
+
+export class TabInputCustom {
+  uri;
+  viewType;
+
+  constructor(uri: unknown, viewType: string) {
+    this.uri = uri;
+    this.viewType = viewType;
+  }
+}
+
+export class TabInputWebview {
+  viewType;
+
+  constructor(viewType: string) {
+    this.viewType = viewType;
   }
 }
 
@@ -294,78 +504,160 @@ export class TabInputTextDiff {
   }
 }
 
-// Names, where VS Code has objects that can also be compared.
+// Kinds are a tree of names: `refactor` contains `refactor.extract`.
+class Kind {
+  value;
+
+  constructor(value: string) {
+    this.value = value;
+  }
+
+  contains(other: Kind) {
+    return (
+      this.value === "" ||
+      this.value === other.value ||
+      other.value.startsWith(this.value + ".")
+    );
+  }
+
+  intersects(other: Kind) {
+    return this.contains(other) || other.contains(this);
+  }
+
+  append(...parts: string[]) {
+    return new Kind([this.value, ...parts].filter(Boolean).join("."));
+  }
+}
+
 export const CodeActionKind = {
-  QuickFix: "quickfix",
-  Refactor: "refactor",
-  RefactorExtract: "refactor.extract",
-  RefactorInline: "refactor.inline",
-  RefactorRewrite: "refactor.rewrite",
+  Empty: new Kind(""),
+  QuickFix: new Kind("quickfix"),
+  Refactor: new Kind("refactor"),
+  RefactorExtract: new Kind("refactor.extract"),
+  RefactorInline: new Kind("refactor.inline"),
+  RefactorRewrite: new Kind("refactor.rewrite"),
 };
+export const DocumentDropOrPasteEditKind = { Empty: new Kind("") };
+
+export const QuickInputButtons = { Back: { tooltip: "Back" } };
 
 // The numbers of VS Code. TypeScript compares them with the real ones.
-export const CodeActionTriggerKind = {
+export const CodeActionTriggerKind: typeof vscode.CodeActionTriggerKind = {
   Invoke: 1,
   Automatic: 2,
-} satisfies typeof vscode.CodeActionTriggerKind;
-export const ColorThemeKind = {
+};
+export const ColorThemeKind: typeof vscode.ColorThemeKind = {
   Light: 1,
   Dark: 2,
   HighContrast: 3,
   HighContrastLight: 4,
-} satisfies typeof vscode.ColorThemeKind;
-export const DiagnosticSeverity = {
+};
+export const CommentMode: typeof vscode.CommentMode = {
+  Editing: 0,
+  Preview: 1,
+};
+export const CommentThreadCollapsibleState: typeof vscode.CommentThreadCollapsibleState =
+  {
+    Collapsed: 0,
+    Expanded: 1,
+  };
+export const CommentThreadState: typeof vscode.CommentThreadState = {
+  Unresolved: 0,
+  Resolved: 1,
+};
+export const DiagnosticSeverity: typeof vscode.DiagnosticSeverity = {
   Error: 0,
   Warning: 1,
   Information: 2,
   Hint: 3,
-} satisfies typeof vscode.DiagnosticSeverity;
-export const DiagnosticTag = {
+};
+export const DiagnosticTag: typeof vscode.DiagnosticTag = {
   Unnecessary: 1,
   Deprecated: 2,
-} satisfies typeof vscode.DiagnosticTag;
-export const FileChangeType = {
+};
+export const DocumentHighlightKind: typeof vscode.DocumentHighlightKind = {
+  Text: 0,
+  Read: 1,
+  Write: 2,
+};
+export const DocumentPasteTriggerKind: typeof vscode.DocumentPasteTriggerKind =
+  {
+    Automatic: 0,
+    PasteAs: 1,
+  };
+export const ExtensionMode: typeof vscode.ExtensionMode = {
+  Production: 1,
+  Development: 2,
+  Test: 3,
+};
+export const FileChangeType: typeof vscode.FileChangeType = {
   Changed: 1,
   Created: 2,
   Deleted: 3,
-} satisfies typeof vscode.FileChangeType;
-export const FileType = {
+};
+export const FileType: typeof vscode.FileType = {
   Unknown: 0,
   File: 1,
   Directory: 2,
   SymbolicLink: 64,
-} satisfies typeof vscode.FileType;
-export const ProgressLocation = {
+};
+export const FilePermission: typeof vscode.FilePermission = {
+  Readonly: 1,
+};
+export const FoldingRangeKind: typeof vscode.FoldingRangeKind = {
+  Comment: 1,
+  Imports: 2,
+  Region: 3,
+};
+export const InputBoxValidationSeverity: typeof vscode.InputBoxValidationSeverity =
+  {
+    Info: 1,
+    Warning: 2,
+    Error: 3,
+  };
+export const OverviewRulerLane: typeof vscode.OverviewRulerLane = {
+  Left: 1,
+  Center: 2,
+  Right: 4,
+  Full: 7,
+};
+export const ProgressLocation: typeof vscode.ProgressLocation = {
   SourceControl: 1,
   Window: 10,
   Notification: 15,
-} satisfies typeof vscode.ProgressLocation;
-export const QuickPickItemKind = {
+};
+export const QuickPickItemKind: typeof vscode.QuickPickItemKind = {
   Separator: -1,
   Default: 0,
-} satisfies typeof vscode.QuickPickItemKind;
-export const StatusBarAlignment = {
+};
+export const StatusBarAlignment: typeof vscode.StatusBarAlignment = {
   Left: 1,
   Right: 2,
-} satisfies typeof vscode.StatusBarAlignment;
-export const TextDocumentSaveReason = {
+};
+export const TextDocumentChangeReason: typeof vscode.TextDocumentChangeReason =
+  {
+    Undo: 1,
+    Redo: 2,
+  };
+export const TextDocumentSaveReason: typeof vscode.TextDocumentSaveReason = {
   Manual: 1,
   AfterDelay: 2,
   FocusOut: 3,
-} satisfies typeof vscode.TextDocumentSaveReason;
-export const TextEditorRevealType = {
+};
+export const TextEditorRevealType: typeof vscode.TextEditorRevealType = {
   Default: 0,
   InCenter: 1,
   InCenterIfOutsideViewport: 2,
   AtTop: 3,
-} satisfies typeof vscode.TextEditorRevealType;
-export const TreeItemCollapsibleState = {
-  None: 0,
-  Collapsed: 1,
-  Expanded: 2,
-} satisfies typeof vscode.TreeItemCollapsibleState;
-export const UIKind = { Desktop: 1, Web: 2 } satisfies typeof vscode.UIKind;
-export const ViewColumn = {
+};
+export const TreeItemCollapsibleState: typeof vscode.TreeItemCollapsibleState =
+  {
+    None: 0,
+    Collapsed: 1,
+    Expanded: 2,
+  };
+export const UIKind: typeof vscode.UIKind = { Desktop: 1, Web: 2 };
+export const ViewColumn: typeof vscode.ViewColumn = {
   Active: -1,
   Beside: -2,
   One: 1,
@@ -377,9 +669,45 @@ export const ViewColumn = {
   Seven: 7,
   Eight: 8,
   Nine: 9,
-} satisfies typeof vscode.ViewColumn;
+};
 
-// Many modules need these to load, and hardly any test looks at them.
-export const CompletionItemKind: any = {};
-export const SymbolInformation: any = {};
-export const SymbolKind: any = {};
+// These two are too long for a line each.
+const numbered = (names: string): any =>
+  Object.fromEntries(names.split(" ").map((name, number) => [name, number]));
+export const CompletionItemKind = numbered(
+  "Text Method Function Constructor Field Variable Class Interface Module " +
+    "Property Unit Value Enum Keyword Snippet Color File Reference Folder " +
+    "EnumMember Constant Struct Event Operator TypeParameter User Issue",
+);
+export const SymbolKind = numbered(
+  "File Module Namespace Package Class Method Property Field Constructor Enum " +
+    "Interface Function Variable Constant String Number Boolean Array Object " +
+    "Key Null EnumMember Struct Event Operator TypeParameter",
+);
+
+// Many modules need these to load, and hardly any test looks at them. One that
+// does gives its own.
+class Unused {}
+export const CallHierarchyIncomingCall: any = Unused;
+export const CallHierarchyItem: any = Unused;
+export const CallHierarchyOutgoingCall: any = Unused;
+export const CancellationError: any = Unused;
+export const Color: any = Unused;
+export const ColorInformation: any = Unused;
+export const ColorPresentation: any = Unused;
+export const CompletionList: any = Unused;
+export const DebugAdapterInlineImplementation: any = Unused;
+export const DocumentLink: any = Unused;
+export const DocumentPasteEdit: any = Unused;
+export const DocumentSymbol: any = Unused;
+export const FileDecoration: any = Unused;
+export const FoldingRange: any = Unused;
+export const InlayHint: any = Unused;
+export const ParameterInformation: any = Unused;
+export const SelectionRange: any = Unused;
+export const SemanticTokensBuilder: any = Unused;
+export const SemanticTokensLegend: any = Unused;
+export const SignatureHelp: any = Unused;
+export const SignatureInformation: any = Unused;
+export const SymbolInformation: any = Unused;
+export const TerminalProfile: any = Unused;

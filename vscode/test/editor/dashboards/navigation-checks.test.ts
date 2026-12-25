@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { deferred } from "../../wait-for.ts";
 
 const issues = Object.assign(new Map(), { dispose() {} });
 const { languages, window, workspace } = fakeVscode();
@@ -33,19 +35,15 @@ const { registerNavigationChecks } =
 const entry =
   "views: [{cards: [{type: area, area: hall, navigation_path: /rooms/hal}]}]";
 function document(id: string, text: string, scheme = "spook") {
-  return {
+  const doc = fakeDocument(() => doc.text, {
     uri: {
       scheme,
       path: "/" + id + ".yaml",
       toString: () => scheme + ":/" + id + ".yaml",
     },
-    version: 1,
     text,
-    getText() {
-      return this.text;
-    },
-    positionAt: (offset: number) => offset,
-  };
+  });
+  return doc;
 }
 type Args = Parameters<typeof registerNavigationChecks>;
 
@@ -126,15 +124,8 @@ test("a superseded linked project read cannot overwrite current diagnostics or r
       dashboardViews: () => new Map([[path, [{ start: 0, end: 1 }]]]),
     },
   });
-  function deferred() {
-    let resolve!: (value: unknown) => void;
-    const promise = new Promise<unknown>((done) => {
-      resolve = done;
-    });
-    return { resolve, promise };
-  }
-  const pending = deferred();
-  const hidden = deferred();
+  const pending = deferred<unknown>();
+  const hidden = deferred<unknown>();
   const reads = [
     Promise.resolve(source("hall")),
     pending.promise,

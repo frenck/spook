@@ -1,25 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Uri } from "vscode";
 
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { Texts } from "../../../src/editor/summary/above.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // The place above a difference.
-  export const commands = {}, comments = {}, env = {}, window = {}, workspace = {};
-  export const CommentMode = {Editing: 0, Preview: 1};
-  export const CommentThreadState = {Unresolved: 0, Resolved: 1};
-  export const CommentThreadCollapsibleState = {Collapsed: 0, Expanded: 1};
-  export const ViewColumn = {}, Uri = {}, EventEmitter = class {}, FileSystemError = {};
-  export class TabInputText {constructor(uri){this.uri=uri}}
-  export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
-`);
 const {
   commands,
   comments,
@@ -27,17 +17,10 @@ const {
   workspace,
   TabInputText,
   TabInputTextDiff,
-} = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
-});
+} = fakeVscode();
+
 const { registerSummary } =
   await import("../../../src/editor/summary/above.ts");
-hooks.deregister();
 
 type Thread = {
   uri: Uri;
@@ -108,19 +91,21 @@ function setup(t: TestContext) {
     changedTabs({ closed: [tab] });
   }
 
-  const document = { uri: draft, text: none, getText: () => document.text };
+  const document = fakeDocument(() => document.text, {
+    uri: draft,
+    text: none,
+  });
   workspace.textDocuments = [document];
   let edited!: Listener;
   workspace.onDidChangeTextDocument = (listener: Listener) => {
     edited = listener;
     return { dispose() {} };
   };
-  const flush = () => new Promise((resolve) => setImmediate(resolve));
   async function type(text: string) {
     document.text = text;
     edited({ document, contentChanges: [{}] });
     t.mock.timers.tick(500);
-    await flush();
+    await setImmediate();
   }
 
   const registry = targetRegistry({
@@ -174,7 +159,6 @@ function setup(t: TestContext) {
     open,
     close,
     home,
-    flush,
     made: () => made,
     run: (thread?: unknown) => run(thread),
     timers: t.mock.timers,
@@ -244,7 +228,7 @@ test("a lost connection moves nothing, and an edit after it says so", async (t) 
 
   home.connected = true;
   summary.changeHome(true);
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.deepEqual(lines(), ["Added: 1 action", "New: Kitchen light"]);
 });
 
@@ -261,17 +245,17 @@ test("no connection and no answer are two different things", async (t) => {
 });
 
 test("signing out takes the names of the home, not what somebody wrote", async (t) => {
-  const { summary, compare, lines, threads, home, flush } = setup(t);
+  const { summary, compare, lines, threads, home } = setup(t);
   await compare(uses("light.hall"));
   home.connected = false;
   summary.changeHome(false);
   assert.equal(threads.size, 0);
-  await flush();
+  await setImmediate();
   assert.equal(lines()[1], "New: light.hall");
 });
 
 test("a home that is slow does not keep the difference closed", async (t) => {
-  const { compare, lines, threads, home, timers, flush } = setup(t);
+  const { compare, lines, threads, home, timers } = setup(t);
   let answer!: (value: unknown) => void;
   const ready = await home.answer();
   home.answer = () => new Promise((resolve) => (answer = resolve));
@@ -280,7 +264,7 @@ test("a home that is slow does not keep the difference closed", async (t) => {
   await opening;
   assert.equal(threads.size, 0);
   answer(ready);
-  await flush();
+  await setImmediate();
   assert.equal(lines()[1], "New: Hall light");
 });
 

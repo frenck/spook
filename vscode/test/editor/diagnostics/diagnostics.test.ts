@@ -4,18 +4,18 @@ import test, { mock } from "node:test";
 import type { ExtensionContext, TreeItem } from "vscode";
 
 import titles from "../../../package.nls.json" with { type: "json" };
-import type { Remote } from "../../../src/connection/session.ts";
 import { useDutch } from "../../dutch.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import { Uri } from "../../vscode.ts";
-import { turns } from "../../wait-for.ts";
+import { deferred, turns } from "../../wait-for.ts";
 import { issues, logs, translations } from "./fixtures.ts";
 
 const vscode = fakeVscode({
   // An address of the web stays exactly as it was given.
   Uri: {
     from: Uri.from,
-    parse: (address: string) => ({
+    parse: (address) => ({
       scheme: address.split(":")[0],
       href: address,
       toString: () => address,
@@ -41,12 +41,6 @@ type Provider = {
 };
 type Handler = (...args: unknown[]) => unknown;
 
-function gate<T>() {
-  let release!: (value: T) => void;
-  const promise = new Promise<T>((resolve) => (release = resolve));
-  return { promise, release };
-}
-
 // The time ranges are behind a row of the filter list.
 function filterByTime(
   h: ReturnType<typeof host>,
@@ -63,7 +57,6 @@ function host(
   openLocation?: Parameters<typeof registerDiagnostics>[1],
   openDocument?: Parameters<typeof registerDiagnostics>[2],
 ) {
-  const handlers = new Map<string, Handler>();
   const requests: { home: string; type: string; fields?: unknown }[] = [];
   const answers = new Map<string, (home: string) => unknown>();
   const subscriptions: {
@@ -164,10 +157,6 @@ function host(
     return choices.find((choice) => choice.label === wanted);
   };
   vscode.window.showInputBox = async () => inputs.shift();
-  vscode.commands.registerCommand = (id: string, handler: Handler) => {
-    handlers.set(id, handler);
-    return { dispose() {} };
-  };
   vscode.commands.executeCommand = async (id: string) => {
     if (id === "spook.diagnostics.focus") {
       state.visible = true;
@@ -189,37 +178,34 @@ function host(
 
   const remote = (name: string) => {
     const home = `https://${name}.test/`;
-    return {
+    return fakeRemote({
       name,
       home,
-      address: home,
-      client: {
-        async request(type: string, fields?: unknown) {
-          requests.push({ home, type, fields });
-          const answer = answers.get(type);
-          if (!answer)
-            throw Object.assign(new Error("x"), { code: "unknown_command" });
-          return answer(home);
-        },
-        async subscribe(
-          type: string,
-          fields: { event_type: string },
-          send: (event: unknown) => void,
-        ) {
-          assert.equal(type, "subscribe_events");
-          const subscription = {
-            home,
-            event: fields.event_type,
-            send,
-            stopped: false,
-          };
-          subscriptions.push(subscription);
-          return () => {
-            subscription.stopped = true;
-          };
-        },
+      async request(type: string, fields?: unknown) {
+        requests.push({ home, type, fields });
+        const answer = answers.get(type);
+        if (!answer)
+          throw Object.assign(new Error("x"), { code: "unknown_command" });
+        return answer(home);
       },
-    } as unknown as Remote;
+      async subscribe(
+        type: string,
+        fields: { event_type: string },
+        send: (event: unknown) => void,
+      ) {
+        assert.equal(type, "subscribe_events");
+        const subscription = {
+          home,
+          event: fields.event_type,
+          send,
+          stopped: false,
+        };
+        subscriptions.push(subscription);
+        return () => {
+          subscription.stopped = true;
+        };
+      },
+    });
   };
 
   const disposables: ExtensionContext["subscriptions"] = [];
@@ -228,7 +214,7 @@ function host(
     openLocation,
     openDocument,
   );
-  const command = (id: string) => handlers.get(id)!;
+  const command = (id: string) => vscode.commands[id];
   return {
     update,
     showLogs,
@@ -251,7 +237,6 @@ function host(
     picks,
     inputs,
     command,
-    handlers,
     treeCount: () => tree,
     show(visible: boolean) {
       state.visible = visible;
@@ -387,7 +372,7 @@ test("hiding the view stops listening; showing it again reloads", async () => {
 test("log events coalesce and never starve a slow initial load", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const h = host();
-  const slow = gate<unknown>();
+  const slow = deferred<unknown>();
   h.answers.set("system_log/list", () => slow.promise);
   h.update(h.remote("one"));
   h.show(true);
@@ -399,7 +384,7 @@ test("log events coalesce and never starve a slow initial load", async (t) => {
   }
   await h.settle();
   assert.equal(h.requests.length, before);
-  slow.release(logs);
+  slow.resolve(logs);
   await h.settle();
   assert.equal(h.roots().length, 2);
   assert.deepEqual(
@@ -423,7 +408,7 @@ test("a slow answer from the previous home never reaches the tree", async () => 
   const h = host();
   const first = h.remote("first");
   const second = h.remote("second");
-  const slow = gate<unknown>();
+  const slow = deferred<unknown>();
   let reads = 0;
   h.answers.set("system_log/list", (home) =>
     home.includes("first") && ++reads > 1 ? slow.promise : [],
@@ -440,7 +425,7 @@ test("a slow answer from the previous home never reaches the tree", async () => 
   await h.settle();
   assert.equal(h.describe(h.roots()[1]).description, "Nothing to report");
 
-  slow.release(logs);
+  slow.resolve(logs);
   await h.settle();
   assert.equal(h.describe(h.roots()[1]).description, "Nothing to report");
   assert.equal(h.view.description, "second");
@@ -791,12 +776,12 @@ test("a time filter picked for the previous home is not applied to the next", as
   h.update(h.remote("one"));
   h.show(true);
   await h.settle();
-  const choose = gate<{ label: string } | undefined>();
+  const choose = deferred<{ label: string } | undefined>();
   const pending = filterByTime(h, async () => choose.promise);
   await h.settle();
   h.update(h.remote("two"));
   await h.settle();
-  choose.release({ label: "Last hour", period: "1h" } as { label: string });
+  choose.resolve({ label: "Last hour", period: "1h" } as { label: string });
   await pending;
   assert.equal(h.view.message, undefined);
   assert.equal(h.describe(h.roots()[1]).description, "2");
@@ -910,7 +895,7 @@ test("reported YAML opens a repair directly and offers safe log locations with c
 test("reported YAML discards pending picks when a refresh or home switch replaces the row", async () => {
   for (const switchHome of [false, true]) {
     const { h, opened, open, log, repair } = await reportedYaml();
-    const pick = gate<unknown>();
+    const pick = deferred<unknown>();
     let selected: unknown;
     vscode.window.showQuickPick = (
       choices: { label: string; description: string }[],
@@ -930,7 +915,7 @@ test("reported YAML discards pending picks when a refresh or home switch replace
     if (switchHome) h.update(h.remote("two"));
     else await h.command("spook.refreshDiagnostics")();
     await h.settle();
-    pick.release(selected);
+    pick.resolve(selected);
     await pending;
     await open(repair);
     assert.deepEqual(opened, []);
@@ -1025,7 +1010,7 @@ test("hidden logs expire before the next refresh returns", async (t) => {
   });
   const h = await nearExpiry();
   const old = h.rows(h.roots()[1])[1];
-  const delayed = gate<unknown>();
+  const delayed = deferred<unknown>();
   h.answers.set("system_log/list", () => delayed.promise);
   h.show(false);
   const changes = h.changes.length;
@@ -1037,7 +1022,7 @@ test("hidden logs expire before the next refresh returns", async (t) => {
   assert.equal(h.rows(h.roots()[1]).length, 1);
   t.mock.timers.tick(1000);
   assert.equal(h.rows(h.roots()[1]).length, 0);
-  delayed.release([]);
+  delayed.resolve([]);
   await h.settle();
 });
 
@@ -1096,8 +1081,8 @@ test("an integration picked after switching homes cannot filter the new home", a
   h.update(h.remote("one"));
   h.show(true);
   await h.settle();
-  const waiting = gate<unknown>();
-  const ready = gate<{ label: string }>();
+  const waiting = deferred<unknown>();
+  const ready = deferred<{ label: string }>();
   vscode.window.showQuickPick = (choices: { label: string }[]) => {
     const filter = choices.find(
       (row) => row.label === "Filter by integration…",
@@ -1105,14 +1090,14 @@ test("an integration picked after switching homes cannot filter the new home", a
     if (filter) return filter;
     const hue = choices.find((row) => row.label === "Hue");
     assert.ok(hue);
-    ready.release(hue);
+    ready.resolve(hue);
     return waiting.promise;
   };
   const pending = h.command("spook.filterDiagnostics")();
   const hue = await ready.promise;
   h.update(h.remote("two"));
   await h.settle();
-  waiting.release(hue);
+  waiting.resolve(hue);
   await pending;
   assert.equal(h.view.message, undefined);
   assert.deepEqual(
@@ -1300,17 +1285,17 @@ test("a late browser launch cannot replace the most recent repair hint", async (
   await h.settle();
   const open = h.command("spook.openDiagnosticsInHome");
   const [first, second] = h.rows(h.roots()[0]);
-  const pending = gate<boolean>();
-  const started = gate<boolean>();
+  const pending = deferred<boolean>();
+  const started = deferred<boolean>();
   vscode.env.openExternal = () => {
-    started.release(true);
+    started.resolve(true);
     return pending.promise;
   };
   const earlier = open(first);
   await started.promise;
   vscode.env.openExternal = async () => true;
   await open(second);
-  pending.release(true);
+  pending.resolve(true);
   await earlier;
   assert.deepEqual(
     [...h.status],
@@ -1320,7 +1305,7 @@ test("a late browser launch cannot replace the most recent repair hint", async (
 
 test("repair actions use the selected source and stop on changing home or switching rows", async () => {
   const opened: string[] = [];
-  const done = gate<void>();
+  const done = deferred<void>();
   const h = host(undefined, async (remote, ref, current) => {
     await done.promise;
     if (current()) opened.push(remote.name + "/" + ref.id);
@@ -1343,7 +1328,7 @@ test("repair actions use the selected source and stop on changing home or switch
   assert.match(h.panel.webview.html, /Open script in VS Code/);
   const pending = h.action("document");
   await show(second);
-  done.release();
+  done.resolve();
   await pending;
   assert.deepEqual(opened, []);
   await h.action("document");

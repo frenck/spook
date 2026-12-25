@@ -1,30 +1,23 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Address } from "../../src/connection/home.ts";
 import type { EditorClient } from "../../src/protocol/client.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 import {
   homeassistant,
   marketplace,
   version,
 } from "../protocol/onboarding/catalog.ts";
 
-const api =
-  "data:text/javascript,export const window={},workspace={isTrusted:true}";
-const { window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { window, workspace } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { flowRequests } =
   await import("../../src/protocol/onboarding/config-flow.ts");
 const { setup } = await import("../../src/connection/onboarding.ts");
-hooks.deregister();
 
 function session() {
   const controller = new AbortController();

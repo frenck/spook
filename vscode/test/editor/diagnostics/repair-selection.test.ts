@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { repairSelection } from "../../../src/editor/diagnostics/repair-selection.ts";
+import { fakeRemote } from "../../home.ts";
 
 test("source resolution uses current ownership and refuses ambiguous, missing and generated targets", async () => {
   const answers: Record<string, unknown> = {
@@ -21,25 +21,20 @@ test("source resolution uses current ownership and refuses ambiguous, missing an
     ],
     "spook/editor/dashboard_sources": { rooms: "stored", map: "generated" },
   };
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
-    client: {
-      result: {
-        capabilities: [
-          "editor.ownership",
-          "automation.open",
-          "script.open",
-          "dashboard.open",
-          "dashboard.sources",
-        ],
-      },
-      async request(type: string) {
-        assert.ok(type in answers);
-        return answers[type];
-      },
+    capabilities: [
+      "editor.ownership",
+      "automation.open",
+      "script.open",
+      "dashboard.open",
+      "dashboard.sources",
+    ],
+    async request(type: string) {
+      assert.ok(type in answers);
+      return answers[type];
     },
-  } as unknown as Remote;
+  });
   const script = { kind: "script", id: "script.hall" } as const;
   assert.deepEqual(
     (

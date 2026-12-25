@@ -1,32 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { ExtensionContext, TextDocument, Uri } from "vscode";
+import type { ExtensionContext, Uri } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import type { WorkspaceEdit } from "../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={}, window={}, workspace={};
-export class Uri{}
-export class TabInputTextDiff{}
-export class Range{}
-export class WorkspaceEdit{replace(uri,range,text){this.text=text}}
-`);
-const { commands, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(id, context);
-  },
-});
+const { commands, window, workspace } = fakeVscode();
+
 const { registerMerge } =
   await import("../../../src/editor/drafts/merge-editor.ts");
-hooks.deregister();
 
 type Config = { [key: string]: unknown };
 
@@ -47,13 +33,9 @@ function fixture(
   const published: { text: string; revision: string; busy: boolean }[] = [];
   const confirmed: string[] = [];
   const uri = { scheme: "spook-merge", toString: () => "review" };
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri: { scheme: "spook", toString: () => "draft", with: () => uri },
-    version: 1,
-    isClosed: false,
-    positionAt: (offset: number) => offset,
-    getText: () => text,
-  };
+  });
   const api = {
     async open() {
       calls.push("read");
@@ -71,9 +53,6 @@ function fixture(
       return undefined;
     },
   } satisfies EditorAPI;
-  commands.registerCommand = (name: string, run: unknown) => {
-    commands[name] = run;
-  };
   commands.executeCommand = async () => {
     calls.push("diff");
   };
@@ -100,9 +79,9 @@ function fixture(
   window.setStatusBarMessage = () => {
     calls.push("status");
   };
-  workspace.applyEdit = async (edit: { text: string }) => {
+  workspace.applyEdit = async (edit: WorkspaceEdit) => {
     calls.push("edit");
-    text = edit.text;
+    text = edit.edits[0].text;
     doc.version++;
     return true;
   };
@@ -139,8 +118,8 @@ function fixture(
     },
   );
   return {
-    resolve: () => merge.resolve(doc as unknown as TextDocument, draft),
-    combine: () => merge.combine(doc as unknown as TextDocument, draft),
+    resolve: () => merge.resolve(doc, draft),
+    combine: () => merge.combine(doc, draft),
     apply: () => commands["spook.applyMerge"](uri),
     save: () => commands["spook.saveMerge"](uri),
     close: () => workspace.close({ uri }),

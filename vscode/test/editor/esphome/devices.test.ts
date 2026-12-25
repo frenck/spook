@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { devices } from "../../../src/editor/esphome/devices.ts";
+import { fakeRemote } from "../../home.ts";
 
 const id = "a".repeat(32);
 const other = "b".repeat(32);
@@ -11,9 +11,7 @@ async function catalog(
   nodes: Record<string, string>,
   builders: Record<string, string>,
 ) {
-  return devices({
-    client: { request: async () => ({ nodes, builders }) },
-  } as unknown as Remote);
+  return devices(fakeRemote({ request: async () => ({ nodes, builders }) }));
 }
 
 test("only verified devices can lead to a Device Builder app", async () => {

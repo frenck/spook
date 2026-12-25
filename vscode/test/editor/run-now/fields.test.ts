@@ -1,30 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {};
-  export const InputBoxValidationSeverity = { Info: 1 };
-  export const QuickInputButtons = { Back: { tooltip: "Back" } };
-  export class ThemeIcon {}
-`);
-const { window, QuickInputButtons } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window, QuickInputButtons } = fakeVscode();
+
 const { askFields } = await import("../../../src/editor/run-now/ask-fields.ts");
 const { readField, scriptField, startText } =
   await import("../../../src/editor/run-now/fields.ts");
-hooks.deregister();
 
 type Raw = Record<string, unknown>;
 

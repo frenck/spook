@@ -3,7 +3,12 @@ import test from "node:test";
 
 import { whyPage } from "../../../src/editor/why/page.ts";
 import { useDutch } from "../../dutch.ts";
-import { fakePage, focus, type Node } from "../answer/fake-page.ts";
+import {
+  assertHomeChangesInPlace,
+  fakePage,
+  focus,
+  type Node,
+} from "../answer/fake-page.ts";
 
 function page() {
   const h = fakePage(whyPage("Home"));
@@ -169,12 +174,5 @@ test("the page is in the language of the editor and lets nothing in", (context) 
 });
 
 test("the name of the home changes in place", () => {
-  const h = page();
-  h.show();
-  const [button] = h.buttons();
-  button?.focus();
-  const focused = focus();
-  h.show({ home: "<Cabin>", focus: false });
-  assert.equal(h.get("home-name").textContent, "<Cabin>");
-  assert.equal(focus(), focused);
+  assertHomeChangesInPlace(page());
 });

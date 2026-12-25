@@ -6,6 +6,7 @@ import {
   type ParsedFile,
   project,
 } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 function workspace(files: Record<string, string>) {
   const reads: string[] = [];
@@ -18,28 +19,7 @@ function workspace(files: Record<string, string>) {
     },
     load() {
       reads.length = 0;
-      return project(
-        {
-          async list(path) {
-            const prefix = path ? path + "/" : "";
-            const children = new Map<string, boolean>();
-            for (const file of Object.keys(files)) {
-              if (!file.startsWith(prefix)) continue;
-              const [name, nested] = file.slice(prefix.length).split("/");
-              children.set(name, !!nested);
-            }
-            return Array.from(children, ([name, directory]) => ({
-              name,
-              directory,
-            }));
-          },
-          async read(path) {
-            reads.push(path);
-            return files[path];
-          },
-        },
-        parsed,
-      );
+      return project(inMemory(files, reads), parsed);
     },
   };
 }

@@ -1,23 +1,16 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as settle } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
-const api =
-  "data:text/javascript,export const commands={},extensions={},window={}";
-const { commands, extensions, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeMemento } from "../../storage.ts";
+
+const { commands, extensions, window } = fakeVscode();
+
 const { registerConfigHelperHint } =
   await import("../../../src/editor/configuration/config-helper.ts");
-hooks.deregister();
 
 function host({ installed = true, recognized = true, answer = "" } = {}) {
   const messages: string[] = [];
@@ -37,10 +30,7 @@ function host({ installed = true, recognized = true, answer = "" } = {}) {
   };
   const context = {
     subscriptions: [],
-    globalState: {
-      get: (key: string) => kept.get(key),
-      update: async (key: string, value: unknown) => kept.set(key, value),
-    },
+    globalState: fakeMemento(kept),
   } as unknown as ExtensionContext;
   const start = () => registerConfigHelperHint(context, async () => recognized);
   start();
@@ -50,7 +40,7 @@ function host({ installed = true, recognized = true, answer = "" } = {}) {
     async open(languageId: string) {
       window.activeTextEditor = { document: { languageId } };
       change?.(window.activeTextEditor);
-      await settle();
+      await setImmediate();
     },
     // Another window, or this one tomorrow.
     again() {

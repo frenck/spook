@@ -1,34 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri } from "vscode";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window={showWarningMessage(){}, showInformationMessage(){}};
-  export const Uri={parse(path){
-    const url=new URL(path);
-    return {scheme:url.protocol.slice(0,-1),authority:url.host,path:decodeURIComponent(url.pathname),query:url.search.slice(1),fragment:url.hash.slice(1)};
-  }};
-  export class EventEmitter {
-    event = listener=>{ this.listener=listener; };
-    fire(value){this.listener?.(value);}
-    dispose(){this.listener=undefined;}
-  }
-`);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { window } = fakeVscode({
+  window: { showWarningMessage() {}, showInformationMessage() {} },
 });
+
 const { debugAdapter } =
   await import("../../../../src/editor/runs/debug/adapter.ts");
-hooks.deregister();
-const { window } = await import(stub);
+
 const path = "spook://draft/home%3A8123/scripts/Welcome%20home.yaml";
 const uri = {
   toString: () => path,

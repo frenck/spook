@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   type DocumentRef,
   Draft,
@@ -14,37 +12,38 @@ import {
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import type { Written } from "../../../../src/editor/drafts/written.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 import { turns } from "../../../wait-for.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  const nothing=()=>({dispose(){}});
-  export const StatusBarAlignment={Left:1};
-  export const commands={executeCommand(){}};
-  export class TabInputText { constructor(uri) { this.uri = uri; } }
-  export const window={
-    createStatusBarItem:()=>({show(){},hide(){}}),visibleTextEditors:[],setStatusBarMessage(){},
-    onDidChangeActiveTextEditor:nothing,onDidChangeVisibleTextEditors:nothing,onDidChangeWindowState:nothing,
-  };
-  export const workspace={
-    textDocuments:[], fs:{isWritableFileSystem:()=>true},
-    onDidCloseTextDocument:nothing,onDidSaveTextDocument:nothing,
-    onDidChangeTextDocument(fn){this.change=fn},
-  };
-`);
-const { window, workspace, TabInputText } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
+const nothing = () => ({ dispose() {} });
+const { window, workspace, TabInputText } = fakeVscode({
+  commands: { executeCommand() {} },
+  window: {
+    visibleTextEditors: [],
+    setStatusBarMessage() {},
+    onDidChangeActiveTextEditor: nothing,
+    onDidChangeVisibleTextEditors: nothing,
+    onDidChangeWindowState: nothing,
+  },
+  workspace: {
+    textDocuments: [],
+    fs: { isWritableFileSystem: () => true },
+    onDidCloseTextDocument: nothing,
+    onDidSaveTextDocument: nothing,
+    onDidChangeTextDocument(fn) {
+      this.change = fn;
+    },
+  },
 });
+
 const { documentSync } =
   await import("../../../../src/editor/drafts/document-sync.ts");
 const { previousRevisions } =
   await import("../../../../src/editor/drafts/previous.ts");
 const { versionKeeper } =
   await import("../../../../src/editor/drafts/history/keeper.ts");
-hooks.deregister();
 
 const home = "https://home.example/";
 
@@ -87,15 +86,10 @@ function open(
   };
   const draft = new Draft(home, ref, saved);
   const uri = { scheme: "spook", toString: () => "spook://home/hall.yaml" };
-  const document = {
+  const document = fakeDocument(() => document.text, {
     uri,
-    isDirty: false,
-    isClosed: false,
     text: draft.text,
-    getText() {
-      return this.text;
-    },
-  };
+  });
   workspace.getConfiguration = () => ({ get: () => enabled });
   workspace.onDidChangeConfiguration = () => ({ dispose() {} });
   workspace.textDocuments = [document];
@@ -142,12 +136,7 @@ function open(
       gone: revisions.gone,
     },
   );
-  const remote = {
-    home,
-    address: home,
-    name: "Home",
-    client: { result: { capabilities: [] } },
-  } as unknown as Remote;
+  const remote = fakeRemote({ home, name: "Home" });
 
   function store(
     next: ManagedDocument["config"],

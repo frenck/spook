@@ -8,6 +8,7 @@ import {
   project,
 } from "../../../../src/editor/configuration/project.ts";
 import { readTags } from "../../../../src/editor/configuration/tags.ts";
+import { inMemory } from "../files.ts";
 
 async function scan(files: Record<string, string>) {
   const links = new Map<string, Link[]>();
@@ -90,28 +91,14 @@ test("do not infer across cycles, invalid shapes or a named helper's filename", 
 });
 
 test("an unreadable directory sibling does not hide a nested automation owner", async () => {
-  const files: Record<string, string> = {
+  const files = {
     "configuration.yaml": "automation: !include_dir_merge_list rules",
+    "rules/broken.yaml": undefined,
     "rules/good.yaml": "- !include ../step.yaml",
     "step.yaml": "!include body.yaml",
     "body.yaml": "alias: Kitchen",
   };
-  const result = await project({
-    async list(path) {
-      if (path === "rules")
-        return ["broken.yaml", "good.yaml"].map((name) => ({
-          name,
-          directory: false,
-        }));
-      return ["configuration.yaml", "rules", "step.yaml", "body.yaml"].map(
-        (name) => ({ name, directory: name === "rules" }),
-      );
-    },
-    async read(path) {
-      if (path === "rules/broken.yaml") throw new Error("Unreadable");
-      return files[path];
-    },
-  });
+  const result = await project(inMemory(files));
   assert.match(
     result.links.get("configuration.yaml")![0].problem!,
     /broken.yaml/,

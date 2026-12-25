@@ -1,60 +1,56 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export class Disposable {
-    constructor(dispose){ this.dispose=dispose }
-    static from(...items) { return new Disposable(()=>items.forEach(item=>item.dispose())) }
-  }
-  export const providers = new Set();
-  export const listeners = new Set();
-  export const workspace = {
+const providers = new Set();
+const listeners = new Set<(event: object) => void>();
+const { workspace, Disposable } = fakeVscode({
+  workspace: {
     enabled: undefined,
-    getConfiguration(section){
-      return { get(key, fallback){
-        if(section+"."+key!=="spook.templates.semanticHighlighting") throw Error("Unexpected setting");
-        return workspace.enabled ?? fallback;
-      } };
+    getConfiguration(section) {
+      return {
+        get(key: string, fallback: any) {
+          if (section + "." + key !== "spook.templates.semanticHighlighting")
+            throw Error("Unexpected setting");
+          return workspace.enabled ?? fallback;
+        },
+      };
     },
-    onDidChangeConfiguration(listener){
+    onDidChangeConfiguration(listener) {
       listeners.add(listener);
-      return new Disposable(()=>listeners.delete(listener));
+      return new Disposable(() => listeners.delete(listener));
     },
-    set(enabled, name="spook.templates.semanticHighlighting"){
-      this.enabled=enabled;
-      for(const listener of listeners) listener({affectsConfiguration:setting=>setting===name});
-    }
-  };
-  export const languages = {
+    set(enabled, name = "spook.templates.semanticHighlighting") {
+      this.enabled = enabled;
+      for (const listener of listeners)
+        listener({
+          affectsConfiguration: (setting: string) => setting === name,
+        });
+    },
+  },
+  languages: {
     registerDocumentSemanticTokensProvider(selector, provider) {
-      const entry={ selector, ...provider };
+      const entry = { selector, ...provider };
       providers.add(entry);
-      return new Disposable(()=>providers.delete(entry));
+      return new Disposable(() => providers.delete(entry));
+    },
+  },
+  SemanticTokensBuilder: class {
+    tokens: unknown[] = [];
+    push(...token: number[]) {
+      this.tokens.push(token);
     }
-  };
-  export class SemanticTokensLegend {}
-  export class SemanticTokensBuilder {
-    tokens = [];
-    push(...args) { this.tokens.push(args) }
-    build() { return this.tokens }
-  }
-`);
-const { providers, workspace, listeners } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, ctx);
+    build() {
+      return this.tokens;
+    }
   },
 });
+
 const { registerConfigurationHighlighting } =
   await import("../../../../src/editor/configuration/highlighting/provider.ts");
-hooks.deregister();
 
 function registered() {
   return [...providers][0] as {
@@ -96,11 +92,9 @@ test("local tokens require a current configuration source", async (t) => {
   t.after(() => disposable.dispose());
   const provider = registered();
   assert.equal(provider.selector, selector);
-  const doc = {
-    getText: () => 'a: "{{ ok }}"',
+  const doc = fakeDocument('a: "{{ ok }}"', {
     positionAt: (character: number) => ({ line: 0, character }),
-    version: 1,
-  };
+  });
   const read = provider.provideDocumentSemanticTokens;
   assert.equal(await read(doc, {}), undefined);
   current = true;
@@ -157,10 +151,9 @@ test("disabling highlighting during a local project read discards old tokens eve
     workspace.set(undefined);
   });
   const previous = registered();
-  const doc = {
-    version: 1,
-    getText: () => assert.fail("Should not scan a stale document"),
-  };
+  const doc = fakeDocument(() =>
+    assert.fail("Should not scan a stale document"),
+  );
   assert.equal(
     await previous.provideDocumentSemanticTokens(doc, {}),
     undefined,

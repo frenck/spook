@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import {
@@ -7,33 +6,27 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { inMemory } from "../configuration/files.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const FileType={},FileSystemError={},Uri={joinPath:(_, ...parts)=>parts.join("/")},workspace={};
- export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
- export const CompletionItemKind={Function:1,Reference:2};
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class CompletionItem {constructor(label,kind){this.label=label;this.kind=kind}}
- export const Disposable={from(){}};
- export const languages={
-   registerCompletionItemProvider(_,provider){this.complete=provider.provideCompletionItems},
-   registerDefinitionProvider(_,provider){this.definition=provider.provideDefinition},
-   registerReferenceProvider(_,provider){this.references=provider.provideReferences},
- };
-`);
-const { languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { languages } = fakeVscode({
+  Uri: { joinPath: (_, ...parts) => parts.join("/") },
+  languages: {
+    registerCompletionItemProvider(_, provider) {
+      this.complete = provider.provideCompletionItems;
+    },
+    registerDefinitionProvider(_, provider) {
+      this.definition = provider.provideDefinition;
+    },
+    registerReferenceProvider(_, provider) {
+      this.references = provider.provideReferences;
+    },
   },
 });
+
 const { registerScriptNavigation, registerScriptCompletion } =
   await import("../../../src/editor/navigation/script-navigation.ts");
-hooks.deregister();
 
 test("directory scripts complete local actions once, preserving aliases, source paths and home filtering", async () => {
   const path = "scripts/example.yaml";
@@ -42,24 +35,7 @@ test("directory scripts complete local actions once, preserving aliases, source 
     [path]: "sequence:\n  - action: script.we",
     "scripts/welcome.yaml": "alias: Greet visitors\nsequence: []",
   };
-  const data = await project({
-    async read(name) {
-      return files[name];
-    },
-    async list(folder) {
-      if (!folder)
-        return [
-          { name: configuration, directory: false },
-          { name: "scripts", directory: true },
-        ];
-      return folder === "scripts"
-        ? ["example.yaml", "welcome.yaml"].map((name) => ({
-            name,
-            directory: false,
-          }))
-        : [];
-    },
-  });
+  const data = await project(inMemory(files));
   const home = {
     actions: async () => ({ actions: [{ id: "script.welcome" }] }),
   };
@@ -73,12 +49,7 @@ test("directory scripts complete local actions once, preserving aliases, source 
   const complete = (value: string) => {
     const text = files[path].replace("script.we", value);
     return languages.complete(
-      {
-        version: 1,
-        getText: () => text,
-        offsetAt: () => text.length,
-        positionAt: (i: number) => i,
-      },
+      fakeDocument(text, { offsetAt: () => text.length }),
       text.length,
       {},
     );
@@ -125,14 +96,7 @@ const row = {
 };
 
 async function fixture() {
-  const data = await project({
-    async read() {
-      return yaml;
-    },
-    async list() {
-      return [{ name: configuration, directory: false }];
-    },
-  });
+  const data = await project(inMemory({ [configuration]: yaml }));
   const ids = scriptIdentities([row]);
   let reads = 0;
   const home = {
@@ -164,12 +128,7 @@ async function fixture() {
   ] as unknown as Parameters<typeof registerScriptCompletion>;
   registerScriptCompletion(...args);
   registerScriptNavigation(...args);
-  const doc = {
-    version: 1,
-    getText: () => yaml,
-    offsetAt: (i: number) => i,
-    positionAt: (i: number) => i,
-  };
+  const doc = fakeDocument(yaml);
   const direct = yaml.indexOf("script.porch");
   const target = yaml.lastIndexOf("script.porch");
   return {
@@ -201,8 +160,8 @@ async function fixture() {
 
 test("F12 stays local for direct actions, navigation follows renamed targets and preserves offline spelling", async () => {
   const f = await fixture();
-  const lines = (locations: { range: { start: number } }[]) =>
-    locations.map((l) => l.range.start);
+  const lines = (locations: { range: { start: { line: number } } }[]) =>
+    locations.map((l) => l.range.start.line);
   assert.deepEqual(lines(await f.define(false)), [4]);
   assert.equal(f.reads(), 0);
   assert.deepEqual(lines(await f.define()), [1]);
@@ -233,11 +192,7 @@ test("a space elsewhere in a file does not even ask for the project", async () =
     source: async () => void asked++,
   } as unknown as Parameters<typeof registerScriptCompletion>[0]);
   const complete = (offset: number) =>
-    languages.complete(
-      { version: 1, getText: () => yaml, offsetAt: (i: number) => i },
-      offset,
-      {},
-    );
+    languages.complete(fakeDocument(yaml), offset, {});
   await complete(yaml.indexOf("visitors"));
   assert.equal(asked, 0);
   await complete(yaml.indexOf("script.porch"));

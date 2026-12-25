@@ -14,6 +14,7 @@ import {
   requiredInputs,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 const definition = `blueprint:
   domain: automation
@@ -31,31 +32,16 @@ actions:
 `;
 async function fixture(model = definition) {
   const reads: string[] = [];
-  const data = await project({
-    async list(path) {
-      switch (path) {
-        case "":
-          return [
-            { name: "configuration.yaml", directory: false },
-            { name: "hall.yaml", directory: false },
-            { name: "blueprints", directory: true },
-          ];
-        case "blueprints":
-          return [{ name: "automation", directory: true }];
-        case "blueprints/automation":
-          return [{ name: "test.yaml", directory: false }];
-        default:
-          return [];
-      }
-    },
-    async read(path) {
-      reads.push(path);
-      if (path === "configuration.yaml")
-        return "automation: !include hall.yaml";
-      if (path === "hall.yaml") return "[]";
-      return model;
-    },
-  });
+  const data = await project(
+    inMemory(
+      {
+        "configuration.yaml": "automation: !include hall.yaml",
+        "hall.yaml": "[]",
+        "blueprints/automation/test.yaml": model,
+      },
+      reads,
+    ),
+  );
   return { source: { data, path: "hall.yaml" }, reads };
 }
 test("report missing and unknown instance inputs against the owning blueprint", async () => {
@@ -139,12 +125,9 @@ test("probe paths and missing input names only in real instance positions", () =
 });
 
 test("references identify only the matching domain, file and input including CRLF positions", async () => {
-  const data = await project({
-    async list() {
-      return [{ name: "configuration.yaml", directory: false }];
-    },
-    async read() {
-      return [
+  const data = await project(
+    inMemory({
+      "configuration.yaml": [
         "automation:",
         "  - use_blueprint:",
         "      path: home/hall.yaml",
@@ -154,9 +137,9 @@ test("references identify only the matching domain, file and input including CRL
         "script:",
         "  night:",
         "    use_blueprint: {path: home/hall.yaml, input: {lamp: light.office}}",
-      ].join("\r\n");
-    },
-  });
+      ].join("\r\n"),
+    }),
+  );
   const path = "blueprints/automation/home/hall.yaml";
   assert.deepEqual(instanceReferences(data, path, "lamp"), [
     {

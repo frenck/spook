@@ -1,35 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri as Resource } from "vscode";
 
 import { project } from "../../../../src/editor/configuration/project.ts";
 import type { ConfigurationSource } from "../../../../src/editor/configuration/workspace.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { inMemory } from "../../configuration/files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-  export class Uri {
-    scheme = "file";
-    constructor(path) { this.path = path }
-    static joinPath(root,...parts) { return new Uri([root.path,...parts].join("/")) }
-    toString() { return this.scheme + ":" + this.path }
-  }
-`);
-const { workspace, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+const { workspace, Uri } = fakeVscode();
+
 const { localLinks } =
   await import("../../../../src/editor/dashboards/editing/local-links.ts");
-hooks.deregister();
 
 const path = "/rooms-board/kitchen";
 const link = `views:
@@ -63,31 +46,18 @@ automation: !include rules.yaml
     "undeclared.yaml": link,
   };
   const data = await project({
-    async list(dir) {
-      if (dir === "panels") return [{ name: "first.yaml", directory: false }];
-      return [
-        { name: "panels", directory: true },
-        ...Object.keys(files)
-          .filter((name) => !name.includes("/"))
-          .map((name) => ({ name, directory: false })),
-      ];
-    },
+    ...inMemory(files),
     async read(file) {
       assert.notEqual(file, "secrets.yaml");
       return files[file];
     },
   });
-  const folder = { uri: new Uri("/config") };
+  const folder = { uri: Uri.file("/config") };
   const opened: string[] = [];
   const docs = Object.fromEntries(
     Object.keys(files).map((file) => [
       file,
-      {
-        uri: new Uri("/config/" + file),
-        version: 1,
-        isClosed: false,
-        getText: () => files[file],
-      },
+      fakeDocument(() => files[file], { uri: Uri.file("/config/" + file) }),
     ]),
   );
   workspace.isTrusted = true;
@@ -151,7 +121,7 @@ test("refuse a nested workspace or a replaced dashboard directory", async () => 
   const owner = workspace.getWorkspaceFolder;
   workspace.getWorkspaceFolder = (uri: Resource) =>
     uri.path.includes("/panels/")
-      ? { uri: new Uri("/config/panels") }
+      ? { uri: Uri.file("/config/panels") }
       : owner(uri);
   await assert.rejects(h.run());
   workspace.getWorkspaceFolder = owner;

@@ -4,6 +4,7 @@ import test from "node:test";
 import type { TextDocument } from "vscode";
 
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { turns } from "../../wait-for.ts";
 
@@ -33,18 +34,7 @@ fakeVscode({
   }),
   window: quiet({ visibleTextEditors: [], tabGroups: quiet({ all: [] }) }),
   workspace,
-
-  // Loaded with the checks, and nothing here is about them.
-  Color: Unused,
-  ColorInformation: Unused,
-  ColorPresentation: Unused,
-  CompletionList: Unused,
-  DocumentSymbol: Unused,
-  SelectionRange: Unused,
-  SemanticTokensBuilder: Unused,
   SemanticTokensLegend: Unused,
-  SnippetTextEdit: Unused,
-  TextEdit: Unused,
 });
 const { missingIn } =
   await import("../../../src/editor/targets/ignore/missing.ts");
@@ -55,13 +45,9 @@ test("with the check of names and fields off, values are not checked either", as
   const text = `sequence:
   - action: light.turn_on
     data: {brightness_pct: 101, brightnes: 1}`;
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: { scheme: "spook", toString: () => "spook:/script" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: Number,
-  } as unknown as TextDocument;
+  });
   const data = homeData({ request: async <T>() => ({}) as T }, []);
   let requests = 0;
   Object.defineProperties(data, {
@@ -131,13 +117,9 @@ conditions:
   - {condition: trigger, id: "off"}
 actions:
   - action: light.blink`;
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: { scheme: "spook", toString: () => "spook:/automation" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: Number,
-  } as unknown as TextDocument;
+  });
   const data = homeData(
     {
       request: async <T>(type: string) =>
@@ -184,13 +166,9 @@ test("a request that fails leaves the warnings that were there", async () => {
   - action: light.blink
   - action: light.turn_on
     data: {brightness_pct: 101}`;
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri: { scheme: "spook", toString: () => "spook:/script" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: Number,
-  };
+  });
   let fails = false;
   let services: Record<string, unknown> = { turn_on: {} };
   const data = homeData(
@@ -228,7 +206,7 @@ test("a request that fails leaves the warnings that were there", async () => {
   );
   async function codes() {
     published.clear();
-    open(doc as unknown as TextDocument);
+    open(doc);
     await turns();
     return [...published.values()].flat().map(({ code }) => code);
   }
@@ -272,13 +250,9 @@ test("a new script does not make the automation it came from out of date", () =>
     {} as Parameters<typeof registerYamlEditor>[5],
     () => changed++,
   );
-  const doc = {
+  const doc = fakeDocument("sequence: []\n", {
     uri: { scheme: "spook", toString: () => "spook:/script" },
-    version: 1,
-    isClosed: false,
-    getText: () => "sequence: []\n",
-    positionAt: Number,
-  } as unknown as TextDocument;
+  });
 
   // Moving steps opens the new script before it takes them out of the
   // automation. Nothing knows a script that the home does not have yet.

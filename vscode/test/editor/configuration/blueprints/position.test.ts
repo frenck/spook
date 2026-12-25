@@ -1,28 +1,13 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const CompletionItemKind = {}, languages = {}, Disposable = {};
-  export class SnippetString {}
-  export class CompletionItem {}
-  export class Range {}
-  export class Hover {}
-  export class MarkdownString {}
-`);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+fakeVscode();
+
 const { includedPosition, localPosition, outsideInstances } =
-  await import("../../../../src/editor/configuration/blueprints/position.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/blueprints/position.ts");
 
 function lookup(source: string) {
   const offset = source.indexOf("¦");
@@ -245,7 +230,7 @@ test("included input completion skips unsafe, malformed and unrelated shapes", (
 test("only look for a blueprint in an automation that has one", () => {
   const text =
     "- actions:\n    - \n- use_blueprint:\n    path: hall.yaml\n    input:\n      \n- mode: \n";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   const outside = (before: string, domain = "automation") =>
     outsideInstances(doc, text.indexOf(before) + before.length, domain);
   assert.ok(outside("    - "));
@@ -254,6 +239,6 @@ test("only look for a blueprint in an automation that has one", () => {
   assert.ok(!outside("input:\n      "));
   // Nothing is known about what a file like this holds.
   assert.ok(!outside("    - ", "fragment"));
-  const broken = { version: 1, getText: () => "- [\n" + text };
+  const broken = fakeDocument("- [\n" + text);
   assert.ok(!outsideInstances(broken, 20, "automation"));
 });

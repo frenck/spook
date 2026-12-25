@@ -2,7 +2,7 @@
 // writing/config_folder*.py does, so a test here is about the extension.
 import { createHash } from "node:crypto";
 
-import type { Remote } from "../../../src/connection/session.ts";
+import { fakeRemote } from "../../home.ts";
 
 type Request = Record<string, any>;
 
@@ -259,22 +259,19 @@ export function fakeHome(
   };
 
   const connect = () =>
-    ({
+    fakeRemote({
       home,
-      address: home,
       name,
-      client: {
-        result: { capabilities: ["editor.folder"] },
-        async request(command: string, fields: Request) {
-          const short = command.replace("spook/editor/folder_", "");
-          requests.push({ command: short, fields });
-          await state.before?.(short, fields);
-          const answer = answers[short](fields);
-          await state.after?.(short, fields);
-          return answer;
-        },
+      capabilities: ["editor.folder"],
+      async request(command: string, fields: Request) {
+        const short = command.replace("spook/editor/folder_", "");
+        requests.push({ command: short, fields });
+        await state.before?.(short, fields);
+        const answer = answers[short](fields);
+        await state.after?.(short, fields);
+        return answer;
       },
-    }) as unknown as Remote;
+    });
 
   return {
     home,

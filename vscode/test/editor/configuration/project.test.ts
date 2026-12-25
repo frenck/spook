@@ -12,31 +12,14 @@ import {
   scalarText,
 } from "../../../src/editor/configuration/tags.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { inMemory } from "./files.ts";
 
 function fixture(
   files: Record<string, string>,
   read: string[] = [],
   parsed?: Map<string, ParsedFile>,
 ) {
-  return project(
-    {
-      async read(path) {
-        read.push(path);
-        return files[path];
-      },
-      async list(path) {
-        const prefix = path ? path + "/" : "";
-        const names = new Map<string, boolean>();
-        for (const file of Object.keys(files)) {
-          if (!file.startsWith(prefix)) continue;
-          const [name, child] = file.slice(prefix.length).split("/");
-          names.set(name, !!child);
-        }
-        return [...names].map(([name, directory]) => ({ name, directory }));
-      },
-    },
-    parsed,
-  );
+  return project(inMemory(files, read), parsed);
 }
 
 test("resolve relative to the source file within one configuration root", () => {
@@ -170,30 +153,19 @@ test("do not scan an unrelated workspace", async () => {
 
 test("rebuild links from a changed buffer without reading unchanged YAML again", async () => {
   const parsed = new Map();
-  const files = new Map([
-    [configuration, "a: !include a.yaml"],
-    ["a.yaml", "b: !include b.yaml"],
-    ["b.yaml", "private: not retained"],
-  ]);
+  const files = {
+    [configuration]: "a: !include a.yaml",
+    "a.yaml": "b: !include b.yaml",
+    "b.yaml": "private: not retained",
+  };
   const reads: string[] = [];
   async function load() {
-    return project(
-      {
-        async list() {
-          return [...files.keys()].map((name) => ({ name, directory: false }));
-        },
-        async read(name) {
-          reads.push(name);
-          return files.get(name)!;
-        },
-      },
-      parsed,
-    );
+    return project(inMemory(files, reads), parsed);
   }
   await load();
   assert.doesNotMatch(JSON.stringify([...parsed]), /not retained/);
   reads.length = 0;
-  files.set("a.yaml", "b: !include absent.yaml");
+  files["a.yaml"] = "b: !include absent.yaml";
   parsed.delete("a.yaml");
   const result = await load();
   assert.deepEqual(reads, ["a.yaml"]);
@@ -214,26 +186,13 @@ test("limit a very large include directory", async () => {
 });
 
 test("one unreadable file does not disable the rest of a package directory", async () => {
-  const data = await project({
-    async list(path) {
-      return path
-        ? [
-            { name: "broken.yaml", directory: false },
-            { name: "hall.yaml", directory: false },
-          ]
-        : [
-            { name: configuration, directory: false },
-            { name: "packages", directory: true },
-          ];
-    },
-    async read(path) {
-      if (path === configuration)
-        return "packages: !include_dir_named packages";
-      if (path === "packages/broken.yaml")
-        throw new Error("private provider details");
-      return "light: []";
-    },
-  });
+  const data = await project(
+    inMemory({
+      [configuration]: "packages: !include_dir_named packages",
+      "packages/broken.yaml": undefined,
+      "packages/hall.yaml": "light: []",
+    }),
+  );
   assert.equal(
     data.links.get(configuration)![0].problem,
     "Could not read packages/broken.yaml.",
@@ -406,23 +365,7 @@ test("reindex changed include semantics while keeping unchanged files cached", a
     "scripts/wake.yaml": "alias: Morning\nsequence: []",
   };
   const reads: string[] = [];
-  const load = () =>
-    project(
-      {
-        read: async (path) => {
-          reads.push(path);
-          return files[path];
-        },
-        list: async (path) =>
-          path
-            ? [{ name: "wake.yaml", directory: false }]
-            : [
-                { name: configuration, directory: false },
-                { name: "scripts", directory: true },
-              ],
-      },
-      parsed,
-    );
+  const load = () => project(inMemory(files, reads), parsed);
   assert.equal((await load()).symbols[0].id, "script.wake");
   await load();
   assert.equal(reads.length, 2);

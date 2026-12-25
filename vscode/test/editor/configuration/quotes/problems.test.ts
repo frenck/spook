@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { quoteProblems } from "../../../../src/editor/configuration/quotes/problems.ts";
+import { fakeDocument } from "../../../document.ts";
 
 // The words that get a warning, in a file that is all of this.
 function found(
@@ -9,7 +10,7 @@ function found(
   area?: string,
   domain = area === "root" || area === "package" ? undefined : area,
 ) {
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   return quoteProblems(doc, area, domain).map(({ start, end, ...rest }) => ({
     word: text.slice(start, end),
     ...rest,

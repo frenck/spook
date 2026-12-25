@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { fakeRemote } from "../../home.ts";
 import { answerLists } from "./quick-pick.ts";
 import { env, inspectEntity, pickEntity, window } from "./quick-pick-host.ts";
 
@@ -98,12 +98,11 @@ test("inspector pairs translated integration and domain names with literal IDs",
     title = list.title!;
   });
   env.clipboard.writeText = () => {};
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: { result: { capabilities: [] as string[] } },
-  } as unknown as Remote;
+    capabilities: [] as string[],
+  });
 
   await inspectEntity(remote, lamp, () => true, false);
 

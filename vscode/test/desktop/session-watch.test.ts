@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import { saysGoodbye } from "../../src/connection/reasons.ts";
 import { type Remote, Session } from "../../src/connection/session.ts";
@@ -8,6 +8,7 @@ import {
   desktopMcpGrant,
   sessionWatch,
 } from "../../src/desktop/session-watch.ts";
+import { fakeRemote } from "../home.ts";
 
 const home = "https://house.example/ha/";
 const saved = {
@@ -40,15 +41,14 @@ function fixture() {
       return state.read();
     },
   };
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
     client: {
       close() {
         state.closes++;
       },
     },
-  } as unknown as Remote;
+  });
   const watcher = sessionWatch(secrets, homes, home, saved.refreshToken);
   function change(key = "spook.session") {
     for (const listener of listeners) listener({ key });
@@ -83,9 +83,9 @@ for (const reason of ["removed", "replaced"]) {
           : { ...saved, refreshToken: "replacement" };
       change();
       change();
-      await tick();
+      await setImmediate();
       change();
-      await tick();
+      await setImmediate();
       assert.equal(state.closes, 1);
       subscription.dispose();
       assert.equal(listeners.size, 0);
@@ -97,21 +97,21 @@ test("unrelated secrets, renames and transient read failures leave the watch act
   const { start, state, change } = fixture();
   const subscription = await start();
   change("spook.draft.example");
-  await tick();
+  await setImmediate();
   assert.deepEqual(state.reads, [home]);
   state.read = async () => ({ ...saved, name: "Renamed" });
   change();
-  await tick();
+  await setImmediate();
   state.read = async () => {
     throw new Error("Storage unavailable");
   };
   change();
-  await tick();
+  await setImmediate();
   assert.deepEqual(state.reads, [home, home, home]);
   assert.equal(state.closes, 0);
   state.read = async () => undefined;
   change();
-  await tick();
+  await setImmediate();
   assert.equal(state.closes, 1);
   subscription.dispose();
 });
@@ -125,12 +125,12 @@ test("disposing a watch ignores a pending read reporting sign-out", async () => 
       resolve = () => done(undefined);
     });
   change();
-  await tick();
+  await setImmediate();
   assert.deepEqual(state.reads, [home, home]);
   subscription.dispose();
   assert.equal(listeners.size, 0);
   resolve();
-  await tick();
+  await setImmediate();
   assert.equal(state.closes, 0);
 });
 
@@ -144,18 +144,14 @@ test("external sign-out retires the connected session without automatic reconnec
   });
   const connected = await session.switchTo(
     async (closed) =>
-      ({
-        home,
-        address: home,
-        client: { close: () => closed("closed") },
-      }) as unknown as Remote,
+      fakeRemote({ home, client: { close: () => closed("closed") } }),
     undefined,
     watcher,
   );
   assert.equal(session.current, connected);
   state.read = async () => undefined;
   change();
-  await tick();
+  await setImmediate();
   assert.equal(session.current, undefined);
   assert.equal(listeners.size, 0);
   assert.deepEqual(changes, [connected, undefined]);
@@ -207,7 +203,7 @@ test("cancelling a repair leaves a concurrent MCP refresh alive", async (t) => {
     remote.repairRequest!(undefined, {}, repair.signal),
   );
   const other = desktopMcpGrant(remote, new AbortController().signal);
-  await tick();
+  await setImmediate();
   repair.abort();
   await result;
   finish(Response.json({ access_token: "fresh", expires_in: 1800 }));

@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../src/connection/session.ts";
 import type { DocumentRef } from "../../src/editor/drafts/draft.ts";
-import { turns as settle } from "../wait-for.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import {
+  assertNoSecrets,
+  handoffHome,
+  listenToConsole,
+  storageKey,
+  textOf,
+  ticket,
+} from "../handoff.ts";
+import { deferred, turns as settle } from "../wait-for.ts";
 
 // A stand-in for the editor. Every status bar item and message the web
 // handoff touches lands in `editor`, so a test sees what the user would.
@@ -22,140 +30,52 @@ const editor = {
   messages: [] as string[],
 };
 
-const key = "__webHandoffEditor";
-(globalThis as Record<string, unknown>)[key] = editor;
+const message = async (text: string) => void editor.messages.push(text);
+fakeVscode({
+  env: { uriScheme: "vscode", appName: "Visual Studio Code" },
+  window: {
+    createStatusBarItem() {
+      const item: StatusItem = {
+        text: "",
+        tooltip: undefined,
+        visible: false,
+        disposed: false,
+      };
+      editor.items.push(item);
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-    const editor = () => globalThis.${key};
-    const message = async (text) => { editor().messages.push(String(text)); };
-    export const env = { uriScheme: "vscode", appName: "Visual Studio Code" };
-    export const window = {
-      createStatusBarItem: () => {
-        const item = {
-          text: "",
-          tooltip: undefined,
-          command: undefined,
-          name: undefined,
-          visible: false,
-          disposed: false,
-          show() { item.visible = true; },
-          hide() { item.visible = false; },
-          dispose() { item.visible = false; item.disposed = true; },
-        };
-        editor().items.push(item);
-        return item;
-      },
-      showErrorMessage: message,
-      showWarningMessage: message,
-      showInformationMessage: message,
-    };
-    export const StatusBarAlignment = { Left: 1, Right: 2 };
-    export const ThemeColor = class { constructor(id) { this.id = id; } };
-    export const Disposable = class {
-      constructor(callback) { this.callback = callback; }
-      dispose() { this.callback?.(); }
-    };
-  `);
-
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
+      return Object.assign(item, {
+        show: () => (item.visible = true),
+        hide: () => (item.visible = false),
+        dispose: () => Object.assign(item, { visible: false, disposed: true }),
+      });
+    },
+    showErrorMessage: message,
+    showWarningMessage: message,
+    showInformationMessage: message,
   },
 });
 const { registerWebHandoff } = await import("../../src/web/handoff.ts");
-hooks.deregister();
 
-const ticket = "0123456789abcdef0123456789abcdef0123456789abcdef";
 const session = "0a1b2c3d4e5f";
-const storageKey = "storage-key-7f3a9c";
 const capabilities = [
   "editor.web_handoff",
   "editor.handoff",
   "automation.open",
 ];
 
-type Listener = (event: unknown) => void;
 type Opened = { remote: Remote; ref: DocumentRef; key: string };
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
+const porchLights = () => ({
+  kind: "automation",
+  id: "automation.porch_lights",
+  key: storageKey,
+});
 
-  return { promise, resolve, reject };
-}
-
-type HomeOptions = {
-  respond?: (fields?: Record<string, unknown>) => unknown;
-  capabilities?: string[];
-  subscribe?: () => Promise<void>;
-};
-
-// A connected home. It records each request and subscription, and hands the
-// test the listener so it can push events like Home Assistant would.
-function home(name: string, options: HomeOptions = {}) {
-  const requests: { type: string; fields?: Record<string, unknown> }[] = [];
-  const subscriptions: {
-    type: string;
-    fields: Record<string, unknown>;
-    listener: Listener;
-  }[] = [];
-  const state = { unsubscribed: 0 };
-  const respond =
-    options.respond ??
-    (() => ({
-      kind: "automation",
-      id: "automation.porch_lights",
-      key: storageKey,
-    }));
-
-  const remote = {
-    name,
-    home: "https://" + name.toLowerCase() + ".example/",
-    address: "https://" + name.toLowerCase() + ".example/",
-    client: {
-      homeassistant: "2026.12.1",
-      result: {
-        reason: null,
-        version: "4.0",
-        protocol: 1,
-        capabilities: options.capabilities ?? capabilities,
-      },
-      async request(type: string, fields?: Record<string, unknown>) {
-        requests.push({ type, fields });
-
-        return respond(fields);
-      },
-      async subscribe(
-        type: string,
-        fields: Record<string, unknown>,
-        listener: Listener,
-      ) {
-        subscriptions.push({ type, fields, listener });
-        await options.subscribe?.();
-
-        return () => {
-          state.unsubscribed++;
-        };
-      },
-      close() {},
-    },
-  } as unknown as Remote;
-
-  // Pushes an event through every listener the home was handed, the way a
-  // late event from an old subscription would still arrive.
-  const emit = (event: unknown) => {
-    for (const subscription of subscriptions) subscription.listener(event);
-  };
-
-  return { remote, requests, subscriptions, state, emit };
+function home(
+  name: string,
+  options: Partial<Parameters<typeof handoffHome>[1]> = {},
+) {
+  return handoffHome(name, { capabilities, respond: porchLights, ...options });
 }
 
 // Registers the web handoff against a fresh editor. `state.current` is what
@@ -175,22 +95,8 @@ function setup(t: TestContext, initial?: Remote) {
   } = { current: initial, open: async () => undefined };
   const opened: Opened[] = [];
   const templates: string[] = [];
-  const logged: string[] = [];
-
-  const originals = {
-    log: console.log,
-    info: console.info,
-    warn: console.warn,
-    error: console.error,
-    debug: console.debug,
-  };
-  for (const level of Object.keys(originals) as (keyof typeof originals)[]) {
-    console[level] = (...parts: unknown[]) => {
-      logged.push(parts.map((part) => describe(part)).join(" "));
-    };
-  }
+  const logged = listenToConsole(t);
   t.after(() => {
-    Object.assign(console, originals);
     for (const subscription of subscriptions) subscription.dispose();
   });
 
@@ -208,20 +114,10 @@ function setup(t: TestContext, initial?: Remote) {
   return { context, state, opened, templates, logged, update };
 }
 
-function describe(value: unknown): string {
-  if (value instanceof Error) return value.message + "\n" + value.stack;
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
-}
-
 function visibleTexts() {
   return editor.items
     .filter((item) => item.visible && !item.disposed)
-    .map((item) => item.text + " " + describe(item.tooltip));
+    .map((item) => item.text + " " + textOf(item.tooltip));
 }
 
 function showsCode(code: string) {
@@ -232,17 +128,11 @@ function assertNothingLeaked(
   output: { logged: string[] },
   ...secrets: string[]
 ) {
-  for (const secret of secrets) {
-    for (const message of editor.messages) {
-      assert.ok(!message.includes(secret), "message leaks: " + message);
-    }
-    for (const line of output.logged) {
-      assert.ok(!line.includes(secret), "log leaks: " + line);
-    }
-    for (const text of visibleTexts()) {
-      assert.ok(!text.includes(secret), "status bar leaks: " + text);
-    }
-  }
+  const { messages } = editor;
+  assertNoSecrets(
+    { message: messages, log: output.logged, "status bar": visibleTexts() },
+    secrets,
+  );
 }
 
 test("returns an update function and does nothing without a home", async (t) => {

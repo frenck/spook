@@ -1,31 +1,23 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { homeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import type { WorkspaceEdit } from "../../../vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {registerCommand(name, run) {this.name = name; this.run = run}};
-  export const window = {showInformationMessage() {}, showWarningMessage() {}};
-  export const workspace = {};
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class WorkspaceEdit {
-    replace(uri, {start, end}, value) {this.change = {uri, start, end, value}}
-  }
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
+const { commands, Range, window, workspace } = fakeVscode({
+  commands: {
+    registerCommand(name, run) {
+      this.name = name;
+      this.run = run;
+    },
   },
+  window: { showInformationMessage() {}, showWarningMessage() {} },
 });
+
 const { registerTargetPicker } =
   await import("../../../../src/editor/validation/capabilities/picker.ts");
-hooks.deregister();
 
 function setup(prefix = "", quote = "'") {
   const text = `actions:
@@ -36,13 +28,7 @@ function setup(prefix = "", quote = "'") {
     scheme: prefix ? "file" : "spook",
     toString: () => "test://home",
   };
-  const doc = {
-    uri,
-    version: 5,
-    isClosed: false,
-    getText: () => file,
-    positionAt: (i: number) => i,
-  };
+  const doc = fakeDocument(file, { uri, version: 5 });
   const requests: string[] = [];
   const edits: unknown[] = [];
   const state = {
@@ -53,8 +39,8 @@ function setup(prefix = "", quote = "'") {
   };
   workspace.textDocuments = [doc];
   workspace.isTrusted = true;
-  workspace.applyEdit = async (edit: { change: unknown }) => {
-    edits.push(edit.change);
+  workspace.applyEdit = async (edit: WorkspaceEdit) => {
+    edits.push(...edit.edits);
     return true;
   };
   window.showQuickPick = async (choices: { id: string }[]) => {
@@ -111,9 +97,12 @@ test("refresh choices and replace just one literal in managed and linked YAML", 
     assert.deepEqual(edits, [
       {
         uri: doc.uri,
-        start,
-        end: start + "switch.hall".length + 2 * quote.length,
-        value: quote + "light.hall" + quote,
+        range: new Range(
+          start,
+          start + "switch.hall".length + 2 * quote.length,
+        ),
+        text: quote + "light.hall" + quote,
+        metadata: undefined,
       },
     ]);
   }

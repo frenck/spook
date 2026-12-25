@@ -1,53 +1,40 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {
-    registerDocumentHighlightProvider(_, provider) { this.highlight = provider },
-    registerDefinitionProvider(_, provider) { this.definition = provider },
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { languages } = fakeVscode({
+  languages: {
+    registerDocumentHighlightProvider(_, provider) {
+      this.highlight = provider;
+    },
+    registerDefinitionProvider(_, provider) {
+      this.definition = provider;
+    },
     registerFoldingRangeProvider(selector, provider) {
       this.folding = provider;
       this.foldingSelector = selector;
     },
-  };
-  export class Disposable { static from() {} }
-  export class DocumentHighlight { constructor(range) { this.range = range } }
-  export const DocumentHighlightKind = { Text: 0 };
-  export class FoldingRange {
-    constructor(start, end, kind) { Object.assign(this, { start, end, kind }) }
-  }
-  export const FoldingRangeKind = { Comment: 1 };
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end }
-  }
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve: (id, context, next) =>
-    id === "vscode" ? { url: api, shortCircuit: true } : next(id, context),
+  },
+  FoldingRange: class {
+    constructor(start: any, end: any, kind: any) {
+      Object.assign(this, { start, end, kind });
+    }
+  },
 });
+
 const { registerTemplateBlocks } =
   await import("../../../../src/editor/templates/writing/block-navigation.ts");
-hooks.deregister();
 
 const token = { isCancellationRequested: false };
 
 // Positions remember their offset. ¦ marks the cursor.
 function open(marked: string, jinja = false) {
   const text = marked.replace("¦", "");
-  const doc = {
+  const doc = linedDocument(text, {
     uri: "file",
-    getText: () => text,
-    lineAt: (line: number) => ({ text: text.split("\n")[line] }),
-    offsetAt: ({ offset }: { offset: number }) => offset,
-    positionAt: (offset: number) => ({
-      offset,
-      line: text.slice(0, offset).split("\n").length - 1,
-    }),
-  };
+  });
   registerTemplateBlocks(async () => ({
     text,
     start: 0,

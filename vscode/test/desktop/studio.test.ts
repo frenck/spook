@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
-import { registerHooks } from "node:module";
 import test, { mock, type TestContext } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
+import { setImmediate, setTimeout as delay } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
@@ -11,6 +10,7 @@ import { endpoint, studioHome } from "../../src/connection/home.ts";
 import { mcpAddress } from "../../src/connection/mcp/endpoint.ts";
 import { mcpReady } from "../../src/desktop/session-watch.ts";
 import { studioConnection, studioHost } from "../../src/desktop/studio.ts";
+import { fakeModule, fakeVscode } from "../fake-vscode.ts";
 
 const app = { HASS_SERVER: "http://supervisor/core", HASS_TOKEN: "app-only" };
 const contract = {
@@ -59,32 +59,32 @@ test("only recognize the app's exact Core proxy and a nonempty matching credenti
 });
 
 // Exercise the real activation, reconnect and protocol code without loading editor views.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const version="1.130.0";
-  export const extensions={getExtension:()=>undefined};
- export const QuickPickItemKind={Separator:-1},commands={},workspace={getConfiguration:()=>({get:(_key,fallback)=>fallback}),onDidChangeConfiguration:()=>({dispose(){}})},window={tabGroups:{all:[]},onDidChangeWindowState(){},createOutputChannel:()=>({info(){},warn(){},dispose(){}})},env={},Uri={joinPath:()=>"",parse:value=>value};
- export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1},UIKind={Desktop:1,Web:2};
- export class TabInputWebview {}
- export const registerMcp=()=>({update(){}}),newCommand=()=>{};
- export const registerDocuments=()=>({async hasDrafts(){return false},updateLiveHome(remote){window.current=remote}});
-`);
-const { commands, workspace, window, env } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return [
-      "vscode",
-      "./connection/mcp/provider.ts",
-      "./editor/documents.ts",
-      "../drafts/create-editor.ts",
-    ].includes(name)
-      ? { shortCircuit: true, url: api }
-      : next(name, ctx);
+const { commands, workspace, window, env } = fakeVscode({
+  version: "1.130.0",
+  extensions: { getExtension() {} },
+  Uri: { joinPath() {}, parse: String },
+  workspace: {
+    onDidChangeConfiguration: () => ({ dispose() {} }),
+  },
+  window: {
+    tabGroups: { all: [] },
+    onDidChangeWindowState() {},
+    createOutputChannel: () => ({ info() {}, warn() {}, dispose() {} }),
   },
 });
+fakeModule("./connection/mcp/provider.ts", {
+  registerMcp: () => ({ update() {} }),
+});
+fakeModule("../drafts/create-editor.ts", { newCommand() {} });
+fakeModule("./editor/documents.ts", {
+  registerDocuments: () => ({
+    hasDrafts: async () => false,
+    updateLiveHome(remote) {
+      window.current = remote;
+    },
+  }),
+});
 const { register } = await import("../../src/extension.ts");
-hooks.deregister();
 
 function host(
   t: TestContext,
@@ -157,16 +157,12 @@ function host(
     get: () => "https://browser.example/",
   });
   window.current = undefined;
-  window.createStatusBarItem = () => ({ show() {} });
   const errors: string[] = [];
   window.showErrorMessage = (message: string) => errors.push(message);
   const external: string[] = [];
   env.openExternal = (address: string) => {
     external.push(address);
     return true;
-  };
-  commands.registerCommand = (name: string, run: () => void) => {
-    commands[name] = run;
   };
   commands.executeCommand = () => {};
   const state = new Map<string, string>();
@@ -233,7 +229,7 @@ mock.method(
 
 async function settle() {
   for (let i = 0; i < 50 && !window.current; i++) await delay(1);
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await setImmediate();
 }
 
 test("trust gates both interactive and automatic app connections and is checked on every socket", async (t) => {

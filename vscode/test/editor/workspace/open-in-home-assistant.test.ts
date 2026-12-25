@@ -1,32 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
 import test from "node:test";
 
 import { studioHome } from "../../../src/connection/home.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, env = {}, workspace = {};
-  export const ProgressLocation = { Window: 10 };
-  export class Uri {
-    constructor(value) { this.value = value; }
-    static parse(value) { return new Uri(value); }
-    toString() { return this.value; }
-  }
-`);
-const { commands, window, env, workspace, Uri } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window, env, workspace, Uri } = fakeVscode();
+
 const { openInHomeAssistant, savedItems } =
   await import("../../../src/editor/workspace/open-in-home-assistant.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/ha/";
 const local =
@@ -59,7 +41,7 @@ function setup(
   window.showErrorMessage = async (text: string) => {
     events.push("error " + text);
   };
-  window.activeTextEditor = front && { document: { uri: new Uri(front) } };
+  window.activeTextEditor = front && { document: { uri: Uri.parse(front) } };
   workspace.getConfiguration = () => ({
     get: () => "https://studio.example.test/",
   });
@@ -104,7 +86,7 @@ test("opens the editor of Home Assistant by the saved key", async (t) => {
 
   // From the palette, from the menu of the editor, and from the sidebar.
   await run();
-  await run(new Uri("spook:hall"));
+  await run(Uri.parse("spook:hall"));
   await run(row("script", "good_night"));
 
   assert.deepEqual(events, [
@@ -152,9 +134,9 @@ test("does not open what Home Assistant does not have, or edits elsewhere", asyn
     },
   });
 
-  await run(new Uri("spook:new"));
-  await run(new Uri("spook:dash"));
-  await run(new Uri("file:other"));
+  await run(Uri.parse("spook:new"));
+  await run(Uri.parse("spook:dash"));
+  await run(Uri.parse("file:other"));
   await run();
 
   assert.deepEqual(events, [

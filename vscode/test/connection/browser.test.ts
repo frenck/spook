@@ -1,24 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { studioHome } from "../../src/connection/home.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const api =
-  "data:text/javascript,export const commands={},window={},workspace={},env={},Uri={parse:value=>value}";
-const { commands, window, workspace, env } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { commands, window, workspace, env } = fakeVscode({
+  Uri: { parse: String },
 });
+
 const { browserHome, openHome } =
   await import("../../src/connection/browser.ts");
 const { openHomeTab, openTab } =
   await import("../../src/connection/integrated-browser.ts");
-hooks.deregister();
 
 function studio(saved?: string, entered?: string) {
   const writes: unknown[][] = [];
@@ -181,18 +175,15 @@ test("the browser alone gets the proof and a stale home never opens", async () =
   let digest = "";
   let ready = true;
   let active = true;
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      async request(type: string, fields: { origin: string; digest: string }) {
-        assert.equal(type, "spook/editor/browser");
-        assert.equal(fields.origin, "https://home.example");
-        digest = fields.digest;
-        return ready;
-      },
+    async request(type: string, fields: { origin: string; digest: string }) {
+      assert.equal(type, "spook/editor/browser");
+      assert.equal(fields.origin, "https://home.example");
+      digest = fields.digest;
+      return ready;
     },
-  } as unknown as import("../../src/connection/session.ts").Remote;
+  });
   const open = "workbench.action.browser.open";
   commands.getCommands = async () => [open];
   commands.executeCommand = (...args: unknown[]) => calls.push(args);
@@ -220,11 +211,7 @@ test("the browser alone gets the proof and a stale home never opens", async () =
 
 test("authenticated detail tabs reuse the exact destination and keep IDs in the fragment", async () => {
   const home = "https://home.example/";
-  const remote = {
-    home,
-    address: home,
-    client: { request: async () => true },
-  } as unknown as import("../../src/connection/session.ts").Remote;
+  const remote = fakeRemote({ home, request: async () => true });
   const calls: { url: string; reuseUrlFilter: string }[] = [];
   workspace.isTrusted = true;
   commands.getCommands = async () => ["workbench.action.browser.open"];

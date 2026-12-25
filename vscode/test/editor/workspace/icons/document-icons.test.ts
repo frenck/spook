@@ -1,25 +1,13 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { documentIcon } from "../../../../src/editor/workspace/icons/document-icon.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const Uri={parse:value=>value};
-  export class ThemeIcon {constructor(id){this.id=id}}
-`);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
-});
+fakeVscode();
+
 const { documentIcons } =
   await import("../../../../src/editor/workspace/icons/document-icons.ts");
-hooks.deregister();
 
 test("configured icons take precedence over state-specific Home Assistant defaults", () => {
   assert.equal(

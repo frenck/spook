@@ -1,57 +1,41 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
 // Just enough of VS Code to run the real command and provider. Positions are
 // offsets, and an applied edit is recorded instead of changing a document.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const registered = {};
-  export const window = { activeTextEditor: undefined };
-  export const workspace = { textDocuments: [] };
-  // authoring.ts, for the blueprint index, needs these to load.
-  export const CompletionItemKind = {};
-  export class CompletionItem {}
-  export class SnippetString {}
-  export class Hover {}
-  export class MarkdownString {}
-  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
-  export class WorkspaceEdit {
-    constructor() { this.edits = []; }
-    replace(uri, range, text) { this.edits.push({ uri, range, text }); }
-  }
-  class Kind {
-    constructor(value) { this.value = value; }
-    intersects(other) { return this.value.startsWith(other.value) || other.value.startsWith(this.value); }
-  }
-  export const CodeActionKind = { QuickFix: new Kind("quickfix"), RefactorRewrite: new Kind("refactor.rewrite") };
-  export class CodeAction { constructor(title, kind) { this.title = title; this.kind = kind; } }
-  export const Disposable = { from: (...items) => ({ dispose: () => items.forEach((i) => i.dispose()) }) };
-  export const commands = {
-    registerCommand(id, run) { registered[id] = run; return { dispose() { delete registered[id]; } }; },
-  };
-  export const languages = {
+const registered: any = {};
+const vscode = fakeVscode({
+  window: { activeTextEditor: undefined },
+  workspace: { textDocuments: [] },
+  commands: {
+    registerCommand(id, run) {
+      registered[id] = run;
+      return {
+        dispose() {
+          delete registered[id];
+        },
+      };
+    },
+  },
+  languages: {
     registerCodeActionsProvider(selector, provider, metadata) {
       registered.actions = { selector, provider, metadata };
-      return { dispose() { delete registered.actions; } };
+      return {
+        dispose() {
+          delete registered.actions;
+        },
+      };
     },
-  };
-`);
-const vscode = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
   },
 });
+
 const { blueprintInputAt, blueprintInputText, registerBlueprintEditing } =
   await import("../../../src/editor/blueprints/edit.ts");
-hooks.deregister();
 
 const yaml = `alias: Hall
 use_blueprint:
@@ -165,24 +149,13 @@ const motion: InstalledBlueprint = {
 };
 
 function fixture(text: string, answer?: string) {
-  let version = 1;
   let current = true;
   let installed = [motion];
   const applied: { range: { start: number; end: number }; text: string }[] = [];
   const prefix = "automation:\n";
-  const doc = {
+  const doc = fakeDocument(() => prefix + text, {
     uri: { scheme: "spook", toString: () => "spook:/hall" },
-    get version() {
-      return version;
-    },
-    isClosed: false,
-    getText(range?: { start: number; end: number }) {
-      const full = prefix + text;
-      return range ? full.slice(range.start, range.end) : full;
-    },
-    offsetAt: (offset: number) => offset,
-    positionAt: (offset: number) => offset,
-  };
+  });
   vscode.workspace.textDocuments = [doc];
   vscode.workspace.applyEdit = async (edit: { edits: typeof applied }) => {
     applied.push(...edit.edits);
@@ -211,19 +184,19 @@ function fixture(text: string, answer?: string) {
     prompts,
     messages,
     run: (needle: string, delta = 1) =>
-      vscode.registered["spook.editBlueprintInput"]({
+      registered["spook.editBlueprintInput"]({
         uri: "spook:/hall",
         offset: prefix.length + text.indexOf(needle) + delta,
       }),
     actions: (needle: string, only?: unknown) =>
-      vscode.registered.actions.provider.provideCodeActions(
+      registered.actions.provider.provideCodeActions(
         doc,
         { start: prefix.length + text.indexOf(needle) + 1 },
         { only },
         { isCancellationRequested: false },
       ),
     edit() {
-      version++;
+      doc.version++;
     },
     leave() {
       current = false;

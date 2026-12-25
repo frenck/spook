@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { sectionProblems } from "../../../src/editor/configuration/section-problems.ts";
+import { fakeDocument } from "../../document.ts";
 
 test("reuse local checks across sibling edits but respect domain and version changes", () => {
   let text = `morning:
@@ -13,7 +14,7 @@ test("reuse local checks across sibling edits but respect domain and version cha
     - action: weather.get_forecasts
       response_variable: ""
 `.replaceAll("\n", "\r\n");
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   const initial = sectionProblems(doc, "script");
   assert.deepEqual(
     initial.map(({ start, end, warning }) => [

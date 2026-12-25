@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import {
   Draft,
@@ -13,40 +13,25 @@ import type {
   Version,
   VersionStore,
 } from "../../../../src/editor/drafts/history/versions.ts";
+import { fakeDocument } from "../../../document.ts";
 import { useDutch } from "../../../dutch.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import type { WorkspaceEdit } from "../../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window={},commands={},workspace={},QuickPickItemKind={Separator:-1},ProgressLocation={},env={};
-export class TabInputText {}
-export class Range {}
-export class WorkspaceEdit { replace(uri,range,text){this.text=text} }
-export class Uri {
-  constructor(scheme,path,query="") { Object.assign(this,{scheme,path,query}); }
-  with(change) { return new Uri(change.scheme??this.scheme,this.path,change.query??this.query); }
-  toString() { return this.scheme+"://"+this.path+(this.query&&"?"+this.query); }
-}
-`);
-const { window, commands, workspace, Uri } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
+const { window, commands, workspace, Uri } = fakeVscode();
+
 const { earlierVersions, versionRows } =
   await import("../../../../src/editor/drafts/history/earlier-versions.ts");
 const { puttingBack } =
   await import("../../../../src/editor/drafts/history/put-back.ts");
 const { versionKeeper } =
   await import("../../../../src/editor/drafts/history/keeper.ts");
-hooks.deregister();
 
 const home = "https://house.example:8123/private/";
 const ref = { kind: "automation", id: "automation.hall" } as const;
 const item: HistoryItem = { home, ref, key: "42" };
 const oldText = "alias: Old # mine\n";
 const nowConfig = { alias: "Hall" };
-const settled = () => new Promise((done) => setImmediate(done));
 
 type Row = { label: string; kind?: number; version?: Version };
 type Pick = {
@@ -66,7 +51,7 @@ async function fixture({
   store?: VersionStore;
   fill?: boolean;
 } = {}) {
-  const uri = new Uri("spook", "home/hall.yaml");
+  const uri = Uri.from({ scheme: "spook", path: "/home/hall.yaml" });
   const saved = {
     key: "42",
     revision: "now",
@@ -92,12 +77,9 @@ async function fixture({
   const remote = { home, name: "Beach house" };
 
   let text = render(nowConfig);
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri,
-    isDirty: false,
     isClosed: !tab,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
     type(next: string) {
       text = next;
       doc.isDirty = true;
@@ -108,15 +90,15 @@ async function fixture({
       doc.isDirty = false;
       return true;
     },
-  };
+  });
   let attached = tab;
 
   workspace.textDocuments = [doc];
   workspace.getConfiguration = () => ({ get: () => enabled });
   workspace.onDidChangeConfiguration = () => ({ dispose() {} });
-  workspace.applyEdit = async (edit: { text: string }) => {
+  workspace.applyEdit = async (edit: WorkspaceEdit) => {
     calls.push("edit");
-    doc.type(edit.text);
+    doc.type(edit.edits[0].text);
     return true;
   };
   window.activeTextEditor = tab ? { document: doc } : undefined;
@@ -225,7 +207,7 @@ async function fixture({
   return {
     async run(target?: unknown) {
       await command(target);
-      await settled();
+      await setImmediate();
     },
     calls,
     told,

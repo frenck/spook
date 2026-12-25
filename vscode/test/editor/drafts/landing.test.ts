@@ -1,33 +1,27 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, TextDocument } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import type { DocumentKind, Draft } from "../../../src/editor/drafts/draft.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment={Left:1};
-  export const status={show(){this.visible=true},hide(){this.visible=false}};
-  export const window={
-    createStatusBarItem:(id)=>Object.assign(status,{id}),
-    onDidChangeActiveTextEditor(fn){this.activate=fn},
-  };
-`);
-const { window, status } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
+const status = fakeStatusBarItem();
+const { window } = fakeVscode({
+  window: {
+    createStatusBarItem: (id) => Object.assign(status, { id }),
+    onDidChangeActiveTextEditor(fn) {
+      this.activate = fn;
+    },
   },
 });
+
 const { saveLanding } = await import("../../../src/editor/drafts/landing.ts");
-hooks.deregister();
 
 function fixture(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -36,25 +30,22 @@ function fixture(t: TestContext) {
     listener: (event: unknown) => void;
     stopped: boolean;
   }[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.example/",
-    address: "https://home.example/",
     name: "My Home",
-    client: {
-      async subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        listener: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        const entry = { ids: fields.entity_ids, listener, stopped: false };
-        subscriptions.push(entry);
-        return () => {
-          entry.stopped = true;
-        };
-      },
+    async subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      listener: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      const entry = { ids: fields.entity_ids, listener, stopped: false };
+      subscriptions.push(entry);
+      return () => {
+        entry.stopped = true;
+      };
     },
-  } as unknown as Remote;
+  });
   let current: Remote | undefined = remote;
   const draft = { hasPrevious: false };
   const doc = { uri: {}, isClosed: false } as unknown as TextDocument;
@@ -92,14 +83,13 @@ function fixture(t: TestContext) {
 }
 
 const says = (state: string) => ({ a: { "automation.hallway": { s: state } } });
-const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test("a saved automation is on or off once the home says so", async (t) => {
   const { save, subscriptions, told } = fixture(t);
   save("automation");
   assert.equal(status.visible, true);
   assert.equal(status.text, "$(check) Saved Hallway lighting to My Home.");
-  await settle();
+  await setImmediate();
 
   const [follow] = subscriptions;
   assert.deepEqual(follow.ids, ["automation.hallway"]);
@@ -128,7 +118,7 @@ test("a saved automation is on or off once the home says so", async (t) => {
 test("a lost connection takes the state away, but not the save", async (t) => {
   const { save, connect, remote, subscriptions } = fixture(t);
   save("automation");
-  await settle();
+  await setImmediate();
   subscriptions[0].listener(says("on"));
   connect({ ...remote });
   assert.equal(status.visible, true);
@@ -139,7 +129,7 @@ test("a late answer about an earlier save says nothing about the next", async (t
   const { save, subscriptions } = fixture(t);
   save("automation");
   save("script");
-  await settle();
+  await setImmediate();
   const [follow] = subscriptions;
   assert.equal(follow.stopped, true);
   follow.listener(says("off"));
@@ -165,7 +155,7 @@ test("other kinds say what is true for them, without asking for a state", async 
     status.text,
     /^\$\(warning\) .*did not confirm that it loaded\.$/,
   );
-  await settle();
+  await setImmediate();
   assert.deepEqual(subscriptions, []);
 });
 

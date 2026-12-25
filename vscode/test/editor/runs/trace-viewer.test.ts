@@ -9,22 +9,17 @@ import type {
   Step,
 } from "../../../src/editor/runs/trace-data.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 import { MarkdownString } from "../../vscode.ts";
 
 const { commands, env, languages, window, workspace } = fakeVscode({
-  OverviewRulerLane: { Left: 1 },
   Uri: {
-    joinPath: (_: unknown, folder: string, name: string) => folder + "/" + name,
+    joinPath: (_, folder, name) => folder + "/" + name,
     from: (parts: { authority: string }) => ({
       ...parts,
       toString: () => parts.authority,
     }),
-  },
-  EventEmitter: class {
-    event = () => {};
-    fire() {
-      languages.refreshes = (languages.refreshes ?? 0) + 1;
-    }
   },
   // Only what is said, without the marks around it.
   MarkdownString: class extends MarkdownString {
@@ -33,17 +28,15 @@ const { commands, env, languages, window, workspace } = fakeVscode({
     }
   },
 });
-commands.registerCommand = (id: string, run: unknown) => {
-  commands[id] = run;
-};
 Object.assign(languages, {
   registerDefinitionProvider() {},
   registerCodeLensProvider(_: unknown, provider: CodeLensProvider) {
     languages.lenses = provider.provideCodeLenses;
+    provider.onDidChangeCodeLenses!(() => (languages.refreshed = true));
   },
 });
 Object.assign(window, {
-  createStatusBarItem: () => (window.status = { show() {}, hide() {} }),
+  createStatusBarItem: () => (window.status = fakeStatusBarItem()),
   createTextEditorDecorationType: (options: unknown) => options,
   onDidChangeActiveTextEditor() {},
 });
@@ -231,24 +224,21 @@ test("inspecting a visit drops pending variable changes on step or connection ch
   let finish!: (value: unknown) => void;
   let calls = 0;
   let active = true;
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      request(type: string, fields: unknown) {
-        assert.equal(type, "trace/get");
-        assert.deepEqual(fields, {
-          domain: "script",
-          item_id: "test",
-          run_id: "run",
-        });
-        calls++;
-        return new Promise((resolve) => {
-          finish = resolve;
-        });
-      },
+    request(type: string, fields: unknown) {
+      assert.equal(type, "trace/get");
+      assert.deepEqual(fields, {
+        domain: "script",
+        item_id: "test",
+        run_id: "run",
+      });
+      calls++;
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
     },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  });
   const h = await viewer(
     [0, 1].map((i) => ({
       time: i,
@@ -275,15 +265,12 @@ test("inspecting a visit drops pending variable changes on step or connection ch
 });
 
 test("inspecting a visit of a run that is gone says so", async () => {
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      async request() {
-        throw new Error("The trace could not be found");
-      },
+    async request() {
+      throw new Error("The trace could not be found");
     },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  });
   const h = await viewer(
     [{ time: 0, path: "sequence/0", failed: false, outcome: "Recorded" }],
     () => remote,
@@ -429,15 +416,12 @@ test("status announces recorded step position and missing source without raw tra
 
 test("step both ways through repeated visits without wrapping or calling Home Assistant", async () => {
   const requests: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      async request(type: string) {
-        requests.push(type);
-      },
+    async request(type: string) {
+      requests.push(type);
     },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  });
   const first = { time: 1, path: "condition/0" };
   const h = await viewer(
     [
@@ -623,7 +607,7 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
     fail(new Error("late"));
     await assert.rejects(pending);
     assert.equal(show.snapshot(doc.uri)?.steps, steps);
-    assert.ok(languages.refreshes);
+    assert.ok(languages.refreshed);
     const count = lines.length;
     await commands["spook.traceStepLens"](...old.command.arguments);
     assert.equal(lines.length, count);
@@ -702,16 +686,13 @@ test("the full error is read when somebody asks, with a warning, and copied only
     trace: { "action/0": [{ timestamp: at, error: "token hunter2" }] },
   };
   const calls: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
-    client: {
-      async request(type: string) {
-        calls.push(type);
-        return answer;
-      },
+    async request(type: string) {
+      calls.push(type);
+      return answer;
     },
-  } as unknown as import("../../../src/connection/session.ts").Remote;
+  });
   let connected: typeof remote | undefined = remote;
   const h = await viewer([failure], () => connected);
   assert.deepEqual(calls, [], "Nobody asked yet.");

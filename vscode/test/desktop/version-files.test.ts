@@ -26,6 +26,7 @@ import type {
   Limits,
   Version,
 } from "../../src/editor/drafts/history/versions.ts";
+import { fakeSecrets } from "../storage.ts";
 
 const home = "https://house.example/";
 const other = "https://other.example/";
@@ -47,11 +48,7 @@ async function computer(t: TestContext) {
   t.after(() => rm(folder, { recursive: true, force: true }));
   const root = join(folder, "history");
   const values = new Map<string, string>();
-  const secrets = {
-    get: async (key: string) => values.get(key),
-    store: async (key: string, value: string) => void values.set(key, value),
-    delete: async (key: string) => void values.delete(key),
-  };
+  const secrets = fakeSecrets(values);
   const files = async () =>
     (
       await readdir(root, { recursive: true, withFileTypes: true }).catch(

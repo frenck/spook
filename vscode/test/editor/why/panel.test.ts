@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as settle } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import {
   changed,
   device,
@@ -16,19 +17,9 @@ import {
   whyNotFacts,
 } from "./answers.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, commands = {};
-  export const ViewColumn = { One: 1, Beside: -2 };
-`);
-const { window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
-});
+const { window, commands } = fakeVscode();
+
 const { registerWhy } = await import("../../../src/editor/why/register.ts");
-hooks.deregister();
 
 type Piece = string | { name: string; target: number };
 type View = {
@@ -60,20 +51,18 @@ function host() {
   const did: string[] = [];
   const warned: string[] = [];
   const makeRemote = (home = "https://home.test/") =>
-    ({
+    fakeRemote({
       home,
       name: "Home",
       timeZone: "Europe/Amsterdam",
-      client: {
-        result: { capabilities: ["entity.why", "automation.why_not"] },
-        request(type: string, fields: Record<string, unknown>) {
-          requests.push([type, fields]);
-          return new Promise((resolve, reject) =>
-            answers.push({ resolve, reject }),
-          );
-        },
+      capabilities: ["entity.why", "automation.why_not"],
+      request(type: string, fields: Record<string, unknown>) {
+        requests.push([type, fields]);
+        return new Promise((resolve, reject) =>
+          answers.push({ resolve, reject }),
+        );
       },
-    }) as unknown as Remote;
+    });
 
   function makePanel() {
     let gone!: () => void;
@@ -138,16 +127,16 @@ function host() {
       const answer = answers.shift()!;
       if (value instanceof Error) answer.reject(value);
       else answer.resolve(value);
-      await settle();
+      await setImmediate();
     },
     async send(message: object) {
       panels.at(-1)!.send(message);
-      await settle();
+      await setImmediate();
     },
     async connect(next?: Remote, away?: string) {
       current = next;
       why.changeHome(next, away);
-      await settle();
+      await setImmediate();
     },
   };
 }
@@ -385,7 +374,7 @@ test("another moment is a question of its own, and shows which one", async () =>
   window.showQuickPick = async (items: unknown[]) => items.at(-1);
   window.showInputBox = async () => "2026-12-20 23:14";
   await h.send({ action: "time" });
-  await settle();
+  await setImmediate();
   assert.deepEqual(h.requests.at(-1), [
     "spook/editor/why",
     { entity_id: "light.hallway", when: "2026-12-20T23:14:59.999" },

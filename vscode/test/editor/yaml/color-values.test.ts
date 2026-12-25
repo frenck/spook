@@ -5,9 +5,10 @@ import {
   colorText,
   colorValues as valuesOf,
 } from "../../../src/editor/yaml/color-values.ts";
+import { fakeDocument } from "../../document.ts";
 
 const colorValues = (text: string, area?: string) =>
-  valuesOf({ version: 1, getText: () => text }, area);
+  valuesOf(fakeDocument(text), area);
 
 test("quoted hex keeps its quotes, case and shorthand when possible", () => {
   const text = `views:

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { turns as quiet, waitFor } from "../../wait-for.ts";
 import { bytes, fakeHome, part, sha } from "./home.ts";
-import { mock, openWindow, overwrite, settle } from "./vscode.ts";
+import { openWindow, overwrite, settle, state, vscode } from "./vscode.ts";
 
-const { FileChangeType } = mock;
+const { FileChangeType } = vscode;
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
 const lostAnswer = () => {
   throw Object.assign(new Error("Connection lost"), { code: "disconnected" });
@@ -81,9 +82,9 @@ test("what Home Assistant keeps for itself stays out of sight, until somebody wa
   assert.equal(text(await provider.readFile(at(".HA_VERSION"))), "2026.12.3");
 
   async function choose(hide: boolean) {
-    mock.state.settings[setting] = hide;
+    state.settings[setting] = hide;
     events.length = 0;
-    for (const changed of mock.state.handlers.settings)
+    for (const changed of state.handlers.settings)
       changed({ affectsConfiguration: (name: string) => name === setting });
     return events.map(({ type, uri }) => [type, uri.path.split("House/")[1]]);
   }
@@ -434,7 +435,7 @@ test("a save that got lost for long is looked up once the home is back", async (
 });
 
 test("a lost save gives the next editor of that file no permission", async (t) => {
-  const { Manual, AfterDelay } = mock.TextDocumentSaveReason;
+  const { Manual, AfterDelay } = vscode.TextDocumentSaveReason;
   for (const [how, reason] of Object.entries({ Manual, AfterDelay }))
     await t.test(how, async (sub) => {
       const { server, view, doc, back } = await lostForLong(sub, "after");
@@ -491,7 +492,7 @@ test("a dropped connection keeps every file in its place, and saves nothing by i
   await view.provider.readDirectory(view.root);
   const doc = view.open("a.yaml", "a: 1\n");
   view.window.tabGroups.all = [
-    { tabs: [{ input: new mock.TabInputText(doc.uri), isDirty: false }] },
+    { tabs: [{ input: new vscode.TabInputText(doc.uri), isDirty: false }] },
   ];
   view.disconnect("reconnecting");
   view.events.length = 0;
@@ -521,10 +522,13 @@ test("signing out takes the files off the screen, and leaves unsaved text", asyn
   view.window.tabGroups.all = [
     {
       tabs: [
-        { input: new mock.TabInputText(mine.uri), isDirty: true },
-        { input: new mock.TabInputText(other.uri), isDirty: false },
+        { input: new vscode.TabInputText(mine.uri), isDirty: true },
+        { input: new vscode.TabInputText(other.uri), isDirty: false },
         {
-          input: new mock.TabInputCustom(picture, "imagePreview.previewEditor"),
+          input: new vscode.TabInputCustom(
+            picture,
+            "imagePreview.previewEditor",
+          ),
           isDirty: false,
         },
       ],
@@ -584,7 +588,7 @@ test("the first time says who else gets to these files, and never again", async 
   const bound = new Map<string, unknown>();
   // Connected, and no folder in the Explorer: nothing to say yet.
   openWindow(server, { bound, first: true, mounted: false });
-  assert.deepEqual(mock.state.messages, []);
+  assert.deepEqual(state.messages, []);
 
   const view = openWindow(server, { bound, first: true });
   assert.equal(view.messages().length, 1);
@@ -689,7 +693,7 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
   const tick = async (time: number) => {
     t.mock.timers.tick(time);
     for (let i = 0; i < 50; i++) await Promise.resolve();
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
   };
   const server = fakeHome({ "configuration.yaml": "a: 1\n" });
   const view = openWindow(server);
@@ -765,7 +769,7 @@ test("a large upload stops at the last moment for somebody who types", async (t)
 test("a browser that sends files over others gets a question first", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const files = { "www/a.txt": "a", "www/b.txt": "b", "www/c.txt": "c" };
-  const { env, UIKind } = mock;
+  const { env, UIKind } = vscode;
   env.uiKind = UIKind.Web;
   t.after(() => (env.uiKind = UIKind.Desktop));
 
@@ -988,7 +992,7 @@ test("a comparison is a yes to the version on the screen, not to one that came a
 
   // Auto Save chooses nothing, also with both versions on the screen.
   tab.isActive = true;
-  const { AfterDelay } = mock.TextDocumentSaveReason;
+  const { AfterDelay } = vscode.TextDocumentSaveReason;
   await assert.rejects(
     save(doc, undefined, AfterDelay),
     /changed on Canal House/,
@@ -1149,7 +1153,7 @@ test("somebody who types on while it saves still saves", async () => {
   await view.provider.readFile(view.at("a.yaml"));
   const doc = view.open("a.yaml", "a: 1\r\n");
   view.show(doc, "a: 2\r\n");
-  view.state.handlers.saving.forEach((tell: Function) =>
+  view.state.handlers.saving.forEach((tell: (event: object) => void) =>
     tell({ document: doc }),
   );
   // Formatted on the way out, and then the next letters.
@@ -1486,7 +1490,7 @@ test("a link that became a folder is not deleted as that link", async () => {
 test("a write that waits is not sent over the next connection", async (t) => {
   await t.test("behind a question", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const { env, UIKind } = mock;
+    const { env, UIKind } = vscode;
     env.uiKind = UIKind.Web;
     t.after(() => (env.uiKind = UIKind.Desktop));
     const server = fakeHome({ "a.txt": "old" });

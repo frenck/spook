@@ -1,30 +1,24 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, env = {}, Uri = { parse: value => value };
-  export const workspace = { isTrusted: true };
-  export const window = {
-    setStatusBarMessage() {}, showWarningMessage() {}, showInformationMessage() {}
-  };
-`);
-const { commands, env, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { commands, env, window, workspace } = fakeVscode({
+  Uri: { parse: String },
+  workspace: { isTrusted: true },
+  window: {
+    setStatusBarMessage() {},
+    showWarningMessage() {},
+    showInformationMessage() {},
   },
 });
+
 const { showYamlDashboard } =
   await import("../../../src/editor/dashboards/yaml-browser.ts");
-hooks.deregister();
 
 type Show = Parameters<typeof showYamlDashboard>;
 const base = "https://home.test/prefix/";
@@ -36,18 +30,13 @@ function host() {
   const dispatched: [string, string][] = [];
   const text = "views:\n  - path: home\n  - path: café\n    title: Private\n";
   const folder = { uri: { toString: () => "file:///config" } };
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: {
       scheme: "file",
       path: "/config/" + path,
       toString: () => "file:///config/" + path,
     },
-    isClosed: false,
-    isDirty: false,
-    version: 1,
-    getText: () => text,
-    offsetAt: (offset: number) => offset,
-  };
+  });
   window.activeTextEditor = {
     document: doc,
     selection: { active: text.indexOf("Private") },
@@ -67,18 +56,15 @@ function host() {
     afterList: () => {},
     afterDiscovery: () => {},
   };
-  const remote = {
+  const remote = fakeRemote({
     home: studioHome,
-    address: studioHome,
-    client: {
-      result: { capabilities: ["dashboard.open"] },
-      async request(type: string) {
-        assert.equal(type, "lovelace/dashboards/list");
-        state.afterList();
-        return [{ url_path: id, mode: state.mode, title: "Kitchen" }];
-      },
+    capabilities: ["dashboard.open"],
+    async request(type: string) {
+      assert.equal(type, "lovelace/dashboards/list");
+      state.afterList();
+      return [{ url_path: id, mode: state.mode, title: "Kitchen" }];
     },
-  } as unknown as Remote;
+  });
   let current: Remote | undefined = remote;
   commands.getCommands = async () => {
     state.afterDiscovery();

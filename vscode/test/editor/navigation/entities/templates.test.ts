@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { templateDefinitions } from "../../../../src/editor/navigation/entities/templates.ts";
+import { fakeDocument } from "../../../document.ts";
 
 function definitions(text: string, area = "template") {
-  return templateDefinitions({ version: 1, getText: () => text }, area);
+  return templateDefinitions(fakeDocument(text), area);
 }
 
 test("prefix explicit state and trigger entity unique IDs and preserve scalar ranges", () => {
@@ -79,10 +80,7 @@ unknown: {unique_id: extra}`;
   }
   assert.deepEqual(definitions(section, "script"), []);
   assert.deepEqual(definitions(merged, "package"), []);
-  assert.deepEqual(
-    templateDefinitions({ version: 1, getText: () => root }, undefined),
-    [],
-  );
+  assert.deepEqual(templateDefinitions(fakeDocument(root), undefined), []);
 });
 
 test("reject ambiguous entity IDs and never fall back to a bare ID for an unknown prefix", () => {

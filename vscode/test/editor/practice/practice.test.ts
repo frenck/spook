@@ -12,6 +12,7 @@ import type {
 import type { Remote } from "../../../src/connection/session.ts";
 import { initializeTranslations } from "../../../src/i18n.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 
 const {
   commands,
@@ -44,16 +45,7 @@ Object.assign(languages, {
 });
 Object.assign(window, {
   tabGroups: { onDidChangeTabs: hear(window, "tabs") },
-  createStatusBarItem: () =>
-    (window.status = {
-      visible: false,
-      show() {
-        this.visible = true;
-      },
-      hide() {
-        this.visible = false;
-      },
-    }),
+  createStatusBarItem: () => (window.status = fakeStatusBarItem()),
   onDidChangeActiveTextEditor: hear(window, "activated"),
   showInformationMessage: (text: string) => window.messages.push(text),
 });

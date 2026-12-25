@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setImmediate as flush } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { SecretStorage } from "vscode";
 
@@ -10,6 +10,7 @@ import {
   type TemplatePin,
   templatePins,
 } from "../../../src/editor/watch/storage.ts";
+import { fakeSecrets } from "../../storage.ts";
 
 const home = "https://house.test/a/";
 const other = "https://house.test/b/";
@@ -18,17 +19,7 @@ const two = { template: "{{ now() }}" };
 
 function fixture() {
   const values = new Map<string, string>();
-  const secrets = {
-    async get(key: string) {
-      return values.get(key);
-    },
-    async store(key: string, value: string) {
-      values.set(key, value);
-    },
-    async delete(key: string) {
-      values.delete(key);
-    },
-  } as unknown as SecretStorage;
+  const secrets = fakeSecrets(values);
   return { values, secrets, pins: templatePins(secrets) };
 }
 
@@ -135,7 +126,7 @@ test("a list that is read late does not bring back what was cleared", async () =
   await reading;
   // Without a queue, the clear is done long before the read is.
   const clear = pins.clear(home);
-  for (let turn = 0; turn < 50; turn++) await flush();
+  for (let turn = 0; turn < 50; turn++) await setImmediate();
   release();
   await Promise.all([late, clear]);
   assert.equal(values.size, 0);
@@ -209,7 +200,7 @@ test("what cannot be read is not disclosed and never written over, and this wind
       get: secrets.get,
       store: secrets.store,
       delete: secrets.delete,
-    } as SecretStorage);
+    } as unknown as SecretStorage);
     assert.deepEqual(await fresh.list(home), { pins: [], trouble: "read" });
 
     const kept = { pins: [two], trouble: "read" };

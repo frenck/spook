@@ -1,32 +1,21 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import type {
   Branch,
   Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const window={},workspace={};
- export const chooseDocumentIcon=()=>window.icon;
-`);
-const { window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode" || id.endsWith("/icon-picker.ts")
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
-  },
+const { window, workspace } = fakeVscode();
+fakeModule((name) => name.endsWith("/icon-picker.ts"), {
+  chooseDocumentIcon: () => window.icon,
 });
 const { organizeHome } =
   await import("../../../../src/editor/explore/tree/organize.ts");
-hooks.deregister();
 
 function host() {
   const writes: unknown[] = [];
@@ -39,16 +28,13 @@ function host() {
   const inputs: string[] = [];
   const selections: number[] = [];
   const nodes = new Set<unknown>([floor, area, device, entity, label]);
-  const remote = {
+  const remote = fakeRemote({
     home: "https://house.test/",
-    address: "https://house.test/",
     name: "House",
-    client: {
-      async request(type: string, fields: unknown) {
-        writes.push([type, fields]);
-      },
+    async request(type: string, fields: unknown) {
+      writes.push([type, fields]);
     },
-  } as unknown as Remote;
+  });
   const state = {
     active: remote,
     registry: targetRegistry({

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -8,29 +7,21 @@ import { parse } from "yaml";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import { note, openLog } from "../../../src/log.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={}, env={clipboard:{}}, window={}, version="1.130.0";
-  export const Uri={parse:value=>value};
-`);
-const { commands, env, window } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
+const { commands, env, window } = fakeVscode({
+  env: { clipboard: {} },
+  version: "1.130.0",
+  Uri: { parse: String },
 });
+
 const { problemReport, registerProblemReport, whereItRuns } =
   await import("../../../src/connection/details/problem.ts");
-hooks.deregister();
 
-const remote = {
+const remote = fakeRemote({
   name: "Lee's house",
   home: "https://kitchen.example:8123/",
-  address: "https://kitchen.example:8123/",
   client: {
     homeassistant: "2026.12.1",
     result: {
@@ -39,7 +30,7 @@ const remote = {
       capabilities: ["script.open", "light.hallway"],
     },
   },
-} as unknown as Remote;
+});
 
 function host(t: TestContext) {
   const log = openLog({ info() {}, warn() {} });

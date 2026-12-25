@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, l10n } from "vscode";
 
@@ -9,22 +9,17 @@ import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Address } from "../../src/connection/home.ts";
 import type { Home } from "../../src/connection/home.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
-import type { Remote } from "../../src/connection/session.ts";
 import { initializeTranslations } from "../../src/i18n.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
 
-const api =
-  "data:text/javascript,export const commands={},env={},Uri={joinPath:(a,b)=>a+'/'+b},window={},workspace={isTrusted:true}";
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
+const { commands, window, workspace } = fakeVscode({
+  Uri: { joinPath: (a, b) => a + "/" + b },
+  workspace: { isTrusted: true },
 });
+
 const { welcomePage } = await import("../../src/connection/welcome.ts");
 const { homeContents } = await import("../../src/connection/home-contents.ts");
-hooks.deregister();
 
 type Message = Record<string, unknown> & { id?: string; name?: string };
 
@@ -81,8 +76,6 @@ function open(
   };
 }
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
 test("a home in the list follows its name, and stays the same row", async (t) => {
   t.after(() => knowSavedHomes([]));
   const first = { home: "https://first.example/", name: "Home" };
@@ -131,21 +124,18 @@ function connection(
   const requests: string[] = [];
   return {
     requests,
-    remote: {
+    remote: fakeRemote({
       home: "https://house.example/",
-      address: "https://house.example/",
       name: "My Home",
-      client: {
-        result: { capabilities },
-        request(type: string) {
-          requests.push(type);
-          if (type === "get_states") return states();
-          if (type === "lovelace/dashboards/list")
-            return Promise.reject(new Error("private"));
-          return Promise.resolve([]);
-        },
+      capabilities,
+      request(type: string) {
+        requests.push(type);
+        if (type === "get_states") return states();
+        if (type === "lovelace/dashboards/list")
+          return Promise.reject(new Error("private"));
+        return Promise.resolve([]);
       },
-    } as unknown as Remote,
+    }),
   };
 }
 
@@ -302,7 +292,7 @@ test("a connection shows in place, with only what is known of the home", async (
       "openConfigurationFolder",
     ],
   });
-  await flush();
+  await setImmediate();
   // The dashboards could not be read, so nothing is said about them.
   assert.equal(h.news().at(-1)?.detail, "2 automations, 1 script");
   assert.equal(h.revealed(), 0);
@@ -322,7 +312,7 @@ test("a drop keeps the page and says from when it is, a goodbye clears it", asyn
   const { remote } = connection(states);
   h.update(remote);
   await h.say("ready");
-  await flush();
+  await setImmediate();
   h.news();
 
   const away: Away = {
@@ -358,12 +348,12 @@ test("a home that is still starting is not counted yet", async () => {
   const { remote, requests } = connection(states);
   remote.starting = true;
   h.update(remote);
-  await flush();
+  await setImmediate();
   assert.equal(h.news().at(-1)?.detail, "My Home is starting");
   assert.deepEqual(requests, []);
   remote.starting = false;
   h.update(remote);
-  await flush();
+  await setImmediate();
   assert.equal(h.news().at(-1)?.detail, "2 automations, 1 script");
 });
 
@@ -381,7 +371,7 @@ test("a late count of another home and a hidden page stay silent", async () => {
   h.update();
   h.news();
   answer(await states());
-  await flush();
+  await setImmediate();
   assert.deepEqual(h.news(), []);
 
   h.look(false);

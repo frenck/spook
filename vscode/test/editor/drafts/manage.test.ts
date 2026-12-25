@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   Draft,
   type EditorAPI,
@@ -15,6 +14,7 @@ import {
   requireSaved,
   savedName,
 } from "../../../src/editor/drafts/manage.ts";
+import { fakeRemote } from "../../home.ts";
 
 test("rename only changes the top-level alias, preserving the rest of the text", () => {
   for (const text of [
@@ -41,17 +41,14 @@ const saved: ManagedDocument = {
 function fixture() {
   const calls: unknown[] = [];
   const draft = new Draft(home, { kind: "dashboard", id: saved.key }, saved);
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["dashboard.rename", "dashboard.delete"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        return { ...saved, revision: "two" };
-      },
+    capabilities: ["dashboard.rename", "dashboard.delete"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      return { ...saved, revision: "two" };
     },
-  } as unknown as Remote;
+  });
   return { draft, remote, calls };
 }
 

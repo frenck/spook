@@ -1,29 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { DocumentKind } from "../../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const languages={registerCompletionItemProvider(selector,provider){this.provider=provider;return {dispose(){}}}};
- export class CompletionItem {constructor(label,kind){this.label=label;this.kind=kind}}
- export const CompletionItemKind={Snippet:27};
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class SnippetString {constructor(value){this.value=value}}
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return id === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(id, context);
+const { languages } = fakeVscode({
+  languages: {
+    registerCompletionItemProvider(_, provider) {
+      this.provider = provider;
+      return { dispose() {} };
+    },
   },
 });
+
 const { registerTemplateSnippets } =
   await import("../../../../src/editor/templates/snippets/provider.ts");
-hooks.deregister();
 
 type Item = {
   filterText: string;

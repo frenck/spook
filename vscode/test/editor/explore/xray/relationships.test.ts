@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { readXray } from "../../../../src/editor/explore/xray/relationships.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const lamp = "light.hall";
 const hub = "a".repeat(32);
@@ -12,17 +12,15 @@ const bulb = "b".repeat(32);
 const automation = "automation.hall";
 function fixture(impact: unknown, reach?: unknown) {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      result: { capabilities: ["xray.browse"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        const value = type === "spook/xray/impact" ? impact : reach;
-        if (value instanceof Error) throw value;
-        return value;
-      },
+  const remote = fakeRemote({
+    capabilities: ["xray.browse"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      const value = type === "spook/xray/impact" ? impact : reach;
+      if (value instanceof Error) throw value;
+      return value;
     },
-  } as unknown as Remote;
+  });
   return { remote, calls };
 }
 

@@ -1,42 +1,30 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CancellationToken, DataTransfer } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import type {
   ExplorerCategory,
   ExplorerFile,
   ExplorerFolder,
 } from "../../../../src/editor/workspace/explorer-model.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export class DataTransferItem {constructor(value){this.value=value}}",
-  );
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+fakeVscode();
+
 const { categoryDrag } =
   await import("../../../../src/editor/workspace/categories/drag.ts");
-hooks.deregister();
 
 type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
 function fixture(
   kind: "script" | "automation" | "dashboard" = "automation",
   enabled?: () => boolean,
 ) {
-  const remote = {
+  const remote = fakeRemote({
     home: "https://private.test",
-    address: "https://private.test",
-    client: { result: { capabilities: ["editor.change_category"] } },
-  } as unknown as Remote;
+    capabilities: ["editor.change_category"],
+  });
   const file = (id: string): ExplorerFile => ({
     remote,
     ref: { kind, id: kind + "." + id },

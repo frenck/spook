@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
@@ -38,7 +39,7 @@ test("failed pin cleanup waits for pending watches and never exposes storage err
     message: "Could not clear pinned items or saved watches.",
   });
   await started;
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(settled, false);
   release();
   await checked;

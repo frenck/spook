@@ -1,25 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { TextDocument } from "vscode";
-
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {};
-  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
-`);
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
-});
+const { window } = fakeVscode();
+
 const { lineOf, showLine } = await import("../../../src/editor/why/line.ts");
-hooks.deregister();
 
 const saved = `alias: Hallway
 triggers:
@@ -157,19 +146,14 @@ function fixture(value: unknown) {
   window.showInformationMessage = async (message: string) =>
     void told.push(message);
   const requests: unknown[] = [];
-  const remote = {
-    client: {
-      async request(type: string, fields: unknown) {
-        requests.push([type, fields]);
-        if (value instanceof Error) throw value;
-        return value;
-      },
+  const remote = fakeRemote({
+    async request(type: string, fields: unknown) {
+      requests.push([type, fields]);
+      if (value instanceof Error) throw value;
+      return value;
     },
-  } as unknown as Remote;
-  const doc = {
-    getText: () => saved,
-    positionAt: (offset: number) => offset,
-  } as unknown as TextDocument;
+  });
+  const doc = fakeDocument(saved);
   return { shown, told, requests, remote, doc };
 }
 

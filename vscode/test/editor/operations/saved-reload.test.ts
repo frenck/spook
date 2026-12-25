@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -8,29 +7,22 @@ import {
   configuration,
   project,
 } from "../../../src/editor/configuration/project.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 import { turns as flush } from "../../wait-for.ts";
-import { type Call, fakeRemote, services } from "./fixtures.ts";
+import { inMemory } from "../configuration/files.ts";
+import { type Call, recordingHome, services } from "./fixtures.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment = {Left: 1};
-  export const TextDocumentSaveReason = {Manual: 1, AfterDelay: 2};
-  export class Range { constructor(...at) { this.at = at; } }
-  export class MarkdownString {
-    value = "";
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-  export const Uri = {parse: (text) => ({
-    toString: () => text,
-    path: text.replace(/^[^:]+:\\/\\/[^/]*/, ""),
-  })};
-  const events = {};
-  const on = (name) => (fn) => { events[name] = fn; return {dispose() {}}; };
-  export const status = {show() {}, hide() {}};
-  export const window = {createStatusBarItem: () => status};
-  export const workspace = {
+const events: any = {};
+const on = (name: string) => (fn: any) => {
+  events[name] = fn;
+  return { dispose() {} };
+};
+const status = fakeStatusBarItem();
+const { commands, Uri, workspace } = fakeVscode({
+  window: { createStatusBarItem: () => status },
+  workspace: {
     events,
     textDocuments: [],
     fs: {},
@@ -38,22 +30,17 @@ const stub =
     onDidChangeTextDocument: on("change"),
     onWillSaveTextDocument: on("will"),
     onDidSaveTextDocument: on("save"),
-  };
-  export const commands = {
-    ran: {},
+  },
+  commands: {
     context: {},
-    registerCommand(id, fn) { this.ran[id] = fn; },
-    async executeCommand(_, key, value) { this.context[key] = value; },
-  };
-`);
-const { commands, Uri, workspace, status } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
+    async executeCommand(_, key, value) {
+      this.context[key] = value;
+    },
+  },
 });
+
 const { savedReload } =
   await import("../../../src/editor/operations/saved-reload.ts");
-hooks.deregister();
 
 const manual = 1;
 const afterDelay = 2;
@@ -70,7 +57,6 @@ function fixture(
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const texts: string[] = [];
-  let visible = false;
   let text = "";
   Object.defineProperty(status, "text", {
     configurable: true,
@@ -80,15 +66,14 @@ function fixture(
       texts.push(value);
     },
   });
-  status.show = () => (visible = true);
-  status.hide = () => (visible = false);
+  status.visible = false;
   status.command = undefined;
   workspace.textDocuments = [];
 
   let hear: ((event: unknown) => void) | undefined;
   let subscriptions = 0;
   function remoteOf(home?: string) {
-    const { remote, calls } = fakeRemote(
+    const { remote, calls } = recordingHome(
       ({ type }: Call) => (type === "get_services" ? services : {}),
       home,
     );
@@ -107,22 +92,7 @@ function fixture(
     folder: folder as typeof folder | undefined,
   };
 
-  const load = () =>
-    project({
-      async read(path) {
-        return files[path];
-      },
-      async list(path) {
-        const prefix = path ? path + "/" : "";
-        const names = new Map<string, boolean>();
-        for (const file of Object.keys(files)) {
-          if (!file.startsWith(prefix)) continue;
-          const [name, child] = file.slice(prefix.length).split("/");
-          names.set(name, !!child);
-        }
-        return [...names].map(([name, directory]) => ({ name, directory }));
-      },
-    });
+  const load = () => project(inMemory(files));
 
   const ran: unknown[] = [];
   let unreadable = 0;
@@ -145,11 +115,9 @@ function fixture(
   saved.changeHome(state.remote, undefined);
 
   function open(path: string) {
-    const doc = {
+    const doc = fakeDocument(() => files[path], {
       uri: Uri.parse(`${folder.uri}/${path}`),
-      isDirty: false,
-      getText: () => files[path],
-    };
+    });
     workspace.textDocuments.push(doc);
     workspace.events.open(doc);
     return {
@@ -177,7 +145,7 @@ function fixture(
     unreadable: (times: number) => (unreadable = times),
     texts,
     open,
-    says: () => (visible ? text : undefined),
+    says: () => (status.visible ? text : undefined),
     listening: () => subscriptions,
     hear: (service: string, data = {}) =>
       hear?.({
@@ -212,7 +180,7 @@ test("a save offers the reload that belongs to it, and never runs it", async (t)
   assert.ok(calls.every(({ type }) => type === "get_services"));
 
   assert.equal(status.command, "spook.reloadSaved");
-  await commands.ran["spook.reloadSaved"]();
+  await commands["spook.reloadSaved"]();
   assert.deepEqual(ran, [["automation.reload"]]);
 });
 
@@ -259,7 +227,7 @@ test("a file with an error has no reload, only the error", async (t) => {
     "$(error) Saved, but Home Assistant cannot read automations.yaml. It has a YAML error.",
   );
   assert.equal(status.command.command, "vscode.open");
-  await commands.ran["spook.reloadSaved"]();
+  await commands["spook.reloadSaved"]();
 
   file.save(hall);
   await wait();
@@ -283,13 +251,13 @@ test("a restart and an unknown part each say so", async (t) => {
   file.save(root.replace("yaml", "storage"));
   await wait();
   assert.equal(says(), waiting + "It needs a reload or a restart.");
-  await commands.ran["spook.reloadSaved"]();
+  await commands["spook.reloadSaved"]();
 
   // The home has no reload for this integration.
   file.save(root.replace("{}", "{server_port: 80}"));
   await wait();
   assert.equal(says(), waiting + "Restart Home Assistant");
-  await commands.ran["spook.reloadSaved"]();
+  await commands["spook.reloadSaved"]();
   assert.deepEqual(ran, ["choose", "restart"]);
 });
 
@@ -301,7 +269,7 @@ test("a macro has a reload of its own", async (t) => {
   });
   open(path).save("{% macro b() %}{% endmacro %}");
   await wait();
-  await commands.ran["spook.reloadSaved"]();
+  await commands["spook.reloadSaved"]();
   assert.deepEqual(ran, [["homeassistant.reload_custom_templates"]]);
 });
 
@@ -328,7 +296,7 @@ test("somebody can dismiss it, and the next save starts again", async (t) => {
   open("automations.yaml").save(hall);
   await wait();
   assert.match(status.tooltip.value, /command:spook\.dismissReload/);
-  commands.ran["spook.dismissReload"]();
+  commands["spook.dismissReload"]();
   assert.equal(says(), undefined);
 
   open("scripts.yaml").save("hall: {sequence: []}");
@@ -445,11 +413,10 @@ test("typing kept from before is compared with the file on the home", async (t) 
   const { says, wait, saved, state } = fixture(t, { [configuration]: root });
   const after = root.replace("script: {}", "script: {hall: {}}");
   workspace.fs.readFile = async () => new TextEncoder().encode(root);
-  const doc = {
+  const doc = fakeDocument(after, {
     uri: Uri.parse(`${folder.uri}/${configuration}`),
     isDirty: true,
-    getText: () => after,
-  };
+  });
   workspace.textDocuments = [doc];
   saved.changeHome(state.remote, undefined);
   await wait();

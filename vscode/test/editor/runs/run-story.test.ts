@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Recording } from "../../../src/editor/runs/recording.ts";
 import {
   failedHere,
@@ -14,6 +13,7 @@ import {
 import { stepLabels } from "../../../src/editor/runs/step-labels.ts";
 import { recordedRun, runs } from "../../../src/editor/runs/trace-data.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeRemote } from "../../home.ts";
 
 const day = "2026-03-01T";
 const at = (second: number) =>
@@ -275,15 +275,13 @@ test("the full error is of the step that was asked about", () => {
 });
 
 test("an ending that makes no sense is left alone", async () => {
-  const remote = {
-    client: {
-      result: { capabilities: ["run.ending"] },
-      request: async () => ({
-        errors: [{ path: 1 }, { path: "action/0", step_time: "soon" }, null],
-        called_by: 5,
-      }),
-    },
-  } as unknown as Remote;
+  const remote = fakeRemote({
+    capabilities: ["run.ending"],
+    request: async () => ({
+      errors: [{ path: 1 }, { path: "action/0", step_time: "soon" }, null],
+      called_by: 5,
+    }),
+  });
   const id = { domain: "script", key: "a", runId: "b" } as const;
   assert.deepEqual(await runEnding(remote, id), {
     errors: new Map(),

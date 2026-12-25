@@ -1,22 +1,16 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { Draft, render } from "../../../../src/editor/drafts/draft.ts";
 import type { DraftFiles } from "../../../../src/editor/workspace/draft-files.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub = "data:text/javascript,export const workspace={}";
-const { workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    if (name === "vscode") return { shortCircuit: true, url: stub };
-    return next(name, ctx);
-  },
-});
+const { workspace } = fakeVscode();
+
 const { managedLinks } =
   await import("../../../../src/editor/dashboards/editing/managed-links.ts");
-hooks.deregister();
 
 const path = "/my-wall/day";
 function saved(id: string, url = path) {
@@ -44,11 +38,11 @@ function fixture() {
     search: () => response,
     opened: (_id: string) => {},
   };
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: { result: state, request: async () => state.search() },
-  } as unknown as Remote;
+    request: async () => state.search(),
+    client: { result: state },
+  });
   function add(id: string, text = link, source = home) {
     const uri = { scheme: "spook", path: id, toString: () => id };
     const draft = new Draft(
@@ -57,13 +51,7 @@ function fixture() {
       { key: id, snapshot: { revision: "saved", text, base: text } },
     );
     drafts.set(id, draft);
-    const doc = {
-      uri,
-      version: 1,
-      isClosed: false,
-      isDirty: false,
-      getText: () => text,
-    };
+    const doc = fakeDocument(text, { uri });
     workspace.textDocuments.push(doc);
     return doc;
   }

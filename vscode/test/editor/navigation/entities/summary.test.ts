@@ -1,49 +1,35 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window = {
-  onDidChangeActiveTextEditor(handle) { this.activate = handle; }
-};
-export const workspace = {
-  registerTextDocumentContentProvider(scheme, provider) { this.provider = provider; }
-};
-export const languages = {
-  registerCodeLensProvider(filter, provider) { this.provider = provider; }
-};
-export const commands = {
-  registerCommand(id, run) { this[id] = run; }
-};
-export class EventEmitter {
-  events = [];
-  event = this.events;
-  fire(value) { this.events.push(value); }
-}
-export class Location { constructor(uri) { this.uri = uri; } }
-export class CodeLens { constructor(range, command) { this.command = command; } }
-export class Range {}
-export const Uri = {
-  from(parts) { return {...parts, toString: () => JSON.stringify(parts)}; }
-};
-`);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { workspace, window, languages, commands } = fakeVscode({
+  window: {
+    onDidChangeActiveTextEditor(handle) {
+      this.activate = handle;
+    },
+  },
+  workspace: {
+    registerTextDocumentContentProvider(_, provider) {
+      this.provider = provider;
+      this.redrawn = [];
+      provider.onDidChange((uri: unknown) => this.redrawn.push(uri));
+    },
+  },
+  languages: {
+    registerCodeLensProvider(_, provider) {
+      this.provider = provider;
+      this.redrawn = 0;
+      provider.onDidChangeCodeLenses(() => this.redrawn++);
+    },
   },
 });
-const { workspace, window, languages, commands } = await import(api);
+
 const { registerEntitySummary } =
   await import("../../../../src/editor/navigation/entities/summary.ts");
-hooks.deregister();
 
 const entity = {
   id: "sensor.porch",
@@ -85,7 +71,7 @@ test("definition provides an opaque snapshot and a guarded Inspect Entity action
   assert.doesNotMatch(content(), /private/);
   assert.equal(location(remote, { ...entity, state: "14" })!.uri, uri);
   assert.match(content(), /14 °C/);
-  assert.deepEqual(workspace.provider.onDidChange, [uri]);
+  assert.deepEqual(workspace.redrawn, [uri]);
   const { command } = lenses()[0];
   const run = () => commands[command.command](...command.arguments);
   await run();
@@ -156,8 +142,8 @@ test("old lenses and content expire with trust, session or clear", async () => {
   await expired();
   session.current = remote;
   clear();
-  assert.deepEqual(workspace.provider.onDidChange, [uri]);
-  assert.equal(languages.provider.onDidChangeCodeLenses.length, 1);
+  assert.deepEqual(workspace.redrawn, [uri]);
+  assert.equal(languages.redrawn, 1);
   assert.notEqual(location(remote, entity)!.uri.toString(), uri.toString());
   await expired();
 });

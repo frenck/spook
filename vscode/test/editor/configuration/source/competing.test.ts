@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type {
@@ -13,32 +12,13 @@ import {
   type DocumentKind,
   Draft,
 } from "../../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeStatusBarItem } from "../../../status-bar-item.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment = { Left: 1 };
-  export const commands = { registerCommand(id, run) { this[id] = run } };
-  export const window = {}, workspace = {};
-  export class Uri {
-    constructor(path, scheme = "file") {
-      this.path = path;
-      this.scheme = scheme;
-      this.authority = this.query = this.fragment = "";
-    }
-  }
-`);
-const { commands, window, workspace, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+const { commands, window, workspace, Uri } = fakeVscode();
+
 const { registerCompetingEdits } =
   await import("../../../../src/editor/configuration/source/competing.ts");
-hooks.deregister();
 
 const home = "https://home.example/";
 function managed(kind: DocumentKind, address = home) {
@@ -56,32 +36,24 @@ function managed(kind: DocumentKind, address = home) {
 
 function fixture(path = "automations.yaml") {
   let remote: Remote | undefined = { home, name: "House" } as Remote;
-  const folder = { uri: new Uri("/config"), name: "config" } as WorkspaceFolder;
+  const folder = {
+    uri: Uri.file("/config"),
+    name: "config",
+  } as WorkspaceFolder;
   const linked = new Set([folder]);
   const file = {
-    uri: new Uri("/config/" + path),
+    uri: Uri.file("/config/" + path),
     isDirty: true,
     isClosed: false,
   };
   const draft = managed("automation");
   const buffer = {
-    uri: new Uri("/draft.yaml", "spook"),
+    uri: Uri.from({ scheme: "spook", path: "/draft.yaml" }),
     isDirty: false,
     isClosed: false,
   };
   const shown: unknown[] = [];
-  const status = {
-    accessibilityInformation: { label: "" },
-    visible: false,
-    command: "",
-    tooltip: "",
-    show() {
-      this.visible = true;
-    },
-    hide() {
-      this.visible = false;
-    },
-  };
+  const status = fakeStatusBarItem();
   const idle = () => ({ dispose() {} });
   Object.assign(window, {
     activeTextEditor: { document: file },

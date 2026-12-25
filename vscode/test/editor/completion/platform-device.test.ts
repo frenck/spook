@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import { suggestions } from "../../../src/editor/completion/suggestions.ts";
@@ -137,7 +138,7 @@ test("invalidated or disposed lists cannot supply suggestions, denied requests a
       }),
     );
     const pending = complete();
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
     assert.equal(requests.length, 2);
     if (dispose) data.platforms.dispose();
     else data.invalidateTargets();

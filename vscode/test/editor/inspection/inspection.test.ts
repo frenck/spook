@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import { inspectionIndex } from "../../../src/editor/inspection/inspection.ts";
+import { fakeDocument } from "../../document.ts";
 
 function inspectionPath(
   text: string,
@@ -10,11 +11,7 @@ function inspectionPath(
   saved: string,
   kind: DocumentKind,
 ) {
-  return inspectionIndex(
-    { version: 1, getText: () => text },
-    saved,
-    kind,
-  ).pathAt(offset);
+  return inspectionIndex(fakeDocument(text), saved, kind).pathAt(offset);
 }
 
 function inspectionRange(
@@ -23,11 +20,7 @@ function inspectionRange(
   saved: string,
   kind: DocumentKind,
 ) {
-  return inspectionIndex(
-    { version: 1, getText: () => text },
-    saved,
-    kind,
-  ).rangeFor(path);
+  return inspectionIndex(fakeDocument(text), saved, kind).rangeFor(path);
 }
 
 test("paired selections share one draft read per version and respect the saved revision", () => {
@@ -35,13 +28,10 @@ test("paired selections share one draft read per version and respect the saved r
     "views:\n  - path: home\n    cards:\n      - type: tile\n        entity: light.hall\n        name: Hall";
   let text = saved.replace("Hall", "Entry");
   let reads = 0;
-  const doc = {
-    version: 1,
-    getText() {
-      reads++;
-      return text;
-    },
-  };
+  const doc = fakeDocument(() => {
+    reads++;
+    return text;
+  });
   const index = inspectionIndex(doc, saved, "dashboard");
   const path = ["views", 0, "cards", 0];
   const offset = text.indexOf("light.hall");

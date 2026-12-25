@@ -1,44 +1,27 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, workspace = {}, window = {};
-  export const FileType = { Directory: 2, File: 1 };
-  export const FileChangeType = { Created: 1, Deleted: 3 };
-  export const FileSystemError = {
-    FileNotFound: () => new Error("Missing"),
-    Unavailable: (message) => new Error(message),
-  };
-  export const languages = {
+const { languages } = fakeVscode({
+  languages: {
     registerWorkspaceSymbolProvider(provider) {
       this.provider = provider;
       return { dispose() {} };
+    },
+  },
+  SymbolInformation: class {
+    constructor(name: string) {
+      Object.assign(this, { name });
     }
-  };
-  export const Uri = { joinPath: (uri,...parts) => ({...uri, path:[uri.path, ...parts].join("/")}) };
-  export const SymbolKind = { File: 0 };
-  export class SymbolInformation { constructor(name) { this.name = name; } }
-  export class Location {}
-  export class Position {}
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
   },
 });
+
 const { workspaceFiles } =
   await import("../../../src/editor/workspace/workspace-files.ts");
-hooks.deregister();
 
 test("mounted scenes use negotiated listings, workspace symbols and root change events", async (t) => {
   const root = { scheme: "spook", authority: "mounted", path: "/house" } as Uri;
@@ -51,22 +34,17 @@ test("mounted scenes use negotiated listings, workspace symbols and root change 
   const requests: unknown[][] = [];
   const scene = { kind: "scene", id: "scene.evening", key: "key" };
   function remote(supported: boolean) {
-    return {
+    return fakeRemote({
       home,
-      address: home,
-      client: {
-        result: {
-          capabilities: supported
-            ? ["editor.files", "scene.open"]
-            : ["editor.files"],
-        },
-        async subscribe() {},
-        async request(...args: unknown[]) {
-          requests.push(args);
-          return supported ? [scene] : [];
-        },
+      capabilities: supported
+        ? ["editor.files", "scene.open"]
+        : ["editor.files"],
+      async subscribe() {},
+      async request(...args: unknown[]) {
+        requests.push(args);
+        return supported ? [scene] : [];
       },
-    } as unknown as Remote;
+    });
   }
   const uri = (name: string) => ({ ...root, path: root.path + name }) as Uri;
   const directories = async () =>
@@ -102,11 +80,12 @@ test("mounted scenes use negotiated listings, workspace symbols and root change 
   assert.equal(files.directory(uri("/scenes")), true);
   files.update(remote(false));
   assert.deepEqual(await directories(), original);
-  await assert.rejects(files.readDirectory(uri("/scenes")), /Missing/);
-  await assert.rejects(
-    files.entry(uri("/scenes/scene.evening.yaml")),
-    /Missing/,
-  );
+  await assert.rejects(files.readDirectory(uri("/scenes")), {
+    code: "FileNotFound",
+  });
+  await assert.rejects(files.entry(uri("/scenes/scene.evening.yaml")), {
+    code: "FileNotFound",
+  });
 });
 
 test("a catalog invalidated during its first request retries before listing", async (t) => {
@@ -116,11 +95,10 @@ test("a catalog invalidated during its first request retries before listing", as
   t.after(() => files.dispose());
   let invalidate: () => void;
   let calls = 0;
-  files.update({
-    home,
-    address: home,
-    client: {
-      result: { capabilities: ["editor.files"] },
+  files.update(
+    fakeRemote({
+      home,
+      capabilities: ["editor.files"],
       async subscribe(_cmd: string, _params: unknown, listener: () => void) {
         invalidate = listener;
       },
@@ -131,8 +109,8 @@ test("a catalog invalidated during its first request retries before listing", as
         }
         return [{ kind: "automation", id: "automation.hall", key: "42" }];
       },
-    },
-  } as unknown as Remote);
+    }),
+  );
   assert.deepEqual(
     await files.readDirectory({ ...root, path: "/house/automations" } as Uri),
     [["hall.yaml", 1]],
@@ -145,18 +123,17 @@ test("a folder says why its items cannot be listed instead of looking empty", as
   const home = "https://house.example/";
   const files = workspaceFiles({ root, home }, undefined, () => {});
   t.after(() => files.dispose());
-  files.update({
-    home,
-    address: home,
-    client: {
-      result: { capabilities: ["editor.files"] },
+  files.update(
+    fakeRemote({
+      home,
+      capabilities: ["editor.files"],
       async subscribe() {},
       request: async () => [
         { kind: "automation", unreadable: "not_editable" },
         { kind: "script", unreadable: "storage_error" },
       ],
-    },
-  } as unknown as Remote);
+    }),
+  );
   const folder = (name: string) => ({ ...root, path: "/house/" + name }) as Uri;
   await assert.rejects(
     files.readDirectory(folder("automations")),

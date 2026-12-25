@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as flush } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, TreeItem } from "vscode";
 
@@ -10,38 +9,14 @@ import type { CompletionSource } from "../../../src/editor/completion/source.ts"
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import type { Node } from "../../../src/editor/outline/nodes.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, workspace = {}, commands = {}, languages = {};
-  export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
-  export class ThemeIcon { constructor(id) { this.id = id } }
-  export class Range { constructor(start, end) { this.start = start; this.end = end } }
-  export class TreeItem {
-    constructor(label, collapsibleState) {
-      this.label = label;
-      this.collapsibleState = collapsibleState;
-    }
-  }
-  export class EventEmitter {
-    listeners = [];
-    event = (listener) => { this.listeners.push(listener); return { dispose() {} } };
-    fire(value) { for (const listener of this.listeners) listener(value) }
-    dispose() {}
-  }
-`);
-const { window, workspace, commands, languages } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
-});
+const { window, workspace, commands, languages } = fakeVscode();
+
 const { registerOutline } =
   await import("../../../src/editor/outline/outline.ts");
-hooks.deregister();
 
 type Doc = ReturnType<typeof document>;
 type Provider = {
@@ -66,19 +41,12 @@ actions:
 `;
 
 function document(path: string, text = automation) {
-  const doc = {
+  const doc = linedDocument(() => doc.text, {
     uri: { scheme: "file", path, toString: () => "file://" + path },
-    version: 1,
-    isClosed: false,
     yaml: true,
-    text,
-    getText: () => doc.text,
     offsetAt: (position: { offset: number }) => position.offset,
-    positionAt: (offset: number) => ({
-      offset,
-      line: doc.text.slice(0, offset).split("\n").length - 1,
-    }),
-  };
+    text,
+  });
   return doc;
 }
 
@@ -96,7 +64,6 @@ function host(
 ) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const listeners = new Map<string, (event: never) => void>();
-  const registered = new Map<string, (...args: unknown[]) => unknown>();
   const contexts: unknown[] = [];
   const shown: { doc: Doc; options: Record<string, unknown> }[] = [];
   const messages: string[] = [];
@@ -156,10 +123,6 @@ function host(
     match: (_: unknown, doc: Doc) => (doc.yaml ? 1 : 0),
   });
   Object.assign(commands, {
-    registerCommand(name: string, run: (...args: unknown[]) => unknown) {
-      registered.set(name, run);
-      return { dispose() {} };
-    },
     executeCommand(name: string, ...args: unknown[]) {
       if (name === "setContext") contexts.push(args);
     },
@@ -243,7 +206,6 @@ function host(
     },
     refresh,
     visibility,
-    registered,
     emit: (name: string, event: unknown) =>
       listeners.get(name)!(event as never),
     setHome(next: Entity[]) {
@@ -277,16 +239,16 @@ function host(
     },
     click(node: Node) {
       const { command, arguments: args } = provider.getTreeItem(node).command!;
-      return registered.get(command)!(...args);
+      return commands[command](...args);
     },
     async settle(ms = 300) {
       t.mock.timers.tick(ms);
-      await flush();
-      await flush();
+      await setImmediate();
+      await setImmediate();
     },
     async ready() {
-      await flush();
-      await flush();
+      await setImmediate();
+      await setImmediate();
     },
   };
 }
@@ -488,9 +450,9 @@ test("a row from an earlier outline does nothing", async (t) => {
 
   h.activate(second);
   await h.ready();
-  await h.registered.get("spook.revealOutline")!(...args);
-  await h.registered.get("spook.revealOutline")!(args[0], "nonsense");
-  await h.registered.get("spook.revealOutline")!("x", 5);
+  await commands["spook.revealOutline"](...args);
+  await commands["spook.revealOutline"](args[0], "nonsense");
+  await commands["spook.revealOutline"]("x", 5);
 
   assert.equal(h.shown.length, 0);
 });
@@ -504,10 +466,10 @@ test("a row drawn just before a refresh of the same text still works", async (t)
   const { arguments: args } = h.item(h.find("light.hall")!).command!;
   const drawn = h.changes.length;
 
-  await h.registered.get("spook.refreshOutline")!();
+  await commands["spook.refreshOutline"]();
   await h.ready();
   assert.ok(h.changes.length > drawn);
-  await h.registered.get("spook.revealOutline")!(...args);
+  await commands["spook.revealOutline"](...args);
 
   assert.equal(h.shown.length, 1);
   assert.equal(h.shown[0].doc, doc);
@@ -543,7 +505,7 @@ test("a row whose ID now stands for another place does nothing", async (t) => {
   const { arguments: args } = h.item(h.find("light.hall")!).command!;
   const [key, id, start] = args as [string, string, number];
 
-  await h.registered.get("spook.revealOutline")!(key, id, start - 1);
+  await commands["spook.revealOutline"](key, id, start - 1);
 
   assert.equal(h.shown.length, 0);
 });
@@ -592,7 +554,7 @@ test("pinning holds one document while the editor moves on", async (t) => {
   h.activate(first);
   await h.ready();
 
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", true]);
   assert.equal(h.tree.description, "first.yaml · Pinned");
 
@@ -608,7 +570,7 @@ test("pinning holds one document while the editor moves on", async (t) => {
   await h.settle();
   assert.ok(h.find("light.porch"));
 
-  h.registered.get("spook.unpinOutline")!();
+  commands["spook.unpinOutline"]();
   assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
   await h.ready();
   assert.equal(h.tree.description, "second.yaml");
@@ -621,7 +583,7 @@ test("a percent in the name of a file is just that", async (t) => {
   h.managed(doc);
   h.activate(doc);
   await h.ready();
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   assert.equal(h.tree.description, "100% of 20%25.yaml · Pinned");
 });
 
@@ -633,7 +595,7 @@ test("pinned navigation opens the pinned document, not the active one", async (t
   h.managed(second);
   h.activate(first);
   await h.ready();
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   h.activate(second);
   await h.ready();
 
@@ -650,7 +612,7 @@ test("closing the pinned document releases the pin", async (t) => {
   h.managed(second);
   h.activate(first);
   await h.ready();
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   h.activate(second);
   await h.ready();
 
@@ -665,7 +627,7 @@ test("closing the pinned document releases the pin", async (t) => {
 test("pinning with nothing to pin explains itself", async (t) => {
   const h = host(t);
 
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
 
   assert.equal(h.messages.length, 1);
   assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
@@ -995,7 +957,7 @@ test("pinning the visible outline discards a pending answer for another editor",
   h.activate(second);
   await h.ready();
   assert.equal(h.requested.at(-1), second);
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   h.release(second);
   await h.ready();
   assert.equal(h.tree.description, "first.yaml · Pinned");
@@ -1100,31 +1062,29 @@ function live(h: ReturnType<typeof host>) {
     ack: () => void;
     fail: () => void;
   }[] = [];
-  Object.assign(h.remote, {
-    client: {
-      subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        send: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        assert.ok(fields.entity_ids.length);
-        return new Promise<() => void>((resolve, reject) => {
-          const sub = {
-            ids: fields.entity_ids,
-            send,
-            stopped: false,
-            ack: () =>
-              resolve(() => {
-                sub.stopped = true;
-              }),
-            fail: () => reject(Error("unknown_command")),
-          };
-          subscriptions.push(sub);
-        });
-      },
+  h.remote.client = fakeRemote({
+    subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      send: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      assert.ok(fields.entity_ids.length);
+      return new Promise<() => void>((resolve, reject) => {
+        const sub = {
+          ids: fields.entity_ids,
+          send,
+          stopped: false,
+          ack: () =>
+            resolve(() => {
+              sub.stopped = true;
+            }),
+          fail: () => reject(Error("unknown_command")),
+        };
+        subscriptions.push(sub);
+      });
     },
-  });
+  }).client;
   return subscriptions;
 }
 
@@ -1305,7 +1265,7 @@ test("configuration edits leave a pinned managed outline and its live feed alone
   h.managed(doc);
   h.activate(doc);
   await h.ready();
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   await h.ready();
 
   const other = document("/config/other.yaml");
@@ -1323,7 +1283,7 @@ test("configuration edits leave a pinned managed outline and its live feed alone
   assert.equal(h.changes.length, changes);
   assert.equal(subscriptions.length, 1);
 
-  await h.registered.get("spook.refreshOutline")!();
+  await commands["spook.refreshOutline"]();
   assert.equal(h.requested.length, reads + 1);
   h.dispose();
 });
@@ -1344,34 +1304,31 @@ test("open the exact recent run, follow a resolved target and discard stale rows
     },
   });
   let stopped = 0;
-  Object.assign(h.remote, {
-    client: {
-      result: { capabilities: [] },
-      async request(type: string) {
-        if (type === "trace/list")
-          return [
-            {
-              domain: "automation",
-              item_id: "77",
-              run_id: "123",
-              timestamp: { start: "2026-01-02T03:00:00Z" },
-              script_execution: "finished",
-            },
-          ];
-        if (type === "explain_target")
-          return {
-            includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
-            excludes: [],
-          };
-        throw Error("Unexpected request");
-      },
-      async subscribe() {
-        return () => {
-          stopped++;
+  h.remote.client = fakeRemote({
+    async request(type: string) {
+      if (type === "trace/list")
+        return [
+          {
+            domain: "automation",
+            item_id: "77",
+            run_id: "123",
+            timestamp: { start: "2026-01-02T03:00:00Z" },
+            script_execution: "finished",
+          },
+        ];
+      if (type === "explain_target")
+        return {
+          includes: [{ type: "area", id: "hall", entities: ["light.desk"] }],
+          excludes: [],
         };
-      },
+      throw Error("Unexpected request");
     },
-  });
+    async subscribe() {
+      return () => {
+        stopped++;
+      };
+    },
+  }).client;
   const doc = document(
     "/config/arrival.yaml",
     "actions:\n  - action: light.turn_on\n    target: {area_id: hall}",
@@ -1392,7 +1349,7 @@ test("open the exact recent run, follow a resolved target and discard stale rows
   await h.ready();
   assert.ok(stopped > 0);
   assert.equal(h.find("Recent runs"), undefined);
-  await h.registered.get(old.command)!(...old.arguments);
+  await commands[old.command](...old.arguments);
   assert.deepEqual(opened, ["123"]);
 });
 
@@ -1590,7 +1547,7 @@ test("missing, ambiguous or unavailable catalogs leave managed blueprint input k
     },
   ]) {
     h.activate(doc);
-    await h.registered.get("spook.refreshOutline")!();
+    await commands["spook.refreshOutline"]();
     assert.ok(h.find("Inputs"));
     await h.click(h.find("lamp")!);
     assert.equal(h.shown.at(-1)?.doc, doc);
@@ -1629,7 +1586,7 @@ async function pinnedFile(t: TestContext) {
   const { doc, second } = linkedFile(h);
   h.activate(doc, second + 4);
   await h.ready();
-  h.registered.get("spook.pinOutline")!();
+  commands["spook.pinOutline"]();
   await h.ready();
   const other = document("/config/other.yaml");
   h.managed(other);

@@ -3,7 +3,12 @@ import test from "node:test";
 
 import { tryPage } from "../../../src/editor/dry-run/page.ts";
 import { useDutch } from "../../dutch.ts";
-import { fakePage, focus, type Node } from "../answer/fake-page.ts";
+import {
+  assertHomeChangesInPlace,
+  fakePage,
+  focus,
+  type Node,
+} from "../answer/fake-page.ts";
 
 const light = {
   key: "state light.hallway",
@@ -253,12 +258,5 @@ test("one main button, and no button of the answer joins it", () => {
 });
 
 test("the name of the home changes in place", () => {
-  const h = page();
-  h.show();
-  const [button] = h.buttons();
-  button?.focus();
-  const focused = focus();
-  h.show({ home: "<Cabin>", focus: false });
-  assert.equal(h.get("home-name").textContent, "<Cabin>");
-  assert.equal(focus(), focused);
+  assertHomeChangesInPlace(page());
 });

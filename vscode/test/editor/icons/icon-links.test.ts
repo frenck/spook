@@ -3,23 +3,10 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 
-const { commands, languages, window } = fakeVscode({
-  Uri: { parse: (value: string) => value },
-  DocumentLink: class {
-    range;
-    target;
-
-    constructor(range: unknown, target: unknown) {
-      this.range = range;
-      this.target = target;
-    }
-  },
-});
-commands.registerCommand = (name: string, run: unknown) => {
-  commands[name] = run;
-};
+const { commands, languages, window } = fakeVscode();
 window.activeColorTheme = { kind: 2 };
 Object.assign(languages, {
   registerCodeActionsProvider(_: unknown, provider: unknown) {
@@ -37,18 +24,15 @@ const { registerIconLinks } =
 
 function host() {
   const text = "icon: mdi:home\nicon_on: 'mdi:message-text' # leave me";
-  const doc = {
-    version: 1,
-    getText: () => text,
-    positionAt: (i: number) => i,
+  const doc = fakeDocument(text, {
     offsetAt: (p: { offset: number }) => p.offset,
     lineAt: (n: number) => ({ text: text.split("\n")[n] }),
-  };
+  });
   const edits: string[] = [];
   window.activeTextEditor = {
     document: doc,
     selection: { active: { offset: 6 } },
-    edit: async (fn: Function) => {
+    edit: async (fn: (builder: object) => void) => {
       fn({
         replace: (
           { start, end }: { start: number; end: number },

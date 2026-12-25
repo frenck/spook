@@ -1,21 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TreeView } from "vscode";
 
-const stub = "data:text/javascript,export const commands={}";
-const { commands } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+import { fakeVscode } from "../fake-vscode.ts";
+
+const { commands } = fakeVscode();
+
 const { focusedTreeItem } =
   await import("../../src/editor/focused-tree-item.ts");
-hooks.deregister();
 
 test("F2 follows keyboard focus across a stale selection without opening a row", async () => {
   for (const before of [[], ["A"], ["B"]]) {

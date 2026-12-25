@@ -2,7 +2,6 @@ import "./own-lock.ts";
 
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -13,73 +12,43 @@ import type { ConnectionHost } from "../../src/connection/controller.ts";
 import { sessionKey } from "../../src/desktop/homes.ts";
 import { historyKey } from "../../src/desktop/version-files.ts";
 import type { HistoryItem } from "../../src/editor/drafts/history/versions.ts";
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento, fakeSecrets } from "../storage.ts";
+import { Uri } from "../vscode.ts";
+import { desktopEntry } from "./entry.ts";
 
 // The real desktop entry, sign-out, history and files on disk. Only the parts
 // of VS Code and the screens are replaced.
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand(name, run) { commands[name] = run; } };
-  export const env = {}, window = {}, shared = {}, connectionUI = {};
-  export const workspace = {
+const { commands, env, window } = fakeVscode({
+  workspace: {
     isTrusted: true,
-    getConfiguration: () => ({ get: (key, fallback) => fallback }),
     onDidChangeConfiguration: () => ({ dispose() {} }),
-  };
-  export const ownContract = async () => ({}), offerJoin = async () => {}, finishJoins = async () => {}, ProgressLocation = {}, QuickPickItemKind = {}, UIKind = { Desktop: 1, Web: 2 },
-    Uri = { parse: value => value, joinPath: (root, ...path) => ({ fsPath: [root.fsPath, ...path].join("/") }) };
-  export const register = (context, host) => {
-    shared.host = host;
-    return {
-      disconnect() {}, connect() {}, current() {},
-      forgetVersions: home => shared.keeper.forget(home),
-      depart: (home, action, leave) => leave(),
-    };
-  };
-  export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {},
-    // No home answers. Really looking for one takes seconds, on a real network.
-    probeWebSocket = async () => { throw new Error("nobody there"); },
-    clearHomePins = async () => {}, CancellationTokenSource = {};
-`);
-const { commands, connectionUI, env, shared, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return [
-      "vscode",
-      "./extension.ts",
-      "./connection/controller.ts",
-      "./desktop/join.ts",
-      "./desktop/terminal/profile.ts",
-      "./desktop/socket.ts",
-      "./desktop/handoff/receiver.ts",
-      "./desktop/mcp-proxy.ts",
-      "./desktop/connections/ui.ts",
-      "./desktop/diagnosis.ts",
-      "./editor/workspace/clear-pins.ts",
-    ].includes(name)
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
   },
 });
-const { activate } = await import("../../src/desktop.ts");
+let host: ConnectionHost;
+let keeper: ReturnType<typeof versionKeeper>;
+const connectionUI: Record<string, unknown> = {};
+const { activate } = await desktopEntry(
+  (_: unknown, desktop: ConnectionHost) => {
+    host = desktop;
+    return {
+      disconnect() {},
+      connect() {},
+      current() {},
+      forgetVersions: (home: string) => keeper.forget(home),
+      depart: (_home: string, _action: string, leave: () => unknown) => leave(),
+    };
+  },
+  { "./desktop/connections/ui.ts": { connectionUI } },
+);
 const { versionKeeper } =
   await import("../../src/editor/drafts/history/keeper.ts");
-hooks.deregister();
 
 const home = "https://home.example/";
 const item: HistoryItem = {
   home,
   ref: { kind: "script", id: "script.hall" },
   key: "hall",
-};
-
-const state = () => {
-  const kept = new Map<string, unknown>();
-  return {
-    get: (key: string) => kept.get(key),
-    update: async (key: string, value: unknown) => void kept.set(key, value),
-    keys: () => [...kept.keys()],
-  };
 };
 
 const signal = new AbortController().signal;
@@ -98,19 +67,12 @@ async function start(
 
   activate({
     subscriptions: [],
-    globalState: state(),
-    workspaceState: state(),
-    globalStorageUri: { fsPath: storage },
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => void secrets.set(key, value),
-      delete: async (key: string) => void secrets.delete(key),
-      onDidChange: () => ({ dispose() {} }),
-    },
+    globalState: fakeMemento(),
+    workspaceState: fakeMemento(),
+    globalStorageUri: Uri.file(storage),
+    secrets: fakeSecrets(secrets),
   } as unknown as ExtensionContext);
-  const host: ConnectionHost = shared.host;
-  const keeper = versionKeeper(host.versions!);
-  shared.keeper = keeper;
+  keeper = versionKeeper(host.versions!);
 
   keeper.signedIn(home, "lee");
   assert.equal(

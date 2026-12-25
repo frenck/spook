@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import { pageScript } from "../page-script.ts";
 
 export type Node = InstanceType<typeof Element>;
@@ -175,4 +177,19 @@ export function fakePage(html: string) {
         .filter((button) => button.className.split(" ").includes("primary"))
         .map(({ id }) => id),
   };
+}
+
+// The home gets another name while the focus is on a button of the answer.
+export function assertHomeChangesInPlace(
+  page: Pick<ReturnType<typeof fakePage>, "buttons" | "get"> & {
+    show(change?: object): void;
+  },
+) {
+  page.show();
+  const [button] = page.buttons();
+  button?.focus();
+  const before = focused;
+  page.show({ home: "<Cabin>", focus: false });
+  assert.equal(page.get("home-name").textContent, "<Cabin>");
+  assert.equal(focused, before);
 }

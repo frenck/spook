@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CodeAction } from "vscode";
@@ -17,35 +16,25 @@ import {
   targetReferences,
 } from "../../../src/editor/targets/target-references.ts";
 import { templateEntityReferences } from "../../../src/editor/targets/template-references.ts";
+import { fakeDocument } from "../../document.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import type { WorkspaceEdit } from "../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={registerCommand(id,callback){this[id]=callback}};
- export const languages={registerCodeActionsProvider(_,provider){this.provider=provider}};
- export const window={showWarningMessage(){}}, workspace={}, Disposable={from(){}};
- export const CodeActionKind={QuickFix:"quickfix"}, CodeActionTriggerKind={Invoke:1,Automatic:2};
- export class CodeAction {constructor(title,kind){this.title=title;this.kind=kind}}
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class WorkspaceEdit {
-   changes=[];
-   replace(uri,{start,end},text,metadata){this.changes.push({uri,start,end,text,...(metadata&&{metadata})})}
- }
-`);
 const { commands, languages, window, workspace, CodeActionTriggerKind } =
-  await import(stub);
+  fakeVscode({
+    languages: {
+      registerCodeActionsProvider(_, provider) {
+        this.provider = provider;
+      },
+    },
+    window: { showWarningMessage() {} },
+  });
+
 const { Invoke, Automatic } = CodeActionTriggerKind;
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+
 const { registerTargetFixes } =
   await import("../../../src/editor/targets/target-fixes.ts");
-hooks.deregister();
 
 const literal = `sequence:
   - action: light.turn_on
@@ -93,18 +82,12 @@ async function fixture(
     },
     ["target.registry"],
   );
-  const doc = {
-    uri,
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    offsetAt: (offset: number) => offset,
-    positionAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(text, { uri });
   window.activeTextEditor = { document: doc };
   const applied: unknown[] = [];
-  workspace.applyEdit = ({ changes }: { changes: unknown[] }) => {
-    applied.push(...changes);
+  workspace.applyEdit = ({ edits }: WorkspaceEdit) => {
+    for (const { uri, range, text, metadata } of edits)
+      applied.push({ uri, ...range, text, ...(metadata && { metadata }) });
     return true;
   };
   const renames = new EntityRenames();
@@ -340,7 +323,7 @@ test("the preferred rename fix replaces only the selected literal", async () => 
 test("a fix works wherever the problem was found, also in packages and templates", async () => {
   const flow =
     "triggers:\n      - trigger: state\n        entity_id: light.old\n";
-  const document = (text: string) => ({ version: 1, getText: () => text });
+  const document = (text: string) => fakeDocument(text);
   const packages = "hall:\n  automation:\n    - alias: Hall\n      " + flow;
   const templates = "template:\n  - sensor: []\n    " + flow;
   for (const [text, parts] of [

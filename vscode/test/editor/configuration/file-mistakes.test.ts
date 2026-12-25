@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { fileMistakes } from "../../../src/editor/configuration/file-mistakes.ts";
+import { fakeDocument } from "../../document.ts";
 
 function titles(text: string, area?: string, domain?: string) {
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   const source = {
     path: "file.yaml",
     data: { area: () => area, domain: () => domain },

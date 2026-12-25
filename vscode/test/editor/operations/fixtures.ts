@@ -1,5 +1,4 @@
-import type { Address } from "../../../src/connection/home.ts";
-import type { Remote } from "../../../src/connection/session.ts";
+import { fakeRemote } from "../../home.ts";
 
 export type Call = {
   type: string;
@@ -13,29 +12,24 @@ export function codedError(code: string) {
 }
 
 // A home that records every request and answers from `reply`.
-export function fakeRemote(
+export function recordingHome(
   reply: Reply = () => ({}),
   home = "https://home.example/",
 ) {
   const calls: Call[] = [];
-  const remote: Remote = {
+  const remote = fakeRemote({
     home,
-    address: home as Address,
     name: "Home",
-    client: {
-      homeassistant: "2026.12.2",
-      result: { reason: null, version: "6.1.3", protocol: 1, capabilities: [] },
-      async request<T>(type: string, fields?: Record<string, unknown>) {
-        const call = { type, fields };
-        calls.push(call);
-        return (await reply(call)) as T;
-      },
-      async subscribe() {
-        throw new Error("Unexpected subscription");
-      },
-      close() {},
+    async request(type: string, fields?: Record<string, unknown>) {
+      const call = { type, fields };
+      calls.push(call);
+      return reply(call);
     },
-  };
+    async subscribe() {
+      throw new Error("Unexpected subscription");
+    },
+    client: { homeassistant: "2026.12.2" },
+  });
   return { remote, calls };
 }
 

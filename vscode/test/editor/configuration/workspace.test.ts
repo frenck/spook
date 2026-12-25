@@ -1,34 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { TextDocument, Uri, WorkspaceFolder } from "vscode";
+import type { TextDocument, Uri as Resource, WorkspaceFolder } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-  export const FileChangeType = { Changed: 1, Created: 2, Deleted: 3 }, window = {};
-  export class RelativePattern {}
-  export const Uri = { joinPath: (root, ...parts) => ({
-    ...root, path: [root.path, ...parts].join("/"),
-    toString() { return this.scheme + "://" + this.authority + this.path }
-  }) };
-`);
-const { workspace, FileChangeType } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace, FileChangeType, Uri } = fakeVscode();
+
 const { configurationProjects, projectUri } =
   await import("../../../src/editor/configuration/workspace.ts");
 const { remoteConfigurationChanges } =
   await import("../../../src/editor/configuration/watchers.ts");
-hooks.deregister();
 
 test("a directory include leaves documents in ESPHome language mode to ESPHome", async () => {
   const folder = { uri: { path: "/home", scheme: "file" } };
@@ -36,7 +20,7 @@ test("a directory include leaves documents in ESPHome language mode to ESPHome",
   workspace.getWorkspaceFolder = () => folder;
   workspace.textDocuments = [];
   workspace.fs = {
-    async readDirectory({ path }: Uri) {
+    async readDirectory({ path }: Resource) {
       return path === "/home"
         ? [
             ["configuration.yaml", 1],
@@ -47,7 +31,7 @@ test("a directory include leaves documents in ESPHome language mode to ESPHome",
     async stat() {
       return { type: 1, size: 100 };
     },
-    async readFile({ path }: Uri) {
+    async readFile({ path }: Resource) {
       return new TextEncoder().encode(
         path.endsWith("configuration.yaml")
           ? "homeassistant:\n  packages: !include_dir_named packages"
@@ -70,30 +54,22 @@ test("a directory include leaves documents in ESPHome language mode to ESPHome",
 });
 
 function nested(scheme = "vscode-remote") {
-  function uri(path: string) {
-    return {
-      path,
-      scheme,
-      authority: "ssh-remote+studio",
-      toString() {
-        return scheme + "://ssh-remote+studio" + path;
-      },
-    } as Uri;
-  }
+  const uri = (path: string) =>
+    Uri.from({ scheme, authority: "ssh-remote+studio", path });
   const parent = { uri: uri("/home") } as WorkspaceFolder;
   const child = { uri: uri("/home/child") } as WorkspaceFolder;
   const roots = [parent];
   const accessed: string[] = [];
   workspace.isTrusted = true;
   workspace.workspaceFolders = roots;
-  workspace.getWorkspaceFolder = (target: Uri) =>
+  workspace.getWorkspaceFolder = (target: Resource) =>
     roots.find(
       ({ uri }) =>
         target.path === uri.path || target.path.startsWith(uri.path + "/"),
     );
   workspace.textDocuments = [];
   workspace.fs = {
-    async readDirectory({ path }: Uri) {
+    async readDirectory({ path }: Resource) {
       accessed.push(path);
       return path === "/home"
         ? [
@@ -105,11 +81,11 @@ function nested(scheme = "vscode-remote") {
             ["automations.yaml", 1],
           ];
     },
-    async stat({ path }: Uri) {
+    async stat({ path }: Resource) {
       accessed.push(path);
       return { type: 1, size: 100 };
     },
-    async readFile({ path }: Uri) {
+    async readFile({ path }: Resource) {
       accessed.push(path);
       return new TextEncoder().encode(
         path === "/home/configuration.yaml"
@@ -141,7 +117,7 @@ test("retry a failed remote root listing without waiting for a file change", asy
   const { projects, parent } = nested();
   const list = workspace.fs.readDirectory;
   let attempts = 0;
-  workspace.fs.readDirectory = async (uri: Uri) => {
+  workspace.fs.readDirectory = async (uri: Resource) => {
     if (uri.path === parent.uri.path && ++attempts === 1)
       throw new Error("Remote disconnected");
     return list(uri);
@@ -188,7 +164,7 @@ test("adding a nested root invalidates previous links, reads and cached secret n
 test("discard a remote response if its file changed workspace ownership during the read", async () => {
   const { projects, parent, mount } = nested();
   const read = workspace.fs.readFile;
-  workspace.fs.readFile = async (uri: Uri) => {
+  workspace.fs.readFile = async (uri: Resource) => {
     const bytes = await read(uri);
     if (uri.path.endsWith("automations.yaml")) mount();
     return bytes;
@@ -225,7 +201,7 @@ test("another file changing during indexing does not leave a document without it
     const { projects, parent, doc } = nested();
     const { readFile } = workspace.fs;
     let reads = 0;
-    workspace.fs.readFile = async (uri: Uri) => {
+    workspace.fs.readFile = async (uri: Resource) => {
       if (uri.path === "/home/configuration.yaml" && ++reads === 1)
         projects[change](parent, projectUri(parent, "scripts.yaml"));
       return readFile(uri);
@@ -255,7 +231,7 @@ test("do not read a project again for a document that changed or keeps being ove
   const { projects, parent, doc } = nested();
   const { readFile } = workspace.fs;
   let reads = 0;
-  workspace.fs.readFile = async (uri: Uri) => {
+  workspace.fs.readFile = async (uri: Resource) => {
     if (uri.path === "/home/configuration.yaml") {
       reads++;
       projects.edit(parent, projectUri(parent, "scripts.yaml"));
@@ -277,7 +253,7 @@ test("do not read a project again for a document that changed or keeps being ove
 test("a document opened while a remote read is pending supplies the indexed YAML", async () => {
   const { projects, doc } = nested();
   const read = workspace.fs.readFile;
-  workspace.fs.readFile = async (uri: Uri) => {
+  workspace.fs.readFile = async (uri: Resource) => {
     const bytes = await read(uri);
     if (uri.path.endsWith("automations.yaml"))
       workspace.textDocuments = [
@@ -320,7 +296,7 @@ test("content changes on a home refresh just the changed include and structural 
   assert.equal(source.current(), true);
   accessed.length = 0;
   const read = workspace.fs.readFile;
-  workspace.fs.readFile = async (uri: Uri) => {
+  workspace.fs.readFile = async (uri: Resource) => {
     const bytes = await read(uri);
     return uri.path === doc.uri.path
       ? new TextEncoder().encode("- actions: !include missing.yaml")
@@ -356,7 +332,7 @@ test("content changes on a home refresh just the changed include and structural 
 test("a folder with a dot in its name comes and goes with its files", async () => {
   const { projects, parent } = nested("spook-config");
   let folders = ["kitchen.v2"];
-  workspace.fs.readDirectory = async ({ path }: Uri) =>
+  workspace.fs.readDirectory = async ({ path }: Resource) =>
     path === "/home"
       ? [
           ["configuration.yaml", 1],
@@ -365,7 +341,7 @@ test("a folder with a dot in its name comes and goes with its files", async () =
       : path === "/home/packages"
         ? folders.map((name) => [name, 2])
         : [["lights.yaml", 1]];
-  workspace.fs.readFile = async ({ path }: Uri) =>
+  workspace.fs.readFile = async ({ path }: Resource) =>
     new TextEncoder().encode(
       path === "/home/configuration.yaml"
         ? "homeassistant:\n  packages: !include_dir_named packages"
@@ -413,7 +389,7 @@ test("an open file the home does not give any more is not read from its editor",
     },
   ];
   const { stat } = workspace.fs;
-  workspace.fs.stat = async (uri: Uri) => {
+  workspace.fs.stat = async (uri: Resource) => {
     if (uri.path !== doc.uri.path) return stat(uri);
     accessed.push("stat " + uri.path);
     throw Error("closed");
@@ -427,7 +403,7 @@ test("an open file the home does not give any more is not read from its editor",
 test("oversized bytes from a home are never indexed", async () => {
   const { projects, doc } = nested("spook-config");
   const read = workspace.fs.readFile;
-  workspace.fs.readFile = async (uri: Uri) =>
+  workspace.fs.readFile = async (uri: Resource) =>
     uri.path === doc.uri.path ? new Uint8Array(1_000_001) : read(uri);
   assert.equal(await projects.get(doc), undefined);
   projects.dispose();
@@ -446,7 +422,7 @@ test("folders on a home are read four files at a time, and open files are looked
     looks = 0;
   let open = false;
   workspace.fs = {
-    async readDirectory({ path }: Uri) {
+    async readDirectory({ path }: Resource) {
       return path === "/home"
         ? [
             ["configuration.yaml", 1],
@@ -454,20 +430,20 @@ test("folders on a home are read four files at a time, and open files are looked
           ]
         : names.map((name) => [name, 1]);
     },
-    async readFile({ path }: Uri) {
+    async readFile({ path }: Resource) {
       if (path.endsWith("configuration.yaml"))
         return new TextEncoder().encode("script: !include_dir_named child");
       downloads++;
       peak = Math.max(peak, ++pending);
-      await new Promise<void>((resolve) => setImmediate(resolve));
+      await setImmediate();
       pending--;
       if (path.endsWith(names[1])) throw Error("unavailable");
       return new TextEncoder().encode("sequence: []");
     },
-    async stat({ path }: Uri) {
+    async stat({ path }: Resource) {
       if (open && !path.endsWith("configuration.yaml")) {
         looks++;
-        await new Promise<void>((resolve) => setImmediate(resolve));
+        await setImmediate();
         // All at the same moment, so the folder can answer with one list.
         assert.equal(looks, names.length);
         if (path.endsWith(names[1])) throw Error("closed");
@@ -486,13 +462,13 @@ test("folders on a home are read four files at a time, and open files are looked
   workspace.textDocuments = paths.map((path, i) => {
     const uri = projectUri(parent, path);
     projects.edit(parent, uri);
-    return {
-      uri,
-      getText() {
+    return fakeDocument(
+      () => {
         readBuffers.add(i);
         return "sequence: []";
       },
-    };
+      { uri },
+    );
   });
   const edited = await projects.forFolder(parent);
   assert.deepEqual([...edited!.data.links.keys()], expected);
@@ -508,7 +484,7 @@ test("nested includes on a home share one read budget and preserve depth-first o
   let pending = 0,
     peak = 0;
   workspace.fs = {
-    async readDirectory({ path }: Uri) {
+    async readDirectory({ path }: Resource) {
       return path === "/home"
         ? [
             ["configuration.yaml", 1],
@@ -517,10 +493,10 @@ test("nested includes on a home share one read budget and preserve depth-first o
           ]
         : names.map((name) => [name, 1]);
     },
-    async readFile({ path }: Uri) {
+    async readFile({ path }: Resource) {
       peak = Math.max(peak, ++pending);
       if (path.endsWith("a.yaml")) await Promise.resolve();
-      else await new Promise<void>((resolve) => setImmediate(resolve));
+      else await setImmediate();
       pending--;
       const text = path.endsWith("configuration.yaml")
         ? "script: !include_dir_named outer"

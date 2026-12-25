@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { project } from "../../../src/editor/configuration/project.ts";
 import type { DocumentRef } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
@@ -16,23 +15,13 @@ import {
   scriptSubject,
   type Subject,
 } from "../../../src/editor/used-by/subjects.ts";
+import { fakeRemote } from "../../home.ts";
+import { inMemory } from "../configuration/files.ts";
 
 type Files = Record<string, string>;
 
 async function folder(files: Files): Promise<Folder> {
-  const data = await project({
-    read: async (path) => files[path],
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(files)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(files));
   const macros = Object.entries(files).flatMap(([path, text]) =>
     path.startsWith("custom_templates/")
       ? [{ path: path.slice("custom_templates/".length), text }]
@@ -53,24 +42,21 @@ type House = { items?: Item[]; rows?: Row[]; truncated?: boolean };
 // Answers like the home does: with every text that has the words in it.
 function home({ items = [], rows = [], truncated = false }: House) {
   const asked: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "home",
-    address: "home",
     name: "Home",
-    client: {
-      result: { capabilities: ["editor.search", "editor.ownership"] },
-      async request(type: string, { query = "" } = {}) {
-        asked.push(query || type);
-        if (type === "spook/editor/ownership") return rows;
-        return {
-          files: items
-            .filter(({ config }) => JSON.stringify(config).includes(query))
-            .map((item) => ({ ...item, revision: "1" })),
-          truncated,
-        };
-      },
+    capabilities: ["editor.search", "editor.ownership"],
+    async request(type: string, { query = "" } = {}) {
+      asked.push(query || type);
+      if (type === "spook/editor/ownership") return rows;
+      return {
+        files: items
+          .filter(({ config }) => JSON.stringify(config).includes(query))
+          .map((item) => ({ ...item, revision: "1" })),
+        truncated,
+      };
     },
-  } as unknown as Remote;
+  });
   return { remote, asked };
 }
 

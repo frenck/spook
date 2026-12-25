@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import {
   configuration,
@@ -7,6 +8,7 @@ import {
 } from "../../../src/editor/configuration/project.ts";
 import { scriptFieldReferences } from "../../../src/editor/configuration/script-references.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { inMemory } from "./files.ts";
 
 const caller = `automation:
   - alias: 🌙
@@ -20,21 +22,7 @@ async function fixture(
   source = configuration,
 ) {
   const all: Record<string, string> = { [configuration]: root, ...files };
-  const data = await project({
-    async read(path) {
-      return all[path];
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const entries = new Map<string, boolean>();
-      for (const key of Object.keys(all)) {
-        if (!key.startsWith(prefix)) continue;
-        const [name, child] = key.slice(prefix.length).split("/");
-        entries.set(name, !!child);
-      }
-      return [...entries].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(all));
   return { data, source, text: all[source] };
 }
 
@@ -386,7 +374,7 @@ test("script callers overlap four reads, preserve order and stop on cancellation
   data.readSource = async (file) => {
     count++;
     peak = Math.max(peak, ++active);
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    await setImmediate();
     active--;
     if (cancel) current = false;
     if (file === callers[2]) throw Error("unavailable");

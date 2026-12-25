@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { Draft, identity } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
@@ -7,6 +8,7 @@ import type {
   LocalDraft,
   TabAddress,
 } from "../../../src/editor/drafts/restore.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
 
 function storage(
   read?: (key: string) => unknown,
@@ -14,24 +16,12 @@ function storage(
   state = new Map<string, unknown>(),
 ) {
   const store = recoveryStore({
-    workspaceState: {
-      keys: () => [...state.keys()],
-      get: <T>(key: string, fallback?: T) => (state.get(key) ?? fallback) as T,
-      async update(key, value) {
-        if (value === undefined) state.delete(key);
-        else state.set(key, value);
-      },
-    },
+    workspaceState: fakeMemento(state),
     secrets: {
+      ...fakeSecrets(secrets),
       async get(key) {
         await read?.(key);
         return secrets.get(key);
-      },
-      async store(key, value) {
-        secrets.set(key, value);
-      },
-      async delete(key) {
-        secrets.delete(key);
       },
     },
   });
@@ -419,8 +409,8 @@ test("recovery searches bound concurrent reads and preserve locator order", asyn
   const { store } = storage(async () => {
     peak = Math.max(peak, ++active);
     const first = ++count === 1;
-    await new Promise<void>((done) => setImmediate(done));
-    if (first) await new Promise<void>((done) => setImmediate(done));
+    await setImmediate();
+    if (first) await setImmediate();
     active--;
   });
   const tabs = Array.from({ length: 19 }, (_, i) => dashboard("panel-" + i));

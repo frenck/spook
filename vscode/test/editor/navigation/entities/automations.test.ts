@@ -7,13 +7,15 @@ import {
 } from "../../../../src/editor/configuration/project.ts";
 import { automationDefinitions } from "../../../../src/editor/navigation/entities/automations.ts";
 import { entityDefinitions } from "../../../../src/editor/navigation/entities/definitions.ts";
+import { fakeDocument } from "../../../document.ts";
+import { inMemory } from "../../configuration/files.ts";
 
 function definitions(
   text: string,
   area = "automation",
   path = "automations.yaml",
 ) {
-  return automationDefinitions({ version: 1, getText: () => text }, area, path);
+  return automationDefinitions(fakeDocument(text), area, path);
 }
 
 test("only top-level automation IDs define entities with exact UTF-16 scalar ranges", () => {
@@ -28,7 +30,7 @@ test("only top-level automation IDs define entities with exact UTF-16 scalar ran
   triggers: [{trigger: event, id: ignored}]
   actions: []`.replaceAll("\n", "\r\n");
   const items = entityDefinitions(
-    { version: 1, getText: () => text },
+    fakeDocument(text),
     "automation",
     "automations.yaml",
   );
@@ -101,14 +103,7 @@ other: !include unrelated.yaml`,
     "steps.yaml": "- {id: skip, triggers: [], actions: []}",
     "unrelated.yaml": "{id: skip, triggers: [], actions: []}",
   };
-  const data = await project({
-    async read(path) {
-      return files[path];
-    },
-    async list() {
-      return Object.keys(files).map((name) => ({ name, directory: false }));
-    },
-  });
+  const data = await project(inMemory(files));
   assert.deepEqual(
     data.definitions.map(({ path, uniqueId }) => [path, uniqueId]).sort(),
     [

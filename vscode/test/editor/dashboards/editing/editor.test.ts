@@ -1,48 +1,43 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const registered = {};
-  export const window = {showInformationMessage() {}};
-  export const env = {clipboard:{writeText(value){registered.clipboard=value}}};
-  export const commands = {registerCommand(id,fn){registered[id]=fn}};
-  export const languages = {registerCodeActionsProvider(selector,provider){registered.actions=provider.provideCodeActions}};
-  export const CodeActionKind = {RefactorRewrite:{}};
-  export class CodeAction {constructor(title,kind){this.title=title;this.kind=kind}}
-  export class Range {constructor(start,end){this.start=start;this.end=end}}
-  export class Selection extends Range {}
-  export const Disposable = {from(){}};
-`);
-const vscode = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const registered: any = {};
+const vscode = fakeVscode({
+  window: { showInformationMessage() {} },
+  env: {
+    clipboard: {
+      writeText(value) {
+        registered.clipboard = value;
+      },
+    },
+  },
+  commands: {
+    registerCommand(id, fn) {
+      registered[id] = fn;
+    },
+  },
+  languages: {
+    registerCodeActionsProvider(_, provider) {
+      registered.actions = provider.provideCodeActions;
+    },
   },
 });
+
 const { registerDashboardEditing } =
   await import("../../../../src/editor/dashboards/editing/editor.ts");
-hooks.deregister();
 
 test("offers only valid managed dashboard actions, checks stale targets and edits locally", async () => {
   const text = "views:\n- cards:\n  - type: tile\n  - type: button\n";
   const offset = text.indexOf("tile");
-  const document = {
-    version: 1,
-    uri: { scheme: "spook" },
-    getText: () => text,
-    offsetAt: Number,
-    positionAt: Number,
-  };
+  const document = fakeDocument(text, { uri: { scheme: "spook" } });
   const edits: string[] = [];
   vscode.window.activeTextEditor = {
     document,
     selection: { active: offset },
-    edit(fn: Function) {
+    edit(fn: (builder: object) => void) {
       fn({
         replace(range: { start: number; end: number }, value: string) {
           edits.push(
@@ -64,7 +59,7 @@ test("offers only valid managed dashboard actions, checks stale targets and edit
     }),
     async () => assert.fail("Unexpected review"),
   );
-  const commands = vscode.registered;
+  const commands = registered;
   const actions = () => commands.actions(document, { start: offset }, {}, {});
   const offered = await actions();
   assert.deepEqual(
@@ -112,19 +107,13 @@ test("reviewing a transfer changes only the original dashboard after approval", 
     "",
   ].join("\n");
   const offset = text.indexOf("tile");
-  const document = {
-    version: 1,
-    uri: { scheme: "vscode-remote" },
-    offsetAt: Number,
-    positionAt: Number,
-    getText: () => text,
-  };
+  const document = fakeDocument(text, { uri: { scheme: "vscode-remote" } });
   const edits: string[] = [];
   const editor = (vscode.window.activeTextEditor = {
     document,
     selection: { active: offset },
     revealRange() {},
-    edit(fn: Function) {
+    edit(fn: (builder: object) => void) {
       fn({
         replace(range: { start: number; end: number }, value: string) {
           edits.push(
@@ -148,7 +137,7 @@ test("reviewing a transfer changes only the original dashboard after approval", 
       return approve;
     },
   );
-  const commands = vscode.registered;
+  const commands = registered;
   const actions = await commands.actions(document, { start: offset }, {}, {});
   const move = () => commands["spook.moveDashboardCardTo"]();
   const copy = () => commands["spook.copyDashboardCardTo"]();
@@ -192,7 +181,7 @@ test("every card command without a palette entry is offered as a refactoring", a
     async () => ({ kind: "dashboard", text, start: 0, current: () => true }),
     async () => assert.fail("Unexpected review"),
   );
-  const offered = await vscode.registered.actions(
+  const offered = await registered.actions(
     { version: 1, uri: { scheme: "file" }, offsetAt: Number },
     { start: text.indexOf("button") },
     {},

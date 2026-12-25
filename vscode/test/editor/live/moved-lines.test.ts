@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { movedBlock } from "../../../src/editor/live/moved-lines.ts";
+import { linedDocument } from "../../document.ts";
 
 const text = `conditions:
   - condition: state
@@ -41,11 +42,7 @@ function move(block: Parameters<typeof movedBlock>[1], ...edits: Edit[]) {
         result.slice(0, offset) + value + result.slice(offset + length),
       text,
     );
-  const lines = after.split("\n");
-  const doc = {
-    lineCount: lines.length,
-    lineAt: (line: number) => ({ text: lines[line] }),
-  };
+  const doc = linedDocument(after);
   return movedBlock(
     ...([doc, block, changes] as unknown as Parameters<typeof movedBlock>),
   );

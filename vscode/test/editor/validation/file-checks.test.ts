@@ -1,36 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { Diagnostic, ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const Uri = {}, languages = {}, window = {}, workspace = {};
-  export const DiagnosticSeverity = {Error: 0, Warning: 1, Information: 2};
-  export class Diagnostic {
-    constructor(range, message, severity) {
-      Object.assign(this, {range, message, severity});
-    }
-  }
-  export class Range {
-    constructor(start, end) {this.start = start; this.end = end}
-  }
-  export class Selection extends Range {}
-`);
-const { languages, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+const { languages, window, workspace } = fakeVscode();
+
 const { registerFileValidation } =
   await import("../../../src/editor/validation/file-validation.ts");
-hooks.deregister();
 
 const automations = `- alias: Hall
   triggers: []
@@ -52,20 +34,13 @@ function setup(t: TestContext) {
   let needed: { domain: string; name: string }[] = [];
   const approved: (string[] | undefined)[] = [];
   let shown: Diagnostic[] = [];
-  const positionAt = (offset: number) => {
-    const lines = text.slice(0, offset).split("\n");
-    return { line: lines.length - 1, character: lines.at(-1)!.length };
-  };
-  const doc = {
+  const doc = linedDocument(() => text, {
     uri: {
       scheme: "file",
       path: "/config/automations.yaml",
       toString: () => "file:///config/automations.yaml",
     },
-    version: 1,
-    getText: () => text,
-    positionAt,
-  };
+  });
   const idle = () => ({ dispose() {} });
   const edits: ((event: unknown) => void)[] = [];
   Object.assign(languages, {
@@ -88,42 +63,40 @@ function setup(t: TestContext) {
     onDidCloseTextDocument: idle,
     onDidChangeConfiguration: idle,
   });
-  const remote = {
-    client: {
-      result: { capabilities: ["editor.validate"] },
-      async request(
-        _: string,
-        {
-          config,
-          check_devices,
-        }: { config: { mode?: string }; check_devices?: string[] },
-      ) {
-        asked++;
-        approved.push(check_devices);
-        if (fails) throw new Error("Connection lost");
-        if (needed.length && !check_devices) return { not_loaded: needed };
-        const issue = {
-          path: ["mode"],
-          message: "Invalid mode",
-          code: "invalid_config",
-          severity: "error",
-        };
-        const issues =
-          config.mode === "wrong"
-            ? [issue]
-            : config.mode === "number"
-              ? [
-                  {
-                    ...issue,
-                    path: ["triggers", 0, "to"],
-                    message: "expected str",
-                  },
-                ]
-              : [];
-        return { issues, truncated: false };
-      },
+  const remote = fakeRemote({
+    capabilities: ["editor.validate"],
+    async request(
+      _: string,
+      {
+        config,
+        check_devices,
+      }: { config: { mode?: string }; check_devices?: string[] },
+    ) {
+      asked++;
+      approved.push(check_devices);
+      if (fails) throw new Error("Connection lost");
+      if (needed.length && !check_devices) return { not_loaded: needed };
+      const issue = {
+        path: ["mode"],
+        message: "Invalid mode",
+        code: "invalid_config",
+        severity: "error",
+      };
+      const issues =
+        config.mode === "wrong"
+          ? [issue]
+          : config.mode === "number"
+            ? [
+                {
+                  ...issue,
+                  path: ["triggers", 0, "to"],
+                  message: "expected str",
+                },
+              ]
+            : [];
+      return { issues, truncated: false };
     },
-  } as unknown as Remote;
+  });
   const checks = registerFileValidation(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => remote,
@@ -163,8 +136,8 @@ function setup(t: TestContext) {
     async edit(from: string, to: string) {
       const at = text.indexOf(from);
       const range = {
-        start: positionAt(at),
-        end: positionAt(at + from.length),
+        start: doc.positionAt(at),
+        end: doc.positionAt(at + from.length),
       };
       text = text.slice(0, at) + to + text.slice(at + from.length);
       doc.version++;
@@ -176,7 +149,7 @@ function setup(t: TestContext) {
       };
       for (const run of edits) run({ document: doc, contentChanges: [change] });
       t.mock.timers.tick(1000);
-      await tick();
+      await setImmediate();
     },
   };
 }

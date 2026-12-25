@@ -1,48 +1,22 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = { isTrusted: true }, CodeActionKind = { QuickFix: 'quickfix' };
-  export const languages = {registerCodeActionsProvider: (_, provider) => provider};
-  export class Range {
-    constructor(start,end) { Object.assign(this,{start,end}) }
-    isEqual(other) { return this.start===other.start && this.end===other.end }
-  }
-  export class CodeAction {
-    constructor(title,kind) { Object.assign(this,{title,kind}) }
-  }
-  export class WorkspaceEdit {
-    replace(uri,range,text,metadata) { Object.assign(this,{uri,range,text,metadata}) }
-  }
-  export const migrationsAt = (doc, source) => source.matches();
-`);
-const { workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" || name === "./migration-check.ts"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+const { workspace, Range } = fakeVscode({
+  languages: { registerCodeActionsProvider: (_, provider) => provider },
+});
+fakeModule("./migration-check.ts", {
+  migrationsAt: (_, source) => source.matches(),
 });
 const { registerMigrationFixes } =
-  await import("../../../../src/editor/configuration/authoring/migration-fixes.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/authoring/migration-fixes.ts");
 
 function fixture(text = "old:\n  token: !secret private\nscript: {}") {
   workspace.isTrusted = true;
-  const doc = {
-    uri: "file:///configuration.yaml",
-    version: 1,
-    isClosed: false,
-    positionAt: (i: number) => i,
-    getText: () => text,
-  };
+  const doc = fakeDocument(text, { uri: "file:///configuration.yaml" });
   const state = {
     linked: true,
     eligible: true,
@@ -82,7 +56,7 @@ function fixture(text = "old:\n  token: !secret private\nscript: {}") {
     return actions?.[0];
   }
   function resolve(action: unknown) {
-    return provider.resolveCodeAction(action, token).edit;
+    return provider.resolveCodeAction(action, token).edit?.edits[0];
   }
   return { state, doc, token, diagnostic, provide, resolve };
 }

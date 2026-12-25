@@ -17,6 +17,7 @@ import {
 } from "../../../src/desktop/connections/manage.ts";
 import { Homes } from "../../../src/desktop/homes.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
+import { fakeSecrets } from "../../storage.ts";
 
 const address = "https://home.example/";
 const session = { clientId: "client", refreshToken: "secret-token" };
@@ -32,11 +33,7 @@ async function setup(
   } = {},
 ) {
   const values = new Map<string, string>([["spook.draft.one", "{}"]]);
-  const homes = new Homes({
-    get: async (key) => values.get(key),
-    store: async (key, value) => void values.set(key, value),
-    delete: async (key) => void values.delete(key),
-  });
+  const homes = new Homes(fakeSecrets(values));
   await homes.update(address, { ...session, name: "Home" });
 
   const log: string[] = [];

@@ -1,6 +1,5 @@
-import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
-import { setImmediate as settle } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { Position, TextDocument, Uri } from "vscode";
 
@@ -10,34 +9,17 @@ import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { Editor } from "../../../src/editor/dry-run/subject.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { Piece } from "../../../src/editor/why/speaker.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import { entityList, type Raw } from "./told.ts";
 
 // An editor with a home behind it, as much as the tab needs of both.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, commands = {}, workspace = {}, languages = {};
-  export const ViewColumn = { One: 1, Beside: -2 };
-  export class Uri {}
-  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
-  export class Hover {
-    constructor(contents, range) { this.contents = contents; this.range = range; }
-  }
-  export class MarkdownString {
-    constructor(value) { this.value = value; }
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-`);
-const { window, commands, workspace, languages } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
-});
+const { window, commands, workspace, languages } = fakeVscode();
+
 const { registerTry } = await import("../../../src/editor/dry-run/command.ts");
 const { registerTryHover } =
   await import("../../../src/editor/dry-run/alias-hover.ts");
-hooks.deregister();
 
 type Row = {
   text: Piece[];
@@ -78,12 +60,9 @@ export const homeUrl = "https://home.test/";
 export type Doc = ReturnType<typeof makeDoc>;
 
 function makeDoc(uri: string, text: string) {
-  const doc = {
+  const doc = fakeDocument(() => doc.text, {
     uri: { scheme: uri.split(":")[0], toString: () => uri },
-    version: 1,
     text,
-    getText: () => doc.text,
-    offsetAt: (position: number) => position,
     // Counts as its offset as well, so a test can compare it to one.
     positionAt(offset: number) {
       const before = doc.text.slice(0, offset).split("\n");
@@ -95,7 +74,7 @@ function makeDoc(uri: string, text: string) {
       const start = doc.text.lastIndexOf("\n", position - 1) + 1;
       return { text: doc.text.slice(start).split("\n")[0] };
     },
-  };
+  });
   return doc;
 }
 
@@ -116,24 +95,21 @@ export function editor(
   const domains = new Map<string, string>();
   const went: { uri: string; at: number }[] = [];
   const said: string[] = [];
-  const handlers: Record<string, (...args: unknown[]) => Promise<void>> = {};
 
   function makeRemote(home = homeUrl) {
-    return {
+    return fakeRemote({
       home,
       name: "Home",
       timeZone: "Europe/Amsterdam",
-      client: {
-        result: { capabilities },
-        request(type: string, fields: Raw) {
-          if (type !== "spook/editor/dry_run") throw new Error(type);
-          requests.push(structuredClone(fields));
-          return new Promise((resolve, reject) =>
-            answers.push({ resolve, reject }),
-          );
-        },
+      capabilities,
+      request(type: string, fields: Raw) {
+        if (type !== "spook/editor/dry_run") throw new Error(type);
+        requests.push(structuredClone(fields));
+        return new Promise((resolve, reject) =>
+          answers.push({ resolve, reject }),
+        );
       },
-    } as unknown as Remote;
+    });
   }
 
   function makePanel() {
@@ -193,10 +169,6 @@ export function editor(
     },
   });
   Object.assign(commands, {
-    registerCommand(id: string, run: (typeof handlers)[string]) {
-      handlers[id] = run;
-      return { dispose: () => delete handlers[id] };
-    },
     executeCommand: async () => {},
   });
 
@@ -275,18 +247,18 @@ export function editor(
         document: doc as unknown as TextDocument,
         selection: { active: offset as unknown as Position },
       };
-      await handlers["spook.tryNow"]();
-      await settle();
+      await commands["spook.tryNow"]();
+      await setImmediate();
     },
     async run(...args: unknown[]) {
       window.activeTextEditor = undefined;
-      await handlers["spook.tryNow"](...args);
-      await settle();
+      await commands["spook.tryNow"](...args);
+      await setImmediate();
     },
     // From the lines above a difference.
     async compare(doc: Doc, suggested?: Parameters<typeof tab.compare>[1]) {
-      await tab.compare(doc as unknown as TextDocument, suggested);
-      await settle();
+      await tab.compare(doc, suggested);
+      await setImmediate();
     },
     hover: (doc: Doc, at: string, token = {}) =>
       hover.provideHover(doc, doc.text.indexOf(at) + 1, token),
@@ -295,11 +267,11 @@ export function editor(
       if (!answer) throw new Error("Nobody asked.");
       if (value instanceof Error) answer.reject(value);
       else answer.resolve(value);
-      await settle();
+      await setImmediate();
     },
     async send(message: object) {
       panels.at(-1)!.send(message);
-      await settle();
+      await setImmediate();
     },
     async type(doc: Doc, from: string, to: string) {
       const offset = doc.text.indexOf(from);
@@ -312,16 +284,16 @@ export function editor(
       };
       for (const run of edited)
         run({ document: doc, contentChanges: [change] });
-      await settle();
+      await setImmediate();
     },
     async wait(milliseconds: number) {
       context.mock.timers.tick(milliseconds);
-      await settle();
+      await setImmediate();
     },
     async connect(next?: Remote, away?: string) {
       current = next;
       tab.changeHome(next, away);
-      await settle();
+      await setImmediate();
     },
     remote: () => current!,
     showLine(row: Row) {

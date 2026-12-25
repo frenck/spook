@@ -3,8 +3,9 @@ import test from "node:test";
 
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { entityAt, entryEdit } from "../../../src/editor/scenes/entry.ts";
+import { fakeDocument } from "../../document.ts";
 
-const page = (text: string) => ({ version: 1, getText: () => text });
+const page = (text: string) => fakeDocument(text);
 
 function edited(text: string, id: string, value: Record<string, unknown>) {
   const edit = entryEdit(page(text), id, value);

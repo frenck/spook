@@ -2,14 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { mayCallScript } from "../../../src/editor/scripts/callers.ts";
+import { fakeDocument } from "../../document.ts";
 
 const script = { key: "hall", ref: { id: "script.renamed" } };
 
 function calls(step: string) {
-  return mayCallScript(
-    { version: 1, getText: () => "sequence:\n  - " + step },
-    script,
-  );
+  return mayCallScript(fakeDocument("sequence:\n  - " + step), script);
 }
 
 test("script callers respect action keys and renamed targets", () => {
@@ -36,7 +34,7 @@ test("ambiguous targets stay eligible for a refresh", () => {
 
 test("a caller edit invalidates its references", () => {
   let text = "sequence: [{action: script.hall}]";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   assert.ok(mayCallScript(doc, script));
   text = "sequence: [{action: script.hallway}]";
   doc.version++;

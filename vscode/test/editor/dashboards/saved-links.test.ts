@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { savedLinks } from "../../../src/editor/dashboards/saved-links.ts";
+import { fakeRemote } from "../../home.ts";
 
 const path = "/my-home/café";
 const current = () => true;
@@ -22,15 +22,13 @@ function dashboard(id: string, destination = path) {
 
 function fixture(files: unknown[], truncated = false) {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      result: { capabilities: ["editor.search"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        return { files, truncated };
-      },
+  const remote = fakeRemote({
+    capabilities: ["editor.search"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      return { files, truncated };
     },
-  } as unknown as Remote;
+  });
   return { calls, remote };
 }
 

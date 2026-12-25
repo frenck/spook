@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 
 import {
@@ -11,18 +10,12 @@ import type {
   HistoryItem,
   VersionStore,
 } from "../../../../src/editor/drafts/history/versions.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent("export const window={},workspace={};");
-const { window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
+const { window, workspace } = fakeVscode();
+
 const { versionKeeper } =
   await import("../../../../src/editor/drafts/history/keeper.ts");
-hooks.deregister();
 
 // Every look at the clock is a second later.
 let now = 1_700_000_000_000;

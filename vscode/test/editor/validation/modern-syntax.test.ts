@@ -13,6 +13,7 @@ import {
   configurationSyntaxFixes,
   syntaxFixes,
 } from "../../../src/editor/validation/modern-syntax.ts";
+import { fakeDocument } from "../../document.ts";
 
 function upgrade(
   text: string,
@@ -95,10 +96,7 @@ test("dashboard gestures change together, skipping incomplete reports and custom
 });
 
 function localChanges(text: string, domain?: string) {
-  const fixes = configurationSyntaxFixes(
-    { version: 1, getText: () => text },
-    domain,
-  );
+  const fixes = configurationSyntaxFixes(fakeDocument(text), domain);
   return fixes.flatMap((fix) => fix.changes).sort((a, b) => b.start - a.start);
 }
 
@@ -162,7 +160,7 @@ test("offline fixes distinguish script and automation includes and refuse ambigu
 test("offline suggestions follow both the include domain and document revision", () => {
   let text =
     "- trigger: !include motion.yaml\n  action: [{service: script.start}]";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   assert.deepEqual(configurationSyntaxFixes(doc, "script"), []);
   const fixes = configurationSyntaxFixes(doc, "automation");
   assert.deepEqual(
@@ -328,10 +326,7 @@ test("offline legacy syntax matches backend lint codes and source paths", () => 
   for (const { kind, config, findings } of cases) {
     const text = stringify(config);
     const locate = validationLocations(text);
-    const fixes = configurationSyntaxFixes(
-      { version: 1, getText: () => text },
-      kind,
-    );
+    const fixes = configurationSyntaxFixes(fakeDocument(text), kind);
     const actual = fixes.flatMap((fix) =>
       fix.findings.map(({ code, span }) => [code, span.start, span.end]),
     );

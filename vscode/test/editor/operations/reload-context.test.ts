@@ -6,24 +6,11 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { reloadDomains } from "../../../src/editor/operations/reload-context.ts";
+import { inMemory } from "../configuration/files.ts";
 
 async function setup(root: string, extra: Record<string, string> = {}) {
   const files: Record<string, string> = { [configuration]: root, ...extra };
-  const data = await project({
-    async read(path) {
-      return files[path];
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(files)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(files));
   return {
     data,
     at(marker: string, path = configuration) {

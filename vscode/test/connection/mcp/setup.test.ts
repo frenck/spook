@@ -1,29 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { McpStatus } from "../../../src/connection/mcp/status.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export const commands={},extensions={},window={},workspace={},env={},Uri={parse:value=>value}",
-  );
-const { commands, extensions, window, workspace, env } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
+const { commands, extensions, window, workspace, env } = fakeVscode({
+  Uri: { parse: String },
 });
+
 const { firstMcpSetup, showMcpStatus } =
   await import("../../../src/connection/mcp/status.ts");
-hooks.deregister();
 
 function host() {
   const remote = {
@@ -80,7 +70,7 @@ test("missing MCP offers setup once, preserves browser prefix and stays quiet on
   state.action = "Open Setup";
   schedule(remote);
   t.mock.timers.tick(3000);
-  await tick();
+  await setImmediate();
   assert.equal(state.messages.length, 1);
   assert.match(state.messages[0][0], /Kitchen.*Copilot.*Spook’s API/);
   assert.deepEqual(state.opened, [
@@ -89,7 +79,7 @@ test("missing MCP offers setup once, preserves browser prefix and stays quiet on
   schedule(remote);
   firstMcpSetup(context, current, async () => "missing")(remote);
   t.mock.timers.tick(5000);
-  await tick();
+  await setImmediate();
   assert.equal(state.messages.length, 1);
 });
 test("no unsolicited guidance for healthy, disabled, restricted, stale or disposed sessions", async (t) => {
@@ -117,7 +107,7 @@ test("no unsolicited guidance for healthy, disabled, restricted, stale or dispos
       context.subscriptions.forEach((d) => d.dispose());
     if (reason === "disconnect") schedule();
     t.mock.timers.tick(5000);
-    await tick();
+    await setImmediate();
     assert.equal(state.messages.length, 0, reason);
     assert.equal(state.shown, false, reason);
   }

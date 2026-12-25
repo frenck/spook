@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { fakeRemote } from "../../home.ts";
 import { waitFor } from "../../wait-for.ts";
 import { draftHouse, home, workspace } from "./draft-window.ts";
 
@@ -15,27 +16,18 @@ test("a rejected creation keeps newer edits staged in the reopened tab", async (
   const draft = files.lookup(doc.uri)!;
 
   let reject: ((error: Error) => void) | undefined;
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: {
-        capabilities: [
-          "automation.open",
-          "automation.create",
-          "automation.save",
-        ],
-      },
-      request: () =>
-        new Promise((_, no) => {
-          reject = no;
-        }),
-    },
-  };
+    capabilities: ["automation.open", "automation.create", "automation.save"],
+    request: () =>
+      new Promise((_, no) => {
+        reject = no;
+      }),
+  });
   // save() in save-editor.ts: persist is bound to the tab and its draft.
   const saving = firstSave({
     draft,
-    remote: remote as never,
+    remote,
     submitted: first,
     current: () => true,
     persist: () => files.persist(doc.uri, draft),

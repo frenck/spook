@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
-import { setImmediate as settle } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
@@ -10,71 +9,20 @@ import type { Remote } from "../../../src/connection/session.ts";
 import type { ScratchView } from "../../../src/editor/scratchpad/page.ts";
 import type { Sample } from "../../../src/editor/scratchpad/samples.ts";
 import { scratchStore } from "../../../src/editor/scratchpad/store.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
 
 // As much of VS Code as the scratchpad needs: files, tabs, a page and the
 // questions that somebody can answer.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, commands = {}, workspace = {}, languages = {}, env = {};
-  export const ViewColumn = { Active: -1, Beside: -2, One: 1 };
-  export const FileType = { File: 1 }, FileChangeType = { Changed: 1 };
-  export const DiagnosticSeverity = { Error: 0, Warning: 1, Information: 2 };
-  export const QuickInputButtons = { Back: {} };
-  export const ProgressLocation = { Notification: 15, Window: 10 };
-  export const ColorThemeKind = { Light: 1, Dark: 2, HighContrast: 3 };
-  export const FileSystemError = {
-    FileNotFound: () => new Error("FileNotFound"),
-    NoPermissions: () => new Error("NoPermissions"),
-  };
-  export class Disposable {
-    constructor(run) { this.dispose = run; }
-    static from(...all) { return new Disposable(() => all.forEach((one) => one.dispose())); }
-  }
-  export class EventEmitter {
-    all = new Set();
-    event = (run) => { this.all.add(run); return new Disposable(() => this.all.delete(run)); };
-    fire(value) { for (const run of this.all) run(value); }
-    dispose() { this.all.clear(); }
-  }
-  export class Uri {
-    constructor(parts) { Object.assign(this, parts); }
-    static from(parts) { return new Uri({ authority: "", path: "", ...parts }); }
-    static parse(text) {
-      const [, scheme, authority, path] = /^([^:]+):\\/\\/([^/]*)(.*)$/.exec(text);
-      return new Uri({ scheme, authority, path });
-    }
-    toString() { return this.scheme + "://" + this.authority + this.path; }
-  }
-  export class Range { constructor(start, end) { this.start = start; this.end = end; } }
-  export class CodeLens { constructor(range, command) { this.range = range; this.command = command; } }
-  export class Hover { constructor(contents, range) { this.contents = contents; this.range = range; } }
-  export class ThemeIcon { constructor(id) { this.id = id; } }
-  export class TabInputText { constructor(uri) { this.uri = uri; } }
-  export class TextEdit { static replace(range, newText) { return { range, newText }; } }
-  export class Diagnostic {
-    constructor(range, message, severity) { Object.assign(this, { range, message, severity }); }
-  }
-  export class MarkdownString {
-    constructor(value = "") { this.value = value; }
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-  export class WorkspaceEdit {
-    edits = [];
-    replace(uri, range, text) { this.edits.push({ uri, range, text }); }
-  }
-`);
-const vscode = await import(api);
+const vscode = fakeVscode();
+
 const { window, commands, workspace, languages, env, EventEmitter, Uri } =
   vscode;
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
-});
+
 const { registerScratchpad } =
   await import("../../../src/editor/scratchpad/register.ts");
-hooks.deregister();
 
 type Address = { scheme: string; authority: string; path: string };
 type Provider = {
@@ -85,43 +33,25 @@ type Provider = {
 type Problem = { range: { start: number; end: number }; message: string };
 
 function makeDoc(uri: Address, text: string) {
-  const doc = {
+  const doc = fakeDocument(() => doc.text, {
     uri,
     text,
-    version: 1,
-    isDirty: false,
-    isClosed: false,
     // Everything that changed it, so a test can count the undo steps.
     changes: 0,
-    getText: () => doc.text,
-    offsetAt: (position: number) => position,
-    positionAt: (offset: number) => offset,
     save: async () => true,
-  };
+  });
   return doc;
 }
 export type Doc = ReturnType<typeof makeDoc>;
 
-type Tab = { input: { uri: Address }; group: { viewColumn: number } };
+type Tab = { input: { uri: any }; group: { viewColumn: number } };
 
 // What VS Code keeps on this device, for every window of it.
 export function device() {
   const secrets = new Map<string, string>();
-  const state = new Map<string, unknown>();
-  const changes = new EventEmitter();
   return {
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => {
-        secrets.set(key, value);
-        changes.fire({ key });
-      },
-      onDidChange: changes.event,
-    },
-    globalState: {
-      get: (key: string) => state.get(key),
-      update: async (key: string, value: unknown) => void state.set(key, value),
-    },
+    secrets: fakeSecrets(secrets),
+    globalState: fakeMemento(),
     kept: secrets,
   };
 }
@@ -316,7 +246,7 @@ export function editor(
       onDidChangeTabs: tabsChanged.event,
     },
     showTextDocument: (
-      what: Doc | Address,
+      what: Doc,
       { viewColumn }: { viewColumn?: number } = {},
     ) => show("uri" in what ? what.uri : what, viewColumn),
     createWebviewPanel: (type: string) => {
@@ -433,27 +363,24 @@ export function editor(
     ended: boolean;
   }[] = [];
   const makeRemote = (name = "Home") =>
-    ({
+    fakeRemote({
       home: "https://" + name.toLowerCase() + ".test/",
-      address: "https://" + name.toLowerCase() + ".test/",
       name,
-      client: {
-        result: { capabilities: ["template.check", "template.format"] },
-        async subscribe(
-          _: string,
-          fields: { template: string; variables: unknown },
-          emit: (event: unknown) => void,
-        ) {
-          const question = { ...fields, emit, ended: false };
-          questions.push(question);
-          return () => void (question.ended = true);
-        },
-        async request(type: string, fields: unknown) {
-          requests.push([type, fields]);
-          return replies[type] ?? { findings: [] };
-        },
+      capabilities: ["template.check", "template.format"],
+      async subscribe(
+        _: string,
+        fields: { template: string; variables: unknown },
+        emit: (event: unknown) => void,
+      ) {
+        const question = { ...fields, emit, ended: false };
+        questions.push(question);
+        return () => void (question.ended = true);
       },
-    }) as unknown as Remote;
+      async request(type: string, fields: unknown) {
+        requests.push([type, fields]);
+        return replies[type] ?? { findings: [] };
+      },
+    });
 
   let current: Remote | undefined = connected ? makeRemote() : undefined;
   let away: Away | undefined;
@@ -479,10 +406,10 @@ export function editor(
   );
 
   const pass = async (milliseconds = 0) => {
-    await settle();
+    await setImmediate();
     context.mock.timers.tick(milliseconds);
-    await settle();
-    await settle();
+    await setImmediate();
+    await setImmediate();
   };
 
   return {

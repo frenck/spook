@@ -1,42 +1,34 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window={},workspace={
-  onDidChangeConfiguration(fn){this.changed=fn},
-  registerTextDocumentContentProvider(scheme,provider){this.provider=provider}
-},languages={
-  registerCodeLensProvider(filter,provider){this.provider=provider}
-},commands={registerCommand(id,fn){this[id]=fn}};
-export class EventEmitter {
-  event=[];
-  dispose(){}
-  fire(value){this.event.push(value)}
-}
-export class Range {
-  constructor(a,b,c,d){this.start={line:a,character:b};this.end={line:c,character:d}}
-}
-export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
-export class CodeLens {constructor(range,command){this.range=range;this.command=command}}
-export const Uri={from:parts=>({...parts,toString:()=>JSON.stringify(parts)})};
-`);
-const hooks = registerHooks({
-  resolve(id, ctx, next) {
-    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+const { workspace, window, languages, commands } = fakeVscode({
+  workspace: {
+    onDidChangeConfiguration(fn) {
+      this.changed = fn;
+    },
+    registerTextDocumentContentProvider(_, provider) {
+      this.provider = provider;
+      this.redrawn = [];
+      provider.onDidChange((uri: unknown) => this.redrawn.push(uri));
+    },
+  },
+  languages: {
+    registerCodeLensProvider(_, provider) {
+      this.provider = provider;
+      this.redrawn = 0;
+      provider.onDidChangeCodeLenses(() => this.redrawn++);
+    },
   },
 });
-const { workspace, window, languages, commands } = await import(api);
+
 const { impactLocations } =
   await import("../../../src/editor/search/impact-locations.ts");
-hooks.deregister();
 
 const entity = {
   name: "Welcome\nlights",
@@ -177,6 +169,7 @@ test("old snapshots and commands expire on loss of trust, session replacement, c
     const h = host();
     const [{ uri }] = h.report();
     const [{ command }] = h.lenses(uri);
+    const inspect = commands[command.command];
     h.focus(uri);
     if (reason === "trust") workspace.isTrusted = false;
     if (reason === "session") h.state.current = { ...h.remote };
@@ -184,13 +177,13 @@ test("old snapshots and commands expire on loss of trust, session replacement, c
     if (reason === "dispose") h.dispose();
     assert.equal(h.read(uri), "");
     assert.deepEqual(h.lenses(uri), []);
-    await commands[command.command](...command.arguments);
+    await inspect(...command.arguments);
     assert.deepEqual(h.inspected, []);
     if (reason === "trust" || reason === "session")
       assert.deepEqual(h.report(), []);
     else {
-      assert.deepEqual(workspace.provider.onDidChange, [uri]);
-      assert.equal(languages.provider.onDidChangeCodeLenses.length, 1);
+      assert.deepEqual(workspace.redrawn, [uri]);
+      assert.equal(languages.redrawn, 1);
     }
   }
 });
@@ -210,7 +203,7 @@ test("no longer asking the home removes only linked reports even for identical e
   });
   assert.equal(h.read(linked), "");
   assert.deepEqual(h.lenses(linked), []);
-  assert.deepEqual(workspace.provider.onDidChange, [linked]);
+  assert.deepEqual(workspace.redrawn, [linked]);
   assert.match(h.read(managed), /automation.welcome/);
   assert.equal(h.lenses(managed).length, 1);
   await commands[command.command](...command.arguments);

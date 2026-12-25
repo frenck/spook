@@ -1,46 +1,34 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, LanguageModelTool } from "vscode";
 
 import manifest from "../../../package.json" with { type: "json" };
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { parsedYaml } from "../../parsed-yaml.ts";
 import { settings } from "../../settings.ts";
+import { inMemory } from "../configuration/files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const lm={}, window={}, workspace={}, EndOfLine={CRLF:2};
- export class LanguageModelToolResult {constructor(content){this.content=content}}
- export class LanguageModelTextPart {constructor(value){this.value=value}}
-`);
-const { lm, window, workspace } = await import(api);
-const yamlModule = new URL(import.meta.resolve("yaml"));
-const countedYaml =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export * from "${yamlModule}";
-  import * as yaml from "${yamlModule}";
-  export let parses = 0;
-  export function parseDocument(...args) {
-    parses++;
-    return yaml.parseDocument(...args);
-  }
-`);
-const counter = await import(countedYaml);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    if (name === "yaml") return { url: countedYaml, shortCircuit: true };
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
+const { lm, window, workspace } = fakeVscode({
+  lm: {},
+  EndOfLine: { CRLF: 2 },
+  LanguageModelToolResult: class {
+    constructor(content: unknown) {
+      Object.assign(this, { content });
+    }
+  },
+  LanguageModelTextPart: class {
+    constructor(value: string) {
+      Object.assign(this, { value });
+    }
   },
 });
+const parsed = parsedYaml();
 const { registerEditorTools } =
   await import("../../../src/editor/copilot/tools.ts");
 const { project } =
   await import("../../../src/editor/configuration/project.ts");
-hooks.deregister();
 
 async function host(text: string, scheme = "file") {
   const tools = new Map<string, LanguageModelTool<object>>();
@@ -64,21 +52,15 @@ async function host(text: string, scheme = "file") {
         : (state.enabled ?? fallback),
   });
   const cursor = { isEqual: (other: unknown) => other === cursor };
-  const doc = {
+  const doc = linedDocument(text, {
     uri: { scheme, path: "/private.yaml" },
     version: 2,
-    isClosed: false,
     isDirty: true,
     offsetAt: (pos: unknown) =>
       typeof pos === "number"
         ? pos
         : Math.max(0, text.indexOf("light.private")),
-    positionAt: (i: number) => ({
-      line: text.slice(0, i).split("\n").length - 1,
-      character: 0,
-    }),
-    getText: () => text,
-  };
+  });
   const selection = { active: cursor, isEmpty: true };
   window.activeTextEditor = {
     document: doc,
@@ -89,14 +71,7 @@ async function host(text: string, scheme = "file") {
     "configuration.yaml": "automation: !include private.yaml",
     "private.yaml": text,
   };
-  let data = await project({
-    async list() {
-      return Object.keys(files).map((name) => ({ name, directory: false }));
-    },
-    async read(path) {
-      return files[path];
-    },
-  });
+  let data = await project(inMemory(files));
   const draft = {
     home: "private",
     original: "private",
@@ -464,17 +439,17 @@ test("Copilot shares draft parses until the base or editor revision changes", as
   const text = "mode: restart\ntriggers: []\nactions: []";
   const { invoke, draft, doc } = await host(text, "spook");
   draft.original = text.replace("restart", "single");
-  const count = counter.parses;
+  const count = parsed.length;
   const first = await invoke("spook_draft_diff");
   assert.equal(first.behavior.changes[0].before, "single");
-  assert.equal(counter.parses - count, 2);
+  assert.equal(parsed.length - count, 2);
   draft.conflict = false;
   assert.equal((await invoke("spook_draft_diff")).conflict, false);
-  assert.equal(counter.parses - count, 2);
+  assert.equal(parsed.length - count, 2);
   draft.original = text.replace("restart", "queued");
   const rebased = await invoke("spook_draft_diff");
   assert.equal(rebased.behavior.changes[0].before, "queued");
-  assert.equal(counter.parses - count, 3);
+  assert.equal(parsed.length - count, 3);
   doc.version++;
   doc.getText = () => text.replace("restart", "parallel");
   const edited = await invoke("spook_draft_diff");
@@ -483,11 +458,11 @@ test("Copilot shares draft parses until the base or editor revision changes", as
 
 test("template cursor context shares the current document parse", async () => {
   const { invoke } = await host(`alias: '{{ states("light.private") }}'`);
-  const count = counter.parses;
+  const count = parsed.length;
   assert.equal(
     (await invoke("spook_project_context")).cursorContext.template,
     true,
   );
   assert.equal((await invoke("spook_selection")).template, true);
-  assert.equal(counter.parses - count, 1);
+  assert.equal(parsed.length - count, 1);
 });

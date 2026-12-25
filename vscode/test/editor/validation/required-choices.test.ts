@@ -1,35 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const CodeActionKind = { QuickFix: "quickfix" }, CodeActionTriggerKind = { Automatic: 2 };
-  export class CodeAction { constructor(title, kind) { Object.assign(this, {title, kind}) } }
-  export class Range { constructor(start, end) { Object.assign(this, {start, end}) } }
-  export class SnippetString { constructor(value) { this.value = value } }
-  export const SnippetTextEdit = { replace: (range, snippet) => ({ range, snippet }) };
-  export class WorkspaceEdit {
-    set(uri, edits) { Object.assign(this, {uri, edits}) }
-  }
-  export const languages = {
-    registerCodeActionsProvider(_, provider) { this.provide = provider.provideCodeActions }
-  };
-`);
-const { languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { CodeActionKind, languages } = fakeVscode({
+  languages: {
+    registerCodeActionsProvider(_, provider) {
+      this.provide = provider.provideCodeActions;
+    },
   },
 });
+
 const { registerInputFixes } =
   await import("../../../src/editor/validation/input-fixes.ts");
-hooks.deregister();
 
 const text = "sequence:\n  - action: demo.wait";
 const uri = { scheme: "spook" };
@@ -64,13 +49,7 @@ function fixes(cancelDuringLookup = false) {
   }));
   const identity = (offset: number) => offset;
   return languages.provide(
-    {
-      uri,
-      version: 1,
-      getText: () => text,
-      offsetAt: identity,
-      positionAt: identity,
-    },
+    fakeDocument(text, { uri, offsetAt: identity, positionAt: identity }),
     { start: text.indexOf("wait") },
     { triggerKind: 2, diagnostics: [] },
     token,
@@ -84,10 +63,10 @@ test("offer separate managed script Quick Fix snippets for alternative required 
     const action = actions.find(({ title }: { title: string }) =>
       title.includes(field),
     );
-    assert.equal(action.kind, "quickfix");
-    assert.equal(action.edit.uri, uri);
+    assert.equal(action.kind, CodeActionKind.QuickFix);
     assert.equal(action.edit.edits.length, 1);
     const [edit] = action.edit.edits;
+    assert.equal(edit.uri, uri);
     assert.equal(edit.range.start, text.length);
     assert.equal(edit.range.end, text.length);
     assert.equal(edit.snippet.value, "\n    data:\n      " + field + ": $1");

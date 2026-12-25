@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { fakeRemote } from "../../home.ts";
 import { searchHome, window } from "./quick-pick-host.ts";
 
 const lamp: Leaf = {
@@ -77,22 +77,19 @@ function open(capabilities = ["editor.find", "editor.search"]) {
     reply = resolve;
   });
   let send!: (event: unknown) => void;
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: {
-      result: { capabilities },
-      async subscribe(_type: string, _fields: unknown, listener: typeof send) {
-        send = listener;
-        return () => {};
-      },
-      request(type: string, fields: unknown) {
-        requests.push({ type, fields });
-        return pending;
-      },
+    capabilities,
+    async subscribe(_type: string, _fields: unknown, listener: typeof send) {
+      send = listener;
+      return () => {};
     },
-  } as unknown as Remote;
+    request(type: string, fields: unknown) {
+      requests.push({ type, fields });
+      return pending;
+    },
+  });
   const result = searchHome(
     remote,
     new Map([lamp, other].map((leaf) => [leaf.id, leaf])),

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { sceneDefinitions } from "../../../../src/editor/navigation/entities/scenes.ts";
+import { fakeDocument } from "../../../document.ts";
 
 function definitions(text: string, area = "scene", path = "scenes.yaml") {
-  return sceneDefinitions({ version: 1, getText: () => text }, area, path);
+  return sceneDefinitions(fakeDocument(text), area, path);
 }
 
 test("preserve literal IDs, duplicates and UTF-16 ranges for included scenes", () => {
@@ -60,11 +61,7 @@ test("follow labeled sections in inline packages and owned includes", () => {
   assert.deepEqual(definitions(section, "script"), []);
   assert.deepEqual(definitions(section, "root", "rooms/secrets.yaml"), []);
   assert.deepEqual(
-    sceneDefinitions(
-      { version: 1, getText: () => section },
-      undefined,
-      "configuration.yaml",
-    ),
+    sceneDefinitions(fakeDocument(section), undefined, "configuration.yaml"),
     [],
   );
 });

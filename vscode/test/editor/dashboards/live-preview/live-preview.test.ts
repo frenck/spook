@@ -1,45 +1,93 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export class Position{constructor(line,character){Object.assign(this,{line,character})}}
- export class Range{constructor(start,end){Object.assign(this,{start,end})}}
- export class Selection extends Range{constructor(anchor,active){super(anchor,active);this.active=active}}
- export class WorkspaceEdit{edits=[];replace(uri,range,text){this.edits.push({range,text})}}
- export class TabInputText{constructor(uri){this.uri=uri}}
- export class TabInputTextDiff{}
- export const TextEditorRevealType={InCenterIfOutsideViewport:2},ViewColumn={Beside:-2};
- export const Uri={parse:(href)=>({href})};
- export const fake={};
- const on=(name)=>(fn)=>{(fake[name]??=new Set()).add(fn);return{dispose(){fake[name].delete(fn)}}};
- export const fire=(name,value)=>{for(const fn of [...(fake[name]??[])])fn(value)};
- export const commands={registerCommand(id,fn){fake.run=fn;return{dispose(){}}},
-  getCommands:async()=>{await fake.beforeCommands?.();return fake.commands},
-  executeCommand:async(id,options)=>{if(fake.broken)throw Error("no tab");fake.opened.push(options);fake.addTab()}};
- export const env={language:"en",openExternal:async(uri)=>{fake.outside.push(uri.href);return true}};
- export const window={onDidChangeTextEditorSelection:on("selection"),
-  showTextDocument:async(doc,options)=>{fake.focused.push(options);return fake.editor},
-  createWebviewPanel(){fake.panel={visible:true,webview:{html:"",postMessage(){},onDidReceiveMessage(fn){fake.press=fn;return{dispose(){}}}},onDidChangeViewState:()=>({dispose(){}}),onDidDispose(fn){this.gone=fn},dispose(){fake.panel=undefined;this.gone()}};return fake.panel}};
- export const workspace={isTrusted:true,onDidChangeTextDocument:on("change"),onDidOpenTextDocument:on("open"),onDidCloseTextDocument:on("close"),
-applyEdit:(edit)=>fake.apply(edit)};
-`);
-const vscode = await import(stub);
-const { fake, fire, window } = vscode;
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+const fake: any = {};
+const on = (name: string) => (fn: any) => {
+  (fake[name] ??= new Set()).add(fn);
+  return {
+    dispose() {
+      fake[name].delete(fn);
+    },
+  };
+};
+const fire = (name: string, value: any) => {
+  for (const fn of [...(fake[name] ?? [])]) fn(value);
+};
+const vscode = fakeVscode({
+  Uri: { parse: (href) => ({ href }) },
+  commands: {
+    registerCommand(_, fn) {
+      fake.run = fn;
+      return { dispose() {} };
+    },
+    getCommands: async () => {
+      await fake.beforeCommands?.();
+      return fake.commands;
+    },
+    executeCommand: async (_, options) => {
+      if (fake.broken) throw Error("no tab");
+      fake.opened.push(options);
+      fake.addTab();
+    },
+  },
+  env: {
+    language: "en",
+    openExternal: async (uri) => {
+      fake.outside.push(uri.href);
+      return true;
+    },
+  },
+  window: {
+    onDidChangeTextEditorSelection: on("selection"),
+    showTextDocument: async (_, options) => {
+      fake.focused.push(options);
+      return fake.editor;
+    },
+    createWebviewPanel() {
+      fake.panel = {
+        visible: true,
+        webview: {
+          html: "",
+          postMessage() {},
+          onDidReceiveMessage(fn: any) {
+            fake.press = fn;
+            return { dispose() {} };
+          },
+        },
+        onDidChangeViewState: () => ({ dispose() {} }),
+        onDidDispose(fn: any) {
+          this.gone = fn;
+        },
+        dispose() {
+          fake.panel = undefined;
+          this.gone();
+        },
+      };
+      return fake.panel;
+    },
+  },
+  workspace: {
+    isTrusted: true,
+    onDidChangeTextDocument: on("change"),
+    onDidOpenTextDocument: on("open"),
+    onDidCloseTextDocument: on("close"),
+    applyEdit: (edit) => fake.apply(edit),
+  },
 });
+
+const { window } = vscode;
+
 const { registerDashboardPreview } =
   await import("../../../../src/editor/dashboards/live-preview/live-preview.ts");
-hooks.deregister();
 
 const board = `views:
   - title: Hall
@@ -73,51 +121,39 @@ function preview(
   // Holds the next subscription back, until this gets an answer or an error.
   let subscribing: Promise<void> | undefined;
   const home = (url = address, capabilities = ["editor.preview_dashboard"]) =>
-    ({
+    fakeRemote({
       home: url,
-      client: {
-        result: { capabilities },
-        async subscribe(type: string, detail: Sent, fn: typeof hear) {
-          assert.equal(type, "spook/editor/inspect");
-          assert.deepEqual([detail.side, detail.preview], ["editor", true]);
-          const waiting = subscribing;
-          subscribing = undefined;
-          await waiting;
-          hear = fn;
-          return () => void stops++;
-        },
-        async request(type: string, detail: Sent) {
-          if (type === "lovelace/dashboards/list")
-            return Object.keys(loaded).map((url_path) => ({
-              url_path,
-              mode: "yaml",
-            }));
-          if (type === "lovelace/config") {
-            const config = loaded[detail.url_path];
-            if (config) return config;
-            throw new Error("No dashboard");
-          }
-          assert.equal(type, "spook/editor/preview_send");
-          sent.push(detail.message);
-        },
+      capabilities,
+      async subscribe(type: string, detail: Sent, fn: typeof hear) {
+        assert.equal(type, "spook/editor/inspect");
+        assert.deepEqual([detail.side, detail.preview], ["editor", true]);
+        const waiting = subscribing;
+        subscribing = undefined;
+        await waiting;
+        hear = fn;
+        return () => void stops++;
       },
-    }) as unknown as Remote;
+      async request(type: string, detail: Sent) {
+        if (type === "lovelace/dashboards/list")
+          return Object.keys(loaded).map((url_path) => ({
+            url_path,
+            mode: "yaml",
+          }));
+        if (type === "lovelace/config") {
+          const config = loaded[detail.url_path];
+          if (config) return config;
+          throw new Error("No dashboard");
+        }
+        assert.equal(type, "spook/editor/preview_send");
+        sent.push(detail.message);
+      },
+    });
   let remote: Remote | undefined = home();
 
-  const doc = {
+  const doc = linedDocument(() => text, {
     uri: { scheme: uri.split(":")[0], toString: () => uri },
-    isClosed: false,
     isDirty: true,
-    getText: () => text,
-    offsetAt: ({ line, character }: { line: number; character: number }) =>
-      text.split("\n").slice(0, line).join("\n").length +
-      (line ? 1 : 0) +
-      character,
-    positionAt(offset: number) {
-      const lines = text.slice(0, offset).split("\n");
-      return new vscode.Position(lines.length - 1, lines.at(-1)!.length);
-    },
-  };
+  });
   const tab = { input: new vscode.TabInputText(doc.uri) };
   const beside: object[] = [];
   const place = doc.positionAt(0);
@@ -200,8 +236,6 @@ function preview(
     () => saved,
   );
   t.after(() => context.subscriptions.forEach((one) => one.dispose()));
-
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const h = {
     doc,
     editor,
@@ -214,7 +248,7 @@ function preview(
       sent.filter((message) => kind in message).map((one) => one[kind]),
     async run() {
       await fake.run();
-      await settle();
+      await setImmediate();
     },
     async open() {
       await h.run();
@@ -225,14 +259,14 @@ function preview(
     },
     async page(event: unknown) {
       hear!(event);
-      await settle();
-      await settle();
+      await setImmediate();
+      await setImmediate();
     },
     async replace(before: string, after: string) {
       const start = text.indexOf(before);
       assert.ok(start >= 0, before);
       type([{ start, end: start + before.length, text: after }]);
-      await settle();
+      await setImmediate();
     },
     // The file closed, something else wrote in it, and it opened again.
     async reopen(next: string) {
@@ -240,11 +274,11 @@ function preview(
       fire("open", { ...doc, getText: () => now() });
       text = next;
       now = () => text;
-      await settle();
+      await setImmediate();
     },
     async wait(time: number) {
       t.mock.timers.tick(time);
-      await settle();
+      await setImmediate();
     },
     async cursor(word: string, kind?: number) {
       const at = doc.positionAt(text.indexOf(word));
@@ -256,7 +290,7 @@ function preview(
     async connect(next?: Remote, away?: string) {
       remote = next;
       changeHome(next?.home ?? away);
-      await settle();
+      await setImmediate();
     },
   };
   return h;

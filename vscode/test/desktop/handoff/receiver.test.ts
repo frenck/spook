@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -10,7 +9,15 @@ import type {
 } from "../../../src/connection/handoff.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { DocumentRef } from "../../../src/editor/drafts/draft.ts";
-import { turns as settle } from "../../wait-for.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import {
+  assertNoSecrets,
+  handoffHome,
+  listenToConsole,
+  storageKey,
+  ticket,
+} from "../../handoff.ts";
+import { deferred, turns as settle } from "../../wait-for.ts";
 
 // A stand-in for the editor. Every call the receiver makes to "vscode" lands
 // in `editor`, so a test sees each prompt, message and handler it touched.
@@ -23,49 +30,35 @@ const editor = {
   prompts: [] as string[],
 };
 
-const key = "__handoffReceiverEditor";
-(globalThis as Record<string, unknown>)[key] = editor;
+const message = async (text: string) => void editor.messages.push(text);
+const prompt = (name: string) => async () => void editor.prompts.push(name);
+const { Uri } = fakeVscode({
+  env: { uriScheme: "vscode", appName: "Visual Studio Code" },
+  window: {
+    registerUriHandler(handler: Handler) {
+      editor.handler = handler;
+      editor.registrations++;
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-    const editor = () => globalThis.${key};
-    const message = async (text) => { editor().messages.push(String(text)); };
-    const prompt = (name) => async () => { editor().prompts.push(name); };
-    export const env = { uriScheme: "vscode", appName: "Visual Studio Code" };
-    export const window = {
-      registerUriHandler: (handler) => {
-        editor().handler = handler;
-        editor().registrations++;
-        return { dispose() { editor().handler = undefined; } };
-      },
-      showErrorMessage: message,
-      showWarningMessage: message,
-      showInformationMessage: message,
-      showQuickPick: prompt("showQuickPick"),
-      showInputBox: prompt("showInputBox"),
-      withProgress: async (_options, task) =>
-        task({ report() {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) }),
-    };
-    export const ProgressLocation = { Notification: 15, Window: 10 };
-    export const Uri = {
-      parse: (value) => { const url = new URL(value); return { scheme: url.protocol.slice(0, -1), authority: url.host, path: url.pathname, query: url.search.slice(1), fragment: url.hash.slice(1), toString: () => value }; },
-    };
-  `);
-
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
+      return { dispose: () => (editor.handler = undefined) };
+    },
+    showErrorMessage: message,
+    showWarningMessage: message,
+    showInformationMessage: message,
+    showQuickPick: prompt("showQuickPick"),
+    showInputBox: prompt("showInputBox"),
+    withProgress: async (_, task) =>
+      task(
+        { report() {} },
+        {
+          isCancellationRequested: false,
+          onCancellationRequested: () => ({ dispose() {} }),
+        },
+      ),
   },
 });
 const { registerHandoff } =
   await import("../../../src/desktop/handoff/receiver.ts");
-hooks.deregister();
 
-const ticket = "0123456789abcdef0123456789abcdef0123456789abcdef";
-const storageKey = "storage-key-7f3a9c";
 const capability = "editor.handoff";
 
 type Opened = {
@@ -75,52 +68,17 @@ type Opened = {
   place?: SavedPlace;
 };
 
-type UriParts = {
-  scheme?: string;
-  authority?: string;
-  path?: string;
-  query?: string;
-  fragment?: string;
-};
+type UriParts = Parameters<typeof Uri.from>[0];
 
-// What the editor hands a URI handler: the parts already split, like
-// vscode.Uri does, plus the string form.
-function uri({
-  scheme = "vscode",
-  authority = "frenck.spook",
-  path = "/open",
-  query = "ticket=" + ticket,
-  fragment = "",
-}: UriParts = {}) {
-  const text =
-    scheme +
-    "://" +
-    authority +
-    path +
-    (query ? "?" + query : "") +
-    (fragment ? "#" + fragment : "");
-
-  return {
-    scheme,
-    authority,
-    path,
-    query,
-    fragment,
-    fsPath: path,
-    toString: () => text,
-    toJSON: () => text,
-  };
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
+// The link that brings a ticket, with what a test wants different.
+function uri(parts: UriParts = {}) {
+  return Uri.from({
+    scheme: "vscode",
+    authority: "frenck.spook",
+    path: "/open",
+    query: "ticket=" + ticket,
+    ...parts,
   });
-
-  return { promise, resolve, reject };
 }
 
 function remote(
@@ -128,27 +86,7 @@ function remote(
   respond: (fields?: Record<string, unknown>) => unknown,
   capabilities = [capability, "automation.open", "script.open"],
 ) {
-  const requests: { type: string; fields?: Record<string, unknown> }[] = [];
-  const home = {
-    name,
-    home: "https://" + name.toLowerCase() + ".example/",
-    address: "https://" + name.toLowerCase() + ".example/",
-    client: {
-      homeassistant: "2026.12.1",
-      result: { reason: null, version: "4.0", protocol: 1, capabilities },
-      async request(type: string, fields?: Record<string, unknown>) {
-        requests.push({ type, fields });
-
-        return respond(fields);
-      },
-      async subscribe() {
-        return () => {};
-      },
-      close() {},
-    },
-  } as unknown as Remote;
-
-  return { home, requests };
+  return handoffHome(name, { respond, capabilities });
 }
 
 // Registers the receiver against a fresh editor. `state.current` is what the
@@ -173,22 +111,8 @@ function setup(
   const state = { current: initial };
   const opened: Opened[] = [];
   const templates: string[] = [];
-  const logged: string[] = [];
-
-  const originals = {
-    log: console.log,
-    info: console.info,
-    warn: console.warn,
-    error: console.error,
-    debug: console.debug,
-  };
-  for (const level of Object.keys(originals) as (keyof typeof originals)[]) {
-    console[level] = (...parts: unknown[]) => {
-      logged.push(parts.map((part) => describe(part)).join(" "));
-    };
-  }
+  const logged = listenToConsole(t);
   t.after(() => {
-    Object.assign(console, originals);
     for (const subscription of subscriptions) subscription.dispose();
   });
 
@@ -205,16 +129,6 @@ function setup(
   return { context, state, opened, templates, logged };
 }
 
-function describe(value: unknown): string {
-  if (value instanceof Error) return value.message + "\n" + value.stack;
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
-}
-
 // Hands the URI to the receiver the way the editor does and waits until
 // whatever it started has settled, including work it did not return.
 async function deliver(value: unknown) {
@@ -227,14 +141,7 @@ function assertNothingLeaked(
   output: { logged: string[] },
   ...secrets: string[]
 ) {
-  for (const secret of secrets) {
-    for (const message of editor.messages) {
-      assert.ok(!message.includes(secret), "message leaks: " + message);
-    }
-    for (const line of output.logged) {
-      assert.ok(!line.includes(secret), "log leaks: " + line);
-    }
-  }
+  assertNoSecrets({ message: editor.messages, log: output.logged }, secrets);
 }
 
 function assertNoPrompt() {
@@ -258,7 +165,7 @@ test("opens an automation without asking first", async (t) => {
     id: "automation.porch_lights",
     key: storageKey,
   }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -266,7 +173,7 @@ test("opens an automation without asking first", async (t) => {
     { type: "spook/editor/redeem", fields: { ticket } },
   ]);
   assert.equal(output.opened.length, 1);
-  assert.equal(output.opened[0].remote, house.home);
+  assert.equal(output.opened[0].remote, house.remote);
   assert.deepEqual(output.opened[0].ref, {
     kind: "automation",
     id: "automation.porch_lights",
@@ -282,7 +189,7 @@ test("opens a script without asking first", async (t) => {
     id: "script.good_night",
     key: storageKey,
   }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -291,7 +198,7 @@ test("opens a script without asking first", async (t) => {
   ]);
   assert.deepEqual(output.opened, [
     {
-      remote: house.home,
+      remote: house.remote,
       ref: { kind: "script", id: "script.good_night" },
       key: storageKey,
     },
@@ -306,7 +213,7 @@ test("opens a dashboard without asking first", async (t) => {
     id: "dashboard-energy",
     key: storageKey,
   }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -315,7 +222,7 @@ test("opens a dashboard without asking first", async (t) => {
   ]);
   assert.deepEqual(output.opened, [
     {
-      remote: house.home,
+      remote: house.remote,
       ref: { kind: "dashboard", id: "dashboard-energy" },
       key: storageKey,
     },
@@ -330,13 +237,13 @@ test("opens a scene without asking first", async (t) => {
     id: "scene.movie_night",
     key: storageKey,
   }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
   assert.deepEqual(output.opened, [
     {
-      remote: house.home,
+      remote: house.remote,
       ref: { kind: "scene", id: "scene.movie_night" },
       key: storageKey,
     },
@@ -348,7 +255,7 @@ test("opens a scene without asking first", async (t) => {
 test("hands a template to the scratchpad", async (t) => {
   const template = "{{ states('sun.sun') }}";
   const house = remote("House", () => ({ kind: "template", template }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -367,7 +274,7 @@ const porch = {
 test("opens at the place Home Assistant gives", async (t) => {
   const place = { path: ["triggers", 0, "entity_id"], text: "light.porch" };
   const house = remote("House", () => ({ ...porch, place }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -390,7 +297,7 @@ test("a place that makes no sense still opens the item", async (t) => {
     { path: Array(65).fill("triggers"), text },
   ]) {
     const house = remote("House", () => ({ ...porch, place }));
-    const output = setup(t, house.home);
+    const output = setup(t, house.remote);
 
     await deliver(uri());
 
@@ -406,7 +313,7 @@ test("each valid handoff redeems its own ticket once", async (t) => {
     id: fields?.ticket === ticket ? "automation.first" : "automation.second",
     key: storageKey,
   }));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
   await deliver(uri({ query: "ticket=" + second }));
@@ -474,7 +381,7 @@ for (const [name, parts] of invalid) {
         id: "automation.porch_lights",
         key: storageKey,
       }));
-      const output = setup(t, house.home);
+      const output = setup(t, house.remote);
 
       await deliver(uri(parts));
 
@@ -488,7 +395,7 @@ for (const [name, parts] of invalid) {
 
 test("rejects a URI given as a bare string or an empty object", async (t) => {
   const house = remote("House", () => ({}));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   for (const value of ["vscode://frenck.spook/open?ticket=" + ticket, {}]) {
     await deliver(value);
@@ -505,8 +412,8 @@ test("connects first, then opens that one item once", async (t) => {
   const output = setup(t, undefined, {
     async connect() {
       asked++;
-      output.state.current = house.home;
-      return house.home;
+      output.state.current = house.remote;
+      return house.remote;
     },
   });
 
@@ -518,7 +425,7 @@ test("connects first, then opens that one item once", async (t) => {
   ]);
   assert.deepEqual(output.opened, [
     {
-      remote: house.home,
+      remote: house.remote,
       ref: { kind: "automation", id: "automation.porch_lights" },
       key: storageKey,
     },
@@ -539,7 +446,7 @@ test("waits for the home that VS Code connects to by itself", async (t) => {
   await settle();
   assert.deepEqual(house.requests, []);
 
-  output.state.current = house.home;
+  output.state.current = house.remote;
   returning.resolve();
   await delivered;
 
@@ -581,8 +488,8 @@ test("signing in to another home opens nothing there and says so", async (t) => 
   const cabin = remote("Cabin", () => null);
   const output = setup(t, undefined, {
     async connect() {
-      output.state.current = cabin.home;
-      return cabin.home;
+      output.state.current = cabin.remote;
+      return cabin.remote;
     },
   });
 
@@ -616,7 +523,7 @@ test("does not redeem when the home lacks the handoff capability", async (t) => 
     }),
     ["automation.open", "script.open", "editor.files"],
   );
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -636,7 +543,7 @@ test("does not mistake a similar capability for the handoff one", async (t) => {
     }),
     ["editor.handoff_v2", "editor", "handoff", "Editor.Handoff"],
   );
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -682,7 +589,7 @@ const malformed: [string, unknown][] = [
 for (const [name, response] of malformed) {
   test("does not open when the redeem answer is " + name, async (t) => {
     const house = remote("House", () => response);
-    const output = setup(t, house.home);
+    const output = setup(t, house.remote);
 
     await deliver(uri());
 
@@ -699,13 +606,13 @@ test("does not open when the home switches while redeeming", async (t) => {
   const cabin = remote("Cabin", () => {
     throw new Error("the other home is never asked");
   });
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   const delivered = deliver(uri());
   await settle();
   assert.equal(house.requests.length, 1);
 
-  output.state.current = cabin.home;
+  output.state.current = cabin.remote;
   pending.resolve({
     kind: "automation",
     id: "automation.porch_lights",
@@ -723,7 +630,7 @@ test("does not open when the home switches while redeeming", async (t) => {
 test("does not open when the home disconnects while redeeming", async (t) => {
   const pending = deferred<unknown>();
   const house = remote("House", () => pending.promise);
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   const delivered = deliver(uri());
   await settle();
@@ -749,12 +656,12 @@ test("does not open when the home reconnects as a new session while redeeming", 
   const again = remote("House", () => {
     throw new Error("the new session is never asked");
   });
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   const delivered = deliver(uri());
   await settle();
 
-  output.state.current = again.home;
+  output.state.current = again.remote;
   pending.resolve({
     kind: "automation",
     id: "automation.porch_lights",
@@ -776,7 +683,7 @@ test("a failed redeem opens nothing and leaks neither ticket nor server text", a
     Object.assign(failure, { code: "invalid_ticket", ticket: fields?.ticket });
     throw failure;
   });
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -788,7 +695,7 @@ test("a failed redeem opens nothing and leaks neither ticket nor server text", a
 
 test("a failed redeem that rejects with a plain value leaks nothing", async (t) => {
   const house = remote("House", () => Promise.reject(ticket));
-  const output = setup(t, house.home);
+  const output = setup(t, house.remote);
 
   await deliver(uri());
 
@@ -806,13 +713,8 @@ test("a failed open leaks neither ticket nor key", async (t) => {
   editor.messages = [];
   editor.prompts = [];
   const subscriptions: { dispose(): void }[] = [];
-  const logged: string[] = [];
-  const original = console.error;
-  console.error = (...parts: unknown[]) => {
-    logged.push(parts.map((part) => describe(part)).join(" "));
-  };
+  const logged = listenToConsole(t);
   t.after(() => {
-    console.error = original;
     for (const subscription of subscriptions) subscription.dispose();
   });
 
@@ -821,7 +723,7 @@ test("a failed open leaks neither ticket nor key", async (t) => {
       subscriptions,
       extension: { id: "frenck.spook" },
     } as unknown as ExtensionContext,
-    () => house.home,
+    () => house.remote,
     async (_home, _ref, key) => {
       throw new Error("could not open " + key + " from " + ticket);
     },
@@ -837,7 +739,7 @@ test("a failed open leaks neither ticket nor key", async (t) => {
 });
 
 test("an invalid URI does not throw out of the handler", async (t) => {
-  setup(t, remote("House", () => ({})).home);
+  setup(t, remote("House", () => ({})).remote);
 
   assert.ok(editor.handler);
   await assert.doesNotReject(async () => {
@@ -850,7 +752,7 @@ test("a failed redeem does not throw out of the handler", async (t) => {
     t,
     remote("House", () => {
       throw new Error("gone");
-    }).home,
+    }).remote,
   );
 
   assert.ok(editor.handler);

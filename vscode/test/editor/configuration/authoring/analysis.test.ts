@@ -3,23 +3,11 @@ import test from "node:test";
 
 import { authoring } from "../../../../src/editor/configuration/authoring/analysis.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
+import { fakeDocument } from "../../../document.ts";
+import { inMemory } from "../files.ts";
 
 function fixture(files: Record<string, string>) {
-  return project({
-    async read(name) {
-      return files[name];
-    },
-    async list(dir) {
-      const prefix = dir ? dir + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const path of Object.keys(files)) {
-        if (!path.startsWith(prefix)) continue;
-        const [name, child] = path.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return Array.from(names, ([name, directory]) => ({ name, directory }));
-    },
-  });
+  return project(inMemory(files));
 }
 test("trace named helpers, themes and scenes through package files", async () => {
   const files = {
@@ -34,7 +22,7 @@ test("trace named helpers, themes and scenes through package files", async () =>
   const data = await fixture(files);
   function analyze(path: keyof typeof files) {
     return authoring(
-      { version: 1, getText: () => files[path] },
+      fakeDocument(() => files[path]),
       data.area(path),
       path,
     );
@@ -63,11 +51,7 @@ test("scene lists retain diagnostics in inline and nested include targets", asyn
     });
     const area = data.area("hall.yaml");
     assert.equal(area, "scene");
-    const [scene] = authoring(
-      { version: 1, getText: () => text },
-      area,
-      "hall.yaml",
-    );
+    const [scene] = authoring(fakeDocument(text), area, "hall.yaml");
     assert.equal(scene.symbols[0].label, "Hall");
     assert.match(scene.issues[0].message, /entities mapping/);
     assert.equal(
@@ -93,7 +77,7 @@ test("scene list ownership stops at nested values and conflicting includes", asy
 test("editing a package invalidates checks and skips scene keys in action data", () => {
   let text =
     "homeassistant:\n  packages:\n    hall:\n      timer:\n        tea:\n          duration: '00:03:00'\nscript:\n  fake:\n    sequence:\n      - data:\n          scene: {name: not_a_scene}";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   const result = authoring(doc, "root", "configuration.yaml");
   assert.equal(result.length, 1);
   assert.equal(result[0].symbols[0].label, "timer.tea");
@@ -157,7 +141,7 @@ test("forward directory ownership to scene, theme and helper diagnostics", async
   ] as const) {
     assert.equal(data.area(path), area);
     const [result] = authoring(
-      { version: 1, getText: () => files[path] },
+      fakeDocument(() => files[path]),
       data.area(path),
       path,
     );

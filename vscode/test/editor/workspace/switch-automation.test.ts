@@ -1,42 +1,35 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment={Left:1},ProgressLocation={Window:10};
-  export const status={hide(){this.visible=false},show(){this.visible=true}};
-  export const handlers=new Map(),keys=new Map(),told=[];
-  export const commands={
-    registerCommand:(id,run)=>handlers.set(id,run),
-    executeCommand:(_,key,value)=>keys.set(key,value),
-  };
-  export const window={
-    createStatusBarItem:(id)=>Object.assign(status,{id}),
-    onDidChangeActiveTextEditor(fn){this.activate=fn},
-    setStatusBarMessage:(text)=>told.push(text),
-    showWarningMessage:(text)=>told.push("warning: "+text),
-    withProgress(){},
-    showErrorMessage:(text)=>told.push("error: "+text),
-  };
-`);
-const { window, status, handlers, keys, told } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
+const status = fakeStatusBarItem();
+const keys = new Map();
+const told: any[] = [];
+const { commands, window } = fakeVscode({
+  commands: {
+    executeCommand: (_, key, value) => keys.set(key, value),
+  },
+  window: {
+    createStatusBarItem: (id) => Object.assign(status, { id }),
+    onDidChangeActiveTextEditor(fn) {
+      this.activate = fn;
+    },
+    setStatusBarMessage: (text) => told.push(text),
+    showWarningMessage: (text) => told.push("warning: " + text),
+    withProgress() {},
+    showErrorMessage: (text) => told.push("error: " + text),
   },
 });
+
 const { registerAutomationSwitch } =
   await import("../../../src/editor/workspace/switch-automation.ts");
-hooks.deregister();
 
 const id = "automation.hall";
 
@@ -50,27 +43,24 @@ function fixture(t: TestContext) {
   const says = () => ({
     a: { [id]: { s: home.state, a: { friendly_name: "Hall" } } },
   });
-  const remote = {
+  const remote = fakeRemote({
     home: "https://house.example/",
-    address: "https://house.example/",
-    client: {
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        await home.answer();
-      },
-      async subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        listener: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        assert.deepEqual(fields.entity_ids, [id]);
-        feeds.add(listener);
-        listener(says());
-        return () => feeds.delete(listener);
-      },
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      await home.answer();
     },
-  } as unknown as Remote;
+    async subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      listener: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      assert.deepEqual(fields.entity_ids, [id]);
+      feeds.add(listener);
+      listener(says());
+      return () => feeds.delete(listener);
+    },
+  });
   let current: Remote | undefined = remote;
   const automation = {
     home: remote.home,
@@ -98,9 +88,7 @@ function fixture(t: TestContext) {
   t.after(() => look());
   const row = { remote, ref: { kind: "automation", id } };
   const run = (on: boolean, file?: unknown) =>
-    handlers.get(on ? "spook.turnOnAutomation" : "spook.turnOffAutomation")(
-      file,
-    );
+    commands[on ? "spook.turnOnAutomation" : "spook.turnOffAutomation"](file);
   return { calls, home, feeds, change, look, connect, display, row, run };
 }
 
@@ -119,20 +107,20 @@ test("say that an automation is off only after the home says so", async (t) => {
     ],
   ]);
   answer();
-  await tick();
+  await setImmediate();
   // It took the call, but the automation is still on.
   assert.deepEqual(told, []);
   change("off");
   await work;
   assert.deepEqual(told, ["$(check) Hall is off."]);
-  await tick();
+  await setImmediate();
   assert.equal(feeds.size, 0);
 });
 
 test("never claim or repeat a change that was not confirmed", async (t) => {
   const { calls, home, feeds, row, run } = fixture(t);
   const silent = run(false, row);
-  await tick();
+  await setImmediate();
   t.mock.timers.tick(5000);
   await silent;
   assert.match(told.pop(), /^warning: .* did not confirm .* is off/);
@@ -164,7 +152,7 @@ test("the editor says that its automation is off, in one place and only while it
   const { calls, home, feeds, change, look, connect, display, row, run } =
     fixture(t);
   look("hall");
-  await tick();
+  await setImmediate();
   assert.equal(status.visible, false);
   assert.equal(keys.get("spook.automationState"), "on");
   change("off");
@@ -186,18 +174,18 @@ test("the editor says that its automation is off, in one place and only while it
   assert.equal(status.visible, false);
   assert.equal(keys.get("spook.automationState"), "");
   connect(row.remote);
-  await tick();
+  await setImmediate();
   assert.equal(status.visible, true);
 
   const work = run(true);
-  await tick();
+  await setImmediate();
   change("on");
   await work;
   assert.equal(calls.length, 1);
   assert.equal(status.visible, false);
 
   look("something else");
-  await tick();
+  await setImmediate();
   assert.equal(feeds.size, 0);
   assert.equal(keys.get("spook.automationState"), "");
 });

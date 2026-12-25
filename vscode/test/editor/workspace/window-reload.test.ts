@@ -7,6 +7,7 @@ import test from "node:test";
 import type { Uri } from "vscode";
 
 import { render } from "../../../src/editor/drafts/draft.ts";
+import { fakeRemote } from "../../home.ts";
 import { waitFor } from "../../wait-for.ts";
 import {
   draftHouse,
@@ -346,15 +347,12 @@ function mountedHome(t: { after(fn: () => void): void }) {
   workspace.workspaceFolders = [{ uri: root }];
   t.after(() => (workspace.workspaceFolders = undefined));
   let listing: unknown[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["editor.files"] },
-      subscribe: async () => () => {},
-      request: async () => listing,
-    },
-  };
+    capabilities: ["editor.files"],
+    subscribe: async () => () => {},
+    request: async () => listing,
+  });
   async function list(files: any, rows: unknown[]) {
     listing = rows;
     files.mounted.update(remote);

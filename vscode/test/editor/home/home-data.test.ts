@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { whileTyping } from "../../../src/editor/home/cache.ts";
 import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
@@ -228,7 +229,6 @@ test("an inventory never holds what the home said before a change", async () => 
     );
     const { events, stop } = watch(data);
     const changed = () => events.get("entity_registry_updated")!({});
-    const settled = () => new Promise((resolve) => setImmediate(resolve));
     const old = {
       "spook/editor/target_registry": {
         ...(now["spook/editor/target_registry"] as object),
@@ -238,10 +238,10 @@ test("an inventory never holds what the home said before a change", async () => 
     }[type];
 
     const asked = data.inventory();
-    await settled();
+    await setImmediate();
     changed();
     answers[0](old);
-    await settled();
+    await setImmediate();
     assert.equal(answers.length, 2, "asks once more");
     answers[1](now[type]);
     const inventory = await asked;
@@ -252,10 +252,10 @@ test("an inventory never holds what the home said before a change", async () => 
     // A home that keeps changing has no answer to rely on.
     changed();
     const busy = data.inventory();
-    await settled();
+    await setImmediate();
     changed();
     answers[2](old);
-    await settled();
+    await setImmediate();
     changed();
     answers[3](old);
     assert.equal(await busy, undefined);

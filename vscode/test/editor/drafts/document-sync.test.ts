@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { ExtensionContext, TextDocument } from "vscode";
+import type { ExtensionContext } from "vscode";
 
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -12,35 +12,39 @@ import {
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 import type { Written } from "../../../src/editor/drafts/written.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeStatusBarItem } from "../../status-bar-item.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const StatusBarAlignment={Left:1};
-  export const commands={executeCommand(){}};
-  export const status={show(){this.visible=true},hide(){this.visible=false}};
-  export const window={
-    createStatusBarItem:()=>status,visibleTextEditors:[],setStatusBarMessage(){},
-    onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},onDidChangeWindowState(){},
-  };
-  export const workspace={
-    textDocuments:[], fs:{isWritableFileSystem:()=>true},
-    onDidCloseTextDocument(fn){this.close=fn},
-    onDidSaveTextDocument(fn){this.save=fn},
-    onDidChangeTextDocument(fn){this.change=fn}
-  };
-`);
-const { commands, window, status, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const status = fakeStatusBarItem();
+const { commands, window, workspace } = fakeVscode({
+  commands: { executeCommand() {} },
+  window: {
+    createStatusBarItem: () => status,
+    visibleTextEditors: [],
+    setStatusBarMessage() {},
+    onDidChangeActiveTextEditor() {},
+    onDidChangeVisibleTextEditors() {},
+    onDidChangeWindowState() {},
+  },
+  workspace: {
+    textDocuments: [],
+    fs: { isWritableFileSystem: () => true },
+    onDidCloseTextDocument(fn) {
+      this.close = fn;
+    },
+    onDidSaveTextDocument(fn) {
+      this.save = fn;
+    },
+    onDidChangeTextDocument(fn) {
+      this.change = fn;
+    },
   },
 });
+
 const { documentSync } =
   await import("../../../src/editor/drafts/document-sync.ts");
-hooks.deregister();
 
 function connected(
   home: string,
@@ -48,12 +52,7 @@ function connected(
     ["open", "save", "create"].map((action) => kind + "." + action),
   ),
 ) {
-  return {
-    home,
-    address: home,
-    name: "My Home",
-    client: { result: { capabilities } },
-  } as Remote;
+  return fakeRemote({ home, name: "My Home", capabilities });
 }
 const noChange = () => assert.fail("nobody asked what changed");
 
@@ -234,7 +233,7 @@ test("dirty managed drafts offer publishing only on their own home", () => {
       config: { sequence: [] },
     },
   );
-  const document = { uri: {}, isDirty: true, getText: () => "sequence: []\n" };
+  const document = fakeDocument("sequence: []\n", { uri: {}, isDirty: true });
   window.activeTextEditor = { document };
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
@@ -307,7 +306,7 @@ test("only current access failures offer recovery, preserving local edits", asyn
     { kind: "automation", id: "automation.hall" },
     item,
   );
-  const document = { uri: {}, isDirty: true, getText: () => "alias: Edited\n" };
+  const document = fakeDocument("alias: Edited\n", { uri: {}, isDirty: true });
   window.activeTextEditor = { document };
   window.visibleTextEditors = [window.activeTextEditor];
   workspace.textDocuments = [document];
@@ -341,12 +340,11 @@ test("only current access failures offer recovery, preserving local edits", asyn
     t.mock.timers.tick(250);
     return pending.shift()!;
   }
-  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
   sync.changeHome(connected(home));
   const late = read();
   read().reject({ code: "timeout" });
   late.reject({ code: "not_editable" });
-  await settle();
+  await setImmediate();
   assert.equal(stopped, 0);
   assert.equal(status.command, "spook.saveDocument");
   draft.receive(
@@ -362,23 +360,23 @@ test("only current access failures offer recovery, preserving local edits", asyn
     /^Changed in Home Assistant, Your edits are still local/,
   );
   read().reject({ code: "not_editable" });
-  await settle();
+  await setImmediate();
   assert.equal(status.command, "spook.duplicateDocument");
   assert.match(status.text, /No longer editable/);
   assert.equal(draft.conflict, false);
   read().resolve({ ...item, key: "another" });
-  await settle();
+  await setImmediate();
   assert.match(status.text, /Replaced/);
   assert.equal(draft.key, "123");
   assert.equal(stopped, 2);
   read().resolve(item);
-  await settle();
+  await setImmediate();
   assert.equal(updates, 3);
   assert.equal(status.command, "spook.saveDocument");
   const old = read();
   sync.changeHome();
   old.reject({ code: "not_found" });
-  await settle();
+  await setImmediate();
   assert.equal(draft.accessIssue, undefined);
   window.visibleTextEditors = [];
   window.activeTextEditor = undefined;
@@ -395,12 +393,7 @@ test("offer the saved dashboard only while clean and connected to its own home",
     config: { views: [] },
   };
   let draft = new Draft(home, ref, item);
-  const document = {
-    uri: {},
-    isDirty: false,
-    isClosed: false,
-    getText: () => draft.text,
-  };
+  const document = fakeDocument(() => draft.text, { uri: {} });
   window.activeTextEditor = { document };
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
@@ -486,7 +479,7 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
     previous: { text: "alias: Old\n", revision: "v0" },
   };
   const draft = new Draft(home, ref, item, snapshot);
-  const document = { uri: {}, isDirty: false, getText: () => text };
+  const document = fakeDocument(text, { uri: {} });
   window.visibleTextEditors = [{ document }];
   t.after(() => {
     window.visibleTextEditors = [];
@@ -507,7 +500,7 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
   );
   sync.changeHome(connected(home));
   t.mock.timers.tick(250);
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.deepEqual(retired, [snapshot]);
   assert.equal(draft.recovery, undefined);
 });
@@ -528,15 +521,10 @@ function shared(t: TestContext) {
     { kind: "scene", id: "scene.movie" },
     { ...saved },
   );
-  const document = {
+  const document = fakeDocument(() => document.text, {
     uri: {},
-    isDirty: false,
-    isClosed: false,
     text: draft.text,
-    getText() {
-      return this.text;
-    },
-  };
+  });
   window.activeTextEditor = { document };
   window.visibleTextEditors = [window.activeTextEditor];
   t.after(() => {
@@ -570,7 +558,7 @@ function shared(t: TestContext) {
   const remote = connected(home, ["scene.open", "scene.save"]);
   async function check() {
     t.mock.timers.tick(250);
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    await setImmediate();
   }
   async function store(name: string, revision: string, written?: Written) {
     saved.config = { name };
@@ -585,7 +573,7 @@ function shared(t: TestContext) {
     workspace.change({ document, contentChanges: [{}] });
   }
   const look = async () => {
-    await sync.seeChange(document as unknown as TextDocument, draft);
+    await sync.seeChange(document, draft);
     sync.display();
   };
   sync.changeHome(remote);

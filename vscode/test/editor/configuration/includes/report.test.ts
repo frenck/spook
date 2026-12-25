@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type {
@@ -14,38 +13,14 @@ import {
   project,
 } from "../../../../src/editor/configuration/project.ts";
 import type { ConfigurationSource } from "../../../../src/editor/configuration/workspace.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { inMemory } from "../files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, workspace = {}, FileType = {};
-  export class FileSystemError extends Error {}
-  export const Uri = { joinPath: (base, ...parts) => ({path: [base.path, ...parts].join("/")}) };
-  export const DiagnosticSeverity = { Warning: 1 };
-  export class Diagnostic {
-    constructor(range, message, severity) { Object.assign(this, {range, message, severity}) }
-  }
-  export class Location {
-    constructor(uri, range) { Object.assign(this, {uri, range}) }
-  }
-  export class Range {
-    constructor(a, b, c, d) {
-      this.start = c === undefined ? a : {line: a, character: b};
-      this.end = d === undefined ? b : {line: c, character: d};
-    }
-  }
-`);
-const { commands, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window, workspace, Position, Uri } = fakeVscode();
+
 const { includeDiagnostics, includeSummary, registerIncludeCheck } =
   await import("../../../../src/editor/configuration/includes/report.ts");
-hooks.deregister();
 
 const first = "scripts/a.yaml";
 const second = "scripts/b.yaml";
@@ -59,34 +34,13 @@ const files: Record<string, string> = {
 };
 
 function document(path: string, content = files) {
-  return {
-    uri: { path: "/home/" + path },
-    positionAt(offset: number) {
-      const lines = content[path].slice(0, offset).split("\n");
-      return { line: lines.length - 1, character: lines.at(-1)!.length };
-    },
-  } as TextDocument;
+  const uri = Uri.file("/home/" + path);
+  const text = content[path] ?? "";
+  return linedDocument(text, { uri });
 }
 
 async function fixture(content = files) {
-  const data = await project({
-    async read(path) {
-      return content[path];
-    },
-    async list(path) {
-      if (!path)
-        return [
-          ...Object.keys(content)
-            .filter((name) => !name.includes("/"))
-            .map((name) => ({ name, directory: false })),
-          { name: "scripts", directory: true },
-        ];
-      return [first, second, ignored].map((file) => ({
-        name: file.split("/")[1],
-        directory: false,
-      }));
-    },
-  });
+  const data = await project(inMemory(content));
   let current = true;
   function source(path: string): ConfigurationSource {
     return {
@@ -116,10 +70,10 @@ test("include warnings point from the include to each key and back across files"
   assert.equal(root.length, 2);
   const collision = root.find((issue) => issue.code === "include.collision")!;
   assert.equal(collision.severity, 1);
-  assert.deepEqual(collision.range.start, {
-    line: 1,
-    character: files[configuration].split("\n")[1].lastIndexOf("scripts"),
-  });
+  assert.deepEqual(
+    collision.range.start,
+    new Position(1, files[configuration].split("\n")[1].lastIndexOf("scripts")),
+  );
   assert.deepEqual(
     collision.relatedInformation?.map(({ location: { uri, range } }) => [
       uri.path,
@@ -127,8 +81,8 @@ test("include warnings point from the include to each key and back across files"
       range.end,
     ]),
     [
-      ["/home/" + first, { line: 1, character: 0 }, { line: 1, character: 4 }],
-      ["/home/" + second, { line: 2, character: 0 }, { line: 2, character: 6 }],
+      ["/home/" + first, new Position(1, 0), new Position(1, 4)],
+      ["/home/" + second, new Position(2, 0), new Position(2, 6)],
     ],
   );
 
@@ -142,7 +96,7 @@ test("include warnings point from the include to each key and back across files"
   assert.deepEqual(key.relatedInformation[0].location.range, collision.range);
   const [wrong] = issues(ignored);
   assert.equal(wrong.code, "include.shape");
-  assert.deepEqual(wrong.range.end, { line: 0, character: 1 });
+  assert.deepEqual(wrong.range.end, new Position(0, 1));
   assert.doesNotMatch(JSON.stringify([...root, key, wrong]), /private_value/);
 });
 
@@ -217,8 +171,8 @@ test("Check Includes opens the chosen definition in another file with its own of
   assert.equal(shown.length, 1);
   const [[path, selection]] = shown;
   assert.equal(path, "/home/" + second);
-  assert.deepEqual(selection.start, { line: 2, character: 0 });
-  assert.deepEqual(selection.end, { line: 2, character: 6 });
+  assert.deepEqual(selection.start, new Position(2, 0));
+  assert.deepEqual(selection.end, new Position(2, 6));
 });
 
 test("a stale scan, selection or file lookup never navigates", async () => {
@@ -263,11 +217,9 @@ for (const [path, label, character] of [
       assert.equal(shown.length, 1);
       const [[destination, selection]] = shown;
       assert.equal(destination, "/home/" + path);
-      assert.deepEqual(selection.start, { line: 1, character });
-      assert.deepEqual(selection.end, {
-        line: 1,
-        character: character + (path === "bare.yaml" ? "!include".length : 1),
-      });
+      assert.deepEqual(selection.start, new Position(1, character));
+      const length = path === "bare.yaml" ? "!include".length : 1;
+      assert.deepEqual(selection.end, new Position(1, character + length));
     },
   );
 }
@@ -296,8 +248,8 @@ test("parent errors link to each shared fragment once through both include chain
       i.location.range.start,
     ]),
     [
-      ["/home/broken.yaml", { line: 1, character: 22 }],
-      ["/home/bare.yaml", { line: 1, character: 10 }],
+      ["/home/broken.yaml", new Position(1, 22)],
+      ["/home/bare.yaml", new Position(1, 10)],
     ],
   );
   assert.doesNotMatch(JSON.stringify(issues), /private_value/);

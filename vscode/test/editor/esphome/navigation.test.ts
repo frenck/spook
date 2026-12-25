@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { beforeEach } from "node:test";
 
 import type { WorkspaceFolder } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
 // A small in-memory VS Code. The real firmware lookup runs on top of it, so
 // every file the navigation touches goes through `workspace.fs` here.
@@ -12,38 +14,13 @@ const lampDevice = "a".repeat(32);
 const porchDevice = "b".repeat(32);
 const garageDevice = "c".repeat(32);
 const unknownDevice = "d".repeat(32);
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const FileType = { Unknown: 0, File: 1, Directory: 2, SymbolicLink: 64 };
-  export class FileSystemError extends Error {
-    constructor(message, code) { super(message); this.code = code; }
-  }
-  function make(scheme, authority, path) {
-    const text = scheme + "://" + authority + path;
-    return { scheme, authority, path, query: "", fragment: "", fsPath: path,
-      toString: () => text, toJSON: () => text };
-  }
-  export const Uri = {
-    from: ({ scheme, authority = "", path }) => make(scheme, authority, path),
-    joinPath: (uri, ...parts) =>
-      make(uri.scheme, uri.authority, [uri.path, ...parts].join("/")),
-  };
-  export const workspace = { fs: {}, textDocuments: [] };
-  export const window = {};
-  export const commands = {};
-`);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
+
+const vscode = fakeVscode({
+  workspace: { fs: {}, textDocuments: [] },
 });
-const vscode = await import(api);
+
 const { firmwareNavigation } =
   await import("../../../src/editor/esphome/navigation.ts");
-hooks.deregister();
 
 const { workspace, window, Uri, FileType, FileSystemError } = vscode;
 
@@ -149,11 +126,8 @@ beforeEach(() => {
       return new TextEncoder().encode(text);
     },
   };
-  workspace.openTextDocument = async (uri: FakeUri) => ({
-    uri,
-    isClosed: false,
-    getText: () => files.get(key(uri)) ?? "",
-  });
+  workspace.openTextDocument = async (uri: FakeUri) =>
+    fakeDocument(() => files.get(key(uri)) ?? "", { uri });
 
   const message = async (text: string) => {
     messages.push(String(text));
@@ -176,20 +150,17 @@ function remote(
   capabilities = [capability],
 ) {
   const requests: Request[] = [];
-  const home = {
+  const home = fakeRemote({
     home: "house",
     name: "House",
-    requests,
-    client: {
-      result: { capabilities },
-      async request(type: string, fields?: unknown) {
-        requests.push({ type, fields });
-        onRequest?.();
-        return typeof nodes === "function" ? nodes() : { nodes };
-      },
+    capabilities,
+    async request(type: string, fields?: unknown) {
+      requests.push({ type, fields });
+      onRequest?.();
+      return typeof nodes === "function" ? nodes() : { nodes };
     },
-  };
-  return home as unknown as Remote & { requests: Request[] };
+  });
+  return Object.assign(home, { requests });
 }
 
 function navigation() {
@@ -204,16 +175,13 @@ function navigation() {
 
 function edit(path: string, scheme = "file") {
   const uri = Uri.from({ scheme, path });
-  const document = {
+  const document = fakeDocument(() => files.get(key(uri)) ?? "", {
     uri,
-    isClosed: false,
     isUntitled: false,
     positionAt: (offset: number) =>
       Math.min(offset, files.get(key(uri))?.length ?? 0),
-    offsetAt: (position: number) => position,
     languageId: "yaml",
-    getText: () => files.get(key(uri)) ?? "",
-  };
+  });
   workspace.textDocuments = [document];
   window.activeTextEditor = { document };
 }

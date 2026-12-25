@@ -1,28 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const handlers = new Map(), executed = [], window = {}, l10n = {t: (text) => text};
-  export const commands = {
-    registerCommand(id, run) {handlers.set(id, run)},
-    executeCommand(id) {executed.push(id)},
-  };
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class SnippetString {constructor(value) {this.value = value}}
-`);
-const { handlers, executed, window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+const executed: any[] = [];
+const { commands, window } = fakeVscode({
+  commands: {
+    executeCommand(id) {
+      executed.push(id);
+    },
+  },
 });
+
 const { registerRequiredInputs } =
   await import("../../../src/editor/completion/required-editor.ts");
-hooks.deregister();
 
 const text = "views:\n  - cards:\n      - type: tile";
 const base = 12;
@@ -60,7 +52,7 @@ function open(resolved: () => void = () => {}) {
   return { doc, inserted };
 }
 
-const run = () => handlers.get("spook.completeRequiredInputs")();
+const run = () => commands["spook.completeRequiredInputs"]();
 
 test("accepting a suggestion inserts its inputs and suggests the first value", async () => {
   const { inserted } = open();

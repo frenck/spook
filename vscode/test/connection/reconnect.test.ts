@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import {
   connectLinkedHome,
@@ -10,12 +11,12 @@ import { type Remote, Session } from "../../src/connection/session.ts";
 import { editorError } from "../../src/protocol/client.ts";
 import { AuthenticationError } from "../../src/protocol/handshake.ts";
 import { diagnoseSetup, SetupRequired } from "../../src/protocol/setup.ts";
+import { fakeRemote } from "../home.ts";
 
-const remote = {
+const remote = fakeRemote({
   home: "https://one.example/",
-  address: "https://one.example/",
   client: { close() {} },
-} as Remote;
+});
 test("only HTTPS and loopback homes can reconnect without a network confirmation", () => {
   assert.equal(resumable(remote.home), remote.home);
   assert.equal(resumable("http://127.0.0.1:8123"), "http://127.0.0.1:8123/");
@@ -78,43 +79,41 @@ test("a home that keeps dropping right after connecting does not cause a storm",
 
 test("looking at the window tries again at once, but not over and over", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const retry = new Reconnect();
   let calls = 0;
   void retry.run(false, async () => {
     calls++;
     throw editorError("disconnected");
   });
-  await settle();
+  await setImmediate();
   for (const pause of [1000, 2000, 4000, 8000, 16000, 30000]) {
     t.mock.timers.tick(pause);
-    await settle();
+    await setImmediate();
   }
   assert.equal(calls, 6);
 
   t.mock.timers.tick(5000);
   retry.tryNow(2000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 7);
   retry.tryNow(2000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 7);
 
   // The pauses start short again, because somebody is waiting now.
   t.mock.timers.tick(2000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 8);
 
   retry.cancel();
   retry.tryNow();
   t.mock.timers.tick(600_000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 8);
 });
 
 test("looking at the window does not shorten the pauses of a home that keeps dropping", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const retry = new Reconnect();
   let calls = 0;
   const open = async () => {
@@ -134,10 +133,10 @@ test("looking at the window does not shorten the pauses of a home that keeps dro
 
   void retry.run(false, open);
   t.mock.timers.tick(15_000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 4);
   t.mock.timers.tick(1000);
-  await settle();
+  await setImmediate();
   assert.equal(calls, 5);
 });
 
@@ -698,7 +697,7 @@ test("cancel while reading saved credentials disposes a late listener", async ()
   await assert.rejects(pending, { code: "disconnected" });
   assert.equal(closes(), 1);
   resolve();
-  await new Promise((done) => setImmediate(done));
+  await setImmediate();
   assert.equal(disposed, 1);
   assert.equal(session.current, undefined);
 });

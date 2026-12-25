@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { project } from "../../../src/editor/configuration/project.ts";
+import { inMemory } from "./files.ts";
 
 const source = "custom_sentences/en/queries.yaml";
 const lists = "custom_sentences/en/slots/rooms.yaml";
@@ -9,24 +10,7 @@ const rules = "custom_sentences/en/rules.yaml";
 
 async function fixture(entries: Record<string, string | undefined>) {
   const reads: string[] = [];
-  const data = await project({
-    async read(path) {
-      reads.push(path);
-      const text = entries[path];
-      if (text === undefined) throw new Error("Unreadable");
-      return text;
-    },
-    async list(path) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(entries)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  });
+  const data = await project(inMemory(entries, reads));
   return { data, reads };
 }
 

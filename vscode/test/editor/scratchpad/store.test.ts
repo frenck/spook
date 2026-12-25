@@ -6,33 +6,21 @@ import {
   scratchStore,
   Unreadable,
 } from "../../../src/editor/scratchpad/store.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
+import { EventEmitter } from "../../vscode.ts";
 
 // What VS Code keeps, seen from one or more windows.
 function device() {
   const secrets = new Map<string, string>();
   const state = new Map<string, unknown>();
-  const listeners = new Set<(event: { key: string }) => void>();
+  const changes = new EventEmitter<{ key: string }>();
   let clock = 0;
   function window(own = secrets, onLost = () => {}) {
-    return scratchStore(
-      {
-        get: async (key: string) => own.get(key),
-        store: async (key: string, value: string) => {
-          own.set(key, value);
-          for (const listener of listeners) listener({ key });
-        },
-        onDidChange: ((listener: (event: { key: string }) => void) => {
-          listeners.add(listener);
-          return { dispose: () => listeners.delete(listener) };
-        }) as never,
-      },
-      {
-        get: (key: string) => state.get(key),
-        update: async (key: string, value: unknown) =>
-          void state.set(key, value),
-      },
-      { now: () => ++clock, patience: 0, onLost },
-    );
+    return scratchStore(fakeSecrets(own, changes), fakeMemento(state), {
+      now: () => ++clock,
+      patience: 0,
+      onLost,
+    });
   }
   return { secrets, state, window };
 }

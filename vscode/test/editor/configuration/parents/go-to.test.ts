@@ -1,46 +1,31 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const window = {}, workspace = {};
-export const commands = { registerCommand(id, run) { this.id = id; this.run = run; } };
-export const FileType = { File: 1, Directory: 2 }, FileSystemError = Error;
-export class Uri {
-  constructor(path) { this.path = path; this.scheme = "file"; }
-  static joinPath(root,...parts) { return new Uri([root.path,...parts].join("/")); }
-  toString() { return "file:" + this.path; }
-}
-export class Range { constructor(start,end) { this.start = start; this.end = end; } }
-`);
-const { window, workspace, commands, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { window, workspace, commands, Uri } = fakeVscode({
+  commands: {
+    registerCommand(id, run) {
+      this.id = id;
+      this.run = run;
+    },
   },
 });
+
 const { registerGoToIncludingFile } =
   await import("../../../../src/editor/configuration/parents/go-to.ts");
 const { configurationProjects } =
   await import("../../../../src/editor/configuration/workspace.ts");
-hooks.deregister();
 
 const root = "/home/configuration.yaml";
 const include = "one: !include lights.yaml\ntwo: !include ./lights.yaml";
 
 async function choose(revised: string, switchEditor = false) {
-  const folder = { uri: new Uri("/home") };
-  const doc = (path: string, text: string) => ({
-    uri: new Uri(path),
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-  });
+  const folder = { uri: Uri.file("/home") };
+  const doc = (path: string, text: string) =>
+    fakeDocument(text, { uri: Uri.file(path) });
   const lights = doc("/home/lights.yaml", "- platform: demo");
   let parent = doc(root, include);
   workspace.isTrusted = true;
@@ -75,7 +60,7 @@ async function choose(revised: string, switchEditor = false) {
   window.showQuickPick = async (items: unknown[]) => {
     assert.equal(items.length, 2);
     picked = true;
-    await new Promise((resolve) => setImmediate(resolve));
+    await setImmediate();
     parent = doc(root, revised);
     workspace.textDocuments = [lights, parent];
     projects.invalidate();

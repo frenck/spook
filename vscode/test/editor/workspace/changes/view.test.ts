@@ -1,31 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { setImmediate as tick } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { LocalDraft } from "../../../../src/editor/drafts/restore.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={},window={},workspace={};
- export class EventEmitter{constructor(){this.event=this}fire(rows){this.last=rows}}
- export class ThemeIcon{}
- export class TreeItem{constructor(label){this.label=label}}
- export const TreeItemCollapsibleState={Expanded:2};
-`);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
-const { commands, window, workspace } = await import(api);
+const { commands, window, workspace } = fakeVscode();
+
 const { identity } = await import("../../../../src/editor/drafts/draft.ts");
 const { registerLocalDrafts } =
   await import("../../../../src/editor/workspace/changes/view.ts");
-hooks.deregister();
 
 async function host(
   overrides: Partial<LocalDraft> = {},
@@ -33,10 +17,7 @@ async function host(
   // A home that is still starting is not asked about the drafts by itself.
   { starting = true, keptInBrowser = false } = {},
 ) {
-  const handlers = new Map();
   const calls: unknown[] = [];
-  commands.registerCommand = (name: string, fn: unknown) =>
-    handlers.set(name, fn);
   commands.executeCommand = (...args: unknown[]) => calls.push(args);
   const entry: LocalDraft = {
     home: "https://kitchen.example",
@@ -74,6 +55,7 @@ async function host(
   };
   window.createTreeView = (_: string, config: any) => {
     view.provider = config.treeDataProvider;
+    view.provider.onDidChangeTreeData((rows: unknown) => (view.redrawn = rows));
     return view;
   };
   window.activeTextEditor = undefined;
@@ -134,7 +116,7 @@ async function host(
     },
     { away: () => house.away, keptInBrowser },
   );
-  await tick();
+  await setImmediate();
   assert.deepEqual(view.badge, {
     value: 1,
     tooltip: "1 draft is not in Home Assistant yet",
@@ -143,7 +125,7 @@ async function host(
   assert.ok(!("message" in view), "A hidden list has nobody to talk to");
   view.visible = true;
   view.visibility({ visible: true });
-  await tick();
+  await setImmediate();
   const root = view.provider.getChildren()[0];
   const row = view.provider.getChildren(root)[0];
   const item = view.provider.getTreeItem(row);
@@ -162,7 +144,7 @@ async function host(
     calls,
     state,
     command: (name: string, ...args: unknown[]) =>
-      handlers.get("spook." + name)(...args),
+      commands["spook." + name](...args),
   };
 }
 
@@ -194,10 +176,10 @@ test("a tab that closes makes Spook read only its own draft again", async (t) =>
   const known = async () => {
     const { reads } = state;
     while (state.reads === reads) {
-      await tick();
+      await setImmediate();
       t.mock.timers.tick(200);
     }
-    await tick();
+    await setImmediate();
     return [...state.known.keys()];
   };
 
@@ -224,7 +206,7 @@ test("the badge counts the drafts while the view is hidden", async () => {
   view.visibility({ visible: false });
   state.found = [entry, { ...entry, id: "other", key: "other" }];
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   assert.deepEqual(view.badge, {
     value: 2,
     tooltip: "2 drafts are not in Home Assistant yet",
@@ -233,11 +215,11 @@ test("the badge counts the drafts while the view is hidden", async () => {
   state.found = [];
   state.unreadable = 2;
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   assert.equal(view.badge.value, 2);
   state.unreadable = 0;
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   assert.equal(view.badge, undefined);
 });
 
@@ -285,11 +267,11 @@ test("ignore forged and replaced selections, and drafts that are gone", async ()
   await command("discardLocalDraft", { ...row });
   state.key = "other";
   await command("compareLocalDraft", row);
-  await tick();
+  await setImmediate();
   state.key = row.entry.key;
   state.found = [];
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   await command("compareLocalDraft", row);
   await command("reopenLocal", ...item.command.arguments);
   assert.equal(state.opened, 0);
@@ -300,7 +282,7 @@ test("a selection still counts when the list was made again in the meantime", as
   const { row, item, calls, state, command } = await host();
   state.found = [{ ...row.entry }];
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   await command("compareLocalDraft", row);
   await command("reopenLocal", ...item.command.arguments);
   assert.equal(state.opened, 2);
@@ -309,27 +291,26 @@ test("a selection still counts when the list was made again in the meantime", as
 
 test("a menu that is open keeps its row while the list says something new", async () => {
   const { row, item, view, house, shown, command } = await host();
-  const list = view.provider.onDidChangeTreeData;
   assert.match(item.contextValue, /connected$/);
 
   await command("checkDraftRevisions");
-  await tick();
-  assert.deepEqual(list.last, [row], "Only the row is drawn again");
-  assert.equal(list.last[0], row);
+  await setImmediate();
+  assert.deepEqual(view.redrawn, [row], "Only the row is drawn again");
+  assert.equal(view.redrawn[0], row);
   assert.match(shown().description, /^Changed in Home Assistant/);
 
   // Another list has other rows, and so does another connection.
   house.remote = undefined;
   await command("refreshLocalChanges");
-  await tick();
-  assert.equal(list.last, undefined);
+  await setImmediate();
+  assert.equal(view.redrawn, undefined);
   assert.doesNotMatch(shown().contextValue, /connected|conflict/);
 });
 
 test("an explicit check refreshes the list without opening or writing, and resolves only on request", async () => {
   const { view, state, command, calls } = await host();
   await command("checkDraftRevisions");
-  await tick();
+  await setImmediate();
   assert.equal(state.opened, 0);
   assert.deepEqual(calls, []);
   const root = view.provider.getChildren()[0];
@@ -393,7 +374,7 @@ test("an explicit revision check never prevents duplicating an existing draft", 
   for (const code of [undefined, "timeout", "not_found", "document_replaced"]) {
     const { view, command, calls } = await host({ hasOriginal: false }, code);
     await command("checkDraftRevisions");
-    await tick();
+    await setImmediate();
     const [root] = view.provider.getChildren();
     const [row] = view.provider.getChildren(root);
     await command("duplicateLocalDraft", row);
@@ -408,7 +389,7 @@ test("rows somebody can see are asked about once, without progress or focus", as
     undefined,
     { starting: false },
   );
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 1);
   assert.equal(house.progress, 0);
   assert.deepEqual(calls, []);
@@ -418,7 +399,7 @@ test("rows somebody can see are asked about once, without progress or focus", as
   view.visibility({ visible: true });
   await command("refreshLocalChanges");
   view.focus({ focused: true });
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 1);
 
   // Another item changing says nothing about this one.
@@ -427,7 +408,7 @@ test("rows somebody can see are asked about once, without progress or focus", as
     data: { domain: "script", service: "other" },
   });
   t.mock.timers.tick(250);
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 1);
 
   house.revision = "one";
@@ -435,7 +416,7 @@ test("rows somebody can see are asked about once, without progress or focus", as
     data: { domain: "script", service: "private-key" },
   });
   t.mock.timers.tick(250);
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 2);
   assert.match(shown().description, /^Original unchanged/);
 });
@@ -447,18 +428,18 @@ test("nobody is asked about drafts that nobody can see", async () => {
   view.collapse({ element: group });
   house.remote.starting = false;
   drafts.refresh();
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 0);
 
   view.visible = false;
   view.expand({ element: group });
   await command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 0);
 
   view.visible = true;
   view.visibility({ visible: true });
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 1);
 });
 
@@ -466,13 +447,13 @@ test("a home that does not answer leaves the rows as they were", async () => {
   const { house, shown, command } = await host({}, "timeout", {
     starting: false,
   });
-  await tick();
+  await setImmediate();
   assert.equal(house.asked, 1);
   assert.equal(shown().description, "Unsaved changes · Script");
 
   // Somebody who asks does get to hear that it did not work.
   await command("checkDraftRevisions");
-  await tick();
+  await setImmediate();
   assert.match(shown().description, /^Check unavailable/);
 });
 
@@ -480,12 +461,12 @@ test("answers survive a lost connection with their time, and go with the home", 
   const { house, shown, drafts } = await host({}, undefined, {
     starting: false,
   });
-  await tick();
+  await setImmediate();
   const { remote } = house;
   house.remote = undefined;
   house.away = { home: remote.home, name: "Kitchen", state: "reconnecting" };
   drafts.refresh();
-  await tick();
+  await setImmediate();
   assert.equal(shown().description, "Unsaved changes · Script");
   assert.match(shown().tooltip, /The answer was: Changed in Home Assistant\./);
 
@@ -494,14 +475,14 @@ test("answers survive a lost connection with their time, and go with the home", 
   house.away = undefined;
   house.revision = "one";
   drafts.refresh();
-  await tick();
-  await tick();
+  await setImmediate();
+  await setImmediate();
   assert.equal(house.asked, 2);
   assert.match(shown().description, /^Original unchanged/);
 
   house.remote = undefined;
   drafts.refresh();
-  await tick();
+  await setImmediate();
   assert.doesNotMatch(shown().tooltip, /last asked/);
 });
 
@@ -516,7 +497,7 @@ test("say that drafts live in this browser only when that is true and there are 
   );
   kept.state.found = [];
   await kept.command("refreshLocalChanges");
-  await tick();
+  await setImmediate();
   assert.equal(kept.view.message, "No local drafts in this workspace.");
 
   const elsewhere = await host();

@@ -5,9 +5,9 @@ import {
   documentAnchors,
   renameAnchor,
 } from "../../../../src/editor/yaml/anchors/index.ts";
+import { fakeDocument } from "../../../document.ts";
 
-const analysis = (text: string) =>
-  documentAnchors({ version: 1, getText: () => text });
+const analysis = (text: string) => documentAnchors(fakeDocument(text));
 const anchors = (text: string) => analysis(text).anchors;
 const anchorProblems = (text: string) => analysis(text).problems;
 

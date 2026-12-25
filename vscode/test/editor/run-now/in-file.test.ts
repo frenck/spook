@@ -1,32 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, workspace = {}, env = {};
-  export const ProgressLocation = { Window: 10 };
-  export class Uri {
-    constructor(text) { this.text = text; this.scheme = text.split(":")[0]; }
-    toString() { return this.text; }
-  }
-`);
-const { Uri, window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { Uri, window } = fakeVscode();
+
 const { itemInFile, underCursor } =
   await import("../../../src/editor/run-now/in-file.ts");
 const { documentSections } =
   await import("../../../src/editor/configuration/sections.ts");
 const { configurationIndex } =
   await import("../../../src/editor/navigation/configuration-symbols.ts");
-hooks.deregister();
 
 const PACKAGE = `automation:
   - id: "hall"
@@ -97,7 +82,7 @@ function at(
     limited?: boolean;
   } = {},
 ) {
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   const offset = text.indexOf(marker);
   assert.ok(offset >= 0, marker);
   return itemInFile({
@@ -182,13 +167,10 @@ test("does not run what it cannot tell apart for sure", () => {
 
 function editor(marker = "light.turn_on") {
   const offset = PACKAGE.indexOf(marker);
-  const doc = {
-    uri: new Uri("file:///config/hall.yaml"),
-    version: 1,
-    isClosed: false,
-    getText: () => PACKAGE,
+  const doc = fakeDocument(PACKAGE, {
+    uri: Uri.parse("file:///config/hall.yaml"),
     offsetAt: () => offset,
-  };
+  });
   window.activeTextEditor = {
     document: doc,
     selection: {
@@ -226,7 +208,7 @@ test("only takes the file in front, of a folder linked to this home", async () =
   assert.ok(found && "config" in found);
   assert.equal(found.key, "hall");
   assert.ok(await find(doc.uri));
-  assert.equal(await find(new Uri("file:///config/other.yaml")), undefined);
+  assert.equal(await find(Uri.parse("file:///config/other.yaml")), undefined);
   // A row of the Home view is not about the file in front.
   assert.equal(await find({ ref: {}, remote: {} }), undefined);
 
@@ -236,7 +218,7 @@ test("only takes the file in front, of a folder linked to this home", async () =
   state.current = false;
   await assert.rejects(find(), /changed\. Try again/);
 
-  doc.uri = new Uri("spook://home/automations/hall.yaml");
+  doc.uri = Uri.parse("spook://home/automations/hall.yaml");
   assert.equal(await find(), undefined);
 });
 

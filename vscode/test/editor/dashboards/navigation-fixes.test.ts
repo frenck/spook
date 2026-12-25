@@ -1,41 +1,22 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { DiagnosticCollection } from "vscode";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const CodeActionKind = { QuickFix: "quickfix" };
-  export const CodeActionTriggerKind = { Invoke: 1, Automatic: 2 };
-  export class CodeAction {
-    constructor(title, kind) { this.title = title; this.kind = kind; }
-  }
-  export class WorkspaceEdit {
-    replace(uri, range, value, metadata) {
-      this.uri = uri; this.range = range; this.value = value; this.metadata = metadata;
-    }
-  }
-  export const languages = {
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { CodeActionKind, CodeActionTriggerKind, languages } = fakeVscode({
+  languages: {
     registerCodeActionsProvider(selector, provider) {
       this.selector = selector;
       this.provider = provider;
       return { dispose() {} };
-    }
-  };
-`);
-const { CodeActionTriggerKind, languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+    },
   },
 });
+
 const { registerNavigationFixes } =
   await import("../../../src/editor/dashboards/navigation-fixes.ts");
-hooks.deregister();
 
 const source = "views:\n  - path: old\n";
 const range = {
@@ -74,10 +55,11 @@ test("offers a quick fix for an owned, current missing-view diagnostic", async (
 
   assert.equal(actions.length, 1);
   assert.equal(actions[0].title, "Change view link from “old” to “new”");
-  assert.equal(actions[0].kind, "quickfix");
-  assert.equal(actions[0].edit.uri, uri);
-  assert.equal(actions[0].edit.range, range);
-  assert.equal(actions[0].edit.value, "new");
+  assert.equal(actions[0].kind, CodeActionKind.QuickFix);
+  const [change] = actions[0].edit.edits;
+  assert.equal(change.uri, uri);
+  assert.equal(change.range, range);
+  assert.equal(change.text, "new");
 });
 
 test("ignores foreign, stale, and incomplete diagnostics", async () => {
@@ -137,8 +119,9 @@ test("visibility fixes require the current text and a matching diagnostic", asyn
         (kind === "option" ? "value" : kind) +
         " from “old” to “new”",
     );
-    assert.equal(fix.edit.range, range);
-    assert.equal(fix.edit.value, "new");
+    const [change] = fix.edit.edits;
+    assert.equal(change.range, range);
+    assert.equal(change.text, "new");
     assert.equal(
       await provide({ ...document, getText: () => "edited" }),
       undefined,
@@ -162,12 +145,13 @@ test("offers a confirmed review beside the direct fix on an explicit request", a
 
   assert.equal(actions.length, 2);
   assert.equal(actions[0].title, "Change view link from “old” to “new”");
-  assert.equal(actions[0].edit.metadata, undefined);
+  assert.equal(actions[0].edit.edits[0].metadata, undefined);
   assert.equal(actions[1].title, "Review “old” → “new”…");
-  assert.equal(actions[1].kind, "quickfix");
+  assert.equal(actions[1].kind, CodeActionKind.QuickFix);
   assert.deepEqual(actions[1].diagnostics, [issue]);
-  assert.equal(actions[1].edit.value, "new");
-  assert.deepEqual(actions[1].edit.metadata, {
+  const [change] = actions[1].edit.edits;
+  assert.equal(change.text, "new");
+  assert.deepEqual(change.metadata, {
     label: "old → new",
     needsConfirmation: true,
   });

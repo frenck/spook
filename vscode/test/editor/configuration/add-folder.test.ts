@@ -1,26 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const env = {uiKind:1}, UIKind = {Web:2}; export const commands = {}, window = {}, workspace = {};
-  export const Disposable = {from(...items) {return {dispose(){for(const item of items)item.dispose()}}}};
-  export const Uri = {joinPath(uri, part) {return new URL(part + "/", uri.toString() + "/").href.replace(/\\/$/, "")}};
-  export function configurationParent(uri) { return workspace.parent(uri) }
-`);
-const { env, commands, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name === "./nested-folder.ts"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+
+const { env, commands, window, workspace } = fakeVscode({
+  Uri: {
+    joinPath: (uri, part) =>
+      new URL(part + "/", uri + "/").href.replace(/\/$/, ""),
   },
+});
+fakeModule("./nested-folder.ts", {
+  configurationParent: (uri) => workspace.parent(uri),
 });
 const { registerConfigurationFolder } =
   await import("../../../src/editor/configuration/add-folder.ts");
-hooks.deregister();
 
 function fixture() {
   env.uiKind = 1;

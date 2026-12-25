@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -9,6 +8,8 @@ import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { gallery } from "../../../src/editor/icons/gallery.ts";
 import { iconBrowser } from "../../../src/editor/icons/icon-browser.ts";
 import { loadCatalog } from "../../../src/editor/icons/icon-catalog.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
 test("large sets keep all matches accessible without exceeding the drawing limit", () => {
   const icons = Array.from({ length: 8500 }, (_, i) => ({
@@ -61,40 +62,25 @@ test("refresh updates the shared catalog used by completions", async () => {
   assert.equal((await catalog())[0].id, "my:icon2");
 });
 
+const copied: string[] = [];
+const warnings: string[] = [];
+const { commands, window } = fakeVscode({
+  commands: { async executeCommand() {} },
+  env: { clipboard: { writeText: async (id: string) => copied.push(id) } },
+  window: {
+    registerWebviewViewProvider: (_, provider) => (window.provider = provider),
+    activeColorTheme: { kind: 1 },
+    onDidChangeActiveColorTheme: () => ({ dispose() {} }),
+    showInformationMessage: (message) => warnings.push(message),
+    setStatusBarMessage() {},
+  },
+  Uri: { joinPath: (...parts) => parts.join("/") },
+});
+const { registerIconExplorer } =
+  await import("../../../src/editor/icons/icon-explorer.ts");
+
 async function host() {
-  const api =
-    "data:text/javascript," +
-    encodeURIComponent(`
-    export const handlers = new Map(), copied=[], warnings=[];
-    export const commands={
-      registerCommand:(name,fn)=>handlers.set(name,fn),
-      executeCommand:async()=>{},
-    };
-    export const env={clipboard:{writeText:async id=>copied.push(id)}};
-    export const window={
-      registerWebviewViewProvider:(name,provider)=>window.provider=provider,
-      activeColorTheme:{kind:1},
-      onDidChangeActiveColorTheme:()=>({dispose(){}}),
-      showInformationMessage:msg=>warnings.push(msg),
-      setStatusBarMessage:()=>{},
-    };
-    export const Uri={joinPath:(...parts)=>parts.join("/")};
-    export const ColorThemeKind={}, ViewColumn={Active:-1};
-    export class Range {constructor(start,end){this.start=start;this.end=end}}
-  `);
-  const mock = await import(api);
-  mock.copied.length = mock.warnings.length = 0;
-  const hooks = registerHooks({
-    resolve(name, context, next) {
-      return name === "vscode"
-        ? { url: api, shortCircuit: true }
-        : next(name, context);
-    },
-  });
-  const { registerIconExplorer } =
-    await import("../../../src/editor/icons/icon-explorer.ts").finally(() =>
-      hooks.deregister(),
-    );
+  copied.length = warnings.length = 0;
   let linked: HomeData | undefined;
   const context = {
     subscriptions: [],
@@ -126,7 +112,7 @@ async function host() {
       },
     },
   };
-  await mock.window.provider.resolveWebviewView(sidebar);
+  await window.provider.resolveWebviewView(sidebar);
   const tabMessages: typeof messages = [];
   let tabReceive!: typeof receive;
   const panel = {
@@ -150,15 +136,15 @@ async function host() {
       },
     },
   };
-  mock.window.createWebviewPanel = () => panel;
+  window.createWebviewPanel = () => panel;
   return {
-    open: mock.handlers.get("spook.openIconBrowser"),
+    open: commands["spook.openIconBrowser"],
     panel,
     tabMessages,
     tabReceive: (message: unknown) => tabReceive(message),
-    window: mock.window,
-    copied: mock.copied,
-    warnings: mock.warnings,
+    window,
+    copied,
+    warnings,
     messages,
     receive,
     connect(data: Partial<HomeData>, home = "https://home.example/") {
@@ -195,7 +181,7 @@ test("only insert into an icon value linked to the active home", async () => {
   assert.deepEqual(copied, ["phu:lamp"]);
   let text = "icon: 'mdi:lamp' # keep";
   window.activeTextEditor = {
-    document: { getText: () => text, offsetAt: Number, positionAt: Number },
+    document: fakeDocument(() => text),
     selections: [{}],
     selection: { active: 10, start: 10, end: 10, isEqual: () => true },
     async edit(fn: (builder: unknown) => void) {
@@ -246,12 +232,7 @@ test("the Icons tab has independent results and inserts only into its original h
   });
   const edits: string[] = [];
   const original = {
-    document: {
-      version: 1,
-      getText: () => "icon: mdi:home",
-      offsetAt: Number,
-      positionAt: Number,
-    },
+    document: fakeDocument("icon: mdi:home"),
     selections: [{}],
     selection: { active: 10, start: 10, end: 10, isEqual: () => true },
     async edit(fn: (builder: unknown) => void) {

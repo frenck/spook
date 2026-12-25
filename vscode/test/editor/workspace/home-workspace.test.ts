@@ -1,44 +1,16 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
 
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeMemento } from "../../storage.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, FileSystemError = {};
-  export class Uri {
-    static from(parts) { return Object.assign(new Uri(), { query: "", fragment: "" }, parts); }
-    static parse(value) {
-      const url = new URL(value);
-      return Uri.from({
-        scheme: url.protocol.slice(0, -1),
-        authority: decodeURIComponent(url.host),
-        path: decodeURIComponent(url.pathname),
-      });
-    }
-    static joinPath(root, ...parts) { return root.with({ path: [root.path, ...parts].join("/") }); }
-    with(parts) { return Uri.from({ ...this, ...parts }); }
-    // The way VS Code does it: the authority loses its capitals.
-    toString() {
-      return this.scheme + "://" + encodeURIComponent(this.authority.toLowerCase()) + encodeURI(this.path);
-    }
-  }
-`);
-const { workspace, Uri: MockUri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { workspace, Uri: MockUri } = fakeVscode();
+
 const { configurationHome, configurationRoot, mountedFolder, workspaceLabel } =
   await import("../../../src/editor/workspace/home-workspace.ts");
-hooks.deregister();
 
 const house = "https://house.example/";
 const cabin = "https://cabin.example/";
@@ -47,14 +19,9 @@ const remote = (home: string, name = "Canal House") =>
 
 // This computer: what it remembers outlives a window.
 function computer() {
-  const stored = new Map<string, unknown>();
   workspace.workspaceFolders = undefined;
   return {
-    globalState: {
-      get: (key: string, fallback: unknown) => stored.get(key) ?? fallback,
-      update: async (key: string, value: unknown) =>
-        void stored.set(key, value),
-    },
+    globalState: fakeMemento(),
   } as unknown as ExtensionContext;
 }
 

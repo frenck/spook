@@ -3,9 +3,9 @@ import test from "node:test";
 
 import type { TextDocument } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { visibleCapabilities } from "../../../../src/editor/validation/capabilities/visible.ts";
+import { fakeRemote } from "../../../home.ts";
 
 test("split editors share one filtered feed and release hidden or disconnected targets", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -14,19 +14,17 @@ test("split editors share one filtered feed and release hidden or disconnected t
   const docs = new Set([first, second]);
   const events: string[] = [];
   let send!: (patch: unknown) => void;
-  const remote = {
-    client: {
-      async subscribe(
-        _: string,
-        fields: { entity_ids: string[] },
-        listener: typeof send,
-      ) {
-        events.push(fields.entity_ids.join(","));
-        send = listener;
-        return () => events.push("stop");
-      },
+  const remote = fakeRemote({
+    async subscribe(
+      _: string,
+      fields: { entity_ids: string[] },
+      listener: typeof send,
+    ) {
+      events.push(fields.entity_ids.join(","));
+      send = listener;
+      return () => events.push("stop");
     },
-  } as unknown as Remote;
+  });
   const data = {
     invalidateEntities() {
       events.push("invalidate");

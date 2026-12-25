@@ -1,29 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import { yamlMistakes } from "../../../../src/editor/yaml/mistakes/mistakes.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = { isTrusted: true }, CodeActionKind = { QuickFix: 'quickfix' };
-  export const languages = {registerCodeActionsProvider: (_, provider) => provider};
-  export class Range {constructor(start,end) { Object.assign(this,{start,end}) }}
-  export class CodeAction {constructor(title) { this.title=title }}
-  export class WorkspaceEdit {
-    edits=[]; replace(_,range,text) { this.edits.push([range.start,range.end,text]) }
-  }
-`);
-const { workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: api } : next(name, context),
+const { workspace, Range } = fakeVscode({
+  workspace: { isTrusted: true },
+  languages: {
+    registerCodeActionsProvider: (_, provider) => provider,
+  },
 });
+
 const { registerMistakeFixes } =
-  await import("../../../../src/editor/yaml/mistakes/fixes.ts").finally(() =>
-    hooks.deregister(),
-  );
+  await import("../../../../src/editor/yaml/mistakes/fixes.ts");
 
 const text = `triggers: []
 actions:
@@ -35,13 +25,7 @@ actions:
 
 async function fixes(during = () => {}, moved = 0) {
   workspace.isTrusted = true;
-  const doc = {
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-    offsetAt: (offset: number) => offset,
-  };
+  const doc = fakeDocument(text);
   const provider = registerMistakeFixes("yaml", async (doc) => {
     during();
     return yamlMistakes(doc.getText(), "automation");
@@ -76,8 +60,8 @@ test("each mistake has its own fix, which does what the message says", async () 
   const result = line.edit.edits
     .reverse()
     .reduce(
-      (text: string, [start, end, next]: [number, number, string]) =>
-        text.slice(0, start) + next + text.slice(end),
+      (text: string, { range, text: next }: any) =>
+        text.slice(0, range.start) + next + text.slice(range.end),
       text,
     );
   assert.equal(

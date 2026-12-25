@@ -1,37 +1,26 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, TextEditor, Uri } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // The review that stays open.
-  export const commands = {}, window = {}, workspace = {onDidCloseTextDocument() {return {dispose(){}}}};
-  export const ViewColumn = {Beside: -2};
-  export class Range {constructor(startLine, startCharacter, endLine, endCharacter){this.start={line:startLine,character:startCharacter};this.end={line:endLine,character:endCharacter}}}
-  export class EventEmitter {fire() {} dispose() {}}
-  export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
-  export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};
-`);
-const { commands, window, workspace, Range, TabInputTextDiff } = await import(
-  api
-);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, window, workspace, Range, TabInputTextDiff } = fakeVscode({
+  workspace: {
+    onDidCloseTextDocument() {
+      return { dispose() {} };
+    },
   },
 });
+
 const { registerYamlReview } =
   await import("../../../src/editor/yaml/review.ts");
-hooks.deregister();
 
 function host(t: TestContext) {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const doc = { getText: () => "mode: single", version: 1, isClosed: false };
+  const doc = fakeDocument("mode: single");
   const editor = { document: doc, viewColumn: 1 } as unknown as TextEditor;
   window.activeTextEditor = editor;
   type Tab = { input: { modified: unknown } };
@@ -101,10 +90,7 @@ function host(t: TestContext) {
     return { done, opened };
   }
   const settled = async (done: Promise<boolean>) =>
-    Promise.race([
-      done.then(() => true),
-      new Promise((resolve) => setImmediate(() => resolve(false))),
-    ]);
+    Promise.race([done.then(() => true), setImmediate(false)]);
   return { state, answers, tabs, other, group, run, settled, doc };
 }
 

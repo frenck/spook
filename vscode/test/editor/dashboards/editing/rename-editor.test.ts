@@ -1,41 +1,31 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { Draft } from "../../../../src/editor/drafts/draft.ts";
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
+import { WorkspaceEdit } from "../../../vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = { isTrusted: true }, window = {};
-  export const FilePermission = { Readonly: 1 }, FileType = {};
-  export class FileSystemError extends Error {}
-  export class Uri {}
-  export const languages = {
-    registerRenameProvider(selector, provider) { this.provider = provider }
-  };
-  export class Range { constructor(start, end) { this.start = start; this.end = end } }
-  export class WorkspaceEdit {
-    changes = [];
-    constructor() { workspace.edits.push(this) }
-    replace(uri, range, text) { this.changes.push({ uri, range, text }) }
-  }
-`);
-const { workspace, window, languages, Range, WorkspaceEdit, FilePermission } =
-  await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { workspace, window, languages, Range, FilePermission } = fakeVscode({
+  workspace: { isTrusted: true },
+  languages: {
+    registerRenameProvider(_, provider) {
+      this.provider = provider;
+    },
+  },
+  WorkspaceEdit: class extends WorkspaceEdit {
+    constructor() {
+      super();
+      workspace.edits.push(this);
+    }
   },
 });
+
 const { registerViewRename } =
   await import("../../../../src/editor/dashboards/editing/rename-editor.ts");
-hooks.deregister();
 
 function fixture() {
   const drafts = new Map<string, Draft>();
@@ -51,16 +41,9 @@ function fixture() {
         },
       ),
     );
-    return {
+    return linedDocument(text, {
       uri: { scheme: "spook", path: id },
-      version: 1,
-      getText: () => text,
-      offsetAt: Number,
-      positionAt(offset: number) {
-        const lines = text.slice(0, offset).split("\n");
-        return { line: lines.length - 1, character: lines.at(-1)!.length };
-      },
-    };
+    });
   }
   const main = document(
     "main",
@@ -81,14 +64,11 @@ function fixture() {
 `,
   );
   const state = {
-    remote: {
+    remote: fakeRemote({
       home: "one",
-      address: "one",
-      client: {
-        result: { capabilities: ["editor.search"] },
-        request: async () => ({ files: [], truncated: false }),
-      },
-    } as unknown as Remote,
+      capabilities: ["editor.search"],
+      request: async () => ({ files: [], truncated: false }),
+    }),
     prompts: 0,
     confirm: () => true,
   };
@@ -173,14 +153,12 @@ test("confirmation returns one workspace edit for the declaration and every link
   ) {
     return {
       uri: doc.uri,
-      range: new Range(
-        { line, character },
-        { line, character: character + original.length },
-      ),
+      range: new Range(line, character, line, character + original.length),
       text: original.replace("old", "kitchen"),
+      metadata: undefined,
     };
   }
-  assert.deepEqual(edit.changes, [
+  assert.deepEqual(edit.edits, [
     replacement(main, 1, 10, "old"),
     replacement(main, 3, 15, "/main/old"),
     replacement(linked, 2, 16, "/main/old"),

@@ -1,40 +1,28 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as settled } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { lineEnds } from "../../../src/editor/live/line-ends.ts";
 import { practiceText } from "../../../src/editor/practice/hallway.ts";
+import { fakeDocument } from "../../document.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = { registerCommand(name,handler) {this[name]=handler} }, workspace = {}, window = {};
-  export const Uri = { joinPath: (...parts) => parts.at(-1) }, ColorThemeKind = {};
-  export class ThemeColor {}
-  export class Selection {constructor(start,end){this.start=start;this.end=end}}
-  export class Range {constructor(start,end){this.start=start;this.end=end}}
+const { commands, workspace, window } = fakeVscode({
+  Uri: { joinPath: (...parts) => parts.at(-1) },
+});
+fakeModule("../hover/hover-markdown.ts", {
   // Like a MarkdownString, it says nothing in JSON. Its text is in value.
-  export function cardMarkdown(card) {
-    return Object.create(card, { value: { get: () => JSON.stringify(card) } });
-  }
-`);
-const { commands, workspace, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" || name === "../hover/hover-markdown.ts"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
+  cardMarkdown: (card) =>
+    Object.create(card, { value: { get: () => JSON.stringify(card) } }),
 });
 const { registerLiveEditor } =
   await import("../../../src/editor/live/live-editor.ts");
-hooks.deregister();
 
 type Hover = { value: string };
 
@@ -79,38 +67,37 @@ function setup(editors: unknown[], feedback = "all") {
 for (const hide of [true, false]) {
   test(`${hide ? "hiding both editors" : "disabling feedback"} releases both condition drafts without resubscribing`, async () => {
     const editors = ["hall", "kitchen"].map((room) => ({
-      document: {
-        uri: { scheme: "spook", path: room },
-        getText: () => `conditions:
+      document: fakeDocument(
+        () => `conditions:
   - condition: numeric_state
     entity_id: sensor.${room}
     below: 20`,
-        lineCount: 4,
-        lineAt: () => ({
-          range: {
-            union() {
-              return this;
+        {
+          uri: { scheme: "spook", path: room },
+          lineCount: 4,
+          lineAt: () => ({
+            range: {
+              union() {
+                return this;
+              },
             },
-          },
-        }),
-      },
+          }),
+        },
+      ),
       setDecorations() {},
     }));
     const { visible, disable } = setup(editors);
     const calls: { type: string; ids?: string[]; stops: number }[] = [];
-    const remote = {
+    const remote = fakeRemote({
       home: "home",
-      address: "home",
-      client: {
-        async subscribe(type: string, fields: { entity_ids?: string[] }) {
-          const call = { type, ids: fields.entity_ids, stops: 0 };
-          calls.push(call);
-          return () => {
-            call.stops++;
-          };
-        },
+      async subscribe(type: string, fields: { entity_ids?: string[] }) {
+        const call = { type, ids: fields.entity_ids, stops: 0 };
+        calls.push(call);
+        return () => {
+          call.stops++;
+        };
       },
-    } as unknown as Remote;
+    });
     const live = registerLiveEditor(
       { subscriptions: [] } as unknown as ExtensionContext,
       () => ({ home: "home", kind: "automation" }) as Draft,
@@ -163,10 +150,8 @@ conditions:
   const hovers = new Map<string, Hover>();
   const revealed: number[] = [];
   const editor = {
-    document: {
+    document: fakeDocument(text, {
       uri: { scheme: "spook" },
-      version: 1,
-      getText: () => text,
       lineCount: 13,
       lineAt: (line: number) => ({
         range: {
@@ -177,7 +162,7 @@ conditions:
           },
         },
       }),
-    },
+    }),
     setDecorations(_: unknown, marks: { hoverMessage?: Hover }[]) {
       for (const { hoverMessage } of marks)
         if (hoverMessage) hovers.set(hoverMessage.title, hoverMessage);
@@ -194,10 +179,9 @@ conditions:
     async () => undefined,
     lineEnds(),
   );
-  live.changeHome({
-    home: "home",
-    address: "home",
-    client: {
+  live.changeHome(
+    fakeRemote({
+      home: "home",
       async subscribe(
         type: string,
         _: unknown,
@@ -215,8 +199,8 @@ conditions:
           });
         return () => {};
       },
-    },
-  } as unknown as Remote);
+    }),
+  );
   await Promise.resolve();
   t.mock.timers.tick(100);
   window.showQuickPick = (
@@ -265,9 +249,8 @@ conditions:
 });
 
 function splitAutomation(feedback = "all") {
-  const document = {
-    uri: { scheme: "spook", path: "hall" },
-    getText: () => `triggers:
+  const document = fakeDocument(
+    `triggers:
   - trigger: state
     entity_id: binary_sensor.hall
 conditions:
@@ -278,16 +261,18 @@ actions:
   - action: light.turn_on
     data:
       brightness_pct: "{{ states('sensor.lux') }}"`,
-    lineCount: 11,
-    positionAt: (offset: number) => offset,
-    lineAt: () => ({
-      range: {
-        union() {
-          return this;
+    {
+      uri: { scheme: "spook", path: "hall" },
+      lineCount: 11,
+      lineAt: () => ({
+        range: {
+          union() {
+            return this;
+          },
         },
-      },
-    }),
-  };
+      }),
+    },
+  );
   function split() {
     return {
       document,
@@ -320,10 +305,9 @@ actions:
       emit: (event: unknown) => void;
       stops: number;
     }[] = [];
-    live.changeHome({
-      home: nextHome,
-      address: nextHome,
-      client: {
+    live.changeHome(
+      fakeRemote({
+        home: nextHome,
         async subscribe(
           type: string,
           _: unknown,
@@ -333,8 +317,8 @@ actions:
           calls.push(call);
           return () => call.stops++;
         },
-      },
-    } as unknown as Remote);
+      }),
+    );
     return calls;
   }
   return { left, right, show, live, connect };
@@ -507,20 +491,14 @@ function watched(
   let content = text;
   const drawn = new Map<string, unknown[]>();
   let draws = 0;
-  const lines = () => content.split("\n");
-  const document = {
+  const document = linedDocument(() => content, {
     uri: file
       ? { scheme: "file", path: file }
       : { scheme: "spook", path: "hall" },
-    version: 1,
     offsetAt: (offset: number) => offset,
-    getText: () => content,
-    get lineCount() {
-      return lines().length;
-    },
     positionAt: (offset: number) => offset,
     lineAt: (line: number) => ({
-      text: lines()[line],
+      text: content.split("\n")[line],
       range: {
         line,
         union(other: { line: number }) {
@@ -528,7 +506,7 @@ function watched(
         },
       },
     }),
-  };
+  });
   const editor = {
     document,
     selection: { active: 0 },
@@ -562,21 +540,18 @@ function watched(
   }[] = [];
   let refuses = false;
   const remote = (home = "home") =>
-    ({
+    fakeRemote({
       home,
-      address: home,
-      client: {
-        async subscribe(
-          type: string,
-          fields: unknown,
-          emit: (event: unknown) => void,
-        ) {
-          calls.push({ type, fields, emit });
-          if (refuses) throw new Error("Not yet.");
-          return () => {};
-        },
+      async subscribe(
+        type: string,
+        fields: unknown,
+        emit: (event: unknown) => void,
+      ) {
+        calls.push({ type, fields, emit });
+        if (refuses) throw new Error("Not yet.");
+        return () => {};
       },
-    }) as unknown as Remote;
+    });
 
   return {
     live,
@@ -774,7 +749,7 @@ test("what a home refused while it started is asked again when it is ready", asy
   const h = watched(t, twoConditions);
   h.refuse(true);
   h.live.changeHome(h.remote());
-  await settled();
+  await setImmediate();
   t.mock.timers.tick(100);
   assert.deepEqual(h.icons(), {});
   assert.match(h.hover(), /Condition unavailable/);
@@ -817,7 +792,7 @@ for (const [name, linked] of [
     });
     h.live.changeHome(h.remote());
     t.mock.timers.tick(250);
-    await settled();
+    await setImmediate();
     await h.answer(true);
     assert.deepEqual(h.icons(), { "pass.svg": 1 });
 
@@ -828,13 +803,13 @@ for (const [name, linked] of [
     lookup = new Promise((resolve) => (release = resolve));
     found = linked;
     h.live.changeHome(h.remote());
-    await settled();
+    await setImmediate();
     assert.deepEqual(h.calls, [], "nothing before it is sure");
     assert.deepEqual(h.icons(), { "pass-earlier.svg": 1 });
 
     t.mock.timers.tick(250);
     release();
-    await settled();
+    await setImmediate();
     assert.deepEqual(
       h.calls.map(({ type }) => type).sort(),
       linked ? ["subscribe_condition", "subscribe_entities"] : [],
@@ -867,13 +842,8 @@ function practiceEditor(feedback: string) {
   };
   const hovers = new Map<unknown, Mark[]>();
   const editor = {
-    document: {
+    document: linedDocument(() => text, {
       uri: { scheme: "spook-practice", path: "/hall.yaml" },
-      isDirty: false,
-      getText: () => text,
-      get lineCount() {
-        return text.split("\n").length;
-      },
       lineAt: (line: number) => ({
         range: {
           line,
@@ -882,7 +852,7 @@ function practiceEditor(feedback: string) {
           },
         },
       }),
-    },
+    }),
     setDecorations(
       kind: unknown,
       marks: { hoverMessage?: Hover; range: { line: number } }[],
@@ -989,16 +959,13 @@ test("a connection that comes, drops, changes or goes leaves the practice marks 
   const h = practiceEditor("all");
   const asked: string[] = [];
   const remote = (home: string) =>
-    ({
+    fakeRemote({
       home,
-      address: home,
-      client: {
-        async subscribe(type: string) {
-          asked.push(type);
-          return () => {};
-        },
+      async subscribe(type: string) {
+        asked.push(type);
+        return () => {};
       },
-    }) as unknown as Remote;
+    });
   h.live.changeHome();
   await Promise.resolve();
   const before = h.shown();

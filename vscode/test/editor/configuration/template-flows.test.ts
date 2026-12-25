@@ -9,9 +9,10 @@ import {
   templateFlowAt,
   templateFlows,
 } from "../../../src/editor/configuration/template-flows.ts";
+import { fakeDocument } from "../../document.ts";
 
 function document(text: string) {
-  return { version: 1, getText: () => text };
+  return fakeDocument(text);
 }
 
 test("project only the flow of a template block while retaining UTF-16 offsets across CRLF", () => {

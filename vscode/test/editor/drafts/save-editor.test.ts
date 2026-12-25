@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-
-import type { TextDocument } from "vscode";
+import { setImmediate } from "node:timers/promises";
 
 import {
   type DocumentRef,
@@ -18,36 +16,22 @@ import type {
 } from "../../../src/editor/drafts/lost-save.ts";
 import type { Texts } from "../../../src/editor/summary/above.ts";
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+import { fakeDocument, linedDocument } from "../../document.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeMemento } from "../../storage.ts";
 import { noSummary } from "../summary/none.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={},window={},workspace={};
-  export class TabInputText {}
-  export class Range {constructor(...at){const [start,end]=at.length===4?[{line:at[0],character:at[1]},{line:at[2],character:at[3]}]:at;Object.assign(this,{start,end})}}
-  export class WorkspaceEdit {
-    edits=[];
-    replace(uri,range,text){this.text=text;this.edits.push({range,text})}
-  }
-  export class Selection {constructor(start,end){this.start=start;this.end=end}}
-`);
-const { commands, window, workspace, Range } = await import(stub);
+const { commands, window, workspace, Range } = fakeVscode();
+
 // Where a difference with a summary opens, also when its change is further down.
 const top = { selection: new Range(0, 0, 0, 0) };
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+
 const { draftEdits } =
   await import("../../../src/editor/drafts/save-editor.ts");
 const { puttingBack } =
   await import("../../../src/editor/drafts/history/put-back.ts");
-hooks.deregister();
 
 function fixture(
   kind: DocumentRef["kind"] = "script",
@@ -74,24 +58,16 @@ function fixture(
       : `alias: Hall\n${kind === "script" ? "sequence" : "initial_state: false\nactions"}:\n  - action: light.turn_on\n    data:\n      brightnes: 123\n`);
   const calls: string[] = [];
   const persisted: Draft["recovery"][] = [];
-  const doc = {
+  const doc = linedDocument(() => text, {
     uri: {},
-    version: 1,
     isDirty: true,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => ({
-      line: text.slice(0, offset).split("\n").length - 1,
-      offset,
-    }),
-    lineAt: (line: number) => ({ text: text.split("\n")[line] }),
     async save() {
       calls.push("stage");
-      this.isDirty = false;
+      doc.isDirty = false;
       draft.text = text;
       return true;
     },
-  };
+  });
   const editor = {
     selection: undefined,
     revealRange(range: { start: { offset: number }; end: { offset: number } }) {
@@ -228,16 +204,15 @@ function fixture(
     } as unknown as Parameters<typeof puttingBack>[0]),
   } as unknown as Parameters<typeof draftEdits>[0]);
   return {
-    save: () => edits.save(doc as unknown as TextDocument, draft),
-    saveMerged: () =>
-      edits.saveMerged(doc as unknown as TextDocument, draft, doc.getText()),
+    save: () => edits.save(doc, draft),
+    saveMerged: () => edits.saveMerged(doc, draft, doc.getText()),
     // The message stays after the command is done, so wait for its answer.
     restore: async () => {
-      await edits.restorePrevious(doc as unknown as TextDocument, draft);
-      await new Promise((done) => setImmediate(done));
+      await edits.restorePrevious(doc, draft);
+      await setImmediate();
     },
-    reload: () => edits.reload(doc as unknown as TextDocument, draft),
-    compare: () => edits.compare(doc as unknown as TextDocument, draft),
+    reload: () => edits.reload(doc, draft),
+    compare: () => edits.compare(doc, draft),
     reconnect: () => {
       remote = { home };
     },
@@ -265,11 +240,11 @@ function fixture(
     landed,
     // The message stays after the difference is on the screen.
     change: async (text?: string) => {
-      await edits.seeChange(doc as unknown as TextDocument, draft, {
+      await edits.seeChange(doc, draft, {
         revision: "old",
         text,
       });
-      await new Promise((done) => setImmediate(done));
+      await setImmediate();
     },
   };
 }
@@ -710,13 +685,7 @@ for (const confirmed of [true, false]) {
         snapshot: { text, revision: "", pendingCategory: category },
       },
     );
-    const doc = {
-      uri: {},
-      version: 1,
-      isDirty: false,
-      isClosed: false,
-      getText: () => draft.text,
-    } as unknown as TextDocument;
+    const doc = fakeDocument(() => draft.text, { uri: {} });
     const calls: unknown[] = [];
     const warnings: string[] = [];
     window.showWarningMessage = (message: string) => {
@@ -731,42 +700,37 @@ for (const confirmed of [true, false]) {
       registry_id: "reg-2",
       current: null,
     };
-    const remote = {
+    const remote = fakeRemote({
       home,
-      address: home,
       name: "One",
-      client: {
-        result: {
-          capabilities: [
-            "script.create",
-            "script.open",
-            "script.save",
-            "editor.change_category",
-          ],
-        },
-        async request(command: string, fields: unknown) {
-          calls.push([command, fields]);
-          switch (command) {
-            case "spook/editor/create_script":
-              return {
-                entity_id,
-                key: item.key,
-                revision: item.revision,
-                loaded: true,
-              };
-            case "spook/editor/open_script":
-              return item;
-            case "spook/editor/category_options":
-              return { ...expected, categories: [category] };
-            case "spook/editor/change_category":
-              if (!confirmed) throw new Error("Disconnected");
-              return { entity_id, category };
-            default:
-              assert.fail(command);
-          }
-        },
+      capabilities: [
+        "script.create",
+        "script.open",
+        "script.save",
+        "editor.change_category",
+      ],
+      async request(command: string, fields: unknown) {
+        calls.push([command, fields]);
+        switch (command) {
+          case "spook/editor/create_script":
+            return {
+              entity_id,
+              key: item.key,
+              revision: item.revision,
+              loaded: true,
+            };
+          case "spook/editor/open_script":
+            return item;
+          case "spook/editor/category_options":
+            return { ...expected, categories: [category] };
+          case "spook/editor/change_category":
+            if (!confirmed) throw new Error("Disconnected");
+            return { entity_id, category };
+          default:
+            assert.fail(command);
+        }
       },
-    };
+    });
     const options = {
       current: () => remote,
       files: {
@@ -889,19 +853,16 @@ function pair(alias = "Lights") {
       ),
     ],
   ]);
-  const docs = [...texts.keys()].map((name) => ({
-    uri: { toString: () => name },
-    version: 1,
-    isDirty: false,
-    isClosed: false,
-    getText: () => texts.get(name)!,
-    positionAt: (offset: number) => offset,
-    async save() {
-      drafts.get(name)!.text = texts.get(name)!;
-      this.isDirty = false;
-      return true;
-    },
-  }));
+  const docs = [...texts.keys()].map((name) =>
+    fakeDocument(() => texts.get(name)!, {
+      uri: { toString: () => name },
+      async save(this: { isDirty: boolean }) {
+        drafts.get(name)!.text = texts.get(name)!;
+        this.isDirty = false;
+        return true;
+      },
+    }),
+  );
   workspace.textDocuments = docs;
   workspace.applyEdit = async ({
     edits,
@@ -932,26 +893,23 @@ function pair(alias = "Lights") {
 
   const key = alias.toLowerCase().replaceAll(" ", "_");
   const entity_id = "script." + key;
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
     name: "One",
-    client: {
-      result: { capabilities: ["script.create", "script.open", "script.save"] },
-      async request(command: string) {
-        if (command === "get_services") return { light: { turn_on: {} } };
-        sent.push(command.replace("spook/editor/", ""));
-        return command.endsWith("create_script")
-          ? { entity_id, key, revision: "r1", loaded: true }
-          : {
-              key,
-              revision: "r1",
-              ownership: "managed",
-              config: { alias, sequence: [] },
-            };
-      },
+    capabilities: ["script.create", "script.open", "script.save"],
+    async request(command: string) {
+      if (command === "get_services") return { light: { turn_on: {} } };
+      sent.push(command.replace("spook/editor/", ""));
+      return command.endsWith("create_script")
+        ? { entity_id, key, revision: "r1", loaded: true }
+        : {
+            key,
+            revision: "r1",
+            ownership: "managed",
+            config: { alias, sequence: [] },
+          };
     },
-  };
+  });
   const api = {
     open: async () => ({
       key: "hall",
@@ -1000,8 +958,7 @@ function pair(alias = "Lights") {
       docs[0].isDirty = true;
     },
     client: remote.client,
-    save: () =>
-      edits.save(docs[0] as unknown as TextDocument, drafts.get("automation")!),
+    save: () => edits.save(docs[0], drafts.get("automation")!),
   };
 }
 
@@ -1476,13 +1433,7 @@ test("the scene warning comes once per window", async () => {
 });
 
 test("the scene warning stays away after saying so", async () => {
-  const stored = new Map<string, unknown>();
-  const remembered = {
-    get: (key: string) => stored.get(key),
-    async update(key: string, value: unknown) {
-      stored.set(key, value);
-    },
-  };
+  const remembered = fakeMemento();
   const window1 = fixture(
     "scene",
     false,
@@ -1803,7 +1754,7 @@ test("a save that finds another version offers both together, or fails as before
   const save = draftEdits(
     shown.options as unknown as Parameters<typeof draftEdits>[0],
   ).save;
-  await save(shown.doc as unknown as TextDocument, shown.draft);
+  await save(shown.doc, shown.draft);
   assert.deepEqual(shown.landed, []);
   assert.ok(shown.draft.snapshot);
 
@@ -1832,7 +1783,7 @@ test("a save without an answer is never sent again, and is looked up instead", a
     const { save } = draftEdits(
       known.options as unknown as Parameters<typeof draftEdits>[0],
     );
-    const saving = save(known.doc as unknown as TextDocument, known.draft);
+    const saving = save(known.doc, known.draft);
     if (outcome === "changed")
       await assert.rejects(saving, { code: "conflict" });
     else await saving;

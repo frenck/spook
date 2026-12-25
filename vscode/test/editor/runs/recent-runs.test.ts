@@ -1,40 +1,17 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setImmediate as flush } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, TreeItem } from "vscode";
 
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={},window={},Uri={},ProgressLocation={},workspace={};
-  export const TreeItemCollapsibleState={None:0,Collapsed:1,Expanded:2};
-  export class EventEmitter {
-    event=listener=>this.listener=listener;
-    fire(value){this.listener(value)}
-    dispose(){}
-  }
-  export class TreeItem{constructor(label,state=0){this.label=label;this.collapsibleState=state}}
-  export class ThemeIcon{constructor(id){this.id=id}}
-  export class Selection{}
-  export class WorkspaceEdit{}
-`);
-const { window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window, commands } = fakeVscode();
+
 const { registerRecentRuns } =
-  await import("../../../src/editor/runs/recent-runs.ts").finally(() =>
-    hooks.deregister(),
-  );
+  await import("../../../src/editor/runs/recent-runs.ts");
 
 type Row = { kind: string } & Record<string, any>;
 type Entry = Record<string, unknown>;
@@ -62,10 +39,6 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
   const listeners = new Map<string, (event: unknown) => void>();
   const handlers = new Map<string, (event: unknown) => void>();
   const messages: string[] = [];
-  commands.registerCommand = (name: string, run: () => void) => {
-    commands[name] = run;
-    return { dispose() {} };
-  };
   commands.executeCommand = (name: string) => done.push([name]);
   window.setStatusBarMessage = (text: string) => messages.push(text);
   window.showErrorMessage =
@@ -164,7 +137,7 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
     async visible(visible = true) {
       view.visible = visible;
       handlers.get("visibility")!({ visible });
-      await flush();
+      await setImmediate();
     },
     expand: (element: Row, open = true) =>
       handlers.get(open ? "expand" : "collapse")!({ element }),
@@ -174,7 +147,7 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
     },
     async tick(ms: number) {
       t.mock.timers.tick(ms);
-      await flush();
+      await setImmediate();
     },
     drop() {
       const { home, name } = current!;
@@ -184,15 +157,15 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
     async back(home?: string) {
       current = remote(home);
       update();
-      await flush();
+      await setImmediate();
     },
     dispose() {
-      for (const { dispose } of context.subscriptions) dispose?.();
+      for (const item of context.subscriptions) item?.dispose?.();
     },
     async signOut() {
       current = undefined;
       update();
-      await flush();
+      await setImmediate();
     },
   };
 }

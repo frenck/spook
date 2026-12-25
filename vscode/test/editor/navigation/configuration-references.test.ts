@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { WorkspaceFolder } from "vscode";
@@ -11,6 +10,8 @@ import {
 import type { configurationProjects } from "../../../src/editor/configuration/workspace.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { inMemory } from "../configuration/files.ts";
 
 function workspace(files: Record<string, string>) {
   const cache = new Map<string, ParsedFile>();
@@ -19,12 +20,7 @@ function workspace(files: Record<string, string>) {
     load: () =>
       project(
         {
-          async list() {
-            return Object.keys(files).map((name) => ({
-              name,
-              directory: false,
-            }));
-          },
+          ...inMemory(files),
           async read(path) {
             assert.notEqual(path, "secrets.yaml");
             return files[path];
@@ -187,27 +183,18 @@ script:
   );
 });
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-    export const window={}, workspace={}, languages={}, QuickPickItemKind={Separator:-1};
-    export class Range { constructor(...parts) { this.parts=parts; } }
-    export class Location { constructor(uri,range) { Object.assign(this,{uri,range}); } }
-    export class FileSystemError {}
-    export const FileType={}, Uri={joinPath:(folder,path)=>folder.toString()+"/"+path};
-  `);
-const { window, workspace: editor } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const {
+  window,
+  workspace: editor,
+  Range,
+} = fakeVscode({
+  Uri: {
+    joinPath: (folder, path) => folder.toString() + "/" + path,
   },
 });
+
 const { showConfigurationReferences, linkedReferences } =
-  await import("../../../src/editor/navigation/configuration-references.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../src/editor/navigation/configuration-references.ts");
 
 test("inspector scopes the picker to the linked home and drops stale selections", async () => {
   const data = await workspace({
@@ -242,9 +229,9 @@ test("inspector scopes the picker to the linked home and drops stale selections"
   };
   window.showTextDocument = async (
     _: unknown,
-    options: { selection: { parts: number[] } },
+    options: { selection: Range },
   ) => {
-    assert.deepEqual(options.selection.parts, [0, 11, 0, 21]);
+    assert.deepEqual(options.selection, new Range(0, 11, 0, 21));
     selections++;
   };
   const show = () =>
@@ -353,10 +340,7 @@ test("linked references return sorted locations without opening documents or sho
       ["Home", "scripts.yaml", "file:/home/scripts.yaml"],
     ],
   );
-  assert.deepEqual(
-    (result.hits[0].location.range as unknown as { parts: number[] }).parts,
-    [1, 11, 1, 21],
-  );
+  assert.deepEqual(result.hits[0].location.range, new Range(1, 11, 1, 21));
   assert.doesNotMatch(JSON.stringify(result.hits), /private/);
   fresh = false;
   assert.equal(result.current(), false);
@@ -546,13 +530,10 @@ test("renamed script references only match direct action and current entity spel
   const f = await renamedScript();
   const result = await f.collect();
   assert.deepEqual(
-    result.hits.map((hit) => [
-      hit.role,
-      (hit.location.range as unknown as { parts: number[] }).parts,
-    ]),
+    result.hits.map((hit) => [hit.role, hit.location.range]),
     [
-      ["Action", [2, 16, 2, 28]],
-      ["Action", [5, 21, 5, 32]],
+      ["Action", new Range(2, 16, 2, 28)],
+      ["Action", new Range(5, 21, 5, 32)],
     ],
   );
   const [action, entity] = result.hits;

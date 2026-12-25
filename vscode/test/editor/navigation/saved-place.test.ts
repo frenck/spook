@@ -1,25 +1,13 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {};
-  export class Range { constructor(start, end) { Object.assign(this, { start, end }); } }
-  export class TabInputText { constructor(uri) { this.uri = uri; } }
-`);
-const { window, TabInputText } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { window, TabInputText } = fakeVscode();
+
 const { placeIn, showSaved } =
   await import("../../../src/editor/navigation/saved-place.ts");
-hooks.deregister();
 
 const yaml = `alias: Hallway
 triggers:
@@ -101,11 +89,7 @@ function editor(groups: string[][], active: number) {
   window.showTextDocument = async (_doc: unknown, options: Shown) => {
     shown.push(options);
   };
-  const doc = {
-    uri: "spook:hall",
-    getText: () => yaml,
-    positionAt: (offset: number) => offset,
-  } as unknown as Parameters<typeof showSaved>[0];
+  const doc = fakeDocument(yaml, { uri: "spook:hall" });
   return { doc, shown };
 }
 

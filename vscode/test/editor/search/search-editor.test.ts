@@ -1,35 +1,25 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { QuickPickItem, QuickPickOptions } from "vscode";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={registerCommand(name,handler){this[name]=handler}};
- export const languages={registerReferenceProvider(selector,provider){
-   if(selector.scheme==="spook") this.provider=provider;
-   else this.linkedProvider=provider;
- }};
- export const FileSystemError={},Uri={};
- export class Range {}
- export class Location {constructor(uri,range){this.uri=uri;this.range=range}}
- export const ProgressLocation={Window:1},QuickPickItemKind={Separator:-1};
- export const window={withProgress:(_,run)=>run()};
- export const workspace={textDocuments:[],isTrusted:true};
-`);
-const { commands, languages, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+
+const { commands, languages, window, workspace } = fakeVscode({
+  languages: {
+    registerReferenceProvider(selector, provider) {
+      if (selector.scheme === "spook") this.provider = provider;
+      else this.linkedProvider = provider;
+    },
   },
+  window: { withProgress: (_, run) => run() },
+  workspace: { textDocuments: [], isTrusted: true },
 });
+
 const { registerSearch } =
   await import("../../../src/editor/search/search-editor.ts");
-hooks.deregister();
 
 const id = "light.hall";
 const location = {
@@ -93,60 +83,54 @@ function host(id = "light.hall") {
   const messages: string[] = [];
   const titles: string[] = [];
   const labels: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://house.test/",
-    address: "https://house.test/",
     name: "House",
-    client: {
-      result: { capabilities: ["editor.search", "xray.browse"] },
-      async request(
-        type: string,
-        args: { query?: string; entity_id?: string },
-      ) {
-        if (args?.query) state.queries.push(args.query);
-        requests.push(type);
-        if (type === "spook/xray/impact")
-          return {
-            thing: { entity_id: args.entity_id },
-            uses: {
-              dashboard: [
-                {
-                  id: "hall-main",
-                  name: "Hall",
-                  roles: ["shows"],
-                  entities: [id],
-                },
+    capabilities: ["editor.search", "xray.browse"],
+    async request(type: string, args: { query?: string; entity_id?: string }) {
+      if (args?.query) state.queries.push(args.query);
+      requests.push(type);
+      if (type === "spook/xray/impact")
+        return {
+          thing: { entity_id: args.entity_id },
+          uses: {
+            dashboard: [
+              {
+                id: "hall-main",
+                name: "Hall",
+                roles: ["shows"],
+                entities: [id],
+              },
+            ],
+          },
+        };
+      if (type === "spook/editor/folder_search") {
+        state.folderRequests.push(args);
+        return state.folder;
+      }
+      if (type !== "spook/editor/search" || state.managedFailure)
+        throw new Error("offline");
+      state.searchRequests.push(args);
+      state.afterSearch();
+      return {
+        files: [
+          ...state.extra,
+          {
+            kind: "script",
+            id: "script.wake",
+            key: "wake",
+            revision: "one",
+            config: {
+              sequence: [
+                { action: "light.turn_on", target: { entity_id: id } },
               ],
             },
-          };
-        if (type === "spook/editor/folder_search") {
-          state.folderRequests.push(args);
-          return state.folder;
-        }
-        if (type !== "spook/editor/search" || state.managedFailure)
-          throw new Error("offline");
-        state.searchRequests.push(args);
-        state.afterSearch();
-        return {
-          files: [
-            ...state.extra,
-            {
-              kind: "script",
-              id: "script.wake",
-              key: "wake",
-              revision: "one",
-              config: {
-                sequence: [
-                  { action: "light.turn_on", target: { entity_id: id } },
-                ],
-              },
-            },
-          ],
-          truncated: false,
-        };
-      },
+          },
+        ],
+        truncated: false,
+      };
     },
-  };
+  });
   let current = remote;
   const switchHome = () => {
     current = { ...remote, home: "https://other.test/" };
@@ -180,15 +164,12 @@ function host(id = "light.hall") {
     state.afterPick();
     return items.find((item) => item.label === state.choice);
   };
-  const managedDoc = {
-    uri: { scheme: "spook" },
-    version: 1,
-    getText: () =>
-      "use_blueprint:\n  path: test/demo.yaml\n  input:\n    entity_id: " +
+  const managedDoc = fakeDocument(
+    "use_blueprint:\n  path: test/demo.yaml\n  input:\n    entity_id: " +
       id +
       "\n",
-    offsetAt: (offset: number) => offset,
-  };
+    { uri: { scheme: "spook" } },
+  );
   const draft = { home: remote.home, kind: "automation" };
   const input = {
     id: undefined as string | undefined,
@@ -752,7 +733,7 @@ test("a lost connection is not the same as no references", async () => {
 test("Find Uses offers to search again when the saved YAML could not be read", async () => {
   const h = host();
   h.state.managedFailure = true;
-  const remote = h.remote as unknown as Parameters<typeof h.findUses>[0];
+  const remote = h.remote;
   window.showWarningMessage = (message: string, button: string) => {
     h.messages.push(message);
     h.state.managedFailure = false;

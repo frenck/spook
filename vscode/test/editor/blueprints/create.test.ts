@@ -1,27 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { QuickPickItem } from "vscode";
 import { parse } from "yaml";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import type { BlueprintKind } from "../../../src/editor/blueprints/catalog.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," + encodeURIComponent("export const window={};");
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { prepareBlueprint } =
   await import("../../../src/editor/blueprints/create.ts");
-hooks.deregister();
 
 const path = "test/hall.yaml";
 const name = "Hallway: motion #1";
@@ -33,17 +24,14 @@ function fixture(
   },
 ) {
   const calls: unknown[] = [];
-  const remote = {
+  const remote = fakeRemote({
     name: "My home",
     home: "https://example.test/",
-    address: "https://example.test/",
-    client: {
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        return installed;
-      },
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      return installed;
     },
-  } as unknown as Remote;
+  });
   let active = true;
   const picks: string[] = [];
   const messages: string[] = [];

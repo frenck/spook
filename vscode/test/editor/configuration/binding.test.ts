@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, WorkspaceFolder } from "vscode";
 
@@ -7,27 +8,25 @@ import manifest from "../../../package.json" with { type: "json" };
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeDocument } from "../../document.ts";
 import {
   commands,
-  folder,
   languages,
   registerBindings,
   window,
   workspace,
 } from "./configuration-host.ts";
+import { workspaceFolder } from "./files.ts";
 
 function document(root: WorkspaceFolder) {
-  return { ...root, getText: () => "", version: 1 };
+  return fakeDocument("", { ...root });
 }
 const configurationFolder = (name: string) => {
-  const root = folder(name, "spook-config");
-  return {
-    ...root,
-    uri: { ...root.uri, toString: () => "spook-config://" + name + "/" + name },
-  } as WorkspaceFolder;
+  const root = workspaceFolder(name, "spook-config");
+  return { ...root, uri: root.uri.with({ authority: name }) };
 };
-const first = document(folder("house"));
-const second = document(folder("cabin", "vscode-remote"));
+const first = document(workspaceFolder("house"));
+const second = document(workspaceFolder("cabin", "vscode-remote"));
 const house = { home: "https://example.test/house/", name: "House" } as Remote;
 const cabin = { home: "https://example.test/cabin/", name: "Cabin" } as Remote;
 const key = (root: WorkspaceFolder) =>
@@ -41,7 +40,6 @@ function host(
   path = "file.yaml",
 ) {
   commands.executeCommand = async () => {};
-  const handlers = new Map<string, () => Promise<void>>();
   const state = new Map<string, string>();
   const errors: string[] = [];
   const resumed: string[] = [];
@@ -98,8 +96,6 @@ function host(
     showQuickPick: async () => assert.fail("Unexpected folder picker"),
   });
   languages.createLanguageStatusItem = () => status;
-  commands.registerCommand = (name: string, handler: () => Promise<void>) =>
-    handlers.set(name, handler);
   const projects = {
     get: async (root: WorkspaceFolder) => source(root),
   } as unknown as Parameters<typeof registerBindings>[1];
@@ -122,14 +118,14 @@ function host(
       configurationChanged({
         affectsConfiguration: (key) => key === "spook.checks.namesAndFields",
       });
-      await new Promise((resolve) => setImmediate(resolve));
+      await setImmediate();
     },
     errors,
     resumed,
     status,
     binding,
     source,
-    run: (command: string) => handlers.get(command)!(),
+    run: (command: string) => commands[command](),
   };
 }
 

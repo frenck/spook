@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CodeAction, ExtensionContext, Uri } from "vscode";
@@ -7,26 +6,16 @@ import type { CodeAction, ExtensionContext, Uri } from "vscode";
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // A scene beside its room.
-  export const commands = {}, languages = {}, window = {}, workspace = {isTrusted: true}, env = {};
-  export const CodeActionKind = {QuickFix: "quickfix"};
-  export class CodeAction {constructor(title, kind) {this.title = title; this.kind = kind}}
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class EventEmitter {fire() {} dispose() {}}
-  export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};
-`);
-const { commands, languages, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+const { commands, languages, window, workspace } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { registerSceneRoom } =
   await import("../../../src/editor/scenes/register.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/";
 const scene = `name: Evening
@@ -55,32 +44,24 @@ function setup(states: unknown[]) {
     title: "",
     diff: [] as Uri[],
   };
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri: { toString: () => "spook://evening", scheme: "spook" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    offsetAt: (offset: number) => offset,
-    positionAt: (offset: number) => offset,
-  };
+  });
   const draft = {
     kind: "scene",
     home,
     ref: { kind: "scene", id: "scene.evening" },
     busy: false,
   } as unknown as Draft;
-  state.remote = {
+  state.remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      async request(type: string) {
-        assert.equal(type, "get_states");
-        state.reads++;
-        state.asked();
-        return states;
-      },
+    async request(type: string) {
+      assert.equal(type, "get_states");
+      state.reads++;
+      state.asked();
+      return states;
     },
-  } as unknown as Remote;
+  });
   const say = async (message: string) => void told.push(message);
   Object.assign(window, {
     activeTextEditor: {
@@ -113,10 +94,7 @@ function setup(states: unknown[]) {
       workspace.read = (uri: Uri) => provider.provideTextDocumentContent(uri);
     },
   });
-  const registered = new Map<string, (...args: unknown[]) => Promise<void>>();
   Object.assign(commands, {
-    registerCommand: (id: string, run: () => Promise<void>) =>
-      void registered.set(id, run),
     async executeCommand(id: string, left: Uri, right: Uri, title: string) {
       if (id !== "vscode.diff") return;
       Object.assign(state, { title, diff: [left, right] });
@@ -140,7 +118,7 @@ function setup(states: unknown[]) {
     clear,
     text: () => text,
     sides: () => state.diff.map((uri) => workspace.read(uri)),
-    compare: () => registered.get("spook.compareWithRoom")!(),
+    compare: () => commands["spook.compareWithRoom"](),
     fixes: (part: string): CodeAction[] | undefined =>
       languages.provider.provideCodeActions(
         doc,
@@ -148,7 +126,7 @@ function setup(states: unknown[]) {
         {},
       ),
     fix: ({ command }: CodeAction) =>
-      registered.get(command!.command)!(...command!.arguments!),
+      commands[command!.command](...command!.arguments!),
   };
 }
 

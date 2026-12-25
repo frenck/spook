@@ -1,28 +1,25 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const env = {appName:"Visual Studio Code",uriScheme:"vscode",appHost:"desktop",uiKind:1};
-  export const ExtensionMode = {Production:1}, UIKind = {Desktop:1};
-  export const Uri = { parse: value => value };
-  export const workspace = {isTrusted:true}, window = {state:{focused:true}};
-`);
-const { env, window, workspace, ExtensionMode } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
+import { fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento } from "../storage.ts";
+
+const { env, window, workspace, ExtensionMode } = fakeVscode({
+  env: {
+    appName: "Visual Studio Code",
+    uriScheme: "vscode",
+    appHost: "desktop",
+    uiKind: 1,
   },
+  Uri: { parse: String },
+  workspace: { isTrusted: true },
+  window: { state: { focused: true } },
 });
+
 const { registerReview } = await import("../../src/reviews/prompt.ts");
-hooks.deregister();
 
 function setup(t: TestContext, marketplace = true) {
   t.mock.timers.enable({
@@ -34,12 +31,7 @@ function setup(t: TestContext, marketplace = true) {
     subscriptions: [],
     extensionMode: ExtensionMode.Production,
     extension: { id: "frenck.spook", packageJSON: { version: "6.1.243" } },
-    globalState: {
-      get: (key: string, fallback?: unknown) => stored.get(key) ?? fallback,
-      async update(key: string, value: unknown) {
-        stored.set(key, value);
-      },
-    },
+    globalState: fakeMemento(stored),
   } as unknown as ExtensionContext;
   const document = {
     uri: { scheme: "file", path: "/private.yaml" },

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   Draft,
   type ManagedDocument,
@@ -10,6 +9,7 @@ import {
   changeDashboardIcon,
   readDashboardIcon,
 } from "../../../../src/editor/workspace/icons/dashboard-icon.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const home = "https://one.example/";
 const saved: ManagedDocument = {
@@ -23,19 +23,16 @@ const entry = { url_path: saved.key, mode: "storage" };
 function fixture(...responses: unknown[]) {
   const calls: unknown[] = [];
   const draft = new Draft(home, { kind: "dashboard", id: saved.key }, saved);
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
-    client: {
-      result: { capabilities: ["dashboard.icon"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        const response = responses.shift();
-        if (response instanceof Error) throw response;
-        return response;
-      },
+    capabilities: ["dashboard.icon"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      const response = responses.shift();
+      if (response instanceof Error) throw response;
+      return response;
     },
-  } as unknown as Remote;
+  });
   return { draft, remote, calls };
 }
 

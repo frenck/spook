@@ -1,44 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { ExtensionContext, TreeItem } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
+import { fakeMemento } from "../../../storage.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window={}, languages={}, commands={}, env={}, workspace={}, Uri={parse:value=>value}, ColorThemeKind={};
-  export const focusedTreeItem=async view=>view.focus;
-  export const TreeItemCollapsibleState={Collapsed:1, Expanded:2};
-  export class ThemeIcon {}
-  export class DocumentDropEdit {}
-  export class DataTransferItem {}
-  export class TreeItem { constructor(label){ this.label=label } }
-  export class MarkdownString {
-    appendText(){ return this }
-    appendMarkdown(){ return this }
-  }
-  export class EventEmitter {
-    event = listener => { this.listener=listener };
-    fire(value){this.listener?.(value)}
-    dispose(){}
-  }
-`);
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode" || specifier.endsWith("/focused-tree-item.ts")
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
+const { window } = fakeVscode({ Uri: { parse: String } });
+fakeModule((name) => name.endsWith("/focused-tree-item.ts"), {
+  focusedTreeItem: async (view) => view.focus,
 });
 const { entityTree } =
   await import("../../../../src/editor/explore/tree/entity-tree.ts");
-hooks.deregister();
 
 type Provider = {
   onDidChangeTreeData(run: (change: unknown) => void): void;
@@ -107,10 +83,7 @@ function host(
   const tree = entityTree(
     {
       subscriptions: [],
-      globalState: {
-        get: (key: string) => saved.get(key),
-        update: (key: string, value: unknown) => saved.set(key, value),
-      },
+      globalState: fakeMemento(saved),
     } as unknown as ExtensionContext,
     undefined,
     undefined,
@@ -122,24 +95,21 @@ function host(
     stopped: boolean;
   }[] = [];
   const remote = (name: string) =>
-    ({
+    fakeRemote({
       name,
       home: "https://" + name + ".test/",
-      address: "https://" + name + ".test/",
-      client: {
-        async subscribe(
-          _: string,
-          { entity_ids: ids }: { entity_ids: string[] },
-          send: (event: unknown) => void,
-        ) {
-          const sub = { ids, send, stopped: false };
-          subscriptions.push(sub);
-          return () => {
-            sub.stopped = true;
-          };
-        },
+      async subscribe(
+        _: string,
+        { entity_ids: ids }: { entity_ids: string[] },
+        send: (event: unknown) => void,
+      ) {
+        const sub = { ids, send, stopped: false };
+        subscriptions.push(sub);
+        return () => {
+          sub.stopped = true;
+        };
       },
-    }) as unknown as Remote;
+    });
   const data = {
     domainTitles: async () => ({ "component.switch.title": "Schakelaar" }),
     targets: async () => registry,

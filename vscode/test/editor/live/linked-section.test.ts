@@ -4,9 +4,10 @@ import test from "node:test";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import { templateFlows } from "../../../src/editor/configuration/template-flows.ts";
 import { linkedSection } from "../../../src/editor/live/linked-section.ts";
+import { fakeDocument } from "../../document.ts";
 
 function project(text: string, marker: string, domain?: string) {
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(text);
   return linkedSection(
     doc,
     documentSections(doc, domain),
@@ -97,7 +98,7 @@ test("skip malformed files, indirect YAML, mixed flow types and blueprints", () 
 
 test("reject synthetic template flows and stale sections", () => {
   let text = "template:\n  - triggers: []\n    actions: []\n    sensor: []";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   const flows = templateFlows(doc, "root");
   assert.ok(flows.length);
   assert.equal(linkedSection(doc, flows, text.indexOf("triggers")), undefined);

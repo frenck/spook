@@ -1,37 +1,21 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const CodeActionKind = { QuickFix: "quickfix" }, CodeActionTriggerKind = { Automatic: 2 };
-  export class SnippetString { constructor(value) { this.value = value } }
-  export const SnippetTextEdit = { replace: (range, snippet) => ({ range, snippet }) };
-  export class CodeAction { constructor(title) { this.title = title } }
-  export class Range { constructor(start, end) { this.start = start; this.end = end } }
-  export class WorkspaceEdit {
-    replace(uri, range, value, metadata) { Object.assign(this, {uri, range, value, metadata}) }
-    set(uri, [edit]) { this.edit = edit }
-  }
-  export const languages = {
-    registerCodeActionsProvider(_, provider) { this.provide = provider.provideCodeActions }
-  };
-`);
-const { languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { languages } = fakeVscode({
+  languages: {
+    registerCodeActionsProvider(_, provider) {
+      this.provide = provider.provideCodeActions;
+    },
   },
 });
+
 const { registerInputFixes } =
   await import("../../../src/editor/validation/input-fixes.ts");
-hooks.deregister();
 
 async function fixes(scope: "trigger" | "condition", prefix: string) {
   const data = homeData(
@@ -79,14 +63,10 @@ async function fixesAt(
   }));
   const start = source.indexOf(target);
   assert.notEqual(start, -1);
-  const doc = {
+  const doc = fakeDocument(source, {
     uri: { scheme: prefix ? "file" : "spook" },
-    version: 1,
-    getText: (range?: { start: number; end: number }) =>
-      range ? source.slice(range.start, range.end) : source,
     offsetAt: () => start + 1,
-    positionAt: (offset: number) => offset,
-  };
+  });
   const actions = await languages.provide(
     doc,
     { start },
@@ -116,17 +96,14 @@ function assertInputAddition(
 ) {
   assert.equal(actions.length, 2);
   const [direct, review] = actions;
-  assert.equal(direct.edit.metadata, undefined);
+  const [change] = direct.edit.edits;
+  assert.equal(change.metadata, undefined);
   assert.equal(review.title, `Review missing ${kind} inputs…`);
   assert.equal(review.diagnostics[0].code, `${kind}.missing_input`);
   assert.deepEqual(review.diagnostics, direct.diagnostics);
-  assert.deepEqual(
-    { ...review.edit },
-    {
-      ...direct.edit,
-      metadata: { label: direct.title, needsConfirmation: true },
-    },
-  );
+  assert.deepEqual(review.edit.edits, [
+    { ...change, metadata: { label: direct.title, needsConfirmation: true } },
+  ]);
 }
 
 function assertReview(
@@ -137,16 +114,16 @@ function assertReview(
   assert.equal(actions.length, 2);
   const [direct, review] = actions;
   assert.equal(direct.title, `Replace “${before}” with “${after}”`);
-  assert.equal(direct.edit.metadata, undefined);
+  const [change] = direct.edit.edits;
+  assert.equal(change.metadata, undefined);
   assert.equal(review.title, `Review “${before}” → “${after}”…`);
   assert.deepEqual(review.diagnostics, direct.diagnostics);
-  assert.deepEqual(
-    { ...review.edit },
+  assert.deepEqual(review.edit.edits, [
     {
-      ...direct.edit,
+      ...change,
       metadata: { label: `${before} → ${after}`, needsConfirmation: true },
     },
-  );
+  ]);
 }
 
 test("automatic platform fixes preserve quoting and linked file offsets", async () => {
@@ -156,8 +133,8 @@ test("automatic platform fixes preserve quoting and linked file offsets", async 
       scope === "trigger" ? "" : "# Hall\n",
     );
     assertReview(actions, "'entit_id'", "'entity_id'");
-    const { edit } = actions[0];
-    assert.equal(edit.value, "'entity_id'");
+    const [edit] = actions[0].edit.edits;
+    assert.equal(edit.text, "'entity_id'");
     assert.equal(edit.range.start, start);
     assert.equal(edit.range.end, start + "'entit_id'".length);
   }
@@ -211,8 +188,8 @@ test("managed and linked dashboard fixes target only the selected action token",
         code,
       );
       assertReview(actions, target, replacement);
-      const { edit } = actions[0];
-      assert.equal(edit.value, replacement);
+      const [edit] = actions[0].edit.edits;
+      assert.equal(edit.text, replacement);
       assert.equal(edit.range.start, start);
       assert.equal(edit.range.end, start + target.length);
     }
@@ -273,7 +250,7 @@ test("managed and linked dashboards can add required action inputs", async () =>
       "input.value",
     );
     assert.equal(actions.length, 1);
-    const { edit } = actions[0].edit;
+    const [edit] = actions[0].edit.edits;
     assert.equal(
       edit.snippet.value,
       "\n          data:\n            message: $1",
@@ -318,55 +295,38 @@ test("replace only a misspelled device choice, preserving quotes in managed and 
       "action.option",
     );
     assertReview(actions, "'Nigt'", "'Night'");
-    assert.equal(actions[0].edit.value, "'Night'");
-    assert.equal(actions[0].edit.range.start, start);
-    assert.equal(actions[0].edit.range.end, start + 6);
+    assert.equal(actions[0].edit.edits[0].text, "'Night'");
+    assert.equal(actions[0].edit.edits[0].range.start, start);
+    assert.equal(actions[0].edit.edits[0].range.end, start + 6);
   }
 });
 
-test("replace a misspelled condition state with a quoted value in managed YAML", async () => {
-  const data = homeData({
-    async request<T>() {
-      return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
-    },
+for (const [place, before] of [
+  ["managed", ""],
+  ["linked", "# local file\n"],
+]) {
+  test(`replace a misspelled condition state with a quoted value in ${place} YAML`, async () => {
+    const data = homeData({
+      async request<T>() {
+        return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
+      },
+    });
+    const text =
+      "conditions:\n  - condition: state\n    entity_id: light.hall\n    state: onn # keep this\n";
+    const { actions, start } = await fixesAt(
+      data,
+      "automation",
+      text,
+      before,
+      "onn",
+      "condition.state",
+    );
+    assertReview(actions, "onn", '"on"');
+    assert.equal(actions[0].edit.edits[0].text, '"on"');
+    assert.equal(actions[0].edit.edits[0].range.start, start);
+    assert.equal(actions[0].edit.edits[0].range.end, start + "onn".length);
   });
-  const text =
-    "conditions:\n  - condition: state\n    entity_id: light.hall\n    state: onn # keep this\n";
-  const { actions, start } = await fixesAt(
-    data,
-    "automation",
-    text,
-    "",
-    "onn",
-    "condition.state",
-  );
-  assertReview(actions, "onn", '"on"');
-  assert.equal(actions[0].edit.value, '"on"');
-  assert.equal(actions[0].edit.range.start, start);
-  assert.equal(actions[0].edit.range.end, start + "onn".length);
-});
-
-test("replace a misspelled condition state with a quoted value in linked YAML", async () => {
-  const data = homeData({
-    async request<T>() {
-      return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
-    },
-  });
-  const text =
-    "conditions:\n  - condition: state\n    entity_id: light.hall\n    state: onn # keep this\n";
-  const { actions, start } = await fixesAt(
-    data,
-    "automation",
-    text,
-    "# local file\n",
-    "onn",
-    "condition.state",
-  );
-  assertReview(actions, "onn", '"on"');
-  assert.equal(actions[0].edit.value, '"on"');
-  assert.equal(actions[0].edit.range.start, start);
-  assert.equal(actions[0].edit.range.end, start + "onn".length);
-});
+}
 
 test("a mismatched target opens a picker bound to the exact document version and offset", async () => {
   const data = homeData({
@@ -420,7 +380,7 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
   );
   assertInputAddition(actions, "script");
   assert.equal(
-    actions[0].edit.value,
+    actions[0].edit.edits[0].text,
     "\n    data:\n      variables:\n        room:",
   );
   const typo = await fixesAt(
@@ -432,8 +392,8 @@ test("script quick fixes recheck ownership and only edit the caller", async () =
     "script.input_typo",
   );
   assertReview(typo.actions, "rom", "room");
-  assert.equal(typo.actions[0].edit.value, "room");
-  assert.equal(typo.actions[0].edit.range.start, typo.start);
+  assert.equal(typo.actions[0].edit.edits[0].text, "room");
+  assert.equal(typo.actions[0].edit.edits[0].range.start, typo.start);
 });
 
 test("fix only the duration key in a managed or offline YAML section", async () => {
@@ -447,9 +407,9 @@ test("fix only the duration key in a managed or offline YAML section", async () 
       "duration.unit",
     );
     assertReview(actions, "second", "seconds");
-    assert.equal(actions[0].edit.value, "seconds");
-    assert.equal(actions[0].edit.range.start, start);
-    assert.equal(actions[0].edit.range.end, start + 6);
+    assert.equal(actions[0].edit.edits[0].text, "seconds");
+    assert.equal(actions[0].edit.edits[0].range.start, start);
+    assert.equal(actions[0].edit.edits[0].range.end, start + 6);
   }
 });
 
@@ -476,7 +436,7 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
     "action.response_required",
   );
   assert.equal(actions.length, 2);
-  const { edit } = actions[0].edit;
+  const [edit] = actions[0].edit.edits;
   assert.equal(
     edit.range.start,
     (prefix + text).indexOf("\r\n    - action: light"),
@@ -494,15 +454,14 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
   );
   assert.equal(addition.diagnostics[0].code, "action.response_required");
   assert.deepEqual(addition.diagnostics, actions[0].diagnostics);
-  assert.deepEqual(
-    { ...addition.edit },
+  assert.deepEqual(addition.edit.edits, [
     {
       uri: { scheme: "file" },
       range: edit.range,
-      value: "\r\n      response_variable: result_2",
+      text: "\r\n      response_variable: result_2",
       metadata: { label: actions[0].title, needsConfirmation: true },
     },
-  );
+  ]);
   const removal = await fixesAt(
     data,
     "automation",
@@ -514,26 +473,23 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
   assert.equal(removal.actions.length, 2);
   const [direct, review] = removal.actions;
   assert.equal(direct.title, "Remove unsupported response_variable");
-  assert.equal(direct.edit.metadata, undefined);
+  const [removed] = direct.edit.edits;
+  assert.equal(removed.metadata, undefined);
   assert.equal(
     review.title,
     "Review removal of unsupported response_variable…",
   );
   assert.equal(review.diagnostics[0].code, "action.response_unsupported");
   assert.deepEqual(review.diagnostics, direct.diagnostics);
-  assert.deepEqual(
-    { ...review.edit },
-    {
-      ...direct.edit,
-      metadata: { label: direct.title, needsConfirmation: true },
-    },
-  );
-  const { range, value } = direct.edit;
+  assert.deepEqual(review.edit.edits, [
+    { ...removed, metadata: { label: direct.title, needsConfirmation: true } },
+  ]);
+  const { range, text: replacement } = removed;
   assert.equal(
     (prefix + text).slice(range.start, range.end),
     "      response_variable: result\r\n",
   );
-  assert.equal(value, "");
+  assert.equal(replacement, "");
   for (const unsafe of [
     text.trimEnd() + " # keep",
     text.replace("variable: result", "variable: !secret name"),
@@ -586,7 +542,7 @@ test("managed blueprint fixes replace the empty map and preserve its comment", a
   );
   assertInputAddition(actions, "blueprint");
   assert.equal(actions[0].title, "Add missing blueprint inputs · lamp");
-  const { range, value } = actions[0].edit;
+  const [{ range, text: value }] = actions[0].edit.edits;
   assert.equal(range.start, start + "input:".length);
   assert.equal(range.end, text.indexOf("\r\nmode:"));
   assert.equal(value, " # keep\r\n    lamp: ");
@@ -608,9 +564,9 @@ test("script selector fixes check the diagnostic and edit only its setting", asy
       "Unknown option for the number selector.",
     );
     assertReview(actions, "mde", "mode");
-    assert.equal(actions[0].edit.value, "mode");
-    assert.equal(actions[0].edit.range.start, start);
-    assert.equal(actions[0].edit.range.end, start + 3);
+    assert.equal(actions[0].edit.edits[0].text, "mode");
+    assert.equal(actions[0].edit.edits[0].range.start, start);
+    assert.equal(actions[0].edit.edits[0].range.end, start + 3);
     assert.equal((await fix("stale")).actions, undefined);
   }
 });
@@ -637,10 +593,10 @@ test("offline script fixes use local fields and preserve caller offsets, quotes 
     local,
   );
   assertInputAddition(missing.actions, "script");
-  const added = missing.actions[0].edit;
+  const [added] = missing.actions[0].edit.edits;
   assert.equal(added.range.start, (prefix + text).lastIndexOf("\r\n"));
   assert.equal(added.range.end, added.range.start);
-  assert.equal(added.value, "\r\n    data:\r\n      room:");
+  assert.equal(added.text, "\r\n    data:\r\n      room:");
 
   const script =
     "sequence:\r\n  - action: script.welcome\r\n    data:\r\n      'rom': entry # keep\r\n";
@@ -655,8 +611,8 @@ test("offline script fixes use local fields and preserve caller offsets, quotes 
     local,
   );
   assertReview(typo.actions, "rom", "room");
-  const edit = typo.actions[0].edit;
-  assert.equal(edit.value, "room");
+  const [edit] = typo.actions[0].edit.edits;
+  assert.equal(edit.text, "room");
   assert.equal(edit.range.start, typo.start);
   assert.equal(edit.range.end, typo.start + 3);
   assert.deepEqual(calls, ["script.welcome", "script.welcome"]);
@@ -715,6 +671,6 @@ test("linked template fixes show the keyword at the document offset", async () =
     "template.call.keyword",
   );
   assertReview(actions, "roundde", "rounded");
-  assert.equal(actions[0].edit.range.start, start);
-  assert.equal(actions[0].edit.value, "rounded");
+  assert.equal(actions[0].edit.edits[0].range.start, start);
+  assert.equal(actions[0].edit.edits[0].text, "rounded");
 });

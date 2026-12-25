@@ -10,6 +10,7 @@ import {
   sectionMapping,
   sections,
 } from "../../../src/editor/configuration/sections.ts";
+import { fakeDocument } from "../../document.ts";
 
 test("automation list sections preserve columns and UTF-16 offsets across CRLF", () => {
   const text = [
@@ -114,7 +115,7 @@ test("do not project a script root shared with other sections", () => {
 
 test("one syntax tree follows open edits and changing include domains", () => {
   let text = "# 👻\r\n- alias: Welcome\r\n  actions: []";
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   const items = documentSections(doc, "automation");
   assert.equal(documentSections(doc, "automation"), items);
   assert.equal(sectionMapping(items[0]), configurationYaml(doc).get(0, true));
@@ -129,11 +130,9 @@ test("one syntax tree follows open edits and changing include domains", () => {
 });
 
 test("configuration syntax accepts Home Assistant tags without resolving them", () => {
-  const doc = {
-    version: 1,
-    getText: () =>
-      "a: !secret example\nb: !include foo.yaml\nc: !input delay\nd: !env_var ADDRESS",
-  };
+  const doc = fakeDocument(
+    "a: !secret example\nb: !include foo.yaml\nc: !input delay\nd: !env_var ADDRESS",
+  );
   assert.deepEqual(configurationYaml(doc).errors, []);
   doc.version++;
   doc.getText = () => "triggers: [";
@@ -157,7 +156,7 @@ automation last:
   - alias: Last
     actions: []
 `;
-  const doc = { version: 1, getText: () => text };
+  const doc = fakeDocument(() => text);
   const items = documentSections(doc);
   assert.equal(items.length, 6);
   for (const index of [1, 3, 4])

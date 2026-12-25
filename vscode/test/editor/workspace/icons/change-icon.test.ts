@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, TextDocument, Uri } from "vscode";
@@ -7,23 +6,16 @@ import type { ExtensionContext, TextDocument, Uri } from "vscode";
 import type { Remote } from "../../../../src/connection/session.ts";
 import { Draft } from "../../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeModule, fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export const window={}, commands={}; export function chooseDocumentIcon(...args){ return window.pick(...args); }",
-  );
-const { window, commands } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode" || name === "../../icons/icon-picker.ts"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
+const { window, commands } = fakeVscode();
+fakeModule("../../icons/icon-picker.ts", {
+  chooseDocumentIcon: (...given) => window.pick(...given),
 });
 const { registerIconChange, pickDashboardIcon } =
   await import("../../../../src/editor/workspace/icons/change-icon.ts");
-hooks.deregister();
 
 const expected = {
   entity_id: "script.welcome",
@@ -49,21 +41,18 @@ function fixture() {
     options: { ...expected } as unknown,
     change: { entity_id: ref.id, icon: "mdi:sun" } as unknown,
   };
-  const remote = {
+  const remote = fakeRemote({
     name: "My home",
     home: "https://example.test/ha/",
-    address: "https://example.test/ha/",
-    client: {
-      result: { capabilities: ["editor.change_icon"] },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        if (type === "spook/editor/icon_options") return responses.options;
-        assert.equal(type, "spook/editor/change_icon");
-        if (responses.change instanceof Error) throw responses.change;
-        return responses.change;
-      },
+    capabilities: ["editor.change_icon"],
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      if (type === "spook/editor/icon_options") return responses.options;
+      assert.equal(type, "spook/editor/change_icon");
+      if (responses.change instanceof Error) throw responses.change;
+      return responses.change;
     },
-  } as unknown as Remote;
+  });
   const draft = {
     ref,
     home: remote.home,
@@ -249,34 +238,29 @@ for (const outcome of ["reset", "cancel", "edited", "disconnected", "dirty"]) {
       { kind: "dashboard", id: saved.key },
       saved,
     );
-    const doc = {
+    const doc = fakeDocument(() => draft.text, {
       isDirty: outcome === "dirty",
-      version: 1,
-      getText: () => draft.text,
-    };
+    });
     const data = {} as HomeData;
     const calls: string[] = [];
     let refreshed = false;
-    let active: Remote | undefined = {
+    let active: Remote | undefined = fakeRemote({
       home: draft.home,
-      address: draft.home,
-      client: {
-        result: { capabilities: ["dashboard.icon"] },
-        async request(type: string, fields: unknown) {
-          calls.push(type);
-          if (type === "lovelace/dashboards/list")
-            return [{ url_path: saved.key, mode: "storage", icon: "mdi:home" }];
-          if (type === "spook/editor/open_dashboard") return saved;
-          assert.equal(type, "spook/editor/dashboard_icon");
-          assert.deepEqual(fields, {
-            key: saved.key,
-            revision: "one",
-            icon: null,
-          });
-          return { ...saved, revision: "two" };
-        },
+      capabilities: ["dashboard.icon"],
+      async request(type: string, fields: unknown) {
+        calls.push(type);
+        if (type === "lovelace/dashboards/list")
+          return [{ url_path: saved.key, mode: "storage", icon: "mdi:home" }];
+        if (type === "spook/editor/open_dashboard") return saved;
+        assert.equal(type, "spook/editor/dashboard_icon");
+        assert.deepEqual(fields, {
+          key: saved.key,
+          revision: "one",
+          icon: null,
+        });
+        return { ...saved, revision: "two" };
       },
-    } as unknown as Remote;
+    });
     window.setStatusBarMessage = () => {};
     window.pick = (_data: unknown, _title: string, previous: string) => {
       assert.equal(previous, "mdi:home");

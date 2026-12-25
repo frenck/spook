@@ -1,20 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," + encodeURIComponent("export const window={}");
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { window } = fakeVscode();
+
 const { draftDeparture } =
   await import("../../../src/editor/drafts/departure.ts");
-hooks.deregister();
 
 const home = "https://one.example/";
 const other = "https://other.example/";

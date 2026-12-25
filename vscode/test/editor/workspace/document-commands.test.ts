@@ -1,24 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {};
-  export class Uri {}
-`);
-const { commands, window, Uri } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, window, Uri } = fakeVscode();
+
 const { openCommand, documentCommands } =
   await import("../../../src/editor/workspace/document-commands.ts");
-hooks.deregister();
 
 test("a dirty linked file offers review without retrying the original command", async () => {
   for (const mode of ["dismiss", "review", "failed", "missing"]) {

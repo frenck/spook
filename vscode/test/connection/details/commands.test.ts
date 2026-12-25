@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 
 import type { ExtensionContext } from "vscode";
@@ -9,42 +9,35 @@ import { studioHome } from "../../../src/connection/home.ts";
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { pageScript } from "../../editor/page-script.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 import { detailsHost } from "./panel.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={}, env={clipboard:{}}, window={}, QuickPickItemKind={Separator:-1};
-`);
-const { commands, env, window } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
+const { commands, env, window } = fakeVscode({
+  env: { clipboard: {} },
 });
+
 const { registerConnectionDetails } =
   await import("../../../src/connection/details/commands.ts");
-hooks.deregister();
 
 function host(home = "https://home.example/", desktop = true, saved = true) {
   const disconnected: string[] = [];
   const signedOut: Remote[] = [];
   const calls: string[] = [];
-  const handlers = new Map<string, () => Promise<void>>();
   const executed: string[] = [];
-  commands.registerCommand = (name: string, handler: () => Promise<void>) =>
-    handlers.set(name, handler);
   commands.executeCommand = (command: string) => executed.push(command);
   const responses: Record<string, unknown> = {
     get_config: { components: ["mcp_server"] },
     "auth/current_user": { name: "Lee", is_admin: true },
   };
-  const remote = {
+  const remote = fakeRemote({
     name: "House",
     home,
-    address: home,
+    async request(type: string) {
+      calls.push(type);
+      if (!(type in responses)) throw Error("private");
+      return responses[type];
+    },
     client: {
       homeassistant: "2026.12.1",
       result: {
@@ -52,13 +45,8 @@ function host(home = "https://home.example/", desktop = true, saved = true) {
         protocol: 1,
         capabilities: ["script.open", "editor.search"],
       },
-      async request(type: string) {
-        calls.push(type);
-        if (!(type in responses)) throw Error("private");
-        return responses[type];
-      },
     },
-  } as Remote;
+  });
   const state = { current: remote };
   const ui = detailsHost(window);
   const changed = registerConnectionDetails(
@@ -85,7 +73,7 @@ function host(home = "https://home.example/", desktop = true, saved = true) {
     executed,
     responses,
     state,
-    show: handlers.get("spook.details")!,
+    show: commands["spook.details"],
   };
 }
 
@@ -135,8 +123,6 @@ test("retesting reports reduced access without raw failures or stale identity", 
   assert.doesNotMatch(h.html(), /Lee|private/);
 });
 
-const settle = () => new Promise((resolve) => setImmediate(resolve));
-
 test("a report never comes from another session than the one it is about", async () => {
   const h = host();
   const first = h.show();
@@ -171,7 +157,7 @@ test("the report stays open while the home is away, and is read again after", as
 
   h.state.current = { ...remote };
   h.changed(h.state.current);
-  await settle();
+  await setImmediate();
   assert.match(h.html(), /Connected · \d+ ms/);
   assert.equal(h.disposed(), 0);
 
@@ -195,7 +181,7 @@ test("a home that drops before its first report still shows how to get back", as
 
   h.state.current = { ...remote };
   h.changed(h.state.current);
-  await settle();
+  await setImmediate();
   assert.match(h.html(), /Connected · \d+ ms/);
   assert.match(h.html(), /Lee/);
 });

@@ -1,28 +1,12 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import type { Diagnostic, Uri } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {}, window = {}, workspace = {};
-  export class Range {
-    constructor(line, character, endLine, endCharacter) {
-      this.start = {line, character};
-      this.end = {line: endLine, character: endCharacter};
-    }
-  }
-`);
-const { languages, window, workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { languages, window, workspace, Range } = fakeVscode();
+
 const {
   calmProblems,
   evidence,
@@ -31,7 +15,6 @@ const {
   sortedProblems,
   weighProblems,
 } = await import("../../../../src/editor/validation/calm/calm-problems.ts");
-hooks.deregister();
 
 const uri = { toString: () => "spook:/hall" } as Uri;
 

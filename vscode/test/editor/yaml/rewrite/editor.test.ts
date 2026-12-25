@@ -1,41 +1,20 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {visibleTextEditors: []};
-  export const languages = {
-    registerCodeActionsProvider: (_, provider) => {languages.provider = provider},
-  };
-  export class Range {
-    constructor(...at) {
-      [this.start, this.end] = at.length === 2
-        ? at
-        : [{line: at[0], character: at[1]}, {line: at[2], character: at[3]}];
-    }
-  }
-  export class CodeAction {constructor(title, kind) {this.title = title; this.kind = kind}}
-  const kind = (name) => ({name, intersects: (other) => other.name.startsWith(name)});
-  export const CodeActionKind = {
-    QuickFix: kind("quickfix"),
-    RefactorRewrite: kind("refactor.rewrite"),
-  };
-  export const CodeActionTriggerKind = {Invoke: 1, Automatic: 2};
-  export class WorkspaceEdit {
-    edits = [];
-    replace(_, range, text) {this.edits.push({range, text})}
-  }
-`);
-const { CodeActionKind, languages, window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, ctx, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
+import { linedDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { CodeActionKind, languages, window } = fakeVscode({
+  window: { visibleTextEditors: [] },
+  languages: {
+    registerCodeActionsProvider: (_, provider) => {
+      languages.provider = provider;
+    },
+  },
 });
+
 const { registerRewrites } =
   await import("../../../../src/editor/yaml/rewrite/editor.ts");
-hooks.deregister();
 
 type At = { line: number; character: number };
 type Action = {
@@ -45,19 +24,9 @@ type Action = {
 };
 
 function open(text: string, known = true) {
-  const lines = text.split("\n");
-  const doc = {
+  const doc = linedDocument(text, {
     uri: {},
-    version: 1,
-    getText: () => text,
-    lineAt: (line: number) => ({ text: lines[line] }),
-    offsetAt: ({ line, character }: At) =>
-      lines.slice(0, line).join("\n").length + (line ? 1 : 0) + character,
-    positionAt(offset: number) {
-      const before = text.slice(0, offset).split("\n");
-      return { line: before.length - 1, character: before.at(-1)!.length };
-    },
-  };
+  });
   registerRewrites(async () => known);
   const actions = async (
     at: At,

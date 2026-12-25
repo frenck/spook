@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { preserveBlueprintDefaults } from "../../../src/editor/blueprints/submission.ts";
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { entitySubmission } from "../../../src/editor/drafts/first-save.ts";
+import { fakeRemote } from "../../home.ts";
 
 const instance = `alias: Hallway
 description: My lights
@@ -22,19 +22,17 @@ function home() {
     dim: { name: "Brightness", default: 15 },
     hidden: { visible: false },
   };
-  const remote = {
-    client: {
-      async request(type: string, fields: { domain: string }) {
-        calls.push([type, fields]);
-        assert.equal(type, "blueprint/list");
-        return {
-          "test/light.yaml": {
-            metadata: { name: "Lighting", domain: fields.domain, input },
-          },
-        };
-      },
+  const remote = fakeRemote({
+    async request(type: string, fields: { domain: string }) {
+      calls.push([type, fields]);
+      assert.equal(type, "blueprint/list");
+      return {
+        "test/light.yaml": {
+          metadata: { name: "Lighting", domain: fields.domain, input },
+        },
+      };
     },
-  } as unknown as Remote;
+  });
   return { remote, calls, input };
 }
 

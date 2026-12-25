@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type {
@@ -7,35 +6,17 @@ import type {
   DataTransfer,
   DocumentDropEditProvider,
   Position,
-  TextDocument,
 } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {};
-  export class DataTransferItem {
-    constructor(value){ this.value = value }
-    async asString() {return this.value}
-  }
-  export class DocumentDropEdit {
-    constructor(insertText){this.insertText=insertText}
-  }
-`);
-const { languages } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
-});
+const { languages } = fakeVscode();
+
 const { entityDrag, registerEntityDrop } =
   await import("../../../../src/editor/explore/tree/entity-drop.ts");
-hooks.deregister();
 
 function host() {
   let remote = { home: "https://house.test/" } as Remote;
@@ -70,11 +51,7 @@ function host() {
     return transfer;
   }
   async function drop(transfer: Map<string, unknown>, text: string) {
-    const doc = {
-      version: 1,
-      getText: () => text,
-      offsetAt: () => text.length,
-    } as unknown as TextDocument;
+    const doc = fakeDocument(text, { offsetAt: () => text.length });
     const edit = await provider.provideDocumentDropEdits(
       doc,
       {} as Position,

@@ -8,10 +8,10 @@ import {
   reloadsOffered,
   restart,
 } from "../../../src/editor/operations/services.ts";
-import { fakeRemote, services } from "./fixtures.ts";
+import { recordingHome, services } from "./fixtures.ts";
 
 test("each operation is one call_service for its own service", async () => {
-  const { remote, calls } = fakeRemote();
+  const { remote, calls } = recordingHome();
   await checkConfiguration(remote);
   await restart(remote);
   await reload(remote, reloadAll);
@@ -32,7 +32,7 @@ test("each operation is one call_service for its own service", async () => {
 });
 
 test("no call can carry service data, a target or a response request", async () => {
-  const { remote, calls } = fakeRemote();
+  const { remote, calls } = recordingHome();
   await restart(remote);
   assert.deepEqual(Object.keys(calls[0]?.fields ?? {}).sort(), [
     "domain",
@@ -41,7 +41,7 @@ test("no call can carry service data, a target or a response request", async () 
 });
 
 test("the offered reloads come from get_services", async () => {
-  const { remote, calls } = fakeRemote(() => services);
+  const { remote, calls } = recordingHome(() => services);
   const targets = await reloadsOffered(remote);
   assert.deepEqual(calls, [{ type: "get_services", fields: undefined }]);
   assert.ok(targets.some((target) => target.service === "reload_all"));

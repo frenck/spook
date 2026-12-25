@@ -1,26 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { InputBoxOptions, QuickPickItem } from "vscode";
 
 import { type Home, homeURL } from "../../src/connection/home.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export const window={}, QuickPickItemKind={Separator:-1};",
-  );
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { pickHome } = await import("../../src/desktop/picker.ts");
-hooks.deregister();
 
 function picker() {
   const listeners: Record<string, (value?: string) => void> = {};

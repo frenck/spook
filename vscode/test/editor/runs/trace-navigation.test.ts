@@ -1,34 +1,27 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { ExtensionContext, TextDocument, TextEditor } from "vscode";
+import type { ExtensionContext, TextEditor } from "vscode";
 
 import type { Recording } from "../../../src/editor/runs/recording.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={}, workspace={}, languages={
-   registerDefinitionProvider(_,provider){this.provider=provider}
- };
- export const window={
-   setStatusBarMessage(){}, showErrorMessage(){}, showWarningMessage(){},
- };
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class Location {constructor(uri,position){this.uri=uri;this.position=position}}
-`);
-const { commands, workspace, languages, window, Range } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { commands, workspace, languages, window, Range } = fakeVscode({
+  languages: {
+    registerDefinitionProvider(_, provider) {
+      this.provider = provider;
+    },
+  },
+  window: {
+    setStatusBarMessage() {},
+    showErrorMessage() {},
+    showWarningMessage() {},
   },
 });
+
 const { registerTraceNavigation } =
   await import("../../../src/editor/runs/trace-navigation.ts");
-hooks.deregister();
 
 const text = "sequence:\n  - action: light.turn_on\n";
 const path = "sequence/0";
@@ -39,13 +32,7 @@ function setup(open = true) {
     isClosed: false,
     offsetAt: (offset: number) => offset,
   };
-  const draft = {
-    uri: "spook:/draft",
-    isClosed: false,
-    version: 1,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-  };
+  const draft = fakeDocument(text, { uri: "spook:/draft" });
   const editor = { document: trace } as unknown as TextEditor;
   const recording = {
     source: draft.uri,
@@ -67,7 +54,7 @@ function setup(open = true) {
     async () => {
       calls.push("reopen");
       workspace.textDocuments.push(draft);
-      return draft as unknown as TextDocument;
+      return draft;
     },
     (doc, source) =>
       matches && doc === workspace.textDocuments[1] && source === recording,
@@ -90,7 +77,7 @@ function setup(open = true) {
 test("F12 accepts only matching open drafts", () => {
   const host = setup();
   assert.equal(host.definition().uri, host.draft.uri);
-  assert.equal(host.definition().position, text.indexOf("-"));
+  assert.equal(host.definition().range, text.indexOf("-"));
   host.mismatch();
   assert.equal(host.definition(), undefined);
   assert.deepEqual(host.calls, []);

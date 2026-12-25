@@ -1,22 +1,13 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," + encodeURIComponent("export const window = {};");
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { dashboardDetails } =
   await import("../../../src/editor/dashboards/dashboard-details.ts");
-hooks.deregister();
 
 type Box = { value: string; validateInput: (value: string) => unknown };
 
@@ -26,22 +17,19 @@ function setup(answers: (string | undefined)[]) {
     boxes.push(box);
     return answers.shift();
   };
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.example.test/",
-    address: "https://home.example.test/",
     name: "Home",
-    client: {
-      request: async () => ({ "dashboard-ribingu": {} }),
-      async subscribe(
-        _type: string,
-        _fields: unknown,
-        listener: (event: unknown) => void,
-      ) {
-        listener({ result: "ribingu" });
-        return async () => {};
-      },
+    request: async () => ({ "dashboard-ribingu": {} }),
+    async subscribe(
+      _type: string,
+      _fields: unknown,
+      listener: (event: unknown) => void,
+    ) {
+      listener({ result: "ribingu" });
+      return async () => {};
     },
-  } as unknown as Remote;
+  });
   return { boxes, remote };
 }
 

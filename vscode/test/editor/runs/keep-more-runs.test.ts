@@ -1,25 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { TextDocument } from "vscode";
 import { parse } from "yaml";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={},window={},workspace={};
-  export class Selection {constructor(start,end){this.start=start;this.end=end}}
-  export class WorkspaceEdit {replace(uri,range,text){this.edit={range,text}}}
-`);
-const { commands, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { commands, window, workspace } = fakeVscode();
+
 const { canKeepMore, keepMoreRuns, storedTraces } =
   await import("../../../src/editor/runs/keep-more-runs.ts");
-hooks.deregister();
 
 function changed(text: string, count = 50) {
   const edit = storedTraces(text, "automation", count);
@@ -70,17 +60,13 @@ test("a place that is not sure is left alone", () => {
 
 function draft(text: string) {
   const state = { text };
-  const offsets = (offset: number) => offset;
-  const doc = {
+  const doc = fakeDocument(() => state.text, {
     uri: "spook:hall",
-    isClosed: false,
-    getText: () => state.text,
-    positionAt: offsets,
-  } as unknown as TextDocument;
+  });
   const run: unknown[] = [];
   const editor = { selection: undefined as unknown };
   window.showTextDocument = async () => editor;
-  workspace.applyEdit = async ({ edit }: any) => {
+  workspace.applyEdit = async ({ edits: [edit] }: any) => {
     const { start, end } = edit.range;
     state.text = state.text.slice(0, start) + edit.text + state.text.slice(end);
     return true;

@@ -1,33 +1,29 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
 import { project } from "../../../src/editor/configuration/project.ts";
 import type { Texts } from "../../../src/editor/summary/above.ts";
 import type { Staying } from "../../../src/editor/yaml/review.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { inMemory } from "../configuration/files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={},env={},window={},workspace={},EndOfLine={CRLF:2};
-export class Range {constructor(start,end){this.start=start;this.end=end}}
-export function registerYamlReview(){return (...args)=>window.review(...args)}
-`);
-const { commands, env, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name === "../yaml/review.ts"
-      ? { shortCircuit: true, url: api }
-      : next(name, ctx);
-  },
+const { commands, env, window, workspace } = fakeVscode({
+  EndOfLine: { CRLF: 2 },
+});
+fakeModule("../yaml/review.ts", {
+  registerYamlReview:
+    () =>
+    (...given: unknown[]) =>
+      window.review(...given),
 });
 const { proposalYaml } =
   await import("../../../src/editor/copilot/replacement.ts");
 const { registerProposalReview } =
   await import("../../../src/editor/copilot/proposal.ts");
-hooks.deregister();
 
 test("clipboard accepts a single YAML block, preserving indentation and secret references", () => {
   assert.equal(proposalYaml("  a: b\n", "\r\n"), "  a: b\r\n");
@@ -50,14 +46,9 @@ const before = "alias: Window\ntriggers: []\nactions: []\nmode: single\n";
 const after = before.replace("single", "restart");
 const address = "spook://hall/automation.yaml";
 async function host(scheme = "spook") {
-  const doc = {
+  const doc = fakeDocument(before, {
     uri: { scheme, path: "/automation.yaml", toString: () => address },
-    version: 1,
-    isClosed: false,
-    getText: () => before,
-    positionAt: (i: number) => i,
-    offsetAt: (i: number) => i,
-  };
+  });
   const selection = {
     start: 7,
     end: 13,
@@ -149,19 +140,12 @@ async function host(scheme = "spook") {
     }
     return { dispose() {} };
   };
-  const data = await project({
-    async list() {
-      return [
-        { name: "configuration.yaml", directory: false },
-        { name: "automation.yaml", directory: false },
-      ];
-    },
-    async read(path) {
-      return path === "configuration.yaml"
-        ? "automation: !include automation.yaml"
-        : before;
-    },
-  });
+  const data = await project(
+    inMemory({
+      "configuration.yaml": "automation: !include automation.yaml",
+      "automation.yaml": before,
+    }),
+  );
   const editor = {
     lookup: () => (scheme === "spook" ? draft : undefined),
     sameVisit: () => () => state.sameVisit,
@@ -375,7 +359,7 @@ test("the Review notification opens a diff but never approves it", async () => {
   window.showInformationMessage = async (_prompt: string, button: string) =>
     button;
   stage({ yaml: after });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.deepEqual(ready, [[address], false]);
   assert.equal(state.preview, after);
   assert.deepEqual(state.edits, []);

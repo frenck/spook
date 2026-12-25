@@ -1,24 +1,19 @@
 import "../desktop/own-lock.ts";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { beforeEach } from "node:test";
 
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import { nameProblem } from "../../src/connection/rename.ts";
 import { Homes } from "../../src/desktop/homes.ts";
 import { WebSessions } from "../../src/web/sessions.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 
-const stub = "data:text/javascript,export const commands={},window={};";
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
+const { window } = fakeVscode();
+
 const { askHomeName, offerRename } =
   await import("../../src/connection/rename-prompt.ts");
 const { renameWebHome } = await import("../../src/web/homes.ts");
-hooks.deregister();
 
 const first = "https://first.example/";
 const second = "https://second.example/";

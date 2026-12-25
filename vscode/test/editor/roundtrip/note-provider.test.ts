@@ -1,50 +1,18 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { TextDocument, Uri } from "vscode";
 
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const languages = {}, commands = {}, window = {}, workspace = {};
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end; }
-    intersection(other) {
-      return this.start <= other.end && other.start <= this.end
-        ? this : undefined;
-    }
-  }
-  export class Disposable { static from() { return { dispose() {} }; } }
-  export class Hover {
-    constructor(contents, range) { this.contents = contents; this.range = range; }
-  }
-  export class MarkdownString {
-    constructor(value) { this.value = value; }
-    appendText(text) { this.value += text; return this; }
-    appendMarkdown(text) { this.value += text; return this; }
-  }
-  export class CodeAction {
-    constructor(title, kind) { this.title = title; this.kind = kind; }
-  }
-  export const CodeActionKind = { QuickFix: "quickfix" };
-  export class WorkspaceEdit {
-    edits = [];
-    replace(uri, range, text) { this.edits.push({ range, text }); }
-  }
-`);
-const { languages, commands, window, workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
-});
+const { languages, commands, window, workspace, Range } = fakeVscode();
+
 const { registerNotes } =
   await import("../../../src/editor/roundtrip/note-provider.ts");
 const { noteProblems } =
   await import("../../../src/editor/roundtrip/keep-notes.ts");
-hooks.deregister();
 
 type Edits = { range: { start: number; end: number }; text: string }[];
 type Action = {
@@ -58,13 +26,10 @@ type Action = {
 function open(text: string, kind = "automation") {
   const history: string[] = [];
   const uri = { toString: () => "spook:/hall.yaml" } as Uri;
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri,
-    version: 1,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
     lineAt: (line: number) => ({ text: text.split("\n")[line] }),
-  };
+  });
   workspace.textDocuments = [doc];
   workspace.applyEdit = async ({ edits }: { edits: Edits }) => {
     history.push(text);

@@ -1,35 +1,25 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Remote } from "../../../../src/connection/session.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import type { ResolveInput } from "../../../../src/editor/navigation/entities/navigation.ts";
-import { folder } from "../../configuration/configuration-host.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
+import { inMemory, workspaceFolder } from "../../configuration/files.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const workspace={};
-export const languages={registerDefinitionProvider(_,provider){return provider;}};
-export const Uri={joinPath:(uri,...parts)=>[uri.path,...parts].join("/")};
-export const FileType={};
-export class FileSystemError extends Error{}
-export class Location{constructor(uri,range){Object.assign(this,{uri,range});}}
-export class Range{constructor(line,column,endLine,endColumn){Object.assign(this,{line,column,endLine,endColumn});}}
-`);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { workspace, Range } = fakeVscode({
+  languages: {
+    registerDefinitionProvider(_, provider) {
+      return provider;
+    },
   },
 });
-const { workspace } = await import(api);
+
 const { entityNavigation } =
   await import("../../../../src/editor/navigation/entities/navigation.ts");
-hooks.deregister();
 
 async function host(
   id = "binary_sensor.renamed",
@@ -56,39 +46,25 @@ automation:
   - alias: No ID
     triggers: []
     actions: []`;
-  const data = await project({
-    async list(path) {
-      return path === "packages"
-        ? [{ name: "door.yaml", directory: false }]
-        : [
-            { name: "configuration.yaml", directory: false },
-            { name: "packages", directory: true },
-          ];
-    },
-    async read(path) {
-      return files[path];
-    },
-  });
+  const data = await project(inMemory(files));
 
   const calls: string[] = [];
   const state = { fresh: true, known: true, after: () => {}, cancelled: false };
-  const remote = {
-    client: {
-      async request(command: string, payload: unknown) {
-        calls.push(command);
-        assert.deepEqual(payload, { entity_id: id });
-        state.after();
-        return {
-          entity_id: id,
-          unique_id: key,
-          platform,
-          config_entry_id: null,
-        };
-      },
+  const remote = fakeRemote({
+    async request(command: string, payload: unknown) {
+      calls.push(command);
+      assert.deepEqual(payload, { entity_id: id });
+      state.after();
+      return {
+        entity_id: id,
+        unique_id: key,
+        platform,
+        config_entry_id: null,
+      };
     },
-  } as unknown as Remote;
+  });
   workspace.isTrusted = true;
-  workspace.workspaceFolders = [folder("home")];
+  workspace.workspaceFolders = [workspaceFolder("home")];
   const summaries: string[] = [];
   const home = {
     async entities() {
@@ -102,14 +78,12 @@ automation:
       };
     },
   } as unknown as HomeData;
-  const doc = {
+  const doc = fakeDocument(() => doc.text, {
     uri: { scheme: "file" },
     text: "entity_id: " + id,
     blueprintInput: false,
-    version: 1,
-    getText: () => doc.text,
     offsetAt: () => doc.text.indexOf(id) + 2,
-  };
+  });
   const provider = entityNavigation(
     {
       async forFolder() {
@@ -158,11 +132,8 @@ automation:
 test("F12 follows a renamed entity to its package declaration", async () => {
   const { find, calls } = await host();
   const result = await find();
-  assert.equal(result.uri, "/home/packages/door.yaml");
-  assert.deepEqual(
-    { ...result.range },
-    { line: 4, column: 19, endLine: 4, endColumn: 23 },
-  );
+  assert.equal(result.uri.toString(), "file:///home/packages/door.yaml");
+  assert.deepEqual(result.range, new Range(4, 19, 4, 23));
   assert.deepEqual(calls, ["config/entity_registry/get"]);
 });
 test("no registry requests for unknown targets, incomplete projects or untrusted workspaces", async () => {
@@ -179,7 +150,7 @@ test("no registry requests for unknown targets, incomplete projects or untrusted
 });
 test("duplicate definitions and stale registry answers never pick a file", async () => {
   const { find, state } = await host();
-  workspace.workspaceFolders.push(folder("other"));
+  workspace.workspaceFolders.push(workspaceFolder("other"));
   assert.equal(await find(), undefined);
   workspace.workspaceFolders.pop();
   state.after = () => {
@@ -200,7 +171,7 @@ test("F12 and the sidebar follow renamed helpers and scenes to the same YAML", a
   ] as const) {
     const { find, open } = await host(id, platform, key, false);
     const location = await find();
-    assert.equal(location?.range.line, line);
+    assert.equal(location?.range.start.line, line);
     const found = await open();
     assert.deepEqual(found.location, location);
     workspace.isTrusted = false;
@@ -224,7 +195,10 @@ test("storage helpers, absent states and different platforms cannot claim a YAML
 
 test("F12 prefers YAML and offers a read-only summary without a linked project", async () => {
   const h = await host(undefined, undefined, undefined, undefined, true);
-  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.equal(
+    (await h.find()).uri.toString(),
+    "file:///home/packages/door.yaml",
+  );
   assert.deepEqual(h.summaries, []);
   workspace.workspaceFolders = [];
   assert.equal((await h.find()).uri, "summary");
@@ -242,16 +216,8 @@ test("F12 prefers YAML and offers a read-only summary without a linked project",
 test("F12 follows a renamed automation by registry identity to its local ID", async () => {
   const h = await host("automation.renamed", "automation", "porch-lights");
   const location = await h.find();
-  assert.equal(location?.uri, "/home/packages/door.yaml");
-  assert.deepEqual(
-    { ...location.range },
-    {
-      line: 13,
-      column: 8,
-      endLine: 13,
-      endColumn: 20,
-    },
-  );
+  assert.equal(location?.uri.toString(), "file:///home/packages/door.yaml");
+  assert.deepEqual(location.range, new Range(13, 8, 13, 20));
   assert.deepEqual(h.calls, ["config/entity_registry/get"]);
 });
 
@@ -270,7 +236,7 @@ test("automation navigation requires a unique literal ID and the automation plat
     "automation",
     "porch-lights",
   );
-  workspace.workspaceFolders.push(folder("other"));
+  workspace.workspaceFolders.push(workspaceFolder("other"));
   assert.equal(await duplicate.find(), undefined);
 });
 
@@ -339,10 +305,16 @@ test("ordinary entity references take precedence and blueprint inputs reuse YAML
     resolved.push(source.text);
     return "binary_sensor.renamed";
   });
-  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.equal(
+    (await h.find()).uri.toString(),
+    "file:///home/packages/door.yaml",
+  );
   assert.deepEqual(resolved, []);
   h.doc.text = instance;
-  assert.equal((await h.find()).uri, "/home/packages/door.yaml");
+  assert.equal(
+    (await h.find()).uri.toString(),
+    "file:///home/packages/door.yaml",
+  );
   assert.deepEqual(h.summaries, []);
   workspace.workspaceFolders = [];
   assert.equal((await h.find()).uri, "summary");
@@ -382,26 +354,11 @@ script outdoor: !include_dir_named scripts`,
     "scripts/goodbye.yaml": "alias: Welcome\nsequence: []",
     "scripts/repeated.yaml": "sequence: []",
   };
-  const data = await project({
-    async read(path) {
-      return files[path];
-    },
-    async list(path) {
-      return path === "scripts"
-        ? [
-            { name: "goodbye.yaml", directory: false },
-            { name: "repeated.yaml", directory: false },
-          ]
-        : [
-            { name: "configuration.yaml", directory: false },
-            { name: "scripts", directory: true },
-          ];
-    },
-  });
+  const data = await project(inMemory(files));
   const state = { fresh: true, after: () => {}, remote: {} as Remote };
   const remote = state.remote;
   workspace.isTrusted = true;
-  workspace.workspaceFolders = [folder("home")];
+  workspace.workspaceFolders = [workspaceFolder("home")];
   const navigation = entityNavigation(
     {
       async forFolder() {
@@ -425,18 +382,18 @@ test("explicit script navigation uses the full action key for dictionary and nam
   const { find } = await scriptHost();
   const dictionary = await find("script.welcome");
   assert.ok(dictionary && dictionary.current());
-  assert.equal(dictionary.location.uri, "/home/configuration.yaml");
-  assert.deepEqual(
-    { ...dictionary.location.range },
-    { line: 1, column: 2, endLine: 1, endColumn: 9 },
+  assert.equal(
+    dictionary.location.uri.toString(),
+    "file:///home/configuration.yaml",
   );
+  assert.deepEqual(dictionary.location.range, new Range(1, 2, 1, 9));
   const named = await find("script.goodbye");
   assert.ok(named && named.current());
-  assert.equal(named.location.uri, "/home/scripts/goodbye.yaml");
-  assert.deepEqual(
-    { ...named.location.range },
-    { line: 0, column: 0, endLine: 0, endColumn: 0 },
+  assert.equal(
+    named.location.uri.toString(),
+    "file:///home/scripts/goodbye.yaml",
   );
+  assert.deepEqual(named.location.range, new Range(0, 0, 0, 0));
   workspace.workspaceFolders = [];
   assert.equal(named.current(), false);
   assert.equal(dictionary.current(), false);
@@ -452,7 +409,7 @@ test("explicit script navigation rejects guessed, missing and duplicate action k
     "script.repeated",
   ])
     assert.equal(await find(key), undefined, key);
-  workspace.workspaceFolders.push(folder("other"));
+  workspace.workspaceFolders.push(workspaceFolder("other"));
   assert.equal(await find("script.welcome"), undefined);
 });
 
@@ -469,7 +426,7 @@ test("stale folders, incomplete projects and cancelled script lookups cannot sel
     let active = true;
     state.after = () => {
       if (change === "replace")
-        workspace.workspaceFolders = [folder("replacement")];
+        workspace.workspaceFolders = [workspaceFolder("replacement")];
       if (change === "stale") state.fresh = false;
       if (change === "limited") data.limited = true;
       if (change === "switch") state.remote = {} as Remote;

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext, Uri } from "vscode";
@@ -7,26 +6,16 @@ import type { ExtensionContext, Uri } from "vscode";
 import type { Away } from "../../../../src/connection/away.ts";
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  // Making a blueprint one's own.
-  export const commands = {}, window = {}, workspace = {isTrusted: true}, env = {};
-  export const ViewColumn = {Beside: -2};
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class EventEmitter {fire() {} dispose() {}}
-  export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
-  export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};
-`);
-const { commands, window, workspace, TabInputTextDiff } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+const { commands, window, workspace, TabInputTextDiff } = fakeVscode({
+  workspace: { isTrusted: true },
 });
+
 const { registerOwnBlueprint } =
   await import("../../../../src/editor/blueprints/own/command.ts");
-hooks.deregister();
 
 const home = "https://home.example.test/";
 const before = `alias: Hall
@@ -52,13 +41,9 @@ function setup(answer: Answer = { config, not_kept: [] }) {
     diff: [] as string[],
   };
   const pages = new Map<string, string>();
-  const doc = {
+  const doc = fakeDocument(() => text, {
     uri: { toString: () => "spook://hall", scheme: "spook" },
-    version: 1,
-    isClosed: false,
-    getText: () => text,
-    positionAt: (offset: number) => offset,
-  };
+  });
   const draft = {
     kind: "automation",
     home,
@@ -84,19 +69,16 @@ function setup(answer: Answer = { config, not_kept: [] }) {
       return true;
     },
   };
-  state.remote = {
+  state.remote = fakeRemote({
     home,
-    address: home,
     name: "Home",
-    client: {
-      result: { capabilities: ["editor.fill_in_blueprint"] },
-      async request(type: string, fields: unknown) {
-        requests.push({ type, fields });
-        if (answer instanceof Error) throw answer;
-        return answer;
-      },
+    capabilities: ["editor.fill_in_blueprint"],
+    async request(type: string, fields: unknown) {
+      requests.push({ type, fields });
+      if (answer instanceof Error) throw answer;
+      return answer;
     },
-  } as unknown as Remote;
+  });
 
   type Tab = { input: unknown };
   const tabs: Tab[] = [];
@@ -134,11 +116,8 @@ function setup(answer: Answer = { config, not_kept: [] }) {
       workspace.read = (uri: Uri) => provider.provideTextDocumentContent(uri);
     },
   });
-  const registered = new Map<string, () => Promise<void>>();
   const contexts = new Map<string, unknown>();
   Object.assign(commands, {
-    registerCommand: (id: string, run: () => Promise<void>) =>
-      void registered.set(id, run),
     async executeCommand(id: string, ...args: unknown[]) {
       if (id === "setContext") contexts.set(String(args[0]), args[1]);
       if (id !== "vscode.diff") return;
@@ -170,7 +149,7 @@ function setup(answer: Answer = { config, not_kept: [] }) {
     contexts,
     tell,
     text: () => text,
-    run: () => registered.get("spook.makeThisMyOwn")!(),
+    run: () => commands["spook.makeThisMyOwn"](),
   };
 }
 

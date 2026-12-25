@@ -1,30 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri } from "vscode";
 
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const workspace={textDocuments:[]};
-export class Location {constructor(uri, range){this.uri=uri;this.range=range}}
-export class Range {constructor(line,start,last,end){this.start={line,character:start};this.end={line:last,character:end}}}
-`);
-const { workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+const { workspace, Position } = fakeVscode({
+  workspace: { textDocuments: [] },
 });
+
 const { managedLocations } =
   await import("../../../src/editor/search/reference-locations.ts");
-hooks.deregister();
 
 const home = "https://home.example/";
 function file(key: string): SearchFile {
@@ -66,15 +55,15 @@ test("resolve recovered addresses once per file and preserve match order", async
     result.locations.map((item) => item.uri.toString()),
     ["one", "two", "one"].map((key) => uri(key).toString()),
   );
-  assert.deepEqual(result.locations[0].range.start, { line: 1, character: 11 });
-  assert.deepEqual(result.locations[0].range.end, { line: 1, character: 21 });
+  assert.deepEqual(result.locations[0].range.start, new Position(1, 11));
+  assert.deepEqual(result.locations[0].range.end, new Position(1, 21));
 });
 
 test("recheck all buffers after resolving addresses and omit stale ranges", async () => {
   for (const change of ["edited", "closed", "home", "kind", "key", "none"]) {
     const one = file("one"),
       two = file("two");
-    const doc = { uri: uri(one.key), isClosed: false, getText: () => one.text };
+    const doc = fakeDocument(() => one.text, { uri: uri(one.key) });
     workspace.textDocuments = [doc];
     const draft = { home, key: one.key, kind: one.ref.kind };
     const result = await managedLocations(

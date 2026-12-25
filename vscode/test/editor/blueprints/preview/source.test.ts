@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import {
   homeBlueprint,
   readDefinition,
 } from "../../../../src/editor/blueprints/preview/source.ts";
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const source: CompletionSource = {
   kind: "automation",
@@ -64,18 +64,16 @@ test("stale instances skip reads and discard in-flight results", async () => {
 
 test("managed drafts use the exact file on the home, and nothing when it does not give it", async () => {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      result: { capabilities: ["editor.folder"] },
-      async request(...args: unknown[]) {
-        calls.push(args);
-        if (calls.length > 1) return { refused: "closed", why: "outside" };
-        const text = "on the home";
-        const data = Buffer.from(text).toString("base64");
-        return { marker: "one", size: text.length, data };
-      },
+  const remote = fakeRemote({
+    capabilities: ["editor.folder"],
+    async request(...args: unknown[]) {
+      calls.push(args);
+      if (calls.length > 1) return { refused: "closed", why: "outside" };
+      const text = "on the home";
+      const data = Buffer.from(text).toString("base64");
+      return { marker: "one", size: text.length, data };
     },
-  } as unknown as Remote;
+  });
   const draft: CompletionSource = {
     ...source,
     kind: "script",

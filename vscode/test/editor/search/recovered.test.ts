@@ -8,6 +8,7 @@ import {
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
 import { searchFiles } from "../../../src/editor/search/home-search.ts";
 import { recoveredFiles } from "../../../src/editor/search/recovered.ts";
+import { fakeMemento } from "../../storage.ts";
 
 const home = "https://one.example/";
 const ref: DocumentRef = { kind: "automation", id: "automation.hall" };
@@ -16,13 +17,7 @@ function storage() {
   const snapshots = new Map<string, string>();
   const reads: string[] = [];
   const store = recoveryStore({
-    workspaceState: {
-      keys: () => [...values.keys()],
-      get: <T>(key: string, fallback?: T) => (values.get(key) ?? fallback) as T,
-      async update(key, value) {
-        values.set(key, value);
-      },
-    },
+    workspaceState: fakeMemento(values),
     secrets: {
       async get(key) {
         reads.push(key);

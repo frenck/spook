@@ -1,23 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { QuickPickItem } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent("export class ThemeIcon {} export const window = {};");
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const { window } = fakeVscode();
+
 const { reviewChanges } =
   await import("../../../../src/editor/targets/refactor/review.ts");
-hooks.deregister();
 
 const files = [
   {

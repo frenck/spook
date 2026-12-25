@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { QuickPickItem, QuickPickOptions } from "vscode";
@@ -10,36 +9,28 @@ import {
   runTimestamp,
 } from "../../../src/editor/runs/trace-data.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const QuickPickItemKind={Separator:-1};
- export const window={}, ProgressLocation={}, workspace={}, env={};
- export const commands={
-   run:[],
-   registerCommand(id,fn){this[id]=fn},
-   executeCommand(...args){this.run.push(args)},
- };
- export class Uri {constructor(value){this.value=value} toString(){return this.value}}
- export class Selection {}
- export class WorkspaceEdit {}
- export function registerTraceViewer(context,reopen,choose) {
-    window.compare=choose;
-    return (recording,visit)=>{window.recording=recording;window.shown.push([recording.run.id,visit])};
- }
-`);
-const { window, commands, QuickPickItemKind, Uri } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode" || name.endsWith("/trace-viewer.ts")
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { window, commands, QuickPickItemKind, Uri } = fakeVscode({
+  commands: {
+    run: [],
+    executeCommand(...given) {
+      this.run.push(given);
+    },
+  },
+});
+fakeModule((name) => name.endsWith("/trace-viewer.ts"), {
+  registerTraceViewer(_context, _reopen, choose) {
+    window.compare = choose;
+    return (recording: { run: Run }, visit: unknown) => {
+      window.recording = recording;
+      window.shown.push([recording.run.id, visit]);
+    };
   },
 });
 const { registerHistory } =
   await import("../../../src/editor/runs/run-history.ts");
-hooks.deregister();
 
 const midnight = new Date(2026, 1, 7).getTime();
 function entry(run_id: string, start: number, duration?: number) {
@@ -88,7 +79,7 @@ function host() {
     domain: "automation",
     id: "automation.hall",
     key: "42",
-    source: new Uri("spook:hall"),
+    source: Uri.parse("spook:hall"),
   };
   const doc = { uri: source.source, isClosed: false };
   const draft = {
@@ -98,37 +89,35 @@ function host() {
     key: source.key,
     ref: { id: source.id },
   };
-  const remote = {
+  const remote = fakeRemote({
     home: source.home,
     timeZone: undefined as string | undefined,
-    client: {
-      result: { capabilities: [] as string[] },
-      async request(type: string, fields: { run_id?: string }) {
-        if (type === "spook/editor/ownership")
-          return state.owner
-            ? [{ entity_id: source.id, ownership: state.owner }]
-            : [];
-        calls.push(type);
-        asked.push(fields);
-        if (type === "spook/editor/recent_runs") return state.list;
-        if (type === "spook/editor/run_ending") {
-          if (!state.ending) throw new Error("not_found");
-          return state.ending;
-        }
-        if (type === "trace/list") return history;
-        assert.equal(type, "trace/get");
-        state.afterRead();
-        return {
-          domain: "automation",
-          item_id: "42",
-          run_id: fields.run_id,
-          config: { actions: [] },
-          trace: {},
-          ...state.full,
-        };
-      },
+    capabilities: [] as string[],
+    async request(type: string, fields: { run_id?: string }) {
+      if (type === "spook/editor/ownership")
+        return state.owner
+          ? [{ entity_id: source.id, ownership: state.owner }]
+          : [];
+      calls.push(type);
+      asked.push(fields);
+      if (type === "spook/editor/recent_runs") return state.list;
+      if (type === "spook/editor/run_ending") {
+        if (!state.ending) throw new Error("not_found");
+        return state.ending;
+      }
+      if (type === "trace/list") return history;
+      assert.equal(type, "trace/get");
+      state.afterRead();
+      return {
+        domain: "automation",
+        item_id: "42",
+        run_id: fields.run_id,
+        config: { actions: [] },
+        trace: {},
+        ...state.full,
+      };
     },
-  };
+  });
   let current = remote;
   window.shown = [];
   window.showQuickPick = (items: Item[], options: QuickPickOptions) => {

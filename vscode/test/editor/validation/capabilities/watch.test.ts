@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { watchCapabilities } from "../../../../src/editor/validation/capabilities/watch.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const lamp = { id: "light.hall", state: "on" };
 
@@ -14,31 +14,29 @@ function host() {
     fail: () => void;
     stopped: boolean;
   }[] = [];
-  const remote = {
-    client: {
-      subscribe(
-        type: string,
-        fields: { entity_ids: string[] },
-        send: (event: unknown) => void,
-      ) {
-        assert.equal(type, "subscribe_entities");
-        assert.ok(fields.entity_ids.length);
-        return new Promise<() => void>((resolve, reject) => {
-          const sub = {
-            ids: fields.entity_ids,
-            send,
-            ack: () =>
-              resolve(() => {
-                sub.stopped = true;
-              }),
-            fail: () => reject(Error("denied")),
-            stopped: false,
-          };
-          subscriptions.push(sub);
-        });
-      },
+  const remote = fakeRemote({
+    subscribe(
+      type: string,
+      fields: { entity_ids: string[] },
+      send: (event: unknown) => void,
+    ) {
+      assert.equal(type, "subscribe_entities");
+      assert.ok(fields.entity_ids.length);
+      return new Promise<() => void>((resolve, reject) => {
+        const sub = {
+          ids: fields.entity_ids,
+          send,
+          ack: () =>
+            resolve(() => {
+              sub.stopped = true;
+            }),
+          fail: () => reject(Error("denied")),
+          stopped: false,
+        };
+        subscriptions.push(sub);
+      });
     },
-  } as unknown as Remote;
+  });
   let changes = 0;
   const watch = watchCapabilities(() => changes++);
   return { watch, remote, subscriptions, changes: () => changes };

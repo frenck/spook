@@ -8,11 +8,11 @@ import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
+import { fakeMemento, fakeSecrets } from "../../storage.ts";
+import { EventEmitter } from "../../vscode.ts";
 
-const { window, commands, workspace, Uri } = fakeVscode({
-  DataTransferItem: class {},
-  DocumentDropEdit: class {},
-});
+const { window, commands, workspace, Uri } = fakeVscode();
 const { registerWatch } = await import("../../../src/editor/watch/watch.ts");
 const { clearHomePins } =
   await import("../../../src/editor/workspace/clear-pins.ts");
@@ -32,30 +32,8 @@ function selection(start: number, end = start) {
 
 // What VS Code keeps, shared by the windows on this computer.
 function keychain(kept = new Map<string, string>()) {
-  const heard = new Set<(event: { key: string }) => void>();
-  const tell = (key: string) => {
-    for (const listener of heard) listener({ key });
-  };
-  return {
-    kept,
-    window: () => ({
-      async get(key: string) {
-        return kept.get(key);
-      },
-      async store(key: string, value: string) {
-        kept.set(key, value);
-        tell(key);
-      },
-      async delete(key: string) {
-        kept.delete(key);
-        tell(key);
-      },
-      onDidChange(listener: (event: { key: string }) => void) {
-        heard.add(listener);
-        return { dispose: () => void heard.delete(listener) };
-      },
-    }),
-  };
+  const changes = new EventEmitter<{ key: string }>();
+  return { kept, window: () => fakeSecrets(kept, changes) };
 }
 
 // Reading and writing takes a few turns, and hashes the home first.
@@ -77,12 +55,7 @@ function host(
   const context = {
     subscriptions: [],
     secrets: safe,
-    globalState: {
-      get: (key: string) => storage.get(key),
-      async update(key: string, value: unknown) {
-        storage.set(key, value);
-      },
-    },
+    globalState: fakeMemento(storage),
   } as unknown as ExtensionContext;
   let provider!: {
     getChildren(): unknown[];
@@ -147,28 +120,24 @@ function host(
     () => links.active,
   );
   function connect(home: string, data?: HomeData, as = account) {
-    active = {
+    active = fakeRemote({
       home,
-      address: home,
       name: home,
       account: as,
-      client: {
-        result: { capabilities: ["script.open"] },
-        async subscribe(
-          type: string,
-          fields: unknown,
-          send: (event: unknown) => void,
-        ) {
-          const feed = { type, fields, send, stopped: false };
-          feeds.push(feed);
-          if (type === "render_template" && !answers)
-            await new Promise(() => {});
-          return () => {
-            feed.stopped = true;
-          };
-        },
+      capabilities: ["script.open"],
+      async subscribe(
+        type: string,
+        fields: unknown,
+        send: (event: unknown) => void,
+      ) {
+        const feed = { type, fields, send, stopped: false };
+        feeds.push(feed);
+        if (type === "render_template" && !answers) await new Promise(() => {});
+        return () => {
+          feed.stopped = true;
+        };
       },
-    } as unknown as Remote;
+    });
     tree.connect(active, data);
     watch.update(active);
   }

@@ -10,6 +10,7 @@ import {
 } from "../../../../src/editor/configuration/authoring/migration-check.ts";
 import type { ConfigurationSource } from "../../../../src/editor/configuration/workspace.ts";
 import { homeData } from "../../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../../document.ts";
 
 test("removal uses numeric release order and waits for the first stable version", () => {
   for (const version of [
@@ -44,7 +45,7 @@ function fixture(text: string, area = "root", version = "2024.9.0") {
     linked: true,
     imports: () => {},
   };
-  const doc = { version: 1, isClosed: false, getText: () => text };
+  const doc = fakeDocument(text);
   const source = {
     path: "configuration.yaml",
     current: () => state.project,

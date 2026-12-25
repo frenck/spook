@@ -1,13 +1,13 @@
 import "./own-lock.ts";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 
 import { GoOnWith } from "../../src/connection/home-problem.ts";
 import type { Joined } from "../../src/connection/joined.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { Homes, type Saved } from "../../src/desktop/homes.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 import {
   at,
   dialogs,
@@ -18,18 +18,9 @@ import {
   street,
 } from "./street.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, window = {}, env = {}, ProgressLocation = {}, Uri = { parse: value => value };
-`);
-const { window } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { shortCircuit: true, url: stub } : next(name, context),
-});
+const { window } = fakeVscode();
+
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
-hooks.deregister();
 
 const local = at("http://192.168.1.10:8123/");
 const outside = at("https://home.example/");

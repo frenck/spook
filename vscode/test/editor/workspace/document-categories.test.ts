@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { documentCategories } from "../../../src/editor/workspace/document-categories.ts";
+import { fakeRemote } from "../../home.ts";
 
 function home(
   request: () => Promise<unknown>,
   capabilities = ["automation.open", "editor.categories"],
 ) {
-  return { client: { request, result: { capabilities } } } as unknown as Remote;
+  return fakeRemote({ request, capabilities });
 }
 
 test("unavailable category support degrades to a flat list", async () => {

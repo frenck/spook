@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { PendingLogin } from "../../src/connection/controller.ts";
 import type { Home } from "../../src/connection/home.ts";
 import type { WebSessions } from "../../src/web/sessions.ts";
+import { deferred } from "../wait-for.ts";
 import {
   callbackAddress,
   createHost,
@@ -287,7 +289,7 @@ test("give up when the browser never comes back", async (t) => {
   host.openExternal = () => true;
 
   const result = signIn({ home });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   t.mock.timers.tick(180000);
 
   assert.equal(await result, undefined);
@@ -389,18 +391,22 @@ test("a server outage preserves the session for a silent retry", async (t) => {
   assert.equal(host.opened.length, 1);
 });
 
-test("a late token response cannot revive a signed-out tab session", async (t) => {
-  let finish!: (response: Response) => void;
+// A signed-in tab, on a home that takes its time to answer a refresh.
+async function slowRefresh(t: TestContext) {
+  const refresh = deferred<Response>();
   network(t, (fields) =>
     fields.get("grant_type") === "refresh_token"
-      ? new Promise((resolve) => {
-          finish = resolve;
-        })
+      ? refresh.promise
       : tokens(fields),
   );
   const { host, signIn, sessions } = setup(t);
   browser(host, (state) => ["code=good&state=" + state]);
   await signIn({ home });
+  return { host, signIn, sessions, finish: refresh.resolve };
+}
+
+test("a late token response cannot revive a signed-out tab session", async (t) => {
+  const { sessions, finish } = await slowRefresh(t);
   const pending = sessions.refresh(home);
   await sessions.signOut(home);
   finish(answer({ access_token: "stale" }));
@@ -409,17 +415,7 @@ test("a late token response cannot revive a signed-out tab session", async (t) =
 });
 
 test("signing out during a refresh does not start a new browser sign-in", async (t) => {
-  let finish!: (response: Response) => void;
-  network(t, (fields) =>
-    fields.get("grant_type") === "refresh_token"
-      ? new Promise((resolve) => {
-          finish = resolve;
-        })
-      : tokens(fields),
-  );
-  const { host, signIn, sessions } = setup(t);
-  browser(host, (state) => ["code=good&state=" + state]);
-  await signIn({ home });
+  const { host, signIn, sessions, finish } = await slowRefresh(t);
   const pending = signIn({ home });
   await sessions.signOut(home);
   finish(answer({ access_token: "stale" }));

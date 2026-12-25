@@ -1,29 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type {
-  CodeAction,
-  Diagnostic,
-  ExtensionContext,
-  Range as EditorRange,
-  TextDocument,
-} from "vscode";
+import type { CodeAction, Diagnostic, ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import { suggestions } from "../../../src/editor/cleanup/analysis.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
-import { Range as SharedRange } from "../../vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-class Range extends SharedRange {
-  intersection(other: Range) {
-    return this.start <= other.end && this.end >= other.start;
-  }
-}
-const { commands, languages, window, workspace, TabInputText } = fakeVscode({
-  Range,
-});
+const { commands, languages, window, workspace, Range, TabInputText } =
+  fakeVscode();
 const { registerValidation, syntaxActions } =
   await import("../../../src/editor/validation/validation-editor.ts");
 const { configurationSyntaxIssues } =
@@ -46,18 +35,14 @@ function fixture(oldSyntax = true) {
     key: "test",
     ref: { kind: "automation", id: "automation.test" },
   } as Draft;
-  const doc = {
+  const doc = fakeDocument(text, {
     uri: { scheme: "spook", toString: () => "spook://test" },
-    version: 1,
-    getText: () => text,
-    positionAt: (i: number) => i,
-  } as unknown as TextDocument;
+  });
   function script(key: string) {
-    const source = {
-      ...doc,
-      uri: { scheme: "spook", toString: () => "spook://" + key },
-      getText: () => "fields: {message: {required: true}}\nsequence: []",
-    };
+    const source = fakeDocument(
+      "fields: {message: {required: true}}\nsequence: []",
+      { uri: { scheme: "spook", toString: () => "spook://" + key } },
+    );
     const owner = {
       home: draft.home,
       kind: "script",
@@ -75,20 +60,17 @@ function fixture(oldSyntax = true) {
   const issues: unknown[] = [];
   const needed: { domain: string; name: string }[] = [];
   let fails = false;
-  const remote = {
+  const remote = fakeRemote({
     home: draft.home,
-    address: draft.home,
-    client: {
-      result: { capabilities: ["editor.validate"] },
-      async request(_type: string, payload: unknown) {
-        payloads.push(payload);
-        if (fails) throw new Error("Connection lost");
-        return needed.length && !(payload as Payload).check_devices
-          ? { not_loaded: needed }
-          : { issues, truncated: false };
-      },
+    capabilities: ["editor.validate"],
+    async request(_type: string, payload: unknown) {
+      payloads.push(payload);
+      if (fails) throw new Error("Connection lost");
+      return needed.length && !(payload as Payload).check_devices
+        ? { not_loaded: needed }
+        : { issues, truncated: false };
     },
-  } as unknown as Remote;
+  });
   const data = {
     async actions() {
       return {
@@ -144,8 +126,10 @@ function fixture(oldSyntax = true) {
   window.tabGroups = {
     all: [{ tabs: [{ input: new TabInputText(doc.uri) }] }],
   };
-  window.withProgress = (_opts: unknown, run: Function) =>
-    run({ report() {} }, {});
+  window.withProgress = (
+    _opts: unknown,
+    run: (...given: object[]) => unknown,
+  ) => run({ report() {} }, {});
   window.setStatusBarMessage = (message: string) => messages.push(message);
   const validation = registerValidation(
     { subscriptions: [] } as unknown as ExtensionContext,
@@ -230,13 +214,13 @@ test("batch validation leaves an open secrets file and a draft with !secret out 
   const h = fixture();
   const sentinel = "PRIVATE_ALARM_CODE_SENTINEL";
   let reads = 0;
-  const secrets = {
-    uri: { scheme: "file", toString: () => "file:///config/secrets.yaml" },
-    getText() {
+  const secrets = fakeDocument(
+    () => {
       reads++;
       return `alarm_code: ${sentinel}`;
     },
-  };
+    { uri: { scheme: "file", toString: () => "file:///config/secrets.yaml" } },
+  );
   workspace.textDocuments.push(secrets);
   window.tabGroups.all[0].tabs.push(
     { input: new TabInputText(secrets.uri) },
@@ -447,17 +431,10 @@ test("turning off legacy cleanup never hides server errors at the same key", asy
 });
 
 function cleanupDocument(text: string) {
-  return {
-    uri: { scheme: "spook" },
-    version: 1,
-    positionAt: (i: number) => i,
-    getText: (range?: { start: number; end: number }) =>
-      range ? text.slice(range.start, range.end) : text,
-  } as unknown as TextDocument;
+  return fakeDocument(text, { uri: { scheme: "spook" } });
 }
 
-const cursor = (offset: number) =>
-  new Range(offset, offset) as unknown as EditorRange;
+const cursor = (offset: number): any => new Range(offset, offset);
 
 function labels(action: CodeAction, review: boolean) {
   return (
@@ -674,7 +651,7 @@ test("trusted automatic validation skips apparent credentials and resumes after 
   assert.equal(h.payloads.length, 0);
   h.doc.getText = () => text;
   edit();
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(h.payloads.length, 1);
 });
 
@@ -690,7 +667,7 @@ test("a check that comes by itself never asks, and lets the home install nothing
 
   workspace.edit({ document: h.doc, contentChanges: [{}] });
   t.mock.timers.tick(1000);
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
 
   assert.equal(h.payloads.length, 1);
   assert.equal((h.payloads[0] as Payload).check_devices, undefined);
@@ -717,7 +694,7 @@ test("a check that fails while somebody types leaves the findings where they are
 
   workspace.edit({ document: h.doc, contentChanges: [{}] });
   t.mock.timers.tick(1000);
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(h.payloads.length, 2);
   assert.equal(h.deleted(), 0);
 

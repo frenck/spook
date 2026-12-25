@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
@@ -7,66 +6,42 @@ import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const copied: string[] = [];
+const warnings: string[] = [];
+const edits: string[] = [];
+const { commands, window, workspace } = fakeVscode({
+  commands: { async executeCommand() {} },
+  env: { clipboard: { writeText: async (id: string) => copied.push(id) } },
+  window: {
+    createTreeView: (name, options) => (window.view = { name, ...options }),
+    showInformationMessage: (message) => warnings.push(message),
+    showWarningMessage: (message) => warnings.push(message),
+    setStatusBarMessage() {},
+  },
+  workspace: {
+    writable: true,
+    permissions: 0,
+    fs: {
+      isWritableFileSystem: () => workspace.writable,
+      stat: async () => ({ permissions: workspace.permissions }),
+    },
+  },
+  languages: {
+    registerDocumentDropEditProvider(selector, provider, metadata) {
+      window.drop = { selector, provider, metadata };
+      return { dispose() {} };
+    },
+  },
+  Uri: { parse: String },
+});
+const { registerActionBrowser } =
+  await import("../../../src/editor/actions/action-browser.ts");
 
 test("connected catalog tree", async (t) => {
-  const api =
-    "data:text/javascript," +
-    encodeURIComponent(`
-    export const handlers = new Map(), copied=[], warnings=[],edits=[];
-    export const commands={
-      registerCommand:(name,fn)=>handlers.set(name,fn),
-      executeCommand:async()=>{},
-    };
-    export const env={clipboard:{writeText:async id=>copied.push(id)}};
-    export const window={
-      createTreeView:(name,options)=>window.view={name,...options},
-      showInformationMessage:msg=>warnings.push(msg),
-      showWarningMessage:msg=>warnings.push(msg),
-      setStatusBarMessage:()=>{},
-    };
-    export const workspace={
-      writable:true,permissions:0,
-      fs:{
-        isWritableFileSystem:()=>workspace.writable,
-        stat:async()=>({permissions:workspace.permissions}),
-      },
-    };
-    export const languages={
-      registerDocumentDropEditProvider:(selector,provider,metadata)=>{
-        window.drop={selector,provider,metadata};
-        return {dispose(){}};
-      },
-    };
-    export const FilePermission={Readonly:1};
-    export const TextEdit={delete:range=>({range,newText:""})};
-    export class DataTransferItem {constructor(value){this.value=value}async asString(){return this.value}}
-    export class DocumentDropEdit {constructor(insertText,title){this.insertText=insertText;this.title=title}}
-    export class SnippetTextEdit {constructor(range,snippet){this.range=range;this.snippet=snippet}}
-    export class WorkspaceEdit {set(uri,edits){this.uri=uri;this.edits=edits}}
-    export const Uri={parse:value=>value},ColorThemeKind={},TreeItemCollapsibleState={},QuickPickItemKind={};
-    export class Range {constructor(start,end){this.start=start;this.end=end}}
-    export class TreeItem {constructor(label){this.label=label}}
-    export class ThemeIcon {constructor(id){this.id=id}}
-    export class EventEmitter {fire(){}}
-    export class MarkdownString {}
-    export class SnippetString {constructor(value){this.value=value}}
-  `);
-  const { handlers, window, copied, warnings, edits, workspace } = await import(
-    api
-  );
-  const hooks = registerHooks({
-    resolve(name, context, next) {
-      return name === "vscode"
-        ? { url: api, shortCircuit: true }
-        : next(name, context);
-    },
-  });
-  const { registerActionBrowser } =
-    await import("../../../src/editor/actions/action-browser.ts").finally(() =>
-      hooks.deregister(),
-    );
   const run = (command: string, ...args: unknown[]) =>
-    handlers.get("spook." + command)(...args);
+    commands["spook." + command](...args);
   const context = { subscriptions: [] } as unknown as ExtensionContext;
   const document = {
     version: 1,

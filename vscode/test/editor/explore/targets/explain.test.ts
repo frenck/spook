@@ -1,26 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 import { home } from "../../targets/reach/home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(
-    "export const window = {}; export const QuickPickItemKind = {Separator:-1};",
-  );
-const { window } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+const { window } = fakeVscode();
+
 const { explainTarget, compareTarget } =
   await import("../../../../src/editor/explore/targets/explain.ts");
-hooks.deregister();
 
 const hall = {
   includes: [{ type: "area", id: "hall", entities: ["light.one"] }],
@@ -29,18 +17,15 @@ const hall = {
 
 function session(response: unknown = hall) {
   const calls: unknown[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://home.test/",
-    address: "https://home.test/",
     name: "Home",
-    client: {
-      request: async (type: string, fields: { target: unknown }) => {
-        assert.equal(type, "explain_target");
-        calls.push(fields);
-        return response;
-      },
+    request: async (type: string, fields: { target: unknown }) => {
+      assert.equal(type, "explain_target");
+      calls.push(fields);
+      return response;
     },
-  } as unknown as Remote;
+  });
   const picks: {
     items: { label?: string; kind?: number }[];
     title: string;

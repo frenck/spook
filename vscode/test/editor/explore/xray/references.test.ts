@@ -1,24 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { xrayReferences } from "../../../../src/editor/explore/xray/references.ts";
 import { useDutch } from "../../../dutch.ts";
+import { fakeRemote } from "../../../home.ts";
 
 const id = "script.lights";
 const thing = { entity_id: id, device_id: "a".repeat(32) };
 function fixture(value: unknown, capabilities = ["xray.browse"]) {
   const calls: unknown[] = [];
-  const remote = {
-    client: {
-      result: { capabilities },
-      async request(type: string, fields: unknown) {
-        calls.push([type, fields]);
-        if (value instanceof Error) throw value;
-        return value;
-      },
+  const remote = fakeRemote({
+    capabilities,
+    async request(type: string, fields: unknown) {
+      calls.push([type, fields]);
+      if (value instanceof Error) throw value;
+      return value;
     },
-  } as unknown as Remote;
+  });
   return { remote, calls };
 }
 

@@ -1,87 +1,120 @@
 // The part of VS Code the configuration folder needs, and the window of it.
-import { registerHooks } from "node:module";
+import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { ExtensionContext, Uri } from "vscode";
+import type { ExtensionContext, FileChangeType, Uri } from "vscode";
 
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeMemento } from "../../storage.ts";
 import type { fakeHome } from "./home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  import {AsyncLocalStorage} from "node:async_hooks";
-  export const state={}, said=new AsyncLocalStorage();
-  export const StatusBarAlignment={Left:1}, UIKind={Desktop:1,Web:2}, env={uiKind:1,language:"en",openExternal:async uri=>(state.opened.push(uri.toString()),true)};
-  export const ProgressLocation={Notification:15,Window:10}, QuickPickItemKind={Separator:-1,Default:0};
-  export const FilePermission={Readonly:1}, FileType={File:1,Directory:2,SymbolicLink:64}, FileChangeType={Changed:1,Created:2,Deleted:3};
-  export const extensions={getExtension(){}};
-  export const l10n={t:(text,...args)=>text.replace(/\\{(\\d+)\\}/g,(_,n)=>args[n])};
-  export class Uri {
-    static joinPath(root,...paths){return root.with({path:[root.path,...paths].join("/").replace(/\\/+/g,"/")})}
-    static from(parts){return Object.assign(new Uri(),{authority:"",path:"",query:"",fragment:""},parts)}
-    static parse(text){const url=new URL(text);return Uri.from({scheme:url.protocol.slice(0,-1),authority:decodeURIComponent(url.host),path:decodeURIComponent(url.pathname),query:url.search.slice(1),fragment:url.hash.slice(1)})}
-    with(parts){return Uri.from({...this,...parts})}
-    toString(){return this.scheme+"://"+encodeURIComponent(this.authority.toLowerCase())+encodeURI(this.path)+(this.query?"?"+this.query:"")+(this.fragment?"#"+this.fragment:"")}
-  }
-  export class TabInputTextDiff {constructor(original,modified){Object.assign(this,{original,modified})}}
-  export class TabInputText {constructor(uri){this.uri=uri}}
-  export class TabInputCustom {constructor(uri,viewType){Object.assign(this,{uri,viewType})}}
-  export class TabInputWebview {constructor(viewType){this.viewType=viewType}}
-  export const TextDocumentSaveReason={Manual:1,AfterDelay:2,FocusOut:3};
-  export class ThemeColor {constructor(id){this.id=id}}
-  export class FileDecoration {constructor(badge,tooltip,color){Object.assign(this,{badge,tooltip,color})}}
-  export class MarkdownString {constructor(value){this.value=value}}
-  export class CancellationError extends Error {constructor(){super("Canceled")}}
-  export class Range {constructor(...at){const [start,end]=at.length===4?[{line:at[0],character:at[1]},{line:at[2],character:at[3]}]:at;Object.assign(this,{start,end})}}
-  export class WorkspaceEdit {edits=[];replace(uri,{start,end},text,metadata){this.edits.push({uri,start,end,text,metadata})}}
-  export class Disposable {constructor(dispose){this.dispose=dispose}}
-  export class EventEmitter {
-    listeners=new Set();
-    event=fn=>{this.listeners.add(fn);return new Disposable(()=>this.listeners.delete(fn))};
-    fire(value){for(const fn of this.listeners) fn(value)}
-    dispose(){this.listeners.clear()}
-  }
-  const told=code=>value=>Object.assign(new Error(String(value??code)),{code});
-  export const FileSystemError=Object.fromEntries(["FileNotFound","FileExists","FileNotADirectory","FileIsADirectory","NoPermissions","Unavailable"].map(code=>[code,told(code)]));
-  const on=name=>fn=>{(state.handlers[name]??=[]).push(fn);return new Disposable(()=>{})};
-  export const commands={async executeCommand(id,...args){state.commands.push([id,...args])},registerCommand(id,fn){state.handlers[id]=fn;return new Disposable(()=>{})}};
-  export const workspace={
-    isTrusted:true,textDocuments:[],workspaceFolders:[],
-    getConfiguration(section){return {get:(key,fallback)=>state.settings[section+"."+key]??fallback}},
-    getWorkspaceFolder(uri){return this.workspaceFolders.find(folder=>uri.toString().startsWith(folder.uri.toString()))},
-    updateWorkspaceFolders(at,gone,...added){state.added.push(...added);return state.adds??true},
-    registerFileSystemProvider(scheme,provider,options){Object.assign(state,{scheme,provider,options});return new Disposable(()=>{})},
-    onDidChangeConfiguration:on("settings"),onDidChangeTextDocument:on("change"),onDidOpenTextDocument:on("open"),
-    onWillSaveTextDocument:on("saving"),onDidSaveTextDocument:on("save"),
-    onWillDeleteFiles:on("deleting"),onWillCreateFiles:on("creating"),onWillRenameFiles:on("renaming"),
-    applyEdit:({edits})=>state.edit(edits),
-    async encode(text,{encoding}){if(encoding!=="windows1252") throw new Error("Unknown");return Uint8Array.from(text,letter=>letter.charCodeAt(0)<256?letter.charCodeAt(0):63)},
-    async decode(bytes,{encoding}){return new TextDecoder(encoding.replace("windows","windows-")).decode(bytes)},
-    onDidCloseTextDocument:on("close"),onDidChangeWorkspaceFolders:on("folders"),onDidGrantWorkspaceTrust:on("trust"),
-  };
-  const say=kind=>async(message,...rest)=>{(said.getStore()??state.messages).push({kind,message,rest});return state.answer?.(message,rest)};
-  export const window={
-    state:{focused:true},
-    createTreeView(){return state.notice={dispose(){}}},
-    createStatusBarItem(){return {show(){},hide(){},dispose(){}}},
-    registerFileDecorationProvider(provider){state.decorations=provider;return new Disposable(()=>{})},
-    onDidChangeActiveTextEditor:on("editor"),onDidChangeWindowState:on("focus"),
-    showInformationMessage:say("information"),showWarningMessage:say("warning"),showErrorMessage:say("error"),
-    async withProgress(options,work){
-      const progress={options,reports:[]};state.progress.push(progress);
-      await work({report:value=>progress.reports.push(value)},{onCancellationRequested:fn=>{progress.cancel=fn}});
-      progress.done=true;
-    },
-    tabGroups:{all:[],async close(tabs){state.closed.push(...tabs);return true}},
-  };
-`);
+// What a window was asked, and what it answers. Every window starts it again.
+export const state: any = {};
+const said = new AsyncLocalStorage<unknown[]>();
 
-export const mock = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "vscode") return { shortCircuit: true, url: api };
-    return next(specifier, context);
+const on = (name: string) => (run: unknown) => {
+  (state.handlers[name] ??= []).push(run);
+  return { dispose() {} };
+};
+const say =
+  (kind: string) =>
+  async (message: string, ...rest: unknown[]) => {
+    (said.getStore() ?? state.messages).push({ kind, message, rest });
+    return state.answer?.(message, rest);
+  };
+
+export const vscode = fakeVscode({
+  env: {
+    uiKind: 1,
+    language: "en",
+    openExternal: async (uri) => !!state.opened.push(uri.toString()),
+  },
+  extensions: { getExtension() {} },
+  FileDecoration: class {
+    constructor(badge: string, tooltip: string, color: unknown) {
+      Object.assign(this, { badge, tooltip, color });
+    }
+  },
+  CancellationError: class extends Error {
+    override message = "Canceled";
+  },
+  commands: {
+    executeCommand: async (...command) => void state.commands.push(command),
+    registerCommand(id, run) {
+      state.handlers[id] = run;
+      return { dispose() {} };
+    },
+  },
+  workspace: {
+    getConfiguration: (section) => ({
+      get: (key: string, fallback: unknown) =>
+        state.settings[section + "." + key] ?? fallback,
+    }),
+    getWorkspaceFolder(uri) {
+      return this.workspaceFolders.find((folder: { uri: Uri }) =>
+        uri.toString().startsWith(folder.uri.toString()),
+      );
+    },
+    updateWorkspaceFolders(_at, _gone, ...added) {
+      state.added.push(...added);
+      return state.adds ?? true;
+    },
+    registerFileSystemProvider(scheme, provider, options) {
+      Object.assign(state, { scheme, provider, options });
+      return { dispose() {} };
+    },
+    applyEdit: ({ edits }) => state.edit(edits),
+    async encode(text, { encoding }) {
+      if (encoding !== "windows1252") throw new Error("Unknown");
+      const codes = [...text].map((letter) => letter.charCodeAt(0));
+      return Uint8Array.from(codes, (code) => (code < 256 ? code : 63));
+    },
+    decode: async (bytes, { encoding }) =>
+      new TextDecoder(encoding.replace("windows", "windows-")).decode(bytes),
+    onDidChangeConfiguration: on("settings"),
+    onDidChangeTextDocument: on("change"),
+    onDidOpenTextDocument: on("open"),
+    onDidCloseTextDocument: on("close"),
+    onWillSaveTextDocument: on("saving"),
+    onDidSaveTextDocument: on("save"),
+    onWillDeleteFiles: on("deleting"),
+    onWillCreateFiles: on("creating"),
+    onWillRenameFiles: on("renaming"),
+    onDidChangeWorkspaceFolders: on("folders"),
+    onDidGrantWorkspaceTrust: on("trust"),
+  },
+  window: {
+    state: { focused: true },
+    createTreeView: () => (state.notice = { dispose() {} }),
+    registerFileDecorationProvider(provider) {
+      state.decorations = provider;
+      return { dispose() {} };
+    },
+    onDidChangeActiveTextEditor: on("editor"),
+    onDidChangeWindowState: on("focus"),
+    showInformationMessage: say("information"),
+    showWarningMessage: say("warning"),
+    showErrorMessage: say("error"),
+    async withProgress(options, work) {
+      const progress: any = { options, reports: [] };
+      state.progress.push(progress);
+      await work(
+        { report: (value: unknown) => progress.reports.push(value) },
+        {
+          onCancellationRequested: (cancel: () => void) =>
+            (progress.cancel = cancel),
+        },
+      );
+      progress.done = true;
+    },
+    tabGroups: {
+      async close(tabs: unknown[]) {
+        state.closed.push(...tabs);
+        return true;
+      },
+    },
   },
 });
 const { registerConfigurationFolders } =
@@ -92,7 +125,6 @@ export const { configurationHome, configurationRoot } =
   await import("../../../src/editor/workspace/home-workspace.ts");
 export const { folderRows, largeFolders, searchConfigurationFolder } =
   await import("../../../src/editor/search/folder-search.ts");
-hooks.deregister();
 
 export type Doc = {
   uri: Uri;
@@ -108,8 +140,7 @@ export type Doc = {
 type Place = { line: number; character: number };
 type Edit = {
   uri: Uri;
-  start: Place;
-  end: Place;
+  range: { start: Place; end: Place };
   text: string;
   metadata?: { label: string; needsConfirmation: boolean };
 };
@@ -130,7 +161,7 @@ export function openWindow(
     first = false,
   } = {},
 ) {
-  const { state, said, window, workspace } = mock;
+  const { window, workspace } = vscode;
   // A window can still say something after its test, like which files did not
   // arrive. That is no message of the next window.
   const messages: unknown[] = [];
@@ -157,14 +188,10 @@ export function openWindow(
   window.state.focused = true;
 
   if (!first) bound.set("spook.configurationFolderTold", true);
-  const memento = (values: Map<string, unknown>) => ({
-    get: (key: string, fallback?: unknown) => values.get(key) ?? fallback,
-    update: async (key: string, value: unknown) => void values.set(key, value),
-  });
   const context = {
     subscriptions: [],
-    globalState: memento(bound),
-    workspaceState: memento(stored),
+    globalState: fakeMemento(bound),
+    workspaceState: fakeMemento(stored),
   } as unknown as ExtensionContext;
 
   let current: Remote | undefined = connected ? server.connect() : undefined;
@@ -172,7 +199,7 @@ export function openWindow(
   if (mounted)
     workspace.workspaceFolders = [{ uri: root, name: "Canal House" }];
 
-  const events: { type: number; uri: Uri }[] = [];
+  const events: { type: FileChangeType; uri: Uri }[] = [];
   const folders = registerConfigurationFolders(
     context,
     () => current,
@@ -181,7 +208,7 @@ export function openWindow(
     (changes) => events.push(...changes),
   );
   folders.update(current);
-  state.edit = async ([{ uri, start, end, text, metadata }]: Edit[]) => {
+  state.edit = async ([{ uri, range, text, metadata }]: Edit[]) => {
     const doc: Doc = workspace.textDocuments.find(
       (doc: Doc) => doc.uri.toString() === uri.toString(),
     );
@@ -194,7 +221,7 @@ export function openWindow(
       doc.text.split("\n").slice(0, line).join("\n").length +
       (line ? 1 : 0) +
       character;
-    const [from, to] = [offset(start), offset(end)];
+    const [from, to] = [offset(range.start), offset(range.end)];
     // It leaves out an edit that changes nothing, unless it has a label.
     if (!metadata && doc.text.slice(from, to) === text) return true;
     doc.text = doc.text.slice(0, from) + text + doc.text.slice(to);
@@ -219,7 +246,7 @@ export function openWindow(
     bound,
     root,
     provider: state.provider,
-    at: (path: string): Uri => mock.Uri.joinPath(root, path),
+    at: (path: string): Uri => vscode.Uri.joinPath(root, path),
     get remote() {
       return current!;
     },
@@ -231,23 +258,12 @@ export function openWindow(
       state.messages.map(({ message }: { message: string }) => message),
 
     open(path: string, text: string, isDirty = false): Doc {
-      const doc: Doc = {
-        uri: mock.Uri.joinPath(root, path),
+      const doc: Doc = linedDocument(() => doc.text, {
+        uri: vscode.Uri.joinPath(root, path),
         text,
-        version: 1,
         isDirty,
-        isClosed: false,
         encoding: "utf8",
-        getText() {
-          return this.text;
-        },
-        get lineCount() {
-          return this.text.split("\n").length;
-        },
-        lineAt(line) {
-          return { text: this.text.split("\n")[line] };
-        },
-      };
+      });
       workspace.textDocuments.push(doc);
       tell("open", doc);
       return doc;
@@ -265,7 +281,7 @@ export function openWindow(
       work: () => Promise<unknown>,
       announce = "deleting",
     ) {
-      const uri = mock.Uri.joinPath(root, path);
+      const uri = vscode.Uri.joinPath(root, path);
       tell(announce, {
         files: announce === "renaming" ? [{ newUri: uri }] : [uri],
       });
@@ -291,17 +307,18 @@ export function openWindow(
         ...doc,
         uri: doc.uri.with({ scheme: "conflictResolution", query: "{}" }),
         text,
+        getText: (): string => original.text,
         isDirty: false,
       };
       workspace.textDocuments.push(original);
-      const input = new mock.TabInputTextDiff(original.uri, doc.uri);
+      const input = new vscode.TabInputTextDiff(original.uri, doc.uri);
       window.tabGroups.all = [{ tabs: [{ input, isActive: true }] }];
       return original;
     },
     async save(
       doc: Doc,
       bytes = new TextEncoder().encode(doc.text),
-      reason = mock.TextDocumentSaveReason.Manual,
+      reason = vscode.TextDocumentSaveReason.Manual,
     ) {
       tell("saving", { document: doc, reason });
       await state.provider.writeFile(doc.uri, bytes, overwrite);

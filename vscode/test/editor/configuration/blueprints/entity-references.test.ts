@@ -5,6 +5,7 @@ import {
   type ParsedFile,
   project,
 } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 const definition = "blueprints/automation/hall.yaml";
 const parent = "automations.yaml";
@@ -49,26 +50,7 @@ function fixture() {
     ].join("\r\n"),
   };
   const parsed = new Map<string, ParsedFile>();
-  const load = () =>
-    project(
-      {
-        async read(path) {
-          if (!(path in files)) throw new Error("Unreadable");
-          return files[path];
-        },
-        async list(path) {
-          const prefix = path ? path + "/" : "";
-          const names = new Map<string, boolean>();
-          for (const file of Object.keys(files)) {
-            if (!file.startsWith(prefix)) continue;
-            const [name, child] = file.slice(prefix.length).split("/");
-            names.set(name, !!child);
-          }
-          return [...names].map(([name, directory]) => ({ name, directory }));
-        },
-      },
-      parsed,
-    );
+  const load = () => project(inMemory(files), parsed);
   return { files, parsed, load };
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, QuickPickItem } from "vscode";
 
@@ -8,69 +8,117 @@ import { studioHome } from "../../src/connection/home.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import type { DocumentChoice } from "../../src/editor/workspace/document-picker.ts";
+import { type Fake, fakeModule, fakeVscode } from "../fake-vscode.ts";
+import { fakeRemote } from "../home.ts";
+import { fakeStatusBarItem } from "../status-bar-item.ts";
 import { detailsHost } from "./details/panel.ts";
 
 // Exercise the real status command, connection menu, details and report.
 // Leave sign-in, document providers and actual browser launches outside this test.
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const firstMcpSetup=()=>()=>{},showAgentTools=()=>{};
-  export const version="1.130.0",Uri={joinPath(){}},studioSaveStatus=()=>{},noneFound=(kind,home)=>["none",kind,home].join(" ");
-  export const window={createOutputChannel:()=>({info(){},warn(){},dispose(){}})}, workspace={}, commands={}, env={}, StatusBarAlignment={}, QuickPickItemKind={Separator:-1};
-  export const session={}, noop=()=>{}, memoryVersions=noop, versionKeeper=()=>({dispose(){}});
-  export function connectionController(context,host,folder,display){
-    return { session, select:async(home,options)=>{session.again=options?.again;return session.current}, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
-  }
-  export function registerMcp(){return {update:noop}}
-  export function registerDocuments(context,{home}){session.choose=home.choose;return {updateLiveHome:(remote,away)=>session.live.push([remote,away]),hasDrafts:async()=>false}}
-  export function recentDocuments(){return {list:()=>[],pins:()=>[]}}
-  export function documentChoices(remote,kind){
-    return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};
-  }
-  export const sidebarWelcome=()=>({}),welcomePage=()=>({show:noop,update:(remote,away)=>session.welcome.push([remote,away])}), manualAddress=noop,accountGuard=(_,{hasDrafts})=>{session.hasDrafts=hasDrafts}, registerWebHandoff=noop, registerWebSignIn=noop,
-    renameWebHome=noop, showAssistance=noop, showMcpStatus=noop, takingItsTime=work=>work, openHome=noop, openHomeTab=remote=>session.tabs.push(remote.home), pickWebHome=noop,
-    registerWebSignOut=noop, newCommand=noop,configurationScheme="spook-config",sameLabel=(root,name)=>root.authority===name,workspaceHome=()=>session.folder,
-    openConfigurationFolder=(_,remote)=>session.opened.push(remote.home);
-`);
-const { window, commands, session } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    if (
-      name === "vscode" ||
-      // The parts of it that this test looks at take the same stand-ins.
-      (/\/(status-bar|choose-document)\.ts$/.test(ctx.parentURL ?? "") &&
-        [
-          "../editor/workspace/home-workspace.ts",
-          "../drafts/create-editor.ts",
-          "../taking-its-time.ts",
-          "./document-picker.ts",
-        ].includes(name)) ||
-      (ctx.parentURL?.endsWith("/src/extension.ts") &&
-        ![
-          "./i18n.ts",
-          "./context-key.ts",
-          "./protocol/capabilities.ts",
-          "./connection/menu.ts",
-          "./log.ts",
-          "./pages/ghost.ts",
-          "./connection/details/commands.ts",
-          "./connection/details/problem.ts",
-          "./connection/home.ts",
-          "./connection/home-name.ts",
-          "./connection/joined.ts",
-          "./connection/status-bar.ts",
-          "./connection/account-question.ts",
-          "./editor/workspace/choose-document.ts",
-          "./editor/drafts/api.ts",
-        ].includes(name))
-    )
-      return { url: stub, shortCircuit: true };
-    return next(name, ctx);
+const { window, commands } = fakeVscode({
+  version: "1.130.0",
+  window: {
+    createOutputChannel: () => ({ info() {}, warn() {}, dispose() {} }),
   },
+  Uri: { joinPath() {} },
 });
+
+// What the stand-ins below give, and what they were told.
+const session: any = {};
+const nothing = () => {};
+const standIns = {
+  accountGuard(_, { hasDrafts }) {
+    session.hasDrafts = hasDrafts;
+  },
+  configurationScheme: "spook-config",
+  connectionController: (_context, _host, _folder, display) => ({
+    session,
+    async select(_, options) {
+      session.again = options?.again;
+      return session.current;
+    },
+    start() {
+      session.display = display;
+      display(session.current);
+    },
+    tryAgain: () => session.tries++,
+  }),
+  documentChoices: (_, kind) => ({
+    items: session.items.filter(
+      (item: DocumentChoice) => !kind || item.documentKind === kind,
+    ),
+    missing: [],
+  }),
+  firstMcpSetup: () => nothing,
+  manualAddress: nothing,
+  memoryVersions: nothing,
+  newCommand: nothing,
+  noneFound: (...said) => ["none", ...said].join(" "),
+  openConfigurationFolder: (_, remote) => session.opened.push(remote.home),
+  openHome: nothing,
+  openHomeTab: (remote) => session.tabs.push(remote.home),
+  pickWebHome: nothing,
+  recentDocuments: () => ({ list: () => [], pins: () => [] }),
+  registerDocuments(_, { home }) {
+    session.choose = home.choose;
+    return {
+      updateLiveHome: (...now) => session.live.push(now),
+      hasDrafts: async () => false,
+    };
+  },
+  registerMcp: () => ({ update: nothing }),
+  registerWebHandoff: nothing,
+  registerWebSignIn: nothing,
+  registerWebSignOut: nothing,
+  renameWebHome: nothing,
+  sameLabel: (root, name) => root.authority === name,
+  showAgentTools: nothing,
+  showAssistance: nothing,
+  showMcpStatus: nothing,
+  sidebarWelcome: () => ({}),
+  studioSaveStatus: nothing,
+  takingItsTime: (work) => work,
+  versionKeeper: () => ({ dispose() {} }),
+  welcomePage: () => ({
+    show: nothing,
+    update: (...now) => session.welcome.push(now),
+  }),
+  workspaceHome: () => session.folder,
+} satisfies Fake;
+
+const real = [
+  "./i18n.ts",
+  "./context-key.ts",
+  "./protocol/capabilities.ts",
+  "./connection/menu.ts",
+  "./log.ts",
+  "./pages/ghost.ts",
+  "./connection/details/commands.ts",
+  "./connection/details/problem.ts",
+  "./connection/home.ts",
+  "./connection/home-name.ts",
+  "./connection/joined.ts",
+  "./connection/status-bar.ts",
+  "./connection/account-question.ts",
+  "./editor/workspace/choose-document.ts",
+  "./editor/drafts/api.ts",
+];
+// The status bar and the choice of a document are real, what they lean on not.
+const aroundThose = [
+  "../editor/workspace/home-workspace.ts",
+  "../drafts/create-editor.ts",
+  "../taking-its-time.ts",
+  "./document-picker.ts",
+];
+fakeModule((name, importer = "") => {
+  if (importer.endsWith("/src/extension.ts"))
+    return name !== "vscode" && !real.includes(name);
+  return (
+    /\/(status-bar|choose-document)\.ts$/.test(importer) &&
+    aroundThose.includes(name)
+  );
+}, standIns);
 const { register } = await import("../../src/extension.ts");
-hooks.deregister();
 
 type Item = QuickPickItem & { command?: string };
 function start(home = "https://home.example/", desktop = true, host = {}) {
@@ -80,42 +128,26 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
   session.welcome = [];
   session.tries = 0;
   const requests: string[] = [];
-  session.current = {
+  session.current = fakeRemote({
     home,
-    address: home,
     name: "Lake house",
+    async request(type: string) {
+      requests.push(type);
+      if (type === "get_config") return { components: [] };
+      if (type === "auth/current_user") return { name: "Lee", is_admin: true };
+      assert.fail(type);
+    },
     client: {
       homeassistant: "2026.12.1",
       result: { version: "4.0", protocol: 1, capabilities: [] },
-      async request(type: string) {
-        requests.push(type);
-        if (type === "get_config") return { components: [] };
-        if (type === "auth/current_user")
-          return { name: "Lee", is_admin: true };
-        assert.fail(type);
-      },
     },
-  };
-  const status = {
-    text: "",
-    tooltip: "",
-    command: "",
-    visible: false,
-    hide() {
-      this.visible = false;
-    },
-    show() {
-      this.visible = true;
-    },
-  };
+  });
+  const status = fakeStatusBarItem();
   window.createStatusBarItem = () => status;
-  const handlers = new Map<string, () => Promise<void>>();
   const executed: string[] = [];
   const signedOut: Remote[] = [];
   const explorer: unknown[] = [];
   const contexts = new Map<unknown, unknown>();
-  commands.registerCommand = (name: string, fn: () => Promise<void>) =>
-    handlers.set(name, fn);
   commands.executeCommand = (
     name: string,
     options?: unknown,
@@ -124,7 +156,7 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
     if (name === "spook.home.focus") return explorer.push(options);
     if (name === "setContext") return void contexts.set(options, value);
     executed.push(name);
-    return handlers.get(name)?.();
+    return commands[name]?.();
   };
   register(
     {
@@ -146,7 +178,7 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
     executed,
     explorer,
     contexts,
-    click: () => handlers.get(status.command)!(),
+    click: () => commands[status.command](),
   };
 }
 
@@ -312,7 +344,7 @@ test("the sidebar only opens when asked, not after connecting", async () => {
   session.display(undefined);
   session.display(session.current);
   await commands.executeCommand("spook.connect");
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.equal(explorer.length, 0);
 
   await commands.executeCommand("spook.showPanel");

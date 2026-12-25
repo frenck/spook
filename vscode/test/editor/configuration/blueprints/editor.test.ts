@@ -13,41 +13,15 @@ import {
 import { project } from "../../../../src/editor/configuration/project.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { fakeDocument } from "../../../document.ts";
 import { fakeVscode } from "../../../fake-vscode.ts";
-import {
-  Range as SharedRange,
-  SnippetString as SharedSnippet,
-} from "../../../vscode.ts";
+import { inMemory } from "../files.ts";
 
 // The real local providers. Positions are offsets.
-class Range extends SharedRange {
-  isEqual(other: Range) {
-    return this.start === other.start && this.end === other.end;
-  }
-}
-type Edit = { range: Range; newText: string; metadata: unknown };
-class WorkspaceEdit extends Map<unknown, Edit[]> {
-  insert(uri: unknown, at: number, newText: string, metadata: unknown) {
-    this.replace(uri, new Range(at, at), newText, metadata);
-  }
-  replace(uri: unknown, range: Range, newText: string, metadata: unknown) {
-    this.set(uri, [...(this.get(uri) ?? []), { range, newText, metadata }]);
-  }
-}
-class SnippetString extends SharedSnippet {
-  appendTabstop() {
-    return this.appendText("<tab>");
-  }
-}
-const { languages, workspace, CodeActionTriggerKind } = fakeVscode({
-  Range,
-  SnippetString,
-  WorkspaceEdit,
-  SnippetTextEdit: {
-    insert: (position: number, snippet: unknown) => ({ position, snippet }),
-  },
-  Uri: { joinPath: (_: unknown, ...parts: string[]) => parts.join("/") },
+const { languages, workspace, CodeActionTriggerKind, Range } = fakeVscode({
+  Uri: { joinPath: (_, ...parts) => parts.join("/") },
 });
+
 const { registerBlueprints } =
   await import("../../../../src/editor/configuration/blueprints/editor.ts");
 
@@ -85,26 +59,13 @@ async function fixture(
     "homeassistant:\n  packages: !include_dir_" +
     (merged ? "merge_named" : "named") +
     " packages";
-  const files = new Map([
-    ["configuration.yaml", config],
-    [file, text],
-    [definition, blueprintText],
-    ...Object.entries(included),
-  ]);
-  const data = await project({
-    async read(name) {
-      return files.get(name)!;
-    },
-    async list(name) {
-      const prefix = name ? name + "/" : "";
-      return [...files.keys()]
-        .filter((f) => f.startsWith(prefix))
-        .map((f) => {
-          const [name, child] = f.slice(prefix.length).split("/");
-          return { name, directory: !!child };
-        });
-    },
-  });
+  const files: Record<string, string> = {
+    "configuration.yaml": config,
+    [file]: text,
+    [definition]: blueprintText,
+    ...included,
+  };
+  const data = await project(inMemory(files));
   const source = {
     data,
     path: file,
@@ -112,10 +73,8 @@ async function fixture(
     current: () => true,
   };
   function document(text: string, uri = file) {
-    return {
+    return fakeDocument(text, {
       uri,
-      getText: (range?: { start: number; end: number }) =>
-        range ? text.slice(range.start, range.end) : text,
       getWordRangeAtPosition(offset: number, pattern: RegExp) {
         const words = new RegExp(pattern.source, "gu");
         for (const match of text.matchAll(words)) {
@@ -124,13 +83,11 @@ async function fixture(
           if (start <= offset && offset < end) return { start, end };
         }
       },
-      offsetAt: (n: number) => n,
-      positionAt: (n: number) => n,
       lineAt: (n: number) => ({ text: text.slice(0, n).split("\n").at(-1) }),
-    };
+    });
   }
   workspace.openTextDocument = async (uri: string) => {
-    const text = files.get(uri);
+    const text = files[uri];
     if (text === undefined) throw new Error("Unknown document");
     return document(text, uri);
   };
@@ -707,31 +664,33 @@ test("offline missing inputs can be reviewed as YAML or inserted with tab stops"
   );
   const { start, end } = source.data.instanceIndex(doc.uri)!.items[0]
     .missingInputSpan;
-  const range = new Range(start, end);
   const diagnostic = {
     source: "Spook",
     code: "missing-blueprint-input",
-    range,
+    range: new Range(start, end),
   };
   const actions = (triggerKind: number) =>
     providers.CodeActions.provideCodeActions(
       doc,
-      range,
+      diagnostic.range,
       { diagnostics: [diagnostic], triggerKind },
       {},
     );
   const [direct, review] = await actions(CodeActionTriggerKind.Invoke);
-  const [edit] = direct.edit.get(doc.uri);
+  const [edit] = direct.edit.edits;
   const yaml = "\r\n      input:\r\n        reference_entity: ";
-  assert.equal(edit.position, instance.length);
-  assert.equal(edit.snippet.value, yaml + "<tab>");
+  const range = new Range(instance.length, instance.length);
+  assert.equal(edit.uri, doc.uri);
+  assert.deepEqual(edit.range, range);
+  assert.equal(edit.snippet.value, yaml + "$1");
   assert.equal(edit.keepWhitespace, true);
   assert.equal(review.title, "Review missing blueprint inputs…");
   assert.deepEqual(review.diagnostics, [diagnostic]);
-  assert.deepEqual(review.edit.get(doc.uri), [
+  assert.deepEqual(review.edit.edits, [
     {
-      range: new Range(instance.length, instance.length),
-      newText: yaml,
+      uri: doc.uri,
+      range,
+      text: yaml,
       metadata: { label: direct.title, needsConfirmation: true },
     },
   ]);
@@ -762,14 +721,11 @@ test("selector quick fixes replace only a current Spook diagnostic on a blueprin
   const fixes = await actions();
   assert.equal(fixes.length, 2);
   assert.equal(fixes[0].title, "Replace “mutiple” with “multiple”");
-  const { edit } = fixes[0];
-  assert.deepEqual([...edit.keys()], [definition]);
-  const change = { range, newText: "multiple" };
-  assert.deepEqual(edit.get(definition), [{ ...change, metadata: undefined }]);
+  const change = { uri: definition, range, text: "multiple" };
+  assert.deepEqual(fixes[0].edit.edits, [{ ...change, metadata: undefined }]);
   assert.equal(fixes[1].title, "Review “mutiple” → “multiple”…");
   assert.deepEqual(fixes[1].diagnostics, [diagnostic]);
-  assert.deepEqual([...fixes[1].edit.keys()], [definition]);
-  assert.deepEqual(fixes[1].edit.get(definition), [
+  assert.deepEqual(fixes[1].edit.edits, [
     {
       ...change,
       metadata: { label: "mutiple → multiple", needsConfirmation: true },

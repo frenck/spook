@@ -1,28 +1,16 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
 import type { ResolveSource } from "../../../src/editor/completion/source.ts";
+import { linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const window={},commands={},TextEditorRevealType={InCenterIfOutsideViewport:1};
- export class Selection {constructor(anchor,active){this.anchor=anchor;this.active=active}}
-`);
-const { window, commands } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, ctx);
-  },
-});
+const { window, commands } = fakeVscode();
+
 const { registerDashboardNavigation } =
   await import("../../../src/editor/dashboards/navigation.ts");
-hooks.deregister();
 
 const text = `views:
   - title: Downstairs
@@ -35,25 +23,16 @@ const text = `views:
 function fixture(scheme = "spook", resolve?: ResolveSource, yaml = text) {
   const cursor = { line: 4, offset: yaml.indexOf("desk") };
   const calls: string[] = [];
-  const doc = {
-    uri: { scheme },
-    version: 1,
-    getText: () => yaml,
+  const doc = linedDocument(yaml, {
     offsetAt: () => cursor.offset,
-    positionAt: (offset: number) => ({
-      line: yaml.slice(0, offset).split("\n").length - 1,
-      offset,
-    }),
-  };
+    uri: { scheme },
+  });
   const editor = {
     document: doc,
     selection: { active: cursor },
     revealRange: () => calls.push("reveal"),
   };
   window.activeTextEditor = editor;
-  commands.registerCommand = (name: string, run: () => void) => {
-    commands[name] = run;
-  };
   commands.executeCommand = async (
     name: string,
     args: { selectionLines?: number[] },

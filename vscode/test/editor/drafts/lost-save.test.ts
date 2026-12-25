@@ -14,6 +14,7 @@ import type {
 import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
+import { fakeRemote } from "../../home.ts";
 import { turns } from "../../wait-for.ts";
 import {
   commands,
@@ -69,13 +70,7 @@ async function setup(kind: DocumentKind = "script") {
   window.choose = false;
   commands.run = [];
 
-  const connection = () =>
-    ({
-      home,
-      address: home,
-      name: "My Home",
-      client: { result: { capabilities: [] } },
-    }) as unknown as Remote;
+  const connection = () => fakeRemote({ home, name: "My Home" });
   let remote: Remote | undefined = connection();
   let saved: ManagedDocument = {
     key: "42",
@@ -521,19 +516,15 @@ async function lostDashboard(
   draft.revision = "creating";
   await house.files.persist(doc.uri, draft);
   const opened: string[] = [];
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
     name: "My Home",
-    client: {
-      result: { capabilities: [] },
-      async request(type: string) {
-        opened.push(type);
-        if (list instanceof Error) throw list;
-        return list;
-      },
+    async request(type: string) {
+      opened.push(type);
+      if (list instanceof Error) throw list;
+      return list;
     },
-  } as unknown as Remote;
+  });
   let current: Remote | undefined;
   const landed: Landed[] = [];
   const history: HistoryItem[] = [];

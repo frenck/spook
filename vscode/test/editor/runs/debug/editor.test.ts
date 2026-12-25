@@ -1,40 +1,55 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../../src/connection/session.ts";
 import { Draft, parseDraft } from "../../../../src/editor/drafts/draft.ts";
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import { fakeRemote } from "../../../home.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  const disposable = {dispose(){}};
-  export const commands={registerCommand(id,fn){this[id]=fn;return disposable;}};
-  export const debug={registerDebugConfigurationProvider(type,provider){this.provider=provider;return disposable;},registerDebugAdapterDescriptorFactory(type,factory){this.factory=factory;return disposable;}};
-  export const workspace={
-    getConfiguration(){return {get:(key,fallback)=>key==="debug.enabled"?this.enabled??fallback:fallback}},
-    onDidChangeConfiguration(fn){this.changed=fn;return disposable;},
-    onDidChangeTextDocument(fn){this.edited=fn;return disposable;},
-    onDidCloseTextDocument(fn){this.closed=fn;return disposable;}
-  };
-  export const window={},Uri={};
-  export class EventEmitter {fire(){} dispose(){}}
-  export class DebugAdapterInlineImplementation {constructor(adapter){this.adapter=adapter;}}
-`);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const disposable = { dispose() {} };
+const { workspace, commands, debug, window } = fakeVscode({
+  debug: {
+    registerDebugConfigurationProvider(_, provider) {
+      this.provider = provider;
+      return disposable;
+    },
+    registerDebugAdapterDescriptorFactory(_, factory) {
+      this.factory = factory;
+      return disposable;
+    },
+  },
+  workspace: {
+    getConfiguration() {
+      return {
+        get: (key: string, fallback: any) =>
+          key === "debug.enabled" ? (this.enabled ?? fallback) : fallback,
+      };
+    },
+    onDidChangeConfiguration(fn) {
+      this.changed = fn;
+      return disposable;
+    },
+    onDidChangeTextDocument(fn) {
+      this.edited = fn;
+      return disposable;
+    },
+    onDidCloseTextDocument(fn) {
+      this.closed = fn;
+      return disposable;
+    },
+  },
+  DebugAdapterInlineImplementation: class {
+    constructor(adapter: any) {
+      Object.assign(this, { adapter });
+    }
   },
 });
+
 const { registerDebugger } =
   await import("../../../../src/editor/runs/debug/editor.ts");
-hooks.deregister();
-const { workspace, commands, debug, window } = await import(stub);
-const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function host(
   text = "sequence:\n  - delay: 1\n",
@@ -47,13 +62,7 @@ function host(
     path: "/test.yaml",
     toString: () => "spook:/test.yaml",
   };
-  const doc = {
-    uri,
-    isDirty: false,
-    isClosed: false,
-    version: 1,
-    getText: () => text,
-  };
+  const doc = fakeDocument(text, { uri });
   const draft = new Draft(
     home,
     { kind, id: kind + ".test" },
@@ -76,33 +85,30 @@ function host(
   commands.executeCommand = async (...args: unknown[]) => {
     actions.push(args);
   };
-  const remote = {
+  const remote = fakeRemote({
     home,
-    address: home,
     name: "Test",
-    client: {
-      result: { capabilities: ["script.open"] },
-      async request(type: string) {
-        if (type === "trace/debug/breakpoint/list") return [];
-        assert.equal(type, "spook/editor/open_script");
-        state.reads++;
-        return {
-          key: "test",
-          revision: state.revision,
-          ownership: "managed",
-          config: parseDraft(text, "script"),
-        };
-      },
-      async subscribe(type: string) {
-        assert.equal(type, "trace/debug/breakpoint/subscribe");
-        state.subscribed++;
-        state.subscribing();
-        return () => {
-          state.released++;
-        };
-      },
+    capabilities: ["script.open"],
+    async request(type: string) {
+      if (type === "trace/debug/breakpoint/list") return [];
+      assert.equal(type, "spook/editor/open_script");
+      state.reads++;
+      return {
+        key: "test",
+        revision: state.revision,
+        ownership: "managed",
+        config: parseDraft(text, "script"),
+      };
     },
-  } as unknown as Remote;
+    async subscribe(type: string) {
+      assert.equal(type, "trace/debug/breakpoint/subscribe");
+      state.subscribed++;
+      state.subscribing();
+      return () => {
+        state.released++;
+      };
+    },
+  });
   workspace.isTrusted = true;
   workspace.enabled = true;
   const cursor = { isEqual: (other: unknown) => other === cursor };
@@ -214,7 +220,7 @@ test("only the approved attach can consume its nonce once and start without savi
   await h.start();
   assert.equal(h.prompts.length, 1);
   h.dispose();
-  await tick();
+  await setImmediate();
   assert.equal(h.state.released, 1);
 });
 
@@ -267,10 +273,10 @@ test("failed launch, edits, close, opt-out and home replacement each detach once
         h.dispose();
         break;
     }
-    await tick();
+    await setImmediate();
     assert.equal(h.state.released, 1, reason);
     h.dispose();
-    await tick();
+    await setImmediate();
     assert.equal(h.state.released, 1);
   }
 });
@@ -279,7 +285,7 @@ test("disposal while awaiting a subscription releases the late listener", async 
   const h = host();
   h.state.subscribing = h.dispose;
   await h.start();
-  await tick();
+  await setImmediate();
   assert.equal(h.state.subscribed, 1);
   assert.equal(h.state.released, 1);
 });
@@ -306,7 +312,7 @@ test("Run and Debug resolves an empty configuration to a single approved attach"
   assert.equal(h.state.subscribed, 1);
   await assert.rejects(h.create(config));
   h.dispose();
-  await tick();
+  await setImmediate();
   assert.equal(h.state.released, 1);
 });
 

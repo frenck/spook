@@ -1,38 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { Uri as Resource } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-  export class Uri {
-    constructor(path,scheme="file",authority="") { Object.assign(this,{path,scheme,authority}) }
-    static joinPath(root,...parts) {
-      return new Uri([root.path.replace(/\\/$/,""),...parts].join("/"),root.scheme,root.authority)
-    }
-    toString() { return this.scheme + "://" + this.authority + this.path }
-  }
-`);
-const { workspace, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace, Uri } = fakeVscode();
+
 const { configurationParent } =
   await import("../../../src/editor/configuration/nested-folder.ts");
-hooks.deregister();
 
 function fixture(scheme = "file", authority = "") {
   const path = "/repo/homes/hall/configuration.yaml";
-  const uri = new Uri(path, scheme, authority);
-  const root = { uri: new Uri("/repo", scheme, authority) };
+  const uri = Uri.from({ scheme, authority, path });
+  const root = { uri: Uri.from({ scheme, authority, path: "/repo" }) };
   const calls: string[] = [];
   workspace.isTrusted = true;
   workspace.workspaceFolders = [root];
@@ -54,7 +35,7 @@ test("only stat directories below the owning root and the selected file", async 
     const { uri, calls } = fixture(scheme, authority);
     assert.deepEqual(
       await configurationParent(uri),
-      new Uri("/repo/homes/hall", scheme, authority),
+      Uri.from({ scheme, authority, path: "/repo/homes/hall" }),
     );
     assert.deepEqual(calls, ["/repo/homes", "/repo/homes/hall", uri.path]);
   }
@@ -74,12 +55,12 @@ test("reject unsafe paths, existing roots and stale ownership before reading", a
     "x\\y/configuration.yaml",
   ]) {
     assert.equal(
-      await configurationParent(new Uri("/repo/" + path)),
+      await configurationParent(Uri.file("/repo/" + path)),
       undefined,
     );
   }
   assert.equal(
-    await configurationParent(new Uri("/repo2/home/configuration.yaml")),
+    await configurationParent(Uri.file("/repo2/home/configuration.yaml")),
     undefined,
   );
   for (const change of [
@@ -89,10 +70,10 @@ test("reject unsafe paths, existing roots and stale ownership before reading", a
     { scheme: "vscode-remote" },
   ])
     assert.equal(
-      await configurationParent(Object.assign(new Uri(uri.path), change)),
+      await configurationParent(Uri.file(uri.path).with(change)),
       undefined,
     );
-  workspace.workspaceFolders.push({ uri: new Uri("/repo/homes/hall/") });
+  workspace.workspaceFolders.push({ uri: Uri.file("/repo/homes/hall/") });
   assert.equal(await configurationParent(uri), undefined);
   workspace.workspaceFolders = [root];
   workspace.isTrusted = false;
@@ -131,7 +112,7 @@ test("stop at symlinks, missing files and workspace changes during inspection", 
       workspace.workspaceFolders = [];
     },
     () => {
-      workspace.getWorkspaceFolder = () => ({ uri: new Uri("/repo/homes") });
+      workspace.getWorkspaceFolder = () => ({ uri: Uri.file("/repo/homes") });
     },
   ]) {
     const { uri, calls } = fixture();

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { instructionTopics } from "../../../src/editor/configuration/instruction-topics.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeDocument } from "../../document.ts";
 
 function classify(
   text: string,
@@ -12,13 +13,10 @@ function classify(
 ) {
   let reads = 0;
   const classify = instructionTopics(
-    {
-      version: 1,
-      getText: () => {
-        reads++;
-        return text;
-      },
-    },
+    fakeDocument(() => {
+      reads++;
+      return text;
+    }),
     {
       path,
       data: {

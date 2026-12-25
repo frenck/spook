@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 
@@ -9,6 +8,7 @@ import type { ExtensionContext } from "vscode";
 import { studioHome } from "../../src/connection/home.ts";
 import { homeName } from "../../src/connection/home-name.ts";
 import { studioConnection, studioFlow } from "../../src/desktop/studio.ts";
+import { fakeVscode } from "../fake-vscode.ts";
 import {
   homeassistant,
   marketplace,
@@ -16,29 +16,16 @@ import {
 } from "../protocol/onboarding/catalog.ts";
 import { turns as flush } from "../wait-for.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {
+const { commands, env, window, workspace } = fakeVscode({
+  commands: {
     executeCommand() {},
-    registerCommand(name, run) { commands[name] = run; }
-  };
-  export const env = {}, window = { onDidChangeWindowState() {} }, workspace = {};
-  export class FileSystemError extends Error {}
-  export const FileType = { File: 1 }, ProgressLocation = { Window: 10 };
-  export const Uri = { parse: value => value, joinPath: () => "" };
-`);
-const { commands, env, window, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
   },
+  window: { onDidChangeWindowState() {} },
+  Uri: { parse: String, joinPath: () => "" },
 });
+
 const { connectionController } =
   await import("../../src/connection/controller.ts");
-hooks.deregister();
 
 const contract = {
   protocol_min: 1,

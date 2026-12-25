@@ -1,32 +1,19 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { ExtensionContext } from "vscode";
 
-import type { Remote } from "../../../src/connection/session.ts";
 import {
   recordedRun,
   type RecordedVisit,
 } from "../../../src/editor/runs/trace-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { fakeRemote } from "../../home.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={registerCommand(id,handler){this[id]=handler}};
- export const window={};
-`);
-const { commands, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
-});
+const { commands, window } = fakeVscode();
+
 const { registerEntityInvestigation } =
   await import("../../../src/editor/runs/entity-investigation.ts");
-hooks.deregister();
 
 const path = "action/0/repeat/sequence/0";
 const first = { path, step_time: "2026-01-03T10:00:01.123456Z" };
@@ -40,32 +27,29 @@ function fixture(
   const requests: unknown[] = [];
   const opened: { id: string; visit?: RecordedVisit }[] = [];
   const picks: { label: string; description?: string }[][] = [];
-  const remote = {
+  const remote = fakeRemote({
     home: "https://one.test/",
-    address: "https://one.test/",
-    client: {
-      result: { capabilities: ["entity.runs"] },
-      async request(type: string, fields: unknown) {
-        requests.push([type, fields]);
-        return {
-          limited: false,
-          runs: [
-            {
-              domain: "automation",
-              item_id: "187",
-              entity_id: "automation.hall",
-              run_id: "run",
-              timestamp: { start: "2026-01-03T10:00:00Z" },
-              script_execution: "finished",
-              evidence: "target",
-              ...first,
-              visits,
-            },
-          ],
-        };
-      },
+    capabilities: ["entity.runs"],
+    async request(type: string, fields: unknown) {
+      requests.push([type, fields]);
+      return {
+        limited: false,
+        runs: [
+          {
+            domain: "automation",
+            item_id: "187",
+            entity_id: "automation.hall",
+            run_id: "run",
+            timestamp: { start: "2026-01-03T10:00:00Z" },
+            script_execution: "finished",
+            evidence: "target",
+            ...first,
+            visits,
+          },
+        ],
+      };
     },
-  } as unknown as Remote;
+  });
   let current = remote;
   window.showErrorMessage = (message: string) => assert.fail(message);
   window.showQuickPick = async (

@@ -7,6 +7,7 @@ import {
   findDashboardSource,
 } from "../../../../src/editor/configuration/dashboard-source/dashboard-source.ts";
 import { project } from "../../../../src/editor/configuration/project.ts";
+import { inMemory } from "../files.ts";
 
 const declared = `
 lovelace:
@@ -24,26 +25,6 @@ lovelace:
       title: Energy
       filename: energy.yml
 `;
-
-function files(tree: Record<string, string>, read: string[] = []) {
-  return {
-    async read(path: string) {
-      read.push(path);
-      if (!(path in tree)) throw new Error("missing");
-      return tree[path];
-    },
-    async list(path: string) {
-      const prefix = path ? path + "/" : "";
-      const names = new Map<string, boolean>();
-      for (const file of Object.keys(tree)) {
-        if (!file.startsWith(prefix)) continue;
-        const [name, child] = file.slice(prefix.length).split("/");
-        names.set(name, !!child);
-      }
-      return [...names].map(([name, directory]) => ({ name, directory }));
-    },
-  };
-}
 
 test("find the declared filename of a YAML dashboard by its exact URL path", () => {
   assert.deepEqual(dashboardSource(declared, "living-room"), {
@@ -192,7 +173,7 @@ test("reject configuration that does not parse, without echoing its text", () =>
 
 test("read only configuration.yaml and confirm the declared file exists", async () => {
   const read: string[] = [];
-  const tree = files(
+  const tree = inMemory(
     {
       "configuration.yaml": declared,
       "dashboards/living-room.yaml": "views: []\n",
@@ -217,7 +198,7 @@ test("read only configuration.yaml and confirm the declared file exists", async 
 });
 
 test("a declared filename that is a directory is not a source", async () => {
-  const tree = files({
+  const tree = inMemory({
     "configuration.yaml":
       "lovelace:\n  dashboards:\n    living-room:\n      mode: yaml\n      filename: living-room.yaml\n",
     "living-room.yaml/views.yaml": "views: []\n",
@@ -228,11 +209,11 @@ test("a declared filename that is a directory is not a source", async () => {
 });
 
 test("give up cleanly when configuration.yaml is missing, unreadable or too large", async () => {
-  assert.deepEqual(await findDashboardSource(files({}), "living-room"), {
+  assert.deepEqual(await findDashboardSource(inMemory({}), "living-room"), {
     problem: "unreadable",
   });
 
-  const broken = files({ "configuration.yaml": declared });
+  const broken = inMemory({ "configuration.yaml": declared });
   broken.read = async () => {
     throw new Error("permission denied");
   };
@@ -240,7 +221,7 @@ test("give up cleanly when configuration.yaml is missing, unreadable or too larg
     problem: "unreadable",
   });
 
-  const large = files({
+  const large = inMemory({
     "configuration.yaml": declared + "#".repeat(1_000_001),
   });
   assert.deepEqual(await findDashboardSource(large, "living-room"), {
@@ -250,9 +231,12 @@ test("give up cleanly when configuration.yaml is missing, unreadable or too larg
 
 test("do not touch the files for a URL path that can not be a dashboard key", async () => {
   const read: string[] = [];
-  assert.deepEqual(await findDashboardSource(files({}, read), "../secrets"), {
-    problem: "invalid-url-path",
-  });
+  assert.deepEqual(
+    await findDashboardSource(inMemory({}, read), "../secrets"),
+    {
+      problem: "invalid-url-path",
+    },
+  );
   assert.deepEqual(read, []);
 });
 
@@ -327,7 +311,7 @@ test("dashboard identity follows the declaration even when the layout is generat
     "!include layout.yaml",
   ]) {
     const data = await project(
-      files({
+      inMemory({
         "configuration.yaml": rooms,
         "rooms.yaml": payload,
         "views.yaml": "[]",
@@ -348,7 +332,10 @@ test("reject ambiguous, invalid and conflicting dashboard file ownership", async
     rooms.replace("mode: yaml", "mode: storage"),
   ]) {
     const data = await project(
-      files({ "configuration.yaml": configuration, "rooms.yaml": "views: []" }),
+      inMemory({
+        "configuration.yaml": configuration,
+        "rooms.yaml": "views: []",
+      }),
     );
     assert.equal(data.dashboardId("rooms.yaml"), undefined, configuration);
   }

@@ -1,40 +1,22 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 
-import type { Uri as Resource, WorkspaceFolder } from "vscode";
+import type { Range, Uri as Resource, WorkspaceFolder } from "vscode";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const workspace = {}, window = {}, FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-  export class Uri {
-    scheme = "file";
-    constructor(path) { this.path = path }
-    static joinPath(root,...parts) { return new Uri([root.path,...parts].join("/")) }
-    toString() { return this.scheme + ":" + this.path }
-  }
-  export class Range { constructor(...args) { this.values = args } }
-`);
-const { workspace, window, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
-  },
-});
+import { fakeDocument, linedDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+const { workspace, window, Position, Uri } = fakeVscode();
+
 const { openReportedLocation } =
   await import("../../../src/editor/configuration/reported-location.ts");
 const { configurationProjects } =
   await import("../../../src/editor/configuration/workspace.ts");
-hooks.deregister();
 
 const target = "rules/hall.yaml";
 function fixture() {
   const folder = (name: string) =>
-    ({ name, uri: new Uri("/" + name) }) as WorkspaceFolder;
+    ({ name, uri: Uri.file("/" + name) }) as WorkspaceFolder;
   const house = folder("house");
   const other = folder("other");
   const linked = new Set([house]);
@@ -84,8 +66,11 @@ function fixture() {
   window.showInformationMessage = (message: string) => messages.push(message);
   window.showTextDocument = (
     doc: unknown,
-    { selection }: { selection: { values: number[] } },
-  ) => shown.push([doc, selection.values]);
+    { selection }: { selection: Range },
+  ) => {
+    assert.ok(selection.isEmpty);
+    shown.push([doc, selection.start]);
+  };
 
   return {
     house,
@@ -112,17 +97,16 @@ function fixture() {
 
 test("only the exact linked include opens, at the one-based line in its unsaved buffer", async () => {
   const h = fixture();
-  const doc = {
-    uri: new Uri("/house/" + target),
+  const doc = fakeDocument("- alias: Hall\n  actions: []", {
+    uri: Uri.file("/house/" + target),
     isDirty: true,
-    getText: () => "- alias: Hall\n  actions: []",
     lineCount: 2,
-  };
+  });
   workspace.textDocuments = [doc];
   await h.open(target, 2);
   assert.deepEqual(h.reads, ["/house/configuration.yaml"]);
   assert.deepEqual(h.opened, []);
-  assert.deepEqual(h.shown, [[doc, [1, 0, 1, 0]]]);
+  assert.deepEqual(h.shown, [[doc, new Position(1, 0)]]);
   await h.open(target, 3);
   assert.match(h.messages.at(-1)!, /line is outside/);
   assert.equal(h.shown.length, 1);
@@ -208,22 +192,19 @@ test("opens the root configuration at the first line", async () => {
   await h.open("configuration.yaml");
   assert.deepEqual(h.opened, ["/house/configuration.yaml"]);
   assert.deepEqual(h.shown, [
-    [{ uri: new Uri("/house/configuration.yaml"), lineCount: 1 }, [0, 0, 0, 0]],
+    [
+      { uri: Uri.file("/house/configuration.yaml"), lineCount: 1 },
+      new Position(0, 0),
+    ],
   ]);
 });
 
 test("the migration opens the top-level http key in the current linked buffer", async () => {
   const h = fixture();
   const text = "nested:\n  http: {}\n# http:\nhttp:\n  server_port: 8123";
-  const doc = {
-    uri: new Uri("/house/configuration.yaml"),
-    lineCount: 5,
-    version: 1,
-    getText: () => text,
-    positionAt: (offset: number) => ({
-      line: text.slice(0, offset).split("\n").length - 1,
-    }),
-  };
+  const doc = linedDocument(text, {
+    uri: Uri.file("/house/configuration.yaml"),
+  });
   workspace.textDocuments = [doc];
   await openReportedLocation(
     h.projects,
@@ -231,13 +212,14 @@ test("the migration opens the top-level http key in the current linked buffer", 
     { path: "configuration.yaml", line: 1, section: "http" },
     () => true,
   );
-  assert.deepEqual(h.shown, [[doc, [3, 0, 3, 0]]]);
+  assert.deepEqual(h.shown, [[doc, new Position(3, 0)]]);
 });
 
 test("a standalone repair ignores unrelated local projects and opens the shared URI", async () => {
   const h = fixture();
-  const file = Object.assign(new Uri("/remote/configuration.yaml"), {
+  const file = Uri.from({
     scheme: "spook-config",
+    path: "/remote/configuration.yaml",
   });
   await openReportedLocation(
     h.projects,
