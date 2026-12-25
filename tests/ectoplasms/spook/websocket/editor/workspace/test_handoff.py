@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 import re
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -9,10 +10,12 @@ from unittest.mock import Mock, patch
 
 from aiohttp import web
 import pytest
+from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.spook.editor import handoff
@@ -225,6 +228,25 @@ async def test_template_expiry(
         clock.return_value = 160
         redeem = {"type": "spook/editor/redeem", **issued["result"]}
         assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+
+
+async def test_nothing_stays_in_memory(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A template nobody opened goes by itself, also when Spook goes first."""
+    browser = await hass_ws_client(hass)
+    await ask(browser, TEMPLATE)
+    tickets = hass.data["spook_editor_handoffs"]
+    assert len(tickets) == 1
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    assert not tickets
+
+    await ask(browser, TEMPLATE)
+    assert len(tickets) == 1
+    handoff.async_forget_tickets(hass)
+    assert not tickets
+    assert "spook_editor_handoffs" not in hass.data
 
 
 async def test_template_refused(

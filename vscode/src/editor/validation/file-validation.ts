@@ -115,7 +115,7 @@ export function registerFileValidation(
         .find(({ start }) => section.start <= start && start <= section.end);
       const { findings, truncated } = mistake
         ? { findings: [], truncated: false }
-        : await validateSection(home, section);
+        : await validateSection(home, section, explicit);
       if (!request.current()) return;
       const root = sectionMapping(section);
       const quotes = root ? problemsAt(flowPlaces(root, section.kind)) : [];

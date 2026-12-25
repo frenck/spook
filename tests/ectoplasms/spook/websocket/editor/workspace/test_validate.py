@@ -8,6 +8,8 @@ from unittest.mock import patch
 import probatio
 import pytest
 
+from homeassistant import requirements
+
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
@@ -165,3 +167,68 @@ async def test_new_script(
     }
     result = (await ask(client, request))["result"]
     assert [issue["code"] for issue in result["issues"]] == codes
+
+
+DEVICE = {"device_id": "abc", "domain": "hue", "type": "x"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "config"),
+    [
+        (
+            "automation",
+            {"triggers": [{"trigger": "device", **DEVICE}], "actions": []},
+        ),
+        ("script", {"sequence": [DEVICE]}),
+    ],
+)
+async def test_nothing_is_installed_unasked(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    config: dict[str, Any],
+) -> None:
+    """A device of an integration that is not in use waits until somebody asks."""
+    installed: list[str] = []
+
+    async def would_install(
+        _self: Any, name: str, _requirements: list[str], *_rest: Any
+    ) -> None:
+        installed.append(name)
+
+    monkeypatch.setattr(hass.config, "skip_pip", False)
+    monkeypatch.setattr(
+        requirements.RequirementsManager, "async_process_requirements", would_install
+    )
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    request = {**VALIDATE, "kind": kind, "config": config}
+
+    answer = await ask(client, request)
+    assert not answer["success"]
+    assert answer["error"]["code"] == "devices_not_loaded"
+    assert "Philips Hue" in answer["error"]["message"]
+    assert not installed
+
+    # Somebody who asks for the check gets it, as before.
+    answer = await ask(client, {**request, "check_devices": True})
+    assert answer["result"]["issues"]
+    assert "hue" in installed
+
+    # From then on Home Assistant has it, and there is nothing to ask.
+    assert (await ask(client, request))["success"]
+
+
+async def test_nothing_to_install(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A home that installs nothing by itself checks every draft."""
+    monkeypatch.setattr(hass.config, "skip_pip", True)
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    config = {"triggers": [{"trigger": "device", **DEVICE}], "actions": []}
+    answer = await ask(client, {**VALIDATE, "config": config})
+    assert answer["result"]["issues"]

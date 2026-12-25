@@ -44,6 +44,7 @@ export async function validateDraft(
   remote: Remote,
   draft: Pick<Draft, "home" | "kind" | "key" | "isNew">,
   text: string,
+  asked = false,
 ) {
   if (remote.home !== draft.home)
     throw new Error(t("Connect to the home that owns this draft first."));
@@ -51,12 +52,14 @@ export async function validateDraft(
   // refuse. Without one, Spook checks it under the ID it would be saved with.
   const { kind } = draft;
   const key = draft.isNew ? undefined : draft.key;
-  return validateConfig(remote, kind, key, text, parseDraft(text, kind));
+  const config = parseDraft(text, kind);
+  return validateConfig(remote, kind, key, text, config, asked);
 }
 
 export function validateSection(
   remote: Remote,
   section: { kind: "automation" | "script"; text: string },
+  asked = false,
 ) {
   const { kind, text } = section;
   const config = parseMapping(text);
@@ -69,21 +72,25 @@ export function validateSection(
     key = String(config.id);
     delete config.id;
   }
-  return validateConfig(remote, kind, key, text, config);
+  return validateConfig(remote, kind, key, text, config, asked);
 }
 
+// To check a device, Home Assistant can install what its integration needs.
+// Spook only lets it when somebody asked for the check.
 async function validateConfig(
   remote: Remote,
   kind: Draft["kind"],
   key: string | undefined,
   text: string,
   config: Record<string, unknown>,
+  asked: boolean,
 ) {
   requireSpook(remote, "editor.validate", "validate");
   const result = await remote.client.request<unknown>("spook/editor/validate", {
     kind,
     ...(key !== undefined && { key }),
     config,
+    ...(asked && { check_devices: true }),
   });
   if (
     !mapping(result) ||

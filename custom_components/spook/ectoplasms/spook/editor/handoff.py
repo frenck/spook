@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import partial
 import secrets
 from time import monotonic
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.core import callback
+from homeassistant.core import HassJob, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_call_later
 from homeassistant.util.hass_dict import HassKey
 
 from ....const import DOMAIN
@@ -25,6 +27,8 @@ from ....writing.managed_editor import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from homeassistant.core import HomeAssistant
 
     from ....references.finding_places import Place
@@ -173,16 +177,31 @@ def issue_template(hass: HomeAssistant, user_id: str, template: str) -> str:
 
 def _keep(hass: HomeAssistant, user_id: str, opens: _Address | str) -> str:
     """Keep a bounded set of short-lived tickets in this home only."""
-    tickets = hass.data.setdefault(_TICKETS, {})
-    now = monotonic()
-    while tickets:
-        oldest = next(iter(tickets))
-        if len(tickets) < _LIMIT and tickets[oldest].expires > now:
-            break
-        del tickets[oldest]
+    if (tickets := hass.data.get(_TICKETS)) is None:
+        tickets = hass.data[_TICKETS] = {}
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            entry.async_on_unload(partial(async_forget_tickets, hass))
+
+    if len(tickets) >= _LIMIT:
+        del tickets[next(iter(tickets))]
     token = secrets.token_hex(24)
-    tickets[token] = _Ticket(user_id, now + _LIFETIME, opens)
+    tickets[token] = _Ticket(user_id, monotonic() + _LIFETIME, opens)
+
+    # Nobody may ever ask for this one, or for another after it. Its text
+    # should not stay in memory for that.
+    @callback
+    def expire(_: datetime) -> None:
+        """Take out a ticket nobody used."""
+        tickets.pop(token, None)
+
+    async_call_later(hass, _LIFETIME, HassJob(expire, cancel_on_shutdown=True))
     return token
+
+
+@callback
+def async_forget_tickets(hass: HomeAssistant) -> None:
+    """Take out every ticket, once Spook is gone and none can be used."""
+    hass.data.pop(_TICKETS, {}).clear()
 
 
 def claim_dispatch(hass: HomeAssistant, user_id: str, token: str) -> bool:

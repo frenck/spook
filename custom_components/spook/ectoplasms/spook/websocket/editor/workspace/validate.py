@@ -17,6 +17,8 @@ from homeassistant.helpers.validation_errors import (
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......dashboards.lifecycle import check_config
+from ......dry_run.devices import async_not_loaded
+from ......dry_run.why import why
 from ......writing.config_views import async_check_config, draft_key
 from ......writing.editor_lint import editor_lint
 from ....editor.session import VALIDATE, editor_request
@@ -103,6 +105,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # Left out for a new draft, which has no ID until it is saved.
         vol.Optional("key"): vol.All(str, vol.Length(min=1)),
         vol.Required("config"): dict,
+        # Whether Home Assistant may install what a device needs. Only when
+        # somebody asked for this check: one that comes by itself changes nothing.
+        vol.Optional("check_devices", default=False): bool,
     }
 
     @override
@@ -116,6 +121,18 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         with editor_request(hass, connection, msg["id"]) as check:
             check()
             kind, config = msg["kind"], msg["config"]
+            if not msg["check_devices"] and kind in ("automation", "script"):
+                asks = await async_not_loaded(hass, kind, config)
+                check()
+                if asks:
+                    names = [integration.name for integration in asks]
+                    connection.send_error(
+                        msg["id"],
+                        "devices_not_loaded",
+                        why("devices_not_loaded", names=names),
+                    )
+                    return
+
             key = msg.get("key") or draft_key(kind, config)
             issues = await _issues(hass, kind, key, config)
             check()

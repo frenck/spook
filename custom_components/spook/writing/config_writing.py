@@ -21,12 +21,13 @@ import asyncio
 from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass, field
+from functools import partial
 from io import StringIO
 import json
 from pathlib import Path, PurePath
 import re
 import time
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final
 
 import probatio
 
@@ -46,10 +47,16 @@ from homeassistant.config import (
     config_per_platform,
 )
 from homeassistant.const import CONF_ID, CONF_PATH, SERVICE_RELOAD, STATE_UNAVAILABLE
-from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, split_entity_id
+from homeassistant.core import (
+    DOMAIN as HOMEASSISTANT_DOMAIN,
+    HassJob,
+    callback,
+    split_entity_id,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.json import JSONEncoder
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
@@ -58,6 +65,7 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import dump, parse_yaml
 
 from ..base.core_compat import async_set_raw_blueprint_inputs
+from ..const import DOMAIN
 from ..llm_tools.base import error
 from ..runs.trace_errors import safe_error_message
 from ..usage.finding import async_find_usages, reference_types_for
@@ -69,9 +77,10 @@ from .revisions import InvalidDraftError, config_revision
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import datetime
 
     from homeassistant.components.config.view import BaseEditConfigView
-    from homeassistant.core import Context, HomeAssistant
+    from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant
 
 KINDS: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN, SCENE_DOMAIN)
 
@@ -244,9 +253,13 @@ class ConfigStorageError(Exception):
 
 
 _MAX_SNAPSHOT_CHARACTERS: Final = 2_000_000
-# Include escaped and verbatim tags. Ordinary exclamations and Jinja's
-# inequality operator are common in messages and templates.
-_YAML_TAG: Final = re.compile(r"![a-zA-Z%<!]")
+# How long a file nobody asks for any more is kept, in seconds.
+_KEEPS_SNAPSHOT: Final = 600
+# Include escaped and verbatim tags. Only where YAML can start a value:
+# exclamations like "Motion!!" and Jinja's inequality operator are common in
+# messages and templates. It looks for the exclamation mark first and then at
+# what is in front of it, which is ten times as fast in a large file.
+_YAML_TAG: Final = re.compile(r"!(?<![^\s\[{,:\ufeff]!)[a-zA-Z%<!]")
 
 
 @dataclass(slots=True)
@@ -256,49 +269,84 @@ class _EditorSnapshot:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     source: str | None = None
     parsed: Any = None
+    #: Calls off that it is forgotten.
+    keep: CALLBACK_TYPE | None = None
 
-    def read(
-        self, path: Path, mode: Literal["open", "index"]
-    ) -> tuple[str | None, Any, Any]:
+    def read(self, path: Path) -> tuple[str | None, Any]:
         """Compare actual text, even for replacements preserving size and mtime."""
         if not path.is_file():
-            return None, None, None
+            return None, None
         with path.open(encoding="utf-8") as stream:
             text = stream.read(_MAX_SNAPSHOT_CHARACTERS + 1)
         # Let the editor resolve includes, environment variables and other
         # YAML tags afresh. Bound the amount retained for large homes.
         if len(text) > _MAX_SNAPSHOT_CHARACTERS or _YAML_TAG.search(text):
-            return None, None, None
+            return None, None
         if text == self.source:
-            parsed = self.parsed
-        else:
-            with StringIO(text) as stream:
-                stream.name = str(path)
-                parsed = parse_yaml(stream)
-        # Opening a single document copies only that item in managed_editor.
-        return text, parsed, deepcopy(parsed) if mode == "index" else parsed
+            return text, self.parsed
+        with StringIO(text) as stream:
+            stream.name = str(path)
+            return text, parse_yaml(stream)
 
 
 _SNAPSHOTS: HassKey[dict[Kind, _EditorSnapshot]] = HassKey("spook_editor_snapshots")
 
 
+@callback
+def _async_snapshot(hass: HomeAssistant, kind: Kind) -> _EditorSnapshot:
+    """Return the snapshot of a file, and keep it for a while from now."""
+    if (snapshots := hass.data.get(_SNAPSHOTS)) is None:
+        snapshots = hass.data[_SNAPSHOTS] = {}
+        # From here, and not while Spook sets up: an older Home Assistant
+        # cannot load this module, and Spook runs there too.
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            entry.async_on_unload(partial(async_forget_snapshots, hass))
+
+    snapshot = snapshots.setdefault(kind, _EditorSnapshot())
+    if snapshot.keep is not None:
+        snapshot.keep()
+
+    @callback
+    def forget(_: datetime) -> None:
+        """Let go of it. Whoever still reads it has it in hand."""
+        snapshots.pop(kind, None)
+
+    snapshot.keep = async_call_later(
+        hass, _KEEPS_SNAPSHOT, HassJob(forget, cancel_on_shutdown=True)
+    )
+    return snapshot
+
+
+@callback
+def async_forget_snapshots(hass: HomeAssistant) -> None:
+    """Let go of every file, once Spook is gone and nobody asks for one."""
+    for snapshot in hass.data.pop(_SNAPSHOTS, {}).values():
+        if snapshot.keep is not None:
+            snapshot.keep()
+
+
 async def async_current(
-    hass: HomeAssistant, kind: Kind, *, snapshot: Literal["open", "index"] | None = None
+    hass: HomeAssistant, kind: Kind, *, snapshot: bool = False
 ) -> Any:
-    """Read the editor file. Mutations always go through the editor view."""
+    """Read the editor file. Mutations always go through the editor view.
+
+    A `snapshot` is shared with everybody else who reads the file: only look at
+    it, and copy what you change. A copy of a large file for everybody who asks
+    is what makes a list of names slow.
+    """
     if snapshot:
-        cache = hass.data.setdefault(_SNAPSHOTS, {}).setdefault(kind, _EditorSnapshot())
+        cache = _async_snapshot(hass, kind)
         async with cache.lock:
             try:
                 # A cancelled executor job must never publish an older snapshot.
-                cache.source, cache.parsed, current = await hass.async_add_executor_job(
-                    cache.read, Path(hass.config.path(kind.file)), snapshot
+                cache.source, cache.parsed = await hass.async_add_executor_job(
+                    cache.read, Path(hass.config.path(kind.file))
                 )
             except (OSError, UnicodeError, HomeAssistantError) as err:
                 message = f"Could not read {kind.file}: {err}. Nothing changed."
                 raise ConfigStorageError(message) from err
             if cache.source is not None:
-                return current or ({} if kind.domain == SCRIPT_DOMAIN else [])
+                return cache.parsed or ({} if kind.domain == SCRIPT_DOMAIN else [])
     current = await async_read(hass, kind)
     if isinstance(current, ToolResult):
         raise ConfigStorageError(current.data["error"])

@@ -124,7 +124,10 @@ export async function inspectPage(
     { type: "spook/editor/inspect", ...fields },
     { resubscribe: false },
   );
-  if (controller.signal.aborted) {
+  // Somebody can go to another page while this waits. The picker would take
+  // over the clicks there.
+  if (controller.signal.aborted || location.pathname !== route) {
+    stop();
     await unsubscribe();
     return;
   }

@@ -271,7 +271,25 @@ describe("the page of an item", () => {
     expect(show(menu)).toHaveLength(1);
   });
 
-  it("asks again after a change of the registry, in parts of a thousand", async () => {
+  it("asks nothing for a menu of a page it does not know", async () => {
+    at("/config/automation/dashboard");
+    const ha = home(HALL);
+    const { page } = editor("automation", "hall");
+    follow(page);
+    await settle();
+
+    page.remove();
+    at("/energy");
+    const menu = document.createElement("ha-dropdown");
+    document.body.append(menu);
+    show(menu);
+    ha.flip(true);
+    await settle();
+
+    expect(ha.asked("spook/editor/saved_documents")).toHaveLength(1);
+  });
+
+  it("asks again after a change of the registry", async () => {
     at("/config/automation/edit/hall");
     const ha = home(HALL);
     const { page } = editor("automation", "hall");
@@ -279,16 +297,16 @@ describe("the page of an item", () => {
     await settle();
 
     ha.hass.entities = Object.fromEntries(
-      Array.from({ length: 1001 }, (_, at) => [`automation.n${at}`, {}]),
+      Array.from({ length: 3 }, (_, at) => [`automation.n${at}`, {}]),
     );
     ha.hass.entities["light.hall"] = {};
     follow(page);
     await settle();
 
-    const parts = ha
+    const amounts = ha
       .asked("spook/editor/saved_documents")
       .map((message) => (message as unknown as { ids: string[] }).ids.length);
-    expect(parts).toEqual([1, 1000, 1]);
+    expect(amounts).toEqual([1, 3]);
   });
 });
 

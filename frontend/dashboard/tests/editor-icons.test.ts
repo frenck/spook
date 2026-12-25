@@ -105,3 +105,34 @@ it("only subscribes as admin and answers requests on the same connection", async
   await vi.advanceTimersByTimeAsync(5000);
   expect(subscribeMessage).toHaveBeenCalledTimes(2);
 });
+
+it("asks less and less often while Spook is away, and at once when it is back", async () => {
+  vi.useFakeTimers();
+  const away = { code: "unknown_command" };
+  const subscribeMessage = vi.fn().mockRejectedValue(away);
+  const addEventListener = vi.fn();
+  startIconProvider({
+    subscribeMessage,
+    sendMessagePromise: vi.fn().mockResolvedValue({ is_admin: true }),
+    addEventListener,
+    removeEventListener: vi.fn(),
+    subscribeEvents: vi.fn(),
+  } as never);
+
+  // After 0, 5, 15, 35, 75, 155 and 315 seconds, then every five minutes.
+  await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+  expect(subscribeMessage).toHaveBeenCalledTimes(7);
+  await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+  expect(subscribeMessage).toHaveBeenCalledTimes(7 + 24 * 12);
+
+  // A new connection starts over, and so does a Spook that answered.
+  addEventListener.mock.calls[0][1]();
+  await vi.advanceTimersByTimeAsync(0);
+  subscribeMessage.mockClear();
+  subscribeMessage.mockResolvedValue(vi.fn());
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(subscribeMessage).toHaveBeenCalledOnce();
+  subscribeMessage.mock.calls[0][0]({ not_loaded: true });
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(subscribeMessage).toHaveBeenCalledTimes(2);
+});

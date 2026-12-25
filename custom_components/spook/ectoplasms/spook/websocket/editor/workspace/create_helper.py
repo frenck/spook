@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......ui_helpers.managing import EntityIdTakenError
@@ -50,9 +50,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 answer = {"why_not": "not_possible"}
             else:
                 try:
-                    await async_create_helper(hass, entity_id, msg["helper"])
+                    await async_create_helper(hass, entity_id, msg["helper"], check)
                 except EntityIdTakenError:
                     answer = {"why_not": "taken"}
+                except Unauthorized:
+                    raise
                 except HomeAssistantError as err:
                     answer = {"why_not": "refused", "message": str(err)}
                 else:

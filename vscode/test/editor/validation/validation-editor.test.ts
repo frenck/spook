@@ -270,6 +270,7 @@ test("batch validation leaves an open secrets file and a draft with !secret out 
           { action: "script.other" },
         ],
       },
+      check_devices: true,
     },
   ]);
   assert.ok(
@@ -687,4 +688,26 @@ test("trusted automatic validation skips apparent credentials and resumes after 
   edit();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(h.payloads.length, 1);
+});
+
+test("only a check somebody asked for lets the home install something", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = fixture();
+  const original = workspace.isTrusted;
+  t.after(() => {
+    workspace.isTrusted = original;
+  });
+  workspace.isTrusted = true;
+
+  workspace.edit({ document: h.doc, contentChanges: [{}] });
+  t.mock.timers.tick(1000);
+  await h.manual();
+  await h.batch();
+
+  assert.deepEqual(
+    h.payloads.map(
+      (payload) => (payload as { check_devices?: boolean }).check_devices,
+    ),
+    [undefined, true, true],
+  );
 });

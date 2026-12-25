@@ -209,7 +209,11 @@ async def _async_answer(hass: HomeAssistant, question: Question) -> dict[str, An
             other, answer["saved_run"] = await _async_one(
                 again, question, saved, trigger
             )
-            answer["compared"] = compared(other, draft)
+            # Both walks are over, so nothing changes these any more. Matching
+            # long ones takes a while, and the home does not wait for that.
+            answer["compared"] = await hass.async_add_executor_job(
+                compared, other, draft
+            )
     if no_saved is not None:
         answer["compared"] = {"problem": no_saved}
 
@@ -583,6 +587,9 @@ def _same_trigger(
 def _entities(assumed: Assumed, answer: dict[str, Any]) -> dict[str, Any]:
     """Return the entities an answer names: what they are called, and are."""
     found: set[str] = set(assumed.states)
+    # Only here: anywhere else it can be a name in the data of somebody.
+    for trigger in answer["triggers"]:
+        found.update(trigger["watches"])
     pending: list[Any] = [answer]
     while pending:
         part = pending.pop()
@@ -592,8 +599,6 @@ def _entities(assumed: Assumed, answer: dict[str, Any]) -> dict[str, Any]:
             pending.extend(part.values())
             named = [part.get(ATTR_ENTITY_ID), part.get("through")]
             found.update(entity_id for entity_id in named if isinstance(entity_id, str))
-            if "watches" in part:
-                found.update(part["watches"])
 
     entities: dict[str, Any] = {}
     for entity_id in sorted(found):

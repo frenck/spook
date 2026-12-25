@@ -15,16 +15,36 @@ it says anything about the other, so there it ends.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 import json
 import re
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.const import CONF_ALIAS, CONF_DESCRIPTION, CONF_ID
+from homeassistant.components.automation.const import CONF_TRIGGER_VARIABLES
+from homeassistant.components.script.const import CONF_FIELDS
+from homeassistant.const import (
+    CONF_ACTIONS,
+    CONF_ALIAS,
+    CONF_CHOOSE,
+    CONF_CONDITIONS,
+    CONF_DEFAULT,
+    CONF_DESCRIPTION,
+    CONF_ELSE,
+    CONF_ID,
+    CONF_IF,
+    CONF_PARALLEL,
+    CONF_REPEAT,
+    CONF_SEQUENCE,
+    CONF_THEN,
+    CONF_UNTIL,
+    CONF_VARIABLES,
+    CONF_WHILE,
+)
 from homeassistant.helpers import config_validation as cv
 
-from .facts import reason, value
+from .plain import plain
 from .waits import as_written
 from .walk import CANNOT_TELL
 from .why import NotSaid, Why
@@ -58,9 +78,26 @@ _CONDITIONS_OF_AN_OPTION: Final = re.compile(r"/choose/\d+$")
 # What every run is given, so both versions read the same one.
 _GIVEN: Final = frozenset({"context", "this", "trigger", "wait"})
 
-# What is about a step, and not what it does. A step has another number in
-# another version, and a name does nothing.
-_LEFT_OUT: Final = frozenset({CONF_ALIAS, CONF_DESCRIPTION, CONF_ID, "note"})
+# Where a version has its steps and conditions, and the options that hold those.
+# Their `alias` is a name, and does nothing. Anywhere else, like in the data of
+# an action, that key is of who wrote it. And a trigger is known by its name and
+# its ID while it runs, so those count.
+_HOLDS_STEPS: Final = frozenset(
+    {
+        CONF_ACTIONS,
+        CONF_CHOOSE,
+        CONF_CONDITIONS,
+        CONF_DEFAULT,
+        CONF_ELSE,
+        CONF_IF,
+        CONF_PARALLEL,
+        CONF_REPEAT,
+        CONF_SEQUENCE,
+        CONF_THEN,
+        CONF_UNTIL,
+        CONF_WHILE,
+    }
+)
 
 
 @dataclass(slots=True)
@@ -117,21 +154,19 @@ class Compared:
 
 def _each_once(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return these with one for each step: all of what is different in it."""
-    once: list[dict[str, Any]] = []
+    once: dict[frozenset[Any], dict[str, Any]] = {}
     for one in found:
-        where = {key: value for key, value in one.items() if key != "different"}
-        before = next((other for other in once if where.items() <= other.items()), None)
-        if before is None:
-            once.append(one)
-        elif "different" in one:
+        where = frozenset(item for item in one.items() if item[0] != "different")
+        before = once.setdefault(where, one)
+        if before is not one and "different" in one:
             different = [*before["different"], *one["different"]]
             before["different"] = list(dict.fromkeys(different))
-    return once
+    return list(once.values())
 
 
 def compared(saved: Side, draft: Side) -> dict[str, Any]:
     """Return what the saved version and the draft do differently."""
-    if _text(_without_names(saved.validated)) == _text(_without_names(draft.validated)):
+    if _version(saved.validated) == _version(draft.validated):
         return {**Compared().answer(), "identical": True}
 
     found = Compared()
@@ -192,6 +227,11 @@ def _one(side: Side, path: str, row: dict[str, Any]) -> _Did:
         for key in ("action", "event", "target", "if", "scene", "entity_id")
         if key in written
     }
+    # What a trigger is called says nothing about what it waits for.
+    waits_for = [
+        {key: trigger[key] for key in trigger if key not in (CONF_ALIAS, CONF_ID)}
+        for trigger in written.get("wait_for_trigger") or ()
+    ]
     return _Did(
         path,
         row,
@@ -201,27 +241,56 @@ def _one(side: Side, path: str, row: dict[str, Any]) -> _Did:
             _text([kind, about]),
             _text([kind, written.get("action"), written.get("event")]),
         ),
-        _text([written.get("wait_template"), written.get("wait_for_trigger")]),
+        _text([written.get("wait_template"), waits_for]),
         [_text(option["conditions"]) for option in written.get("choose") or ()],
     )
 
 
-def _without_names(written: Any) -> Any:
-    """Return a part of a configuration without what does nothing."""
-    if isinstance(written, dict):
-        return {
-            key: _without_names(inner)
-            for key, inner in as_written(written).items()
-            if key not in _LEFT_OUT
+def _version(validated: dict[str, Any]) -> str:
+    """Return a whole version as text, without the names in it."""
+    written = _without_names(as_written(validated))
+    for key in (CONF_ID, CONF_DESCRIPTION):
+        written.pop(key, None)
+    if CONF_FIELDS in written:
+        written[CONF_FIELDS] = {
+            name: {key: about[key] for key in about if key != CONF_DESCRIPTION}
+            for name, about in written[CONF_FIELDS].items()
         }
+    return _text(written)
+
+
+def _without_names(written: Any) -> Any:
+    """Return steps or conditions, as they are written, without their names."""
     if isinstance(written, list):
-        return [_without_names(inner) for inner in written]
-    return written
+        return [_without_names(block) for block in written]
+    if not isinstance(written, dict):
+        return written
+
+    unnamed: dict[str, Any] = {}
+    for key, inner in written.items():
+        if key == CONF_ALIAS:
+            continue
+        if key in _HOLDS_STEPS:
+            unnamed[key] = _without_names(inner)
+        elif key in (CONF_VARIABLES, CONF_TRIGGER_VARIABLES):
+            unnamed[key] = _in_order(inner)
+        else:
+            unnamed[key] = inner
+    return unnamed
+
+
+def _in_order(variables: Any) -> Any:
+    """Return variables with their order in it: one can read those before it."""
+    if isinstance(variables, dict):
+        return [[name, _in_order(inner)] for name, inner in variables.items()]
+    if isinstance(variables, list):
+        return [_in_order(inner) for inner in variables]
+    return variables
 
 
 def _text(written: Any) -> str:
     """Return a part of a configuration as text, to hold against another."""
-    return json.dumps(as_written(written), sort_keys=True, default=str)
+    return json.dumps(written, sort_keys=True)
 
 
 def _matched(
@@ -283,7 +352,7 @@ def _differ(one: _Did, other: _Did) -> tuple[list[str], list[str]]:
         if name == "effect" and set(before or ()) != set(after or ()):
             different.append("entities")
         elif not (_not_known(before) or _not_known(after)):
-            if _known(before) != _known(after):
+            if not _is_the_same(before, after):
                 different.append(name)
         elif not _is_the_same_unknown(one, other, key):
             not_known.append(name)
@@ -304,7 +373,7 @@ def _is_the_same_unknown(one: _Did, other: _Did, key: str) -> bool:
     if one.is_like[1] != other.is_like[1]:
         return False
     before, after = one.row.get(key), other.row.get(key)
-    return _known(before) == _known(after) and _reads(before) <= _GIVEN
+    return _is_the_same(before, after) and _reads(before) <= _GIVEN
 
 
 def _reads(found: Any) -> set[str]:
@@ -342,11 +411,10 @@ def _hold_the_ends(found: Compared, saved: Side, draft: Side) -> None:
     ends = []
     for side in (saved, draft):
         end = {
-            key: _known(side.answer.get(key))
-            for key in ("ends", "error", "stop", "response")
+            key: side.answer.get(key) for key in ("ends", "error", "stop", "response")
         }
         ends.append(end)
-    if ends[0] == ends[1]:
+    if _is_the_same(ends[0], ends[1]):
         return
     if {"finished", "condition_failed"} == {end["ends"] for end in ends} and any(
         difference["what"] == "conditions" for difference in found.differences
@@ -362,21 +430,17 @@ def _put_moved_steps_together(found: Compared) -> None:
     only = [
         difference for difference in found.differences if difference["what"] == "only"
     ]
+    # What is only in the draft, by how it is written and what it does. The
+    # first one goes first.
+    in_draft: dict[str, deque[dict[str, Any]]] = {}
+    for other in only:
+        if other["in"] == "draft":
+            in_draft.setdefault(other["like"][0], deque()).append(other)
+
     for one in only:
-        if one["in"] != "saved":
+        if one["in"] != "saved" or not (others := in_draft.get(one["like"][0])):
             continue
-        other = next(
-            (
-                other
-                for other in only
-                if other["in"] == "draft"
-                and "moved" not in other
-                and other["like"][0] == one["like"][0]
-            ),
-            None,
-        )
-        if other is None:
-            continue
+        other = others.popleft()
         other["moved"] = True
         one["what"] = "order"
         one["draft"] = other["draft"]
@@ -399,6 +463,14 @@ def _outcome(row: dict[str, Any]) -> Any:
     return {key: _known(row[key]) for key in _DOES.values() if key in row}
 
 
+def _is_the_same(one: Any, other: Any) -> bool:
+    """Return whether two versions say the same here, also in what kind it is.
+
+    Held as text: for Python, true is the same as 1.
+    """
+    return _text(_known(one)) == _text(_known(other))
+
+
 def _not_known(found: Any) -> bool:
     """Return whether a part of what a step does is not known."""
     if isinstance(found, (Why, NotSaid)):
@@ -413,24 +485,19 @@ def _not_known(found: Any) -> bool:
 def _known(found: Any) -> Any:
     """Return what a step does, with what is not known by its reason.
 
-    Without the steps such a reason names: the same step has another number
+    All of it: an answer shows no more than the start of a long text. And
+    without the steps such a reason names: the same step has another number
     in the other version.
     """
-    if isinstance(found, Why):
-        return _without_steps(reason(found))
     if isinstance(found, NotSaid):
-        return _without_steps(reason(found.why))
+        return _known(found.why)
+    if isinstance(found, Why):
+        facts = {
+            name: _known(fact) for name, fact in found.facts.items() if name != "step"
+        }
+        return {"code": found.code, "facts": facts}
     if isinstance(found, dict):
-        return {key: _known(inner) for key, inner in found.items()}
-    if isinstance(found, list):
+        return {str(key): _known(inner) for key, inner in found.items()}
+    if isinstance(found, (list, tuple)):
         return [_known(inner) for inner in found]
-    return value(found)["value"]
-
-
-def _without_steps(facts: dict[str, Any]) -> dict[str, Any]:
-    """Return a reason without the steps it names, all the way down."""
-    return {
-        key: _without_steps(inner) if isinstance(inner, dict) else inner
-        for key, inner in facts.items()
-        if key != "step"
-    }
+    return plain(found)

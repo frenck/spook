@@ -58,6 +58,7 @@ from custom_components.spook.ectoplasms.script.services import (
     run_at,
     run_in,
 )
+from custom_components.spook.ectoplasms.spook.editor.handoff import issue_template
 from custom_components.spook.ectoplasms.media_player.fading import (
     DATA_VOLUME_FADES,
 )
@@ -71,6 +72,7 @@ from custom_components.spook.references.entity_renames import (
     STORAGE_KEY as RENAMES_KEY,
     async_get_entity_renames,
 )
+from custom_components.spook.writing.managed_editor import AUTOMATIONS
 from custom_components.spook.happiness.gathering import DATA_HAPPINESS
 from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
 from custom_components.spook.repairs import RepairSetupState
@@ -413,6 +415,41 @@ async def test_setup_entry_has_the_register_before_the_actions(
     assert DATA_TIMED_STATES not in hass.data, "the register outlived the entry"
     assert DATA_LIGHT_FADES not in hass.data, "the fades outlived the entry"
     assert DATA_VOLUME_FADES not in hass.data, "the volume fades outlived the entry"
+
+
+async def test_nothing_of_an_editor_outlives_the_entry(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test what is kept for the VS Code extension goes with Spook."""
+
+    async def async_forward_no_platforms(
+        _hass: HomeAssistant,
+        _entry: ConfigEntry,
+    ) -> None:
+        """Forward no ectoplasm setup during the lifecycle smoke test."""
+
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", _link_sub_integrations_noop)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoopSpookServiceManager)
+    monkeypatch.setattr(spook, "SpookRepairManager", _NoopSpookRepairManager)
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue_template(hass, "somebody", "{{ now() }}")
+    await AUTOMATIONS.async_files(hass)
+    kept = {"spook_editor_handoffs", "spook_editor_snapshots"}
+    assert kept <= hass.data.keys()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not kept & hass.data.keys()
 
 
 async def test_setup_entry_starts_and_stops_the_run_history(

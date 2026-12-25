@@ -3,11 +3,12 @@ import { inspectPage } from "../src/inspection";
 import type { HomeAssistant } from "@spook/shared/hass";
 
 afterEach(() => {
+  history.replaceState(null, "", "/");
   window.dispatchEvent(new Event("pagehide"));
   document.body.replaceChildren();
 });
 
-async function pair() {
+async function pair(whileWaiting = () => {}) {
   const config = { type: "button" };
   const root = Object.assign(document.createElement("hui-root"), {
     config: { views: [{ cards: [config] }] },
@@ -27,6 +28,7 @@ async function pair() {
   const connection = {
     subscribeMessage: async (callback: typeof deliver) => {
       deliver = callback;
+      whileWaiting();
       return unsubscribe;
     },
     addEventListener: vi.fn(),
@@ -66,6 +68,19 @@ it("captures a pick before a card can act, then restores normal clicks", async (
   });
   control.click();
   expect(click).toHaveBeenCalledTimes(1);
+});
+
+it("stays off a page somebody went to while it was connecting", async () => {
+  const { button, control, unsubscribe } = await pair(() =>
+    history.pushState(null, "", "/energy"),
+  );
+  const click = vi.fn();
+  control.addEventListener("click", click);
+  control.click();
+
+  expect(button).toBeNull();
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  expect(click).toHaveBeenCalledOnce();
 });
 
 it("clears highlights, cancels picking on escape and releases the page on close", async () => {

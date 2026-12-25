@@ -185,15 +185,21 @@ class ManagedEditor:
     async def async_files(
         self, hass: HomeAssistant
     ) -> dict[str, tuple[str, dict[str, Any]]]:
-        """Resolve registered entities from one read of the editor file."""
+        """Resolve registered entities from one read of the editor file.
+
+        Only to look at: the configurations are shared with every other reader.
+        """
         files, _ = await self.async_index(hass)
         return files
 
     async def async_index(
         self, hass: HomeAssistant
     ) -> tuple[dict[str, tuple[str, dict[str, Any]]], set[str]]:
-        """Include all stored keys so an invalid item never looks hand-written."""
-        current = await config_writing.async_current(hass, self.kind, snapshot="index")
+        """Include all stored keys so an invalid item never looks hand-written.
+
+        Only to look at, like the files.
+        """
+        current = await config_writing.async_current(hass, self.kind, snapshot=True)
         self._check_storage(current)
         items = (
             ((item[CONF_ID], item) for item in current)
@@ -220,7 +226,7 @@ class ManagedEditor:
         """Open the stored document, never a package or its running expansion."""
         if config_writing.domain_of(entity_id) != self.kind.domain:
             raise NotEditableError(entity_id)
-        current = await config_writing.async_current(hass, self.kind, snapshot="open")
+        current = await config_writing.async_current(hass, self.kind, snapshot=True)
         self._check_storage(current)
         key = await config_writing.async_stored_key(hass, self.kind, entity_id, current)
         if isinstance(key, ToolResult):

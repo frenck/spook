@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+import threading
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant.common import async_mock_service
+from pytest_homeassistant.common import async_fire_time_changed, async_mock_service
 
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.core import Context
@@ -121,7 +122,6 @@ async def test_read_snapshot(
         assert opened.config["actions"][0]["data"]["brightness_pct"] == brightness
         opened.config["actions"].clear()
         assert files[entity_id][1]["actions"][0]["data"]["brightness_pct"] == brightness
-        files[entity_id][1]["actions"].clear()
         reopened = await editor.async_open(hass, entity_id)
         assert reopened.config["actions"][0]["data"]["brightness_pct"] == brightness
         assert parse.call_count == 1
@@ -130,6 +130,127 @@ async def test_read_snapshot(
             await editor.async_open(hass, entity_id)
         _write(hass, name, text)
         assert (await editor.async_open(hass, entity_id)).revision == hallway.revision
+
+
+async def test_listing_shares_the_parse(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """A list of names must not cost a copy of everything in the file."""
+    editor = managed_editor.AUTOMATIONS
+    first = await editor.async_files(hass)
+    second = await editor.async_files(hass)
+    for entity_id, (_, config) in first.items():
+        assert second[entity_id][1] is config
+    opened = await editor.async_open(hass, "automation.hallway_motion")
+    assert opened.config == hallway.config
+    shared = first["automation.hallway_motion"][1]
+    assert opened.config["actions"] is not shared["actions"]
+
+
+async def test_exclamations_are_no_tags(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """A message with exclamations does not make every read parse the file again."""
+    text = _text(hass, "automations.yaml").replace(
+        "alias: Wake up", 'alias: "Wake up!!Now! {{ 1!=2 }}"'
+    )
+    _write(hass, "automations.yaml", text)
+    with patch.object(
+        config_writing, "parse_yaml", wraps=config_writing.parse_yaml
+    ) as parse:
+        for _ in range(2):
+            opened = await managed_editor.AUTOMATIONS.async_open(
+                hass, "automation.hallway_motion"
+            )
+            assert opened.revision == hallway.revision
+    assert parse.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "tagged",
+    [
+        "!include other.yaml",
+        "alias: !secret name",
+        "- !include other.yaml",
+        "[!secret name]",
+        "{!secret name: 1}",
+        "{name: 1,!secret other: 2}",
+        '{"name":!secret other}',
+        "alias: !!str 1",
+        "alias: !<tag:yaml.org,2002:str> 1",
+        "%TAG !home! tag:yaml.org,2002:\n---\nalias: !home!str 1",
+        "alias: &name !env_var OTHER",
+        "\ufeff!include other.yaml",
+    ],
+)
+async def test_tags_are_read_afresh(hass: HomeAssistant, tagged: str) -> None:
+    """What a tag stands for can change without a change in the file."""
+    _write(hass, "automations.yaml", tagged)
+    with (
+        patch.object(config_writing, "parse_yaml") as parse,
+        patch.object(config_writing, "async_read", return_value=[]) as read,
+    ):
+        await managed_editor.AUTOMATIONS.async_files(hass)
+    parse.assert_not_called()
+    read.assert_awaited_once()
+
+
+@pytest.mark.usefixtures("hallway")
+async def test_snapshot_goes_when_nobody_asks(hass: HomeAssistant) -> None:
+    """The file stays in memory for as long as somebody works with it."""
+    editor = managed_editor.AUTOMATIONS
+    entity_id = "automation.hallway_motion"
+    config_writing.async_forget_snapshots(hass)
+
+    with (
+        patch.object(
+            config_writing, "parse_yaml", wraps=config_writing.parse_yaml
+        ) as parse,
+        patch.object(hass.loop, "time", return_value=hass.loop.time()) as clock,
+    ):
+        await editor.async_open(hass, entity_id)
+
+        # The second time is more than ten minutes after the first read, but
+        # not after the last one.
+        for _ in range(2):
+            clock.return_value += 400
+            async_fire_time_changed(hass)
+            await editor.async_open(hass, entity_id)
+        parse.assert_called_once()
+
+        parse.reset_mock()
+        clock.return_value += 601
+        async_fire_time_changed(hass)
+        await editor.async_open(hass, entity_id)
+        parse.assert_called_once()
+
+
+async def test_snapshot_goes_with_spook(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """A read that ends after Spook is gone does not bring the file back."""
+    editor = managed_editor.AUTOMATIONS
+    entity_id = "automation.hallway_motion"
+    parse_yaml = config_writing.parse_yaml
+    parsing = asyncio.Event()
+    gone = threading.Event()
+
+    def parse_slowly(stream: Any) -> Any:
+        hass.loop.call_soon_threadsafe(parsing.set)
+        assert gone.wait(10)
+        return parse_yaml(stream)
+
+    config_writing.async_forget_snapshots(hass)
+    with patch.object(config_writing, "parse_yaml", side_effect=parse_slowly) as parse:
+        reading = asyncio.create_task(editor.async_open(hass, entity_id))
+        await parsing.wait()
+        config_writing.async_forget_snapshots(hass)
+        gone.set()
+        assert (await reading).revision == hallway.revision
+
+        parse.reset_mock()
+        await editor.async_open(hass, entity_id)
+        parse.assert_called_once()
 
 
 async def test_read_included_file(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
@@ -15,11 +16,13 @@ from homeassistant.helpers import (
 
 from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.writing import config_writing
+from custom_components.spook.writing.managed_editor import AUTOMATIONS, SCRIPTS
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     AUDIT,
     CHECK,
     FILES,
+    OWNERSHIP,
     SEARCH,
     ask,
 )
@@ -72,6 +75,26 @@ async def test_files(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) ->
         {"kind": "script", "id": "script.caller", "key": "caller"},
         {"kind": "dashboard", "id": "dash-home", "key": "dash-home"},
     ]
+
+
+async def test_listings_only_look(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Every listing reads the same parsed file, so none may change it."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    shared = [await editor.async_files(hass) for editor in (AUTOMATIONS, SCRIPTS)]
+    before = deepcopy(shared)
+
+    handoff = {"type": "spook/editor/handoff", "kind": "automation", "key": "hall"}
+    saved = {"type": "spook/editor/saved_documents", "ids": ["automation.hallway"]}
+    for listing in (FILES, OWNERSHIP, SEARCH, AUDIT, handoff, saved):
+        assert (await ask(client, listing))["success"]
+
+    assert shared == before
+    # And they did read that one, not a copy or a parse of their own.
+    again = await AUTOMATIONS.async_files(hass)
+    assert again["automation.hallway"][1] is shared[0]["automation.hallway"][1]
 
 
 async def test_files_without_scripts(

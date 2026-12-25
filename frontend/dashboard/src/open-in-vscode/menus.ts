@@ -17,7 +17,6 @@ import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import { codeEditorOn, subscribeSpookUserData } from "@spook/shared/user-data";
 import {
   fetchSpookSavedDocuments,
-  SAVED_DOCUMENTS_LIMIT,
   type SpookSavedDocument,
   type SpookSavedDocuments,
 } from "@spook/shared/websocket/editor-saved-documents";
@@ -86,7 +85,8 @@ let switchedOn: boolean | undefined;
 let translate: LocalizeFunc | undefined;
 let translating = false;
 let following = false;
-let lastPage: Page | undefined;
+// Weak: a page somebody left can go, with everything it holds.
+let lastPage: WeakRef<Page> | undefined;
 
 let shown: { line: HTMLElement; place: Place } | undefined;
 let openDialog: HTMLDialogElement | undefined;
@@ -109,9 +109,9 @@ const hostOf = (element: Element): Element | undefined => {
 /** Called after every update of such a page: cheap when nothing changed. */
 export function follow(page: HTMLElement): void {
   try {
-    lastPage = page;
+    lastPage = new WeakRef<Page>(page);
     start();
-    prepare();
+    prepare(page);
   } catch {
     // Something of Home Assistant's was not what Spook expected: its menus
     // stay as they are.
@@ -142,7 +142,10 @@ function start(): void {
 function flip(on: boolean): void {
   switchedOn = on;
   if (on) {
-    prepare();
+    const page = lastPage?.deref();
+    if (page?.isConnected) {
+      prepare(page);
+    }
     return;
   }
 
@@ -152,14 +155,17 @@ function flip(on: boolean): void {
   openDialog?.close();
 }
 
-/** Gets what the next menu needs. With `again`, also what failed before. */
-function prepare(again = false): void {
+/**
+ * Gets what the next menu of this page needs. With `again`, also what failed
+ * before.
+ */
+function prepare(page: Page, again = false): void {
   const hass = getHass();
-  if (!hass || !lastPage || switchedOn === false) {
+  if (!hass || switchedOn === false) {
     return;
   }
 
-  const kind = kindOf(lastPage);
+  const kind = kindOf(page);
   if (kind) {
     // A new one, a renamed one and a removed one all change the registry.
     const { entities } = hass;
@@ -169,7 +175,7 @@ function prepare(again = false): void {
   }
 
   // Home Assistant says "storage" of a dashboard nobody ever saved too.
-  const { lovelace } = lastPage;
+  const { lovelace } = page;
   const dashboard = lovelace?.editMode && savedDashboard(lovelace);
   if (dashboard) {
     const { rawConfig } = lovelace;
@@ -217,21 +223,11 @@ async function askFor(
   answers[kind] = answer;
 
   const ids = idsOf();
-  const parts: string[][] = [];
-  for (let from = 0; from < ids.length; from += SAVED_DOCUMENTS_LIMIT) {
-    parts.push(ids.slice(from, from + SAVED_DOCUMENTS_LIMIT));
-  }
-
   try {
-    const found = await Promise.all(
-      parts.map((part) => fetchSpookSavedDocuments(hass, part)),
-    );
-    answer.documents = Object.assign(
-      {},
-      ...found.map(({ documents }) => documents),
-    );
+    const { documents } = await fetchSpookSavedDocuments(hass, ids);
+    answer.documents = documents;
     // A first save is still on its way when the page shows it.
-    answer.failed = kind === "dashboard" && !answer.documents![ids[0]];
+    answer.failed = kind === "dashboard" && !documents[ids[0]];
   } catch {
     // Spook reloads, or the connection went. The next menu asks again.
     answer.documents = undefined;
@@ -240,16 +236,7 @@ async function askFor(
 }
 
 /** The line in this menu that ours goes below, or the end of a group. */
-function placeIn(menu: Menu, path: EventTarget[]): Place | undefined {
-  const page = path.find(
-    (element): element is Page =>
-      element instanceof HTMLElement &&
-      (element.localName === DASHBOARD || kindOf(element) !== undefined),
-  );
-  if (!page) {
-    return;
-  }
-
+function placeIn(menu: Menu, page: Page): Place | undefined {
   const lines = [...menu.children] as (Element & { value?: unknown })[];
   const host = hostOf(menu);
   const editInYaml =
@@ -302,12 +289,24 @@ function onShow(event: Event): void {
     // row of a list can be about something else than it was before.
     shown?.line.remove();
     shown = undefined;
-    prepare(true);
+
+    // A menu of another page has nothing to do with this, so there is nothing
+    // to ask for either.
+    const page = path.find(
+      (element): element is Page =>
+        element instanceof HTMLElement &&
+        (element.localName === DASHBOARD || kindOf(element) !== undefined),
+    );
+    if (!page) {
+      return;
+    }
+
+    prepare(page, true);
     if (!switchedOn || !translate) {
       return;
     }
 
-    const place = placeIn(menu, path);
+    const place = placeIn(menu, page);
     if (!place) {
       return;
     }

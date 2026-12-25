@@ -128,12 +128,15 @@ class Taint:
             if entity_id in self.entities:
                 return self._reads(entity_id)
 
-        tainted_domains = {
-            split_entity_id(entity_id)[0]: entity_id for entity_id in self.entities
-        }
-        for domain in sorted(domains):
-            if (entity_id := tainted_domains.get(domain)) is not None:
-                return self._reads(entity_id)
+        # This goes over everything that changed, and a call to many entities
+        # asks about each of them. So only when a domain is what it is about.
+        if domains:
+            tainted_domains = {
+                split_entity_id(entity_id)[0]: entity_id for entity_id in self.entities
+            }
+            for domain in sorted(domains):
+                if (entity_id := tainted_domains.get(domain)) is not None:
+                    return self._reads(entity_id)
 
         if all_states and self.entities:
             return self._reads(min(self.entities))

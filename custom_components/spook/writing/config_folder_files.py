@@ -259,6 +259,8 @@ def marker_of_text(folder: ConfigFolder, path: str, digest: str) -> str:
 class Draft:  # pylint: disable=too-many-instance-attributes
     """A file that is being written, next to the one it becomes."""
 
+    path: str
+    #: Where that led when it started, once its links are followed.
     names: tuple[str, ...]
     size: int
     folder: int
@@ -327,7 +329,7 @@ def start_draft(folder: ConfigFolder, path: str, size: int) -> Draft:
             0o600,
             dir_fd=place.folder,
         )
-        return Draft(place.names, size, os.dup(place.folder), file, temporary)
+        return Draft(path, place.names, size, os.dup(place.folder), file, temporary)
 
 
 def finish_draft(
@@ -364,8 +366,9 @@ def _finish(
         raise FolderRefusedError(Reason.CHANGED)
 
     with ExitStack() as stack:
-        place = folder.place(stack, "/".join(draft.names))
-        # The folder can have been moved, with something else in its place.
+        place = folder.place(stack, draft.path)
+        # A link on the way can lead somewhere else by now. And the folder can
+        # have been moved, with something else in its place.
         if place.names != draft.names or not os.path.samestat(
             os.fstat(place.folder), os.fstat(draft.folder)
         ):

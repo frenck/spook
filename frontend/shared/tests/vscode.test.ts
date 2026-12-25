@@ -5,10 +5,7 @@ import {
   openVSCodeForTheWeb,
   vscodeAddress,
 } from "../src/vscode";
-import {
-  fetchSpookSavedDocuments,
-  SAVED_DOCUMENTS_LIMIT,
-} from "../src/websocket/editor-saved-documents";
+import { fetchSpookSavedDocuments } from "../src/websocket/editor-saved-documents";
 
 const TICKET = "0123456789abcdef".repeat(3);
 const HALL = { kind: "automation", key: "hall" } as const;
@@ -110,14 +107,22 @@ it("opens VS Code for the Web without a ticket", () => {
   );
 });
 
-it("asks about no more documents than Spook takes", async () => {
-  const hass = answering({ documents: {} });
+it("asks about every document, in parts that Spook takes", async () => {
+  const documentsOf = (ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, { kind: "script", key: id }]));
+  const callWS = vi.fn(async ({ ids }: { ids: string[] }) => ({
+    documents: documentsOf(ids),
+  }));
+  const hass = { callWS } as unknown as Parameters<
+    typeof fetchSpookSavedDocuments
+  >[0];
   const ids = Array.from({ length: 1200 }, (_, index) => `script.s${index}`);
 
-  await fetchSpookSavedDocuments(hass, ids);
+  const answer = await fetchSpookSavedDocuments(hass, ids);
 
-  expect(hass.callWS).toHaveBeenCalledExactlyOnceWith({
-    type: "spook/editor/saved_documents",
-    ids: ids.slice(0, SAVED_DOCUMENTS_LIMIT),
-  });
+  expect(answer).toEqual({ documents: documentsOf(ids) });
+  expect(callWS.mock.calls).toEqual([
+    [{ type: "spook/editor/saved_documents", ids: ids.slice(0, 1000) }],
+    [{ type: "spook/editor/saved_documents", ids: ids.slice(1000) }],
+  ]);
 });

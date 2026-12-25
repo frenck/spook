@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import TYPE_CHECKING, Any, Final
 
 import pytest
@@ -289,6 +290,165 @@ async def test_identical_versions_are_the_same_whatever_happens(
     assert answer["identical"] is True
 
 
+def _fires(**data: Any) -> dict[str, Any]:
+    """Return a step that fires an event with this data."""
+    return {"event": "meeting", "event_data": data}
+
+
+@pytest.mark.parametrize(
+    ("saved", "draft"),
+    [
+        # A name in the data of somebody is no name of the step.
+        *(
+            (_fires(**{key: "one"}), _fires(**{key: "other"}))
+            for key in ("id", "alias", "note", "description")
+        ),
+        (_fires(more={"id": 1}), _fires(more={"id": 2})),
+        ({**BOO, "data": {"id": 1}}, {**BOO, "data": {"id": 2}}),
+        # Python takes these for the same, and who gets them does not.
+        (_fires(ok=True), _fires(ok=1)),
+        (_fires(level=1), _fires(level=1.0)),
+        # Further on than an answer shows of it.
+        (_fires(said="x" * 1000 + "a"), _fires(said="x" * 1000 + "b")),
+    ],
+)
+async def test_data_that_is_different(
+    hass: HomeAssistant, saved: dict[str, Any], draft: dict[str, Any]
+) -> None:
+    """Test every difference in what a step sends counts."""
+    answer = await _compared(hass, automation(saved), automation(draft))
+
+    assert "identical" not in answer
+    assert answer["same"] is False
+    assert answer["differences"] == [
+        {
+            "what": "step",
+            "saved": "action/0",
+            "draft": "action/0",
+            "different": ["data"],
+        }
+    ]
+
+
+@pytest.mark.parametrize("key", ["id", "alias", "note", "description"])
+async def test_data_that_is_not_known(hass: HomeAssistant, key: str) -> None:
+    """Test two things under a name are not called the same without knowing it."""
+    answer = await _compared(
+        hass,
+        automation(_fires(**{key: "{{ trigger.one ~ 'a' }}"})),
+        automation(_fires(**{key: "{{ trigger.one ~ 'b' }}"})),
+    )
+
+    assert answer["same"] is None
+
+
+async def test_variables_in_another_order(hass: HomeAssistant) -> None:
+    """Test a variable reads the ones that are before it."""
+    says = {"action": "notify.phone", "data": {"message": "{{ second }}"}}
+    one = {"first": "Boo", "second": "{{ first | default('Nobody') }}"}
+    other = dict(reversed(one.items()))
+
+    for saved, draft in (
+        (automation({"variables": one}, says), automation({"variables": other}, says)),
+        (automation(says, variables=one), automation(says, variables=other)),
+    ):
+        answer = await _compared(hass, saved, draft)
+
+        assert answer["same"] is False
+        assert [found["different"] for found in answer["differences"]] == [["data"]]
+
+
+async def test_the_order_of_other_keys_does_nothing(hass: HomeAssistant) -> None:
+    """Test a step with its keys the other way around is written the same."""
+    fires = _fires(one=1, two=2)
+    turned = {
+        "event_data": dict(reversed(fires["event_data"].items())),
+        "event": "meeting",
+    }
+
+    answer = await _compared(
+        hass, automation(PARALLEL, fires), automation(PARALLEL, turned)
+    )
+
+    assert answer["identical"] is True
+
+
+async def test_another_trigger_id(hass: HomeAssistant) -> None:
+    """Test the ID of a trigger is read by a condition, so it is no name."""
+    only_door = {"if": [{"condition": "trigger", "id": "door"}], "then": [HALL]}
+    saved = automation(only_door)
+    draft = automation(only_door)
+    draft["triggers"] = [{**draft["triggers"][0], "id": "gate"}]
+
+    answer = await _compared(hass, saved, draft, trigger={"index": 0})
+    assert answer["same"] is False
+
+    other_id = {"if": [{"condition": "trigger", "id": "gate"}], "then": [HALL]}
+    answer = await _compared(hass, saved, automation(other_id), trigger={"index": 0})
+    assert answer["same"] is False
+
+
+async def test_names_all_the_way_down(hass: HomeAssistant) -> None:
+    """Test a name does nothing, wherever a name is one."""
+
+    def named(name: str) -> dict[str, Any]:
+        """Return an automation with this name on everything that can have one."""
+        door = {**DOOR_OPEN, "alias": name}
+        hall = {**HALL, "alias": name}
+        return automation(
+            PARALLEL,
+            {"alias": name, "if": [door], "then": [hall], "else": [hall]},
+            {
+                "choose": [{"alias": name, "conditions": [door], "sequence": [hall]}],
+                "default": [hall],
+            },
+            {"repeat": {"while": [door], "sequence": [hall]}},
+            {"parallel": [{"sequence": [hall]}]},
+            alias=name,
+            description=name,
+            conditions=[{"condition": "or", "alias": name, "conditions": [door]}],
+        )
+
+    answer = await _compared(hass, named("One"), named("Other"))
+
+    assert answer["identical"] is True
+
+
+@pytest.mark.parametrize("key", ["alias", "id"])
+async def test_another_name_for_what_it_waits_for(
+    hass: HomeAssistant, key: str
+) -> None:
+    """Test it waits for the same thing, whatever that is called."""
+    door = {"trigger": "state", "entity_id": "binary_sensor.door"}
+
+    answer = await _compared(
+        hass,
+        automation({"wait_for_trigger": [{**door, key: "one"}]}),
+        automation({"wait_for_trigger": [{**door, key: "other"}]}),
+    )
+
+    assert answer["same"] is True
+
+
+async def test_script_fields(hass: HomeAssistant) -> None:
+    """Test what is said about a field does nothing, whatever the field is called."""
+
+    def with_field(name: str, about: str) -> dict[str, Any]:
+        """Return a script that takes one field."""
+        return {"fields": {name: {"description": about}}, "sequence": [PARALLEL]}
+
+    async def identical(saved: dict[str, Any], draft: dict[str, Any]) -> bool:
+        """Return whether at most the names differ."""
+        answer = await async_editor_dry_run(
+            hass, Question(kind="script", config=draft, saved=saved)
+        )
+        return answer["compared"].get("identical", False)
+
+    saved = with_field("id", "One")
+    assert await identical(saved, with_field("id", "Other"))
+    assert not await identical(saved, with_field("alias", "One"))
+
+
 async def test_both_see_the_same_moment(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -311,6 +471,38 @@ async def test_both_see_the_same_moment(
     assert len(walks) == len((saved, draft))
     assert answer["differences"] == [
         {"what": "only", "in": "draft", "draft": "action/0"}
+    ]
+
+
+async def test_the_home_does_not_wait_for_the_comparison(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test two long runs are held against each other outside the event loop."""
+    real = editor.compared
+    on_the_loop: list[bool] = []
+
+    def _where(*sides: Any) -> dict[str, Any]:
+        on_the_loop.append(threading.get_ident() == hass.loop_thread_id)
+        return real(*sides)
+
+    monkeypatch.setattr(editor, "compared", _where)
+    answer = await _compared(hass, automation(HALL), automation(BOO, HALL))
+
+    assert on_the_loop == [False]
+    assert answer["same"] is False
+
+
+async def test_steps_that_moved_are_matched_in_order(hass: HomeAssistant) -> None:
+    """Test the first of two steps that are alike goes with the first of two."""
+    answer = await _compared(
+        hass,
+        automation(BOO, BOO, HALL, COFFEE, WAIT),
+        automation(HALL, COFFEE, WAIT, BOO, BOO),
+    )
+
+    assert answer["differences"] == [
+        {"what": "order", "saved": "action/0", "draft": "action/3"},
+        {"what": "order", "saved": "action/1", "draft": "action/4"},
     ]
 
 

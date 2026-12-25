@@ -271,6 +271,7 @@ export function registerValidation(
         remote,
         draft,
         doc.getText(),
+        reason !== "edit",
       );
       if (!active()) {
         if (reason === "rejected")

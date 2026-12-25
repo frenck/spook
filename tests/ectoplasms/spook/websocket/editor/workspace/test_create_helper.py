@@ -163,6 +163,23 @@ async def test_two_at_once(
     assert len(_stored(hass)) == 1
 
 
+async def test_no_access_left_when_its_turn_comes(
+    hass: HomeAssistant, client: MockHAClientWebSocket
+) -> None:
+    """What waited for another helper is not made for an editor that is gone."""
+    async with hass.data.setdefault("spook_input_boolean_create_lock", asyncio.Lock()):
+        await client.send_json_auto_id(
+            {**CREATE_HELPER, "entity_id": GUESTS, "helper": {"name": "Any"}}
+        )
+        # The next answer is there only after the home has seen the first one.
+        assert (await ask(client, CHECK))["success"]
+
+    answer = await client.receive_json()
+
+    assert answer["error"]["code"] == "negotiation_required"
+    assert not _stored(hass)
+
+
 async def test_removed_before(
     hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:

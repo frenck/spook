@@ -541,3 +541,14 @@ async def test_a_device_is_asked_about_first(
     answer = await _ask(hass, config, check_devices=frozenset({"hue"}))
     assert len(checked) == 1
     assert "problem" not in answer
+
+
+@pytest.mark.parametrize("watches", [1, "light.hall", [{"light.hall": 1}], None])
+async def test_data_that_is_called_watches(hass: HomeAssistant, watches: Any) -> None:
+    """Test the data of somebody can have any name, and names no entity."""
+    step = {"event": "meeting", "event_data": {"watches": watches}}
+
+    answer = await _ask(hass, automation(step, variables={"watches": watches}))
+
+    assert answer["run"]["steps"][0]["data"]["value"] == {"watches": watches}
+    assert list(answer["entities"]) == ["binary_sensor.door"]

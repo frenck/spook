@@ -15,6 +15,8 @@ from ....ui_helpers.managing import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
 
 # The helpers that are only a name and a few settings. The other ones have a
@@ -44,16 +46,30 @@ def can_be_created(entity_id: str) -> bool:
 
 
 async def async_create_helper(
-    hass: HomeAssistant, entity_id: str, helper: dict[str, Any]
+    hass: HomeAssistant,
+    entity_id: str,
+    helper: dict[str, Any],
+    check: Callable[[], None],
 ) -> None:
     """Create a helper that works right away, or raise with nothing made.
 
     Home Assistant remembers a helper that was removed, and gives a new one
     with the same name everything the old one had. One that was disabled
     would come back disabled, under the name somebody gave it back then.
+
+    Another one may be made first. `check` says whether the editor may still
+    make this one when its turn comes, and raises when not.
     """
+
+    async def prepare(data: dict[str, Any]) -> dict[str, Any]:
+        """Check right before it is made, and make it as it was asked for."""
+        check()
+        return data
+
     domain, _ = split_entity_id(entity_id)
-    item, made = await async_create_stored_helper(hass, domain, helper, entity_id)
+    item, made = await async_create_stored_helper(
+        hass, domain, helper, entity_id, prepare
+    )
     collection = async_get_storage_collection(hass, domain)
 
     # Without an entity by this ID, the helper is not what was asked for.
@@ -70,4 +86,4 @@ async def async_create_helper(
     # making it again does.
     if entry.disabled_by:
         await collection.async_delete_item(item[CONF_ID])
-        await async_create_stored_helper(hass, domain, helper, entity_id)
+        await async_create_stored_helper(hass, domain, helper, entity_id, prepare)

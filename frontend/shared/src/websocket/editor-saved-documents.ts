@@ -21,12 +21,23 @@ export interface SpookSavedDocuments {
 }
 
 /** The most Spook takes in one go. */
-export const SAVED_DOCUMENTS_LIMIT = 1000;
+const LIMIT = 1000;
 
-export const fetchSpookSavedDocuments = (
+/** Asks about all of these, in as many parts as that takes. */
+export const fetchSpookSavedDocuments = async (
   hass: Pick<HomeAssistant, "callWS">,
   ids: readonly string[],
-): Promise<SpookSavedDocuments> =>
-  callSpookCommand<SpookSavedDocuments>(hass, "spook/editor/saved_documents", {
-    ids: ids.slice(0, SAVED_DOCUMENTS_LIMIT),
-  });
+): Promise<SpookSavedDocuments> => {
+  const documents: SpookSavedDocuments["documents"] = {};
+
+  for (let from = 0; from < ids.length; from += LIMIT) {
+    const part = await callSpookCommand<SpookSavedDocuments>(
+      hass,
+      "spook/editor/saved_documents",
+      { ids: ids.slice(from, from + LIMIT) },
+    );
+    Object.assign(documents, part.documents);
+  }
+
+  return { documents };
+};

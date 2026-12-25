@@ -555,6 +555,62 @@ def test_folder_moved_while_writing(home: Path) -> None:
     assert names_in(home / "moved") == ["kitchen.yaml"]
 
 
+@pytest.mark.parametrize("over", [True, False], ids=["over a file", "a new file"])
+def test_link_moved_while_writing(home: Path, *, over: bool) -> None:
+    """A file does not end up where a link led when it started."""
+    for name in ("first", "second"):
+        (home / name).mkdir()
+        if over:
+            write(home / name / "file.txt", name)
+    link = home / "link"
+    path = "link/file.txt"
+    link.symlink_to("first")
+    before = everything(home)
+
+    with open_folder(home) as folder:
+        seen = look(folder, path)["marker"] if over else None
+        draft = start_draft(folder, path, 3)
+        draft.add(0, b"new")
+        link.unlink()
+        link.symlink_to("second")
+        with pytest.raises(FolderRefusedError) as caught:
+            finish_draft(folder, draft, seen, allowed)
+
+        assert caught.value.reason is Reason.CHANGED
+        link.unlink()
+        link.symlink_to("first")
+        assert everything(home) == before
+
+        # The same way there and back is no change.
+        draft = start_draft(folder, path, 3)
+        draft.add(0, b"new")
+        finish_draft(folder, draft, seen, allowed)
+
+    assert (home / "first" / "file.txt").read_text("utf-8") == "new"
+
+
+def test_linked_file_moved_while_writing(home: Path) -> None:
+    """Nor over the file a link was about when it started."""
+    write(home / "first.txt", "first")
+    write(home / "second.txt", "second")
+    link = home / "link.txt"
+    link.symlink_to("first.txt")
+
+    with open_folder(home) as folder:
+        seen = look(folder, "link.txt")["marker"]
+        draft = start_draft(folder, "link.txt", 3)
+        draft.add(0, b"new")
+        link.unlink()
+        link.symlink_to("second.txt")
+        with pytest.raises(FolderRefusedError) as caught:
+            finish_draft(folder, draft, seen, allowed)
+
+    assert caught.value.reason is Reason.CHANGED
+    assert (home / "first.txt").read_text("utf-8") == "first"
+    assert (home / "second.txt").read_text("utf-8") == "second"
+    assert left_in(home) == []
+
+
 def test_limits(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A file that is too large, or a disk that would be full, is refused."""
     with open_folder(home) as folder, pytest.raises(FolderRefusedError) as caught:
