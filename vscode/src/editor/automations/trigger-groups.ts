@@ -56,7 +56,7 @@ export function triggerSummary({ definitions }: TriggerGroup) {
   const parts: string[] = [];
   const count = definitions.length;
   if (count > 1) parts.push(countText(count, "{0} trigger", "{0} triggers"));
-  else if (first?.implicit) parts.push("Automatic ID");
+  else if (first?.implicit) parts.push(t("Automatic ID"));
   if (first?.title) parts.push(compact(first.title, 50));
   if (definitions.length && definitions.every((d) => d.disabled))
     parts.push(t("Disabled"));
@@ -85,7 +85,7 @@ export function triggerCard(group: TriggerGroup): HoverCard {
   const count = references.length;
   const titles = definitions.slice(0, 3).map((entry) => {
     const label = entry.title || t("Trigger");
-    return entry.disabled ? label + " (disabled)" : label;
+    return entry.disabled ? t("{0} (disabled)", label) : label;
   });
   if (definitions.length > titles.length)
     titles.push(t("{0} more", "+" + (definitions.length - titles.length)));
@@ -96,7 +96,7 @@ export function triggerCard(group: TriggerGroup): HoverCard {
       definitions.length > 1
         ? countText(definitions.length, "{0} trigger", "{0} triggers")
         : definitions[0]?.implicit
-          ? "Automatic trigger ID"
+          ? t("Automatic trigger ID")
           : t("Trigger ID"),
     description: [
       ...titles,

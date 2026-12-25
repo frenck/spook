@@ -70,7 +70,7 @@ interface FromEditor {
   end?: End;
 }
 
-type Trouble = "away" | "mistake" | "large";
+type Trouble = "away" | "mistake" | "undrawn" | "large";
 
 type End = "closed" | "home" | "unsupported" | "rights";
 
@@ -429,7 +429,7 @@ class DraftPage {
     if (failed) {
       // Nobody knows what is on screen, so no change can count from it.
       this._version = 0;
-      this._tell("mistake");
+      this._tell("undrawn");
       void this._catchUp();
       return;
     }

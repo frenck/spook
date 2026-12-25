@@ -471,12 +471,33 @@ it("goes on after a draft that could not be drawn", async () => {
   await draft(2, views("Porch"));
   expect(scroll).toHaveBeenCalled();
   await settle(1500);
-  expect(ghost().status).toBe("mistake");
+  expect(ghost().status).toBe("undrawn");
 
   await draft(3, views("Attic"));
   expect(root.lovelace!.config).toEqual(views("Attic"));
   expect(ghost().status).toBe("");
   expect(last("shown")).toBeGreaterThanOrEqual(0);
+});
+
+it("says so when not even the first draft could be drawn", async () => {
+  await start();
+  const { navigation } = window;
+  Object.defineProperty(window, "navigation", {
+    configurable: true,
+    get: () => {
+      throw new Error("unexpected");
+    },
+  });
+  await draft(1, views("Hall"));
+  expect(ghost().cover).toBe("none_undrawn");
+
+  Object.defineProperty(window, "navigation", {
+    configurable: true,
+    value: navigation,
+    writable: true,
+  });
+  await draft(2, views("Porch"));
+  expect(ghost()).toMatchObject({ cover: "", status: "" });
 });
 
 it("a mistake that comes while it draws is still one after that", async () => {

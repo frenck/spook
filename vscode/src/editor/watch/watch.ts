@@ -157,7 +157,7 @@ export function registerWatch(
             ? item.accessibilityInformation?.label
             : accessible(name, name !== id && id, reason).label,
           item.command?.title,
-          item.contextValue !== "spook.watchPin" && "Open Definition",
+          item.contextValue !== "spook.watchPin" && t("Open Definition"),
         );
         return item;
       },

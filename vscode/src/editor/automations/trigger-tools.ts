@@ -180,12 +180,11 @@ function providers(
             match.scope.groups,
             match.entry,
           )) {
-            const label =
-              "Change trigger ID from “" +
-              display(match.entry.id) +
-              "” to “" +
-              display(group.id) +
-              "”";
+            const label = t(
+              "Change trigger ID from “{0}” to “{1}”",
+              display(match.entry.id),
+              display(group.id),
+            );
             const action = new CodeAction(
               [label, triggerSummary(group)].filter(Boolean).join(" · "),
               CodeActionKind.QuickFix,

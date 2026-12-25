@@ -9,13 +9,14 @@ import { ghostMarkup } from "../elements/common/ghost";
 export type Translate = (key: string) => string;
 
 /** Why the draft on screen is not the newest one. */
-export type State = "away" | "mistake" | "large" | "waiting";
+export type State = "away" | "mistake" | "undrawn" | "large" | "waiting";
 
 type Face = "content" | "asleep" | "puzzled" | "spooked" | "peek" | "looking";
 
 const faces: Partial<Record<State, Face>> = {
   away: "asleep",
   mistake: "puzzled",
+  undrawn: "puzzled",
   large: "puzzled",
 };
 
@@ -25,6 +26,7 @@ const coverFaces: Record<string, Face> = {
   end_unsupported: "puzzled",
   none_large: "puzzled",
   none_mistake: "puzzled",
+  none_undrawn: "puzzled",
 };
 
 // Everybody has a mistake in their YAML halfway a word.
