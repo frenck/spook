@@ -1,15 +1,12 @@
 import type { Webview } from "vscode";
 import { locale } from "../../../i18n.ts";
-import { htmlText } from "../../../webview-text.ts";
+import { escape, htmlText } from "../../../webview-text.ts";
 import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
 import { styles } from "../../../pages/styles.ts";
 import type { Leaf } from "../tree/inventory.ts";
 import { chartScript, chartStyles } from "./chart.ts";
 import { interactions, inspectionStyles } from "./page-ui.ts";
-
-const escape = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 export function page(
   home: string,

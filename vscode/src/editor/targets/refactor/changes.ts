@@ -90,13 +90,3 @@ export async function proposals(
   }
   return { files, skipped };
 }
-
-export function previewText({ text, changes }: Proposal) {
-  let start = 0;
-  let result = "";
-  for (const edit of changes) {
-    result += text.slice(start, edit.start) + edit.text;
-    start = edit.end;
-  }
-  return result + text.slice(start);
-}

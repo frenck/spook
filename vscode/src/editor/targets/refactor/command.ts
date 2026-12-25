@@ -22,13 +22,9 @@ import {
 } from "../target-health.ts";
 import { pickReplacement } from "../target-picker.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
+import { appliedText } from "../text-edits.ts";
 import { applyChanges } from "./apply.ts";
-import {
-  type Proposal,
-  managedFiles,
-  proposals,
-  previewText,
-} from "./changes.ts";
+import { type Proposal, managedFiles, proposals } from "./changes.ts";
 import { linkedFiles } from "./linked.ts";
 import { registerPreviews } from "../../yaml/diff-preview.ts";
 import { reviewChanges } from "./review.ts";
@@ -158,7 +154,7 @@ export function registerReplacement(
         previews.show(
           `${ref.id} → ${pick.id} · ${file.label}`,
           file.text,
-          previewText(file),
+          appliedText(file.text, file.changes),
         ),
       current,
     );

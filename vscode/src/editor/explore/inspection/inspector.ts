@@ -200,7 +200,7 @@ export async function inspectAttributes(
   }
 }
 
-export async function inspectHistory(
+async function inspectHistory(
   remote: Remote,
   id: string,
   current: () => boolean,

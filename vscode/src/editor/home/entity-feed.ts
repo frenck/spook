@@ -1,3 +1,4 @@
+import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
 import {
@@ -149,5 +150,47 @@ export function entityFeed(
       dirty = true;
     }
     return dirty;
+  };
+}
+
+export type LiveEntities = ReadonlyMap<string, Entity | undefined>;
+
+// Follows some entities until the caller calls what it returns, also when the
+// home did not answer yet. `changed` gets every entity known so far: the first
+// time that is all of them, with undefined for the ones the home does not have.
+export function followEntities(
+  client: Pick<EditorClient, "subscribe">,
+  ids: readonly string[],
+  changed: (states: LiveEntities, event: unknown) => void,
+  failed: () => void,
+) {
+  // An empty filter asks Home Assistant for every entity in the home.
+  if (!ids.length) return () => {};
+
+  const states = new Map<string, Entity | undefined>();
+  const update = entityFeed(ids, states);
+  let stopped = false;
+  let unsubscribe: (() => void) | undefined;
+
+  void client
+    .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
+      if (!stopped && update(event)) changed(states, event);
+    })
+    .then(
+      (value) => {
+        if (stopped) value();
+        else unsubscribe = value;
+      },
+      () => {
+        if (stopped) return;
+        stopped = true;
+        failed();
+      },
+    );
+
+  return () => {
+    stopped = true;
+    unsubscribe?.();
+    unsubscribe = undefined;
   };
 }

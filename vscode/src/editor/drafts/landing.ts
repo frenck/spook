@@ -11,8 +11,7 @@ import { displayName } from "../../connection/home.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { accessible } from "../accessibility.ts";
-import type { Entity } from "../home/entities.ts";
-import { entityFeed } from "../home/entity-feed.ts";
+import { followEntities } from "../home/entity-feed.ts";
 import { parseDraft, type DocumentRef, type Draft } from "./draft.ts";
 import { shorten } from "./shorten.ts";
 
@@ -169,22 +168,15 @@ export function saveLanding(
       !validLinkId("entity", ref.id)
     )
       return;
-    const states = new Map<string, Entity | undefined>();
-    const update = entityFeed([ref.id], states);
-    const message = landed;
-    void remote.client
-      .subscribe("subscribe_entities", { entity_ids: [ref.id] }, (event) => {
-        if (landed !== message || !update(event)) return;
+    stop = followEntities(
+      remote.client,
+      [ref.id],
+      (states) => {
         state = states.get(ref.id)?.state;
         display();
-      })
-      .then(
-        (unsubscribe) => {
-          if (landed === message) stop = unsubscribe;
-          else unsubscribe();
-        },
-        () => undefined, // The save is still true without a state.
-      );
+      },
+      () => undefined, // The save is still true without a state.
+    );
   }
 
   function show(save: Landed) {

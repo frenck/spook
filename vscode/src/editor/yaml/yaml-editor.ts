@@ -48,7 +48,7 @@ import { registerColors } from "./colors.ts";
 import { registerInputFixes } from "../validation/input-fixes.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
-import { registerOutline } from "../navigation/outline-provider.ts";
+import { registerDocumentSymbols } from "../navigation/outline-provider.ts";
 import { registerMistakeFixes } from "./mistakes/fixes.ts";
 import { yamlMistakes } from "./mistakes/mistakes.ts";
 import { diagnostics, isFieldError } from "./diagnostics.ts";
@@ -314,7 +314,7 @@ export function registerYamlEditor(
     registerColors(),
     registerConfigurationHighlighting(),
     registerIconCompletion(resolve),
-    registerOutline(lookup),
+    registerDocumentSymbols(lookup),
     registerSelection(),
     registerInputFixes(resolve),
     registerNotes(lookup),

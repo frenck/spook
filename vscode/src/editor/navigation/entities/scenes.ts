@@ -1,5 +1,5 @@
 import { isScalar, isSeq } from "yaml";
-import { literalId } from "./literal-id.ts";
+import { literalId, type Definition } from "./literal-id.ts";
 import { rows } from "../../completion/action-position.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
@@ -14,13 +14,6 @@ const scopes = new Set([
   "homeassistant",
   "scene",
 ]);
-
-type Definition = {
-  domain: string;
-  uniqueId: string;
-  start: number;
-  end: number;
-};
 
 export function sceneDefinitions(
   doc: ConfigurationDocument,

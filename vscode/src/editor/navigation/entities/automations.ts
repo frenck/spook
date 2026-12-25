@@ -5,14 +5,7 @@ import {
   configurationYaml,
   type ConfigurationDocument,
 } from "../../configuration/sections.ts";
-import { literalId } from "./literal-id.ts";
-
-type Definition = {
-  domain: string;
-  uniqueId: string;
-  start: number;
-  end: number;
-};
+import { literalId, type Definition } from "./literal-id.ts";
 
 function automation(row: YAMLMap) {
   if (

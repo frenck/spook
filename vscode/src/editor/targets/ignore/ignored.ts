@@ -1,4 +1,5 @@
 import { mapping } from "../../../protocol/values.ts";
+import { mentions } from "../text-edits.ts";
 import { finds, type Finds, type Missing } from "./missing.ts";
 
 export const itemKinds = ["automation", "script", "dashboard"] as const;
@@ -118,20 +119,8 @@ export function verdict(
   return { state: "ignored", finding: found[0] };
 }
 
-const part = /[\p{L}\p{N}_-]/u;
+const partOfName = /[\p{L}\p{N}_-]/u;
 
-// How often a text names this, and not something longer with this in it.
 export function uses(text: string, id: string) {
-  let count = 0;
-  for (
-    let at = text.indexOf(id);
-    at >= 0 && id;
-    at = text.indexOf(id, at + id.length)
-  )
-    if (
-      !part.test(text[at - 1] ?? "") &&
-      !part.test(text[at + id.length] ?? "")
-    )
-      count++;
-  return count;
+  return mentions(text, id, partOfName);
 }

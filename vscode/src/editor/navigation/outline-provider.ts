@@ -46,7 +46,9 @@ function documentSymbols(
   });
 }
 
-export function registerOutline(lookup: (uri: Uri) => Draft | undefined) {
+export function registerDocumentSymbols(
+  lookup: (uri: Uri) => Draft | undefined,
+) {
   return languages.registerDocumentSymbolProvider(
     { scheme: "spook" },
     {

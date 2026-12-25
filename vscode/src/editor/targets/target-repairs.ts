@@ -11,6 +11,7 @@ import {
   validTargetId,
   type TargetReference,
 } from "./target-references.ts";
+import { appliedText } from "./text-edits.ts";
 import type { Match } from "./entity-filter.ts";
 import type { Target } from "./target-registry.ts";
 
@@ -143,7 +144,6 @@ export function repairEdits(
   const current = new Map(scanned.map((ref) => [ref.start, ref]));
   const edits = [];
   let previous = 0;
-  let updated = "";
   for (const { start, end, id, kind: targetKind } of [...refs].sort(
     (a, b) => a.start - b.start,
   )) {
@@ -158,13 +158,10 @@ export function repairEdits(
       text.slice(start, end) !== id
     )
       throw new Error(t("The target changed. Choose the reference again."));
-    const value = replacementText(text, start, replacement);
-    edits.push({ start, end, text: value });
-    updated += text.slice(previous, start) + value;
+    edits.push({ start, end, text: replacementText(text, start, replacement) });
     previous = end;
   }
-  updated += text.slice(previous);
-  checkReplaceable(updated, kind);
+  checkReplaceable(appliedText(text, edits), kind);
   return edits;
 }
 

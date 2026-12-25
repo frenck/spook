@@ -1,7 +1,7 @@
 import { conditionEntities } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Entity } from "../home/entities.ts";
-import { entityFeed } from "../home/entity-feed.ts";
+import { followEntities, type LiveEntities } from "../home/entity-feed.ts";
 
 function referencedIds(conditions: unknown[]) {
   const ids = new Set<string>();
@@ -18,35 +18,32 @@ type Client = Pick<EditorClient, "subscribe">;
 export function conditionFeed(repaint: () => void) {
   let client: Client | undefined;
   let key = "";
-  let revision = 0;
   let stop: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const states = new Map<string, Entity | undefined>();
+  let states: LiveEntities = new Map();
 
   function follow(next: Client | undefined, conditions: unknown[]) {
     const ids = referencedIds(conditions);
     const selection = ids.join(",");
     if (client === next && key === selection) return;
-    const generation = ++revision;
     client = next;
     key = selection;
     clearTimeout(timer);
     timer = undefined;
     stop?.();
     stop = undefined;
-    states.clear();
+    states = new Map();
     repaint();
-    // Home Assistant treats an empty filter as a request for the entire home.
-    if (!next || !ids.length) return;
-    const update = entityFeed(ids, states);
-    let initial = true;
-    void next
-      .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
-        if (generation !== revision || !update(event)) return;
+    if (!next) return;
+
+    stop = followEntities(
+      next,
+      ids,
+      (live) => {
         // A keyboard user can open the hover straight from the checks
         // picker. Publish the initial evidence before batching later changes.
-        if (initial) {
-          initial = false;
+        if (states !== live) {
+          states = live;
           repaint();
           return;
         }
@@ -54,20 +51,14 @@ export function conditionFeed(repaint: () => void) {
           timer = undefined;
           repaint();
         }, 100);
-      })
-      .then(
-        (unsubscribe) => {
-          if (generation === revision) stop = unsubscribe;
-          else unsubscribe();
-        },
-        () => {
-          if (generation !== revision) return;
-          // So the next time somebody looks, it is asked again.
-          key = "";
-          states.clear();
-          repaint();
-        },
-      );
+      },
+      () => {
+        // So the next time somebody looks, it is asked again.
+        key = "";
+        states = new Map();
+        repaint();
+      },
+    );
   }
   return {
     follow,

@@ -48,13 +48,7 @@ function separator(label: string): Row {
   return { label, kind: QuickPickItemKind.Separator };
 }
 
-export function questionRows({
-  item,
-  inventory,
-  hints,
-  before,
-  canFinish,
-}: Question) {
+function questionRows({ item, inventory, hints, before, canFinish }: Question) {
   const chosenBefore = t("You chose this before");
   // This one comes first, so Enter without looking changes nothing. It says
   // no more than this, because the filter looks at every word here.

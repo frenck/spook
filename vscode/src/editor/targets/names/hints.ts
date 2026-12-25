@@ -22,7 +22,7 @@ function saysName(id: string, name: string) {
   return words.every((word) => known.includes(word));
 }
 
-export function shortName(name: string) {
+function shortName(name: string) {
   return name.length > longest
     ? name.slice(0, longest - 1).trimEnd() + "…"
     : name;

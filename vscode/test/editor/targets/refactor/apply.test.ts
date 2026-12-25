@@ -5,9 +5,9 @@ import type { Uri } from "vscode";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import {
   proposals,
-  previewText,
   type Candidate,
 } from "../../../../src/editor/targets/refactor/changes.ts";
+import { appliedText } from "../../../../src/editor/targets/text-edits.ts";
 
 const api =
   "data:text/javascript," +
@@ -100,7 +100,7 @@ async function fixture() {
 test("a single text edit applies only selected replacement spans and matches the diff", async () => {
   const { result, edits, run } = await fixture();
   assert.equal(
-    previewText(result.files[0]),
+    appliedText(result.files[0].text, result.files[0].changes),
     text.replace("light.old", "light.new"),
   );
   await run();

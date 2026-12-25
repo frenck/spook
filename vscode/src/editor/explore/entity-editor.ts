@@ -42,7 +42,7 @@ import type { Leaf } from "./tree/inventory.ts";
 import { organizeHome } from "./tree/organize.ts";
 import { entityTree } from "./tree/entity-tree.ts";
 import { searchHome } from "./home-picker.ts";
-import { pickEntity } from "./entity-picker.ts";
+import { pickEntity, type Choice } from "./entity-picker.ts";
 import { livePages } from "./inspection/pages.ts";
 import { inspectEntity } from "./inspection/inspector.ts";
 import { compareTarget, explainTarget } from "./targets/explain.ts";
@@ -87,6 +87,10 @@ type Actions = {
   // The automation in an editor, when that is what it holds.
   automation: (uri: Uri) => string | undefined;
 };
+
+// What the commands without a row do with the entity they end up with.
+type Mode =
+  "find" | "search" | "inspect" | "watch" | "xray" | "graph" | "why" | "whyNot";
 
 export function registerEntities(
   context: ExtensionContext,
@@ -382,18 +386,130 @@ export function registerEntities(
     };
   }
 
-  async function choose(
+  // The entity the cursor is on, without an ID when there is none there.
+  // Nothing at all when the editor changed while this was looked up.
+  async function entityAtCursor(
     remote: Remote,
-    mode:
-      | "find"
-      | "search"
-      | "inspect"
-      | "watch"
-      | "xray"
-      | "graph"
-      | "why"
-      | "whyNot",
+    {
+      source,
+      editor,
+      offset,
+    }: NonNullable<Awaited<ReturnType<typeof selection>>>,
   ) {
+    const doc = editor.document;
+    const valid = () =>
+      current() === remote &&
+      source.current() &&
+      window.activeTextEditor === editor &&
+      doc.offsetAt(editor.selection.active) === source.start + offset;
+    if (!valid()) return;
+
+    const written = source.blueprintInput
+      ? undefined
+      : sourceEntity(source, offset);
+    const id =
+      written ??
+      (await actions.inputEntity?.(
+        doc,
+        editor.selection.active,
+        source,
+        valid,
+      ));
+    if (valid()) return { id };
+  }
+
+  function showPicker(
+    remote: Remote,
+    mode: Mode,
+    entities: ReadonlyMap<string, Leaf>,
+    signal: AbortSignal,
+  ) {
+    const home = homeName(remote);
+    switch (mode) {
+      case "search":
+        return searchHome(remote, entities, actions.hasFolders(), signal);
+      case "find":
+        return pickEntity(home, entities.values(), t("Find entity"), signal, {
+          remote,
+          local: actions.hasFolders(),
+        });
+      case "watch":
+        return pickEntity(
+          home,
+          entities.values(),
+          t("Watch or stop watching an entity"),
+          signal,
+        );
+      case "whyNot":
+        return pickEntity(
+          home,
+          [...entities.values()].filter((leaf) =>
+            leaf.id.startsWith("automation."),
+          ),
+          t("Choose an automation"),
+          signal,
+        );
+      default:
+        return pickEntity(home, entities.values(), t("Find entity"), signal);
+    }
+  }
+
+  // Only one picker at a time. A newer one closes the one before it.
+  async function pick(
+    remote: Remote,
+    mode: Mode,
+    entities: ReadonlyMap<string, Leaf>,
+  ) {
+    picking?.abort();
+    const controller = (picking = new AbortController());
+    const { signal } = controller;
+    const result = await showPicker(remote, mode, entities, signal).finally(
+      () => {
+        if (picking === controller) picking = undefined;
+      },
+    );
+    if (!signal.aborted) return result;
+  }
+
+  // The buttons on a row in a picker.
+  function openPicked(
+    remote: Remote,
+    id: string,
+    action: NonNullable<Choice["action"]>,
+  ) {
+    switch (action) {
+      case "definition":
+        return openDefinition(remote, id);
+      case "references":
+        return actions.references(remote, id);
+      case "localReferences":
+        return actions.localReferences(remote, id);
+      case "openEntity":
+        return openInHome(remote, "entity", id);
+    }
+  }
+
+  function perform(remote: Remote, mode: Mode, id: string, picked?: Leaf) {
+    switch (mode) {
+      case "find":
+      case "search":
+        return inspect(remote, id, picked);
+      case "inspect":
+        return inspect(remote, id);
+      case "watch":
+        return toggle(remote, id);
+      case "graph":
+        return diagram(remote, id);
+      case "xray":
+        return xray(remote, id);
+      case "why":
+      case "whyNot":
+        return actions[mode](remote, id, tree.leaf(id));
+    }
+  }
+
+  // A command without a row: about the entity at the cursor, or one to pick.
+  async function choose(remote: Remote, mode: Mode) {
     const finding = mode === "find" || mode === "search";
     const own =
       mode === "whyNot" && window.activeTextEditor
@@ -408,82 +524,26 @@ export function registerEntities(
       (selected && !selected.source.current())
     )
       return;
-    let candidate: string | undefined;
-    if (selected) {
-      const { source, editor, offset } = selected;
-      const doc = editor.document;
-      const valid = () =>
-        current() === remote &&
-        source.current() &&
-        window.activeTextEditor === editor &&
-        doc.offsetAt(editor.selection.active) === source.start + offset;
-      if (!valid()) return;
-      if (!source.blueprintInput) candidate = sourceEntity(source, offset);
-      candidate ??= await actions.inputEntity?.(
-        doc,
-        editor.selection.active,
-        source,
-        valid,
-      );
-      if (!valid()) return;
-    }
-    if (mode === "whyNot" && !candidate?.startsWith("automation."))
-      candidate = own;
-    let id =
-      candidate && catalog.entities.has(candidate) ? candidate : undefined;
-    if (!id) {
-      picking?.abort();
-      const controller = (picking = new AbortController());
-      const result = await (
-        mode === "search"
-          ? searchHome(
-              remote,
-              catalog.entities,
-              actions.hasFolders(),
-              controller.signal,
-            )
-          : pickEntity(
-              homeName(remote),
-              mode === "whyNot"
-                ? [...catalog.entities.values()].filter((leaf) =>
-                    leaf.id.startsWith("automation."),
-                  )
-                : catalog.entities.values(),
-              mode === "watch"
-                ? t("Watch or stop watching an entity")
-                : mode === "whyNot"
-                  ? t("Choose an automation")
-                  : t("Find entity"),
-              controller.signal,
-              mode === "find"
-                ? { remote, local: actions.hasFolders() }
-                : undefined,
-            )
-      ).finally(() => {
-        if (picking === controller) picking = undefined;
-      });
-      if (!result || controller.signal.aborted || remote !== current()) return;
-      if (result.action === "openDevice")
-        return openInHome(remote, "device", result.device);
-      id = result.leaf.id;
-      if (!tree.leaf(id)) return;
-      switch (result.action) {
-        case "definition":
-          return openDefinition(remote, id);
-        case "references":
-          return actions.references(remote, id);
-        case "localReferences":
-          return actions.localReferences(remote, id);
-        case "openEntity":
-          return openInHome(remote, "entity", id);
-      }
-      if (finding) return inspect(remote, id, result.leaf);
-    }
-    if (mode === "graph") return diagram(remote, id);
-    if (mode === "xray") return xray(remote, id);
-    if (mode === "why" || mode === "whyNot")
-      return actions[mode](remote, id, tree.leaf(id));
-    return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
+
+    const found = selected
+      ? await entityAtCursor(remote, selected)
+      : { id: undefined };
+    if (!found) return;
+    const id =
+      mode === "whyNot" && !found.id?.startsWith("automation.")
+        ? own
+        : found.id;
+    if (id && catalog.entities.has(id)) return perform(remote, mode, id);
+
+    const result = await pick(remote, mode, catalog.entities);
+    if (!result || remote !== current()) return;
+    if (result.action === "openDevice")
+      return openInHome(remote, "device", result.device);
+    const { leaf, action } = result;
+    if (!tree.leaf(leaf.id)) return;
+    return action
+      ? openPicked(remote, leaf.id, action)
+      : perform(remote, mode, leaf.id, leaf);
   }
 
   // From a row in Entities, Watch or Home, from a hover, or from the palette.

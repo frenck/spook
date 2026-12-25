@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { positionAt } from "../../../src/editor/completion/action-position.ts";
 import {
+  targetContext,
   targetFields,
-  targetPosition,
 } from "../../../src/editor/targets/target-position.ts";
 
 function cursor(source: string) {
   const text = source.replace("⌖", "");
-  const result = targetPosition(text, source.indexOf("⌖"));
+  const result = positionAt(text, source.indexOf("⌖"), targetContext);
   if (!result) return;
   const { start, end, ...context } = result;
   return { ...context, replaced: text.slice(start, end) };

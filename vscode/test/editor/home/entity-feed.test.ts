@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entityFeed } from "../../../src/editor/home/entity-feed.ts";
+import {
+  entityFeed,
+  followEntities,
+} from "../../../src/editor/home/entity-feed.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import { entityOptions } from "../../../src/editor/completion/entity-options.ts";
 
@@ -201,4 +204,51 @@ test("removals take precedence over additions and changes in a mixed event", () 
   assert.equal(states.get("light.c")?.state, "on");
   assert.equal(states.has("light.other"), false);
   assert.equal(update({ c: { "light.a": delta } }), false);
+});
+
+test("following entities ends for good, also before the home answered", async () => {
+  const said: string[] = [];
+  const events: ((event: unknown) => void)[] = [];
+  const unsubscribe = () => void said.push("unsubscribed");
+  let answer = Promise.resolve(unsubscribe);
+  const client = {
+    subscribe(_type: string, _fields: unknown, on: (event: unknown) => void) {
+      events.push(on);
+      return answer;
+    },
+  };
+  const follow = (ids: string[]) =>
+    followEntities(
+      client,
+      ids,
+      (states) => said.push(states.get("light.hall")?.state ?? "missing"),
+      () => said.push("failed"),
+    );
+  const answered = () => new Promise(setImmediate);
+  const on = { a: { "light.hall": { s: "on", a: {} } } };
+
+  follow([])();
+  assert.equal(events.length, 0, "without IDs it would be the whole home");
+
+  // Stopped while the home still had to answer.
+  follow(["light.hall"])();
+  events[0](on);
+  await answered();
+  assert.deepEqual(said.splice(0), ["unsubscribed"]);
+
+  // Stopped twice, after the answer.
+  const stop = follow(["light.hall"]);
+  events[1](on);
+  await answered();
+  stop();
+  stop();
+  events[1](on);
+  assert.deepEqual(said.splice(0), ["on", "unsubscribed"]);
+
+  // Refused, once while somebody follows and once after that.
+  answer = Promise.reject(new Error("refused"));
+  follow(["light.hall"]);
+  follow(["light.hall"])();
+  await answered();
+  assert.deepEqual(said, ["failed"]);
 });

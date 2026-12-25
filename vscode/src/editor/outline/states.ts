@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import type { CompletionSource } from "../completion/source.ts";
-import { entityFeed } from "../home/entity-feed.ts";
+import { followEntities, type LiveEntities } from "../home/entity-feed.ts";
 import type { Entity } from "../home/entities.ts";
 import type { States } from "./view.ts";
 
@@ -26,7 +26,7 @@ type Session = {
   source: CompletionSource;
   states?: States;
   fallback?: boolean;
-  unsubscribe?: () => void;
+  unfollow?: () => void;
 };
 
 // Keep the feed across edits while the set of IDs stays the same.
@@ -42,7 +42,7 @@ export function outlineStates(
     session = undefined;
     clearTimeout(timer);
     timer = undefined;
-    previous?.unsubscribe?.();
+    previous?.unfollow?.();
   }
 
   function current(run: Session) {
@@ -113,28 +113,24 @@ export function outlineStates(
       changed(run.source, run.states);
       ids = [...run.states.keys()];
     }
-    if (!ids.length) return;
-    const values = new Map<string, Entity | undefined>();
-    const update = entityFeed(ids, values);
-    function paint() {
+
+    function paint(live: LiveEntities) {
       timer = undefined;
       const states = new Map<string, Entity>();
-      for (const [id, value] of values) if (value) states.set(id, value);
+      for (const [id, value] of live) if (value) states.set(id, value);
       publish(run, states);
     }
-    void remote.client
-      .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
-        if (!current(run) || run.fallback || !update(event)) return;
-        if (!run.states) paint();
-        else timer ??= setTimeout(paint, 100);
-      })
-      .then(
-        (unsubscribe) => {
-          if (current(run)) run.unsubscribe = unsubscribe;
-          else unsubscribe();
-        },
-        () => void fallback(run),
-      );
+
+    run.unfollow = followEntities(
+      remote.client,
+      ids,
+      (live) => {
+        if (!current(run)) return;
+        if (!run.states) paint(live);
+        else timer ??= setTimeout(() => paint(live), 100);
+      },
+      () => void fallback(run),
+    );
   }
 
   return {

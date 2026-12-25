@@ -1,6 +1,6 @@
 import type { Remote } from "../../../connection/session.ts";
 import type { Entity } from "../../home/entities.ts";
-import { entityFeed } from "../../home/entity-feed.ts";
+import { followEntities } from "../../home/entity-feed.ts";
 
 function capabilities(entity?: Entity) {
   return JSON.stringify([
@@ -19,13 +19,11 @@ function capabilities(entity?: Entity) {
 export function watchCapabilities(changed: () => void) {
   let remote: Remote | undefined;
   let selection = "";
-  let generation = 0;
   let disposed = false;
   let stop: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function reset() {
-    generation++;
     clearTimeout(timer);
     timer = undefined;
     stop?.();
@@ -46,17 +44,14 @@ export function watchCapabilities(changed: () => void) {
     const key = ids.join(",");
     if (next === remote && key === selection) return;
     reset();
-    // An empty filter would subscribe to the entire home.
     if (!next || !ids.length) return;
     remote = next;
     selection = key;
-    const version = generation;
-    // Keep the catalog separate so the feed detects missing initial states.
-    const states = new Map<string, Entity | undefined>();
-    const update = entityFeed(ids, states);
-    void next.client
-      .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
-        if (version !== generation || !update(event)) return;
+
+    stop = followEntities(
+      next.client,
+      ids,
+      (states) => {
         for (const [id, entity] of states) {
           const before = previous.get(id);
           if (before === entity) continue;
@@ -70,16 +65,9 @@ export function watchCapabilities(changed: () => void) {
               changed();
             }, 100);
         }
-      })
-      .then(
-        (unsubscribe) => {
-          if (version === generation) stop = unsubscribe;
-          else unsubscribe();
-        },
-        () => {
-          if (version === generation) reset();
-        },
-      );
+      },
+      reset,
+    );
   }
 
   return {

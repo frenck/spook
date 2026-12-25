@@ -14,7 +14,7 @@ import { accessible } from "../accessibility.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { liveStates } from "../explore/tree/live-states.ts";
 import type { Entity } from "../home/entities.ts";
-import { entityFeed } from "../home/entity-feed.ts";
+import { followEntities } from "../home/entity-feed.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 
@@ -34,21 +34,16 @@ function confirmed(remote: Remote, id: string, state: string) {
     }
 
     const timer = setTimeout(finish, patience);
-    const states = new Map<string, Entity | undefined>();
-    const update = entityFeed([id], states);
-    remote.client
-      .subscribe("subscribe_entities", { entity_ids: [id] }, (event) => {
-        if (done || !update(event)) return;
+    stop = followEntities(
+      remote.client,
+      [id],
+      (states) => {
         const entity = states.get(id);
         if (entity?.state === state) finish(entity);
-      })
-      .then(
-        (unsubscribe) => {
-          stop = unsubscribe;
-          if (done) stop();
-        },
-        () => finish(),
-      );
+      },
+      () => finish(),
+    );
+    if (done) stop();
   });
 }
 

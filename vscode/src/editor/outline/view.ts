@@ -10,7 +10,7 @@ import type { Entity } from "../home/entities.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Node } from "./nodes.ts";
 
-export const outlineView = "spook.documentOutline";
+const outlineView = "spook.documentOutline";
 export const revealCommand = "spook.revealOutline";
 
 export type Model = {

@@ -23,6 +23,16 @@ type Linked = {
   limited?: boolean;
   failed?: boolean;
 };
+
+// Files that changed meanwhile count as not read, like files with an error.
+export function readLinked<T extends Linked & { current(): boolean }>(
+  linked: T | undefined,
+) {
+  return linked?.current()
+    ? linked
+    : { hits: [], truncated: true, failed: true };
+}
+
 type Choice = QuickPickItem & {
   managed?: SearchResults["hits"][number];
   linked?: LinkedHit;

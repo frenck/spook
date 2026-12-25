@@ -1,9 +1,7 @@
 import { compareText } from "../../i18n.ts";
 import { iconId } from "../icons/icon-catalog.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
-import { fieldsOf } from "../completion/action-fields.ts";
 import { mapping } from "../../protocol/values.ts";
-import { actionMetadata } from "./action-catalog.ts";
 
 export type Entity = {
   id: string;
@@ -226,28 +224,6 @@ export function entityCatalog(states: unknown): Entity[] {
     entities.push(entity);
   }
   return entities.sort((a, b) => compareText(a.id, b.id));
-}
-
-export function isEntityField(
-  services: unknown,
-  action: string,
-  field: string,
-) {
-  const value = fieldsOf(services, action).get(field)?.selector;
-  return mapping(value) && Object.hasOwn(value, "entity");
-}
-
-export function targetDomains(
-  services: unknown,
-  action: string,
-  field?: string,
-): string[] | undefined {
-  const metadata = actionMetadata(services, action);
-  const target =
-    field === undefined
-      ? metadata?.target
-      : fieldsOf(services, action).get(field)?.selector;
-  return entityDomains(target);
 }
 
 export function entityDomains(target: unknown) {

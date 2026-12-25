@@ -4,6 +4,7 @@ import {
   configurationYaml,
   type ConfigurationDocument,
 } from "../../configuration/sections.ts";
+import type { Definition } from "./literal-id.ts";
 
 // These integrations load the YAML mapping key as CONF_ID and use it
 // directly as the registry unique ID. Legacy YAML groups do not.
@@ -26,12 +27,6 @@ const nullable = new Set([
 ]);
 const containers = new Set(["root", "homeassistant", "package", "packages"]);
 
-type Definition = {
-  domain: string;
-  uniqueId: string;
-  start: number;
-  end: number;
-};
 const slug = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
 function settings(value: unknown) {

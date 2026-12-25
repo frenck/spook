@@ -1,9 +1,17 @@
 import { isScalar, parseDocument } from "yaml";
 
+// Where an entity gets its ID in the registry of Home Assistant.
+export type Definition = {
+  domain: string;
+  uniqueId: string;
+  start: number;
+  end: number;
+};
+
 export function literalId(
   node: unknown,
   text: string,
-  domain: "scene" | "automation",
+  domain: "scene" | "automation" | "template",
 ) {
   if (
     !isScalar(node) ||

@@ -1,10 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import {
-  actionName,
-  actionSteps,
-  at,
-  positionAt,
-} from "../completion/action-position.ts";
+import { actionName, actionSteps, at } from "../completion/action-position.ts";
 import { platformRows } from "../automations/automation-rows.ts";
 
 export const targetFields = [
@@ -92,8 +87,4 @@ export function targetContext(
     const context = inTarget(row, { scope, name: platform }, offset);
     if (context) return context;
   }
-}
-
-export function targetPosition(text: string, offset: number) {
-  return positionAt(text, offset, targetContext);
 }

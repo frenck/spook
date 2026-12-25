@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   entityCatalog,
-  isEntityField,
-  targetDomains,
+  entityDomains,
 } from "../../../src/editor/home/entities.ts";
 
 test("entity suggestions include live states, optional names and units in ID order", () => {
@@ -43,37 +42,18 @@ test("entity suggestions include live states, optional names and units in ID ord
   assert.deepEqual(entityCatalog({}), []);
 });
 
-test("action targets and selector fields have independent domain constraints", () => {
-  const services = {
-    custom: {
-      copy: {
-        target: {
-          entity: [{ domain: "light" }, { domain: ["light", "switch"] }],
-        },
-        fields: {
-          source: { selector: { entity: { filter: { domain: "sensor" } } } },
-          helper: { selector: { entity: { domain: "input_number" } } },
-          output: {
-            selector: {
-              entity: { filter: [{ domain: "fan" }, { domain: "cover" }] },
-            },
-          },
-        },
-      },
-    },
-  };
-  assert.deepEqual(targetDomains(services, "custom.copy"), ["light", "switch"]);
-  assert.deepEqual(targetDomains(services, "custom.copy", "source"), [
-    "sensor",
-  ]);
-  assert.deepEqual(targetDomains(services, "custom.copy", "helper"), [
-    "input_number",
-  ]);
-  assert.deepEqual(targetDomains(services, "custom.copy", "output"), [
-    "fan",
-    "cover",
-  ]);
-  assert.equal(targetDomains(services, "custom.copy", "missing"), undefined);
+test("the domains of an entity selector, also with a filter or alternatives", () => {
+  for (const [entity, domains] of [
+    [
+      [{ domain: "light" }, { domain: ["light", "switch"] }],
+      ["light", "switch"],
+    ],
+    [{ filter: { domain: "sensor" } }, ["sensor"]],
+    [{ domain: "input_number" }, ["input_number"]],
+    [{ filter: [{ domain: "fan" }, { domain: "cover" }] }, ["fan", "cover"]],
+  ])
+    assert.deepEqual(entityDomains({ entity }), domains);
+  assert.equal(entityDomains(undefined), undefined);
 });
 
 test("avoid guessing a domain for unrestricted or malformed alternatives", () => {
@@ -85,29 +65,8 @@ test("avoid guessing a domain for unrestricted or malformed alternatives", () =>
     { domain: ["light", 2] },
     [{ domain: "light" }, { integration: "hue" }],
   ]) {
-    assert.equal(
-      targetDomains(
-        { light: { toggle: { target: { entity } } } },
-        "light.toggle",
-      ),
-      undefined,
-    );
+    assert.equal(entityDomains({ entity }), undefined);
   }
-  assert.equal(targetDomains(null, "light.toggle"), undefined);
-});
-
-test("recognize unrestricted entity selectors separately from other fields", () => {
-  const fields = {
-    source: { selector: { entity: {} } },
-    text: { selector: { text: {} } },
-    destination: { selector: { entity: null } },
-  };
-  const services = { custom: { copy: { fields } } };
-  assert.ok(isEntityField(services, "custom.copy", "source"));
-  assert.ok(isEntityField(services, "custom.copy", "destination"));
-  assert.equal(targetDomains(services, "custom.copy", "source"), undefined);
-  assert.equal(isEntityField(services, "custom.copy", "text"), false);
-  assert.equal(isEntityField(services, "custom.copy", "missing"), false);
 });
 
 test("only retain known measurements and show an update distinct from the state change", () => {

@@ -1,23 +1,22 @@
-import { countText, locale, momentText, t } from "../../../i18n.ts";
+import { locale, momentText, t } from "../../../i18n.ts";
 import type { Destination } from "../../../connection/entity-link.ts";
 import { env, window, type WebviewPanel } from "vscode";
 import { ghostFolder } from "../../../pages/ghost.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { domainName } from "../../home/domain-names.ts";
-import type { Entity } from "../../home/entities.ts";
-import { entityFeed } from "../../home/entity-feed.ts";
+import { followEntities, type LiveEntities } from "../../home/entity-feed.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import type { Leaf, inventory } from "../tree/inventory.ts";
 import { display } from "./attributes.ts";
-import { chartStates, liveHistory } from "./history.ts";
 import { liveAttributes } from "./live-attributes.ts";
-import { usedIn, type Usage } from "./usage.ts";
+import type { Usage } from "./usage.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { scriptAction } from "../../scripts/identities.ts";
-import { memberIcons, usageIcons } from "./member-icons.ts";
+import { memberIcons } from "./member-icons.ts";
+import { pageTimeline } from "./page-timeline.ts";
 import { page } from "./page.ts";
+import { usageSearch } from "./usage-search.ts";
 
 function details(leaf: Leaf) {
   const card = targetCard("entity", leaf, leaf.entity);
@@ -85,6 +84,29 @@ export function livePages(
   },
 ) {
   const panels = new Map<string, OpenPage>();
+
+  // What the buttons on the page of one entity open.
+  async function entityAction(remote: Remote, leaf: Leaf, action: unknown) {
+    if (action === "device" && leaf.device)
+      return tools.device(remote, leaf.device);
+    if (
+      action === "helper" &&
+      leaf.source === "helper" &&
+      leaf.entity?.editable === true
+    )
+      return openInHome(remote, "helper", leaf.id);
+    if (action === "graph") return tools.graph(remote, leaf.id);
+    if (action === "reveal") return actions.reveal(leaf.id);
+    if (
+      action === "definition" &&
+      (leaf.source !== "helper" || leaf.entity?.editable === false)
+    )
+      return actions.definition(remote, leaf.id);
+    if (action === "local" && actions.folders())
+      return actions.local(remote, leaf.id);
+    if (action === "runs") return actions.runs(remote, leaf.id);
+  }
+
   function show(
     remote: Remote,
     target: Identity,
@@ -112,6 +134,7 @@ export function livePages(
       },
     );
     panels.set(key, { remote, panel, update, refresh, reconnect });
+
     // The connection dropped. The page keeps what it had and waits.
     let offline = false;
     // Until when the states on the page were known to be right.
@@ -119,138 +142,56 @@ export function livePages(
     let missing = false;
     const present = () => panels.get(key)?.panel === panel;
     const valid = () => current() === remote && present();
+    const visible = () => valid() && panel.visible;
+    const post = (message: object) => void panel.webview.postMessage(message);
+
     let ids = subscribedIds(leaves);
     let status = "";
-    let generation = 0;
     let running = false;
     let stop: (() => void) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const states = new Map<string, Entity | undefined>();
+    let states: LiveEntities = new Map();
     const attributes = liveAttributes(target.id);
-    let searching = false;
-    let found:
-      { matches: Usage[]; version: number; message: object } | undefined;
+    // The other tab says where it is used.
+    let overview = true;
+
     const icons = () =>
       memberIcons(tools.data?.(), (icons) => {
-        if (visible()) void panel.webview.postMessage({ icons });
+        if (visible()) post({ icons });
       });
     let updateIcons = icons();
-    let searchVersion = 0;
-    let historyVersion = 0;
-    let overview = true;
-    let historyUnavailable = false;
-    let hours = 3;
-    const timeline = liveHistory();
-    let clock: ReturnType<typeof setTimeout> | undefined;
+    const usage = usageSearch(target.id, device, {
+      data: () => tools.data?.(),
+      visible,
+      post,
+    });
+
+    const timeline = pageTimeline(target.id, {
+      visible,
+      loaded: () => render(),
+      moved() {
+        if (!visible() || !overview) return;
+        const history = plot();
+        if (history) post({ history });
+      },
+    });
+
     function plot() {
-      if (historyUnavailable) {
-        historyUnavailable = false;
-        return {
-          items: [],
-          start: 0,
-          end: 0,
-          message: t(
-            "History unavailable. Check that Recorder and History are enabled.",
-          ),
-        };
-      }
-      if (offline && !timeline.loaded)
-        return {
-          items: [],
-          start: 0,
-          end: 0,
-          message: t("The connection was lost before the history was read."),
-        };
-      const chart = timeline.plot(
-        hours,
-        states.get(target.id)?.unit ?? leaves[0]?.entity?.unit,
-        offline ? seen : undefined,
-      );
-      // The time axis shows minutes. Advance quiet charts from the local
-      // samples without fetching Recorder or repainting attributes.
-      if (chart && status === "Live" && chart.items.length && !clock) {
-        clock = setTimeout(
-          () => {
-            clock = undefined;
-            if (!visible() || !overview) return;
-            timeline.redraw();
-            const history = plot();
-            if (history) void panel.webview.postMessage({ history });
-          },
-          60_000 - (Date.now() % 60_000),
-        );
-      }
-      return chart;
+      return timeline.plot({
+        live: status === "Live",
+        offline,
+        seen,
+        unit: states.get(target.id)?.unit ?? leaves[0]?.entity?.unit,
+      });
     }
-    const visible = () => valid() && panel.visible;
-    function showUsage() {
-      void panel.webview.postMessage(
-        found?.message ?? { usage: [], unavailable: true },
-      );
-    }
-    async function history() {
-      const version = ++historyVersion;
-      historyUnavailable = false;
-      timeline.begin(states.get(target.id));
-      try {
-        const result = await chartStates(remote.client, target.id, hours);
-        if (!visible() || version !== historyVersion) return;
-        timeline.merge(result);
-        render();
-      } catch {
-        if (!visible() || version !== historyVersion) return;
-        historyUnavailable = true;
-        if (overview) void panel.webview.postMessage({ history: plot() });
-      }
-    }
-    async function search() {
-      const version = ++searchVersion;
-      found = undefined;
-      searching = true;
-      try {
-        const action = await scriptAction(tools.data?.(), target.id);
-        if (!visible() || version !== searchVersion) return;
-        const result = await usedIn(remote, target.id, device, action);
-        if (!visible() || version !== searchVersion) return;
-        searching = false;
-        const matches = result.items;
-        found = {
-          matches,
-          version,
-          message: {
-            usage: matches.map(({ label, kind }) => ({ label, kind: t(kind) })),
-            truncated: result.truncated,
-            mentions: result.mentions
-              ? countText(
-                  result.mentions,
-                  "{0} more item mentions it in a place Spook cannot judge.",
-                  "{0} more items mention it in a place Spook cannot judge.",
-                )
-              : "",
-            version,
-          },
-        };
-        showUsage();
-        const data = tools.data?.();
-        if (!data || !matches.length) return;
-        const currentSearch = () => visible() && version === searchVersion;
-        const shapes = await usageIcons(data, matches, currentSearch).catch(
-          () => undefined,
-        );
-        if (shapes && currentSearch())
-          void panel.webview.postMessage({ usageIcons: shapes, version });
-      } catch {
-        if (!visible() || version !== searchVersion) return;
-        searching = false;
-        showUsage();
-      }
-    }
+
     function latest(leaf: Leaf) {
       // Without a time of its own, an older state is not shown offline.
       return states.has(leaf.id) || offline
         ? { ...leaf, entity: states.get(leaf.id) }
         : leaf;
     }
+
     function statusText() {
       if (missing && !offline)
         return t(
@@ -266,7 +207,9 @@ export function livePages(
         ? [t(connection), older].filter(Boolean).join(" · ")
         : connection;
     }
+
     let watched = false;
+
     function render() {
       clearTimeout(timer);
       timer = undefined;
@@ -276,7 +219,7 @@ export function livePages(
       const values = leaves.map((leaf) =>
         display(targetCard("entity", leaf, latest(leaf).entity).value ?? ""),
       );
-      void panel.webview.postMessage({
+      post({
         home: homeName(remote),
         status: statusText(),
         offline,
@@ -285,7 +228,7 @@ export function livePages(
         editable: !device && latest(leaves[0]).entity?.editable,
         watched,
         hasState: !device && !!latest(leaves[0]).entity,
-        hours,
+        hours: timeline.hours(),
         ...(overview &&
           !device && {
             attributes: attributes.rows(),
@@ -294,11 +237,9 @@ export function livePages(
           }),
       });
     }
+
     function pause() {
-      clearTimeout(clock);
-      clock = undefined;
       running = false;
-      generation++;
       clearTimeout(timer);
       timer = undefined;
       stop?.();
@@ -308,39 +249,34 @@ export function livePages(
         status = "";
       }
       updateIcons.reset();
-      searchVersion++;
-      historyVersion++;
-      historyUnavailable = false;
+      usage.cancel();
+      timeline.pause();
     }
+
     function forget() {
-      states.clear();
+      states = new Map();
       attributes.clear();
       timeline.clear();
-      found = undefined;
+      usage.forget();
       seen = undefined;
     }
+
     function start() {
       running = true;
       timeline.clear();
       status = ids.length ? "Connecting…" : "";
       render();
-      // Core treats an empty filter as a subscription to every entity.
-      if (!device) void history();
-      if (!ids.length) return;
-      const version = generation;
-      const active = () => valid() && version === generation && panel.visible;
-      const update = entityFeed(ids, states);
-      let first = true;
-      void remote.client
-        .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
-          if (!active()) return;
-          if (first) {
-            // The first event replaces everything from before.
-            states.clear();
+      if (!device) void timeline.load(remote, states.get(target.id));
+      stop = followEntities(
+        remote.client,
+        ids,
+        (live, event) => {
+          if (!visible()) return;
+          // The first event replaces everything from before.
+          if (states !== live) {
+            states = live;
             attributes.clear();
-            first = false;
           }
-          if (!update(event)) return;
           if (!device) {
             attributes.update(event);
             timeline.capture(states.get(target.id));
@@ -348,48 +284,48 @@ export function livePages(
           if (status !== "Live") timeline.redraw();
           status = "Live";
           timer ??= setTimeout(render, 100);
-        })
-        .then(
-          (unsubscribe) => {
-            if (active()) stop = unsubscribe;
-            else unsubscribe();
-          },
-          () => {
-            if (!active()) return;
-            status = "Live updates unavailable";
-            render();
-          },
-        );
-    }
-    async function run(action: unknown) {
-      if (!panel.visible || !(offline ? present() : valid())) return;
-      if (action === "overview-tab" || action === "usage-tab") {
-        if (overview === (action === "overview-tab")) return;
-        overview = action === "overview-tab";
-        if (!overview) {
-          clearTimeout(clock);
-          clock = undefined;
-        } else if ((running || offline) && !device) {
-          timeline.redraw();
+        },
+        () => {
+          if (!visible()) return;
+          status = "Live updates unavailable";
           render();
-        }
+        },
+      );
+    }
+
+    function showTab(next: boolean) {
+      if (overview === next) return;
+      overview = next;
+      if (!overview) timeline.stopClock();
+      else if ((running || offline) && !device) {
+        timeline.redraw();
+        render();
+      }
+    }
+
+    // The page was loaded, for the first time or again, and starts empty.
+    function ready() {
+      if (offline) {
+        usage.show();
+        timeline.redraw();
+        render();
         return;
       }
+      void usage.search(remote);
+      updateIcons.reset();
+      if (running) {
+        timeline.redraw();
+        render();
+      } else start();
+    }
+
+    async function run(action: unknown) {
+      if (!panel.visible || !(offline ? present() : valid())) return;
+      if (action === "overview-tab" || action === "usage-tab")
+        return showTab(action === "overview-tab");
       if (action === "ready" || action === "ready-usage") {
         overview = action === "ready";
-        if (offline) {
-          showUsage();
-          timeline.redraw();
-          render();
-          return;
-        }
-        void search();
-        updateIcons.reset();
-        if (running) {
-          timeline.redraw();
-          render();
-        } else start();
-        return;
+        return ready();
       }
       if (action === "copy") return copy(target.id);
       if (action === "template" && !device)
@@ -406,37 +342,26 @@ export function livePages(
         if (template) return env.clipboard.writeText(template);
       }
 
-      // Everything below asks the home for something.
-      if (offline) return;
+      // Everything else asks the home for something.
+      if (!offline) return askHome(action);
+    }
+
+    async function askHome(action: unknown) {
       if (action === "home")
         return openInHome(remote, device ? "device" : "entity", target.id);
-      if (action === "usage") return search();
+      if (action === "usage") return usage.search(remote);
       if (mapping(action)) {
-        if (
-          typeof action.index === "number" &&
-          action.version === found?.version &&
-          Number.isInteger(action.index)
-        ) {
-          const item = found?.matches[action.index];
-          if (item)
-            return evidence(
-              remote,
-              item.ref,
-              {
-                kind: device ? "device" : "entity",
-                id: target.id,
-              },
-              true,
-            );
-        }
-        if (device) return;
-        if (
-          typeof action.hours === "number" &&
-          [1, 3, 24].includes(action.hours)
-        ) {
-          hours = action.hours;
-          return history();
-        }
+        const item = usage.item(action.index, action.version);
+        if (item)
+          return evidence(
+            remote,
+            item.ref,
+            { kind: device ? "device" : "entity", id: target.id },
+            true,
+          );
+        const { hours } = action;
+        if (!device && typeof hours === "number" && [1, 3, 24].includes(hours))
+          return timeline.load(remote, states.get(target.id), hours);
         return;
       }
       if (device) {
@@ -448,31 +373,14 @@ export function livePages(
           entity(remote, latest(leaves[action]));
         return;
       }
-      const leaf = latest(leaves[0]);
-      if (action === "device" && leaf.device)
-        return tools.device(remote, leaf.device);
-      if (
-        action === "helper" &&
-        leaf.source === "helper" &&
-        leaf.entity?.editable === true
-      )
-        return openInHome(remote, "helper", leaf.id);
-      if (action === "graph") return tools.graph(remote, leaf.id);
       if (action === "watch") {
-        await tools.toggle(remote, leaf.id);
+        await tools.toggle(remote, target.id);
         render();
         return;
       }
-      if (action === "reveal") return actions.reveal(leaf.id);
-      if (
-        action === "definition" &&
-        (leaf.source !== "helper" || leaf.entity?.editable === false)
-      )
-        return actions.definition(remote, leaf.id);
-      if (action === "local" && actions.folders())
-        return actions.local(remote, leaf.id);
-      if (action === "runs") return actions.runs(remote, leaf.id);
+      return entityAction(remote, latest(leaves[0]), action);
     }
+
     const watch = device
       ? undefined
       : tools.watchChanges(() => {
@@ -499,6 +407,7 @@ export function livePages(
             );
         }),
     );
+
     // Not in the list can mean removed, or not loaded yet after a restart.
     // Say it, and leave closing the tab to whoever opened it.
     function refresh(catalog: Catalog) {
@@ -513,12 +422,13 @@ export function livePages(
       else if (leaf) update(leaf, [leaf]);
       if (changed) render();
     }
+
     function reconnect(next?: Remote) {
       if (next === remote || (!next && offline)) return;
       pause();
       if (!next) {
         offline = true;
-        if (searching && panel.visible) showUsage();
+        if (usage.searching() && panel.visible) usage.show();
         render();
         return;
       }
@@ -529,8 +439,9 @@ export function livePages(
       panels.set(key, { remote, panel, update, refresh, reconnect });
       if (!panel.visible) return;
       start();
-      if (searching || !found) void search();
+      if (usage.incomplete()) void usage.search(remote);
     }
+
     function update(next: Identity, members: Leaf[]) {
       const changed =
         target.name !== next.name ||
@@ -559,6 +470,7 @@ export function livePages(
       panel.title = display(target.name);
       loadPage();
     }
+
     function loadPage() {
       panel.webview.html = page(
         homeName(remote),
@@ -571,6 +483,7 @@ export function livePages(
         panel.webview,
       );
     }
+
     loadPage();
     return true;
   }

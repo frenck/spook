@@ -18,12 +18,8 @@ import {
   type Inventory,
 } from "../target-health.ts";
 import { checkReplaceable } from "../target-repairs.ts";
-import {
-  appliedText,
-  otherMentions,
-  replacementEdits,
-  type Replacement,
-} from "./edits.ts";
+import { otherMentions, replacementEdits, type Replacement } from "./edits.ts";
+import { appliedText } from "../text-edits.ts";
 import { catalogsFor, fitsWhereUsed } from "./fits.ts";
 import {
   independent,

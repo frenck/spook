@@ -55,6 +55,13 @@ type Projects = ReturnType<typeof configurationProjects>;
 type Linked = (folder: WorkspaceFolder) => boolean;
 type Current = () => boolean;
 type Live = Parameters<typeof scriptLookup>[0];
+type Data = NonNullable<Awaited<ReturnType<Projects["forFolder"]>>>["data"];
+type Group = {
+  folder: WorkspaceFolder;
+  valid: Current;
+  matches: ReturnType<Data["entityReferences"]>;
+  data: Data;
+};
 
 async function references(
   projects: Projects,
@@ -80,7 +87,7 @@ async function references(
     lookup?.read(),
   ]);
   if (!current() || !workspace.isTrusted) return;
-  const groups = [];
+  const groups: Group[] = [];
   let partial = false;
   for (const [index, project] of loaded.entries()) {
     const folder = folders[index];
@@ -111,7 +118,19 @@ async function references(
       );
     groups.push({ folder, valid, matches, data: project.data });
   }
-  return { groups, partial, lookup };
+
+  // The home can rename a script while the files are read. It is asked first,
+  // because the folders can change while it answers.
+  async function stillValid(checked: Pick<Group, "valid">[] = groups) {
+    if (lookup && !(await lookup.valid())) return false;
+    return (
+      workspace.isTrusted &&
+      current() &&
+      checked.every((group) => group.valid())
+    );
+  }
+
+  return { groups, partial, verified: !!lookup, stillValid };
 }
 
 type Hit = {
@@ -142,7 +161,7 @@ export async function linkedReferences(
   if (!folders.length) return { hits, truncated: false, current };
   const result = await references(projects, folders, linked, id, current, live);
   if (!result) return { hits, truncated: true, current: () => false };
-  const { lookup } = result;
+  const { verified, stillValid } = result;
   const checks = result.groups.map((group) => group.valid);
   const valid = () =>
     workspace.isTrusted && current() && checks.every((check) => check());
@@ -167,20 +186,17 @@ export async function linkedReferences(
       hits.push({
         folder: folder.name,
         ...(role && { role }),
-        ...(lookup &&
+        ...(verified &&
           includeRoles && {
             valid: async (text: string) =>
-              text === (action ?? id) &&
-              valid() &&
-              (await lookup.valid()) &&
-              valid(),
+              text === (action ?? id) && valid() && (await stillValid()),
           }),
         path,
         location: new Location(projectUri(folder, path), range),
       });
     }
   }
-  if ((lookup && !(await lookup.valid())) || !valid())
+  if (!(await stillValid()))
     return { hits: [], truncated: true, current: () => false };
   return {
     hits,
@@ -209,12 +225,7 @@ export async function showConfigurationReferences(
   }
 
   const result = await references(projects, folders, linked, id, current, live);
-  if (
-    !result ||
-    (result.lookup && !(await result.lookup.valid())) ||
-    !result.groups.every((group) => group.valid())
-  )
-    return;
+  if (!result || !(await result.stillValid())) return;
   const items: Choice[] = [];
   const { partial } = result;
   let shown = 0;
@@ -275,18 +286,13 @@ export async function showConfigurationReferences(
     matchOnDescription: true,
   });
   const match = picked?.match;
-  if (
-    !match?.valid() ||
-    (result.lookup && !(await result.lookup.valid())) ||
-    !match.valid()
-  )
-    return;
+  // Only the folder of the choice matters now. Another one may have changed.
+  if (!match?.valid() || !(await result.stillValid([match]))) return;
   const doc = await workspace.openTextDocument(
     projectUri(match.folder, match.path),
   );
   if (
-    (result.lookup && !(await result.lookup.valid())) ||
-    !match.valid() ||
+    !(await result.stillValid([match])) ||
     doc.isClosed ||
     doc.getText(match.range) !== match.expected
   )
