@@ -143,7 +143,7 @@ test("warns when the source or its definition is missing", async () => {
   const missing = { ...automation, readBlueprint: async () => undefined };
   for (const [source, hint] of [
     [undefined, /cursor/i],
-    [missing, /share/i],
+    [missing, /in your home/i],
     [{ ...missing, start: 20 }, /configuration folder/i],
   ] as const) {
     const { run, opened, warnings } = host(source);

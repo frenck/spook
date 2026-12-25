@@ -270,8 +270,8 @@ test("entity shortcuts use the editor language", async (t) => {
     h.picker.items[0].buttons.map((b) => b.tooltip),
     [
       "Definitie openen",
-      "Zoek alle referenties…",
-      "Zoek entiteit in Home Assistant",
+      "Alle verwijzingen zoeken…",
+      "Entiteit zoeken in Home Assistant",
     ],
   );
   h.controller.abort();

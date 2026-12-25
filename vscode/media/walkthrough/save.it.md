@@ -2,7 +2,7 @@
 
 ## Bozza aperta dalla barra laterale di Home Assistant
 
-Il **salvataggio automatico** conserva una bozza locale. **Confronta con la versione salvata** mostra cosa cambierà. Premi **Ctrl+S** (Mac **⌘S**) per pubblicare su Home Assistant. Quando Home Assistant salva il documento, commenti e formattazione potrebbero andare persi. Trovi le modifiche non pubblicate in **Home Assistant → Bozze locali**.
+Il **salvataggio automatico** conserva una bozza locale. **Confronta con versione salvata** mostra cosa cambierà. Premi **Ctrl+S** (Mac **⌘S**) per pubblicare su Home Assistant. Quando Home Assistant salva il documento, commenti e formattazione potrebbero andare persi. Trovi le modifiche non pubblicate in **Home Assistant → Bozze locali**.
 
 ## File aperto da Esplora risorse
 

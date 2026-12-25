@@ -13,7 +13,7 @@ actions:
 
 Beweeg de muis over **light.turn_on** om te zien wat de actie doet en over **brightness_pct** om het bereik te zien. Vervang de entiteit uit het voorbeeld door een entiteit uit je huis.
 
-Druk op **F12** op een include-pad om het bestand te openen, ook offline.
+Zet de cursor op een include-pad en druk op **F12** om het bestand te openen, ook offline.
 
 ## Livecontroles bekijken
 

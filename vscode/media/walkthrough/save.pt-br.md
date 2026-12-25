@@ -2,7 +2,7 @@
 
 ## Rascunho aberto na barra lateral do Home Assistant
 
-O **salvamento automático** mantém um rascunho local. **Comparar com a versão salva** mostra o que mudaria. Pressione **Ctrl+S** (Mac **⌘S**) para publicar no Home Assistant. Os comentários e a formatação podem desaparecer quando o Home Assistant salva o documento. Encontre as alterações não publicadas em **Home Assistant → Rascunhos locais**.
+O **salvamento automático** mantém um rascunho local. **Comparar com versão salva** mostra o que mudaria. Pressione **Ctrl+S** (Mac **⌘S**) para publicar no Home Assistant. Os comentários e a formatação podem desaparecer quando o Home Assistant salva o documento. Encontre as alterações não publicadas em **Home Assistant → Rascunhos locais**.
 
 ## Arquivo aberto no Explorador
 

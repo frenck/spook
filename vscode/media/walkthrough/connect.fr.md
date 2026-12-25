@@ -8,6 +8,6 @@ Connectez-vous sans SSH, Samba ni copie locale. Il vous faut un compte administr
 
 ## Configuration locale
 
-Ouvrez le dossier contenant `configuration.yaml`. Choisissez **Associer le dossier…** pour recevoir des suggestions de votre maison ou **Rester hors connexion** pour travailler en local.
+Ouvrez le dossier contenant `configuration.yaml`. Choisissez **Associer le dossier…** pour recevoir des suggestions de votre maison ou **Garder en mode hors ligne** pour travailler en local.
 
 [Vous aimez Spook ? Donnez-lui une étoile sur GitHub](https://github.com/frenck/spook)

@@ -2,7 +2,7 @@
 
 ## Brouillon ouvert depuis la barre latérale Home Assistant
 
-L’**enregistrement automatique** conserve un brouillon local. **Comparer avec la version enregistrée** affiche les modifications prévues. Appuyez sur **Ctrl+S** (Mac **⌘S**) pour publier dans Home Assistant. Les commentaires et la mise en forme peuvent disparaître lors de l’enregistrement par Home Assistant. Retrouvez les modifications non publiées dans **Home Assistant → Brouillons locaux**.
+L’**enregistrement automatique** conserve un brouillon local. **Comparer à la version enregistrée** affiche les modifications prévues. Appuyez sur **Ctrl+S** (Mac **⌘S**) pour publier dans Home Assistant. Les commentaires et la mise en forme peuvent disparaître lors de l’enregistrement par Home Assistant. Retrouvez les modifications non publiées dans **Home Assistant → Brouillons locaux**.
 
 ## Fichier ouvert depuis l’Explorateur
 

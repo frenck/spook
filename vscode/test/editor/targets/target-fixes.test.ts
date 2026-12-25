@@ -506,7 +506,7 @@ test("the titles of the fixes are translated", async (context) => {
   useDutch(context);
   const { actions } = await fixture(two, managed, true, Automatic);
   const titles = actions.map(({ title }) => title);
-  assert.ok(titles.includes("Gebruik light.new in plaats van light.old"));
-  assert.ok(titles.includes("Vervang light.old…"));
-  assert.ok(titles.includes("Vervang 2 ontbrekende items…"));
+  assert.ok(titles.includes("light.new gebruiken in plaats van light.old"));
+  assert.ok(titles.includes("light.old vervangen…"));
+  assert.ok(titles.includes("2 ontbrekende items vervangen…"));
 });

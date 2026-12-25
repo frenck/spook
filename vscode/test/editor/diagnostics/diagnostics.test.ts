@@ -1678,7 +1678,7 @@ test("a group of notes has its own translated name", async (context) => {
   h.update(h.remote("one"));
   h.show(true);
   await h.settle();
-  h.picks.push("Groep reparaties…", "Per ernst");
+  h.picks.push("Reparaties groeperen…", "Per ernst");
   await h.command("spook.filterDiagnostics")();
   const [group] = h.rows(h.roots()[0]);
   assert.equal(h.describe(group).label, "Notities");

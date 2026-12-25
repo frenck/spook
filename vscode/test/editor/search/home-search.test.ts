@@ -268,7 +268,7 @@ test("Dutch deletion warning lists three IDs and the remaining count", async (co
   );
   assert.match(
     impact.detail,
-    /Mogelijke verwijzingen in opgeslagen YAML: automation.a1, automation.a2, automation.a3 en 1 meer\./,
+    /Mogelijke verwijzingen in opgeslagen YAML: automation.a1, automation.a2, automation.a3 en nog 1\./,
   );
 });
 

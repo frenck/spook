@@ -246,7 +246,7 @@ test("Dutch category edits translate prompts and feedback but preserve the reque
     return "Kitchen";
   };
   await h.run(rename);
-  assert.match(status, /Hernoemde Hall naar Kitchen/);
+  assert.match(status, /Hall hernoemd naar Kitchen/);
   assert.equal(
     (h.calls[1] as [string, { scope: string }])[1].scope,
     "automation",

@@ -47,7 +47,7 @@ export function registerBlueprintPreview(
         return warn(
           doc.uri.scheme === "spook"
             ? t(
-                "This home hasn’t shared a readable copy of the blueprint. Open the instance in a linked configuration folder or ask the owner to share the blueprint YAML.",
+                "Could not read this blueprint in your home. Check the path under use_blueprint.",
               )
             : t(
                 "Could not read the blueprint in this configuration folder. Check the path under use_blueprint.",
