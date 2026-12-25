@@ -1,7 +1,6 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { integrationMaps } from "../configuration/package-scope.ts";
-import { rows } from "../completion/action-position.ts";
-import { automationSlots } from "./automation-rows.ts";
+import { automationSlots, rows } from "./automation-rows.ts";
 
 type Kind = "automation" | "script";
 type Recipe = { label: string; snippet: string };

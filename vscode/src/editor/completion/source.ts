@@ -1,5 +1,5 @@
 import type { Theme } from "../dashboards/dashboard-data.ts";
-import type { TextDocument } from "vscode";
+import type { Range, TextDocument } from "vscode";
 import type { Route } from "../dashboards/dashboard-routes.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -40,3 +40,19 @@ export const yamlSelector = [
   { scheme: "spook" },
   { pattern: "**/*.{yaml,yml}" },
 ];
+
+// What somebody selected, as a place in the text of the source. Whole lines end
+// at the start of the next one, which is not selected.
+export function selectedSpan(
+  doc: TextDocument,
+  selection: Range,
+  source: CompletionSource,
+) {
+  const picked = doc.getText(selection);
+  const start = doc.offsetAt(selection.start) - source.start;
+  if (!picked.trim()) return { from: start, to: start };
+  return {
+    from: start + picked.search(/\S/),
+    to: start + picked.trimEnd().length,
+  };
+}

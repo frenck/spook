@@ -9,8 +9,11 @@ import {
   type YAMLMap,
 } from "yaml";
 import { mapping } from "../../../protocol/values.ts";
-import { platformRows } from "../../automations/automation-rows.ts";
-import { actionName, actionSteps } from "../../completion/action-position.ts";
+import {
+  actionName,
+  actionSteps,
+  platformRows,
+} from "../../automations/automation-rows.ts";
 import { targetFields } from "../../targets/target-position.ts";
 import {
   validTargetId,

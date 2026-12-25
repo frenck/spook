@@ -1,3 +1,4 @@
+import { nothingKnown, unanswered } from "../home/cache.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { canonicalIcon } from "../icons/icon-catalog.ts";
 
@@ -16,7 +17,9 @@ export function linkedData(home: HomeData): HomeData {
       ...home.platforms,
       async schema(scope, id) {
         const catalog = await home.platforms.catalog(scope);
-        return catalog.has(id) ? home.platforms.schema(scope, id) : new Map();
+        if (catalog.has(id)) return home.platforms.schema(scope, id);
+        // Without the whole list, nobody knows whether the home has it.
+        return unanswered.has(catalog) ? nothingKnown() : new Map();
       },
     },
     icons:

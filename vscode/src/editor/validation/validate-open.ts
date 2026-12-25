@@ -47,7 +47,8 @@ export type Batch = {
   approved?: string[];
 };
 
-type Checked = { count: number; truncated: boolean } | { needed: Needed[] };
+export type Checked =
+  { count: number; truncated: boolean } | { needed: Needed[] };
 
 export function registerValidateOpen(
   current: () => Remote | undefined,

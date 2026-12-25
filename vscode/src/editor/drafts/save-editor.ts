@@ -3,7 +3,7 @@ import { Selection, window, type TextDocument, type Memento } from "vscode";
 import { preserveBlueprintDefaults } from "../blueprints/submission.ts";
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
-import { savedTogether } from "../automations/wrap/together.ts";
+import { savedTogether } from "./together.ts";
 import { dashboardMayExist, firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import { keepNotes } from "../roundtrip/keep-notes.ts";

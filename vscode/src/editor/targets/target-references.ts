@@ -1,6 +1,9 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { actionName, rows } from "../completion/action-position.ts";
-import { automationSlots } from "../automations/automation-rows.ts";
+import {
+  actionName,
+  automationSlots,
+  rows,
+} from "../automations/automation-rows.ts";
 import {
   cachedSections,
   sectionYaml,

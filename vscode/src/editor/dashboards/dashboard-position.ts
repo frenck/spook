@@ -4,11 +4,11 @@ import { dashboardCards, opaque } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
 import { referenceSource, safeMaps } from "./reference-source.ts";
 import { isMap, isScalar, isSeq, type parseDocument, type YAMLMap } from "yaml";
+import { rows } from "../automations/automation-rows.ts";
 import {
   actionDataContext,
   at,
   positionAt,
-  rows,
   type Context,
 } from "../completion/action-position.ts";
 import { inTarget, type TargetContext } from "../targets/target-position.ts";

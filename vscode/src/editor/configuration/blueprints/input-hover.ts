@@ -3,7 +3,7 @@ import { renderInputTarget } from "../../blueprints/input-hover.ts";
 import type { ConfigurationSource } from "../workspace.ts";
 import type { BlueprintHome } from "./editor.ts";
 import { localPosition, includedPosition } from "./position.ts";
-import { inputWord, inputTargetKind } from "../../blueprints/authoring.ts";
+import { inputWord, inputTargetKind } from "../../blueprints/input-target.ts";
 import { resolveBlueprint, selectorField } from "./usage.ts";
 
 // A string that resembles an entity ID in a text input is still just text.

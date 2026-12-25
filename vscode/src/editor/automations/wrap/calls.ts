@@ -1,5 +1,5 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
-import { actionSteps, steps } from "../../completion/action-position.ts";
+import { actionSteps, steps } from "../automation-rows.ts";
 import { placeholders } from "../../configuration/tags.ts";
 import { directScript } from "../../scripts/identities.ts";
 

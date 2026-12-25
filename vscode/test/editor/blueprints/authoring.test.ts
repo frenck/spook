@@ -47,15 +47,20 @@ const hooks = registerHooks({
   },
 });
 const {
-  blueprintHover,
-  blueprintIndex,
-  blueprintPosition,
   blueprintSuggestions,
   registerBlueprintAuthoring,
-  managedInputTarget,
   localPathCompletions,
-  valueCompletions,
 } = await import("../../../src/editor/blueprints/authoring.ts");
+const { blueprintHover } =
+  await import("../../../src/editor/blueprints/cards.ts");
+const { blueprintIndex } =
+  await import("../../../src/editor/blueprints/catalog.ts");
+const { managedInputTarget } =
+  await import("../../../src/editor/blueprints/input-target.ts");
+const { blueprintPosition } =
+  await import("../../../src/editor/blueprints/position.ts");
+const { valueCompletions } =
+  await import("../../../src/editor/blueprints/value-suggestions.ts");
 hooks.deregister();
 
 const motion: InstalledBlueprint = {

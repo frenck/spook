@@ -10,13 +10,15 @@ import { fieldKey } from "../completion/completion-items.ts";
 import type { InputFields } from "./input-schema.ts";
 import { common, requiredFields, usesOptions } from "./required-fields.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
-import { actionName, actionSteps } from "../completion/action-position.ts";
 import {
-  platformRows,
   type PlatformRow,
+  actionName,
+  actionSteps,
+  platformRows,
 } from "../automations/automation-rows.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { column } from "../yaml/spans.ts";
 
 type Owner =
   | PlatformRow
@@ -80,10 +82,6 @@ function ownerAt(text: string, offset: number, configuration: boolean) {
     if (!current || start > current.row.range![0]) current = owner;
   }
   return current;
-}
-
-function column(text: string, offset: number) {
-  return offset - text.lastIndexOf("\n", offset - 1) - 1;
 }
 
 // Append to the mapping, preserving the last line's comment and the next

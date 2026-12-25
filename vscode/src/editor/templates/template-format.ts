@@ -8,7 +8,7 @@ import {
   type Scalar,
   type YAMLMap,
 } from "yaml";
-import { actionName, actionSteps } from "../completion/action-position.ts";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 
 const maxTemplateLength = 8192;

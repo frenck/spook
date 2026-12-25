@@ -8,7 +8,7 @@ import {
   type Uri,
 } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 import { calls } from "./calls.ts";
 import { replacements } from "./replacements.ts";
@@ -49,15 +49,11 @@ export function registerTargetPicker(resolve: ResolveSource) {
     const last = start + target.end;
     const editable = () => {
       if (!current() || !source.current()) return false;
-      if (linked) {
-        try {
-          checkSectionEdit(doc, source);
-        } catch {
-          void window.showWarningMessage(
-            t("Resolve YAML errors or edit anchored or tagged YAML manually."),
-          );
-          return false;
-        }
+      if (!sectionEditable(doc, source)) {
+        void window.showWarningMessage(
+          t("Resolve YAML errors or edit anchored or tagged YAML manually."),
+        );
+        return false;
       }
       return doc.getText().slice(first, last) === raw;
     };

@@ -3,7 +3,7 @@ import { integrationMaps } from "./package-scope.ts";
 import { placeholders } from "./tags.ts";
 import type { TextDocument } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
-import { rows } from "../completion/action-position.ts";
+import { rows } from "../automations/automation-rows.ts";
 
 type Kind = "automation" | "script";
 export type Section = { kind: Kind; start: number; end: number; text: string };
@@ -249,4 +249,19 @@ export function checkSectionEdit(
   const end = section.start + section.text.length;
   if (inProtectedYaml(source, section.start, end))
     throw new Error(t("Edit anchored or tagged YAML manually."));
+}
+
+// The same question, for a menu that leaves out what cannot be done. A draft
+// holds nothing but its own section, so there it can always.
+export function sectionEditable(
+  doc: Pick<TextDocument, "uri" | "version" | "getText">,
+  section: Pick<Section, "start" | "text">,
+) {
+  if (doc.uri.scheme === "spook") return true;
+  try {
+    checkSectionEdit(doc, section);
+    return true;
+  } catch {
+    return false;
+  }
 }

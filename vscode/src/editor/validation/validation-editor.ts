@@ -7,7 +7,6 @@ import {
   DiagnosticSeverity,
   languages,
   Range,
-  Selection,
   window,
   workspace,
   WorkspaceEdit,
@@ -21,20 +20,28 @@ import type { HomeData } from "../home/home-data.ts";
 import { changedFields } from "../scripts/draft-catalog.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { suggestions as localFixes } from "../cleanup/analysis.ts";
-import { syntaxCode } from "./syntax-code.ts";
+import { diagnosticFor, firstProblem, goTo } from "./home-findings.ts";
 import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
-import { registerValidateOpen, type Batch } from "./validate-open.ts";
+import {
+  registerValidateOpen,
+  type Batch,
+  type Checked,
+} from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
 import { checkAfterAsking } from "./needed.ts";
-import { NotLoaded, validateDraft } from "./validation.ts";
+import { NotLoaded, validateDraft, type Finding } from "./validation.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 
-const severity = {
-  error: DiagnosticSeverity.Error,
-  warning: DiagnosticSeverity.Warning,
-  info: DiagnosticSeverity.Information,
-};
 type Reason = "manual" | "edit" | "rejected" | "batch";
+type Request = {
+  remote: Remote;
+  doc: TextDocument;
+  draft: Draft;
+  reason: Reason;
+  // Whether the answer is still about what is in the editor.
+  active: () => boolean;
+};
+type Found = { issues: Diagnostic[]; truncated: boolean };
 type Span = { start: number; end: number };
 type ScriptNote = { action: string; note: Diagnostic };
 
@@ -161,6 +168,34 @@ async function scriptFieldNotes(
   return notes;
 }
 
+function tell(
+  doc: TextDocument,
+  reason: "manual" | "rejected",
+  { issues, truncated }: Found,
+) {
+  const first = firstProblem(issues);
+  if (first) goTo(doc, first.range);
+
+  if (reason === "rejected") {
+    void window.showErrorMessage(
+      first?.severity === DiagnosticSeverity.Error
+        ? t("Not saved. {0}", first.message)
+        : t("Home Assistant rejected the save. Your changes are still local."),
+    );
+    return;
+  }
+
+  const message = first
+    ? t(
+        issues.length === 1
+          ? "{0} validation finding in Problems"
+          : "{0} validation findings in Problems",
+        String(issues.length) + (truncated ? "+" : ""),
+      )
+    : t("Draft passed validation");
+  window.setStatusBarMessage("Spook: " + message, 5000);
+}
+
 export function registerValidation(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
@@ -229,15 +264,106 @@ export function registerValidation(
     diagnostics.delete(doc.uri);
   }
 
+  // Which of the findings to show here, and which only to count: the local
+  // YAML checks can show the same warning at this exact key already.
+  function problemsFor(doc: TextDocument, draft: Draft, findings: Finding[]) {
+    const legacy =
+      draft.kind !== "dashboard" && findings.some((f) => legacyKey(f.code));
+    const showLegacy =
+      !legacy ||
+      workspace
+        .getConfiguration("spook.checks", doc.uri)
+        .get("oldSyntax", true);
+
+    const shown = new Map<number, string>();
+    if (legacy && showLegacy)
+      for (const fix of localFixes(doc, draft.kind))
+        for (const { span, code } of fix.findings) shown.set(span.start, code);
+
+    const issues: Diagnostic[] = [];
+    const published: Diagnostic[] = [];
+    for (const finding of findings) {
+      const error = finding.severity === "error";
+      if (!error && !showLegacy && legacyKey(finding.code)) continue;
+
+      const item = diagnosticFor(doc, finding);
+      issues.push(item);
+      if (error || shown.get(finding.span.start) !== finding.code)
+        published.push(item);
+    }
+    return { issues, published };
+  }
+
+  // The calls to scripts whose fields changed, but were not saved yet.
+  async function changedFieldNotes(
+    doc: TextDocument,
+    draft: Draft,
+    active: () => boolean,
+  ) {
+    const data = homeData?.(doc);
+    if (!data) return [];
+
+    const candidates = await scriptFieldNotes(doc, draft, data, active);
+    if (!candidates.length || !active()) return [];
+
+    // A script may have been saved while resolving a renamed target.
+    const changed = changedScripts(
+      new Set(candidates.map(({ action }) => action)),
+    );
+    return candidates.filter(({ action }) => changed.has(action));
+  }
+
+  // Asks the home, and shows what it found in Problems. Nothing back means
+  // that there is nothing to tell: somebody said no, or the draft moved on.
+  async function askAndPublish(
+    { remote, doc, draft, reason, active }: Request,
+    approved?: string[],
+  ): Promise<Found | undefined> {
+    const validate = (approved?: string[]) =>
+      validateDraft(remote, draft, doc.getText(), approved);
+    const checked =
+      reason === "manual"
+        ? await checkAfterAsking(draft.ref.id, validate, active)
+        : await validate(approved);
+    if (!checked) return;
+
+    if (!active()) {
+      // Whoever saves has to hear that this is not about the draft as it is.
+      if (reason === "rejected")
+        throw new Error(t("The draft changed during validation."));
+      return;
+    }
+
+    const { issues, published } = problemsFor(doc, draft, checked.findings);
+    if (reason === "manual" || reason === "batch") {
+      const notes = await changedFieldNotes(doc, draft, active);
+      if (!active()) return;
+
+      if (notes.length) {
+        callers.set(doc, { findings: published.slice(), notes });
+        for (const { note } of notes) {
+          issues.push(note);
+          published.push(note);
+        }
+      }
+    }
+
+    diagnostics.set(doc.uri, published);
+    if (draft.kind === "dashboard") suggestions.set(doc, checked.fixes);
+    if (reason !== "edit") showEveryProblem(doc.uri);
+    return { issues, truncated: checked.truncated };
+  }
+
   async function check(
     doc: TextDocument,
     draft: Draft,
     reason: Reason,
     batch?: Batch,
-  ) {
+  ): Promise<Checked | undefined> {
     const remote = current();
     if (!remote || remote.home !== draft.home)
       throw new Error(t("Connect to the home that owns this draft first."));
+
     cancel(doc);
     if (
       reason === "edit" &&
@@ -246,6 +372,7 @@ export function registerValidation(
       diagnostics.delete(doc.uri);
       return;
     }
+
     const version = doc.version;
     const token = {};
     requests.set(doc, token);
@@ -256,6 +383,7 @@ export function registerValidation(
       version === doc.version &&
       remote === current() &&
       draft === lookup(doc.uri);
+
     try {
       // Home Assistant sees the same mistake, and says less about it.
       const mistake = localProblems(doc.getText(), draft.kind).find(
@@ -268,100 +396,16 @@ export function registerValidation(
         return;
       }
       if (mistake) throw new Error(mistake.message);
-      const validate = (approved?: string[]) =>
-        validateDraft(remote, draft, doc.getText(), approved);
-      const checked =
-        reason === "manual"
-          ? await checkAfterAsking(draft.ref.id, validate, active)
-          : await validate(batch?.approved);
-      if (!checked) return;
-      const { findings, fixes, truncated } = checked;
-      if (!active()) {
-        if (reason === "rejected")
-          throw new Error(t("The draft changed during validation."));
-        return;
-      }
-      // Count and navigate to enabled findings even when the local YAML
-      // collection already publishes the warning at this exact key.
-      const keys = new Map<number, string>();
-      const legacy =
-        draft.kind !== "dashboard" && findings.some((f) => legacyKey(f.code));
-      const showLegacy =
-        !legacy ||
-        workspace
-          .getConfiguration("spook.checks", doc.uri)
-          .get("oldSyntax", true);
-      if (legacy && showLegacy)
-        for (const fix of localFixes(doc, draft.kind))
-          for (const { span, code } of fix.findings) keys.set(span.start, code);
-      const issues: Diagnostic[] = [];
-      const published: Diagnostic[] = [];
-      for (const finding of findings) {
-        const error = finding.severity === "error";
-        if (!error && !showLegacy && legacyKey(finding.code)) continue;
-        const item = new Diagnostic(
-          range(doc, finding.span),
-          finding.message,
-          severity[finding.severity],
-        );
-        item.source = error ? "Home Assistant" : "Spook";
-        item.code = error
-          ? finding.code
-          : syntaxCode(finding.code, finding.path.at(-1));
-        issues.push(item);
-        if (error || keys.get(finding.span.start) !== finding.code)
-          published.push(item);
-      }
-      const data =
-        reason === "manual" || reason === "batch" ? homeData?.(doc) : undefined;
-      if (data) {
-        const candidates = await scriptFieldNotes(doc, draft, data, active);
-        if (!active()) return;
-        // A script may have been saved while resolving a renamed target.
-        const changed = candidates.length
-          ? changedScripts(new Set(candidates.map(({ action }) => action)))
-          : undefined;
-        const notes = candidates.filter(({ action }) => changed?.has(action));
-        if (notes.length) {
-          callers.set(doc, { findings: published.slice(), notes });
-          for (const { note } of notes) {
-            issues.push(note);
-            published.push(note);
-          }
-        }
-      }
-      diagnostics.set(doc.uri, published);
-      if (draft.kind === "dashboard") suggestions.set(doc, fixes);
-      if (reason !== "edit") showEveryProblem(doc.uri);
-      if (reason === "edit" || reason === "batch")
-        return { count: issues.length, truncated };
-      const first =
-        issues.find((item) => item.severity === DiagnosticSeverity.Error) ??
-        issues[0];
-      const editor = window.activeTextEditor;
-      if (first && editor?.document === doc) {
-        editor.selection = new Selection(first.range.start, first.range.end);
-        editor.revealRange(first.range);
-      }
-      if (reason === "rejected") {
-        void window.showErrorMessage(
-          first?.severity === DiagnosticSeverity.Error
-            ? t("Not saved. {0}", first.message)
-            : t(
-                "Home Assistant rejected the save. Your changes are still local.",
-              ),
-        );
-      } else {
-        const message = first
-          ? t(
-              issues.length === 1
-                ? "{0} validation finding in Problems"
-                : "{0} validation findings in Problems",
-              String(issues.length) + (truncated ? "+" : ""),
-            )
-          : t("Draft passed validation");
-        window.setStatusBarMessage("Spook: " + message, 5000);
-      }
+
+      const found = await askAndPublish(
+        { remote, doc, draft, reason, active },
+        batch?.approved,
+      );
+      if (!found) return;
+
+      if (reason === "manual" || reason === "rejected")
+        tell(doc, reason, found);
+      return { count: found.issues.length, truncated: found.truncated };
     } catch (error) {
       if (!active()) {
         if (reason === "rejected") throw error;
@@ -370,20 +414,18 @@ export function registerValidation(
       // All drafts are asked about together, after the others were checked.
       if (reason === "batch" && error instanceof NotLoaded)
         return { needed: error.needed };
+
       // The local YAML provider already publishes syntax errors in Problems.
       // They say nothing about the findings on the other lines.
       const local = localProblems(doc.getText(), draft.kind);
       if (!local.length) diagnostics.delete(doc.uri);
       if (reason === "edit") return;
+
       showEveryProblem(doc.uri);
       if (reason === "rejected" || !local.length) throw error;
+
       if (reason === "manual") {
-        const editor = window.activeTextEditor;
-        if (editor?.document === doc) {
-          const first = range(doc, local[0]);
-          editor.selection = new Selection(first.start, first.end);
-          editor.revealRange(first);
-        }
+        goTo(doc, range(doc, local[0]));
         window.setStatusBarMessage(
           t("Fix YAML errors in Problems before validating."),
           5000,

@@ -7,7 +7,7 @@ import {
   WorkspaceEdit,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
-import { checkSectionEdit } from "../configuration/sections.ts";
+import { sectionEditable } from "../configuration/sections.ts";
 import { scriptCallFix } from "./call-style.ts";
 
 export function registerScriptCalls(resolve: ResolveSource) {
@@ -51,13 +51,7 @@ export function registerScriptCalls(resolve: ResolveSource) {
           token.isCancellationRequested
         )
           return;
-        if (doc.uri.scheme !== "spook") {
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        if (!sectionEditable(doc, source)) return;
         const action = new CodeAction(fix.title, kind);
         action.edit = new WorkspaceEdit();
         for (const change of fix.changes) {

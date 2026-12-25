@@ -1,5 +1,5 @@
 import { isMap, isSeq, type YAMLMap } from "yaml";
-import { rows } from "../../completion/action-position.ts";
+import { rows } from "../../automations/automation-rows.ts";
 import { dashboardCards } from "../layout.ts";
 import { safeMaps } from "../reference-source.ts";
 

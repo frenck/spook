@@ -7,9 +7,10 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
-import { actionName, rows } from "../completion/action-position.ts";
 import {
+  actionName,
   automationSlots,
+  rows,
   triggerSlots,
 } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";

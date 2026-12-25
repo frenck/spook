@@ -1,7 +1,7 @@
 import type { TextDocument } from "vscode";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { valueCompletions } from "../blueprints/authoring.ts";
+import { valueCompletions } from "../blueprints/value-suggestions.ts";
 import { fieldsOf, selectorKind } from "../completion/action-fields.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import { scriptCallSelector } from "./call-selector.ts";

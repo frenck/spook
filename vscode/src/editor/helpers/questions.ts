@@ -38,7 +38,7 @@ export function possibleId(id: string) {
   );
 }
 
-export function nameFrom(id: string) {
+function nameFrom(id: string) {
   const words = id
     .slice(id.indexOf(".") + 1)
     .split("_")

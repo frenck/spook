@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import {
   rowLines,
@@ -7,6 +7,7 @@ import {
   type Rows,
 } from "../../yaml/selected-rows.ts";
 import { automationSlots } from "../automation-rows.ts";
+import { flowIn } from "../flow-root.ts";
 
 export type RowEdit = {
   start: number;
@@ -24,15 +25,8 @@ export function editableRows(
   from: number,
   to: number,
 ): Rows | undefined {
-  if (kind !== "automation" && kind !== "script") return;
-  const { contents: root, errors } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-  if (errors.length || !isMap(root)) return;
-  if (root.has("use_blueprint") || root.has("sequence") !== (kind === "script"))
-    return;
+  const root = flowIn(text, kind);
+  if (!root || !kind) return;
 
   const known = new Set<YAMLMap>();
   for (const [section, row] of automationSlots(root, kind))

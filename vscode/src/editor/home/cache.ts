@@ -28,6 +28,16 @@ export function cached<T>(load: () => Promise<T>, lifetime: number) {
   };
 }
 
+// Fields and platforms that are missing because a request failed. Most callers
+// make do with what is there. A check that wants to know the difference asks.
+export const unanswered = new WeakSet<ReadonlyMap<string, unknown>>();
+
+export function nothingKnown() {
+  const fields = new Map<string, InputField>();
+  unanswered.add(fields);
+  return fields;
+}
+
 // Each connection owns separate caches for actions, triggers and conditions.
 export function schemaCache(
   request: (name: string) => Promise<{ schema: unknown }>,
@@ -46,7 +56,7 @@ export function schemaCache(
         if (entries.size >= 128) entries.delete(entries.keys().next().value!);
         entries.set(name, load);
       }
-      return load().catch(() => new Map<string, InputField>());
+      return load().catch(nothingKnown);
     },
   };
 }

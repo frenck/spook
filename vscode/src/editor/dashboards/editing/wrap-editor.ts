@@ -9,7 +9,11 @@ import {
   WorkspaceEdit,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import {
+  selectedSpan,
+  yamlSelector,
+  type ResolveSource,
+} from "../../completion/source.ts";
 import {
   selectedCards,
   stacks,
@@ -42,15 +46,11 @@ export function registerCardWrapping(resolve: ResolveSource) {
           (context.only && !context.only.intersects(kind))
         )
           return;
-        const start = doc.offsetAt(range.start);
-        const source = await resolve(doc, start);
+        const source = await resolve(doc, doc.offsetAt(range.start));
         if (token.isCancellationRequested || !source?.current()) return;
         if (source.kind !== "dashboard") return;
 
-        const picked = doc.getText(range);
-        const lead = picked.trim() ? picked.search(/\S/) : 0;
-        const from = start - source.start + lead;
-        const to = Math.max(from, from - lead + picked.trimEnd().length);
+        const { from, to } = selectedSpan(doc, range, source);
         const cards = selectedCards(source.text, from, to);
         if (!cards) return;
 

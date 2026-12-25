@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
 import { isMap, type YAMLMap } from "yaml";
 import type { Remote } from "../../connection/session.ts";
-import { actionName, actionSteps } from "../completion/action-position.ts";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import {
   explanation,

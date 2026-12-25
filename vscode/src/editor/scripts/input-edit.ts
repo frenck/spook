@@ -1,12 +1,10 @@
-import { isAlias, isMap, isScalar, parseDocument, visit, YAMLMap } from "yaml";
+import { isMap, isScalar, parseDocument, YAMLMap } from "yaml";
 import { reservedActionFields } from "../completion/action-fields.ts";
-import { actionSteps } from "../completion/action-position.ts";
+import { actionSteps } from "../automations/automation-rows.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
+import { isPlain } from "../yaml/plain.ts";
+import { column } from "../yaml/spans.ts";
 import { scriptCallSites } from "./input-sites.ts";
-
-function column(text: string, offset: number) {
-  return offset - text.lastIndexOf("\n", offset - 1) - 1;
-}
 
 function insert(
   text: string,
@@ -115,21 +113,7 @@ export function scriptInputEdit(
   const doc = parseDocument(text, options);
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
-  let unsafe = false;
-  visit(doc, {
-    Node(_, node) {
-      if (
-        isAlias(node) ||
-        node.tag ||
-        node.anchor ||
-        (isMap(node) && node.has("<<"))
-      ) {
-        unsafe = true;
-        return visit.BREAK;
-      }
-    },
-  });
-  if (unsafe) return;
+  if (!isPlain(root)) return;
 
   const pos = offset - section.start;
   for (const step of actionSteps(root)) {

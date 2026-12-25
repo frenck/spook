@@ -13,7 +13,7 @@ import {
 } from "vscode";
 import { countText, t } from "../../../i18n.ts";
 import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import {
   fixedValue,
   missingInput,
@@ -32,13 +32,7 @@ export function registerScriptInputs(resolve: ResolveSource) {
     const cursor = doc.offsetAt(position);
     const source = await resolve(doc, cursor);
     if (!source?.current()) return;
-    if (doc.uri.scheme !== "spook") {
-      try {
-        checkSectionEdit(doc, source);
-      } catch {
-        return;
-      }
-    }
+    if (!sectionEditable(doc, source)) return;
     return { source, cursor: cursor - source.start };
   }
 

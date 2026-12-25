@@ -181,6 +181,78 @@ actions:
   ]);
 });
 
+test("a request that fails leaves the warnings that were there", async () => {
+  let text = `sequence:
+  - action: light.blink
+  - action: light.turn_on
+    data: {brightness_pct: 101}`;
+  const doc = {
+    uri: { scheme: "spook", toString: () => "spook:/script" },
+    version: 1,
+    isClosed: false,
+    getText: () => text,
+    positionAt: Number,
+  };
+  let fails = false;
+  let services: Record<string, unknown> = { turn_on: {} };
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (fails) throw new Error("Request timed out");
+        return (
+          type === "get_services"
+            ? { light: services }
+            : { schema: { properties: { brightness_pct: { maximum: 100 } } } }
+        ) as T;
+      },
+    },
+    ["action.schema"],
+  );
+  workspace.getConfiguration = () => ({
+    get: (_: string, fallback: unknown) => fallback,
+  });
+  let open!: (doc: TextDocument) => void;
+  workspace.onDidOpenTextDocument = (listener: typeof open) => {
+    open = listener;
+  };
+  registerYamlEditor(
+    { subscriptions: [] } as unknown as Parameters<
+      typeof registerYamlEditor
+    >[0],
+    () =>
+      ({ kind: "script" }) as ReturnType<
+        Parameters<typeof registerYamlEditor>[1]
+      >,
+    () => data,
+    async () => undefined,
+    async () => undefined,
+    {} as Parameters<typeof registerYamlEditor>[5],
+  );
+  async function codes() {
+    published.clear();
+    open(doc as unknown as TextDocument);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return [...published.values()].flat().map(({ code }) => code);
+  }
+  const both = ["input.value", "action.unknown"];
+  assert.deepEqual(await codes(), both);
+
+  // The home is asked again after a change, and does not answer.
+  fails = true;
+  data.invalidateActions();
+  assert.deepEqual(await codes(), both);
+
+  // Somebody solves one of them meanwhile. The other one stays.
+  text = text.replace("101", "80");
+  doc.version++;
+  assert.deepEqual(await codes(), ["action.unknown"]);
+
+  // The next answer counts, also when it takes the last warning away.
+  fails = false;
+  services = { turn_on: {}, blink: {} };
+  assert.deepEqual(await codes(), []);
+});
+
 test("a new script does not make the automation it came from out of date", () => {
   let open!: (doc: TextDocument) => void;
   workspace.onDidOpenTextDocument = (listener: typeof open) => {

@@ -8,7 +8,7 @@ import {
 } from "vscode";
 import { t } from "../../../i18n.ts";
 import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import { triggerBranches } from "./plan.ts";
 
 // One automation with several triggers usually does something else for each.
@@ -29,13 +29,7 @@ export function registerTriggerBranches(resolve: ResolveSource) {
         if (source.kind !== "automation") return;
         const edits = triggerBranches(source.text, cursor - source.start);
         if (!edits) return;
-        if (doc.uri.scheme !== "spook") {
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        if (!sectionEditable(doc, source)) return;
 
         const action = new CodeAction(
           t("Give every trigger its own steps"),

@@ -23,8 +23,7 @@ import {
 } from "yaml";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
-import { blueprintIndex } from "./authoring.ts";
-import type { BlueprintKind } from "./catalog.ts";
+import { blueprintIndex, type BlueprintKind } from "./catalog.ts";
 import { instanceCatalog } from "./instance.ts";
 import { pickInput } from "./pick-input.ts";
 

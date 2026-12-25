@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
-import { automationSlots } from "../../automations/automation-rows.ts";
-import { actionName } from "../../completion/action-position.ts";
+import {
+  actionName,
+  automationSlots,
+} from "../../automations/automation-rows.ts";
 import { configurationSections } from "../authoring/domains.ts";
 import {
   configurationYaml,

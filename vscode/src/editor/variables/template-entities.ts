@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { rows } from "../completion/action-position.ts";
+import { rows } from "../automations/automation-rows.ts";
 import { platforms } from "../configuration/authoring/template-keys.ts";
 import type { ConfigurationDocument } from "../configuration/sections.ts";
 import { templateBlocks } from "../configuration/template-flows.ts";
@@ -185,12 +185,4 @@ export function templateEntityScope(
       }
     }
   }
-}
-
-export function templateEntityVariables(
-  doc: ConfigurationDocument,
-  area: string | undefined,
-  offset: number,
-): Variable[] | undefined {
-  return templateEntityScope(doc, area, offset)?.variables;
 }

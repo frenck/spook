@@ -1,18 +1,20 @@
-import {
-  classicDurationUnits as allUnits,
-  classicFor,
-} from "../validation/duration.ts";
+import { classicDurationUnits, classicFor } from "../validation/duration.ts";
 import { durationUnits } from "./duration-options.ts";
 import { fieldsOf } from "./action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { mapping } from "../../protocol/values.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
-import { platformRows } from "../automations/automation-rows.ts";
+import {
+  actionName,
+  actionSteps,
+  platformRows,
+} from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { common, usesOptions } from "../validation/required-fields.ts";
-import { actionName, actionSteps, at } from "./action-position.ts";
+import { at } from "./action-position.ts";
 
 type Position = {
   start: number;
@@ -41,7 +43,8 @@ export function durationPosition(
   if (!after[0].includes(":")) {
     const prefix = text.slice(start, end);
     if (!prefix && /^\s*#/.test(text.slice(offset).split("\n", 1)[0])) return;
-    if (prefix && !allUnits.some((unit) => unit.startsWith(prefix))) return;
+    if (prefix && !classicDurationUnits.some((unit) => unit.startsWith(prefix)))
+      return;
   }
   const doc = parseDocument(
     text.slice(0, start) + "__unit__: " + text.slice(end),
@@ -52,16 +55,12 @@ export function durationPosition(
       logLevel: "error",
     },
   );
-  const root = doc.contents;
+  // The checks leave a blueprint alone. Whoever writes one can use the help.
+  const root = flowRoot(doc, kind);
   if (
-    doc.errors.length ||
+    !root ||
     doc.warnings.length ||
-    !isMap(root) ||
-    root.has("use_blueprint") ||
-    root.has("sequence") !== (kind === "script") ||
-    ["action", "trigger", "condition"].some(
-      (key) => root.has(key) && root.has(key + "s"),
-    )
+    writtenTwice(root, "trigger", "condition", "action")
   )
     return;
 
@@ -174,7 +173,9 @@ export function durationPosition(
   }
 }
 
-export function classicDurationUnits({
+// What Home Assistant itself takes in a delay, a timeout and `for:` has no
+// schema that says so.
+export function builtInUnits({
   scope,
   owner,
   field,
@@ -183,13 +184,13 @@ export function classicDurationUnits({
     scope === "delay" ||
     (scope !== "action" && owner && field === "for" && classicFor(scope, owner))
   )
-    return [...allUnits];
+    return [...classicDurationUnits];
 }
 
 export async function durationKeys(position: Position, data?: HomeData) {
   const { scope, owner, field, existing } = position;
-  const classic = classicDurationUnits(position);
-  if (classic) return classic.filter((unit) => !existing.includes(unit));
+  const builtIn = builtInUnits(position);
+  if (builtIn) return builtIn.filter((unit) => !existing.includes(unit));
   if (!data || !owner || scope === "delay") return [];
   let units: string[];
   if (scope === "action") {

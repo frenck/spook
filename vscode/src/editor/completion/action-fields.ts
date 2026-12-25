@@ -192,19 +192,19 @@ export function isPassword(selector: unknown) {
 }
 
 export function inputSuggestions(
-  metadata: Map<string, Record<string, unknown>>,
+  metadata: ReadonlyMap<string, Record<string, unknown>>,
   existing: string[],
   schema: InputFields,
   omitted?: Set<string>,
 ): Field[] {
+  const known = new Map(metadata);
   const used = new Set(existing);
   const excluded = excludedFields(schema, used);
   const fields: Field[] = [];
   for (const id of schema.keys()) {
-    if (!metadata.has(id) && !omitted?.has(id) && inputKey(id))
-      metadata.set(id, {});
+    if (!known.has(id) && !omitted?.has(id) && inputKey(id)) known.set(id, {});
   }
-  for (const [id, field] of metadata) {
+  for (const [id, field] of known) {
     const input = schema.get(id);
     if (used.has(id) || excluded.has(id)) continue;
     const item: Field = {

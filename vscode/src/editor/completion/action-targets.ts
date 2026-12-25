@@ -3,7 +3,7 @@ import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { parseTargetDocument } from "../explore/targets/target-explanation.ts";
 import { targetFields } from "../targets/target-position.ts";
 import { validTargetId } from "../targets/target-references.ts";
-import { actionName, actionSteps } from "./action-position.ts";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
 
 export function* actionCalls(root: YAMLMap) {
   if (root.has("views")) {

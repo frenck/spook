@@ -1,7 +1,7 @@
 import {
   blueprintPosition,
   type BlueprintPosition,
-} from "../../blueprints/authoring.ts";
+} from "../../blueprints/position.ts";
 import { documentSections, type ConfigurationDocument } from "../sections.ts";
 import { instances, type BlueprintInstance } from "./inputs.ts";
 

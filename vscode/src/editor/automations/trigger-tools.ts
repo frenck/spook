@@ -24,6 +24,7 @@ import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   cachedAnalysis,
   checkSectionEdit,
+  sectionEditable,
   documentSections,
 } from "../configuration/sections.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
@@ -167,13 +168,7 @@ function providers(
           if (!issue) return;
           const match = await at(doc, issue.range.start);
           if (!match || !issue.range.isEqual(range(doc, match.entry))) return;
-          if (doc.uri.scheme !== "spook") {
-            try {
-              checkSectionEdit(doc, match.scope);
-            } catch {
-              return;
-            }
-          }
+          if (!sectionEditable(doc, match.scope)) return;
           const source = range(doc, match.entry);
           const actions: CodeAction[] = [];
           for (const group of triggerAlternatives(

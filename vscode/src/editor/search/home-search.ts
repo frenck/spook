@@ -7,7 +7,7 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
-import { actionSteps } from "../completion/action-position.ts";
+import { actionSteps } from "../automations/automation-rows.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { LocalDraft } from "../drafts/restore.ts";
 import type { Remote } from "../../connection/session.ts";

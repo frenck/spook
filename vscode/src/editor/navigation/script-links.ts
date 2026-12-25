@@ -1,10 +1,6 @@
 import { isMap, isScalar, isSeq, type LineCounter, type YAMLMap } from "yaml";
-import {
-  actionName,
-  actionSteps,
-  at,
-  positionAt,
-} from "../completion/action-position.ts";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
+import { at, positionAt } from "../completion/action-position.ts";
 import type { Section } from "../configuration/sections.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
 

@@ -1,14 +1,8 @@
 import { t } from "../../i18n.ts";
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
-import { actionSteps } from "../completion/action-position.ts";
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { actionSteps } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
+import { isPlain } from "../yaml/plain.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";
 
@@ -237,26 +231,9 @@ function transform(
 
 export function scriptCallFix(text: string, offset: number, scripts: Scripts) {
   const doc = parseDocument(text, { prettyErrors: false, logLevel: "error" });
-  const root = doc.contents;
-  if (
-    doc.errors.length ||
-    !isMap(root) ||
-    root.has("use_blueprint") ||
-    (root.has("actions") && root.has("action"))
-  )
-    return;
-  let unsafe = false;
-  visit(doc, (_, node) => {
-    if (
-      isAlias(node) ||
-      ((isScalar(node) || isMap(node) || isSeq(node)) &&
-        (node.tag || node.anchor || (isMap(node) && node.has("<<"))))
-    ) {
-      unsafe = true;
-      return visit.BREAK;
-    }
-  });
-  if (unsafe) return;
+  const root = flowRoot(doc);
+  if (!root || writtenTwice(root, "action") || !isPlain(root)) return;
+
   for (const [index, step] of [...actionSteps(root)].entries()) {
     const fix = transform(text, step, offset, scripts);
     if (!fix) continue;

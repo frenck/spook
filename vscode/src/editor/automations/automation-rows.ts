@@ -1,6 +1,5 @@
 import type { Scope } from "../home/platform-data.ts";
-import { isMap, isScalar, type YAMLMap } from "yaml";
-import { actionSteps, rows } from "../completion/action-position.ts";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import type { DocumentKind } from "../drafts/draft.ts";
 
 export type Section =
@@ -14,6 +13,48 @@ export type Section =
   | "selector"
   | "settings";
 type Slot = [Section, YAMLMap, string?];
+
+// Home Assistant takes a single row without its list as well.
+export function* rows(section: unknown): Generator<YAMLMap> {
+  if (isMap(section)) yield section;
+  if (isSeq(section)) {
+    for (const row of section.items) if (isMap(row)) yield row;
+  }
+}
+
+// Only descend into actual sequences. Variables and service data may also
+// contain mappings with keys like "action", "target" or "sequence".
+export function* steps(section: unknown): Generator<YAMLMap> {
+  for (const row of rows(section)) {
+    yield row;
+    for (const key of ["then", "else", "default", "sequence"])
+      yield* steps(row.get(key, true));
+    // A parallel branch can itself be a list of actions.
+    const parallel = row.get("parallel", true);
+    if (isSeq(parallel)) {
+      for (const branch of parallel.items) yield* steps(branch);
+    } else yield* steps(parallel);
+    for (const key of ["repeat", "choose"]) {
+      for (const branch of rows(row.get(key, true)))
+        yield* steps(branch.get("sequence", true));
+    }
+  }
+}
+
+export function* actionSteps(root: YAMLMap) {
+  if (root.has("sequence")) {
+    if (!root.has("actions") && !root.has("action"))
+      yield* steps(root.get("sequence", true));
+    return;
+  }
+  yield* steps(root.get("actions", true) ?? root.get("action", true));
+}
+
+export function actionName(step: YAMLMap) {
+  const name = step.get("action") ?? step.get("service");
+  if (typeof name === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(name))
+    return name;
+}
 
 // A new row has no platform name yet, so follow the slots accepting rows.
 export function* triggerSlots(value: unknown): Generator<Slot> {

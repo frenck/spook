@@ -8,7 +8,7 @@ import {
 } from "vscode";
 import { t } from "../../../i18n.ts";
 import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import { conditionRewrite } from "./condition.ts";
 
 // A normal condition shows up in the visual editor and in traces with its own
@@ -33,13 +33,7 @@ export function registerNormalConditions(resolve: ResolveSource) {
           start - source.start,
         );
         if (!rewrite) return;
-        if (doc.uri.scheme !== "spook") {
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        if (!sectionEditable(doc, source)) return;
 
         const action = new CodeAction(
           t("Use a normal condition instead of a template"),

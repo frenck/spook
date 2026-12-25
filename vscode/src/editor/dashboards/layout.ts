@@ -1,5 +1,5 @@
 import { isMap, type YAMLMap } from "yaml";
-import { rows } from "../completion/action-position.ts";
+import { rows } from "../automations/automation-rows.ts";
 
 // Only follow layout slots. A custom card's other settings and action
 // payloads can contain arbitrary mappings with the same keys.

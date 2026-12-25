@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { rows } from "../../completion/action-position.ts";
+import { rows } from "../../automations/automation-rows.ts";
 import { cardSlots } from "../card-position.ts";
 import { cardTypes } from "../card-types.ts";
 import { filterFields, rowFields } from "./fields.ts";

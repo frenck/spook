@@ -1,4 +1,9 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import {
+  actionName,
+  actionSteps,
+  rows,
+} from "../automations/automation-rows.ts";
 import { scriptTarget } from "../scripts/target.ts";
 
 export type Context =
@@ -11,47 +16,6 @@ export type Context =
     }
   | { kind: "field"; action: string; existing: string[]; scriptEntity?: string }
   | { kind: "option"; action: string; field: string; scriptEntity?: string };
-
-export function* rows(section: unknown): Generator<YAMLMap> {
-  if (isMap(section)) yield section;
-  if (isSeq(section)) {
-    for (const row of section.items) if (isMap(row)) yield row;
-  }
-}
-
-// Only descend into actual sequences. Variables and service data may also
-// contain mappings with keys like "action", "target" or "sequence".
-export function* steps(section: unknown): Generator<YAMLMap> {
-  for (const row of rows(section)) {
-    yield row;
-    for (const key of ["then", "else", "default", "sequence"])
-      yield* steps(row.get(key, true));
-    // A parallel branch can itself be a list of actions.
-    const parallel = row.get("parallel", true);
-    if (isSeq(parallel)) {
-      for (const branch of parallel.items) yield* steps(branch);
-    } else yield* steps(parallel);
-    for (const key of ["repeat", "choose"]) {
-      for (const branch of rows(row.get(key, true)))
-        yield* steps(branch.get("sequence", true));
-    }
-  }
-}
-
-export function* actionSteps(root: YAMLMap) {
-  if (root.has("sequence")) {
-    if (!root.has("actions") && !root.has("action"))
-      yield* steps(root.get("sequence", true));
-    return;
-  }
-  yield* steps(root.get("actions", true) ?? root.get("action", true));
-}
-
-export function actionName(step: YAMLMap) {
-  const name = step.get("action") ?? step.get("service");
-  if (typeof name === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(name))
-    return name;
-}
 
 const targetKeys = [
   "entity_id",

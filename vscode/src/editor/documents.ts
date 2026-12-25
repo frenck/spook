@@ -82,10 +82,8 @@ import { registerBlueprintEditing } from "./blueprints/edit.ts";
 import { registerOwnBlueprint } from "./blueprints/own/command.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
 import { sourceEntity } from "./explore/entity-at.ts";
-import {
-  managedInputTarget,
-  registerBlueprintAuthoring,
-} from "./blueprints/authoring.ts";
+import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
+import { managedInputTarget } from "./blueprints/input-target.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { registerRequiredInputs } from "./completion/required-editor.ts";
 import { showGeneratedDashboard } from "./dashboards/dashboard-browser.ts";

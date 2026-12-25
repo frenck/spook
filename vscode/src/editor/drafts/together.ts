@@ -5,19 +5,19 @@ import {
   WorkspaceEdit,
   type TextDocument,
 } from "vscode";
-import { displayName } from "../../../connection/home.ts";
-import { homeName } from "../../../connection/home-name.ts";
-import type { Remote } from "../../../connection/session.ts";
-import { listText, t } from "../../../i18n.ts";
-import type { DocumentRef, Draft, Snapshot } from "../../drafts/draft.ts";
-import { stage } from "../../drafts/stage.ts";
-import { knownActions } from "../../home/action-catalog.ts";
-import { SpookTooOld } from "../../too-old.ts";
-import { draftTitle } from "../../workspace/changes/title.ts";
-import type { DraftFiles } from "../../workspace/draft-files.ts";
-import { editorText } from "../../workspace/editor-text.ts";
-import { calledScripts, withOtherId } from "./calls.ts";
-import { scriptId } from "./script.ts";
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { listText, t } from "../../i18n.ts";
+import type { DocumentRef, Draft, Snapshot } from "./draft.ts";
+import { stage } from "./stage.ts";
+import { knownActions } from "../home/action-catalog.ts";
+import { SpookTooOld } from "../too-old.ts";
+import { draftTitle } from "../workspace/changes/title.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import { editorText } from "../workspace/editor-text.ts";
+import { calledScripts, withOtherId } from "../automations/wrap/calls.ts";
+import { scriptId } from "../automations/wrap/script.ts";
 
 // A draft can call a script that is only a draft itself. Saved alone, it would
 // call nothing. So they go to the home together: the script first.

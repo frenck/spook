@@ -14,8 +14,12 @@ import {
   type TextDocument,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import {
+  selectedSpan,
+  yamlSelector,
+  type ResolveSource,
+} from "../../completion/source.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import {
@@ -61,14 +65,9 @@ export function registerStepWrapping(
   openNew: DraftFiles["openNew"],
 ) {
   async function read(doc: TextDocument, selection: Range) {
-    const start = doc.offsetAt(selection.start);
-    const source = await resolve(doc, start);
+    const source = await resolve(doc, doc.offsetAt(selection.start));
     if (!source?.current()) return;
-    // Whole lines end at the start of the next one, which is not selected.
-    const picked = doc.getText(selection);
-    const lead = picked.trim() ? picked.search(/\S/) : 0;
-    const from = start - source.start + lead;
-    const to = start - source.start + picked.trimEnd().length;
+    const { from, to } = selectedSpan(doc, selection, source);
     const steps = selectedSteps(source.text, source.kind, from, to);
     if (steps) return { source, steps };
   }
@@ -90,13 +89,7 @@ export function registerStepWrapping(
         const found = await read(doc, range);
         if (!found || token.isCancellationRequested) return;
         const { source, steps } = found;
-        if (doc.uri.scheme !== "spook") {
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        if (!sectionEditable(doc, source)) return;
 
         const span = new Range(
           doc.positionAt(source.start + steps.start),

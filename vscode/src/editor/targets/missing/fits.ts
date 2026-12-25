@@ -1,5 +1,5 @@
 import { mapping } from "../../../protocol/values.ts";
-import { actionName } from "../../completion/action-position.ts";
+import { actionName } from "../../automations/automation-rows.ts";
 import { entityDomains } from "../../dashboards/dashboard-position.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { Entity } from "../../home/entities.ts";

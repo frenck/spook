@@ -1,7 +1,7 @@
 import { translatedMetadata, translations } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
-import { cached, schemaCache } from "./cache.ts";
+import { cached, schemaCache, unanswered } from "./cache.ts";
 import { inputFields, type InputField } from "../validation/input-schema.ts";
 
 export type Scope = "trigger" | "condition";
@@ -100,6 +100,7 @@ function platforms(
       ]);
       const result: Catalog = new Map();
       if (disposed) return result;
+      if (!info) unanswered.add(result);
       for (const name of info?.names ?? [])
         if (typeof name === "string" && identifier.test(name))
           result.set(name, {});

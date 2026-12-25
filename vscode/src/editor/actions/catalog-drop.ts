@@ -26,7 +26,7 @@ import { planInsertion } from "./catalog-insertion.ts";
 
 const mime = "application/vnd.spook.catalog";
 
-export const dropProblems = {
+const dropProblems = {
   get home() {
     return t("Drop it on an automation or script linked to this home.");
   },

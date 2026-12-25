@@ -1,10 +1,11 @@
 import { compareText, compareNames, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../../protocol/values.ts";
 import { actionDetails } from "../actions/action-model.ts";
 import { actionSnippet } from "../actions/action-insertion.ts";
-import { inputSuggestions } from "../completion/action-fields.ts";
-import { optionItem } from "../completion/completion-items.ts";
+import {
+  platformFields,
+  platformSnippet,
+} from "../actions/platform-insertion.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Entity } from "../home/entities.ts";
 import type { Target as RegisteredTarget } from "../targets/target-registry.ts";
@@ -191,7 +192,7 @@ export async function targetSnippet(
   target: Target,
   id: string,
 ) {
-  const { kind, prefix, indent } = slot;
+  const { kind } = slot;
   const value = JSON.stringify(target.id);
   if (kind === "action") {
     const details = await actionDetails(data, id);
@@ -199,27 +200,10 @@ export async function targetSnippet(
     return actionSnippet({ ...details, target: target.field }, slot, value);
   }
 
+  // The home says that this one fits the target, also when it does not
+  // describe it.
   const meta = (await data.platforms.catalog(kind)).get(id);
-  const fields = new Map<string, Record<string, unknown>>();
-  if (mapping(meta?.fields))
-    for (const [key, field] of Object.entries(meta.fields))
-      if (/^[a-z_][a-z0-9_]*$/.test(key) && mapping(field))
-        fields.set(key, field);
-  const schema = await data.platforms.schema(kind, id);
-  const required = inputSuggestions(fields, [], schema).filter(
-    (field) => field.required,
-  );
-  const lines = [
-    "- " + kind + ": " + id,
-    "  target:",
-    "    " + target.field + ": " + value,
-  ];
-  if (required.length) {
-    lines.push("  options:");
-    for (const [index, field] of required.entries()) {
-      const key = optionItem({ value: field.id }, "").insertText;
-      lines.push("    " + key + ": $" + (index + 1));
-    }
-  }
-  return prefix + lines.join("\n" + indent);
+  const fields = await platformFields(data, kind, id, meta);
+  const details = { scope: kind, id, fields, target: target.field };
+  return platformSnippet(details, slot, value);
 }

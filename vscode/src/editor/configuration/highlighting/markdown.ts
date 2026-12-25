@@ -1,5 +1,5 @@
 import { isMap, isScalar, type Scalar, type YAMLMap } from "yaml";
-import { actionSteps } from "../../completion/action-position.ts";
+import { actionSteps } from "../../automations/automation-rows.ts";
 import {
   documentSections,
   sectionMapping,

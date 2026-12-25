@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
 import { isScalar, type YAMLMap } from "yaml";
 import { mapping } from "../../protocol/values.ts";
-import { actionName } from "../completion/action-position.ts";
+import { actionName } from "../automations/automation-rows.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
 
 export type ResponseIssue = {

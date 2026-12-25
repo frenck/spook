@@ -8,7 +8,11 @@ import {
   platformDetails,
   platformInputs,
 } from "../actions/platform-insertion.ts";
-import { platformRows } from "../automations/automation-rows.ts";
+import {
+  actionName,
+  actionSteps,
+  platformRows,
+} from "../automations/automation-rows.ts";
 import { resolvedInputs } from "../blueprints/visibility.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
@@ -21,7 +25,6 @@ import { referenceSource } from "../dashboards/reference-source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { selectorKind } from "./action-fields.ts";
-import { actionName, actionSteps } from "./action-position.ts";
 import type { CompletionSource } from "./source.ts";
 
 export type RequiredInputs = {

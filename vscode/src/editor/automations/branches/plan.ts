@@ -1,10 +1,10 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";
+import type { Edit } from "../../yaml/spans.ts";
 import { triggerSlots } from "../automation-rows.ts";
 import { mappedTriggerIds, type TriggerId } from "../trigger-ids.ts";
-
-type Edit = { start: number; end: number; text: string };
 
 function slug(value: string) {
   return value
@@ -34,16 +34,6 @@ function plainKey(row: YAMLMap, names: string[]) {
   for (const { key } of row.items)
     if (isScalar(key) && names.includes(String(key.value)) && key.range)
       return key.range[0];
-}
-
-function lineStart(text: string, offset: number) {
-  return text.lastIndexOf("\n", offset - 1) + 1;
-}
-
-function lineEnd(text: string, offset: number) {
-  const newline = text.indexOf("\n", offset);
-  const end = newline < 0 ? text.length : newline;
-  return text[end - 1] === "\r" ? end - 1 : end;
 }
 
 // Put a choose above the steps, with a branch for every trigger that has none

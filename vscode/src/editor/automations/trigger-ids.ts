@@ -7,8 +7,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
-import { actionName, actionSteps } from "../completion/action-position.ts";
-import { automationSlots } from "./automation-rows.ts";
+import { actionName, actionSteps, automationSlots } from "./automation-rows.ts";
 
 export type TriggerId = {
   id: string;

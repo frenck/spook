@@ -6,7 +6,8 @@ import {
   type Scalar,
   type YAMLMap,
 } from "yaml";
-import { actionName, actionSteps } from "../../completion/action-position.ts";
+import { actionName, actionSteps } from "../../automations/automation-rows.ts";
+import { flowIn } from "../../automations/flow-root.ts";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { scalarAt } from "../../templates/template-position.ts";
@@ -18,9 +19,8 @@ import {
   variableDeclarations,
   variablesIn,
 } from "../../variables/variable-scope.ts";
-
-type Span = { start: number; end: number };
-type Edit = Span & { text: string };
+import { lineEnd } from "../../yaml/lines.ts";
+import { column, type Edit, type Span } from "../../yaml/spans.ts";
 
 // A script input is for whoever runs the script. A variable is only for the
 // automation or script itself.
@@ -47,16 +47,9 @@ const builtin = new Set([
 ]);
 
 function parsed(text: string, kind: DocumentKind | undefined) {
-  if (kind !== "automation" && kind !== "script") return;
-  const { contents: root, errors } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-  if (errors.length || !isMap(root) || root.flow) return;
-  if (root.has("use_blueprint") || root.has("sequence") !== (kind === "script"))
-    return;
-  return root;
+  const root = flowIn(text, kind);
+  // Between braces there is no line of its own to add something on.
+  if (!root?.flow) return root;
 }
 
 type Setting = { key: string; node: Scalar };
@@ -180,10 +173,6 @@ function plainText(label: string) {
     : label;
 }
 
-function column(text: string, offset: number) {
-  return offset - text.lastIndexOf("\n", offset - 1) - 1;
-}
-
 // Add lines to a section at the top level, and make that section when there
 // is none.
 function added(
@@ -237,12 +226,6 @@ function added(
   const at = lineEnd(text, key.range[1]);
   if (!/^\s*:\s*(?:#.*)?$/.test(text.slice(key.range[1], at))) return;
   return { start: at, end: at, text: newline + written(indent) };
-}
-
-function lineEnd(text: string, offset: number) {
-  const newline = text.indexOf("\n", offset);
-  const end = newline < 0 ? text.length : newline;
-  return text[end - 1] === "\r" ? end - 1 : end;
 }
 
 function checked(text: string, edits: Edit[], section: Section, name: string) {

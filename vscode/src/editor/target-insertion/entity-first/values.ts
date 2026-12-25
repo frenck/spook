@@ -53,7 +53,7 @@ function readings(word: string): Value[] {
 
 // What the words that are not a name can mean. A word that could be the start
 // of several colors gives one reading for each.
-export function spokenValues(words: string[]): Value[][] {
+function spokenValues(words: string[]): Value[][] {
   let result: Value[][] = [[]];
   for (const word of words) {
     if (fillers.has(word)) continue;

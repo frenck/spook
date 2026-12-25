@@ -1,5 +1,5 @@
-import { isMap, parseDocument } from "yaml";
-import { actionSteps } from "../../completion/action-position.ts";
+import { actionSteps } from "../automation-rows.ts";
+import { flowIn } from "../flow-root.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { selectedRows, type Rows } from "../../yaml/selected-rows.ts";
 
@@ -12,16 +12,8 @@ export function selectedSteps(
   from: number,
   to: number,
 ): Steps | undefined {
-  if (kind !== "automation" && kind !== "script") return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-  const root = doc.contents;
-  if (doc.errors.length || !isMap(root)) return;
-  if (root.has("use_blueprint") || root.has("sequence") !== (kind === "script"))
-    return;
+  const root = flowIn(text, kind);
+  if (!root) return;
 
   return selectedRows(text, root, new Set(actionSteps(root)), from, to);
 }

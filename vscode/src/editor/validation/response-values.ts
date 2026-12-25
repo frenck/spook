@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
-import { isAlias, isMap, isNode, isScalar, type YAMLMap } from "yaml";
-import { actionName, actionSteps } from "../completion/action-position.ts";
+import { isAlias, isNode, isScalar, type YAMLMap } from "yaml";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import {
   sectionYaml,
@@ -117,15 +118,12 @@ export function responseProblems(section: ValidationSection): Problem[] {
   const { text, kind } = section;
   if (kind === "dashboard" || !text.includes("response_variable")) return [];
   const doc = sectionYaml(section);
-  const root = doc.contents;
+  const root = flowRoot(doc, kind);
   if (
-    doc.errors.length ||
+    !root ||
     doc.warnings.length ||
-    !isMap(root) ||
     root.has("blueprint") ||
-    root.has("use_blueprint") ||
-    root.has("sequence") !== (kind === "script") ||
-    (root.has("action") && root.has("actions"))
+    writtenTwice(root, "action")
   )
     return [];
 

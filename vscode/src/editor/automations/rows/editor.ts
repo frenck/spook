@@ -11,8 +11,12 @@ import {
   type TextDocument,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import {
+  selectedSpan,
+  yamlSelector,
+  type ResolveSource,
+} from "../../completion/source.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import { disabledRows, editableRows, rowEdit, type Operation } from "./plan.ts";
 
 const ids: Record<Operation, string> = {
@@ -44,25 +48,10 @@ export function registerRowEditing(resolve: ResolveSource) {
   async function read(doc: TextDocument, selection: Range) {
     const source = await resolve(doc, doc.offsetAt(selection.start));
     if (!source?.current()) return;
-    if (doc.uri.scheme !== "spook") {
-      try {
-        checkSectionEdit(doc, source);
-      } catch {
-        return;
-      }
-    }
+    if (!sectionEditable(doc, source)) return;
 
-    // Whole lines end at the start of the next one, which is not selected.
-    const picked = doc.getText(selection);
-    const lead = picked.trim() ? picked.search(/\S/) : 0;
-    const from = doc.offsetAt(selection.start) - source.start + lead;
-    const to = from - lead + picked.trimEnd().length;
-    const rows = editableRows(
-      source.text,
-      source.kind,
-      from,
-      Math.max(from, to),
-    );
+    const { from, to } = selectedSpan(doc, selection, source);
+    const rows = editableRows(source.text, source.kind, from, to);
     if (rows) return { source, rows };
   }
 

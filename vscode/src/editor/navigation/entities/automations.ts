@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { rows } from "../../completion/action-position.ts";
+import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
   configurationYaml,

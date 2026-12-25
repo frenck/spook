@@ -1,5 +1,5 @@
 import type { DocumentKind } from "../drafts/draft.ts";
-import { classicDurationUnits, durationPosition } from "./duration.ts";
+import { builtInUnits, durationPosition } from "./duration.ts";
 
 // Probe a first unit beneath a bare key, using the same owner checks as
 // completion inside an existing duration. A quoted probe value prevents
@@ -27,7 +27,7 @@ export function durationStart(
   );
   if (!position || position.existing.length || position.field !== before[2])
     return;
-  const units = classicDurationUnits(position);
+  const units = builtInUnits(position);
   if (!units?.length) return;
   return { start, end, indent, units };
 }

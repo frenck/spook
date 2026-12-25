@@ -7,7 +7,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { checkSectionEdit } from "../configuration/sections.ts";
+import { sectionEditable } from "../configuration/sections.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
   targetChoices,
@@ -102,15 +102,11 @@ export function registerTargetInsertion(
         );
         return;
       }
-      if (document.uri.scheme !== "spook") {
-        try {
-          checkSectionEdit(document, source);
-        } catch {
-          void window.showWarningMessage(
-            t("Resolve YAML errors or edit anchored or tagged YAML manually."),
-          );
-          return;
-        }
+      if (!sectionEditable(document, source)) {
+        void window.showWarningMessage(
+          t("Resolve YAML errors or edit anchored or tagged YAML manually."),
+        );
+        return;
       }
       const data = source.data;
       const choices = await targetChoices(data).catch(() => undefined);

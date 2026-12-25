@@ -7,7 +7,7 @@ import {
 } from "vscode";
 import { t } from "../../../i18n.ts";
 import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import type { OwnChanges } from "../typing/own-changes.ts";
 import { pastedYaml } from "./plan.ts";
 import { rangeOf } from "../ranges.ts";
@@ -50,15 +50,9 @@ export function registerYamlPaste(resolve: ResolveSource, own: OwnChanges) {
         );
         if (!paste) return;
         const whole = !paste.start && paste.end === source.text.length;
-        if (doc.uri.scheme !== "spook") {
-          // The rest of a file is not ours to replace.
-          if (whole) return;
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        // The rest of a file is not ours to replace.
+        if (whole && doc.uri.scheme !== "spook") return;
+        if (!sectionEditable(doc, source)) return;
 
         const placed = {
           start: source.start + paste.start,

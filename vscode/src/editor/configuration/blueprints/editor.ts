@@ -35,11 +35,11 @@ import {
   type ConfigurationSource,
   type configurationProjects,
 } from "../workspace.ts";
+import { localPathCompletions } from "../../blueprints/authoring.ts";
 import {
   inventoryKind,
   valueCompletions,
-  localPathCompletions,
-} from "../../blueprints/authoring.ts";
+} from "../../blueprints/value-suggestions.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { flowContext } from "../package-scope.ts";
 import {

@@ -1,12 +1,6 @@
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import type { BlueprintInput } from "../blueprints/catalog.ts";
+import { isPlain } from "../yaml/plain.ts";
 import { selectorProbe } from "./selector-position.ts";
 import { selectorOptions } from "../completion/action-fields.ts";
 import { optionItem } from "../completion/completion-items.ts";
@@ -48,24 +42,6 @@ function* scriptFields(source: string) {
   }
 }
 
-function safeField(field: YAMLMap) {
-  let unsafe = false;
-  visit(field, {
-    Node(index, node) {
-      if (
-        isAlias(node) ||
-        node.tag ||
-        node.anchor ||
-        (index === "key" && isScalar(node) && node.value === "<<")
-      ) {
-        unsafe = true;
-        return visit.BREAK;
-      }
-    },
-  });
-  return !unsafe;
-}
-
 export function scriptFieldSelector(text: string, offset: number) {
   const probe = selectorProbe(text, offset);
   if (!probe) return;
@@ -78,7 +54,7 @@ export function scriptFieldSelector(text: string, offset: number) {
         continue;
       const position = probe.position(pair.key, pair.value, id);
       if (!position) continue;
-      if (!safeField(field)) return;
+      if (!isPlain(field)) return;
       const selector = selectorConfig(field.get("selector", true), probe.text);
       if (!selector) return;
       const name = field.get("name");
@@ -130,7 +106,7 @@ export function scriptFieldValues(text: string, offset: number) {
       )
     )
       return;
-    if (!safeField(field)) return;
+    if (!isPlain(field)) return;
     const selector =
       key === "required" || key === "advanced"
         ? { boolean: {} }

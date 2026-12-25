@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import { isMap, isScalar, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import {
   sectionYaml,
@@ -135,17 +136,12 @@ export function durationProblems(section: ValidationSection): Problem[] {
   if (kind === "dashboard" || !/\b(?:for|delay|timeout)\b/.test(text))
     return [];
   const doc = sectionYaml(section);
-  const root = doc.contents;
+  const root = flowRoot(doc, kind);
   if (
-    doc.errors.length ||
+    !root ||
     doc.warnings.length ||
-    !isMap(root) ||
-    root.has("use_blueprint") ||
     root.has("blueprint") ||
-    root.has("sequence") !== (kind === "script") ||
-    ["trigger", "condition", "action"].some(
-      (key) => root.has(key) && root.has(key + "s"),
-    )
+    writtenTwice(root, "trigger", "condition", "action")
   )
     return [];
 

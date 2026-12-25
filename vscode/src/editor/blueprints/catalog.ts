@@ -23,6 +23,22 @@ export type InstalledBlueprint = {
   inputs: BlueprintInput[];
 };
 
+export function blueprintKind(source: {
+  kind?: string;
+}): BlueprintKind | undefined {
+  if (source.kind === "automation" || source.kind === "script")
+    return source.kind;
+}
+
+export function selectorType(input: BlueprintInput) {
+  if (input.selector) return Object.keys(input.selector)[0];
+}
+
+export function selectorConfig(input: BlueprintInput) {
+  const type = selectorType(input);
+  return type ? input.selector?.[type] : undefined;
+}
+
 function validPath(path: string) {
   return (
     path.endsWith(".yaml") &&
@@ -104,4 +120,17 @@ export async function blueprints(
   return result.sort(
     (a, b) => compareText(a.name, b.name) || compareText(a.path, b.path),
   );
+}
+
+// Two entries with one path cannot both be what the YAML means. Leave such a
+// path out instead of guessing.
+export function blueprintIndex(installed: InstalledBlueprint[]) {
+  const index = new Map<string, InstalledBlueprint>();
+  const duplicate = new Set<string>();
+  for (const item of installed) {
+    if (index.has(item.path)) duplicate.add(item.path);
+    index.set(item.path, item);
+  }
+  for (const path of duplicate) index.delete(path);
+  return index;
 }

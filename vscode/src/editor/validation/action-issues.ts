@@ -2,7 +2,8 @@ import { t } from "../../i18n.ts";
 import { insertion } from "./required-inputs.ts";
 import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, visit } from "yaml";
-import { actionName, actionSteps } from "../completion/action-position.ts";
+import { actionName, actionSteps } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
@@ -47,16 +48,11 @@ function suggestions(id: string, known: ReadonlySet<string>) {
 function actionRoot(section: Section) {
   const { kind } = section;
   const doc = sectionYaml(section);
-  const root = doc.contents;
-  if (
-    doc.errors.length ||
-    doc.warnings.length ||
-    !isMap(root) ||
-    root.has("use_blueprint") ||
-    root.has("sequence") !== (kind === "script") ||
-    (root.has("actions") && root.has("action"))
-  )
-    return;
+  const root = flowRoot(doc, kind);
+  if (!root || doc.warnings.length || writtenTwice(root, "action")) return;
+
+  // A tag on a value, like a secret in the data of a call, does not hide which
+  // action it calls. Every other tag can.
   let shared = false;
   visit(doc, {
     Node(key, node) {

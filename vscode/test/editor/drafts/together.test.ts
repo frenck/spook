@@ -6,7 +6,7 @@ import {
   Draft,
   type DocumentRef,
   type Snapshot,
-} from "../../../../src/editor/drafts/draft.ts";
+} from "../../../src/editor/drafts/draft.ts";
 
 const stub =
   "data:text/javascript," +
@@ -24,7 +24,7 @@ const hooks = registerHooks({
     name === "vscode" ? { url: stub, shortCircuit: true } : next(name, ctx),
 });
 const { savedTogether } =
-  await import("../../../../src/editor/automations/wrap/together.ts");
+  await import("../../../src/editor/drafts/together.ts");
 hooks.deregister();
 
 const home = "https://one.example/";

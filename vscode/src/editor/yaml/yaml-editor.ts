@@ -25,6 +25,7 @@ import {
 } from "../configuration/sections.ts";
 import { checkBlueprint } from "../blueprints/instance.ts";
 import { checkActions } from "../validation/action-issues.ts";
+import { lastAnswers } from "../validation/last-answers.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
   DiagnosticSeverity,
@@ -387,7 +388,7 @@ function checksNamesAndFields() {
 
 async function liveDiagnostics(
   doc: TextDocument,
-  data: HomeData,
+  home: HomeData,
   source: ValidationSection | ValidationSection[],
   cancelled: () => boolean,
   observe?: (entities: Entity[]) => void,
@@ -397,6 +398,7 @@ async function liveDiagnostics(
     return [];
   }
 
+  const data = lastAnswers(home);
   const schema = schemasFor(data);
   const local = Array.isArray(source);
   let watched: Entity[] = [];

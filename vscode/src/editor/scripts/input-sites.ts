@@ -1,5 +1,6 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
-import { actionSteps } from "../completion/action-position.ts";
+import { actionSteps } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import {
   sectionYaml,
   type Parsed,
@@ -44,15 +45,12 @@ export function* scriptCalls(
 ): Generator<{ site: Call; inputs?: YAMLMap }> {
   if (!text.includes("script.") || kind === "dashboard") return;
   const doc = tree();
-  const root = doc.contents;
+  const root = flowRoot(doc, kind);
   if (
-    doc.errors.length ||
+    !root ||
     doc.warnings.length ||
-    !isMap(root) ||
-    (kind && root.has("sequence") !== (kind === "script")) ||
-    root.has("use_blueprint") ||
     root.has("blueprint") ||
-    (root.has("action") && root.has("actions"))
+    writtenTwice(root, "action")
   )
     return;
 

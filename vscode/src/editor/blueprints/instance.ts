@@ -1,7 +1,11 @@
 import { mapping } from "../../protocol/values.ts";
 import { parseDraft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { BlueprintKind, InstalledBlueprint } from "./catalog.ts";
+import {
+  blueprintIndex,
+  type BlueprintKind,
+  type InstalledBlueprint,
+} from "./catalog.ts";
 import { blueprintIssues } from "./issues.ts";
 import { blueprintValueIssues } from "./values.ts";
 import { resolvedInputs } from "./visibility.ts";
@@ -28,6 +32,18 @@ export async function instanceCatalog(
       ? { ...item, inputs: resolvedInputs(item.inputs, values) }
       : item,
   );
+}
+
+export async function installedBlueprints(
+  data: HomeData,
+  kind: BlueprintKind,
+  text: string,
+) {
+  try {
+    return blueprintIndex(await instanceCatalog(text, kind, data));
+  } catch {
+    return;
+  }
 }
 
 export async function checkBlueprint(

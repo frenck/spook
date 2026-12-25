@@ -1,6 +1,6 @@
 import { isScalar, isSeq } from "yaml";
 import { literalId, type Definition } from "./literal-id.ts";
-import { rows } from "../../completion/action-position.ts";
+import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
   configurationYaml,

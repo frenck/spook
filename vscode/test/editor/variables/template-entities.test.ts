@@ -1,18 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  templateEntityScope,
-  templateEntityVariables,
-} from "../../../src/editor/variables/template-entities.ts";
+import { templateEntityScope } from "../../../src/editor/variables/template-entities.ts";
 
 function scope(text: string, mark: string, area = "template") {
   const offset = text.indexOf(mark);
   assert.notEqual(offset, -1, mark);
-  return templateEntityVariables(
-    { version: 1, getText: () => text },
-    area,
-    offset,
-  );
+  return templateEntityScope({ version: 1, getText: () => text }, area, offset)
+    ?.variables;
 }
 
 function names(text: string, mark: string, area = "template") {
@@ -155,7 +149,7 @@ test("scope follows inline, named and merged package contexts and legacy action 
   assert.equal(scope(merged, "metadata", "package"), undefined);
   assert.equal(scope(body, "metadata", "fragment"), undefined);
   assert.equal(
-    templateEntityVariables(
+    templateEntityScope(
       { version: 1, getText: () => body },
       undefined,
       body.indexOf("metadata"),
@@ -223,10 +217,6 @@ test("return the owning block in source coordinates for trigger member completio
   const offset = text.indexOf("second");
   const active = templateEntityScope(doc, "root", offset);
   assert.equal(active?.block.range?.[0], text.lastIndexOf("triggers:"));
-  assert.deepEqual(
-    active?.variables,
-    templateEntityVariables(doc, "root", offset),
-  );
   assert.equal(
     templateEntityScope(doc, "root", text.indexOf("event")),
     undefined,

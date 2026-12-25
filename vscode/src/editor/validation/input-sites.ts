@@ -13,10 +13,13 @@ import {
   type Parsed,
   type ValidationSection,
 } from "../configuration/sections.ts";
-import { platformRows } from "../automations/automation-rows.ts";
+import {
+  actionName,
+  actionSteps,
+  platformRows,
+} from "../automations/automation-rows.ts";
 import { common, usesOptions } from "./required-fields.ts";
 import type { Scope } from "../home/platform-data.ts";
-import { actionName, actionSteps } from "../completion/action-position.ts";
 export type Mode = "all" | "keys";
 
 type Literal = {

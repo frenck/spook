@@ -10,8 +10,12 @@ import {
   type TextDocument,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
+import {
+  selectedSpan,
+  yamlSelector,
+  type ResolveSource,
+} from "../../completion/source.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
 import { selectedSteps } from "../wrap/steps.ts";
 import { reshapes, type Reshaped, type Shape } from "./plan.ts";
 
@@ -68,29 +72,14 @@ export function registerStepReshaping(resolve: ResolveSource) {
           (context.only && !context.only.intersects(kind))
         )
           return;
-        const at = doc.offsetAt(selection.start);
-        const source = await resolve(doc, at);
+        const source = await resolve(doc, doc.offsetAt(selection.start));
         if (token.isCancellationRequested || !source?.current()) return;
-        // Whole lines end at the start of the next one, which is not selected.
-        const picked = doc.getText(selection);
-        const from = at - source.start + Math.max(picked.search(/\S/), 0);
-        const to = at - source.start + picked.trimEnd().length;
-        const steps = selectedSteps(
-          source.text,
-          source.kind,
-          from,
-          Math.max(from, to),
-        );
+        const { from, to } = selectedSpan(doc, selection, source);
+        const steps = selectedSteps(source.text, source.kind, from, to);
         if (!steps) return;
         const found = reshapes(source.text, source.kind, steps);
         if (!found.length) return;
-        if (doc.uri.scheme !== "spook") {
-          try {
-            checkSectionEdit(doc, source);
-          } catch {
-            return;
-          }
-        }
+        if (!sectionEditable(doc, source)) return;
 
         return found.map(([shape, reshaped]) => {
           const action = new CodeAction(title(shape, reshaped), kind);
