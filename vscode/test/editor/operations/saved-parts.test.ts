@@ -8,8 +8,8 @@ import {
   changedParts,
   isMacroFile,
   readsFile,
+  readSaved,
   savedParts,
-  yamlError,
 } from "../../../src/editor/operations/saved-parts.ts";
 
 async function setup(files: Record<string, string>) {
@@ -32,9 +32,9 @@ async function setup(files: Record<string, string>) {
     data,
     // What has to be read again after this file changes into the new text.
     async change(path: string, after: string) {
-      const before = await savedParts(data, path, files[path]);
+      const before = await savedParts(data, path, readSaved(files[path]));
       return [
-        ...changedParts(before, await savedParts(data, path, after)),
+        ...changedParts(before, await savedParts(data, path, readSaved(after))),
       ].sort();
     },
   };
@@ -78,6 +78,33 @@ test("only the part that changed says what to reload", async () => {
   assert.deepEqual(await edit("extra_module_url: []", "x: 1"), ["restart"]);
   assert.deepEqual(await edit("mode: yaml", "mode: storage"), ["unknown"]);
   assert.deepEqual(await edit("script: {}\n", ""), ["script.reload"]);
+});
+
+test("lists of one platform with a label each are apart", async () => {
+  const lists = (first: string, second: string) =>
+    ["one", "two"]
+      .map(
+        (label, index) =>
+          `sensor ${label}:\n  - platform: template\n    sensors: {x: ${[first, second][index]}}\n`,
+      )
+      .join("");
+  const inPackage = "packages/hall.yaml";
+  const { change } = await setup({
+    [configuration]: root + lists("1", "2"),
+    "automations.yaml": "[]",
+    [inPackage]: lists("1", "2"),
+  });
+  for (const [path, start] of [
+    [configuration, root],
+    [inPackage, ""],
+  ])
+    for (const after of [
+      lists("3", "2"),
+      lists("1", "3"),
+      lists("1", "2").split("sensor two")[0],
+      "sensor two" + lists("1", "2").split("sensor two")[1],
+    ])
+      assert.deepEqual(await change(path, start + after), ["template.reload"]);
 });
 
 test("comments and spacing are nothing to reload", async () => {
@@ -176,9 +203,12 @@ test("an anchor hides what is in a part, so nobody can tell", async () => {
 });
 
 test("an error points at where the YAML goes wrong", () => {
-  assert.equal(yamlError("automation: !include automations.yaml\n"), undefined);
-  assert.equal(yamlError("a: 1\na: 2\n"), undefined);
-  assert.ok(yamlError("script:\n  hall: [\n")! > 0);
+  assert.equal(
+    readSaved("automation: !include automations.yaml\n").error,
+    undefined,
+  );
+  assert.equal(readSaved("a: 1\na: 2\n").error, undefined);
+  assert.ok(readSaved("script:\n  hall: [\n").error! > 0);
 });
 
 test("macros are only the templates in their own folder", () => {

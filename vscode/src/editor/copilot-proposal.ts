@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { countText, t } from "../i18n.ts";
 import { prepareReplacement } from "./copilot-replacement.ts";
-import { validate, validateProposalText } from "./copilot.ts";
+import { blocks, validate, validateProposalText } from "./copilot.ts";
 import { possibleCredential } from "./configuration/credentials.ts";
 import { flowContext } from "./configuration/package-scope.ts";
 import type { ConfigurationSource } from "./configuration/workspace.ts";
@@ -144,9 +144,7 @@ export function registerProposalReview(
     }
     const original = validate(doc, draft, source);
     const proposed = validateProposalText(next, doc, draft, source);
-    const blocked = proposed.findings.find(
-      (f) => f.severity === "error" || f.code === "proposal.rootShape",
-    );
+    const blocked = proposed.findings.find(blocks);
     const remote = uri.scheme === "spook-config";
     const remarks: string[] = [];
     const priorCodes = new Set(original.findings.map((f) => f.code));
@@ -316,11 +314,7 @@ export function registerProposalReview(
       editor.lookup(doc.uri),
       source,
     );
-    if (
-      validation.findings.some(
-        (f) => f.severity === "error" || f.code === "proposal.rootShape",
-      )
-    ) {
+    if (validation.findings.some(blocks)) {
       return {
         status: "invalid",
         version: doc.version,

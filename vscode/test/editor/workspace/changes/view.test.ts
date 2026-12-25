@@ -21,6 +21,7 @@ const hooks = registerHooks({
   },
 });
 const { commands, window, workspace } = await import(api);
+const { identity } = await import("../../../../src/editor/drafts/draft.ts");
 const { registerLocalDrafts } =
   await import("../../../../src/editor/workspace/changes/view.ts");
 hooks.deregister();
@@ -54,6 +55,8 @@ async function host(
     previews: [] as boolean[],
     found: [entry],
     unreadable: 0,
+    known: new Map<string, LocalDraft | null>(),
+    gone: false,
   };
   const doc = { uri: "spook://test", isDirty: true };
   const view: any = {
@@ -80,9 +83,9 @@ async function host(
   };
   workspace.onDidChangeTextDocument =
     workspace.onDidOpenTextDocument =
-    workspace.onDidCloseTextDocument =
     workspace.onDidSaveTextDocument =
       () => {};
+  workspace.onDidCloseTextDocument = (fn: unknown) => (view.closed = fn);
   window.onDidChangeWindowState = (fn: unknown) => (view.focus = fn);
   const house = {
     remote: { home: entry.home, starting } as any,
@@ -98,16 +101,21 @@ async function host(
   const drafts = registerLocalDrafts(
     { subscriptions: [] } as any,
     {
-      onDraftChange: () => {},
-      localChanges: async () => {
+      onDraftChange: (fn: unknown) => (view.changed = fn),
+      localChanges: async (known: typeof state.known) => {
         state.reads++;
+        state.known = known;
         return { found: state.found, unreadable: state.unreadable };
       },
-      lookup: () => ({
-        home: entry.home,
-        key: state.key,
-        kind: entry.ref.kind,
-      }),
+      lookup: () =>
+        state.gone
+          ? undefined
+          : {
+              home: entry.home,
+              key: state.key,
+              kind: entry.ref.kind,
+              ref: entry.ref,
+            },
       reopenLocal: async () => doc,
     } as any,
     () => house.remote,
@@ -175,6 +183,39 @@ test("open, compare and discard use the selected document and existing command g
     ["spook.revertLocal", "spook://test"],
   ]);
 });
+test("a tab that closes makes Spook read only its own draft again", async (t) => {
+  const { view, state, house, row } = await host();
+  const { entry } = row;
+  const uri = { scheme: "spook", toString: () => "spook://test" };
+  const id = await identity(entry.home, entry.ref.kind, entry.key);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // Making the ID of a draft takes a real moment, and then Spook reads.
+  const known = async () => {
+    const { reads } = state;
+    while (state.reads === reads) {
+      await tick();
+      t.mock.timers.tick(200);
+    }
+    await tick();
+    return [...state.known.keys()];
+  };
+
+  view.changed(uri);
+  await known();
+  for (const key of [id, "another", "clean"]) state.known.set(key, null);
+  view.closed({ uri });
+  assert.deepEqual(await known(), ["another", "clean"]);
+
+  // A save can end after its tab closed. Which draft that was, nobody knows.
+  state.gone = true;
+  view.changed(uri);
+  assert.deepEqual(await known(), []);
+  state.known.set("another", null);
+  view.changed(uri);
+  assert.deepEqual(await known(), []);
+  assert.equal(house.asked, 0);
+});
+
 test("the badge counts the drafts while the view is hidden", async () => {
   const { view, state, command } = await host();
   const [entry] = state.found;

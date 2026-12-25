@@ -575,7 +575,14 @@ export function draftEdits({
           () => files.creationRejected(doc.uri, draft),
         );
       } catch (error) {
-        if (!hasCode(error, "uncertain_create") || path === undefined)
+        // A new dashboard can be there after any of these. Its address tells.
+        const failed = ["not_editable", "storage_error"].some((code) =>
+          hasCode(error, code),
+        );
+        if (
+          path === undefined ||
+          !(failed || hasCode(error, "uncertain_create"))
+        )
           throw error;
         const config = parseDraft(submitted, draft.kind);
         const outcome = await unanswered({
@@ -586,7 +593,8 @@ export function draftEdits({
           config,
           path,
         });
-        if (!outcome) throw error;
+        // Then Home Assistant said why, and that is worth knowing.
+        if (!outcome || (failed && outcome === "unsaved")) throw error;
         refreshExplorer();
         adopted();
         return;
@@ -598,7 +606,13 @@ export function draftEdits({
         { home: draft.home, ref, key: item.key },
         { text: submitted, revision: item.revision, config: item.config },
       );
-      await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
+      const managed = await files.adopt(
+        doc.uri,
+        draft,
+        submitted,
+        created.ref,
+        created.item,
+      );
       if (draft.calledAs && item.key !== draft.calledAs)
         await together.follow(draft.home, draft.calledAs, item.key);
       const folder = draft.pendingCategory;
@@ -620,7 +634,7 @@ export function draftEdits({
         ref: created.ref,
         submitted,
         loaded: true,
-        newer: editedSince(lookup(doc.uri), doc, submitted),
+        newer: editedSince(managed, doc, submitted),
         first: true,
       });
       if (folder && !assigned)

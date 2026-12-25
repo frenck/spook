@@ -127,12 +127,16 @@ function fixture(
     });
 
   const ran: unknown[] = [];
+  let unreadable = 0;
   const saved = savedReload(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => state.remote,
     {
       folder: () => (state.remote ? (state.folder as never) : undefined),
-      project: async () => ({ data: await load(), current: () => true }),
+      async project() {
+        if (unreadable-- > 0) throw new Error("not now");
+        return { data: await load(), current: () => true };
+      },
     },
     {
       reload: async (names) => void ran.push(names),
@@ -172,6 +176,7 @@ function fixture(
     calls,
     saved,
     ran,
+    unreadable: (times: number) => (unreadable = times),
     texts,
     open,
     says: () => (visible ? text : undefined),
@@ -260,6 +265,16 @@ test("a file with an error has no reload, only the error", async (t) => {
 
   file.save(hall);
   await wait();
+  assert.equal(says(), waiting + "Reload Automations");
+});
+
+test("a configuration that cannot be read now is read a moment later", async (t) => {
+  const { open, says, wait, unreadable } = fixture(t);
+  unreadable(1);
+  open("automations.yaml").save(hall);
+  await wait();
+  assert.equal(says(), undefined);
+  await wait(3_000);
   assert.equal(says(), waiting + "Reload Automations");
 });
 

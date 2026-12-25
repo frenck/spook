@@ -241,6 +241,8 @@ test("remote configuration, invalid drafts and project root changes are preview-
   for (const [scheme, text] of [
     ["spook-config", after],
     ["spook", "invalid: ["],
+    // Only a warning for the parser, but no draft can have this tag.
+    ["spook", "alias: !unknown Hello"],
     ["file", "- alias: New"],
   ]) {
     const { run, state } = await host(scheme);
@@ -398,6 +400,7 @@ test("staging checks the submitted revision before offering the user a review", 
   assert.ok(
     broken.validation?.findings.some((issue) => issue.severity === "error"),
   );
+  assert.equal(stage({ yaml: "alias: !unknown Hello" }).status, "invalid");
   assert.deepEqual(ready, []);
   const valid = stage({ yaml: after });
   assert.equal(valid.status, "staged");

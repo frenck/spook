@@ -21,10 +21,18 @@ function readAll(saved: Parts, covers: (way: Way) => boolean) {
 // did read is not something to tell it about.
 export function savedFiles() {
   const files = new Map<string, SavedFile>();
+  // What the reloads that are running started with.
+  const running = new Set<Map<string, Parts>>();
 
+  const waits = ({ read, saved, broken }: SavedFile) =>
+    broken || changedParts(read, saved).size > 0;
+
+  // Somebody can go back to what was read while a reload takes the version in
+  // between. So a file stays until the reload is done with it.
   function forgetRead() {
-    for (const [key, { read, saved, broken }] of files)
-      if (!broken && !changedParts(read, saved).size) files.delete(key);
+    for (const [key, file] of files)
+      if (!waits(file) && ![...running].some((start) => start.has(key)))
+        files.delete(key);
   }
 
   return {
@@ -48,7 +56,11 @@ export function savedFiles() {
       const start = new Map(
         Array.from(files, ([key, { saved }]) => [key, saved]),
       );
-      return () => {
+      running.add(start);
+      return (done = true) => {
+        // Somebody dismissed all of it, or left this home.
+        if (!running.delete(start)) return;
+        if (!done) return forgetRead();
         for (const [key, saved] of start) {
           const file = files.get(key);
           if (!file) continue;
@@ -71,9 +83,13 @@ export function savedFiles() {
       return ways;
     },
 
-    keys: () => [...files.keys()],
+    keys: () =>
+      [...files].filter(([, file]) => waits(file)).map(([key]) => key),
     broken: () => [...files].find(([, { broken }]) => broken)?.[0],
-    clear: () => files.clear(),
+    clear() {
+      files.clear();
+      running.clear();
+    },
   };
 }
 

@@ -131,7 +131,7 @@ export function registerFiles(
     decorations.fire(uri);
     // Typing can go on while Home Assistant saves and gives a new revision.
     const typing = unsavedDocument(uri.toString());
-    if (typing && settled.has(typing)) void rememberBase(uri, draft);
+    if (typing && settled.has(typing)) noteBase(uri, draft);
     return storage.persist(tabAddress(uri, draft), draft);
   }
   // Invalidate a late reply as soon as another tab starts reading the same
@@ -205,12 +205,14 @@ export function registerFiles(
       open.revision = "";
       return persist(tab, open);
     }
-    const { recovery } = draft;
-    if (!recovery) return;
+    // It can also have closed once more, with newer edits in the copy.
+    const kept = await storage.read(id);
+    if (kept?.revision !== "creating") return;
+    const { home, ref, key } = draft;
     await storage.persistIfUnchanged(
       tabAddress(uri, draft),
-      draft,
-      { ...recovery, revision: "creating" },
+      new Draft(home, ref, { key, snapshot: { ...kept, revision: "" } }),
+      kept,
       () => !files.has(tab.toString()),
     );
     decorations.fire(uri);
@@ -314,6 +316,11 @@ export function registerFiles(
       },
     );
     if (files.has(key)) return;
+    const now = storage.tab(tabKey(uri));
+    if (draft.isNew && now && now.key !== draft.key)
+      throw FileSystemError.Unavailable(
+        t("This draft was already created. Open its saved item instead."),
+      );
     const existing = paths.get(id);
     if (
       existing &&
@@ -488,17 +495,39 @@ export function registerFiles(
     async writeFile(uri, content) {
       if (unsavedDocument(uri.toString())) await load(uri);
       const item = file(uri);
+      const { draft } = item;
       claim(uri.toString());
-      recovered.delete(item.draft);
+      const before = {
+        text: draft.text,
+        edited: draft.edited,
+        written: written.get(draft),
+        typing: recovered.has(draft),
+        saved: recovered.get(draft),
+      };
+      recovered.delete(draft);
       const text = decode.decode(content);
-      if (text !== item.draft.text) {
+      if (text !== draft.text) {
         const doc = openDocument(uri.toString());
-        item.draft.edited = doc ? typed.get(doc) : Date.now();
+        draft.edited = doc ? typed.get(doc) : Date.now();
       }
-      item.draft.text = text;
-      item.draft.editorChanged(item.draft.text, true);
-      written.set(item.draft, item.draft.text);
-      await persist(uri, item.draft);
+      draft.text = text;
+      draft.editorChanged(draft.text, true);
+      written.set(draft, draft.text);
+      try {
+        await persist(uri, draft);
+      } catch (error) {
+        // The text is still unsaved in the editor. A file that gives it back
+        // anyway would pass for saved, and be gone after a restart.
+        if (files.get(uri.toString()) === item && draft.text === text) {
+          draft.text = before.text;
+          draft.edited = before.edited;
+          if (before.written === undefined) written.delete(draft);
+          else written.set(draft, before.written);
+          if (before.typing) recovered.set(draft, before.saved);
+          decorations.fire(uri);
+        }
+        throw error;
+      }
       if (files.get(uri.toString()) === item) changed(uri);
     },
     readDirectory: mounted.readDirectory,
@@ -693,7 +722,8 @@ export function registerFiles(
   }
 
   // VS Code keeps the original tab URI. Subsequent saves must use the
-  // registered entity and revision, including after a window reload.
+  // registered entity and revision, including after a window reload. Gives the
+  // draft that goes on, with everything that was typed since.
   async function adopt(
     uri: Uri,
     previous: Draft,
@@ -704,24 +734,48 @@ export function registerFiles(
     const { home } = previous;
     const id = await identity(home, ref.kind, item.key);
     const old = await identity(home, ref.kind, previous.key);
-    const open = files.get(uri.toString());
-    const latest = open?.draft.key === previous.key ? open.draft : previous;
-    const draft = new Draft(home, ref, item, {
-      revision: item.revision,
-      text: latest.text,
-      base: submitted,
-      edited: latest.edited,
-    });
-    paths.delete(old);
-    if (open?.draft === latest) {
-      draft.busy = true;
-      open.draft = draft;
-      paths.set(id, uri);
-    }
+    const asSaved = ({ text, edited }: Pick<Draft, "text" | "edited">) =>
+      new Draft(home, ref, item, {
+        revision: item.revision,
+        text,
+        base: submitted,
+        edited,
+      });
+    const tab = () => paths.get(old) ?? uri;
+    const waiting = () => {
+      const open = files.get(tab().toString());
+      return open?.draft.key === previous.key ? open : undefined;
+    };
+
+    // The item can have a draft already, from a tab of its own. Neither of the
+    // two may go over the other, so both stay under Local Drafts.
+    const other = await storage.read(id).catch(() => undefined);
+    let draft: Draft | undefined;
     try {
-      await persist(uri, draft);
-      await rememberBase(uri, draft);
-      await storage.remove(old);
+      if (other && other.text !== other.base)
+        throw new Error("This item has a draft of its own");
+
+      // The tab can close, open again and close once more while the home makes
+      // the item. So go on until nothing newer is left at the old address.
+      for (let moved = false; !moved;) {
+        const open = waiting();
+        const kept = open ? undefined : await storage.read(old);
+        const place = tab();
+        draft = asSaved(open?.draft ?? kept ?? previous);
+        if (open) {
+          draft.busy = true;
+          open.draft = draft;
+          paths.delete(old);
+          paths.set(id, place);
+        }
+        await persist(place, draft);
+        await rememberBase(place, draft);
+
+        if (open) await storage.remove(old);
+        moved =
+          !!open ||
+          (await storage.removeIfUnchanged(old, kept, () => !waiting()));
+      }
     } catch {
       void window.showWarningMessage(
         t(
@@ -730,8 +784,9 @@ export function registerFiles(
         ),
       );
     } finally {
-      draft.busy = false;
+      if (draft) draft.busy = false;
     }
+    return draft;
   }
 
   async function discard(uri: Uri, draft: Draft) {
@@ -824,7 +879,7 @@ export function registerFiles(
       );
     claim(uri.toString());
     addresses.delete(uri.toString());
-    if (settled.has(doc)) void rememberBase(uri, draft);
+    if (settled.has(doc)) noteBase(uri, draft);
   }
 
   function lastEdited(doc: TextDocument, draft: Draft) {
@@ -854,6 +909,12 @@ export function registerFiles(
     });
   }
 
+  // For when nothing waits for it. Without a revision, saving after a window
+  // reload asks for a comparison, so nothing gets lost when this fails.
+  function noteBase(uri: Uri, draft: Draft) {
+    void rememberBase(uri, draft)?.catch(() => undefined);
+  }
+
   function edited(doc: TextDocument, contentChanged: boolean) {
     const { uri } = doc;
     if (uri.scheme !== "spook") return;
@@ -867,7 +928,7 @@ export function registerFiles(
         settled.add(doc);
         typed.delete(doc);
       }
-    } else if (draft && settled.has(doc)) void rememberBase(uri, draft);
+    } else if (draft && settled.has(doc)) noteBase(uri, draft);
     else void recover(doc).catch(() => undefined);
   }
 

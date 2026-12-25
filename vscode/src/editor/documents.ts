@@ -1089,7 +1089,17 @@ export function registerDocuments(
     // A dashboard keeps its icon with the dashboard itself.
     onDraft("changeIcon", (doc, draft) =>
       writing(draft.home, () =>
-        pickDashboardIcon(doc, draft, current, () => data, refreshExplorer),
+        pickDashboardIcon(
+          doc,
+          draft,
+          current,
+          () => data,
+          () => {
+            // What was typed in the meantime is kept with the new revision.
+            void files.persist(doc.uri, draft).catch(() => undefined);
+            refreshExplorer();
+          },
+        ),
       ),
     ),
     refreshExplorer,

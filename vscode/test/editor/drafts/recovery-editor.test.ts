@@ -111,6 +111,27 @@ test("open drafts use their edited alias and closed drafts use the blueprint nam
   assert.deepEqual(labels, ["Hallway", "Welcome lights"]);
 });
 
+test("a new dashboard goes by the title that somebody typed", async () => {
+  const home = "https://one.example/";
+  const ref = { kind: "dashboard", id: "Hall" } as const;
+  const key = "new:private";
+  // With an anchor in it, there is no title in the list of drafts.
+  const text = "title: Upstairs\nviews: &views []\n";
+  const draft = new Draft(home, ref, { key, snapshot: { text, revision: "" } });
+  workspace.textDocuments = [{ uri: "spook://new", getText: () => text }];
+  const recovery = recoveryOf({
+    lookup: () => draft,
+    localChanges: async () => ({
+      unreadable: 0,
+      found: [{ key, home, ref, dirty: true }],
+    }),
+  } as unknown as DraftFiles);
+  let label: string | undefined;
+  window.showQuickPick = ([item]: QuickPickItem[]) => void (label = item.label);
+  await recovery.pick();
+  assert.equal(label, "Upstairs");
+});
+
 test("one discard prompt explains unconfirmed creation and never discards on cancellation", async () => {
   const { recovery, draft, doc, discarded } = fixture();
   const prompts: string[] = [];

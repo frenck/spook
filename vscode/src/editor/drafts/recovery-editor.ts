@@ -13,6 +13,7 @@ import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { fromTheTop } from "../summary/top.ts";
+import { nameField } from "../workspace/changes/title.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
@@ -37,9 +38,7 @@ function draftLabel(entry: LocalDraft, files: DraftFiles) {
   if (!doc) return name;
   try {
     return displayName(
-      parseDraft(doc.getText(), entry.ref.kind)[
-        entry.ref.kind === "scene" ? "name" : "alias"
-      ],
+      parseDraft(doc.getText(), entry.ref.kind)[nameField(entry.ref.kind)],
       name,
     );
   } catch {

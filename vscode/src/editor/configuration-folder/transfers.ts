@@ -212,6 +212,7 @@ export function transfers(home: () => string) {
     expected: Expected,
     signal: AbortSignal | undefined,
     sent: (bytes: number) => void,
+    ready: () => void,
   ) {
     const key = await startUpload(remote, path, bytes.length);
     try {
@@ -222,6 +223,8 @@ export function transfers(home: () => string) {
         sent(next.length);
       }
       if (signal?.aborted) throw new CancellationError();
+      // Somebody can have typed in the file while all of this was on its way.
+      ready();
     } catch (error) {
       // The home also throws it away by itself when the connection drops.
       void stopUpload(remote, key).catch(() => undefined);
@@ -244,7 +247,15 @@ export function transfers(home: () => string) {
     ): Promise<Written> {
       return bytes.length <= part
         ? writeWhole(remote, path, bytes, expected)
-        : inParts(remote, path, bytes, expected, undefined, () => undefined);
+        : inParts(
+            remote,
+            path,
+            bytes,
+            expected,
+            undefined,
+            () => undefined,
+            () => undefined,
+          );
     },
 
     // Its turn can take a while. `ready` says whether it is still meant.
@@ -282,6 +293,7 @@ export function transfers(home: () => string) {
             expected,
             mine.signal,
             sent,
+            ready,
           );
         ok = true;
         return written;

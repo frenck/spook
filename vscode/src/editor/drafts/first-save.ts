@@ -51,6 +51,29 @@ async function submission(
   return dashboard && { ...dashboard, config };
 }
 
+// Home Assistant said no, or was never asked. Nothing was made, so the draft
+// can be saved again. Any other error leaves that open.
+const refusals = [
+  "invalid_config",
+  "create_conflict",
+  "unauthorized",
+  "unknown_command",
+  "negotiation_required",
+  "disconnected",
+];
+// A dashboard is made first and read back after that. So for a dashboard these
+// two can also mean that it is there already.
+const entityRefusals = ["not_editable", "storage_error"];
+
+function refused(kind: Draft["kind"], error: unknown) {
+  if (!(error instanceof Error) || !("code" in error)) return false;
+  const code = String(error.code);
+  return (
+    refusals.includes(code) ||
+    (kind !== "dashboard" && entityRefusals.includes(code))
+  );
+}
+
 // Unlike a revision-checked save, retrying a create can make a second entity.
 // Record the attempt before sending it so a lost reply survives a reload.
 export async function firstSave(
@@ -96,17 +119,7 @@ export async function firstSave(
   try {
     return await createDocument(remote, draft.kind, name, config, path);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      [
-        "invalid_config",
-        "create_conflict",
-        "unauthorized",
-        "unknown_command",
-        "negotiation_required",
-      ].includes(String(error.code))
-    ) {
+    if (refused(draft.kind, error)) {
       draft.revision = "";
       await rejected();
     }

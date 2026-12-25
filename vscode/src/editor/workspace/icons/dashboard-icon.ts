@@ -91,11 +91,13 @@ export async function changeDashboardIcon(
       icon,
     },
   );
-  requireDashboard(remote, draft);
-  if (draft.revision !== revision) throw conflict();
   if (!confirmed(saved, key))
     throw new Error(
       t("Check the dashboard icon in Home Assistant before trying again."),
     );
+  // The icon is there. What somebody typed in the meantime goes on from this
+  // revision, because the rest of the dashboard is still the same.
+  if (draft.revision === saved.revision) return;
+  if (draft.revision !== revision) throw conflict();
   draft.revision = saved.revision;
 }

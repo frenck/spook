@@ -640,9 +640,9 @@ Spook refuses a save if the file changed since you opened it, and offers
 **Overwrite** to keep yours. That replaces the version you see there. Did the file
 change once more in the meantime? Then Spook refuses that save too.
 
-The same goes for deleting. When a file turned into a folder since Explorer
-showed it to you, or the other way around, it stays. So does something Explorer
-did not show you yet. Look at it, and delete it again.
+The same goes for deleting. When a file changed since Explorer showed it to you,
+or turned into a folder, it stays. So does something Explorer did not show you
+yet. Look at it, and delete it again.
 
 If the connection drops during a save, Spook looks at the file once your home is
 back and says whether the save arrived. It never sends a save again by itself.

@@ -213,6 +213,129 @@ test("a local save during creation moves recovery to the assigned identity", asy
   assert.deepEqual(calls, []);
 });
 
+test("a newer copy from a tab that closed again goes along with the created item", async () => {
+  const { files, reload, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  workspace.close(doc);
+
+  // Home Assistant is still making it. The same draft opens again, gets an
+  // edit and closes.
+  const again = await files.reopenLocal((await files.localChanges()).found[0]);
+  await write(again.uri, edited);
+  workspace.close(again);
+
+  const kept = await files.adopt(doc.uri, pending, submitted, ref, item);
+  assert.equal(kept?.text, edited);
+  assert.equal(secrets.size, 1);
+
+  const restarted = reload();
+  const { found } = await restarted.localChanges();
+  assert.deepEqual(
+    found.map(({ key }) => key),
+    [item.key],
+  );
+  const restored = await workspace.openTextDocument(doc.uri);
+  assert.equal(restored.getText(), edited);
+  assert.equal(restarted.lookup(doc.uri)?.original, submitted);
+  assert.equal(restarted.lookup(doc.uri)?.revision, item.revision);
+});
+
+test("an edit that arrives while the created item gets its place goes along too", async () => {
+  const { files, secrets, state } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  const [local] = (await files.localChanges()).found;
+  workspace.close(doc);
+
+  // The copy that was there first is read. Then the tab is back for a moment.
+  const old =
+    "spook.draft." + state.get("spook.draftNamespace") + "." + local.id;
+  const read = secrets.get.bind(secrets);
+  let reopened = false;
+  secrets.get = (key: string) => {
+    const copy = read(key);
+    if (key === old && !reopened) {
+      reopened = true;
+      void files.reopenLocal(local).then(async (again) => {
+        await write(again.uri, edited);
+        workspace.close(again);
+      });
+    }
+    return copy;
+  };
+  const kept = await files.adopt(doc.uri, pending, submitted, ref, item);
+  secrets.get = read;
+  assert.ok(reopened);
+  assert.equal(kept?.text, edited);
+  const [entry, ...others] = (await files.localChanges()).found;
+  assert.deepEqual([entry.key, others], [item.key, []]);
+  assert.equal((await files.reopenLocal(entry)).getText(), edited);
+});
+
+test("a created item never goes over a draft that it has already", async () => {
+  const { files } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  await write(doc.uri, edited);
+  workspace.close(doc);
+
+  const uri = await files.attach(home, ref, item);
+  const other = await workspace.openTextDocument(uri);
+  const mine = submitted.replace("Hall", "Attic");
+  await write(uri, mine);
+  workspace.close(other);
+
+  await files.adopt(doc.uri, pending, submitted, ref, item);
+  const texts = [];
+  for (const entry of (await files.localChanges()).found)
+    texts.push((await files.reopenLocal(entry)).getText());
+  assert.deepEqual(texts.sort(), [mine, edited].sort());
+});
+
+test("text that could not be kept is not what the file says", async () => {
+  const { files, reload, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const draft = files.lookup(doc.uri)!;
+  const { edited: at } = draft;
+  const reads = async () =>
+    new TextDecoder().decode(await workspace.provider.readFile(doc.uri));
+
+  const set = secrets.set.bind(secrets);
+  secrets.set = () => {
+    throw new Error("locked");
+  };
+  await assert.rejects(write(doc.uri, edited), /locked/);
+  assert.equal(await reads(), submitted);
+  assert.deepEqual([draft.text, draft.edited], [submitted, at]);
+
+  secrets.set = set;
+  await write(doc.uri, edited);
+  assert.equal(await reads(), edited);
+  workspace.close(doc);
+  const again = reload();
+  const [found] = (await again.localChanges()).found;
+  assert.equal((await again.reopenLocal(found)).getText(), edited);
+});
+
+test("a refused item can be saved again from a tab that closed twice", async () => {
+  const { files } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  pending.revision = "creating";
+  await files.persist(doc.uri, pending);
+  workspace.close(doc);
+  const again = await files.reopenLocal((await files.localChanges()).found[0]);
+  await write(again.uri, edited);
+  workspace.close(again);
+
+  pending.revision = "";
+  await files.creationRejected(doc.uri, pending);
+  const last = await files.reopenLocal((await files.localChanges()).found[0]);
+  assert.equal(last.getText(), edited);
+  assert.equal(files.lookup(last.uri)?.revision, "");
+});
+
 test("discard only the selected pending script and recover an uncertain create without opening the home", async () => {
   const { files, reload, calls, secrets } = fixture();
   const first = await files.openNew(home, "script", "alias: One\n");

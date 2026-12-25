@@ -42,9 +42,9 @@ const kindOf = ({ folder, link }: Entry) =>
 export function folderListings() {
   const known = new Map<string, Known>();
   // What somebody got to see under each name, or "changed" when that was more
-  // than one kind of thing. Nothing in here makes room for something else: not
-  // knowing what somebody saw is no yes to deleting it.
-  const seen = new Map<string, string>();
+  // than one kind of thing, and which version of it. Nothing in here makes room
+  // for something else: not knowing what somebody saw is no yes to deleting it.
+  const seen = new Map<string, { kind: string; marker?: string }>();
 
   function forget(folder: string) {
     known.delete(folder);
@@ -122,7 +122,7 @@ export function folderListings() {
     // Without a marker, the next look gets the whole listing again.
     put(path: string, entry: Entry | undefined) {
       const folder = known.get(parentOf(path));
-      if (entry) seen.set(path, kindOf(entry));
+      if (entry) seen.set(path, { kind: kindOf(entry), marker: entry.marker });
       else forget(path);
       if (!folder) return;
       folder.marker = "";
@@ -136,18 +136,25 @@ export function folderListings() {
       for (const entry of entries) {
         const path = join(folder, entry.name);
         const kind = kindOf(entry);
-        seen.set(path, (seen.get(path) ?? kind) === kind ? kind : "changed");
+        const before = seen.get(path)?.kind ?? kind;
+        seen.set(path, {
+          kind: before === kind ? kind : "changed",
+          marker: entry.marker,
+        });
       }
     },
 
     // Whether this is what somebody saw there. After a no they are told, so the
-    // next time it is.
+    // next time it is. Then any version will do: a log would never be the same.
     saw(path: string, entry: Entry): "this" | "something else" | "nothing" {
       const before = seen.get(path);
-      const now = kindOf(entry);
-      seen.set(path, now);
+      const kind = kindOf(entry);
+      seen.set(path, { kind });
       if (!before) return "nothing";
-      return before === now ? "this" : "something else";
+      const same =
+        before.kind === kind &&
+        (!before.marker || before.marker === entry.marker);
+      return same ? "this" : "something else";
     },
 
     forget,

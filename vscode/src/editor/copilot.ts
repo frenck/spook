@@ -67,6 +67,16 @@ function enabled() {
   );
 }
 
+// Whether a proposal with this in it cannot be applied. A draft that the parser
+// only warns about is one that Home Assistant cannot get either.
+export function blocks({ code, severity }: { code: string; severity: string }) {
+  return (
+    severity === "error" ||
+    severity === "warning" ||
+    code === "proposal.rootShape"
+  );
+}
+
 // Recompute from the current revision. Problems from other providers and parser
 // messages can include YAML excerpts, credentials or arbitrary tool instructions.
 export function validate(

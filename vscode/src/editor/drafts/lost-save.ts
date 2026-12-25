@@ -76,6 +76,7 @@ export function lostSaves({
 }: Options) {
   const waiting = new Set<LostSave>();
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let round = 0;
 
   // The tab can close and open again in the meantime, with a draft of its own.
   function openTab(draft: Draft) {
@@ -148,8 +149,8 @@ export function lostSaves({
       { home: draft.home, ref, key: saved.key },
       { text: submitted, revision: saved.revision, config: saved.config },
     );
-    await files.adopt(doc.uri, draft, submitted, ref, saved);
-    return { doc, newer: editedSince(files.lookup(doc.uri), doc, submitted) };
+    const kept = await files.adopt(doc.uri, draft, submitted, ref, saved);
+    return { doc, newer: editedSince(kept, doc, submitted) };
   }
 
   async function look(
@@ -308,14 +309,25 @@ export function lostSaves({
     return outcome;
   }
 
-  async function check(remote: Remote) {
+  // Ends the round that is going on, and the one that would come after it.
+  function stop() {
     clearTimeout(retry);
+    round++;
+  }
+
+  // Goes past everything that waits. There is one round at a time, and one
+  // timer for all the drafts that somebody was busy with.
+  async function check(remote: Remote) {
+    stop();
+    const own = round;
+    let busy = false;
     for (const save of [...waiting]) {
       const { draft } = save;
-      if (current() !== remote) return;
+      if (own !== round || current() !== remote) return;
+      if (!waiting.has(save)) continue;
       const live = openTab(draft)?.draft ?? draft;
       if (live.busy) {
-        retry = setTimeout(() => void check(remote), busyDelay);
+        busy = true;
         continue;
       }
       // Somebody already went on from another version.
@@ -334,13 +346,15 @@ export function lostSaves({
       tell({ ...save, remote }, outcome);
       settled();
     }
+    if (busy && own === round && current() === remote)
+      retry = setTimeout(() => void check(remote), busyDelay);
   }
 
   return {
     sent,
     // A home that is starting does not have everything yet.
     changeHome(remote?: Remote) {
-      clearTimeout(retry);
+      stop();
       if (!remote || remote.starting) return;
       for (const save of waiting)
         if (save.draft.home !== remote.home) waiting.delete(save);
@@ -349,7 +363,7 @@ export function lostSaves({
     unconfirmed: (draft: Draft) =>
       [...waiting].some((save) => sameItem(save.draft, draft)),
     clear() {
-      clearTimeout(retry);
+      stop();
       waiting.clear();
     },
   };

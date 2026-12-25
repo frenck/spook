@@ -343,6 +343,131 @@ test("a lost answer is looked up, and the save is never sent again", async () =>
   assert.equal(server.text("a.yaml"), "a: 3\n");
 });
 
+const turn = () => new Promise((resolve) => setImmediate(resolve));
+
+async function quiet() {
+  for (let i = 0; i < 20; i++) await turn();
+}
+
+// However long that takes on a busy machine.
+async function until(done: () => boolean) {
+  const start = performance.now();
+  while (!done()) {
+    assert.ok(performance.now() - start < 20_000, "It never came");
+    await turn();
+  }
+}
+
+// A save that arrives or not, on a home that does not come back in time.
+async function lostForLong(t: any, way: "before" | "after") {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const server = fakeHome({ "a.yaml": "one\n" });
+  const view = openWindow(server);
+  await view.provider.readFile(view.at("a.yaml"));
+  const doc = view.open("a.yaml", "one\n");
+  view.show(doc, "two\n");
+  server.state[way] = (command) => {
+    if (command !== "write") return;
+    server.state[way] = undefined;
+    view.disconnect("reconnecting");
+    lostAnswer();
+  };
+  let told = false;
+  const saving = assert
+    .rejects(view.save(doc), /may or may not be done/)
+    .finally(() => (told = true));
+  await until(() => !server.state[way]);
+  await until(() => {
+    t.mock.timers.tick(20_000);
+    return told;
+  });
+  await saving;
+  return {
+    server,
+    view,
+    doc,
+    // The home is back, until Spook looked at what became of the save.
+    async back() {
+      const looks = () =>
+        server.sent("look").filter(({ fields }) => fields.hash).length;
+      const before = looks();
+      view.reconnect();
+      await until(() => looks() > before);
+      await quiet();
+    },
+  };
+}
+
+test("a save that got lost for long is looked up once the home is back", async (t) => {
+  for (const [way, said] of [
+    [
+      "after",
+      "Saved a.yaml to Canal House. Spook checked it after the connection came back.",
+    ],
+    [
+      "before",
+      "a.yaml · The connection dropped before this was done, and nothing changed on Canal House. Try again.",
+    ],
+  ] as const)
+    await t.test("lost " + way, async (sub) => {
+      const { server, view, doc, back } = await lostForLong(sub, way);
+      assert.deepEqual(view.messages(), []);
+      await back();
+      assert.deepEqual(view.messages(), [said]);
+
+      // Once, and never a second write by itself.
+      view.disconnect("reconnecting");
+      view.reconnect();
+      await quiet();
+      assert.equal(view.messages().length, 1);
+      assert.equal(server.sent("write").length, 1);
+      assert.deepEqual([doc.text, doc.isDirty], ["two\n", true]);
+
+      // The same editor goes on from what it sent itself.
+      view.show(doc, "three\n");
+      await view.save(doc);
+      assert.equal(server.text("a.yaml"), "three\n");
+    });
+
+  await t.test("something else is there", async (sub) => {
+    const { server, view, back } = await lostForLong(sub, "after");
+    server.put("a.yaml", "somebody else\n");
+    await back();
+    assert.deepEqual(view.messages(), []);
+  });
+
+  await t.test("signed out", async (sub) => {
+    const { server, view } = await lostForLong(sub, "after");
+    view.disconnect();
+    view.reconnect();
+    await quiet();
+    assert.deepEqual(view.messages(), []);
+    assert.equal(server.sent("look").length, 0);
+  });
+});
+
+test("a lost save gives the next editor of that file no permission", async (t) => {
+  const { Manual, AfterDelay } = mock.TextDocumentSaveReason;
+  for (const [how, reason] of Object.entries({ Manual, AfterDelay }))
+    await t.test(how, async (sub) => {
+      const { server, view, doc, back } = await lostForLong(sub, "after");
+      view.close(doc);
+      server.put("a.yaml", "three\n");
+      await back();
+
+      await view.provider.readFile(view.at("a.yaml"));
+      const next = view.open("a.yaml", "three\n");
+      view.show(next, "four\n");
+      // Somebody puts back exactly what was sent before.
+      server.put("a.yaml", "two\n");
+      await assert.rejects(
+        view.save(next, undefined, reason),
+        /changed on Canal House after you opened it/,
+      );
+      assert.equal(server.text("a.yaml"), "two\n");
+    });
+});
+
 test("a delete without an answer is looked up too", async () => {
   const server = fakeHome({ "a.yaml": "a: 1\n" });
   const view = openWindow(server);
@@ -611,6 +736,45 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
   assert.ok(!server.files.has("video.mp4"));
   await tick(2_000);
   assert.ok(progress.done);
+});
+
+test("a large upload stops at the last moment for somebody who types", async (t) => {
+  for (const replaced of [false, true])
+    await t.test(replaced ? "after the old one went" : "over it", async () => {
+      const server = fakeHome({ "a.yaml": "a: 1\n" });
+      const view = openWindow(server);
+      const { provider, at } = view;
+      await provider.readDirectory(view.root);
+      await provider.readFile(at("a.yaml"));
+      const doc = view.open("a.yaml", "a: 1\n");
+      if (replaced) await provider.delete(at("a.yaml"), { recursive: false });
+      server.state.after = (command, { step }) => {
+        if (command === "upload" && step.start) view.show(doc, "a: mine\n");
+      };
+      await assert.rejects(
+        provider.writeFile(at("a.yaml"), new Uint8Array(part + 5), overwrite),
+        /a\.yaml has unsaved changes in an editor/,
+      );
+      await settle();
+      assert.equal(server.text("a.yaml"), "a: 1\n");
+      assert.equal(server.uploads.size, 0);
+      assert.ok(
+        !server.sent("upload").some(({ fields }) => fields.step.finish),
+      );
+    });
+
+  // A save of the editor itself goes on while somebody types.
+  const server = fakeHome({ "a.yaml": "a: 1\n" });
+  const view = openWindow(server);
+  await view.provider.readFile(view.at("a.yaml"));
+  const doc = view.open("a.yaml", "a: 1\n");
+  const large = "# " + "x".repeat(part) + "\n";
+  view.show(doc, large);
+  server.state.after = (command, { step }) => {
+    if (command === "upload" && step.start) view.show(doc, large + "more\n");
+  };
+  await view.save(doc);
+  assert.equal(server.text("a.yaml"), large);
 });
 
 test("a browser that sends files over others gets a question first", async (t) => {
@@ -1064,11 +1228,93 @@ test("a file that moves over unsaved text does not make that text its own", asyn
   await provider.readFile(at("b.yaml"));
   open("a.yaml", "a\n");
   const doc = open("b.yaml", "b\n");
-  show(doc, "b: mine\n");
   await provider.delete(at("b.yaml"), { recursive: false });
+  show(doc, "b: mine\n");
   await provider.rename(at("a.yaml"), at("b.yaml"), { overwrite: false });
   await assert.rejects(save(doc), /changed on Canal House/);
   assert.equal(server.text("b.yaml"), "a\n");
+});
+
+test("a delete that nothing announced leaves a file with unsaved changes", async (t) => {
+  const refused =
+    /a\.yaml has unsaved changes in an editor, so nothing was replaced or deleted/;
+  const open = async () => {
+    const server = fakeHome({ "www/a.yaml": "a: 1\n" });
+    const view = openWindow(server);
+    await view.provider.readDirectory(view.root);
+    await view.provider.readDirectory(view.at("www"));
+    await view.provider.readFile(view.at("www/a.yaml"));
+    const doc = view.open("www/a.yaml", "a: 1\n");
+    return { server, view, doc };
+  };
+
+  await t.test("typed before", async () => {
+    const { server, view, doc } = await open();
+    view.show(doc, "a: mine\n");
+    for (const path of ["www/a.yaml", "www"])
+      await assert.rejects(
+        view.provider.delete(view.at(path), { recursive: true }),
+        refused,
+      );
+    assert.equal(server.sent("change").length, 0);
+
+    view.show(doc, "a: 1\n", false);
+    await view.provider.delete(view.at("www"), { recursive: true });
+    assert.equal(server.text("www/a.yaml"), undefined);
+  });
+
+  await t.test("typed while Spook looks", async (sub) => {
+    const { server, view, doc } = await open();
+    const now = Date.now;
+    sub.mock.method(Date, "now", () => now() + 60_000);
+    server.state.after = (command) => {
+      if (command === "list") view.show(doc, "a: mine\n");
+    };
+    await assert.rejects(
+      view.provider.delete(view.at("www"), { recursive: true }),
+      refused,
+    );
+    assert.equal(server.sent("change").length, 0);
+  });
+});
+
+test("a delete leaves a file that somebody replaced in the meantime", async (t) => {
+  const changed = /changed on Canal House in the meantime/;
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "a.yaml": "a: 1\n", "home.log": "one\n" });
+  const view = openWindow(server);
+  const { provider, at, root } = view;
+  const gone = (path: string) =>
+    provider.delete(at(path), { recursive: false });
+  await provider.readDirectory(root);
+
+  // Spook hears about it when the home is back, and nobody looked again.
+  server.put("a.yaml", "a: somebody else\n");
+  view.disconnect("reconnecting");
+  view.reconnect();
+  await settle();
+  await assert.rejects(gone("a.yaml"), changed);
+  assert.equal(server.text("a.yaml"), "a: somebody else\n");
+  assert.equal(server.sent("change").length, 0);
+  await gone("a.yaml");
+  assert.equal(server.text("a.yaml"), undefined);
+
+  // One that never stays the same can still go, after saying so once.
+  for (const line of ["two\n", "three\n"]) {
+    server.put("home.log", line);
+    later += 10_000;
+    if (line === "two\n") await assert.rejects(gone("home.log"), changed);
+    else await gone("home.log");
+  }
+  assert.equal(server.text("home.log"), undefined);
+
+  // What this window wrote itself is no surprise.
+  await provider.writeFile(at("b.yaml"), bytes("b: 1\n"), overwrite);
+  await provider.writeFile(at("b.yaml"), bytes("b: 2\n"), overwrite);
+  await gone("b.yaml");
+  assert.equal(server.text("b.yaml"), undefined);
 });
 
 test("a delete is about what somebody saw, and nothing else in that place", async (t) => {
@@ -1255,7 +1501,7 @@ test("a write that waits is not sent over the next connection", async (t) => {
     t.after(() => (env.uiKind = UIKind.Desktop));
     const server = fakeHome({ "a.txt": "old" });
     const view = openWindow(server);
-    let answer!: (choice: string) => void;
+    let answer: ((choice: string) => void) | undefined;
     view.state.answer = () => new Promise((resolve) => (answer = resolve));
     const sending = view.provider.writeFile(
       view.at("a.txt"),
@@ -1263,10 +1509,10 @@ test("a write that waits is not sent over the next connection", async (t) => {
       overwrite,
     );
     const result = assert.rejects(sending, /The connection dropped before/);
-    await settle(400);
+    await until(() => !!answer);
     view.disconnect("reconnecting");
     view.reconnect();
-    answer("Replace");
+    answer!("Replace");
     await result;
     assert.equal(server.sent("write").length, 0);
     assert.equal(server.text("a.txt"), "old");
@@ -1314,6 +1560,7 @@ test("a write that waits is not sent over the next connection", async (t) => {
         view.provider.writeFile(view.at(name), bytes(name), overwrite),
       ),
     );
+    await until(() => release.length === 3);
     await settle();
     assert.equal(server.sent("write").length, 3);
     view.disconnect("reconnecting");
@@ -1335,15 +1582,15 @@ test("a write that waits is not sent over the next connection", async (t) => {
       () => view.provider.rename(view.at("b/c"), view.at("d"), {}),
       () => view.provider.copy(view.at("b/c"), view.at("d"), {}),
     ]) {
-      let next!: () => void;
+      let next: (() => void) | undefined;
       server.state.after = (command) =>
         command === "list" && new Promise<void>((resolve) => (next = resolve));
       const result = assert.rejects(work(), { code: "Unavailable" });
-      await settle();
+      await until(() => !!next);
       server.state.after = undefined;
       view.disconnect();
       view.reconnect();
-      next();
+      next!();
       await result;
     }
     assert.equal(server.sent("change").length, 0);

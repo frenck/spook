@@ -84,6 +84,17 @@ export interface FolderHost {
 // all: the next one can be of somebody else.
 type Held = { remote: Remote; expected: number };
 
+type Unanswered = {
+  hash: string;
+  // The version the text of an editor started from. Not there for an upload.
+  base?: string;
+  saved: boolean;
+  // The editor that sent it closed, so nobody goes on from it.
+  closed?: boolean;
+  // The home stayed away for too long to say what became of it.
+  late?: boolean;
+};
+
 export type ConfigurationFolder = ReturnType<typeof configurationFolder>;
 
 const code = (error: unknown) =>
@@ -121,7 +132,7 @@ export function configurationFolder(
   // Files with an offer to compare on the screen.
   const conflicts = new Set<string>();
   // Saves and uploads whose answer got lost. The next one looks first.
-  const unsure = new Map<string, { hash: string; saved: boolean }>();
+  const unsure = new Map<string, Unanswered>();
   // When VS Code deleted which file. It does that before it replaces one.
   const deletions = new Map<string, number>();
 
@@ -590,7 +601,10 @@ export function configurationFolder(
         saved,
         !!save?.automatic,
       );
-      expected = (await sentBefore(path, !!saved)) ?? expected;
+      const base = saved && (await bases.get(path));
+      const chosen = !!saved && "hash" in expected && expected.hash !== base;
+      if (!chosen)
+        expected = (await sentBefore(path, !!saved, base)) ?? expected;
       const existed = !("nothing" in expected);
       if (
         existed &&
@@ -613,7 +627,7 @@ export function configurationFolder(
             });
       } catch (error) {
         if (!lost(error)) throw refusedWrite(error, saved && path);
-        written = await recover(path, bytes, error, !!saved);
+        written = await recover(path, bytes, error, !!saved, base);
       }
       await arrived(path, bytes, written, { existed, saved: !!saved });
     } finally {
@@ -657,11 +671,12 @@ export function configurationFolder(
     return error;
   }
 
-  async function sentBefore(path: string, saved: boolean) {
+  async function sentBefore(path: string, saved: boolean, base?: string) {
     const sent = unsure.get(path);
     if (!sent) return;
-    // An editor did not see what something else sent to its file.
-    if (sent.saved !== saved) {
+    // An editor did not see what something else sent to its file. The same goes
+    // for a new editor, and for one that starts from another version by now.
+    if (sent.saved !== saved || sent.closed || sent.base !== base) {
       unsure.delete(path);
       return;
     }
@@ -676,14 +691,28 @@ export function configurationFolder(
     bytes: Uint8Array,
     error: unknown,
     saved: boolean,
+    base?: string,
   ): Promise<Written> {
     const hash = await digest(bytes);
-    unsure.set(path, { hash, saved });
+    const sent: Unanswered = {
+      hash,
+      base,
+      saved,
+      closed: saved && !openDocument(path),
+    };
+    unsure.set(path, sent);
+    let looked = false;
     let found: (Entry & { hash?: string }) | undefined;
-    await afterLost(error, async (remote) => {
-      found = await thereAt(remote, path, true);
-      return found?.hash === hash;
-    });
+    try {
+      await afterLost(error, async (remote) => {
+        found = await thereAt(remote, path, true);
+        looked = true;
+        return found?.hash === hash;
+      });
+    } catch (unknown) {
+      sent.late = !looked;
+      throw unknown;
+    }
     unsure.delete(path);
     return {
       marker: found!.marker ?? "",
@@ -691,6 +720,30 @@ export function configurationFolder(
       size: found!.size,
       hash,
     };
+  }
+
+  // The home is back after somebody was told that nobody knows whether their
+  // save arrived. Look once, and never send it again.
+  async function lookForLost() {
+    for (const [path, sent] of [...unsure]) {
+      if (!sent.saved || !sent.late) continue;
+      const now = await ask((remote) => thereAt(remote, path, true));
+      // Somebody saved again already, and that one says how it went.
+      if (unsure.get(path) !== sent || saving.has(path)) continue;
+      sent.late = false;
+
+      if (now?.hash === sent.hash)
+        void window.showInformationMessage(
+          t("Saved {0} to {1}.", nameOf(path), name()) +
+            " " +
+            t("Spook checked it after the connection came back."),
+        );
+      // What somebody else put there says nothing about this save.
+      else if (sent.base ? now?.hash === sent.base : !now)
+        void window.showWarningMessage(
+          nameOf(path) + " · " + dropped().message,
+        );
+    }
   }
 
   async function arrived(
@@ -806,6 +859,8 @@ export function configurationFolder(
       return before && !after ? false : undefined;
     });
     await bases.moved(path, target);
+    for (const file of unsure.keys())
+      if (file === path || isBelow(file, path)) unsure.delete(file);
     put(path, undefined);
     put(target, { ...entry, name: nameOf(target), marker: undefined });
     tell([
@@ -864,6 +919,11 @@ export function configurationFolder(
 
     const held = await session();
     const entry = await existing(uri, path);
+    // Not everything that deletes a file says so first, and somebody can have
+    // typed since.
+    const [typing] = unsavedBelow(path);
+    if (typing) throw unsavedText(relative(typing.uri));
+
     // VS Code asks before it looks, and that question can be open for long. A
     // yes is about what was on the screen, and not about what is here now.
     const saw = listings.saw(path, entry);
@@ -978,6 +1038,7 @@ export function configurationFolder(
       for (const doc of documents()) void bases.shown(relative(doc.uri), doc);
       // Files can have changed while the home was away.
       void lookAgain().catch(() => undefined);
+      void lookForLost().catch(() => undefined);
       schedule();
     }
     if (!mine && known) goodbye();
@@ -992,6 +1053,7 @@ export function configurationFolder(
     blank = true;
     bases.clear();
     deletions.clear();
+    unsure.clear();
     const tabs = window.tabGroups.all.flatMap((group) =>
       group.tabs.filter(
         ({ input, isDirty }) =>
@@ -1071,6 +1133,8 @@ export function configurationFolder(
       saves.over(path);
       void bases.closed(path);
       conflicts.delete(path);
+      const sent = unsure.get(path);
+      if (sent) sent.closed = true;
     },
     // VS Code deletes these, or puts something else in their place.
     filesGoing(uris: readonly Uri[]) {

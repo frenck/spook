@@ -23,9 +23,10 @@ import {
   isMacroFile,
   macroWay,
   readsFile,
+  readSaved,
   savedParts,
-  yamlError,
   type Parts,
+  type Saved,
   type Way,
 } from "./saved-parts.ts";
 import { reloadsOffered } from "./services.ts";
@@ -161,7 +162,8 @@ export function savedReload(
     settling = true;
     try {
       for (const [key, save] of [...queue]) {
-        const known = await take(key, save);
+        // One that could not be read now can be there the next time.
+        const known = await take(key, save).catch(() => false);
         // A newer save of the same file is still to come.
         if (known && queue.get(key) === save) queue.delete(key);
       }
@@ -185,14 +187,16 @@ export function savedReload(
     const project = await home.project(folder);
     if (!project) return false;
     const { data } = project;
-    const parts = (text: string | undefined) =>
-      text === undefined || yamlError(text) !== undefined
-        ? undefined
-        : savedParts(data, path, text);
-    const error = yamlError(after);
+    const parts = (version: Saved | undefined) =>
+      version && version.error === undefined
+        ? savedParts(data, path, version)
+        : undefined;
+    const next = readSaved(after);
+    const { error } = next;
     if (error !== undefined && !readsFile(data, path)) return true;
 
-    const [old, now] = await Promise.all([parts(before), parts(after)]);
+    const previous = before === undefined ? undefined : readSaved(before);
+    const [old, now] = await Promise.all([parts(previous), parts(next)]);
     if (!project.current() || home.folder(uri) !== folder) return false;
     errors.delete(key);
     if (error !== undefined) errors.set(key, positionOf(after, error));
@@ -357,9 +361,8 @@ export function savedReload(
     const read = files.reading(covers(serviceOf(target), true));
     return (done: boolean) => {
       own--;
-      if (!done) return;
-      read();
-      void update();
+      read(done);
+      if (done) void update();
     };
   }
 

@@ -73,6 +73,7 @@ const hooks = registerHooks({
 const { registerFiles } =
   await import("../../../src/editor/workspace/draft-files.ts");
 const { lostSaves } = await import("../../../src/editor/drafts/lost-save.ts");
+const { Draft } = await import("../../../src/editor/drafts/draft.ts");
 const { draftEdits } =
   await import("../../../src/editor/drafts/save-editor.ts");
 hooks.deregister();
@@ -488,20 +489,99 @@ test("without a drop, Spook looks right away", async () => {
   assert.deepEqual(window.warnings, []);
 });
 
-test("Spook waits for what somebody is doing with the draft", async () => {
+test("one timer waits for all the drafts that somebody is busy with", async (t) => {
   const house = await setup();
   await house.drop("stored");
-  house.draft().busy = true;
-  await house.reconnect();
-  assert.equal(house.reads(), 0);
-  house.draft().busy = false;
-  await new Promise((done) => setTimeout(done, 260));
-  await settle();
-  assert.equal(house.landed.length, 1);
+  const [doc] = workspace.textDocuments;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const quiet = async () => {
+    for (let i = 0; i < 20; i++)
+      await new Promise((resolve) => setImmediate(resolve));
+  };
+
+  let remote: Remote | undefined;
+  const reads: string[] = [];
+  const landed: string[] = [];
+  const lost = lostSaves({
+    api: {
+      ...house.api,
+      async open(_home, { id }) {
+        reads.push(id);
+        return { ...house.saved(), key: id };
+      },
+    },
+    files: house.files,
+    current: () => remote,
+    away: () => ({ home }) as Away,
+    landed: ({ ref }) => landed.push(ref.id),
+    keepVersion() {},
+    settled() {},
+  });
+  const drafts = ["one", "two", "three"].map((id) => {
+    const draft = new Draft(
+      home,
+      { kind: "script", id },
+      { ...house.saved(), key: id },
+    );
+    draft.busy = true;
+    return draft;
+  });
+  const here = { home, name: "My Home" } as unknown as Remote;
+  for (const draft of drafts)
+    await lost.sent({
+      doc,
+      draft,
+      remote: here,
+      submitted: edited,
+      config: house.saved().config,
+    });
+
+  const timers = t.mock.method(globalThis, "setTimeout");
+  // Spook works on a draft for as long as it calls that draft busy itself.
+  const free = (index: number) => {
+    drafts[index].busy = false;
+    freed.push(drafts[index]);
+  };
+  const freed: InstanceType<typeof Draft>[] = [];
+  const goesBy = async () => {
+    timers.mock.resetCalls();
+    t.mock.timers.tick(250);
+    await quiet();
+    while (freed.some(({ busy }) => busy)) await quiet();
+    await quiet();
+    return timers.mock.callCount();
+  };
+  remote = here;
+  // Starting and connecting can both ask for the same look.
+  lost.changeHome(here);
+  lost.changeHome(here);
+  await quiet();
+  for (let i = 0; i < 5; i++) assert.equal(await goesBy(), 1);
+  assert.deepEqual(reads, []);
+
+  // Each one gets one look, once somebody is done with it.
+  free(1);
+  assert.equal(await goesBy(), 1);
+  assert.deepEqual(reads, ["two"]);
+  free(0);
+  assert.equal(await goesBy(), 1);
+  assert.deepEqual(reads, ["two", "one"]);
+  assert.deepEqual(landed, reads);
+
+  // Nothing goes on for a home that is gone.
+  lost.clear();
+  free(2);
+  assert.equal(await goesBy(), 0);
+  assert.deepEqual(reads, ["two", "one"]);
 });
 
 const views = "views: []\n";
-async function lostDashboard(list: unknown, found?: ManagedDocument["config"]) {
+async function lostDashboard(
+  list: unknown,
+  found?: ManagedDocument["config"],
+  // What somebody does with the tab before the home is back.
+  meanwhile?: (house: Awaited<ReturnType<typeof setup>>, doc: any) => unknown,
+) {
   const house = await setup();
   const doc: any = await house.files.openNew(home, "dashboard", views);
   const draft = house.files.lookup(doc.uri)!;
@@ -554,12 +634,14 @@ async function lostDashboard(list: unknown, found?: ManagedDocument["config"]) {
     }),
     undefined,
   );
+  await meanwhile?.(house, doc);
   current = remote;
   await looked(
     () => lost.changeHome(remote),
     () => house.files.lookup(doc.uri),
   );
   return {
+    house,
     draft: house.files.lookup(doc.uri)!,
     landed,
     history,
@@ -597,4 +679,30 @@ test("a new dashboard is only looked up at the address it asked for", async () =
   assert.match(unknown.warnings[0].text, /could not check/);
   for (const { landed, history } of [missing, different, unknown])
     assert.deepEqual([landed, history], [[], []]);
+});
+
+test("a new dashboard that is found keeps what was typed in a tab that closed again", async () => {
+  const newer = views + "title: Hall\n";
+  const { house, landed } = await lostDashboard(
+    [{ url_path: "wall-panel" }],
+    { views: [] },
+    async ({ files }, first) => {
+      first.close();
+      const local = (await files.localChanges()).found.find(({ key }) =>
+        key.startsWith("new:"),
+      )!;
+      const again: any = await files.reopenLocal(local);
+      again.type(newer);
+      await again.save();
+      again.close();
+    },
+  );
+  assert.equal(landed[0].newer, true);
+  const kept = (await house.files.localChanges()).found.find(
+    ({ ref }) => ref.kind === "dashboard",
+  )!;
+  assert.equal(kept.key, "wall-panel");
+  const last = await house.files.reopenLocal(kept);
+  assert.equal(last.getText(), newer);
+  assert.equal(house.files.lookup(last.uri)?.original, views);
 });

@@ -150,6 +150,13 @@ export function recoveryStore(
     return write;
   }
 
+  async function needNamespace() {
+    if (namespace) return;
+    const value = crypto.randomUUID();
+    await state.update(namespaceKey, value);
+    namespace = value;
+  }
+
   async function write(
     id: string,
     address: TabAddress,
@@ -157,11 +164,7 @@ export function recoveryStore(
     current?: () => boolean,
   ) {
     if (!snapshot) return clear(id, address.home, current);
-    if (!namespace) {
-      const value = crypto.randomUUID();
-      await state.update(namespaceKey, value);
-      namespace = value;
-    }
+    await needNamespace();
     if (current && !current()) return false;
     await secrets.store(secretKey(id), JSON.stringify(snapshot));
     await state.update(recoveryPrefix + id, { ...address, scoped: true });
@@ -182,11 +185,16 @@ export function recoveryStore(
           : [];
       });
 
+    // An old tab can be all that points at a copy.
+    const oldTabs = placed(tabPrefix).filter(({ entry }) => !entry.scoped);
     const staying = new Set<string>();
-    for (const { name, entry, home } of placed(recoveryPrefix)) {
+    const done = new Set<string>();
+    for (const { entry, home } of [...placed(recoveryPrefix), ...oldTabs]) {
       const { ref, key } = entry;
       const old = await identity(entry.home, ref.kind, key);
       const id = await identity(home, ref.kind, key);
+      if (done.has(old)) continue;
+      done.add(old);
       try {
         const copy = await raw(old, entry.home);
         const there = await raw(id, home);
@@ -196,6 +204,7 @@ export function recoveryStore(
           left.push(entry);
           continue;
         }
+        await needNamespace();
         // Never let go of the old copy before the new one can be read.
         await secrets.store(secretKey(id), copy);
         if ((await secrets.get(secretKey(id))) !== copy)
@@ -205,7 +214,7 @@ export function recoveryStore(
           home,
           scoped: true,
         });
-        await state.update(name, undefined);
+        await state.update(recoveryPrefix + old, undefined);
         await secrets.delete(secretKey(old));
       } catch {
         // It is still there, and the next start tries again.
@@ -214,7 +223,7 @@ export function recoveryStore(
     }
     for (const { name, entry, home } of placed(tabPrefix))
       if (!staying.has(await identity(entry.home, entry.ref.kind, entry.key)))
-        await state.update(name, { ...entry, home });
+        await state.update(name, { ...entry, home, scoped: true });
     return left;
   }
   const moved = Object.keys(joined).length
@@ -461,6 +470,22 @@ export function recoveryStore(
     });
   }
 
+  // For a copy that went to another address. What was kept here since then is
+  // newer than that, so it stays.
+  function removeIfUnchanged(
+    id: string,
+    expected: Snapshot | undefined,
+    current: () => boolean,
+  ) {
+    return enqueue(async () => {
+      const stored = readSnapshot(await raw(id));
+      if (stored && !(expected && sameSnapshot(stored, expected))) return false;
+      if (!current()) return false;
+      await clear(id);
+      return true;
+    });
+  }
+
   return {
     // The drafts that could not go along with their home.
     moved,
@@ -474,6 +499,7 @@ export function recoveryStore(
     hasDrafts,
     list,
     remove,
+    removeIfUnchanged,
     copies,
     dashboardCopies,
     forgetMissing,

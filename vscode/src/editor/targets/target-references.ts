@@ -12,7 +12,7 @@ import { safeMaps } from "../dashboards/reference-source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { TargetKind } from "./target-registry.ts";
 
-type Named = { kind: TargetKind; id: string };
+export type Named = { kind: TargetKind; id: string };
 
 // Whose target it is. That decides what of an area or a device counts.
 export type TargetStep = {
@@ -107,7 +107,7 @@ export function createdEntities(
   kind: DocumentKind,
 ) {
   if (kind === "dashboard") return;
-  // In a configuration file, the text is the whole file and this is one row.
+  // It can be one of a thousand in a file, so search in its own text only.
   const own = root.range ? text.slice(root.range[0], root.range[1]) : text;
   if (!Object.keys(creators).some((name) => own.includes(name))) return;
   const entities = new Set<string>();

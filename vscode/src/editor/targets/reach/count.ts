@@ -18,7 +18,7 @@ const domainOf = (id: string) => id.split(".")[0];
 
 const keyOf = ({ scope, name }: TargetStep) => scope + " " + name;
 
-function isGroup(registry: Registry, id: string) {
+export function isGroup(registry: Registry, id: string) {
   return (
     id.startsWith("group.") ||
     !!registry.lookup("entity", id)?.integrations?.includes("group")
@@ -27,8 +27,8 @@ function isGroup(registry: Registry, id: string) {
 
 // What a target leaves out again goes with everything in it, also what is
 // hidden. A group in there takes its members along.
-function leftOut(
-  { excluded }: TargetStep,
+export function leftOut(
+  { excluded }: Pick<TargetStep, "excluded">,
   registry: Registry,
   states?: States,
 ): Set<string> | undefined {

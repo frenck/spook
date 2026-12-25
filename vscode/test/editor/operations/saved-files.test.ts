@@ -31,6 +31,38 @@ test("a save during a reload stays", () => {
   assert.deepEqual([...files.ways()], ["script.reload"]);
 });
 
+test("going back during a reload is something to tell once it is done", () => {
+  const files = savedFiles();
+  const start = () => {
+    files.clear();
+    files.save("a", script("1"), script("2"));
+    const done = files.reading(only("script.reload"));
+    files.save("a", script("2"), script("1"));
+    assert.deepEqual([[...files.ways()], files.keys()], [[], []]);
+    return done;
+  };
+  start()();
+  assert.deepEqual([...files.ways()], ["script.reload"]);
+  // It read nothing, so the file is what Home Assistant has.
+  start()(false);
+  assert.deepEqual([...files.ways()], []);
+
+  // A reload of something else did not take it either.
+  files.save("a", script("1"), script("2"));
+  const other = files.reading(only("automation.reload"));
+  files.save("a", script("2"), script("1"));
+  other();
+  assert.deepEqual(files.keys(), []);
+
+  // Dismissed, or another home. An answer from before is about nothing now.
+  const late = start();
+  files.clear();
+  files.save("a", script("1"), script("3"));
+  late();
+  files.save("a", script("3"), script("1"));
+  assert.deepEqual(files.keys(), []);
+});
+
 test("a reload only takes its own part of a file", () => {
   const files = savedFiles();
   const both = (says: string) =>

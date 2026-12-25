@@ -115,6 +115,23 @@ test("guard reads and writes before contacting Home Assistant", async () => {
   }
 });
 
+test("typing while the icon is saved goes on as a draft", async () => {
+  const { remote, draft } = fixture({ ...saved, revision: "two" });
+  const result = changeDashboardIcon(remote, draft, "mdi:home");
+  draft.text += "# mine\n";
+  await result;
+  assert.equal(draft.revision, "two");
+  assert.equal(draft.snapshot?.text, draft.text);
+  assert.equal(draft.snapshot?.revision, "two");
+
+  // Home Assistant can tell about the change before it answers.
+  const early = fixture({ ...saved, revision: "two" });
+  const late = changeDashboardIcon(early.remote, early.draft, "mdi:home");
+  early.draft.revision = "two";
+  await late;
+  assert.equal(early.draft.revision, "two");
+});
+
 test("unconfirmed and failed writes leave the revision alone", async () => {
   const next = { ...saved, revision: "two" };
   for (const response of [

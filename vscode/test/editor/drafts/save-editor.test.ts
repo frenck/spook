@@ -200,6 +200,7 @@ function fixture(
       _revision: string,
     ): Promise<string | undefined> => undefined,
     refreshExplorer: () => {},
+    adopted: () => {},
     stopInspection: () => {},
     paint: () => {},
     summary: noSummary as SummaryAbove,
@@ -214,6 +215,7 @@ function fixture(
     findVersion: (from: Draft, wanted: string) =>
       options.findVersion(from, wanted),
     summary: { prepare: (texts: Texts) => options.summary.prepare(texts) },
+    unanswered: (save: LostSave) => options.unanswered(save),
     keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
       void kept.push({ item, save }),
     putBack: puttingBack({
@@ -1931,4 +1933,36 @@ test("reloading does not ask about quotes, or change them", async () => {
   assert.equal(f.doc.getText(), before);
   assert.equal(f.draft.original, before);
   assert.equal(f.draft.snapshot, undefined);
+});
+
+test("a new dashboard that failed is looked up, and says why when it is not there", async () => {
+  for (const [code, outcome] of [
+    ["storage_error", "saved"],
+    ["not_editable", "changed"],
+    ["storage_error", "unsaved"],
+  ] as const) {
+    const f = fixture("dashboard", true);
+    f.options.unanswered = async (save) => {
+      f.lost.push(save);
+      return outcome;
+    };
+    const remote = f.options.current() as Record<string, unknown>;
+    remote.client = {
+      result: {
+        capabilities: ["dashboard.create", "dashboard.open", "dashboard.save"],
+      },
+      async request(command: string) {
+        if (command === "get_panels") return {};
+        assert.equal(command, "spook/editor/create_dashboard");
+        throw Object.assign(new Error("No room"), { code });
+      },
+    };
+    window.showInputBox = async ({ value }: { value: string }) =>
+      value || "Wall panel";
+
+    if (outcome === "unsaved") await assert.rejects(f.save(), /No room/);
+    else await f.save();
+    assert.equal(f.lost.length, 1);
+    assert.match(f.lost[0].path!, /-/);
+  }
 });

@@ -1,5 +1,6 @@
 import type { Entity } from "../home/entities.ts";
 import type { Inventory } from "../targets/target-health.ts";
+import { isGroup, leftOut } from "../targets/reach/count.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { anything, type Use } from "./uses.ts";
 
@@ -84,23 +85,39 @@ export function reach(uses: Use[], { registry, states }: Inventory): Reached {
     return !!door && doorOf(id, states.get(id)) === door;
   }
 
-  function follow(id: string, by: string | undefined, through?: Use) {
+  // What was followed already, and for which action. A group can be reached by
+  // more than one, and passes each of them on to other members.
+  const followed = new Set<string>();
+
+  function follow(
+    id: string,
+    by: string | undefined,
+    through?: Use,
+    // A target that leaves something out also does that in its groups.
+    without?: Set<string>,
+    done = followed,
+  ) {
     // The way that is written is the one to tell.
     if (!result.entities.has(id) || !through) result.entities.set(id, through);
     // A state trigger, a card or a template only looks at it.
     if (!by?.includes(".")) return;
+    const way = `${id} ${by}`;
+    if (done.has(way)) return;
+    done.add(way);
 
     const domain = id.split(".")[0];
     const members = states.get(id)?.members;
     if (!members && starts(id, by)) result.unknown.add(id);
 
+    const less = isGroup(registry, id) ? without : undefined;
+    const next = less ? done : followed;
     for (const member of members ?? []) {
-      if (result.entities.has(member)) continue;
+      if (less?.has(member)) continue;
       // A group passes an action on to the ones it is meant for.
       if (domain === "group" && !takes(by, member)) continue;
       // A scene sets each of them in its own way.
       const how = domain === "scene" ? anything : by;
-      follow(member, how, through ?? { kind: "entity", id });
+      follow(member, how, through ?? { kind: "entity", id }, less, next);
     }
   }
 
@@ -116,15 +133,17 @@ export function reach(uses: Use[], { registry, states }: Inventory): Reached {
       continue;
     }
 
+    const without = use.excluded && leftOut(use, registry, states);
+    if (kind === "entity" && without?.has(id)) continue;
     result.named.set(keyOf(now), now);
     if (kind === "entity") {
-      follow(id, by);
+      follow(id, by, undefined, without, without && new Set());
       continue;
     }
     for (const member of registry.members?.(kind, id) ?? []) {
       const { disabled, hidden } = registry.lookup("entity", member) ?? {};
       // Home Assistant passes these by when they are not named themselves.
-      if (disabled || hidden) continue;
+      if (disabled || hidden || without?.has(member)) continue;
       if (takes(by, member)) follow(member, by, now);
     }
   }

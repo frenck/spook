@@ -14,7 +14,7 @@ import {
 import type { Away } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import type { EditorAPI } from "../../drafts/draft.ts";
+import { identity, type Draft, type EditorAPI } from "../../drafts/draft.ts";
 import { affectsDraft } from "../../drafts/incoming.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 import { revisionAnswers } from "./answers.ts";
@@ -50,6 +50,8 @@ export function registerLocalDrafts(
   let groups: Home[] = [];
   let layout: string | undefined;
   let cache = new Map<string, LocalDraft | null>();
+  // The drafts of the open tabs. A tab that closes takes its own along.
+  const openDrafts = new Map<string, Draft>();
   let rows = new Map<number, Row>();
   let next = 0;
   const handles = new WeakMap<Row, number>();
@@ -296,7 +298,24 @@ export function registerLocalDrafts(
     monitor.refresh();
   }
   function changed(uri: Uri) {
-    if (uri.scheme === "spook") monitor.changed();
+    if (uri.scheme !== "spook") return;
+    const draft = files.lookup(uri);
+    if (draft) openDrafts.set(uri.toString(), draft);
+    // It can be a draft that was read after its tab closed.
+    else cache = new Map();
+    monitor.changed();
+  }
+  // Reading all the others again asks the keychain for every item that somebody
+  // ever opened here.
+  async function closed(uri: Uri) {
+    if (uri.scheme !== "spook") return;
+    const draft = openDrafts.get(uri.toString());
+    openDrafts.delete(uri.toString());
+    const id = draft && (await identity(draft.home, draft.ref.kind, draft.key));
+    // A list that is being made goes on with the old one.
+    cache = new Map(id ? cache : undefined);
+    if (id) cache.delete(id);
+    monitor.changed();
   }
   async function open(
     selected: Row | undefined,
@@ -375,12 +394,7 @@ export function registerLocalDrafts(
     workspace.onDidChangeTextDocument(({ document }) => changed(document.uri)),
     workspace.onDidOpenTextDocument((doc) => changed(doc.uri)),
     workspace.onDidSaveTextDocument((doc) => changed(doc.uri)),
-    workspace.onDidCloseTextDocument((doc) => {
-      if (doc.uri.scheme === "spook") {
-        cache = new Map();
-        monitor.changed();
-      }
-    }),
+    workspace.onDidCloseTextDocument((doc) => void closed(doc.uri)),
     commands.registerCommand("spook.showLocalChanges", async () => {
       await commands.executeCommand("setContext", "spook.panelAvailable", true);
       await commands.executeCommand("spook.localChanges.focus");

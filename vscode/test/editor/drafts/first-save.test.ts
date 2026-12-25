@@ -67,11 +67,57 @@ test("a first save records the attempt, creates once and opens the actual entity
     "spook/editor/open_automation",
   ]);
 });
-test("a lost reply prevents a duplicate creation, a validation error can be corrected", async () => {
-  for (const error of ["invalid_config", "uncertain_create"]) {
+test("a lost reply prevents a duplicate creation, a clear refusal can be corrected", async () => {
+  for (const [error, revision] of [
+    ["invalid_config", ""],
+    ["create_conflict", ""],
+    ["unauthorized", ""],
+    ["not_editable", ""],
+    ["storage_error", ""],
+    // Never sent. A lost answer is an uncertain create.
+    ["disconnected", ""],
+    ["uncertain_create", "creating"],
+    ["error", "creating"],
+  ]) {
     const { draft, save } = setup(error);
     await assert.rejects(save(), new RegExp(error));
-    assert.equal(draft.revision, error === "invalid_config" ? "" : "creating");
+    assert.equal(draft.revision, revision, error);
+    await assert.rejects(
+      save(),
+      revision ? /already attempted/ : new RegExp(error),
+    );
+  }
+});
+test("a dashboard can be there after an error that means no for the rest", async () => {
+  for (const [error, revision] of [
+    ["not_editable", "creating"],
+    ["storage_error", "creating"],
+    ["disconnected", ""],
+  ]) {
+    const { remote } = setup();
+    remote.client.result.capabilities = ["create", "open", "save"].map(
+      (verb) => "dashboard." + verb,
+    );
+    remote.client.request = async () => {
+      throw Object.assign(new Error(error), { code: error });
+    };
+    const draft = new Draft(
+      remote.home,
+      { kind: "dashboard", id: "New dashboard" },
+      { key: "new:4", snapshot: { text: "views: []", revision: "" } },
+    );
+    await assert.rejects(
+      firstSave(
+        draft,
+        remote,
+        "views: []",
+        () => true,
+        async () => {},
+        async () => ({ name: "Hall", path: "dashboard-hall" }),
+      ),
+      new RegExp(error),
+    );
+    assert.equal(draft.revision, revision, error);
   }
 });
 test("a changed home or draft during staging does not create anything", async () => {

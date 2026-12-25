@@ -4,6 +4,11 @@ import type { DocumentKind } from "../../drafts/draft.ts";
 
 export const maxTitleSourceLength = 256_000;
 
+export function nameField(kind: DocumentKind) {
+  if (kind === "dashboard") return "title";
+  return kind === "scene" ? "name" : "alias";
+}
+
 // Recovery lists can contain many unsaved documents. A missing title must
 // never expose another field, a parser error, or a preview of the YAML.
 export function draftTitle(
@@ -19,10 +24,7 @@ export function draftTitle(
     });
     const root = doc.contents;
     if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
-    const value = root.get(
-      kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias",
-      true,
-    );
+    const value = root.get(nameField(kind), true);
     if (
       !isScalar(value) ||
       !value.range ||

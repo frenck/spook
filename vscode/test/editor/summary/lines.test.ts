@@ -184,6 +184,98 @@ test("groups, scenes, labels and devices are looked behind", () => {
   );
 });
 
+test("what a target leaves out is new once it no longer does", () => {
+  const home = {
+    inventory: inventory(
+      [{ id: "group.doors", name: "Doors" }],
+      [
+        {
+          id: "group.doors",
+          attributes: { entity_id: ["lock.front", "lock.back"] },
+        },
+        { id: "lock.back" },
+      ],
+    ),
+  };
+  const unlock = (target: string) => on(target, "lock.unlock");
+  const less = unlock("area_id: hallway, exclude: {entity_id: lock.front}");
+  const all = unlock("area_id: hallway");
+  const door = "New: Front door (lock, through Hallway)";
+  assert.deepEqual(lines(steps(less), steps(all), home), [
+    "Changed: 1 action",
+    door,
+  ]);
+  assert.deepEqual(lines(steps(all), steps(less), home), ["Changed: 1 action"]);
+  assert.deepEqual(lines(steps(), steps(less), home), [
+    "Added: 1 action",
+    "New: Hallway (area)",
+  ]);
+  // It is about that one action, and another one can still get there.
+  assert.equal(
+    lines(steps(), steps(less, all), home)[1],
+    door + ", Hallway (area)",
+  );
+  assert.deepEqual(lines(steps(less, all), steps(all), home), [
+    "Removed: 1 action",
+  ]);
+
+  // Home Assistant takes it out of the members of a group too.
+  const doors = unlock("entity_id: group.doors");
+  const oneDoor = unlock(
+    "entity_id: group.doors, exclude: {entity_id: lock.front}",
+  );
+  assert.equal(
+    lines(steps(), steps(oneDoor), home)[1],
+    "New: lock.back (lock, through Doors), Doors",
+  );
+  assert.equal(
+    lines(steps(oneDoor), steps(doors), home)[1],
+    "New: Front door (lock, through Doors)",
+  );
+  // A group that is left out takes its members along.
+  assert.deepEqual(
+    lines(
+      steps(),
+      steps(unlock("area_id: hallway, exclude: {entity_id: group.doors}")),
+      home,
+    ).slice(1),
+    ["New: Hallway (area)"],
+  );
+
+  // Without the home, only the home can tell.
+  const [was, is] = [less, all].map((step) =>
+    readVersion(steps(step), automation),
+  );
+  assert.equal(needsHome(was!, is!), true);
+  assert.equal(needsHome(was!, was!), false);
+});
+
+test("a group that two actions get to is looked behind for both", () => {
+  const home = {
+    inventory: inventory(
+      [],
+      [
+        {
+          id: "group.all",
+          attributes: { entity_id: ["lock.front", "light.hall", "group.more"] },
+        },
+        // These two contain each other.
+        { id: "group.more", attributes: { entity_id: ["group.all"] } },
+        { id: "scene.night", attributes: { entity_id: ["group.all"] } },
+      ],
+    ),
+  };
+  const [light, scene] = [on("entity_id: group.all"), "{scene: scene.night}"];
+  const expected =
+    "New: Front door (lock, through scene.night), group.all, scene.night";
+  for (const actions of [
+    [light, scene],
+    [scene, light],
+    [light, light, scene, scene],
+  ])
+    assert.equal(lines(steps(), steps(...actions), home)[1], expected);
+});
+
 test("a hundred new entities are a few names, and every door", () => {
   const ids = Array.from({ length: 100 }, (_, index) => index);
   const home = {

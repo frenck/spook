@@ -1,7 +1,11 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
 import { actionName } from "../completion/action-position.ts";
-import { targetsInMap, validTargetId } from "../targets/target-references.ts";
+import {
+  targetsInMap,
+  validTargetId,
+  type Named,
+} from "../targets/target-references.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { templateEntityReferences } from "../targets/template-references.ts";
 import type { Item, Version } from "./version.ts";
@@ -15,6 +19,8 @@ export type Use = {
   guessed?: true;
   // The YAML makes this scene or group itself.
   created?: true;
+  // What the target leaves out again.
+  excluded?: Named[];
 };
 
 export type Uses = {
@@ -87,6 +93,7 @@ function written(item: Item): Use[] {
         id: ref.id,
         by: row?.by,
         ...(ref.created && { created: true as const }),
+        ...(ref.step?.excluded?.length && { excluded: ref.step.excluded }),
       },
     ];
   });
@@ -189,7 +196,16 @@ function lookAtCards({ root }: Item, uses: Uses) {
   });
 }
 
-export function usesOf({ items }: Version): Uses {
+const known = new WeakMap<Version, Uses>();
+
+// More than one part of a summary asks for these, and a version never changes.
+export function usesOf(version: Version): Uses {
+  let uses = known.get(version);
+  if (!uses) known.set(version, (uses = readUses(version)));
+  return uses;
+}
+
+function readUses({ items }: Version): Uses {
   const uses: Uses = {
     targets: [],
     open: [],

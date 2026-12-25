@@ -117,3 +117,33 @@ test("a keychain that fails leaves the draft where it was", async () => {
   const id = await identity(kept, "automation", "42");
   assert.equal((await after.read(id))?.text, "alias: Old\n");
 });
+
+test("a draft from before the workspaces had their own copies goes along", async (t) => {
+  const tab = place(old, hall);
+  const id = await identity(old, "automation", "42");
+  for (const name of ["spook.recovery." + id, "spook.tab." + tab.uri])
+    await t.test(name.split(".")[1], async () => {
+      const { open, state, secrets } = workspace();
+      const copy = JSON.stringify(
+        draft(old, hall, "alias: Changed\n").recovery,
+      );
+      state.set(name, tab);
+      secrets.set("spook.draft." + id, copy);
+
+      const after = open({ [old]: kept });
+      assert.deepEqual(await after.moved, []);
+      const { found, unreadable } = await after.list([]);
+      assert.deepEqual(
+        [found.map(({ home }) => home), unreadable],
+        [[kept], 0],
+      );
+      assert.equal((await after.read(found[0].id))?.text, "alias: Changed\n");
+      // Another workspace may still count on the old copy.
+      assert.equal(secrets.get("spook.draft." + id), copy);
+
+      const again = open({ [old]: kept });
+      assert.equal((await again.read(found[0].id))?.text, "alias: Changed\n");
+      await again.remove(found[0].id);
+      assert.deepEqual((await open({ [old]: kept }).list([])).found, []);
+    });
+});

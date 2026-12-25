@@ -176,7 +176,7 @@ export function needsHome(before: Version, after: Version) {
   const how = (use: Use) =>
     use.kind === "entity" && !/^(?:group|scene)\./.test(use.id)
       ? keyOf(use)
-      : `${keyOf(use)} ${use.by}`;
+      : [keyOf(use), use.by, ...(use.excluded ?? []).map(keyOf)].join(" ");
   const known = new Set(usesOf(before).targets.map(how));
   return usesOf(after).targets.some((use) => !known.has(how(use)));
 }

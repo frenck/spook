@@ -38,9 +38,18 @@ function parse(text: string) {
   });
 }
 
-// Where the YAML of a file stops making sense, for Home Assistant as well.
-export function yamlError(text: string) {
-  return parse(text).errors[0]?.pos[0];
+// One saved version of a file. A long one takes a while to parse, so what looks
+// at it shares this.
+export type Saved = {
+  text: string;
+  root: unknown;
+  // Where the YAML stops making sense, for Home Assistant as well.
+  error?: number;
+};
+
+export function readSaved(text: string): Saved {
+  const { contents, errors } = parse(text);
+  return { text, root: contents, error: errors[0]?.pos[0] };
 }
 
 function says(node: unknown): string {
@@ -69,7 +78,7 @@ function text(node: unknown) {
 
 // A sensor or a light in YAML belongs to the integration that it names as its
 // platform. That integration may have a reload, the sensors as a whole do not.
-function platformParts(name: string, node: unknown, at: string, parts: Parts) {
+function platformParts(node: unknown, at: string, parts: Parts) {
   const items = isSeq(node) && !node.tag ? node.items : [node];
   const platforms = new Map<string | undefined, string[]>();
   for (const item of items) {
@@ -77,7 +86,7 @@ function platformParts(name: string, node: unknown, at: string, parts: Parts) {
     platforms.set(platform, [...(platforms.get(platform) ?? []), says(item)]);
   }
   for (const [platform, found] of platforms)
-    parts.set(`${at}/${name}/${platform ?? ""}`, {
+    parts.set(`${at}/${platform ?? ""}`, {
       way: platform ? `${platform}.reload` : "unknown",
       says: found.join("\n"),
     });
@@ -122,7 +131,7 @@ function collect(node: unknown, area: string, at: string, parts: Parts) {
       continue;
     else if (isAlias(value) || (isNode(value) && anchored(value)))
       parts.set(where, { way: "unknown", says: says(value) });
-    else if (platformDomains.has(name)) platformParts(name, value, at, parts);
+    else if (platformDomains.has(name)) platformParts(value, where, parts);
     else parts.set(where, { way: wayOf(name), says: says(value) });
   }
 }
@@ -180,11 +189,10 @@ export function readsFile(data: Project, path: string) {
 export async function savedParts(
   data: Project,
   path: string,
-  source: string,
+  { text: source, root }: Saved,
 ): Promise<Parts> {
   const parts: Parts = new Map();
   if (source.length > longest) return parts;
-  const root = parse(source).contents;
   const whole = (way: Way) => parts.set("", { way, says: says(root) });
 
   if (/(?:^|\/)secrets\.yaml$/.test(path)) {
@@ -209,7 +217,7 @@ export async function savedParts(
 
   const [domain] = await reloadDomains(data, path, 0, source);
   if (domain && platformDomains.has(domain))
-    platformParts(domain, root, "", parts);
+    platformParts(root, "/" + domain, parts);
   else whole(domain ? wayOf(domain) : "unknown");
   return parts;
 }
