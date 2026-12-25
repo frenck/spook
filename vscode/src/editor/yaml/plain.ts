@@ -4,6 +4,8 @@ import {
   isMap,
   isScalar,
   type Node,
+  type Pair,
+  type Scalar,
   visit,
   type YAMLMap,
 } from "yaml";
@@ -35,6 +37,27 @@ export function isPlain(
 // The same for the map itself, and not for what is in it.
 export function plainMap(node: unknown): node is YAMLMap {
   return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
+}
+
+// A key with its value. Asking the map itself only gives the value.
+export function pairOf(map: YAMLMap, name: string) {
+  return map.items.find(
+    (pair): pair is Pair<Scalar, unknown> =>
+      isScalar(pair.key) && pair.key.value === name,
+  );
+}
+
+// A single value as text, also when it is a number, or on or off. A date without
+// quotes is a Date in YAML 1.1.
+export function primitiveText(value: unknown) {
+  if (typeof value === "string") return value;
+  if (
+    typeof value === "number" ||
+    typeof value === "bigint" ||
+    typeof value === "boolean" ||
+    value instanceof Date
+  )
+    return String(value);
 }
 
 // The text of a value or a key, unless a tag gives it another meaning.

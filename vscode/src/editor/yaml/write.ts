@@ -19,8 +19,8 @@ type Options = DocumentOptions &
   CreateNodeOptions &
   ToStringOptions;
 
-// The way somebody wrote it stays the way it is. A new value has no such way,
-// also when it took the place of another one.
+// A value from the file keeps the way it is written there. A new value has no
+// such way, also when it took the place of another one.
 function written(node: Scalar) {
   if (node.type && node.type !== "PLAIN") return true;
   return node.source !== undefined && node.source === node.value;

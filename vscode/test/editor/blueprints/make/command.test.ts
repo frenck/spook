@@ -51,6 +51,7 @@ function setup(before = hall, inFile = false) {
     remote: undefined as Remote | undefined,
     away: undefined as Away | undefined,
     visit: 0,
+    visitChecks: 0,
     // What somebody does with each list, name and question that comes by.
     lists: [] as ((rows: Row[], picked: Row[]) => Row[] | undefined)[],
     names: [] as (string | undefined)[],
@@ -246,7 +247,10 @@ function setup(before = hall, inFile = false) {
       },
       sameVisit() {
         const from = state.visit;
-        return () => state.visit === from;
+        return () => {
+          state.visitChecks++;
+          return state.visit === from;
+        };
       },
       fileOf: (path) => ({ path }) as Resource,
       linked: ({ name }) => name !== "Another home",
@@ -373,6 +377,17 @@ test("gives an input the name somebody types, and never one name twice", async (
   assert.match(host.page(), /motion:\n/);
   assert.match(host.page(), /name: Motion 2\n/);
   assert.match(host.page(), /entity_id: !input motion_2/);
+});
+
+test("lets go of the blueprint when its page closes", async () => {
+  const host = setup();
+  await host.run();
+  await host.act("cancel");
+  assert.equal(host.page(), "");
+
+  host.state.visitChecks = 0;
+  host.refresh();
+  assert.equal(host.state.visitChecks, 0);
 });
 
 test("does nothing when somebody closes a question", async () => {

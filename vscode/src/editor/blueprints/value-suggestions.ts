@@ -222,8 +222,7 @@ export function inventoryKind(
 // target IDs need the connected home's inventory.
 export async function valueCompletions(
   doc: TextDocument,
-  position: BlueprintPosition,
-  input: BlueprintInput,
+  { position, input }: { position: BlueprintPosition; input: BlueprintInput },
   data: HomeData | undefined,
   current: () => boolean,
   base = 0,
@@ -240,6 +239,7 @@ export async function valueCompletions(
   const kind = inventoryKind(position, input);
   if (kind) {
     if (!data) return;
+    // With only one of the two answers, there are still values to suggest.
     [entities, registry] = await Promise.all([
       needsStates(kind, selectorConfig(input))
         ? data.entities().catch(() => [])

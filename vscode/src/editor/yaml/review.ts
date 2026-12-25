@@ -22,8 +22,8 @@ function reviewTabs([before, after]: Uri[]) {
     );
 }
 
-// A review that stays open while somebody looks something up in another tab, or
-// while the home is away. Only its own tab, or signing out, ends it.
+// A review that stays open while another tab is in front, or while the home is
+// away. Only closing its own tab, or signing out, ends it.
 export type Staying = {
   over: () => boolean;
   opened: (original: Uri, modified: Uri) => void;
@@ -43,8 +43,8 @@ export function registerYamlReview(
     },
   });
 
-  // Whether somebody approved it. When it stays open, the YAML can be another
-  // one by then, so that is for the caller to check.
+  // Whether the change was approved. A review that stays open can outlive the
+  // YAML it is about, so that is for the caller to check.
   return async function review(
     editor: TextEditor,
     title: string,
@@ -61,7 +61,7 @@ export function registerYamlReview(
       !document.isClosed &&
       version === document.version &&
       current();
-    // The newest one is the one somebody asked for last.
+    // A new review takes the place of the one that stayed open.
     while (staying && running) {
       running.end();
       await running.ended;
@@ -80,7 +80,7 @@ export function registerYamlReview(
       // A separate group keeps the original editor alive for the caller's edit.
       const pair = await previews.open(title, before, next, {
         viewColumn: ViewColumn.Beside,
-        // The next file somebody opens takes the place of a preview.
+        // VS Code puts the next file that opens in the place of a preview.
         preview: !staying,
         // One that stays has a summary above it.
         ...(staying && fromTheTop()),
@@ -122,7 +122,7 @@ export function registerYamlReview(
           if (!visible()) return false;
           approved = canApply && answer === apply;
           // Restore focus only from this review, never from an unrelated tab.
-          // Applying is about this document, wherever somebody is by now.
+          // Applying is about this document, whatever tab is in front by now.
           const back = !staying || (approved && valid()) || inFront();
           if (back && window.activeTextEditor?.document !== document)
             await window.showTextDocument(document, {

@@ -1,3 +1,4 @@
+import { leadingSpaces } from "../lines.ts";
 import { below, type Line } from "./lines.ts";
 
 // One way to put a line right. It only changes spaces and dashes.
@@ -21,7 +22,7 @@ export type Repair = {
 export const stepNames =
   /^(?:alias|note|enabled|continue_on_error|action|service|target|data|data_template|entity_id|response_variable|metadata)$/;
 
-// Nobody starts a step with one of these.
+// A step does not start with one of these.
 const never =
   /^(?:target|data|data_template|entity_id|response_variable|metadata|enabled|continue_on_error)$/;
 
@@ -47,7 +48,7 @@ class Changes {
       // This line is in a block of text because of the same mistake.
       if (kind === "text" && swallowed.test(text.trim()))
         this.impossible = true;
-      const spaces = kind === "text" ? /^ */.exec(text)![0].length : indent;
+      const spaces = kind === "text" ? leadingSpaces(text) : indent;
       if (spaces + delta >= 0)
         this.texts.set(index, pad(spaces + delta) + text.slice(spaces));
       else if (kind === "text") this.impossible = true;
@@ -109,7 +110,7 @@ function moveTo(lines: Line[], index: number, to: number, along: Along) {
       return;
   }
 
-  for (let at: number | undefined = index; at !== undefined;) {
+  for (let at = index; ;) {
     placed.push(at);
     let end = below(lines, at, indent);
     const own = lines[at];
@@ -117,7 +118,7 @@ function moveTo(lines: Line[], index: number, to: number, along: Along) {
       // What already is where this line goes to, was next to it.
       const beside = lines.findIndex(
         ({ indent, kind, key = "" }, index) =>
-          index > at! &&
+          index > at &&
           index < end &&
           indent === to &&
           kind === "key" &&
@@ -146,14 +147,14 @@ function moveTo(lines: Line[], index: number, to: number, along: Along) {
     const until = below(lines, at, Math.min(indent, to));
     for (let line = at + 1; line < until; line++) under.push(line);
 
-    const sibling: number | undefined = group ? next(lines, end) : undefined;
-    at =
+    const sibling = group ? next(lines, end) : undefined;
+    const goesAlong =
       sibling !== undefined &&
       !(delta > 0 && stepNames.test(lines[sibling].key ?? "")) &&
       lines[sibling].indent === indent &&
-      isRow(lines[sibling]) === isRow(lines[index])
-        ? sibling
-        : undefined;
+      isRow(lines[sibling]) === isRow(lines[index]);
+    if (!goesAlong) break;
+    at = sibling;
   }
   if (changes.impossible || (group && placed.length < 2)) return;
   const kind = "indent" as const;

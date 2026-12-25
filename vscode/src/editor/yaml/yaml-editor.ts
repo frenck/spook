@@ -1,8 +1,5 @@
 import {
-  type Diagnostic,
-  DiagnosticSeverity,
   type ExtensionContext,
-  languages,
   type TextDocument,
   type Uri,
   window,
@@ -11,60 +8,29 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
-import { checkBlueprint } from "../blueprints/instance.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
 import { registerConfigurationHighlighting } from "../configuration/highlighting/provider.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
-import {
-  configurationYaml,
-  type ValidationSection,
-} from "../configuration/sections.ts";
-import {
-  type configurationProjects,
-  folderOf,
-} from "../configuration/workspace.ts";
+import type { ConfigurationProjects } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
-import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { registerIconCompletion } from "../icons/icon-completion.ts";
 import { registerIconPreview } from "../icons/icon-preview.ts";
 import { registerDocumentSymbols } from "../navigation/outline-provider.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
-import { noteProblems } from "../roundtrip/keep-notes.ts";
-import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { registerNotes } from "../roundtrip/note-provider.ts";
 import { registerScriptCalls } from "../scripts/call-editor.ts";
 import { mayCallScript } from "../scripts/callers.ts";
-import {
-  localScriptInputProblems,
-  scriptInputProblems,
-} from "../scripts/input-check.ts";
-import { type Missing, sayMissing } from "../targets/ignore/missing.ts";
-import { callProblems } from "../templates/calls/problems.ts";
 import { registerTemplateChecks } from "../templates/template-problems.ts";
-import { checkActions } from "../validation/action-issues.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
-import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
-import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
-import { durationProblems } from "../validation/duration.ts";
 import { registerInputFixes } from "../validation/input-fixes.ts";
-import {
-  configurationInputProblems,
-  inputProblems,
-  schemasFor,
-} from "../validation/input-problems.ts";
-import { lastAnswers } from "../validation/last-answers.ts";
-import { responseProblems } from "../validation/response-values.ts";
 import { registerColors } from "./colors.ts";
-import { diagnostics, isFieldError, type Problem } from "./diagnostics.ts";
+import { DraftChecks } from "./draft-checks.ts";
+import { FileInputChecks } from "./file-input-checks.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { registerMistakeFixes } from "./mistakes/fixes.ts";
 import { yamlMistakes } from "./mistakes/mistakes.ts";
-import { problemDiagnostic } from "./problem-diagnostic.ts";
-import { syntaxProblems } from "./syntax-problems.ts";
 
 export function registerYamlEditor(
   context: ExtensionContext,
@@ -72,12 +38,10 @@ export function registerYamlEditor(
   dataFor: (doc: TextDocument) => HomeData | undefined,
   resolve: ResolveSource,
   linked: ReturnType<typeof registerLinkedEditor>["forValidation"],
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
   invalidateScripts: () => void = () => {},
 ) {
-  const problems = syntaxProblems(languages, calmProblems("spook"));
   const { preview, refreshIcons } = registerIconPreview(context, resolve);
-  const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
   const triggerIssues = registerTriggerTools(context, lookup);
   const checks = registerTemplateChecks(context, lookup, async (doc) => {
@@ -85,7 +49,6 @@ export function registerYamlEditor(
     return source?.data ? source : undefined;
   });
 
-  let catalogRevision = 0;
   const visible = () =>
     new Set(window.visibleTextEditors.map((editor) => editor.document));
   const capabilities = visibleCapabilities(
@@ -93,187 +56,31 @@ export function registerYamlEditor(
     visible,
     refreshVisible,
   );
+  const drafts = new DraftChecks({
+    lookup,
+    dataFor,
+    triggerIssues,
+    capabilities,
+    preview,
+  });
+  const files = new FileInputChecks({
+    linked,
+    capabilities,
+    preview,
+    visible,
+  });
 
   function refreshVisible() {
-    catalogRevision++;
-    for (const doc of visible()) if (lookup(doc.uri)) schedule(doc);
-    refreshConfiguration();
+    drafts.catalogChanged(visible());
+    files.refresh();
   }
 
-  // What the home said about names and fields, until it answers again.
-  const answers = new WeakMap<TextDocument, Diagnostic[]>();
-
-  async function check(doc: TextDocument) {
-    const draft = lookup(doc.uri);
-    if (!draft) return;
-    const text = doc.getText();
-    const { kind } = draft;
-    const section: ValidationSection | undefined =
-      kind === "scene" ? undefined : { kind, text, start: 0, end: text.length };
-    const issues = diagnostics(text, kind, configurationYaml(doc));
-    const diagnostic = diagnosticsFor(doc);
-    const local = issues.length
-      ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
-      : triggerIssues(doc);
-    if (!issues.length && section)
-      for (const problem of durationProblems(section))
-        local.push(
-          diagnostic(
-            { ...problem, code: "duration.unit" },
-            DiagnosticSeverity.Error,
-          ),
-        );
-    if (!issues.length && draft.kind === "script")
-      for (const problem of selectorProblems(text, "script"))
-        local.push(
-          diagnostic(
-            problem,
-            problem.uncertain
-              ? DiagnosticSeverity.Warning
-              : DiagnosticSeverity.Error,
-          ),
-        );
-    if (!issues.length && section)
-      for (const problem of responseProblems(section))
-        local.push(
-          diagnostic(
-            problem,
-            problem.code === "response.empty"
-              ? DiagnosticSeverity.Warning
-              : DiagnosticSeverity.Error,
-          ),
-        );
-    if (draft.kind !== "dashboard" && draft.kind !== "scene")
-      local.push(...configurationSyntaxIssues(doc, draft.kind));
-    const comments = workspace
-      .getConfiguration("spook.cleanup", doc.uri)
-      .get("managedComments", true);
-    const notes = comments ? noteProblems(doc, draft.kind) : [];
-    local.push(
-      ...notes
-        .filter(({ leftAlone }) => !leftAlone)
-        .map((issue) => diagnostic(issue, DiagnosticSeverity.Information)),
-      ...managedLossWarnings(text, comments, notes).map((issue) =>
-        diagnostic(issue, DiagnosticSeverity.Warning),
-      ),
-    );
-    const data = dataFor(doc);
-    if (!data) answers.delete(doc);
-    problems.set(doc.uri, [...local, ...(answers.get(doc) ?? [])]);
-    if (issues.length || !section || !data) return capabilities.set(doc);
-    const version = doc.version;
-    const request = catalogRevision;
-    const scriptRequest = scriptRevisions.get(doc);
-    const cancelled = () =>
-      request !== catalogRevision ||
-      scriptRequest !== scriptRevisions.get(doc) ||
-      doc.isClosed ||
-      doc.version !== version ||
-      dataFor(doc) !== data;
-    const results = await liveDiagnostics(
-      doc,
-      data,
-      section,
-      cancelled,
-      (entities) => capabilities.set(doc, data, entities),
-    );
-    if (cancelled()) return;
-    answers.set(doc, results);
-    problems.set(doc.uri, [...local, ...results]);
-  }
-
-  let revision = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const inputs = calmProblems("spook.configurationInputs");
-
-  async function checkConfiguration(doc: TextDocument, request: number) {
-    const version = doc.version;
-    const source = await linked(doc);
-    if (request !== revision) return;
-    if (!source) {
-      inputs.delete(doc.uri);
-      return capabilities.set(doc);
-    }
-    const cancelled = () =>
-      request !== revision ||
-      doc.isClosed ||
-      doc.version !== version ||
-      !source.current();
-    if (cancelled()) return;
-    // An unfinished line can hide whole sections. Nothing is known about the
-    // others then, so what they showed stays.
-    if (configurationYaml(doc).errors.length || source.mistakes().length)
-      return;
-    const data = source.data;
-    if (!data) {
-      capabilities.set(doc);
-      if (
-        !source.readScript ||
-        !checksNamesAndFields() ||
-        !source.sections.some((section) => section.text.includes("script."))
-      )
-        return inputs.delete(doc.uri);
-      const issues = await localScriptInputProblems(
-        source.sections,
-        source.readScript,
-        cancelled,
-      ).catch(() => []);
-      if (cancelled()) return;
-      const diagnostic = diagnosticsFor(doc);
-      inputs.set(
-        doc.uri,
-        issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Warning)),
-      );
-      return;
-    }
-    let sections: ValidationSection[] = source.sections;
-    if (source.dashboard) {
-      const text = doc.getText();
-      sections = [{ kind: "dashboard", text, start: 0, end: text.length }];
-    }
-    const results = await liveDiagnostics(
-      doc,
-      data,
-      sections,
-      cancelled,
-      (entities) => capabilities.set(doc, data, entities),
-    );
-    if (!cancelled()) inputs.set(doc.uri, results);
-  }
-
-  function refreshConfiguration() {
-    clearTimeout(timer);
-    const request = ++revision;
-    timer = setTimeout(() => {
-      const shown = visible();
-      inputs.keep(shown);
-      for (const doc of shown)
-        if (folderOf(doc.uri)) {
-          void checkConfiguration(doc, request);
-          void preview(doc);
-        }
-    }, 350);
-  }
-
-  function cancel(doc: TextDocument) {
-    clearTimeout(timers.get(doc));
-    timers.delete(doc);
-  }
-
-  function schedule(doc: TextDocument) {
-    cancel(doc);
-    timers.set(
-      doc,
-      setTimeout(() => {
-        timers.delete(doc);
-        void check(doc);
-        void preview(doc);
-      }, 250),
-    );
+  function refreshActions() {
+    drafts.catalogChanged(workspace.textDocuments);
+    files.refresh();
   }
 
   // The file provider can release a draft before our close handler runs.
-  const scriptRevisions = new WeakMap<TextDocument, symbol>();
   const scripts = new WeakMap<TextDocument, Draft>();
   function rememberScript(doc: TextDocument) {
     const draft = lookup(doc.uri);
@@ -283,8 +90,8 @@ export function registerYamlEditor(
   workspace.textDocuments.forEach(rememberScript);
   function refreshCallers(doc: TextDocument) {
     const script = rememberScript(doc);
-    // Nobody reads the inputs of a script that the home does not have yet. The
-    // home says it when it is there.
+    // Nothing calls a script that the home does not have yet. The home says it
+    // when it is there.
     if (!script || script.isNew) return;
     invalidateScripts();
     for (const caller of workspace.textDocuments) {
@@ -294,24 +101,14 @@ export function registerYamlEditor(
         dataFor(caller) &&
         mayCallScript(caller, script)
       ) {
-        scriptRevisions.set(caller, Symbol());
-        schedule(caller);
+        drafts.scriptChanged(caller);
       }
     }
   }
 
-  function refreshActions() {
-    catalogRevision++;
-    refreshConfiguration();
-    for (const doc of workspace.textDocuments) {
-      const draft = lookup(doc.uri);
-      if (draft) schedule(doc);
-    }
-  }
-
   context.subscriptions.push(
-    problems,
-    inputs,
+    drafts,
+    files,
     capabilities,
     registerColors(),
     registerConfigurationHighlighting(),
@@ -329,19 +126,18 @@ export function registerYamlEditor(
     registerFormatting(lookup, () => connected, projects),
     workspace.onDidOpenTextDocument((doc) => {
       refreshCallers(doc);
-      void check(doc);
+      void drafts.check(doc);
     }),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || !lookup(doc.uri)) return;
-      schedule(doc);
+      drafts.schedule(doc);
       refreshCallers(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       capabilities.set(doc);
       if (doc.uri.scheme !== "spook") return;
       refreshCallers(doc);
-      cancel(doc);
-      problems.delete(doc.uri);
+      drafts.close(doc);
     }),
     window.onDidChangeVisibleTextEditors(() => {
       capabilities.sync();
@@ -354,112 +150,23 @@ export function registerYamlEditor(
       )
         refreshActions();
     }),
-    {
-      dispose() {
-        revision++;
-        catalogRevision++;
-        clearTimeout(timer);
-        for (const doc of timers.keys()) cancel(doc);
-      },
-    },
   );
-  function changeHome(remote?: Remote) {
-    capabilities.reset();
-    for (const doc of workspace.textDocuments) answers.delete(doc);
-    connected = remote;
-    checks(remote);
-    inputs.clear();
-    refreshConfiguration();
-    refreshIcons();
-    for (const doc of workspace.textDocuments)
-      if (doc.uri.scheme === "spook") void check(doc);
-  }
+
   return {
-    changeHome,
-    refreshConfiguration,
+    changeHome(remote?: Remote) {
+      capabilities.reset();
+      drafts.forgetAnswers();
+      connected = remote;
+      checks(remote);
+      files.clear();
+      files.refresh();
+      refreshIcons();
+      for (const doc of workspace.textDocuments)
+        if (doc.uri.scheme === "spook") void drafts.check(doc);
+    },
+    refreshConfiguration: () => files.refresh(),
     refreshActions,
     refreshVisible,
     refreshFileTemplates: checks.refreshFiles,
-  };
-}
-
-function checksNamesAndFields() {
-  return workspace.getConfiguration("spook.checks").get("namesAndFields", true);
-}
-
-async function liveDiagnostics(
-  doc: TextDocument,
-  home: HomeData,
-  source: ValidationSection | ValidationSection[],
-  cancelled: () => boolean,
-  observe?: (entities: Entity[]) => void,
-) {
-  if (!checksNamesAndFields()) {
-    observe?.([]);
-    return [];
-  }
-
-  const data = lastAnswers(home);
-  const schema = schemasFor(data);
-  const local = Array.isArray(source);
-  let watched: Entity[] = [];
-  const sections = local ? source : [source];
-  const [blueprint, values, actions, support, calls, scripts] =
-    await Promise.all([
-      local || source.kind === "dashboard"
-        ? []
-        : checkBlueprint(source.text, source.kind, data, cancelled),
-      !data.supportsSchemas && !data.supportsPlatforms
-        ? []
-        : local
-          ? configurationInputProblems(source, schema, cancelled)
-          : inputProblems(
-              source.text,
-              schema,
-              cancelled,
-              undefined,
-              configurationYaml(doc),
-            ),
-      checkActions(sections, data, cancelled),
-      checkCapabilities(sections, data, cancelled, (entities) => {
-        watched = entities;
-      }).catch(() => []),
-      callProblems(sections, data, cancelled).catch(() => []),
-      scriptInputProblems(sections, data, cancelled).catch(() => []),
-    ]);
-  if (cancelled()) return [];
-  observe?.(watched);
-  const reported = new Set(values.map((issue) => issue.start));
-  const additional = support.filter((issue) => !reported.has(issue.start));
-  const diagnostic = diagnosticsFor(doc);
-  return [
-    ...blueprint,
-    ...values,
-    ...actions,
-    ...additional,
-    ...calls,
-    ...scripts.filter((issue) => !reported.has(issue.start)),
-  ].map((issue) =>
-    diagnostic(
-      issue,
-      issue.code === "script.removed_input"
-        ? DiagnosticSeverity.Information
-        : isFieldError(issue.code) || issue.code?.startsWith("template.call.")
-          ? DiagnosticSeverity.Error
-          : DiagnosticSeverity.Warning,
-    ),
-  );
-}
-
-function diagnosticsFor(doc: TextDocument) {
-  return (
-    { gone, ...problem }: Problem & { gone?: Missing },
-    severity: DiagnosticSeverity,
-  ) => {
-    const item = problemDiagnostic(doc, problem, severity);
-    if (gone) sayMissing(item, gone);
-    if (!problem.code && severity === DiagnosticSeverity.Warning)
-      item.code = "input.value";
-    return item;
   };
 }

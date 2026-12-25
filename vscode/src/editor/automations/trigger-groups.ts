@@ -138,5 +138,6 @@ export function triggerAt(
   const entry = scope.entries.find(
     (item) => !item.implicit && item.start <= offset && offset <= item.end,
   );
-  if (entry) return { entry, group: scope.groups.get(entry.id)!, scope };
+  const group = entry && scope.groups.get(entry.id);
+  if (group) return { entry, group, scope };
 }

@@ -1,8 +1,9 @@
 import { isMap, isScalar, isSeq, visit } from "yaml";
 
+import { isSecretsFile } from "../configuration/private-file.ts";
 import { sceneDefinitions } from "../navigation/entities/scenes.ts";
 import { templateDefinitions } from "../navigation/entities/templates.ts";
-import { lineStart } from "../yaml/lines.ts";
+import { lineBreakOf, lineStart } from "../yaml/lines.ts";
 import { parseYaml } from "../yaml/parse.ts";
 
 export type EntityFile = { area: string; path: string };
@@ -13,7 +14,7 @@ export function entityIdEdit(
   { area, path }: EntityFile,
   fresh: () => string | undefined,
 ) {
-  if (/(?:^|\/)secrets\.ya?ml$/i.test(path)) return;
+  if (isSecretsFile(path)) return;
   const start = lineStart(text, offset);
   const line = text.slice(start).split(/\r?\n/, 1)[0];
   const match =
@@ -60,7 +61,7 @@ export function entityIdEdit(
       const insert = blank
         ? start + match[0].length + blank[1].length + blank[2].length
         : at;
-      const newline = text.includes("\r\n") ? "\r\n" : "\n";
+      const newline = lineBreakOf(text);
       for (const key of ["unique_id", "id"]) {
         if (empty ? key !== field : row.has(key)) continue;
         if (key === "id" && field === "default_entity_id") continue;

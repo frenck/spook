@@ -99,17 +99,15 @@ function host(
   const projects = {
     get: async (root: WorkspaceFolder) => source(root),
   } as unknown as Parameters<typeof registerBindings>[1];
-  const binding = registerBindings(
-    context,
-    projects,
-    () => remote,
-    async () => (remote = cabin),
-    () => {},
-    async (home) => {
+  const binding = registerBindings(context, projects, {
+    current: () => remote,
+    select: async () => (remote = cabin),
+    changed: () => {},
+    async connectLinked(home) {
       resumed.push(home);
       return (remote = home === house.home ? house : cabin);
     },
-  );
+  });
   return {
     state,
     capabilities,

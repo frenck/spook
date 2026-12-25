@@ -13,7 +13,7 @@ import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import type {
-  configurationProjects,
+  ConfigurationProjects,
   ConfigurationSource,
 } from "../configuration/workspace.ts";
 import { pathAt, resolvePath } from "./yaml-path.ts";
@@ -73,9 +73,7 @@ async function goToPath(editor: TextEditor, source?: ConfigurationSource) {
   await commands.executeCommand("workbench.action.focusActiveEditorGroup");
 }
 
-export function registerPathCommands(
-  projects: ReturnType<typeof configurationProjects>,
-) {
+export function registerPathCommands(projects: ConfigurationProjects) {
   function register(
     name: string,
     run: (editor: TextEditor, source?: ConfigurationSource) => Promise<void>,

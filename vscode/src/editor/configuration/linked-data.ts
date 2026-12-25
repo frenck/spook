@@ -18,7 +18,7 @@ export function linkedData(home: HomeData): HomeData {
       async schema(scope, id) {
         const catalog = await home.platforms.catalog(scope);
         if (catalog.has(id)) return home.platforms.schema(scope, id);
-        // Without the whole list, nobody knows whether the home has it.
+        // Without the whole list, the home can still have it.
         return unanswered.has(catalog) ? nothingKnown() : new Map();
       },
     },

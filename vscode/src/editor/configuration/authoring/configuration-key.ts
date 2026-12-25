@@ -4,6 +4,7 @@ import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import { lineStart } from "../../yaml/lines.ts";
 import { parseYaml } from "../../yaml/parse.ts";
+import { sectionDomain } from "../package-scope.ts";
 import {
   catalogDomain,
   hasIntegrations,
@@ -513,8 +514,14 @@ function* scopes(node: unknown, area: string): Generator<Scope> {
     return;
   }
   if (!isMap(node) || node.tag) return;
-  if (area === "schedule") return yield* scheduleKeys(node);
-  if (area === "schedule:named") return yield* scheduleFields(node);
+  if (area === "schedule") {
+    yield* scheduleKeys(node);
+    return;
+  }
+  if (area === "schedule:named") {
+    yield* scheduleFields(node);
+    return;
+  }
   if (area === "root" || area === "package") {
     yield { map: node, fields: rootSections() };
   } else if (area === "homeassistant" || area === "frontend") {
@@ -536,7 +543,7 @@ function* scopes(node: unknown, area: string): Generator<Scope> {
       yield* scopes(value, "package");
       continue;
     }
-    const domain = key.value.split(" ")[0];
+    const domain = sectionDomain(key.value);
     if (domain === "template") yield* templateKeys(value);
     else if (domain === "schedule") yield* scheduleKeys(value);
     else if (domain === "homeassistant" && area === "root")
@@ -594,7 +601,7 @@ function lookup(text: string, offset: number, area: string) {
       const [start, end] = key.range;
       if (start <= offset && offset < end) {
         // Only integration keys take a label after the domain.
-        const name = scope.domain ? key.value : key.value.split(" ")[0];
+        const name = scope.domain ? key.value : sectionDomain(key.value);
         return { ...scope, start, end, name };
       }
     }

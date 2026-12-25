@@ -2,38 +2,30 @@ import {
   Position,
   type TextDocument,
   type TextDocumentChangeEvent,
-  TextDocumentChangeReason,
   window,
   workspace,
 } from "vscode";
 
+import { leadingSpaces } from "../lines.ts";
 import {
   type Enter,
   type EnterHelp,
   hasUnsavedText,
 } from "../typing/after-enter.ts";
 import type { Change, OwnChanges } from "../typing/own-changes.ts";
+import { typedChange } from "../typing/typed-change.ts";
 import { dashColumn, nextLine } from "./enter.ts";
 
-// The line where someone just typed a dash, and nothing else.
-function typedDash({
-  document: doc,
-  contentChanges,
-  reason,
-}: TextDocumentChangeEvent) {
-  if (
-    reason === TextDocumentChangeReason.Undo ||
-    reason === TextDocumentChangeReason.Redo ||
-    contentChanges.length !== 1 ||
-    contentChanges[0].text !== "-"
-  )
-    return;
-  const { line } = contentChanges[0].range.start;
-  if (/^ +-$/.test(doc.lineAt(line).text)) return line;
+// The line where a dash was just typed, and nothing else is on it.
+function typedDash(event: TextDocumentChangeEvent) {
+  const change = typedChange(event);
+  if (change?.text !== "-") return;
+  const { line } = change.range.start;
+  if (/^ +-$/.test(event.document.lineAt(line).text)) return line;
 }
 
-// The YAML extension of Red Hat sets this to "keep" for everybody. Only "none"
-// is somebody who wants to do it all by hand.
+// The YAML extension of Red Hat sets this to "keep", so that says nothing about
+// what the user wants. With "none", they chose to indent by hand.
 function indents(doc: TextDocument) {
   return (
     workspace
@@ -51,8 +43,8 @@ function afterEnter(
   const next = nextLine(doc.getText(), start);
   if (!next) return;
   const { text } = doc.lineAt(line + 1);
-  const spaces = /^ */.exec(text)![0].length;
-  // Somebody who changed the indentation already knows where to go on.
+  const spaces = leadingSpaces(text);
+  // The person typing changed the indentation, so they know where to go on.
   if (spaces !== given) return;
   const { indent, dash, ends } = next;
   const below = doc.offsetAt(new Position(line + 1, 0));
@@ -61,7 +53,7 @@ function afterEnter(
 
   if (dash || ends) {
     const spot = { start, end: doc.offsetAt(doc.lineAt(line).range.end) };
-    // Somebody who typed on already knows what comes next.
+    // When there is more on the line, the person typing knows what comes next.
     if (!continues || text.trim() || own.undone(doc, spot)) return;
     // Spaces that are too many go away in front of the cursor.
     return {
@@ -115,7 +107,7 @@ function afterDash(doc: TextDocument, line: number): Change | undefined {
   const start = doc.offsetAt(new Position(line, 0));
   const indent = dashColumn(doc.getText(), start);
   if (indent === undefined) return;
-  const spaces = /^ */.exec(doc.lineAt(line).text)![0].length;
+  const spaces = leadingSpaces(doc.lineAt(line).text);
   return {
     help: "dash",
     edits: [{ start, end: start + spaces - indent, text: "" }],
@@ -136,7 +128,7 @@ export function registerDashes(
     if (line === undefined || !indents(doc)) return;
     if (!(await hasUnsavedText(doc)) || !(await recognized(doc))) return;
 
-    // Someone typing on makes the edit out of date. Look again when it does.
+    // More typing makes the edit out of date. Look again when it does.
     // The whole row and its Enter can be there by then.
     for (let attempt = 0; attempt < 20; attempt++) {
       if (

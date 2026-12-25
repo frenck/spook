@@ -1,5 +1,18 @@
 import type { Scalar } from "yaml";
 
+import type { Span } from "./spans.ts";
+
+// Where the words of a value are, with the quotes around them. Those of a | or
+// > block start on the line below it.
+export function writtenRange(text: string, node: Scalar): Span | undefined {
+  if (!node.range) return;
+  const [start, end] = node.range;
+  if (node.type !== "BLOCK_LITERAL" && node.type !== "BLOCK_FOLDED")
+    return { start, end };
+  const newline = text.indexOf("\n", start);
+  if (newline >= 0 && newline < end) return { start: newline + 1, end };
+}
+
 // Where a value is, without the quotes around it.
 export function insideQuotes(node: Scalar) {
   if (!node.range) return;

@@ -29,6 +29,7 @@ async function usesOf(data: Project, path: string) {
   const revision = data.revision(path);
   const known = revision && read.get(revision);
   if (known) return known;
+  // A file that cannot be read makes the count incomplete, see below.
   const text = await data.readSource(path).catch(() => undefined);
   const uses =
     text === undefined ? undefined : usesInFile({ data, path }, text);

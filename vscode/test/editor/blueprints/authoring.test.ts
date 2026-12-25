@@ -4,6 +4,8 @@ import test from "node:test";
 import type { CancellationToken, Position, TextDocument } from "vscode";
 
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
+import type { BlueprintPosition } from "../../../src/editor/blueprints/position.ts";
+import type { Registry } from "../../../src/editor/blueprints/value-suggestions.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
@@ -46,7 +48,7 @@ const { managedInputTarget } =
   await import("../../../src/editor/blueprints/input-target.ts");
 const { blueprintPosition } =
   await import("../../../src/editor/blueprints/position.ts");
-const { valueCompletions } =
+const { valueCompletions, valueSuggestions } =
   await import("../../../src/editor/blueprints/value-suggestions.ts");
 
 const motion: InstalledBlueprint = {
@@ -126,11 +128,24 @@ function position(source: string) {
   return blueprintPosition(text, offset);
 }
 
+// Paths and input names come from the catalog, values from the selector.
+function suggestionsAt(
+  hit: BlueprintPosition,
+  installed: Map<string, InstalledBlueprint>,
+  homeEntities: Entity[] = [],
+  registry?: Registry,
+) {
+  if (hit.kind === "path" || hit.kind === "input")
+    return blueprintSuggestions(hit, installed);
+  const input = installed
+    .get(hit.path)
+    ?.inputs.find((field) => field.id === hit.input && !field.hidden);
+  return input ? valueSuggestions(hit, input, homeEntities, registry) : [];
+}
+
 function labels(source: string) {
   const hit = position(source);
-  return (
-    hit && blueprintSuggestions(hit, index, entities).map((item) => item.label)
-  );
+  return hit && suggestionsAt(hit, index, entities).map((item) => item.label);
 }
 
 const header =
@@ -200,7 +215,7 @@ test("optional inputs expand empty draft maps without losing comments or line en
         "mode: single" +
         newline;
       const hit = position(source)!;
-      const option = blueprintSuggestions(hit, index).find(
+      const option = suggestionsAt(hit, index).find(
         (item) => item.label === "no_motion_wait",
       )!;
       const { text } = at(source);
@@ -245,10 +260,7 @@ test("values complete from select options, booleans and entities", () => {
   ]);
   const mode = position(header + "  input:\n    mode: |\n")!;
   assert.deepEqual(
-    blueprintSuggestions(mode, index).map((item) => [
-      item.insertText,
-      item.detail,
-    ]),
+    suggestionsAt(mode, index).map((item) => [item.insertText, item.detail]),
     [
       ['"on"', undefined],
       ['"off"', undefined],
@@ -256,7 +268,7 @@ test("values complete from select options, booleans and entities", () => {
     ],
   );
   const quoted = position(header + "  input:\n    mode: 'o|'\n")!;
-  assert.equal(blueprintSuggestions(quoted, index)[0].insertText, "'on'");
+  assert.equal(suggestionsAt(quoted, index)[0].insertText, "'on'");
   assert.deepEqual(labels(header + "  input:\n    enabled: |\n"), [
     "true",
     "false",
@@ -295,7 +307,7 @@ test("an input named path completes as a value, not a blueprint path", () => {
   );
   assert.equal(hit?.kind, "value");
   assert.deepEqual(
-    blueprintSuggestions(hit, named).map((item) => item.label),
+    suggestionsAt(hit, named).map((item) => item.label),
     ["north"],
   );
 });
@@ -598,7 +610,7 @@ function listItems(source: string) {
     text,
     hit,
     items: hit
-      ? blueprintSuggestions(hit, listIndex, homeEntities, registry)
+      ? suggestionsAt(hit, listIndex, homeEntities, registry)
       : undefined,
   };
 }
@@ -777,9 +789,11 @@ test("linked inputs complete offline with section-relative ranges and YAML-safe 
     positionAt: (offset: number) => offset,
   } as unknown as TextDocument;
   async function complete(id: string, value: string) {
-    const hit = position(header + "  input:\n    " + id + ":" + value + "\n")!;
-    const input = motion.inputs.find((item) => item.id === id)!;
-    return valueCompletions(doc, hit, input, undefined, () => true, base);
+    const field = {
+      position: position(header + "  input:\n    " + id + ":" + value + "\n")!,
+      input: motion.inputs.find((item) => item.id === id)!,
+    };
+    return valueCompletions(doc, field, undefined, () => true, base);
   }
   assert.deepEqual(
     (await complete("enabled", " |"))?.map((item) => item.insertText),

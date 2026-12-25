@@ -22,8 +22,9 @@ import {
 
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { instance } from "../configuration/blueprints/inputs.ts";
+import { instanceOf } from "../configuration/blueprints/inputs.ts";
 import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseRaw } from "../yaml/parse.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import { blueprintIndex, blueprintKind } from "./catalog.ts";
 import { instanceCatalog } from "./instance.ts";
@@ -64,14 +65,18 @@ function plainNodes(root: unknown) {
   return plain;
 }
 
-// Home Assistant reads YAML 1.1: on is true and 012 is a number there.
-function currentValue(source: string): { value: unknown } | undefined {
-  const doc = parseDocument(source, { ...options, version: "1.1" });
+function readValue(source: string, version: "1.1" | "1.2") {
+  const doc = parseDocument(source, { ...options, version });
   if (doc.errors.length || doc.warnings.length || !plainNodes(doc.contents))
     return;
-  const value: unknown = doc.toJS({ maxAliasCount: 0 });
-  if (typeof value === "number" && !Number.isFinite(value)) return;
-  return { value };
+  return { value: doc.toJS({ maxAliasCount: 0 }) as unknown };
+}
+
+// Home Assistant reads YAML 1.1: on is true and 012 is a number there.
+function currentValue(source: string) {
+  const read = readValue(source, "1.1");
+  if (typeof read?.value === "number" && !Number.isFinite(read.value)) return;
+  return read;
 }
 
 // Only a value that sits on the line of its key, with nothing after it but a
@@ -82,11 +87,11 @@ export function blueprintInputAt(
   offset: number,
 ): BlueprintInputSpot | undefined {
   if (!text.includes("use_blueprint")) return;
-  const item = instance(text);
-  if (!item) return;
-
-  const doc = parseDocument(text, { ...options, schema: "failsafe" });
+  // Reading a value with a list as a key would write a warning to the console.
+  const doc = parseRaw(text, { logLevel: "error" });
   if (doc.errors.length || !isMap(doc.contents)) return;
+  const item = instanceOf(doc.contents);
+  if (!item) return;
   const use = doc.contents.get("use_blueprint", true);
   const values = isMap(use) ? use.get("input", true) : undefined;
   if (!isMap(values) || values.flow) return;
@@ -193,11 +198,8 @@ function flowText(value: unknown): string | undefined {
 }
 
 function sameValue(text: string, value: unknown, version: "1.1" | "1.2") {
-  const doc = parseDocument(text, { ...options, version });
-  if (doc.errors.length || doc.warnings.length || !plainNodes(doc.contents))
-    return false;
-  const read: unknown = doc.toJS({ maxAliasCount: 0 });
-  return JSON.stringify(read) === JSON.stringify(value);
+  const read = readValue(text, version);
+  return !!read && JSON.stringify(read.value) === JSON.stringify(value);
 }
 
 // One line of flow YAML that reads back as the value in YAML 1.1 and 1.2.
@@ -241,6 +243,7 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
         .get(spot.path)
         ?.inputs.find((item) => item.id === spot.input && !item.hidden);
     };
+    // Without the blueprint from the home there is nothing to edit.
     const input = await installed().catch(() => undefined);
     if (!input || stale()) return;
     return { source, data, spot, input, installed, stale };
@@ -275,6 +278,7 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
           "The editor, home or blueprint changed. Edit the blueprint input again.",
         ),
       );
+    // No answer counts as a change: Spook only writes what it can check.
     const fresh = await installed().catch(() => undefined);
     if (stale() || JSON.stringify(fresh) !== JSON.stringify(input))
       return changed();

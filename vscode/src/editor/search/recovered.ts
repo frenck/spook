@@ -18,6 +18,7 @@ function searchable({ ref, key }: TabAddress) {
     filePath(ref);
     return ref.kind !== "dashboard" || key === ref.id;
   } catch {
+    // An address that no file can have.
     return false;
   }
 }

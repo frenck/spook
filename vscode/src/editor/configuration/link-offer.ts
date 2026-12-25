@@ -6,10 +6,12 @@ import {
   workspace,
   type WorkspaceFolder,
 } from "vscode";
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, type Pair, parseDocument } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
+import { configurationScheme } from "../workspace/home-workspace.ts";
+import { sectionDomain } from "./package-scope.ts";
 import { configuration } from "./project.ts";
 
 function current(folder: WorkspaceFolder) {
@@ -17,7 +19,7 @@ function current(folder: WorkspaceFolder) {
   return (
     workspace.isTrusted &&
     uri.scheme !== "spook" &&
-    uri.scheme !== "spook-config" &&
+    uri.scheme !== configurationScheme &&
     !uri.query &&
     !uri.fragment &&
     workspace.workspaceFolders?.some(
@@ -35,6 +37,7 @@ async function rootFile(folder: WorkspaceFolder) {
     if (stat.type === FileType.File && current(folder))
       return { uri, size: stat.size };
   } catch {
+    // No configuration.yaml here, so no folder to link.
     return;
   }
 }
@@ -63,6 +66,55 @@ const includes = new Set([
   "scene",
   "template",
 ]);
+
+const includeTag = /^!include(?:_dir_(?:merge_)?(?:named|list))?$/;
+
+function isIncluded(value: unknown) {
+  return isScalar(value) && includeTag.test(value.tag ?? "");
+}
+
+function isAutomation(row: unknown) {
+  if (!isMap(row)) return false;
+  if (row.has("use_blueprint")) return true;
+
+  return (
+    (row.has("trigger") || row.has("triggers")) &&
+    (row.has("action") || row.has("actions"))
+  );
+}
+
+// Zigbee2MQTT uses the same filename and a homeassistant switch or discovery
+// settings. Other root keys may still identify a real home.
+function isCoreSection(value: unknown) {
+  if (isMap(value))
+    return (
+      !value.has("enabled") &&
+      !value.has("discovery_topic") &&
+      !value.has("status_topic")
+    );
+  if (isScalar(value) && !value.tag)
+    return value.type === "PLAIN" && /^(?:null|~)?$/i.test(value.source ?? "");
+  return isIncluded(value);
+}
+
+function isHomeAssistantSection({ key, value }: Pair) {
+  if (!isScalar(key) || key.tag || typeof key.value !== "string") return false;
+
+  const domain = sectionDomain(key.value);
+  if (markers.has(domain)) return true;
+  if (!includes.has(domain)) return false;
+  if (domain === "homeassistant") return isCoreSection(value);
+  if (isIncluded(value)) return true;
+
+  if (domain === "automation")
+    return (isSeq(value) ? value.items : [value]).some(isAutomation);
+  return (
+    domain === "script" &&
+    isMap(value) &&
+    value.items.some((item) => isMap(item.value) && item.value.has("sequence"))
+  );
+}
+
 function hasHomeAssistantKeys(bytes: Uint8Array) {
   const { contents, errors } = parseDocument(
     new TextDecoder("utf-8", { fatal: true }).decode(bytes),
@@ -76,52 +128,7 @@ function hasHomeAssistantKeys(bytes: Uint8Array) {
     errors.length === 0 &&
     isMap(contents) &&
     !contents.tag &&
-    contents.items.some(({ key, value }) => {
-      if (!isScalar(key) || key.tag || typeof key.value !== "string")
-        return false;
-      const domain = key.value.split(" ")[0];
-      if (markers.has(domain)) return true;
-      if (!includes.has(domain)) return false;
-      // Zigbee2MQTT uses the same filename and a homeassistant switch or
-      // discovery settings. Other root keys may still identify a real home.
-      if (domain === "homeassistant") {
-        if (isMap(value))
-          return (
-            !value.has("enabled") &&
-            !value.has("discovery_topic") &&
-            !value.has("status_topic")
-          );
-        if (isScalar(value) && !value.tag)
-          return (
-            value.type === "PLAIN" && /^(?:null|~)?$/i.test(value.source ?? "")
-          );
-      }
-      if (domain === "automation") {
-        const rows = isSeq(value) ? value.items : [value];
-        if (
-          rows.some(
-            (row) =>
-              isMap(row) &&
-              (row.has("use_blueprint") ||
-                ((row.has("trigger") || row.has("triggers")) &&
-                  (row.has("action") || row.has("actions")))),
-          )
-        )
-          return true;
-      }
-      if (
-        domain === "script" &&
-        isMap(value) &&
-        value.items.some(
-          (item) => isMap(item.value) && item.value.has("sequence"),
-        )
-      )
-        return true;
-      return (
-        isScalar(value) &&
-        /^!include(?:_dir_(?:merge_)?(?:named|list))?$/.test(value.tag ?? "")
-      );
-    })
+    contents.items.some(isHomeAssistantSection)
   );
 }
 
@@ -148,6 +155,7 @@ async function inspectRoot(folder: WorkspaceFolder) {
     );
     return marker.type === FileType.File && current(folder);
   } catch {
+    // Without proof that this is a configuration, there is no offer.
     return false;
   }
 }

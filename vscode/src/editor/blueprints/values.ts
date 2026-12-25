@@ -6,7 +6,6 @@ import {
   isSeq,
   type Node,
   visit,
-  type YAMLMap,
 } from "yaml";
 
 import { t } from "../../i18n.ts";
@@ -98,7 +97,7 @@ export function check(
   if (type === "select") {
     if (settings.custom_value === true) return;
     if (!Array.isArray(settings.options) || !settings.options.length) return;
-    const options = settings.options.map((item) =>
+    const options = settings.options.map((item): unknown =>
       mapping(item) ? item.value : item,
     );
     if (!options.every((option) => typeof option === "string")) return;
@@ -122,8 +121,8 @@ export function blueprintValueIssues(
   if (!isScalar(path) || !literal(path)) return issues;
   const matches = installed.filter((item) => item.path === path.value);
   if (matches.length !== 1) return issues;
-  return inputIssues(
-    use,
+  return mappingIssues(
+    use.get("input", true),
     matches[0].inputs.filter((input) => !input.hidden),
   );
 }
@@ -145,14 +144,11 @@ export function localValueIssues(
   visit(doc, {
     Map(_, node) {
       const inputs = node.range && definitions.get(node.range[0]);
-      if (inputs && plainMap(node)) issues.push(...inputIssues(node, inputs));
+      if (inputs && plainMap(node))
+        issues.push(...mappingIssues(node.get("input", true), inputs));
     },
   });
   return issues;
-}
-
-function inputIssues(use: YAMLMap, fields: BlueprintInput[]): Issue[] {
-  return mappingIssues(use.get("input", true), fields);
 }
 
 export function includedValueIssues(text: string, fields: BlueprintInput[]) {
@@ -195,7 +191,6 @@ function mappingIssues(values: unknown, fields: BlueprintInput[]): Issue[] {
       typeof settings.multiple !== "boolean"
     )
       continue;
-    if (isScalar(value) && value.value === null) continue;
     const multiple =
       (type === "entity" || type === "select" || registrySelectors.has(type)) &&
       settings.multiple === true;

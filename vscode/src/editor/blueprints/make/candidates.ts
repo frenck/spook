@@ -7,6 +7,7 @@ import {
   validTargetId,
 } from "../../targets/target-references.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
+import { pairOf } from "../../yaml/plain.ts";
 import type { Span } from "../../yaml/spans.ts";
 import { dottedOf, isTemplate, literalsOf, wordsOf } from "./jinja.ts";
 import { type Mention, mentionsOf } from "./mentions.ts";
@@ -28,7 +29,7 @@ export type Candidate = {
   mentions: Mention[];
 };
 
-// Whether the home has something. Nobody knows without a connection.
+// Whether the home has something. Undefined without a connection.
 export type Home = {
   has(kind: TargetKind, id: string): boolean | undefined;
 };
@@ -88,7 +89,7 @@ type Add = (
   about?: string[],
 ) => void;
 
-// Everything that somebody else may want another value for, in the order of the
+// Everything another home may want another value for, in the order of the
 // text. One thing is in here once, however many places have it.
 export function candidatesIn(source: Source, home?: Home): Candidate[] {
   const { root, kind, text } = source;
@@ -195,13 +196,12 @@ function addValues({ root, kind, text }: Source, add: Add) {
     kind: ValueKind,
     about?: string[],
   ) {
-    const pair = row.items.find(
-      ({ key }) => isScalar(key) && key.value === field,
-    );
+    const pair = pairOf(row, field);
     const { value: node } = pair ?? {};
     for (const one of isSeq(node) ? node.items : [node]) {
       const place = valuePlace(text, one, pair?.key);
-      const value = isMap(one) || isScalar(one) ? one.toJSON() : undefined;
+      const value: unknown =
+        isMap(one) || isScalar(one) ? one.toJSON() : undefined;
       if (place && fits(kind, value)) add(kind, value, field, place, about);
     }
   }
@@ -272,13 +272,13 @@ function valuePlace(
   key: unknown,
 ): Span | undefined {
   if (isScalar(node)) {
-    if (!node.range || node.tag || text.slice(...ends(node)).includes("\n"))
-      return;
-    const [start, end] = ends(node);
+    if (!node.range || node.tag) return;
+    const [start, end] = node.range;
+    if (text.slice(start, end).includes("\n")) return;
     return { start, end };
   }
   if (!isMap(node) || !node.range) return;
-  const [start, last] = ends(node);
+  const [start, last] = node.range;
   const end = start + text.slice(start, last).trimEnd().length;
   if (node.flow) return { start, end };
 
@@ -286,8 +286,4 @@ function valuePlace(
   const from = text.indexOf(":", key.range[1]) + 1;
   if (from > start || text.slice(from, end).includes("#")) return;
   return { start: from, end };
-}
-
-function ends(node: { range?: [number, number, number] | null }) {
-  return [node.range![0], node.range![1]] as const;
 }

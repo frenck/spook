@@ -9,11 +9,11 @@ import {
 import { folderOf } from "../../configuration/workspace.ts";
 import { configurationScheme } from "../../workspace/home-workspace.ts";
 
-type Linked = (folder: WorkspaceFolder) => boolean;
+type IsLinked = (folder: WorkspaceFolder) => boolean;
 
-// The folder on this computer that somebody linked to the home. For a draft
-// that is the only one there is: with more, nobody knows which one is meant.
-export function localFolder(doc: TextDocument, linked: Linked) {
+// The folder on this computer that is linked to the home. A draft is in no
+// folder, so for a draft there has to be exactly one.
+export function localFolder(doc: TextDocument, linked: IsLinked) {
   const isLocal = (folder: WorkspaceFolder) =>
     folder.uri.scheme !== configurationScheme && linked(folder);
 

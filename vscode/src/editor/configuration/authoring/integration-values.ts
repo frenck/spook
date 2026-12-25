@@ -24,9 +24,8 @@ export function integrationValues(
   if (!unit && !hasIntegrations(area)) return;
   const start = offset - quote.length - prefix.length;
   const rest = text.slice(offset, lineEnd(text, offset));
-  const suffix = (unit ? /^[\p{L}\p{N}°%/⋅().$€¢-]*/u : /^[\w.-]*/).exec(
-    rest,
-  )![0];
+  const word = unit ? /^[\p{L}\p{N}°%/⋅().$€¢-]*/u : /^[\w.-]*/;
+  const suffix = word.exec(rest)?.[0] ?? "";
   const closed = quote && rest[suffix.length] === quote;
   // Only repair an unfinished quote at the end of the typed value. A
   // trailing comment or more text could still belong to the quoted string.

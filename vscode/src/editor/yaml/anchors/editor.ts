@@ -11,7 +11,7 @@ import {
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
-import { lineStart } from "../lines.ts";
+import { lineEnd, lineStart } from "../lines.ts";
 import { rangeOf } from "../ranges.ts";
 import { difference } from "../spans.ts";
 import { expandAlias, expandAll } from "./expand.ts";
@@ -71,7 +71,7 @@ function unusedFix(doc: TextDocument, offset: number) {
   const from = anchor.start - 1;
   const mark = text.slice(from, anchor.end);
   const lineOffset = lineStart(text, from);
-  const line = /^[^\r\n]*/.exec(text.slice(lineOffset))![0];
+  const line = text.slice(lineOffset, lineEnd(text, lineOffset));
   const before = line.slice(0, from - lineOffset);
   const after = line.slice(before.length + mark.length);
   const action = new CodeAction(

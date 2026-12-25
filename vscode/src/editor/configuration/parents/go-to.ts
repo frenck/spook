@@ -2,7 +2,7 @@ import { commands, window, workspace } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
-import { type configurationProjects, projectUri } from "../workspace.ts";
+import { type ConfigurationProjects, projectUri } from "../workspace.ts";
 
 function stale() {
   void window.showWarningMessage(
@@ -11,7 +11,7 @@ function stale() {
 }
 
 export function registerGoToIncludingFile(
-  projects: Pick<ReturnType<typeof configurationProjects>, "get">,
+  projects: Pick<ConfigurationProjects, "get">,
 ) {
   return commands.registerCommand("spook.includingFile", async () => {
     const editor = window.activeTextEditor;

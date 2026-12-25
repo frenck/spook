@@ -2,22 +2,21 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { rows } from "../automations/automation-rows.ts";
 import { lineStart } from "../yaml/lines.ts";
+import { sourceRange } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
-import { integrationMaps } from "./package-scope.ts";
+import {
+  integrationMaps,
+  mayHoldSections,
+  sectionDomain,
+} from "./package-scope.ts";
 import {
   cachedAnalysis,
   type ConfigurationDocument,
   configurationYaml,
+  isUnreadable,
   type Section,
 } from "./sections.ts";
 
-const scopes = new Set([
-  "root",
-  "package",
-  "packages",
-  "homeassistant",
-  "template",
-]);
 const legacy = ["trigger", "condition", "action"];
 const keys = new Set([
   "variables",
@@ -38,17 +37,10 @@ function unambiguous(block: YAMLMap) {
 }
 
 export const templateBlocks = cachedAnalysis((doc, area): YAMLMap[] => {
-  if (!area || !scopes.has(area)) return [];
-  const { contents, errors } = configurationYaml(doc);
-  // Like ordinary automation sections, allow an incomplete field while typing.
-  if (
-    errors.some(
-      (error) =>
-        error.code !== "MISSING_CHAR" ||
-        !/^[a-zA-Z0-9_]+$/.test(doc.getText().slice(...error.pos)),
-    )
-  )
-    return [];
+  if (area !== "template" && !mayHoldSections(area)) return [];
+  const yaml = configurationYaml(doc);
+  if (isUnreadable(yaml, doc.getText())) return [];
+  const { contents } = yaml;
   const blocks: YAMLMap[] = [];
   function collect(value: unknown) {
     if (isSeq(value) && (value.anchor || value.tag || value.flow)) return;
@@ -64,7 +56,7 @@ export const templateBlocks = cachedAnalysis((doc, area): YAMLMap[] => {
           isScalar(key) &&
           !key.tag &&
           typeof key.value === "string" &&
-          key.value.split(" ")[0] === "template"
+          sectionDomain(key.value) === "template"
         )
           collect(value);
       }
@@ -98,7 +90,7 @@ export const templateFlows = cachedAnalysis((doc, area): Section[] => {
   const text = doc.getText();
   const result: Section[] = [];
   for (const map of blocks) {
-    const [first, last] = map.range!;
+    const [first, last] = sourceRange(map);
     const start = lineStart(text, first);
     if (!/^ *(?:- +)?$/.test(text.slice(start, first))) continue;
     const end = throughWhitespace(text, last);

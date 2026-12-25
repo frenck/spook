@@ -1,5 +1,7 @@
 import { isPair, isScalar, LineCounter, parseDocument, visit } from "yaml";
 
+import { writtenRange } from "../yaml/text-range.ts";
+
 export type SearchMatch = {
   line: number;
   start: number;
@@ -59,25 +61,25 @@ export function* entityTokens(source: string) {
   }
 }
 
+type Source = ReturnType<typeof readSource>;
+
+export function readSource(text: string) {
+  const counter = new LineCounter();
+  const doc = parseDocument(text, { lineCounter: counter });
+  return { text, doc, counter, lines: text.split(/\r?\n/) };
+}
+
 // Scan source ranges rather than decoded scalar values. YAML quotes, folded
 // blocks and escape sequences must not move the selection in the editor.
 function visitEntities(
-  text: string,
-  accept: (id: string, offset: number, lines: LineCounter) => boolean,
+  { text, doc }: Source,
+  accept: (id: string, offset: number) => boolean,
 ) {
-  const lines = new LineCounter();
-  const document = parseDocument(text, {
-    lineCounter: lines,
-  });
-  visit(document, {
+  visit(doc, {
     Scalar(key, node, path) {
-      if (!node.range || typeof node.value !== "string") return;
-      let [start, end] = node.range;
-      if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
-        const newline = text.indexOf("\n", start);
-        if (newline < 0 || newline >= end) return;
-        start = newline + 1;
-      }
+      const range = writtenRange(text, node);
+      if (!range || typeof node.value !== "string") return;
+      const { start, end } = range;
       const parent = path.at(-1);
       const action =
         key === "value" &&
@@ -89,7 +91,7 @@ function visitEntities(
       const source = text.slice(start, end);
       for (const { id, offset } of entityTokens(source)) {
         if (action && node.value === id && !id.startsWith("script.")) continue;
-        if (accept(id, start + offset, lines)) return visit.BREAK;
+        if (accept(id, start + offset)) return visit.BREAK;
       }
       return;
     },
@@ -98,7 +100,7 @@ function visitEntities(
 
 export function entityAt(text: string, offset: number): string | undefined {
   let found: string | undefined;
-  visitEntities(text, (id, start) => {
+  visitEntities(readSource(text), (id, start) => {
     if (start <= offset && offset <= start + id.length) found = id;
     return found !== undefined || start > offset;
   });
@@ -111,12 +113,19 @@ export function referenceMatches(
   limit: number,
 ): SearchMatch[] {
   if (limit <= 0 || !text.includes(id)) return [];
+  return entityMatches(readSource(text), id, limit);
+}
+
+export function entityMatches(
+  source: Source,
+  id: string,
+  limit: number,
+): SearchMatch[] {
   const results: SearchMatch[] = [];
-  const sources = text.split(/\r?\n/);
-  visitEntities(text, (candidate, offset, lines) => {
+  visitEntities(source, (candidate, offset) => {
     if (candidate !== id) return false;
-    const { line, col } = lines.linePos(offset);
-    results.push(match(line - 1, sources[line - 1], col - 1, id.length));
+    const { line, col } = source.counter.linePos(offset);
+    results.push(match(line - 1, source.lines[line - 1], col - 1, id.length));
     return results.length >= limit;
   });
   return results;

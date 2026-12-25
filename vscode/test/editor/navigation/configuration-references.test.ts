@@ -236,10 +236,12 @@ test("inspector scopes the picker to the linked home and drops stale selections"
   };
   const show = () =>
     showConfigurationReferences(
-      projects,
-      (folder) => folder === linked,
+      {
+        projects,
+        linked: (folder) => folder === linked,
+        current: () => active,
+      },
       "light.desk",
-      () => active,
     );
   await show();
   cancel = true;
@@ -321,10 +323,12 @@ test("linked references return sorted locations without opening documents or sho
   editor.isTrusted = true;
   const collect = () =>
     linkedReferences(
-      projects,
-      (f) => linked && f === folder,
+      {
+        projects,
+        linked: (f) => linked && f === folder,
+        current: () => active,
+      },
       "light.desk",
-      () => active,
     );
   const result = await collect();
   assert.equal(result.truncated, false);
@@ -376,10 +380,8 @@ test("incomplete projects leave other results available and stale loads are drop
   } as unknown as ReturnType<typeof configurationProjects>;
   const collect = () =>
     linkedReferences(
-      projects,
-      () => true,
+      { projects, linked: () => true, current: () => active },
       "light.desk",
-      () => active,
     );
   const result = await collect();
   assert.equal(result.hits.length, 1);
@@ -408,10 +410,8 @@ test("cap collected locations across linked folders", async () => {
     },
   } as unknown as ReturnType<typeof configurationProjects>;
   const result = await linkedReferences(
-    projects,
-    () => true,
+    { projects, linked: () => true, current: () => true },
     "light.desk",
-    () => true,
   );
   assert.equal(result.hits.length, 1000);
   assert.equal(result.hits.at(-1)?.folder, "B");
@@ -458,10 +458,8 @@ lovelace:
   } as unknown as ReturnType<typeof configurationProjects>;
   const collect = (labels = false) =>
     linkedReferences(
-      projects,
-      () => true,
+      { projects, linked: () => true, current: () => true },
       "light.desk",
-      () => true,
       labels,
     );
   const native = await collect();
@@ -512,10 +510,10 @@ async function renamedScript() {
     scripts: async () => snapshot,
   } as HomeData;
   const live = async () => home;
-  const args = [projects, () => true, "script.lamp", () => true] as const;
+  const folders = { projects, linked: () => true, current: () => true, live };
   return {
-    collect: (roles = true) => linkedReferences(...args, roles, live),
-    show: () => showConfigurationReferences(...args, live),
+    collect: (roles = true) => linkedReferences(folders, "script.lamp", roles),
+    show: () => showConfigurationReferences(folders, "script.lamp"),
     invalidate() {
       snapshot = scriptIdentities([]);
     },

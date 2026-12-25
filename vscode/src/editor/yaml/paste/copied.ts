@@ -3,7 +3,7 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { lineStart } from "../lines.ts";
 import { parseYaml } from "../parse.ts";
 
-export type Copied = {
+export type ClipboardYaml = {
   // Without the indentation it had where it came from.
   text: string;
   root: YAMLMap | YAMLMap[];
@@ -13,7 +13,7 @@ const limit = 65_536;
 
 // YAML from a forum or a documentation page. Selecting it by hand often leaves
 // out the indentation of the first line, so its other lines are too deep.
-export function copiedYaml(clipboard: string): Copied | undefined {
+export function copiedYaml(clipboard: string): ClipboardYaml | undefined {
   if (clipboard.length > limit) return;
   const lines = clipboard
     .replace(/\r\n?/g, "\n")

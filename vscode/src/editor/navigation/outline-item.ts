@@ -1,5 +1,7 @@
 import type { Node } from "yaml";
 
+import { sourceRange } from "../yaml/parse.ts";
+
 export type OutlineItem = {
   kind:
     | "group"
@@ -30,15 +32,19 @@ function caption(text: string) {
 export function outlineItem(
   node: Node,
   selection: Node,
-  name: string,
-  kind: OutlineItem["kind"],
-  children: OutlineItem[] = [],
-  detail?: string,
+  {
+    name,
+    kind,
+    children = [],
+    detail,
+  }: Pick<OutlineItem, "name" | "kind" | "detail"> & {
+    children?: OutlineItem[];
+  },
 ): OutlineItem {
   // Both nodes come directly from the parsed document. A section's key
   // precedes its value, while a step's alias can be anywhere inside it.
-  const [start, end] = node.range!;
-  const [selectionStart, selectionEnd] = selection.range!;
+  const [start, end] = sourceRange(node);
+  const [selectionStart, selectionEnd] = sourceRange(selection);
   return {
     kind,
     name: caption(name) || kind,

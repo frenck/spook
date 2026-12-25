@@ -1,20 +1,20 @@
 import {
   type TextDocument,
   type TextDocumentChangeEvent,
-  TextDocumentChangeReason,
   type TextEditor,
   window,
   workspace,
 } from "vscode";
 
 import type { Change, OwnChanges } from "./own-changes.ts";
+import { typedChange } from "./typed-change.ts";
 
-// The line somebody finished with Enter, and the one below it.
+// The line that Enter finished, and the one below it.
 export type Enter = {
   editor: TextEditor;
   doc: TextDocument;
   line: number;
-  // How far VS Code indented the new line, and whether somebody changed that.
+  // How far VS Code indented the new line, and whether that changed since.
   given: number;
   indented?: boolean;
 };
@@ -25,25 +25,14 @@ export type EnterHelp = (
   enter: Enter,
 ) => (() => Promise<Change | undefined>) | undefined;
 
-// The line someone just finished with Enter. Enter halfway a line splits it,
-// and then neither half is finished.
-function finishedLine({
-  document: doc,
-  contentChanges,
-  reason,
-}: TextDocumentChangeEvent) {
-  // Undo has to be able to take the change away for good.
-  if (
-    reason === TextDocumentChangeReason.Undo ||
-    reason === TextDocumentChangeReason.Redo ||
-    contentChanges.length !== 1
-  )
-    return;
-  const [{ text, range }] = contentChanges;
-  if (!/^\r?\n[ \t]*$/.test(text)) return;
+// The line that this change finished with Enter. Enter halfway a line splits
+// it, and then neither half is finished.
+function finishedLine(event: TextDocumentChangeEvent) {
+  const change = typedChange(event);
+  if (!change || !/^\r?\n[ \t]*$/.test(change.text)) return;
 
-  const { line } = range.start;
-  if (doc.lineAt(line + 1).text.trim()) return;
+  const { line } = change.range.start;
+  if (event.document.lineAt(line + 1).text.trim()) return;
   return line;
 }
 
@@ -82,7 +71,7 @@ export function registerAfterEnter(own: OwnChanges, helps: EnterHelp[]) {
     const looks = helps.flatMap((help) => help(enter) ?? []);
     if (!looks.length || !(await hasUnsavedText(doc))) return;
 
-    // Someone typing on makes a change out of date. Look again when it does.
+    // More typing makes a change out of date. Look again when it does.
     for (let attempt = 0; attempt < 20; attempt++) {
       const { version } = doc;
       const found = await Promise.all(looks.map((look) => look()));

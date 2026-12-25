@@ -1,7 +1,7 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { inputKey } from "../../configuration/blueprints/usage.ts";
-import { indented, lineEnd, lineStart } from "../../yaml/lines.ts";
+import { indented, lineBreakOf, lineEnd, lineStart } from "../../yaml/lines.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";
 import type { Edit } from "../../yaml/spans.ts";
@@ -26,7 +26,8 @@ function describe(row: YAMLMap) {
     const value = row.get(key);
     return typeof value === "string" ? value : "";
   };
-  const platform = (text("trigger") || text("platform")).split(".").at(-1)!;
+  const kind = text("trigger") || text("platform");
+  const platform = kind.slice(kind.lastIndexOf(".") + 1);
   const entity = text("entity_id").split(".")[1];
   const parts = [entity || platform, text("to") || text("event")];
   return slug(parts.join(" ")) || "trigger";
@@ -58,7 +59,7 @@ export function triggerBranches(
   const open = definitions.filter(({ id }) => !handled.has(id));
   if (!open.length) return;
 
-  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text);
   const taken = new Set(definitions.map(({ id }) => id));
   const names = new Set<string>();
   const edits: Edit[] = [];

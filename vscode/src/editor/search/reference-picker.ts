@@ -18,15 +18,20 @@ type LinkedHit = {
   role?: string;
   valid?: (text: string) => Promise<boolean>;
 };
-type Linked = {
+type LinkedReferences = {
   hits: LinkedHit[];
   truncated: boolean;
   limited?: boolean;
   failed?: boolean;
 };
+type FoundReferences = {
+  managed: SearchResults;
+  linked: LinkedReferences;
+  xray: XrayReferences;
+};
 
 // Files that changed meanwhile count as not read, like files with an error.
-export function readLinked<T extends Linked & { current(): boolean }>(
+export function readLinked<T extends LinkedReferences & { current(): boolean }>(
   linked: T | undefined,
 ) {
   return linked?.current()
@@ -41,20 +46,23 @@ type Choice = QuickPickItem & {
   again?: boolean;
 };
 
+function namedSources({ managed, linked, xray }: Partial<FoundReferences>) {
+  return [
+    { ...linked, name: t("linked files") },
+    { ...managed, name: t("managed YAML") },
+    { ...xray, name: "X-ray" },
+  ];
+}
+
 // No references, nothing readable and an unanswered question are three
 // different answers. Only the first says that nothing uses it.
 export function nothingFound(
   id: string,
   home: string,
-  managed: SearchResults,
-  linked?: Linked,
-  xray?: XrayReferences,
+  found: Pick<FoundReferences, "managed"> & Partial<FoundReferences>,
 ) {
-  const sources = [
-    { ...linked, name: t("linked files") },
-    { ...managed, name: t("managed YAML") },
-    { ...xray, name: "X-ray" },
-  ];
+  const { xray } = found;
+  const sources = namedSources(found);
   const failed = sources.filter((source) => source.failed);
   if (failed.length)
     return {
@@ -104,11 +112,10 @@ function roleLookup(
 export async function pickReference(
   home: string,
   id: string,
-  managed: SearchResults,
-  linked: Linked,
-  xray: XrayReferences,
+  found: FoundReferences,
   inputs?: ReadonlyMap<SearchFile, ReadonlySet<number>>,
 ): Promise<Choice | undefined> {
+  const { managed, linked, xray } = found;
   const rows: Choice[] = [];
   function group(label: string, items: Choice[]) {
     if (items.length)
@@ -180,25 +187,23 @@ export async function pickReference(
         })),
     );
   }
-  // A list that is full and a source nobody could read are not the same.
-  const sources = [
-    { ...linked, name: t("linked files") },
-    { ...managed, name: t("managed YAML") },
-    { ...xray, name: "X-ray" },
-  ];
+  // A list that is full and a source Spook could not read are not the same.
+  const sources = namedSources(found);
   const incomplete = sources
     .filter((source) => source.truncated && !source.limited)
     .map(({ name }) => name);
   const partial = [
     ...sources
       .filter((source) => source.limited)
-      .map(({ name, hits }) => t("First {0} from {1}", hits.length, name)),
+      .map(({ name, hits }) =>
+        t("First {0} from {1}", hits?.length ?? 0, name),
+      ),
     incomplete.length && t("Partial results"),
     incomplete.join(", "),
   ]
     .filter(Boolean)
     .join(" · ");
-  const nothing = nothingFound(id, home, managed, linked, xray);
+  const nothing = nothingFound(id, home, found);
   if (!rows.length) {
     if (!nothing.failed) {
       void window.showInformationMessage(nothing.message);

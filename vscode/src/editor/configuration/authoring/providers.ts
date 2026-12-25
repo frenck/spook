@@ -45,9 +45,7 @@ export function registerAuthoring(
           const area = context(source);
           const offset = doc.offsetAt(position);
           const targets = await customizeHelp(
-            doc,
-            offset,
-            area,
+            { doc, offset, area },
             token,
             live,
             source.current,
@@ -56,7 +54,8 @@ export function registerAuthoring(
           if (!source.current() || token.isCancellationRequested) return;
           if (Array.isArray(targets)) return targets;
           const line = doc.lineAt(position.line).text;
-          const match = /[\w-]*$/.exec(line.slice(0, position.character))!;
+          const typed =
+            /[\w-]*$/.exec(line.slice(0, position.character))?.[0] ?? "";
           const suffix = line.slice(position.character);
           // Only integration values replace the entire token under the cursor.
           const inside = /^[\w-]/.test(suffix);
@@ -111,7 +110,7 @@ export function registerAuthoring(
             items.map(({ key, description }) => {
               const item = new CompletionItem(key, CompletionItemKind.Property);
               item.range = new Range(
-                doc.positionAt(offset - match[0].length),
+                doc.positionAt(offset - typed.length),
                 position,
               );
               item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
@@ -146,9 +145,7 @@ export function registerAuthoring(
         if (field)
           return new Hover(hoverContents(field.card), rangeOf(doc, field));
         const target = await customizeHelp(
-          doc,
-          offset,
-          context(source),
+          { doc, offset, area: context(source) },
           token,
           live,
           source.current,

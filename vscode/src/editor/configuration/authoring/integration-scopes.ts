@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { readableKey } from "../../home/domain-names.ts";
+import { sectionDomain } from "../package-scope.ts";
 import type { Fields } from "./configuration-key.ts";
 import catalog from "./integrations.json" with { type: "json" };
 import platforms from "./platform-migrations.json" with { type: "json" };
@@ -176,7 +178,7 @@ export function* integrationScopes(
   for (const map of integrationRoots(root, area, skipMerged)) {
     for (const { key, value } of map.items) {
       if (!isScalar(key) || key.tag || typeof key.value !== "string") continue;
-      const domain = key.value.split(" ")[0];
+      const domain = sectionDomain(key.value);
       const field = catalogDomain(domain);
       if (field) yield* walk(value, domain, field, skipMerged);
     }
@@ -195,7 +197,6 @@ export function integrationFields(
     Object.entries(schema.fields)
       .filter(([, field]) => !field.deprecated)
       .map(([key, field]) => {
-        const title = key.replaceAll("_", " ");
         const detail = [
           field.required ? t("Required") : "",
           field.type === "port" ? "port (1 to 65535)" : field.type,
@@ -207,7 +208,7 @@ export function integrationFields(
         return [
           key,
           [
-            title.charAt(0).toUpperCase() + title.slice(1),
+            readableKey(key),
             [
               domains()[domain].name,
               detail,

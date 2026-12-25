@@ -31,6 +31,7 @@ export async function localInputHover(
       (key) => key.start <= offset && offset < key.end,
     );
     if (!field || reservedActionFields.has(field.id)) continue;
+    // A script that cannot be read has nothing to show.
     const fields = await readScript(call.action).catch(() => undefined);
     if (
       !fields ||

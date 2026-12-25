@@ -19,6 +19,7 @@ function shortValue(value: unknown) {
   try {
     text = typeof value === "string" ? value : JSON.stringify(value);
   } catch {
+    // An alias can make a value a part of itself, and that has no end.
     return;
   }
   if (text === undefined) return;

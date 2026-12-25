@@ -21,7 +21,7 @@ export function templateMove(text: string, opening: number): Edit | undefined {
 
 // Start the text of | or > on the line below, where it has to be anyway.
 export function textMove(text: string, sign: number): Edit | undefined {
-  // From someone who types fast, the minus of |- can be there already.
+  // With fast typing, the minus of |- can be there already.
   const typed = /^[|>][-+]?(?=\r?\n|$)/.exec(text.slice(sign))?.[0];
   const value = typed && valueAt(text, sign);
   if (value)
@@ -45,7 +45,7 @@ const listKeys = new Set([
 
 // Move the dash of a first list item below the key it was typed behind.
 export function listMove(text: string, dash: number): Edit | undefined {
-  // With a space the item can follow already, from someone who types fast.
+  // With a space the item can follow already, when it is typed fast.
   const typed = /^-(?:( )|(?=\r?\n|$))/.exec(text.slice(dash));
   if (!typed) return;
   const value = valueAt(text, dash);

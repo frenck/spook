@@ -78,14 +78,14 @@ function host() {
     moved,
     readAgain,
     start: () =>
-      configurationWatchers(
-        yaml,
-        (uri, sameFiles) =>
+      configurationWatchers({
+        pattern: yaml,
+        changed: (uri, sameFiles) =>
           (sameFiles ? readAgain : changed).push(uri.toString()),
-        (folder) => created.push(folder.name),
-        (folder) => moved.push(folder.name),
-        (_, { path }) => path.startsWith("home/packages/"),
-      ),
+        created: (folder) => created.push(folder.name),
+        foldersChanged: (folder) => moved.push(folder.name),
+        isIncluded: (_, { path }) => path.startsWith("home/packages/"),
+      }),
     fire(pattern: string, event: string, file = root) {
       active.get("home/" + pattern)!.get(event)!(new Path("home/" + file));
     },

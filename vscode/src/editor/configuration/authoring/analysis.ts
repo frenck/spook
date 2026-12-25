@@ -1,5 +1,6 @@
 import { isNode } from "yaml";
 
+import { nameOfFile } from "../paths.ts";
 import {
   cachedAnalysis,
   type ConfigurationDocument,
@@ -57,11 +58,7 @@ export function authoring(
   path: string,
 ) {
   const key = area?.endsWith(":named")
-    ? area.slice(0, -5) +
-      path
-        .split("/")
-        .pop()!
-        .replace(/\.ya?ml$/i, "")
+    ? area.slice(0, -5) + nameOfFile(path)
     : area;
   return cached(doc, key);
 }

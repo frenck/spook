@@ -16,7 +16,7 @@ export type Section =
 type Slot = [Section, YAMLMap, string?];
 
 // Home Assistant takes a single row without its list as well.
-export function* rows(section: unknown): Generator<YAMLMap> {
+export function* rows(section: unknown): Generator<YAMLMap, undefined> {
   if (isMap(section)) yield section;
   if (isSeq(section)) {
     for (const row of section.items) if (isMap(row)) yield row;

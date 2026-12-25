@@ -24,6 +24,7 @@ async function targets(
 ) {
   const [registry, states] = await Promise.all([
     data.targets(),
+    // The names are enough to choose from. States only add to them.
     needsStates(kind, settings) ? data.entities().catch(() => []) : [],
   ]);
   return selectorCandidates(registry, states, settings, kind).map(
@@ -73,6 +74,42 @@ export function yaml(text: string): Answer | undefined {
   if (!unsafe) return { value: doc.toJS({ maxAliasCount: 0 }) };
 }
 
+function choiceOf({
+  value: written,
+  label,
+  type,
+}: ReturnType<typeof selectorOptions>[number]): Choice {
+  let value: string | number | boolean = written;
+  let name = written;
+  if (type === "number") value = Number(written);
+  if (type === "boolean") {
+    value = written === "true";
+    name = value ? t("Yes") : t("No");
+  }
+  return {
+    value,
+    label: displayName(label, name),
+    description: label ? written : undefined,
+  };
+}
+
+function entryTexts(type: "text" | "number" | "yaml") {
+  switch (type) {
+    case "text":
+      return { placeHolder: t("Enter text"), problem: t("Enter a value.") };
+    case "number":
+      return {
+        placeHolder: t("Enter a number"),
+        problem: t("Enter a number within the allowed range."),
+      };
+    case "yaml":
+      return {
+        placeHolder: t("Enter a YAML value, list or mapping"),
+        problem: t("Enter valid YAML without tags, anchors or aliases."),
+      };
+  }
+}
+
 export async function pickInput(
   input: BlueprintInput,
   previous: unknown,
@@ -91,29 +128,11 @@ export async function pickInput(
   const multiple = target || settings.multiple === true;
   const options =
     type === "select" ? { select: { ...settings, multiple: false } } : selector;
+  // Without a list to choose from, the value can still be typed below.
   const choices: Choice[] =
     kind || target
       ? await targets(data, kind, settings).catch(() => [])
-      : selectorOptions(options).map((option) => {
-          const value =
-            option.type === "boolean"
-              ? option.value === "true"
-              : option.type === "number"
-                ? Number(option.value)
-                : option.value;
-          return {
-            value,
-            label: displayName(
-              option.label,
-              typeof value === "boolean"
-                ? value
-                  ? t("Yes")
-                  : t("No")
-                : option.value,
-            ),
-            description: option.label ? option.value : undefined,
-          };
-        });
+      : selectorOptions(options).map(choiceOf);
   if (!current()) return;
   if (choices.length) {
     for (const choice of choices) {
@@ -161,6 +180,7 @@ export async function pickInput(
 
   const text = type === "text" && !multiple;
   const number = type === "number";
+  const { placeHolder, problem } = entryTexts(text || number ? type : "yaml");
   const hint = fieldDetail(selector);
   function parse(value: string): Answer | undefined {
     if (input.required && !value.trim()) return;
@@ -176,6 +196,7 @@ export async function pickInput(
       return;
     return { value: n };
   }
+  const written = text || number ? String : JSON.stringify;
   const value = await window.showInputBox({
     title,
     prompt: [
@@ -189,25 +210,9 @@ export async function pickInput(
       .join(" · "),
     ignoreFocusOut: true,
     password: text && settings.type === "password",
-    value:
-      initial === undefined
-        ? undefined
-        : text || number
-          ? String(initial)
-          : JSON.stringify(initial),
-    placeHolder: text
-      ? t("Enter text")
-      : number
-        ? t("Enter a number")
-        : t("Enter a YAML value, list or mapping"),
-    validateInput: (value) =>
-      parse(value)
-        ? undefined
-        : text
-          ? t("Enter a value.")
-          : number
-            ? t("Enter a number within the allowed range.")
-            : t("Enter valid YAML without tags, anchors or aliases."),
+    value: initial === undefined ? undefined : written(initial),
+    placeHolder,
+    validateInput: (value) => (parse(value) ? undefined : problem),
   });
   if (current() && value !== undefined) return parse(value);
 }

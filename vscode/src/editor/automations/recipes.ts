@@ -1,7 +1,10 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
 
-import { integrationMaps } from "../configuration/package-scope.ts";
-import { lineEnd, lineStart } from "../yaml/lines.ts";
+import {
+  integrationMaps,
+  sectionDomain,
+} from "../configuration/package-scope.ts";
+import { lineBreakOf, lineEnd, lineStart } from "../yaml/lines.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { automationSlots, rows } from "./automation-rows.ts";
 
@@ -198,7 +201,7 @@ function* domains(
   for (const map of integrationMaps(root)) {
     for (const pair of map.items) {
       if (!isScalar(pair.key) || pair.key.tag) continue;
-      const domain = String(pair.key.value).split(" ")[0];
+      const domain = sectionDomain(String(pair.key.value));
       if (domain === "automation" || domain === "script")
         yield [domain, pair.value];
     }
@@ -301,7 +304,7 @@ export function recipePosition(
   offset: number,
   kind: Kind | "package",
   single = false,
-  // The text as it is now, when somebody parsed it already.
+  // The text as it is now, when the caller parsed it already.
   tree?: YamlDocument,
 ) {
   const { start, line } = lineAt(text, offset);
@@ -379,7 +382,7 @@ export function emptyRecipePosition(
   const from = start + line.indexOf(":") + 1;
   const end = start + line.length;
   const indent = " ".repeat(dashes.length + 2);
-  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text);
   const probe = newline + leading + indent + "- spook_recipe: ";
   const found = slot(
     text.slice(0, from) + probe + "true" + text.slice(end),

@@ -59,7 +59,10 @@ export function registerPreviews(context: ExtensionContext, scheme: string) {
     const id = crypto.randomUUID();
     const pair = [snapshot(id, "before", before), snapshot(id, "after", after)];
     previews.push(pair);
-    while (previews.length > maximumPreviews) forget(previews.shift()!);
+    if (previews.length > maximumPreviews) {
+      const [oldest] = previews.splice(0, 1);
+      forget(oldest);
+    }
 
     try {
       await commands.executeCommand("vscode.diff", ...pair, title, options);

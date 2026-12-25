@@ -3,7 +3,7 @@ import { isMap, isScalar, type YAMLMap } from "yaml";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import type { Rows } from "../../yaml/selected-rows.ts";
 import { triggerSlots } from "../automation-rows.ts";
-import type { Reshaped } from "./plan.ts";
+import type { ShapeEdit } from "./plan.ts";
 
 const opposites: Record<string, string> = {
   turn_on: "turn_off",
@@ -40,7 +40,7 @@ export function undoLater(
   text: string,
   kind: DocumentKind | undefined,
   rows: Rows,
-): Reshaped | undefined {
+): ShapeEdit | undefined {
   const { root, list, index, indent, end } = rows;
   const [row] = rows.rows;
   if (rows.rows.length !== 1) return;
@@ -50,7 +50,7 @@ export function undoLater(
   const target = row.get("target", true);
   if (!switched.has(domain) || !Object.hasOwn(opposites, name)) return;
   if (!isMap(target) || !target.range) return;
-  // Whoever waits already has thought of it.
+  // With a wait right behind it, turning it off is likely there already.
   const next = list.items[index + 1];
   if (isMap(next) && ["delay", "wait_for_trigger"].some((key) => next.has(key)))
     return;

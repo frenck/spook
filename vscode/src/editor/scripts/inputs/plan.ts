@@ -11,6 +11,7 @@ import { actionName, actionSteps } from "../../automations/automation-rows.ts";
 import { flowIn } from "../../automations/flow-root.ts";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { readableKey } from "../../home/domain-names.ts";
 import {
   possibleNames,
   templateNames,
@@ -20,10 +21,12 @@ import {
   variableDeclarations,
   variablesIn,
 } from "../../variables/variable-scope.ts";
-import { indented, lineEnd } from "../../yaml/lines.ts";
+import { indented, lineBreakOf, lineEnd } from "../../yaml/lines.ts";
+import { sourceRange } from "../../yaml/parse.ts";
+import { pairOf } from "../../yaml/plain.ts";
 import { column, type Edit, type Span } from "../../yaml/spans.ts";
 
-// A script input is for whoever runs the script. A variable is only for the
+// What runs the script fills in a script input. A variable is only for the
 // automation or script itself.
 export type Section = "fields" | "variables";
 
@@ -47,7 +50,7 @@ export const builtin = new Set([
   ...["varargs", "kwargs", "self", "pi", "e", "tau", "inf", "nan"],
 ]);
 
-function parsed(text: string, kind: DocumentKind | undefined) {
+function parsed(text: string, kind: DocumentKind) {
   const root = flowIn(text, kind);
   // Between braces there is no line of its own to add something on.
   if (!root?.flow) return root;
@@ -92,23 +95,27 @@ export function fixedValue(
   kind: DocumentKind | undefined,
   cursor: number,
 ): FixedValue | undefined {
-  const root = parsed(text, kind);
+  const root = kind && parsed(text, kind);
   if (!root) return;
 
   const all = [...actionSteps(root)]
     .flatMap((step) => [...stepSettings(step)])
-    .filter((setting) => fixed(text, setting));
+    .filter((setting) => fixed(text, setting))
+    .map(({ key, node }) => {
+      const [start, end] = sourceRange(node);
+      return { key, value: node.value, place: { start, end } };
+    });
   const own = all.find(
-    ({ node: { range } }) => range![0] <= cursor && cursor <= range![1],
+    ({ place }) => place.start <= cursor && cursor <= place.end,
   );
   if (!own) return;
-  const { key, node } = own;
+  const { key, value, place } = own;
 
   const places = all
-    .filter((other) => other.key === key && other.node.value === node.value)
-    .map(({ node: { range } }) => ({ start: range![0], end: range![1] }));
+    .filter((other) => other.key === key && other.value === value)
+    .map((other) => other.place);
   const taken = new Set(builtin);
-  for (const { name } of variableDeclarations(root, kind!)) taken.add(name);
+  for (const { name } of variableDeclarations(root, kind)) taken.add(name);
   // A template can do without a name, like with a default. It would get this
   // value once something has that name.
   visit(root, {
@@ -121,8 +128,8 @@ export function fixedValue(
   return {
     root,
     key,
-    value: node.value as FixedValue["value"],
-    raw: text.slice(node.range![0], node.range![1]),
+    value: value as FixedValue["value"],
+    raw: text.slice(place.start, place.end),
     places,
     taken,
   };
@@ -144,7 +151,7 @@ export function validName(name: string) {
 
 const targets = ["area_id", "device_id", "floor_id", "label_id"];
 
-// What to pick the value with when someone runs the script.
+// What to pick the value with when the script is run by hand.
 function selector({ key, value }: FixedValue): string[] {
   if (typeof value === "boolean") return ["boolean:"];
   if (typeof value === "number") return ["number:", "  mode: box"];
@@ -156,10 +163,9 @@ function selector({ key, value }: FixedValue): string[] {
 }
 
 function fieldLines(name: string, picks: string[], fallback?: string) {
-  const label = name.replaceAll("_", " ").trim() || name;
   return [
     inputKey(name) + ":",
-    "  name: " + plainText(label[0].toUpperCase() + label.slice(1)),
+    "  name: " + plainText(readableKey(name) || name),
     ...(fallback === undefined ? [] : ["  default: " + fallback]),
     "  selector:",
     ...picks.map((line) => "    " + line),
@@ -182,12 +188,10 @@ function added(
   section: Section,
   lines: string[],
 ): Edit | undefined {
-  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text);
   const written = (indent: number) => indented(lines, indent, newline);
 
-  const pair = root.items.find(
-    ({ key }) => isScalar(key) && key.value === section,
-  );
+  const pair = pairOf(root, section);
   if (!pair) {
     const before = root.items.find(
       ({ key }) =>

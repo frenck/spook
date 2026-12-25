@@ -14,7 +14,7 @@ import { rangeOf } from "../../yaml/ranges.ts";
 import type { Link, Project } from "../project.ts";
 import { projectLocation } from "../project-location.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   type ConfigurationSource,
   projectUri,
 } from "../workspace.ts";
@@ -150,9 +150,7 @@ function choices(data: Project) {
   return { items, partial, limited };
 }
 
-export function registerIncludeCheck(
-  projects: ReturnType<typeof configurationProjects>,
-) {
+export function registerIncludeCheck(projects: ConfigurationProjects) {
   return commands.registerCommand("spook.checkIncludes", async () => {
     const editor = window.activeTextEditor;
     const source = editor && (await projects.get(editor.document));

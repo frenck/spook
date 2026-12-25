@@ -9,6 +9,8 @@ import {
 } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
+import { shifted } from "../yaml/spans.ts";
+import { textRange } from "../yaml/text-range.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";
 
@@ -29,6 +31,16 @@ export function scriptCallSites(section: ValidationSection): Call[] {
     ({ site }) => site,
   );
   return calls.sort((a, b) => a.start - b.start);
+}
+
+// The input of a script call at this place, and the call it is in.
+export function scriptFieldAt(section: ValidationSection, offset: number) {
+  for (const call of scriptCallSites(section)) {
+    const field = call.fields.find(
+      ({ start, end }) => start <= offset && offset <= end,
+    );
+    if (field) return { call, name: field.id };
+  }
 }
 
 // Use the same literal call and input guards for navigation and completion.
@@ -58,16 +70,11 @@ export function* scriptCalls(
       !isScalar(node) ||
       node.tag ||
       node.anchor ||
-      !node.range ||
       typeof node.value !== "string"
     )
       return;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    const end = node.range[1] - quote;
-    if (text.slice(start, end) !== node.value) return;
-    return { id: node.value, start: base + start, end: base + end };
+    const range = textRange(text, node);
+    return range && { id: node.value, ...shifted(range, base) };
   }
 
   function inputs(node: unknown): Field[] | undefined {

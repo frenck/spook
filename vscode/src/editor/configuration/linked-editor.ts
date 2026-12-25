@@ -17,25 +17,23 @@ import { localScriptFields } from "./script-field.ts";
 import { documentSections } from "./sections.ts";
 import { linkedSource } from "./source/linked-source.ts";
 import { templateFlows } from "./template-flows.ts";
-import type { configurationProjects } from "./workspace.ts";
+import type { ConfigurationProjects } from "./workspace.ts";
 
 export function registerLinkedEditor(
   context: ExtensionContext,
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
   changed: () => void,
   connectLinked: (home: string) => Promise<Remote | undefined>,
 ) {
   let data: HomeData | undefined;
-  const binding = registerBindings(
-    context,
-    projects,
+  const binding = registerBindings(context, projects, {
     current,
     select,
     changed,
     connectLinked,
-  );
+  });
 
   async function localSource(doc: TextDocument) {
     if (doc.uri.scheme === "spook") return;
@@ -143,6 +141,12 @@ export function registerLinkedEditor(
         home === (folder && binding.linked(folder) ? data : undefined),
     };
   }
+  const foldersOf = (remote: Remote) => ({
+    projects,
+    linked: binding.linked,
+    current: () => current() === remote,
+    live: () => Promise.resolve(data),
+  });
   return {
     at,
     template,
@@ -152,22 +156,9 @@ export function registerLinkedEditor(
     forValidation,
     hasFolders: () => !!workspace.workspaceFolders?.some(binding.linked),
     collectReferences: (remote: Remote, id: string, roles = false) =>
-      linkedReferences(
-        projects,
-        binding.linked,
-        id,
-        () => current() === remote,
-        roles,
-        async () => data,
-      ),
+      linkedReferences(foldersOf(remote), id, roles),
     references: (remote: Remote, id: string) =>
-      showConfigurationReferences(
-        projects,
-        binding.linked,
-        id,
-        () => current() === remote,
-        async () => data,
-      ),
+      showConfigurationReferences(foldersOf(remote), id),
     refreshStatus: binding.refresh,
     configurationCreated: binding.configurationCreated,
     activeConfiguration: binding.activeConfiguration,

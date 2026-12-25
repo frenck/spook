@@ -27,7 +27,7 @@ export type Source = string | ConfigurationDocument;
 export type AutomationRow = { start: number; end: number; row: YAMLMap };
 
 // Undefined when the YAML cannot be read, which is not the same as no
-// automations: somebody halfway through a line still has theirs.
+// automations: a line that is still being typed takes nothing away.
 export function readAutomations(
   source: Source,
   domain?: string,
@@ -49,8 +49,11 @@ export function readAutomations(
       isSeq(root) ||
       (isMap(root) && field(root, "trigger") && field(root, "action"));
     return documentSections(doc, domain ?? (direct ? "automation" : undefined))
-      .filter((s) => s.kind === "automation")
-      .map((s) => ({ start: s.start, end: s.end, row: sectionMapping(s)! }));
+      .filter(({ kind }) => kind === "automation")
+      .flatMap((section) => {
+        const row = sectionMapping(section);
+        return row ? [{ start: section.start, end: section.end, row }] : [];
+      });
   } catch {
     return;
   }

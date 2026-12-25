@@ -133,7 +133,9 @@ function segments(input: string): Segment[] {
           '"'
         : value;
       try {
-        parts.push(JSON.parse(json));
+        const key: unknown = JSON.parse(json);
+        if (typeof key !== "string") throw invalid;
+        parts.push(key);
       } catch {
         throw invalid;
       }

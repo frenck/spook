@@ -140,7 +140,11 @@ export function phraseContext(text: string, offset: number) {
     }
 }
 
-type VocabularyFile = { path: string; declarations: PhraseDeclaration[] };
+// The lists and rules one file under custom_sentences declares.
+export type VocabularyFile = {
+  path: string;
+  declarations: PhraseDeclaration[];
+};
 type Option = {
   name: string;
   detail: string;

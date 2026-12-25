@@ -1,9 +1,9 @@
-import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isScalar, isSeq, visit } from "yaml";
 
 import { parseYaml } from "../../yaml/parse.ts";
 import type { Span } from "../../yaml/spans.ts";
 import { syntaxMessage } from "../../yaml/syntax-message.ts";
-import { referenceTags, singleLetters } from "../tags.ts";
+import { parseTyped, referenceTags } from "../tags.ts";
 
 export type Shape = Span & {
   kind: "mapping" | "list" | "scalar" | "empty" | "unknown" | "include";
@@ -51,12 +51,7 @@ function syntaxProblems(text: string) {
 // The directory merge tags take only actual mappings or lists, respectively.
 export function shape(text: string): Shape {
   const unknown: Shape = { kind: "unknown", start: 0, end: 0 };
-  const doc = parseDocument(text, {
-    schema: "yaml-1.1",
-    customTags: (tags) => [singleLetters, ...tags, ...referenceTags],
-    resolveKnownTags: false,
-    prettyErrors: false,
-  });
+  const doc = parseTyped(text, referenceTags);
   if (doc.errors.length) {
     const syntax = syntaxProblems(text);
     if (syntax.length) unknown.syntax = syntax;

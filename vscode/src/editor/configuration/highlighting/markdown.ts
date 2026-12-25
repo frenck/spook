@@ -97,6 +97,14 @@ export const markdownTypes = [
   "spookLink",
 ] as const;
 
+// In the order of the groups of the expression below.
+const inlineTypes = [
+  "spookCode",
+  "spookLink",
+  "spookBold",
+  "spookItalic",
+] as const;
+
 // Work in source coordinates. Each match stays on one physical line and
 // fences end at the scalar boundary even when the closing fence is missing.
 export function* markdownTokens(source: string, base: number) {
@@ -117,15 +125,7 @@ export function* markdownTokens(source: string, base: number) {
       yield { start, length: value.length, type: "spookHeading" as const };
     } else {
       for (const part of value.matchAll(inline)) {
-        const type = part[1]
-          ? "spookCode"
-          : part[2]
-            ? "spookLink"
-            : part[3]
-              ? "spookBold"
-              : part[4]
-                ? "spookItalic"
-                : undefined;
+        const type = inlineTypes.find((_, index) => part[index + 1]);
         if (type)
           yield {
             start: start + part.index,

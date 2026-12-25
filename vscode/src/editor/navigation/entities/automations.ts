@@ -1,21 +1,16 @@
-import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isMap, isSeq, type YAMLMap } from "yaml";
 
 import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
+import { isSecretsFile } from "../../configuration/private-file.ts";
 import {
   type ConfigurationDocument,
   configurationYaml,
 } from "../../configuration/sections.ts";
-import { type Definition, literalId } from "./literal-id.ts";
+import { type Definition, literalId, plainRow } from "./literal-id.ts";
 
 function automation(row: YAMLMap) {
-  if (
-    row.tag ||
-    row.anchor ||
-    row.has("<<") ||
-    row.items.some(({ key }) => !isScalar(key) || key.tag || key.anchor)
-  )
-    return false;
+  if (!plainRow(row)) return false;
   const blueprint = row.get("use_blueprint", true);
   if (blueprint)
     return (
@@ -35,7 +30,7 @@ export function automationDefinitions(
   area: string | undefined,
   path: string,
 ): Definition[] {
-  if (!area || /(?:^|\/)secrets\.ya?ml$/i.test(path)) return [];
+  if (!area || isSecretsFile(path)) return [];
   const { contents, errors } = configurationYaml(doc);
   if (errors.length || contents?.anchor || contents?.tag) return [];
   const text = doc.getText();

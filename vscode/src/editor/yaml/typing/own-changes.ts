@@ -35,7 +35,7 @@ const messages = {
 export type Help = keyof typeof messages;
 
 export type Change = {
-  // Without it, the change is a part of the key somebody pressed.
+  // Without it, the change is a part of the key that was pressed.
   help?: Help;
   edits: Edit[];
   // A range that gets text on both sides of the cursor.
@@ -47,14 +47,14 @@ export type Change = {
 
 type Undoable = { before: string; spots: Span[] };
 type Page = { changes: Undoable[]; undone: Span[] };
-type Typed = { rangeOffset: number; rangeLength: number; text: string };
+type TextChange = { rangeOffset: number; rangeLength: number; text: string };
 
 const remembered = 10;
 const saidKey = "spook.typing.explained";
 
-// Where a spot is after an edit elsewhere, or nothing once somebody edits it.
+// Where a spot is after an edit elsewhere, or nothing once it is edited.
 // Enter or a space next to it leaves the spot as it is.
-function follow(spot: Span, changes: readonly Typed[]): Span | undefined {
+function follow(spot: Span, changes: readonly TextChange[]): Span | undefined {
   let shift = 0;
   for (const { rangeOffset, rangeLength, text } of changes) {
     const end = rangeOffset + rangeLength;
@@ -69,7 +69,7 @@ function follow(spot: Span, changes: readonly Typed[]): Span | undefined {
   return shift ? { start: spot.start + shift, end: spot.end + shift } : spot;
 }
 
-// Everything Spook changes while somebody types or pastes goes through here.
+// Everything Spook changes during typing or pasting goes through here.
 // One undo takes it away, and then Spook stays away from that spot.
 export function ownChanges(state: Pick<Memento, "get" | "update">) {
   const pages = new WeakMap<TextDocument, Page>();
@@ -125,9 +125,11 @@ export function ownChanges(state: Pick<Memento, "get" | "update">) {
   });
 
   return {
-    dispose: () => listener.dispose(),
+    dispose() {
+      listener.dispose();
+    },
 
-    // Somebody undid a change here, and did not touch it since.
+    // Whether a change was undone here, and the place was not touched since.
     undone(doc: TextDocument, { start, end }: Span) {
       return !!pages
         .get(doc)
@@ -138,8 +140,8 @@ export function ownChanges(state: Pick<Memento, "get" | "update">) {
       offered = { doc, edit, before: doc.getText() };
     },
 
-    // Make these changes in one step of undo. VS Code refuses when somebody
-    // typed on meanwhile.
+    // Make these changes in one step of undo. VS Code refuses when more was
+    // typed meanwhile.
     async apply(editor: TextEditor, changes: Change[]) {
       const { document: doc } = editor;
       const before = doc.getText();

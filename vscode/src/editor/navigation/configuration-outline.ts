@@ -1,6 +1,8 @@
 import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
+import { sectionDomain } from "../configuration/package-scope.ts";
+import { isOneScript } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { parseYaml } from "../yaml/parse.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
@@ -31,14 +33,12 @@ function flow(
     ? label(blueprint.get("name", true))
     : undefined;
   const title = alias ?? name ?? id;
-  const item = outlineItem(
-    map,
-    title ?? label(map.items[0]?.key) ?? map,
-    title?.value ?? fallback,
-    "group",
-    structure,
-    title !== id ? id?.value : undefined,
-  );
+  const item = outlineItem(map, title ?? label(map.items[0]?.key) ?? map, {
+    name: title?.value ?? fallback,
+    kind: "group",
+    children: structure,
+    detail: title !== id ? id?.value : undefined,
+  });
   // A script ID lives outside the script mapping even when its alias is selected.
   if (isScalar(key) && key.range) item.start = key.range[0];
   return item;
@@ -55,15 +55,7 @@ function automations(node: unknown) {
 
 function scripts(node: unknown) {
   if (!isMap(node)) return [];
-  const sequence = node.get("sequence", true);
-  const instance = node.get("use_blueprint", true);
-  if (
-    isScalar(node.get("alias", true)) ||
-    isSeq(sequence) ||
-    (isMap(sequence) && !sequence.has("sequence")) ||
-    (isMap(instance) && instance.has("path"))
-  )
-    return [flow(node, t("Script"), scriptOutline(node))];
+  if (isOneScript(node)) return [flow(node, t("Script"), scriptOutline(node))];
 
   const items: OutlineItem[] = [];
   for (const { key, value } of node.items) {
@@ -72,7 +64,7 @@ function scripts(node: unknown) {
     items.push(
       isMap(value)
         ? flow(value, id.value, scriptOutline(value), id)
-        : outlineItem(value, id, id.value, "group"),
+        : outlineItem(value, id, { name: id.value, kind: "group" }),
     );
   }
   return items;
@@ -87,7 +79,7 @@ function groups(
   for (const { key, value } of node.items) {
     const id = label(key);
     if (!id || !isNode(value)) continue;
-    const domain = id.value.split(" ")[0];
+    const domain = sectionDomain(id.value);
     let children: OutlineItem[] = [];
     if (level === "packages") children = groups(value, "package");
     else if (level === "homeassistant") {
@@ -98,9 +90,27 @@ function groups(
     else if (domain === "template") children = templateOutline(value);
     else if (level === "root" && domain === "homeassistant")
       children = groups(value, "homeassistant");
-    items.push(outlineItem(value, id, id.value, "group", children));
+    items.push(
+      outlineItem(value, id, { name: id.value, kind: "group", children }),
+    );
   }
   return items;
+}
+
+function outlineOf(node: unknown, domain: string | undefined) {
+  switch (domain) {
+    case "automation":
+      return automations(node);
+    case "script":
+      return scripts(node);
+    case "template":
+      return templateOutline(node);
+    case "packages":
+    case "homeassistant":
+      return groups(node, domain);
+    default:
+      return groups(node, "root");
+  }
 }
 
 export function configurationOutline(
@@ -108,18 +118,5 @@ export function configurationOutline(
   domain: string | undefined,
 ): OutlineItem[] {
   const { contents } = parseYaml(text, { customTags: placeholders });
-  const items =
-    domain === "automation"
-      ? automations(contents)
-      : domain === "script"
-        ? scripts(contents)
-        : domain === "template"
-          ? templateOutline(contents)
-          : groups(
-              contents,
-              domain === "packages" || domain === "homeassistant"
-                ? domain
-                : "root",
-            );
-  return trimOutline(text, items);
+  return trimOutline(text, outlineOf(contents, domain));
 }

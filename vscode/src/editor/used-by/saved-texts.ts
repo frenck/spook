@@ -6,16 +6,16 @@ import {
 } from "vscode";
 
 // A folder in the browser does not have to be made of files on this computer, so
-// what counts is that somebody opened it, not how its files are reached.
+// what counts is that it is open in VS Code, not how its files are reached.
 function watched({ uri }: TextDocument) {
   return (
     /\.(ya?ml|jinja)$/i.test(uri.path) && !!workspace.getWorkspaceFolder(uri)
   );
 }
 
-// The text of every open file from before somebody changed it. Saving moves it
-// along, but only when somebody asked for that: with a save after every pause,
-// a warning about the change would be gone before anybody could read it.
+// The text of every open file from before its changes. Saving moves it along,
+// but only a save by hand: with a save after every pause, a warning about the
+// change would be gone before it can be read.
 export function savedTexts(): Disposable & {
   get(doc: TextDocument): Promise<string | undefined>;
 } {
@@ -63,7 +63,7 @@ export function savedTexts(): Disposable & {
       const key = doc.uri.toString();
       if (!watched(doc)) return;
       if (!texts.has(key)) {
-        // VS Code brought this one back with changes nobody saved yet.
+        // VS Code brought this one back with changes that are not saved yet.
         const bytes = await workspace.fs.readFile(doc.uri).then(
           (value) => value,
           () => undefined,

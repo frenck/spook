@@ -31,6 +31,7 @@ export async function blueprintRoles(
   }
   await Promise.all(
     [...groups].map(async ([kind, files]) => {
+      // The roles are an extra. Without them, the results have no label.
       const installed = await blueprints(kind).catch(() => []);
       if (!current()) return;
       for (const [file, use] of files) {

@@ -3,7 +3,8 @@ import { isMap, isScalar, YAMLMap } from "yaml";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { reservedActionFields } from "../completion/action-fields.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
-import { parseYaml } from "../yaml/parse.ts";
+import { lineBreakOf } from "../yaml/lines.ts";
+import { parseYaml, sourceRange } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
 import { column } from "../yaml/spans.ts";
 import { scriptCallSites } from "./input-sites.ts";
@@ -15,10 +16,11 @@ function insert(
   missing: string[],
 ) {
   const path = launch ? ["data", "variables"] : ["data"];
+  const [stepStart, stepEnd] = sourceRange(step);
   let owner = step;
-  let start = step.range![1];
+  let start = stepEnd;
   let empty: [number, number] | undefined;
-  let indent = column(text, step.range![0]);
+  let indent = column(text, stepStart);
   let width = 2;
   const lines: string[] = [];
   for (const key of path) {
@@ -73,7 +75,7 @@ function insert(
   } else {
     while (start < text.length && !/[\r\n]/.test(text[start])) start++;
   }
-  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text);
   const addition = newline + lines.join(newline);
   if (empty)
     return {

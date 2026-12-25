@@ -7,7 +7,7 @@ export function affectedFiles(data: Project) {
   const roots = new Set([configuration, ...data.dashboards]);
   const cache = new Map<string, { detail: string; partial: boolean }>();
 
-  return (path: string, includeSelf = false) => {
+  return (path: string, includeSelf: boolean) => {
     // Merge warnings apply to the specific directory include that caused
     // them, not every file that happens to include the same definition.
     const key = includeSelf ? "merge:" + path : "file:" + path;

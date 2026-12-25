@@ -28,7 +28,7 @@ async function show(doc: TextDocument, start = 0) {
   });
 }
 
-// Goes to somebody who uses it, right at the place where that happens.
+// Goes to the document that uses it, right at the place where that happens.
 export function userOpener(options: Options) {
   const { current, away, lookup, openReference, openLoaded } = options;
 
@@ -67,7 +67,7 @@ export function userOpener(options: Options) {
       onScreen(key, ref, remote?.home ?? gone?.home) ??
       (remote && (await openReference(remote, ref, key)));
     if (!doc) return gone && tellAway(gone);
-    // Somebody can have changed it since it was counted.
+    // It can have changed since it was counted.
     const [found] = usersIn({ ref, key, text: doc.getText() }, target);
     await show(doc, found?.start);
   };

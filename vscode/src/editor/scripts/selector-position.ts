@@ -34,7 +34,8 @@ export function selectorProbe(text: string, offset: number) {
   if (!suffix.startsWith(quote)) return;
   const tail = suffix.slice(quote.length);
   if (!/^(?:[ \t]*|[ \t]+#.*)$/.test(tail)) return;
-  const start = offset - (key?.[2] ?? scalar![4]).length - quote.length;
+  const typed = key?.[2] ?? scalar?.[4] ?? "";
+  const start = offset - typed.length - quote.length;
   const end = offset + quote.length;
   const replacement = key ? marker + ": null" : marker;
   const probe = text.slice(0, start) + replacement + text.slice(end);

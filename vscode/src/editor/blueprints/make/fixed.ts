@@ -1,14 +1,15 @@
 import { possibleCredential } from "../../configuration/credentials.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
+import { scriptControls } from "../../scripts/identities.ts";
 import { type Candidate, isThing } from "./candidates.ts";
 import type { Input } from "./inputs.ts";
-import type { Mention } from "./mentions.ts";
+import { isInUse } from "./mentions.ts";
 import { spotsIn } from "./scope.ts";
 import type { Source } from "./source.ts";
 
-// Something in the blueprint that another home does not have, or that nobody
-// else should get.
-export type Fixed = {
+// Something in the blueprint that another home does not have, or that should
+// not leave this one.
+export type HomeSpecific = {
   kind:
     | "entity"
     | "device"
@@ -26,9 +27,10 @@ export type Fixed = {
 
 // These are in every home.
 const everywhere = new Set([
-  ...["script.turn_on", "script.turn_off", "script.toggle", "script.reload"],
-  ...["notify.notify", "notify.persistent_notification"],
-  ...["notify.send_message"],
+  ...scriptControls,
+  "notify.notify",
+  "notify.persistent_notification",
+  "notify.send_message",
 ]);
 
 const address = new RegExp(
@@ -44,17 +46,14 @@ const address = new RegExp(
   "gi",
 );
 
-const shows = (mention: Mention) =>
-  mention.how !== "left" || !["text", "comment"].includes(mention.why);
-
 // What stays the way it is, in the order of the text.
 export function fixedIn(
   { root, text }: Source,
   candidates: Candidate[],
   inputs: Input[],
-): Fixed[] {
-  const found = new Map<string, Fixed>();
-  function add(kind: Fixed["kind"], value: string, place: number) {
+): HomeSpecific[] {
+  const found = new Map<string, HomeSpecific>();
+  function add(kind: HomeSpecific["kind"], value: string, place: number) {
     const key = JSON.stringify([kind, value]);
     const known = found.get(key) ?? { kind, value, places: [] };
     if (!known.places.includes(place)) known.places.push(place);
@@ -75,9 +74,9 @@ export function fixedIn(
     if (!secret && (!isThing(kind) || chosen.has(candidate))) continue;
     for (const mention of mentions) {
       if (isGone(mention.start)) continue;
-      // Everybody who gets the blueprint can read a comment.
+      // A comment goes along with the blueprint.
       if (secret) add("secret", "", mention.start);
-      else if (shows(mention)) add(kind, String(value), mention.start);
+      else if (isInUse(mention)) add(kind, String(value), mention.start);
     }
   }
 
@@ -108,7 +107,7 @@ export function fixedIn(
 }
 
 // A script is an entity and an action. Once is enough.
-function withoutDoubles(all: Fixed[]) {
+function withoutDoubles(all: HomeSpecific[]) {
   const entities = new Map(
     all.flatMap((one) => (one.kind === "entity" ? [[one.value, one]] : [])),
   );

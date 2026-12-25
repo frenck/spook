@@ -35,6 +35,7 @@ export function entityCursor(
     if (!directScript(id)) return;
     const home = sources.homeData?.();
     if (!home?.supportsScriptIdentities) return id;
+    // Without an answer, the entity behind this action is not sure.
     return (await home.scripts().catch(() => undefined))?.entity(id);
   }
 
@@ -57,6 +58,7 @@ export function entityCursor(
       ) {
         if (!sources.resolve || !sources.inputEntity || !workspace.isTrusted)
           return;
+        // Without the blueprint, nothing tells whether an input holds an entity.
         const source = await sources
           .resolve(doc, offset)
           .catch(() => undefined);

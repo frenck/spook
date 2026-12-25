@@ -135,7 +135,9 @@ export function registerStepWrapping(
           };
           result.push(action);
         }
-        return result.filter(({ kind }) => !only || only.contains(kind!));
+        return result.filter(
+          ({ kind }) => !only || (kind && only.contains(kind)),
+        );
       },
     },
     {
@@ -162,6 +164,7 @@ export function registerStepWrapping(
         return;
       }
 
+      // This warns early about a name that is taken. Saving checks it again.
       const catalog = await source.data.actions().catch(() => undefined);
       const name = await window.showInputBox({
         title: t("Move to a new script"),

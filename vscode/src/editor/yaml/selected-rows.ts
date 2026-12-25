@@ -1,14 +1,7 @@
-import {
-  isMap,
-  isNode,
-  isSeq,
-  type Node,
-  visit,
-  type YAMLMap,
-  type YAMLSeq,
-} from "yaml";
+import { isMap, isNode, isSeq, visit, type YAMLMap, type YAMLSeq } from "yaml";
 
 import { lineEnd, lineStart } from "./lines.ts";
+import { sourceOf } from "./parse.ts";
 
 export type Rows = {
   root: YAMLMap;
@@ -47,7 +40,7 @@ export function selectedRows(
       });
       if (!touched.length) return;
       const [{ start, index }] = touched;
-      const { end } = touched.at(-1)!;
+      const { end } = touched[touched.length - 1];
       if (from < start || to > end) return;
 
       const lines = text.slice(start, end).split(/\r?\n/);
@@ -73,12 +66,8 @@ export function rowLines(text: string, row: unknown) {
   const start = lineStart(text, row.range[0]);
   if (!/^ *- +$/.test(text.slice(start, row.range[0]))) return;
 
-  const last = row.range[0] + content(text, row);
+  const last = row.range[0] + sourceOf(text, row).length;
   return { start, end: lineEnd(text, last) };
-}
-
-function content(text: string, { range }: Node) {
-  return text.slice(range![0], range![1]).trimEnd().length;
 }
 
 // The rows of a list as they would be one level or more to the left or right.

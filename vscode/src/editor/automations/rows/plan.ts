@@ -1,7 +1,9 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import type { DocumentKind } from "../../drafts/draft.ts";
-import { lineStart } from "../../yaml/lines.ts";
+import { lineBreakOf, lineStart } from "../../yaml/lines.ts";
+import { sourceRange } from "../../yaml/parse.ts";
+import { pairOf } from "../../yaml/plain.ts";
 import {
   rowLines,
   type Rows,
@@ -79,7 +81,7 @@ function move(text: string, rows: Rows, up: boolean): RowEdit | undefined {
 }
 
 function duplicate(text: string, { start, end, indent }: Rows): RowEdit {
-  const newline = text.slice(0, end).includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text.slice(0, end));
   const copy = text.slice(start, end);
   return {
     start: end,
@@ -87,10 +89,6 @@ function duplicate(text: string, { start, end, indent }: Rows): RowEdit {
     text: newline + copy,
     cursor: end + newline.length + indent,
   };
-}
-
-function enabledPair(row: YAMLMap) {
-  return row.items.find(({ key }) => isScalar(key) && key.value === "enabled");
 }
 
 // Whether every one of these rows is switched off. A template decides for
@@ -110,10 +108,10 @@ function toggle(text: string, rows: Rows): RowEdit | undefined {
   const { start, end, indent } = rows;
   let result = text.slice(start, end);
   for (const row of [...rows.rows].reverse()) {
-    const pair = enabledPair(row);
+    const pair = pairOf(row, "enabled");
     const value = pair && isScalar(pair.value) ? pair.value.range : undefined;
-    if (value) {
-      const key = isScalar(pair!.key) ? pair!.key.range![0] : value[0];
+    if (pair && value) {
+      const [key] = sourceRange(pair.key);
       const line = lineStart(text, key);
       const after = text.indexOf("\n", value[1]);
       const lineBreak = after < 0 ? text.length : after;
@@ -133,7 +131,10 @@ function toggle(text: string, rows: Rows): RowEdit | undefined {
       continue;
     }
     if (disabled) continue;
-    const at = rowLines(text, row)!.end - start;
+
+    const lines = rowLines(text, row);
+    if (!lines) return;
+    const at = lines.end - start;
     result =
       result.slice(0, at) +
       "\n" +
@@ -163,7 +164,7 @@ function unwrap(text: string, rows: Rows): RowEdit | undefined {
   const { start, end, indent } = rows;
   const lines = rowsAtIndent(text, stepsInside(rows.rows[0]), indent);
   if (!lines) return;
-  const newline = text.slice(start, end).includes("\r\n") ? "\r\n" : "\n";
+  const newline = lineBreakOf(text.slice(start, end));
   return { start, end, text: lines.join(newline), cursor: start + indent };
 }
 

@@ -1,6 +1,7 @@
 import { isMap, isScalar, type Pair, type YAMLMap } from "yaml";
 
 import { lineStart } from "../../yaml/lines.ts";
+import { pairOf } from "../../yaml/plain.ts";
 import type { Edit } from "../../yaml/spans.ts";
 import { applyEdits } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
@@ -16,11 +17,11 @@ export type Left = {
   input: Input;
   line: number;
   why: Why;
-  // The variable has the value there, for whoever changes the line by hand.
+  // Whether there is a variable with the value, to change the line by hand.
   variable: boolean;
 };
 
-export type Made = {
+export type NewBlueprint = {
   text: string;
   left: Left[];
   // The value each input has now.
@@ -31,14 +32,14 @@ export type Made = {
   lineOf(offset: number): number;
 };
 
-// The blueprint of an automation or script. It is the text somebody wrote with
-// inputs in it, so its comments and its order stay.
+// The blueprint of an automation or script. It is the same text with inputs in
+// it, so its comments and its order stay.
 export function makeBlueprint(
   source: Source,
   about: About,
   inputs: Input[],
   home?: Details,
-): Made | undefined {
+): NewBlueprint | undefined {
   const { root, text } = source;
   // The name and what it is for go to the top, and an ID is of one automation.
   const moved = root.items
@@ -54,7 +55,7 @@ export function makeBlueprint(
     for (const mention of candidate.mentions) {
       const { start, end, how } = mention;
       if (how === "left") {
-        // Nothing uses it yet. Somebody who changes the line by hand does.
+        // Nothing uses the variable yet. It is there to change the line by hand.
         if (byHand(mention.why) && mention.scope) scopes.add(mention.scope);
         continue;
       }
@@ -169,7 +170,7 @@ function header(
   );
 }
 
-// The next home has other entities, and a password is of nobody else.
+// The next home has other entities, and a password stays in this one.
 function hasDefault({ kind }: Candidate) {
   return !isThing(kind) && kind !== "secret";
 }
@@ -182,11 +183,10 @@ function withoutSetting(text: string, { key, value }: Pair): Edit {
   // Text over several lines has its last line break already.
   if (text[end - 1] === "\n") return { start, end, text: "" };
 
-  const rest = /[^\n]*\n?/y;
-  rest.lastIndex = end;
-  const [line] = rest.exec(text)!;
-  const comment = line.indexOf("#");
-  end += comment < 0 ? line.length : comment;
+  const newline = text.indexOf("\n", end);
+  const nextLine = newline < 0 ? text.length : newline + 1;
+  const comment = text.slice(end, nextLine).indexOf("#");
+  end = comment < 0 ? nextLine : end + comment;
   return { start, end, text: "" };
 }
 
@@ -200,9 +200,7 @@ function declaration(
 ): Edit | string | undefined {
   const lines = (indent: string) =>
     ids.map((id) => `${indent}${id}: !input ${id}\n`).join("");
-  const pair = root.items.find(
-    ({ key }) => isScalar(key) && key.value === setting,
-  );
+  const pair = pairOf(root, setting);
   if (!pair) return `${setting}:\n${lines("  ")}`;
 
   const { value } = pair;

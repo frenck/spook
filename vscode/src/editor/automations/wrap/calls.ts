@@ -8,7 +8,7 @@ import { actionSteps, steps } from "../automation-rows.ts";
 type ScriptCall = { id: string; start: number; end: number };
 
 // Only steps count. The data of an event or a call can have an `action` too,
-// and that is of whoever takes it.
+// and that is not a call by this automation or script.
 function* allSteps(root: YAMLMap) {
   yield* actionSteps(root);
 

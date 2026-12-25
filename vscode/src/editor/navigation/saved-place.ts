@@ -29,7 +29,7 @@ export function placeIn(text: string, { path, text: written }: SavedPlace) {
   try {
     found = validationLocations(text)(path);
   } catch {
-    // Somebody is halfway through a line.
+    // A line that is still being typed cannot be read.
     return;
   }
   if (!found.exact) return;

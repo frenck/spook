@@ -16,7 +16,7 @@ import {
   rangeBetween,
 } from "../configuration/project-location.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   projectUri,
 } from "../configuration/workspace.ts";
 import { scriptLookup } from "./script-lookup.ts";
@@ -50,11 +50,18 @@ type Choice = QuickPickItem & {
 
 const referenceLimit = 1000;
 
-type Projects = ReturnType<typeof configurationProjects>;
-type Linked = (folder: WorkspaceFolder) => boolean;
 type Current = () => boolean;
-type Live = Parameters<typeof scriptLookup>[0];
-type Data = NonNullable<Awaited<ReturnType<Projects["forFolder"]>>>["data"];
+// The folders that are linked to a home, for as long as that home stays.
+type LinkedFolders = {
+  projects: ConfigurationProjects;
+  linked: (folder: WorkspaceFolder) => boolean;
+  current: Current;
+  // Which names the scripts of the home have by now.
+  live?: Parameters<typeof scriptLookup>[0];
+};
+type Data = NonNullable<
+  Awaited<ReturnType<ConfigurationProjects["forFolder"]>>
+>["data"];
 type Group = {
   folder: WorkspaceFolder;
   valid: Current;
@@ -63,12 +70,9 @@ type Group = {
 };
 
 async function references(
-  projects: Projects,
+  { projects, linked, current, live }: LinkedFolders,
   folders: WorkspaceFolder[],
-  linked: Linked,
   id: string,
-  current: Current,
-  live?: Live,
 ) {
   const lookup =
     live && id.startsWith("script.")
@@ -77,6 +81,7 @@ async function references(
           () => workspace.isTrusted && current() && folders.some(linked),
         )
       : undefined;
+  // A folder that cannot be read makes the result partial, further down.
   const [loaded, identities] = await Promise.all([
     Promise.all(
       folders.map((folder) =>
@@ -141,24 +146,22 @@ type Hit = {
 };
 
 export async function linkedReferences(
-  projects: Projects,
-  linked: Linked,
+  home: LinkedFolders,
   id: string,
-  current: Current,
   includeRoles = false,
-  live?: Live,
 ): Promise<{
   hits: Hit[];
   truncated: boolean;
   limited?: boolean;
   current: Current;
 }> {
+  const { linked, current } = home;
   const hits: Hit[] = [];
   if (!workspace.isTrusted || !current())
     return { hits, truncated: false, current };
   const folders = (workspace.workspaceFolders ?? []).filter(linked);
   if (!folders.length) return { hits, truncated: false, current };
-  const result = await references(projects, folders, linked, id, current, live);
+  const result = await references(home, folders, id);
   if (!result) return { hits, truncated: true, current: () => false };
   const { verified, stillValid } = result;
   const checks = result.groups.map((group) => group.valid);
@@ -203,12 +206,10 @@ export async function linkedReferences(
 // Resolve from the linked folders, even when the editor has no active document.
 // Do not put YAML excerpts in the picker. A nearby field could contain a secret.
 export async function showConfigurationReferences(
-  projects: Projects,
-  linked: Linked,
+  home: LinkedFolders,
   id: string,
-  current: Current,
-  live?: Live,
 ): Promise<void> {
+  const { linked, current } = home;
   if (!workspace.isTrusted || !current()) return;
   const folders = (workspace.workspaceFolders ?? []).filter(linked);
   if (!folders.length) {
@@ -218,7 +219,7 @@ export async function showConfigurationReferences(
     return;
   }
 
-  const result = await references(projects, folders, linked, id, current, live);
+  const result = await references(home, folders, id);
   if (!result || !(await result.stillValid())) return;
   const items: Choice[] = [];
   const { partial } = result;

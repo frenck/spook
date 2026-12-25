@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { parseYaml } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
 import type { Span } from "../yaml/spans.ts";
+import { insideQuotes } from "../yaml/text-range.ts";
 
 type Key = Span & { name: string };
 
@@ -12,7 +13,6 @@ type Key = Span & { name: string };
 function literalKey(key: unknown): Key | undefined {
   if (
     !isScalar(key) ||
-    !key.range ||
     key.tag ||
     key.anchor ||
     typeof key.value !== "string" ||
@@ -22,12 +22,8 @@ function literalKey(key: unknown): Key | undefined {
   )
     return;
 
-  let [start, end] = key.range;
-  if (key.type === "QUOTE_DOUBLE" || key.type === "QUOTE_SINGLE") {
-    start += 1;
-    end -= 1;
-  }
-  return { name: key.value, start, end };
+  const range = insideQuotes(key);
+  return range && { name: key.value, ...range };
 }
 
 function entries(

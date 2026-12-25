@@ -15,7 +15,10 @@ import { accessible } from "../../accessibility.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import { firstOf } from "../../first-of.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { folderOf } from "../workspace.ts";
 import { managedEdits, managedFile } from "./managed-edits.ts";
+
+const managedKinds = ["automation", "script", "scene"] as const;
 
 export function registerCompetingEdits(
   context: ExtensionContext,
@@ -31,37 +34,13 @@ export function registerCompetingEdits(
   status.name = t("Spook linked file changes");
 
   function source(doc: TextDocument) {
-    const { uri } = doc;
-    if (
-      doc.isClosed ||
-      !workspace.isTrusted ||
-      uri.scheme === "spook" ||
-      uri.query ||
-      uri.fragment
-    )
-      return;
-    const kind = uri.path.endsWith("/automations.yaml")
-      ? "automation"
-      : uri.path.endsWith("/scripts.yaml")
-        ? "script"
-        : uri.path.endsWith("/scenes.yaml")
-          ? "scene"
-          : undefined;
-    if (!kind) return;
-    const folder = workspace.getWorkspaceFolder(uri);
-    if (
-      folder &&
-      folder.uri.scheme === uri.scheme &&
-      (folder.uri.authority === uri.authority ||
-        (uri.scheme === "spook-config" &&
-          folder.uri.authority.toLowerCase() ===
-            uri.authority.toLowerCase())) &&
-      folder.uri.path.replace(/\/$/, "") + "/" + managedFile(kind) ===
-        uri.path &&
-      linked(folder)
-    )
-      return kind;
-    return;
+    const folder = doc.isClosed ? undefined : folderOf(doc.uri);
+    if (!folder) return;
+    const root = folder.uri.path.replace(/\/$/, "");
+    const kind = managedKinds.find(
+      (kind) => doc.uri.path === root + "/" + managedFile(kind),
+    );
+    if (kind && linked(folder)) return kind;
   }
 
   // Home Assistant rewrites the whole file even for an unrelated item.

@@ -5,12 +5,12 @@ import {
   misfitDetail,
   misfitText,
   neverCounted,
-  type Told,
+  type Usage,
   usedByLine,
   type UserKind,
 } from "../../../src/editor/used-by/words.ts";
 
-function line(told: Partial<Told> = {}, ...kinds: (UserKind | "misfit")[]) {
+function line(usage: Partial<Usage> = {}, ...kinds: (UserKind | "misfit")[]) {
   return usedByLine({
     kind: "script",
     self: false,
@@ -23,7 +23,7 @@ function line(told: Partial<Told> = {}, ...kinds: (UserKind | "misfit")[]) {
         ? { kind: "automation", misfit: true }
         : { kind, misfit: false },
     ),
-    ...told,
+    ...usage,
   });
 }
 

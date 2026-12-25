@@ -10,6 +10,7 @@ import {
 
 import { t } from "../../i18n.ts";
 import { openDocument } from "../open-document.ts";
+import { configurationScheme } from "../workspace/home-workspace.ts";
 import { configuration, type Entry, projectPath } from "./paths.ts";
 import {
   type Link,
@@ -33,7 +34,7 @@ export function folderOf(uri: Uri) {
     folder &&
     folder.uri.scheme === uri.scheme &&
     (folder.uri.authority === uri.authority ||
-      (uri.scheme === "spook-config" &&
+      (uri.scheme === configurationScheme &&
         folder.uri.authority.toLowerCase() === uri.authority.toLowerCase()))
   )
     return folder;
@@ -41,6 +42,19 @@ export function folderOf(uri: Uri) {
 
 export function projectUri(folder: WorkspaceFolder, path: string) {
   return Uri.joinPath(folder.uri, ...path.split("/"));
+}
+
+// VS Code can make new objects for folders that did not change.
+export function sameFolders(
+  one: readonly WorkspaceFolder[],
+  other: readonly WorkspaceFolder[],
+) {
+  return (
+    one.length === other.length &&
+    one.every(
+      ({ uri }, index) => uri.toString() === other[index].uri.toString(),
+    )
+  );
 }
 
 // What is linked to a home, without the folder of the home itself.
@@ -144,6 +158,7 @@ async function load(
     try {
       return await workspace.fs.stat(uri);
     } catch {
+      // This only looks ahead. The read of the file itself reports what is wrong.
       return;
     }
   }
@@ -160,6 +175,7 @@ async function load(
         looks.set(path, stat(uri));
       } else {
         if (reads.size >= 4) break;
+        // A read that fails here is tried again once the file is needed.
         reads.set(
           path,
           readYaml(folder, uri, signal).catch(() => undefined),
@@ -204,7 +220,8 @@ async function load(
           if (listings.size < 256) listings.set(path, entries);
           return entries;
         },
-        prefetch: folder.uri.scheme === "spook-config" ? prefetch : undefined,
+        prefetch:
+          folder.uri.scheme === configurationScheme ? prefetch : undefined,
         read,
         open: (path) => openDocument(projectUri(folder, path)),
       },
@@ -225,6 +242,8 @@ export type ConfigurationSource = {
   secretRefs: ReturnType<Project["secretRefs"]>;
   secrets: () => Promise<SecretCatalog>;
 };
+
+export type ConfigurationProjects = ReturnType<typeof configurationProjects>;
 
 export function configurationProjects() {
   // Retain file metadata and navigation indexes, never source YAML. Each new
@@ -297,18 +316,10 @@ export function configurationProjects() {
       const controller = new AbortController();
       const parsed = record?.parsed ?? new Map<string, ParsedFile>();
       const listings = new Map(record?.listings);
-      const roots = (workspace.workspaceFolders ?? []).map((root) =>
-        root.uri.toString(),
-      );
+      const roots = [...(workspace.workspaceFolders ?? [])];
       record = {
         controller,
-        sameRoots() {
-          const now = workspace.workspaceFolders ?? [];
-          return (
-            roots.length === now.length &&
-            now.every((root, index) => root.uri.toString() === roots[index])
-          );
-        },
+        sameRoots: () => sameFolders(roots, workspace.workspaceFolders ?? []),
         task: load(folder, controller.signal, parsed, listings),
         secrets: record?.secrets ?? secretLookup(folder),
         listings,
@@ -359,6 +370,7 @@ export function configurationProjects() {
       !doc.isClosed &&
       version === doc.version;
     const path = projectPath(folder, doc.uri);
+    // A file the project cannot place gets no help from Spook.
     const links =
       data.links.get(path) ??
       ((await data.isBlueprint(path).catch(() => false)) ||

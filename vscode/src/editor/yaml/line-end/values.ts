@@ -10,7 +10,7 @@ import {
 
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { CompletionSource } from "../../completion/source.ts";
-import { parseYaml } from "../parse.ts";
+import { parseYaml, sourceRange } from "../parse.ts";
 import type { Edit, Span } from "../spans.ts";
 
 type Document = Pick<CompletionSource, "text" | "kind">;
@@ -117,7 +117,7 @@ function touches(node: unknown, { start, end }: Span) {
 }
 
 // Where Spook wrote quotes in a document. The places move along with what
-// changes around them, and one that somebody edits is no longer ours.
+// changes around them. One that the person typing edits is theirs from then on.
 export class WrittenQuotes {
   private places: Span[] = [];
   private writing: Edit[] = [];
@@ -196,7 +196,7 @@ export function quotedStates(
     if (isAlias(value) || !touches(value, line)) continue;
     for (const node of values(value)) {
       if (!plain(node) || !native.test(node.source)) continue;
-      const [start, end] = node.range!;
+      const [start, end] = sourceRange(node);
       edits.push({ start, end, text: JSON.stringify(node.source) });
     }
   }
@@ -204,7 +204,7 @@ export function quotedStates(
 }
 
 // An attribute keeps its own type, so 5 and "5" are not the same there. Only
-// take away quotes that nobody typed.
+// take away quotes that Spook wrote.
 function nativeAgain(value: unknown, ours: (value: Span) => boolean): Edit[] {
   return values(value).flatMap((node) => {
     if (!isScalar(node) || node.type !== "QUOTE_DOUBLE" || !node.range)
@@ -240,7 +240,7 @@ export function clockDurations({ text, kind }: Document, line: Span): Edit[] {
     if (!plain(node) || !touches(node, line)) continue;
     const time = clockTime(node.source);
     if (!time) return [];
-    const [start, end] = node.range!;
+    const [start, end] = sourceRange(node);
     return [{ start, end, text: JSON.stringify(time) }];
   }
   return [];

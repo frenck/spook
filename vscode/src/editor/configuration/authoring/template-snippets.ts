@@ -1,5 +1,5 @@
 import { t } from "../../../i18n.ts";
-import { lineStart } from "../../yaml/lines.ts";
+import { lineBreakOf, lineStart } from "../../yaml/lines.ts";
 import { configurationSuggestions } from "./configuration-key.ts";
 
 type Snippet = { label: string; start: number; insert: string };
@@ -31,7 +31,7 @@ export function templateSnippets(
   if (!keys.some(({ key }) => key === "use_blueprint")) return [];
 
   // Include the dash and its padding in the column of the first key.
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const eol = lineBreakOf(text);
   const child = eol + " ".repeat(start - line + space.length + 2);
   return [
     {

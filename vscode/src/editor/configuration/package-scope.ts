@@ -2,6 +2,18 @@ import { isMap } from "yaml";
 
 import type { ConfigurationSource } from "./workspace.ts";
 
+const containers = new Set(["root", "package", "packages", "homeassistant"]);
+
+// Whether a file can have the sections of more than one integration.
+export function mayHoldSections(area: string | undefined) {
+  return area !== undefined && containers.has(area);
+}
+
+// A second section of one integration has a name behind it, like "sensor two".
+export function sectionDomain(key: string) {
+  return key.split(" ")[0];
+}
+
 // A named directory puts the package name in the filename. A merged
 // directory and an included packages map keep it one level above the domains.
 export function flowContext({

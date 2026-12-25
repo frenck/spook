@@ -1,7 +1,7 @@
 import { scriptDraftFields } from "../scripts/draft-fields.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { directScript, type scriptIdentities } from "../scripts/identities.ts";
-import { scriptCallSites } from "../scripts/input-sites.ts";
+import { scriptFieldAt } from "../scripts/input-sites.ts";
 import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
 import { type Section, sectionMapping, sections } from "./sections.ts";
@@ -112,23 +112,21 @@ export async function scriptFieldDefinition(
     (section) => section.start <= offset && offset < section.end,
   );
   if (!source) return;
-  for (const call of scriptCallSites(source)) {
-    const field = call.fields.find(
-      ({ start, end }) => start <= offset && offset <= end,
-    );
-    if (!field) continue;
-    // A launch uses the entity ID, which can differ from the script key.
-    const action = call.entity
-      ? (await scripts?.().catch(() => undefined))?.action(call.entity)
-      : call.action;
-    if (!action) return;
-    const resolved = await scriptBody(data, path, text, action);
-    if (!resolved) return;
-    const { target, body } = resolved;
-    const span = scriptFieldRange(body.text, field.id);
-    if (!span) return;
-    const start = data.linePos(target, body.start + span.start);
-    const end = data.linePos(target, body.start + span.end);
-    if (start && end) return { path: target, start, end };
-  }
+  const field = scriptFieldAt(source, offset);
+  if (!field) return;
+
+  // A launch uses the entity ID, which can differ from the script key.
+  const { call, name } = field;
+  const action = call.entity
+    ? (await scripts?.().catch(() => undefined))?.action(call.entity)
+    : call.action;
+  if (!action) return;
+  const resolved = await scriptBody(data, path, text, action);
+  if (!resolved) return;
+  const { target, body } = resolved;
+  const span = scriptFieldRange(body.text, name);
+  if (!span) return;
+  const start = data.linePos(target, body.start + span.start);
+  const end = data.linePos(target, body.start + span.end);
+  if (start && end) return { path: target, start, end };
 }

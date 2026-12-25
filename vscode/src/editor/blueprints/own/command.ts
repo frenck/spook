@@ -26,7 +26,7 @@ type Host = {
   current: () => Remote | undefined;
   away: () => Away | undefined;
   lookup: (uri: Uri) => Draft | undefined;
-  // Gives a check that fails once somebody signs out or chooses another home.
+  // Gives a check that fails after signing out or choosing another home.
   sameVisit: () => () => boolean;
 };
 

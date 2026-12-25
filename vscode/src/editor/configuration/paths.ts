@@ -44,6 +44,11 @@ export function join(parent: string, name: string) {
   return parent ? parent + "/" + name : name;
 }
 
+// With !include_dir_named, what is in a file gets the name of that file.
+export function nameOfFile(path: string) {
+  return path.slice(path.lastIndexOf("/") + 1).replace(/\.ya?ml$/i, "");
+}
+
 export function projectPaths(files: ProjectFiles) {
   const directories = new Map<string, Promise<Entry[]>>();
   let limited = false;

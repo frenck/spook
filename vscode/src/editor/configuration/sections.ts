@@ -1,11 +1,11 @@
 import type { TextDocument } from "vscode";
-import { isMap, isScalar, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { rows } from "../automations/automation-rows.ts";
 import { lineStart } from "../yaml/lines.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
-import { integrationMaps } from "./package-scope.ts";
+import { integrationMaps, sectionDomain } from "./package-scope.ts";
 import { placeholders } from "./tags.ts";
 
 type Kind = "automation" | "script";
@@ -15,17 +15,28 @@ export type ValidationSection = Omit<Section, "kind"> & {
   kind: Kind | "dashboard";
 };
 
-// A script include can hold one script or a dictionary keyed by script ID.
+// Whether this is a script, and not a mapping with a script behind every ID. A
+// script can have "sequence" as its ID, which then holds one of its own.
+export function isOneScript(map: YAMLMap) {
+  const sequence = map.get("sequence", true);
+  const instance = map.get("use_blueprint", true);
+  return (
+    isScalar(map.get("alias", true)) ||
+    isSeq(sequence) ||
+    (isMap(sequence) && !sequence.has("sequence")) ||
+    (isMap(instance) && instance.has("path"))
+  );
+}
+
+// The same for a script that is still being typed, or a blueprint of one.
 function* scripts(value: unknown): Generator<YAMLMap> {
   if (!isMap(value)) return;
   const sequence = value.get("sequence", true);
-  const instance = value.get("use_blueprint", true);
   const blueprint = value.get("blueprint", true);
   if (
-    (sequence && !(isMap(sequence) && sequence.has("sequence"))) ||
-    (isMap(instance) && instance.has("path")) ||
-    (isMap(blueprint) && blueprint.get("domain") === "script") ||
-    isScalar(value.get("alias", true))
+    isOneScript(value) ||
+    (sequence && !isMap(sequence)) ||
+    (isMap(blueprint) && blueprint.get("domain") === "script")
   ) {
     yield value;
     return;
@@ -60,10 +71,16 @@ export function cachedAnalysis<T>(
   };
 }
 
-const syntax = cachedAnalysis((doc) => parseYaml(doc.getText()));
+export const configurationYaml: (doc: ConfigurationDocument) => YamlDocument =
+  cachedAnalysis((doc) => parseYaml(doc.getText()));
 
-export function configurationYaml(doc: ConfigurationDocument) {
-  return syntax(doc);
+// A field name that is being typed is a key already. Any other mistake can give
+// everything around it another meaning.
+export function isUnreadable({ errors }: YamlDocument, text: string) {
+  return errors.some(
+    ({ code, pos }) =>
+      code !== "MISSING_CHAR" || !/^[a-zA-Z0-9_]+$/.test(text.slice(...pos)),
+  );
 }
 
 // The last sections of a document that could be read.
@@ -146,15 +163,7 @@ export function parsedSections(
     !["automation", "script", "homeassistant", "packages"].includes(domain)
   )
     return [];
-  // A field name being typed is still an unambiguous mapping key.
-  if (
-    doc.errors.some(
-      (error) =>
-        error.code !== "MISSING_CHAR" ||
-        !/^[a-zA-Z0-9_]+$/.test(text.slice(...error.pos)),
-    )
-  )
-    return [];
+  if (isUnreadable(doc, text)) return [];
   const result: Section[] = [];
   function collect(kind: Kind, value: unknown) {
     for (const map of kind === "automation" ? rows(value) : scripts(value)) {
@@ -186,7 +195,7 @@ export function parsedSections(
     if (!isMap(root)) return;
     for (const pair of root.items) {
       if (!isScalar(pair.key)) continue;
-      const kind = String(pair.key.value).split(" ")[0];
+      const kind = sectionDomain(String(pair.key.value));
       if (kind === "automation" || kind === "script") collect(kind, pair.value);
     }
   }
@@ -255,6 +264,7 @@ export function sectionEditable(
     checkSectionEdit(doc, section);
     return true;
   } catch {
+    // An anchor or a tag around the section can affect more than this part.
     return false;
   }
 }

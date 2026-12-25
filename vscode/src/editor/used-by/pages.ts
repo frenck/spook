@@ -12,7 +12,7 @@ import {
   sections,
 } from "../configuration/sections.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   projectUri,
 } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
@@ -32,7 +32,7 @@ import {
 // What one document has that others can use.
 export type Page = {
   subjects: Subject[];
-  // The same from before the change. Nothing when nobody knows that.
+  // The same from before the change, when that is known.
   before?: Subject[];
   // Whether it is about the home, so what that home knows counts too.
   home: boolean;
@@ -47,14 +47,14 @@ export type Page = {
 
 type PageSources = {
   lookup(uri: Uri): Draft | undefined;
-  projects: ReturnType<typeof configurationProjects>;
+  projects: ConfigurationProjects;
   macros: ReturnType<typeof macroFiles>;
   // The text from before the changes on the screen.
   saved(doc: TextDocument): Promise<string | undefined>;
   // The home every answer is from, also when it is away.
   home(): string | undefined;
   belongs(folder: WorkspaceFolder): boolean;
-  // Whether somebody lets checks of files ask the home.
+  // Whether a setting lets checks of files ask the home.
   asksHome(): boolean;
 };
 
@@ -77,7 +77,7 @@ export function pages(sources: PageSources) {
     folder: WorkspaceFolder,
     withMacros: boolean,
   ): Promise<Folder | undefined> {
-    // Somebody typing in another file ends the reading of the folder.
+    // Typing in another file ends the reading of the folder, so try again.
     let project;
     for (let turn = 0; turn < 3 && !project; turn++)
       project = await projects.forFolder(folder);
@@ -129,7 +129,7 @@ export function pages(sources: PageSources) {
     };
   }
 
-  // The text from before the change stays the same while somebody types.
+  // The text from before the change stays the same during typing.
   const earlier = new WeakMap<
     TextDocument,
     { text: string; subjects: Subject[] }
@@ -167,8 +167,8 @@ export function pages(sources: PageSources) {
   }
 
   return {
-    // "later" is a text nobody can read halfway a word. What was known about it
-    // is still the best there is.
+    // "later" is a text that cannot be read halfway a word. What was known about
+    // it is still the best there is.
     async get(doc: TextDocument): Promise<Page | "later" | undefined> {
       if (doc.uri.scheme === "spook") {
         const page = draftPage(doc);

@@ -1,18 +1,20 @@
-import type { Flow } from "../navigation/script-calls.ts";
-import { scriptNavigation } from "../navigation/script-links.ts";
-import { blueprintEntities } from "./blueprints/entity-references.ts";
 import { inputFiles } from "./blueprints/input-files.ts";
 import { dashboardNavigation } from "./dashboard-source/dashboard-index.ts";
 import { findDashboardSource } from "./dashboard-source/dashboard-source.ts";
-import { projectThemes } from "./dashboard-source/theme-index.ts";
 import { audit } from "./includes/audit.ts";
 import { inferOwnership } from "./includes/ownership.ts";
 import { includeProblems } from "./includes/problems.ts";
 import type { Shape } from "./includes/shape.ts";
-import { configuration, type ProjectFiles, resolvePath } from "./paths.ts";
+import {
+  configuration,
+  type ProjectFiles,
+  type projectPaths,
+  resolvePath,
+} from "./paths.ts";
+import { projectContents } from "./project-contents.ts";
 import type { ParsedFile } from "./project-file.ts";
-import { namedScript, projectOwners } from "./project-owners.ts";
-import { type Overlays, projectReferences } from "./project-references.ts";
+import { projectOwners } from "./project-owners.ts";
+import { projectReferences } from "./project-references.ts";
 import { type Link, projectScan } from "./project-scan.ts";
 import { sentenceIndex } from "./sentence-files.ts";
 import type { Include } from "./tags.ts";
@@ -29,7 +31,7 @@ export async function project(
 ) {
   const scan = projectScan(files, parsed);
   const { links, paths } = scan;
-  const { entry, list } = paths;
+  const { entry } = paths;
 
   let incomplete = false;
   if ((await entry(configuration))?.directory === false)
@@ -69,22 +71,11 @@ export async function project(
     );
   }
 
-  // A file can be nothing but an include. Follow those to what is behind them.
-  function resolvedShape(path: string): (Shape & { path: string }) | undefined {
-    const seen = new Set<string>();
-    while (!seen.has(path)) {
-      seen.add(path);
-      const root = parsed.get(path)?.shape;
-      if (!root) return;
-      if (root.kind !== "include") return { ...root, path };
-      const refs = links.get(path);
-      if (refs?.length !== 1 || refs[0].problem || refs[0].targets.length !== 1)
-        return;
-      path = refs[0].targets[0];
-    }
-  }
-
-  const findings = audit(links, resolvedShape, scan.stop);
+  const findings = audit(
+    links,
+    (path) => shapeBehind(path, parsed, links),
+    scan.stop,
+  );
   const blueprintInputs = inputFiles(
     parsed,
     parents,
@@ -100,56 +91,19 @@ export async function project(
     },
   };
 
-  const themes = projectThemes();
-  const scripts = scriptNavigation();
-  const overlays: Overlays = new Map();
-  const symbols: Flow[] = [];
-  const classified = new Set<string>();
-  const definitions: (ParsedFile["definitions"][number] & {
-    path: string;
-  })[] = [];
-  for (const [path, file] of parsed) {
-    const owners = parents(path).map(({ link }) => link);
-    const owner = owners[0]?.domain;
-    // A file with two owners that do not agree says nothing for sure.
-    if (
-      file.area !== area(path) ||
-      owners.some(
-        (link) => link.domain !== owner || namedScript(link) !== file.named,
-      )
-    )
-      continue;
-
-    if (!file.shape.syntax?.length) classified.add(path);
-    if (file.themes && owners.length <= 1) themes.add(path, file.themes);
-    if (owners.length <= 1)
-      for (const definition of file.definitions)
-        definitions.push({ ...definition, path });
-    if (file.blueprints?.items.length || blueprintInputs.files.has(path)) {
-      const overlay = await blueprintEntities(
-        reader,
-        path,
-        file,
-        blueprintInputs.files,
-        () => scan.textOf(path),
-      );
-      if (overlay) overlays.set(path, overlay);
-    }
-    scripts.add(
-      path,
-      file.scripts,
-      overlays.get(path)?.entities ?? file.entities,
-      file.lines,
-    );
-    if (file.named) scripts.named(path);
-    for (const symbol of file.symbols)
-      symbols.push({
-        ...symbol,
-        path,
-        from: file.lines.linePos(symbol.start),
-        to: file.lines.linePos(symbol.end),
-      });
-  }
+  const {
+    dashboardThemes,
+    scripts,
+    overlays,
+    symbols,
+    classified,
+    definitions,
+  } = await projectContents(parsed, {
+    ownership,
+    blueprintFiles: blueprintInputs.files,
+    reader,
+    textOf: scan.textOf,
+  });
   scan.forgetTexts();
 
   const navigation = dashboardNavigation(declarations, (path) =>
@@ -190,7 +144,7 @@ export async function project(
     },
     dashboards: [...dashboards],
     ...navigation,
-    dashboardThemes: themes.finish(),
+    dashboardThemes,
     dashboardId(file: string) {
       if (area(file) !== "dashboard" || !links.has(file)) return;
       const matches = declarations.filter((row) => row.file === file);
@@ -214,25 +168,7 @@ export async function project(
       links.has(configuration) && paths.isBlueprint(path),
     blueprints: paths.blueprints,
     readBlueprint: reader.readBlueprint,
-    // What can follow the part of a path that is there already.
-    async suggestions(source: string, ref: Include) {
-      if (!links.has(source)) return [];
-      const prefix = ref.path.slice(0, ref.path.lastIndexOf("/") + 1);
-      const dir = resolvePath(source, prefix);
-      if (dir === undefined || !(await entry(dir))?.directory) return [];
-      return (await list(dir))
-        .filter(
-          (item) =>
-            item.directory ||
-            (!ref.directory &&
-              /\.ya?ml$/i.test(item.name) &&
-              (dir ? dir + "/" : "") + item.name !== source),
-        )
-        .map((item) => ({
-          path: prefix + item.name + (item.directory ? "/" : ""),
-          directory: item.directory,
-        }));
-    },
+    suggestions: includeSuggestions(paths, links),
     definitions,
     symbols,
     ...projectReferences(parsed, scripts, symbols, overlays),
@@ -250,4 +186,49 @@ export async function project(
     secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
   };
 }
+
 export type Project = Awaited<ReturnType<typeof project>>;
+
+// A file can be nothing but an include. Follow those to what is behind them.
+function shapeBehind(
+  path: string,
+  parsed: Map<string, ParsedFile>,
+  links: Map<string, Link[]>,
+): (Shape & { path: string }) | undefined {
+  const seen = new Set<string>();
+  while (!seen.has(path)) {
+    seen.add(path);
+    const root = parsed.get(path)?.shape;
+    if (!root) return;
+    if (root.kind !== "include") return { ...root, path };
+    const refs = links.get(path);
+    if (refs?.length !== 1 || refs[0].problem || refs[0].targets.length !== 1)
+      return;
+    path = refs[0].targets[0];
+  }
+}
+
+// What can follow the part of a path that is there already.
+function includeSuggestions(
+  { entry, list }: ReturnType<typeof projectPaths>,
+  links: Map<string, Link[]>,
+) {
+  return async (source: string, ref: Include) => {
+    if (!links.has(source)) return [];
+    const prefix = ref.path.slice(0, ref.path.lastIndexOf("/") + 1);
+    const dir = resolvePath(source, prefix);
+    if (dir === undefined || !(await entry(dir))?.directory) return [];
+    return (await list(dir))
+      .filter(
+        (item) =>
+          item.directory ||
+          (!ref.directory &&
+            /\.ya?ml$/i.test(item.name) &&
+            (dir ? dir + "/" : "") + item.name !== source),
+      )
+      .map((item) => ({
+        path: prefix + item.name + (item.directory ? "/" : ""),
+        directory: item.directory,
+      }));
+  };
+}

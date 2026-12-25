@@ -10,7 +10,7 @@ import type { User } from "./count.ts";
 import type { Finding } from "./gather.ts";
 import { misfitDetail, type UserKind } from "./words.ts";
 
-export type Shown = {
+export type UsageList = {
   title: string;
   users: User[];
   findings: Finding[];
@@ -20,8 +20,8 @@ export type Shown = {
   doors: { connect: boolean; back: boolean; again: boolean; link: boolean };
 };
 
-// A row goes to somebody, starts a command, or asks once more. A note only has
-// something to say.
+// A row goes to a user of it, starts a command, or asks once more. A note only
+// has something to say.
 type Row = QuickPickItem & { user?: User; command?: string; again?: true };
 
 const icons: Record<UserKind, string> = {
@@ -39,7 +39,7 @@ function placeOf({ place, name }: User) {
   return id === name ? undefined : id;
 }
 
-function userRow(shown: Shown, user: User): Row {
+function userRow(shown: UsageList, user: User): Row {
   const { findings, unchecked } = shown;
   const misfits = findings
     .filter(({ users }) => users.includes(user))
@@ -62,7 +62,7 @@ function separator(label: string): Row {
   return { label, kind: QuickPickItemKind.Separator };
 }
 
-function rowsOf(shown: Shown): Row[] {
+function rowsOf(shown: UsageList): Row[] {
   const misfits = new Set(shown.findings.flatMap(({ users }) => users));
   const first = shown.users.filter((user) => misfits.has(user));
   const rest = shown.users.filter((user) => !misfits.has(user));
@@ -96,10 +96,11 @@ function rowsOf(shown: Shown): Row[] {
   return rows;
 }
 
-// Everybody who uses it, by name. Selecting one goes there.
+// Everything that uses it, by name. Selecting one goes there.
 export async function showUsers(options: {
-  view(): Shown | undefined;
-  // Asks for everything there is to know, and once more when somebody says so.
+  view(): UsageList | undefined;
+  // Asks for everything there is to know. With `again`, the home has to
+  // answer once more.
   refresh(again: boolean): Promise<void>;
   open(user: User): Promise<void>;
   // Hands over a way to close the list from outside.

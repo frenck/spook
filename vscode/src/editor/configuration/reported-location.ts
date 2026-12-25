@@ -14,14 +14,15 @@ import { openDocument } from "../open-document.ts";
 import { resolvePath } from "./paths.ts";
 import { configurationYaml } from "./sections.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   folderOf,
   linkedFolders,
   projectUri,
+  sameFolders,
 } from "./workspace.ts";
 
 export async function openReportedLocation(
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
   linked: (folder: WorkspaceFolder) => boolean,
   { path, line, section }: YamlLocation,
   current: () => boolean,
@@ -80,15 +81,11 @@ export async function openReportedLocation(
     roots.map((root) => projects.forFolder(root)),
   );
   function fresh() {
-    if (!current() || !workspace.isTrusted) return false;
-    const active = folders();
     return (
-      active.length === roots.length &&
-      roots.every(
-        (root, i) =>
-          active[i].uri.toString() === root.uri.toString() &&
-          loaded[i]?.current(),
-      )
+      current() &&
+      workspace.isTrusted &&
+      sameFolders(folders(), roots) &&
+      loaded.every((project) => project?.current())
     );
   }
   if (!current() || !workspace.isTrusted) return;

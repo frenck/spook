@@ -92,3 +92,11 @@ test("respect other platforms, includes, aliases and merges", () => {
     ["Day", "Evening"],
   );
 });
+
+test("a date without quotes is a name too", () => {
+  const text =
+    "%YAML 1.1\n---\nscene:\n  - name: 2024-01-02\n    entities: {}\n";
+  const { issues, symbols } = analyze(text);
+  assert.deepEqual(issues, []);
+  assert.equal(symbols.length, 1);
+});

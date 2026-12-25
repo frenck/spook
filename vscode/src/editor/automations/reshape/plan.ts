@@ -4,7 +4,7 @@ import { addOption, addOtherwise, asChoose, asIf } from "./blocks.ts";
 import { combineSteps, splitStep } from "./combine.ts";
 import { undoLater } from "./undo-later.ts";
 
-export type Reshaped = {
+export type ShapeEdit = {
   start: number;
   end: number;
   head: string;
@@ -25,8 +25,8 @@ export function reshapes(
   text: string,
   kind: DocumentKind | undefined,
   rows: Rows,
-): [Shape, Reshaped][] {
-  const found: [Shape, Reshaped | undefined][] = [
+): [Shape, ShapeEdit][] {
+  const found: [Shape, ShapeEdit | undefined][] = [
     ["combine", combineSteps(text, rows)],
     ["split", splitStep(text, rows)],
     ["choose", asChoose(text, rows)],
@@ -35,5 +35,5 @@ export function reshapes(
     ["option", addOption(text, rows)],
     ["later", undoLater(text, kind, rows)],
   ];
-  return found.filter((entry): entry is [Shape, Reshaped] => !!entry[1]);
+  return found.filter((entry): entry is [Shape, ShapeEdit] => !!entry[1]);
 }

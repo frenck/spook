@@ -31,7 +31,12 @@ export type Mention = Span &
     | { how: "left"; why: Why; scope?: "triggers" | "run" }
   );
 
-type Wanted = {
+// What only people read, like a name or a comment, does nothing at home.
+export function isInUse(mention: Mention) {
+  return mention.how !== "left" || !["text", "comment"].includes(mention.why);
+}
+
+type MentionTarget = {
   kind: string;
   value: unknown;
   // Where a value is. An ID is what it is everywhere.
@@ -45,15 +50,19 @@ const within = (span: Span, { start, end }: Span) =>
   span.start >= start && span.end <= end;
 
 // Nothing else looks like these, so the same text is the same thing.
-function isUnique({ kind, value }: Wanted) {
+function isUnique({ kind, value }: MentionTarget) {
   if (typeof value !== "string") return false;
   if (kind === "entity" || kind === "secret") return true;
   return kind === "device" && /^[0-9a-f]{32}$/.test(value);
 }
 
 // Every place in the text that has this, in whatever way. What an input does
-// not take over is in here too, so somebody can be told.
-export function mentionsOf(source: Source, spots: Spot[], wanted: Wanted) {
+// not take over is in here too, so the last page can point it out.
+export function mentionsOf(
+  source: Source,
+  spots: Spot[],
+  wanted: MentionTarget,
+) {
   const { value, places } = wanted;
   const { text } = source;
   const unique = isUnique(wanted);
@@ -83,7 +92,7 @@ export function mentionsOf(source: Source, spots: Spot[], wanted: Wanted) {
 function inValue(
   text: string,
   { node, keys, isKey, start, end }: Spot,
-  { kind, value }: Wanted,
+  { kind, value }: MentionTarget,
   unique: boolean,
 ): Mention[] {
   const field = keys.at(-1) ?? "";
@@ -117,7 +126,7 @@ function tagStart(text: string, start: number) {
 function inTemplate(
   text: string,
   { node, keys, start, end }: Spot,
-  { kind, value, ambiguous, functions }: Wanted,
+  { kind, value, ambiguous, functions }: MentionTarget,
   unique: boolean,
 ): Mention[] {
   const template = node.value as string;

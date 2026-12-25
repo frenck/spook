@@ -26,10 +26,10 @@ export function themeRgb(
   const channels = [];
   for (let i = 0; i < 3; i++) {
     const digits = match[i + 3];
-    if (/^0\d/.test(digits) || Number(digits) > 255) return;
+    const place = match.indices[i + 3];
+    if (!place || /^0\d/.test(digits) || Number(digits) > 255) return;
     rgb[i] = Number(digits);
-    const [from, to] = match.indices[i + 3]!;
-    channels.push({ start: start + from, end: start + to });
+    channels.push({ start: start + place[0], end: start + place[1] });
   }
   return {
     start: channels[0].start,

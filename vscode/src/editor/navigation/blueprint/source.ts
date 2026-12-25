@@ -25,6 +25,7 @@ export async function blueprintSource<T>(
   if (!use) return;
   const path = `blueprints/${kind}/${use.path}`;
   if (blueprintDomain(path) !== kind) return;
+  // With one folder that cannot be read, it is not sure which one has the file.
   const candidates = await Promise.all(
     folders.map(async (folder) => {
       const project = await load(folder);

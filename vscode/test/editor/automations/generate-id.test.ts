@@ -10,7 +10,7 @@ function insert(
 ) {
   const offset = source.indexOf("⌖");
   const text = source.replace("⌖", "");
-  const edit = generateId(text, offset, kind, managed, () => "fresh");
+  const edit = generateId(text, offset, { kind, managed }, () => "fresh");
   if (edit)
     return text.slice(0, edit.offset) + edit.text + text.slice(edit.offset);
 }
@@ -62,14 +62,14 @@ test("skip existing and inherited IDs, managed identities, comments and lookalik
 
 test("retry collisions and refuse repeated IDs", () => {
   const text = "- id: taken\n- alias: Test";
+  const owner = { kind: "automation", managed: false } as const;
   const values = ["fresh", "taken"];
   assert.equal(
-    generateId(text, text.length, "automation", false, () => values.pop()!)
-      ?.text,
+    generateId(text, text.length, owner, () => values.pop()!)?.text,
     "id: fresh\n  ",
   );
   assert.equal(
-    generateId(text, text.length, "automation", false, () => "taken"),
+    generateId(text, text.length, owner, () => "taken"),
     undefined,
   );
 });

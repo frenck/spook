@@ -120,9 +120,10 @@ test("the reference picker groups consumers by evidence and searches roles and o
     assert.match(searchable("Possible"), /Sleep/);
     return groups.get("Indirect");
   };
-  const selected = await pickReference("Home", id, managed, linked, {
-    ...xray,
-    truncated: true,
+  const selected = await pickReference("Home", id, {
+    managed,
+    linked,
+    xray: { ...xray, truncated: true },
   });
   assert.deepEqual(selected?.xray, xray.hits[1]);
 });
@@ -143,7 +144,7 @@ test("omit empty groups and respect cancellation", async () => {
   };
   const empty = { hits: [], truncated: false };
   assert.equal(
-    await pickReference("Home", id, empty, linked, empty),
+    await pickReference("Home", id, { managed: empty, linked, xray: empty }),
     undefined,
   );
 });
@@ -165,13 +166,11 @@ test("Dutch reference labels keep original paths, line numbers and selected hits
     assert.equal(choice?.description, "Actie · House · Regel 27");
     return choice;
   };
-  const selected = await pickReference(
-    "Home",
-    id,
+  const selected = await pickReference("Home", id, {
     managed,
-    { ...linked, truncated: true },
-    { hits: [], truncated: false },
-  );
+    linked: { ...linked, truncated: true },
+    xray: { hits: [], truncated: false },
+  });
   assert.equal(selected?.linked, linked.hits[0]);
 });
 
@@ -185,8 +184,9 @@ test("nothing found, nothing readable and an unanswered question read differentl
   const none = { hits: [], truncated: false };
   const pick = (
     saved: SearchResults,
-    impact: Parameters<typeof pickReference>[4],
-  ) => pickReference("Home", id, saved, none, impact);
+    impact: Parameters<typeof pickReference>[2]["xray"],
+  ) =>
+    pickReference("Home", id, { managed: saved, linked: none, xray: impact });
 
   assert.equal(await pick(none, none), undefined);
   assert.equal(
@@ -211,10 +211,10 @@ test("nothing found, nothing readable and an unanswered question read differentl
 
 test("results next to a failed source offer to try again first", async () => {
   window.showQuickPick = (items: QuickPickItem[]) => items[0];
-  const picked = await pickReference("Home", id, managed, linked, {
-    hits: [],
-    truncated: true,
-    failed: true,
+  const picked = await pickReference("Home", id, {
+    managed,
+    linked,
+    xray: { hits: [], truncated: true, failed: true },
   });
   assert.equal(picked?.again, true);
   assert.match(picked.description!, /Not read: X-ray/);
@@ -226,11 +226,11 @@ test("a full source gives its number and a source with gaps gives its name", asy
     title = options.title!;
   };
   const full = { ...linked, truncated: true, limited: true };
-  await pickReference("Home", id, managed, full, xray);
+  await pickReference("Home", id, { managed, linked: full, xray });
   assert.match(title, /First 1 from linked files/);
   assert.doesNotMatch(title, /Partial/);
 
   const gaps = { ...xray, truncated: true };
-  await pickReference("Home", id, managed, full, gaps);
+  await pickReference("Home", id, { managed, linked: full, xray: gaps });
   assert.match(title, /First 1 from linked files · Partial results · X-ray/);
 });

@@ -1,7 +1,7 @@
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { scriptFieldUses } from "../scripts/field-uses.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
-import { scriptCallSites } from "../scripts/input-sites.ts";
+import { scriptCallSites, scriptFieldAt } from "../scripts/input-sites.ts";
 import type { Span } from "../yaml/spans.ts";
 import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
@@ -27,11 +27,16 @@ function owner(data: Project, path: string, offset: number) {
   return matches.length === 1 ? matches[0].id : undefined;
 }
 
+type Cursor = {
+  data: Project;
+  path: string;
+  // The file as it is in the editor, which can be further than the project.
+  text: string;
+  offset: number;
+};
+
 export async function scriptFieldReferences(
-  data: Project,
-  path: string,
-  text: string,
-  offset: number,
+  { data, path, text, offset }: Cursor,
   includeDeclaration: boolean,
   current: () => boolean,
   scripts?: () => Promise<ReturnType<typeof scriptIdentities> | undefined>,
@@ -57,19 +62,16 @@ export async function scriptFieldReferences(
     action = owner(data, path, part.start + binding.definition.start);
     name = binding.name;
   } else {
-    for (const call of scriptCallSites(part)) {
-      const field = call.fields.find(
-        (field) => field.start <= offset && offset <= field.end,
-      );
-      if (!field) continue;
-      if (call.entity) {
-        identities = await scripts?.().catch(() => undefined);
-        if (!current()) return;
-        action = identities?.action(call.entity);
-      } else action = call.action;
-      name = field.id;
-      break;
+    const field = scriptFieldAt(part, offset);
+    if (!field) return;
+    const { entity } = field.call;
+    if (entity) {
+      // Without an answer from the home, the entity can be of any script.
+      identities = await scripts?.().catch(() => undefined);
+      if (!current()) return;
     }
+    action = entity ? identities?.action(entity) : field.call.action;
+    name = field.name;
   }
   if (!action || !name) return;
   const resolved = await scriptBody(data, path, text, action);
@@ -96,6 +98,7 @@ export async function scriptFieldReferences(
     return;
 
   if (!identities && data.hasScriptLaunches()) {
+    // Without an answer from the home, only the calls by action are found.
     identities = await scripts?.().catch(() => undefined);
     if (!current()) return;
   }

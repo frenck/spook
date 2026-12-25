@@ -1,11 +1,10 @@
 import {
-  type PhraseDeclaration,
   phraseDeclarations,
+  type VocabularyFile,
 } from "./authoring/phrases.ts";
 import { type ProjectFiles, projectPaths, resolvePath } from "./paths.ts";
 
-type SentenceFile = { path: string; declarations: PhraseDeclaration[] };
-type SentenceFiles = { files: SentenceFile[]; limited: boolean };
+type SentenceFiles = { files: VocabularyFile[]; limited: boolean };
 
 const sentenceLimit = 128;
 
@@ -27,7 +26,7 @@ export function sentenceIndex(
       limited = true;
     }
     const siblings = candidates.filter((path) => area(path) === "sentences");
-    const cache = new Map<string, Promise<SentenceFile | undefined>>();
+    const cache = new Map<string, Promise<VocabularyFile | undefined>>();
     async function read(path: string) {
       try {
         const text = await files.read(path);
@@ -42,7 +41,7 @@ export function sentenceIndex(
       }
     }
     return async (current: string) => {
-      const results: SentenceFile[] = [];
+      const results: VocabularyFile[] = [];
       if (!siblings.includes(current)) return { files: results, limited: true };
       let visited = 0;
       for (const path of siblings) {
@@ -66,8 +65,12 @@ export function sentenceIndex(
     const base = /^custom_sentences\/[a-zA-Z0-9_-]+(?=\/)/.exec(path)?.[0];
     if (!base || area(path) !== "sentences" || resolvePath("", path) !== path)
       return { files: [], limited: false };
-    if (!languages.has(base)) languages.set(base, language(base));
-    const lookup = await languages.get(base)!;
-    return lookup(path);
+
+    let lookup = languages.get(base);
+    if (!lookup) {
+      lookup = language(base);
+      languages.set(base, lookup);
+    }
+    return (await lookup)(path);
   };
 }

@@ -6,7 +6,7 @@ import { directScript } from "../scripts/identities.ts";
 import { untaggedText } from "../yaml/plain.ts";
 import type { Call } from "./fit.ts";
 
-// The action keeps the key of the script, also when somebody renames its
+// The action keeps the key of the script, also when Home Assistant renames its
 // entity. Both can start it.
 export type ScriptName = { action: string; entity: string };
 
@@ -83,7 +83,7 @@ function* started(
   for (const id of ids) yield { id, direct: false, call };
 }
 
-// What somebody fills in for a blueprint can be whole steps.
+// An input of a blueprint can be filled with whole steps.
 function* blueprintSteps(inputs: unknown) {
   const maps: YAMLMap[] = [];
   if (isMap(inputs) || isSeq(inputs))

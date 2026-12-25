@@ -203,7 +203,7 @@ const renamed = {
   ownership: "file",
 };
 
-test("mark only entity slots, keeping call and launch indexes distinct", () => {
+test("mark only entity slots, keeping calls and launches apart", () => {
   const links = navigation();
   assert.equal(links.at(file, 0), undefined);
   assert.equal(links.at(file, scripts.indexOf("first:"))?.definition, true);
@@ -217,13 +217,13 @@ test("mark only entity slots, keeping call and launch indexes distinct", () => {
   assert.deepEqual(
     scriptLinks(scripts)
       .filter((link) => !link.definition)
-      .map(({ invokes, launch, entity }) => [invokes, launch, entity]),
+      .map(({ invokes, entity }) => [invokes, entity]),
     [
-      [true, undefined, undefined],
-      [true, undefined, undefined],
-      [true, true, true],
-      [false, undefined, true],
-      [false, undefined, true],
+      [true, undefined],
+      [true, undefined],
+      [true, true],
+      [false, true],
+      [false, true],
     ],
   );
 });

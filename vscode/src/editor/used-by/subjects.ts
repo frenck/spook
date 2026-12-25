@@ -25,9 +25,9 @@ export type Subject = {
   spanOf(name: string): Span;
 };
 
-function firstWord(text: string, from = 0): Span {
-  const length = /^\s*(\S+)/.exec(text.slice(from, from + 200))?.[0].length;
-  return { start: from, end: from + (length ?? 0) };
+function firstWord(text: string): Span {
+  const word = /^\s*\S+/.exec(text.slice(0, 200))?.[0] ?? "";
+  return { start: 0, end: word.length };
 }
 
 // The key everything it asks is below, or else the first word of the item.

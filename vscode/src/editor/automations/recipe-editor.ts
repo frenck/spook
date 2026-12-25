@@ -60,14 +60,11 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
     const offset = doc.offsetAt(selection.active);
     const text = doc.getText();
     if (action === "id") {
-      const target = generateId(
-        text,
-        offset,
-        scope.type,
-        doc.uri.scheme === "spook",
-        undefined,
-        scope.file,
-      );
+      const target = generateId(text, offset, {
+        kind: scope.type,
+        managed: doc.uri.scheme === "spook",
+        file: scope.file,
+      });
       if (!target) {
         void window.showInformationMessage(
           t(

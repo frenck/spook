@@ -17,7 +17,7 @@ import {
 } from "./values.ts";
 
 // Write what Home Assistant expects once a line is done. Doing it any earlier
-// would get in the way of someone still typing.
+// would get in the way of the person typing.
 export function finishesLines(resolve: ResolveSource, own: OwnChanges) {
   const written = new WeakMap<TextDocument, WrittenQuotes>();
 
@@ -77,5 +77,10 @@ export function finishesLines(resolve: ResolveSource, own: OwnChanges) {
       };
     };
   };
-  return { help, dispose: () => listener.dispose() };
+  return {
+    help,
+    dispose() {
+      listener.dispose();
+    },
+  };
 }

@@ -190,3 +190,17 @@ test("a whole section that is not a mapping is reported", () => {
   ]);
   assert.deepEqual(analyze("themes:\n", ["themes"]).issues, []);
 });
+
+test("an alias as the name of a theme shows the way it is written", () => {
+  const text = `frontend:
+  themes:
+    Light:
+      primary-color: &sky skyblue
+    *sky :
+      primary-color: blue
+`;
+  assert.deepEqual(
+    analyze(text, ["frontend", "themes"]).symbols.map(({ label }) => label),
+    ["Light", "*sky"],
+  );
+});

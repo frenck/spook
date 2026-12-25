@@ -2,7 +2,7 @@ import { compareNames, countText, t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SearchFile } from "../search/home-search.ts";
 import {
-  type Asked,
+  type CountRequest,
   homeUsers,
   owners,
   scriptName,
@@ -17,10 +17,10 @@ import type { HomeReader } from "./home.ts";
 import type { Page } from "./pages.ts";
 import { blueprintPlace, type Subject } from "./subjects.ts";
 import { macroKey, type Target } from "./users.ts";
-import type { Told } from "./words.ts";
+import type { Usage } from "./words.ts";
 
-// Everybody who uses one script, blueprint or macro, and how sure that is.
-export type Counted = Omit<Told, "kind" | "users"> & {
+// Everything that uses one script, blueprint or macro, and how sure that is.
+export type UserCount = Omit<Usage, "kind" | "users"> & {
   users: User[];
   problem?: string;
 };
@@ -89,9 +89,9 @@ async function inFolders(page: Page, target: Target) {
 export async function countUsers(
   page: Page,
   subject: Subject,
-  asked: Asked,
+  request: CountRequest,
   sources: CountSources,
-): Promise<Counted | undefined> {
+): Promise<UserCount | undefined> {
   const { reader, data, open } = sources;
   const target = targetOf(subject, page, reader);
   // Home Assistant cannot make a template entity from a blueprint itself, so
@@ -100,7 +100,7 @@ export async function countUsers(
     target.kind === "blueprint" && target.domain === "template";
   const home =
     page.home && !onlyInFiles
-      ? homeUsers(reader, target, asked, open())
+      ? homeUsers(reader, target, request, open())
       : undefined;
   const files = await inFolders(page, target);
   if (home?.reading) return;
@@ -120,8 +120,8 @@ export async function countUsers(
     if (helpers) doubts.push(helpers);
   }
 
-  // The same one can be in the home and in a file. Going to it stays in the
-  // place somebody works in now, unless its changes are somewhere else.
+  // The same one can be in the home and in a file. Going to it stays on
+  // the side of this page, unless the other side has unsaved changes.
   const unsaved = saved.filter((user) => user.unsaved);
   const inFiles = without(files.users, unsaved);
   const rest = saved.filter((user) => !user.unsaved);

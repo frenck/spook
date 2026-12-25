@@ -63,6 +63,8 @@ export function registerScriptCompletion(
         if (!current()) return;
         const seen = new Set(span.existing);
         if (home || snapshot) {
+          // These are left out of the list because VS Code has them already.
+          // Without an answer, one can show twice.
           const entries =
             span.kind === "action"
               ? await home
@@ -146,10 +148,7 @@ export function registerScriptNavigation(
     } else {
       if (mode === "definition") return;
       matches = await scriptFieldReferences(
-        source.data,
-        source.path,
-        doc.getText(),
-        offset,
+        { data: source.data, path: source.path, text: doc.getText(), offset },
         mode === "all",
         current,
         lookup.read,

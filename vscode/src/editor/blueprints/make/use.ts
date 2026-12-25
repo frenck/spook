@@ -4,7 +4,7 @@ import { placeholders } from "../../configuration/tags.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 import { column, type Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
-import type { Made } from "./blueprint.ts";
+import type { NewBlueprint } from "./blueprint.ts";
 import { useOf } from "./proof.ts";
 import { secretsAsTags, type Source, writtenValue } from "./source.ts";
 
@@ -14,7 +14,7 @@ export function useEdit(
   written: string,
   source: Source,
   path: string,
-  made: Made,
+  made: NewBlueprint,
 ): Edit | undefined {
   const document = parseYaml(written, { customTags: placeholders });
   if (document.errors.length || !isMap(document.contents)) return;
@@ -27,15 +27,14 @@ export function useEdit(
   const { use_blueprint: use, ...own } = useOf(source, path, made);
 
   const { input } = use as { input: Record<string, unknown> };
-  const inputs = Object.entries(input).map(([name, value]) => [
-    name,
-    writtenValue(value),
-  ]);
+  const inputs: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(input))
+    inputs[name] = writtenValue(value);
   const text = yamlText(
     {
       ...(id !== undefined && { id }),
       ...own,
-      use_blueprint: { path, input: Object.fromEntries(inputs) },
+      use_blueprint: { path, input: inputs },
     },
     { lineWidth: 0, aliasDuplicateObjects: false },
   );

@@ -3,7 +3,9 @@ import { isMap, isScalar, isSeq } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { pairOf } from "../../yaml/plain.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
+import { sectionDomain } from "../package-scope.ts";
 import { configurationYaml } from "../sections.ts";
 import type { ConfigurationSource } from "../workspace.ts";
 import {
@@ -43,9 +45,7 @@ function* platformMigrations(
   const list = isSeq(node) && !node.tag && !node.anchor;
   for (const entry of list ? node.items : [node]) {
     if (!isMap(entry) || entry.tag || entry.anchor || entry.has("<<")) continue;
-    const pair = entry.items.find(
-      ({ key }) => isScalar(key) && key.value === "platform",
-    );
+    const pair = pairOf(entry, "platform");
     if (
       !pair ||
       !isScalar(pair.key) ||
@@ -106,7 +106,7 @@ export async function migrationsAt(
         typeof key.value !== "string"
       )
         continue;
-      const domain = key.value.split(" ")[0];
+      const domain = sectionDomain(key.value);
       if (!Object.hasOwn(removals, domain)) {
         candidates.push(...platformMigrations(domain, value, key.range));
         continue;

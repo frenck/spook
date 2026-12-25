@@ -5,14 +5,14 @@ import type { DocumentRef } from "../../drafts/draft.ts";
 import { registryIdentity } from "../../navigation/entities/identity.ts";
 import { rangeBetween } from "../project-location.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   folderOf,
   linkedFolders,
   projectUri,
 } from "../workspace.ts";
 
 export function linkedSource(
-  projects: Pick<ReturnType<typeof configurationProjects>, "forFolder">,
+  projects: Pick<ConfigurationProjects, "forFolder">,
   linked: (folder: WorkspaceFolder) => boolean,
   current: () => Remote | undefined,
 ) {
@@ -35,6 +35,7 @@ export function linkedSource(
     if (!roots.length) return;
     if (ref.kind === "scene") {
       if (!ref.id.startsWith("scene.")) return;
+      // Without the registry of the home, there is no way to tell which scene it is.
       const entry = await remote.client
         .request("config/entity_registry/get", {
           entity_id: ref.id,

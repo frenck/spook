@@ -21,6 +21,7 @@ export async function readDefinition(
   if (!readBlueprint || !kind || kind === "dashboard") return;
   const file = `blueprints/${kind}/${path}`;
   if (blueprintDomain(file) !== kind || !source.current()) return;
+  // The preview says it when there is no text.
   const text = await readBlueprint(file).catch(() => undefined);
   if (source.current()) return text;
 }

@@ -1,5 +1,6 @@
 import { isMap, isScalar } from "yaml";
 
+import { sectionDomain } from "../package-scope.ts";
 import type { Domain } from "../paths.ts";
 import { catalogDomain, platformDomains } from "./integration-scopes.ts";
 
@@ -44,7 +45,7 @@ export function configurationSections(
     if (!isMap(node) || node.tag) return;
     for (const { key, value } of node.items) {
       if (!isScalar(key) || key.tag || typeof key.value !== "string") continue;
-      const name = key.value.split(" ")[0];
+      const name = sectionDomain(key.value);
       if (scope === "packages") {
         if (isMap(value)) collect(value, "package");
         else emit("package", value);

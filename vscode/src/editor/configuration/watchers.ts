@@ -9,9 +9,10 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 
+import { configurationScheme } from "../workspace/home-workspace.ts";
 import { isConfigurationFolder } from "./link-offer.ts";
 import { configuration } from "./paths.ts";
-import type { configurationProjects } from "./workspace.ts";
+import type { ConfigurationProjects } from "./workspace.ts";
 
 // The configuration folder of a home reports changes even after a tab closes.
 // Only a buffer that may have supplied different YAML needs a fresh read on
@@ -22,41 +23,46 @@ export function configurationBuffers(changed: (uri: Uri) => void) {
   );
   return {
     edit(doc: TextDocument) {
-      if (doc.uri.scheme === "spook-config") edited.add(doc);
+      if (doc.uri.scheme === configurationScheme) edited.add(doc);
       changed(doc.uri);
     },
     close(doc: TextDocument) {
-      if (doc.uri.scheme !== "spook-config" || doc.isDirty || edited.has(doc))
+      if (
+        doc.uri.scheme !== configurationScheme ||
+        doc.isDirty ||
+        edited.has(doc)
+      )
         changed(doc.uri);
       edited.delete(doc);
     },
   };
 }
 
-type Projects = ReturnType<typeof configurationProjects>;
-
 // Home Assistant skips hidden folders, and its own storage changes all the time.
 // A name with a dot is mostly a file, unless an include looked there.
 function mayBeFolder(
   folder: WorkspaceFolder,
   uri: Uri,
-  included?: Projects["included"],
+  included: ConfigurationProjects["included"],
 ) {
   const path = uri.path.slice(folder.uri.path.length);
   if (path.includes("/.") || /\.ya?ml$/i.test(path)) return false;
-  return !path.split("/").at(-1)!.includes(".") || !!included?.(folder, uri);
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return !name.includes(".") || included(folder, uri);
 }
 
-// A file that is still there only needs to be read again itself.
-type Changed = (uri: Uri, sameFiles?: boolean) => void;
+type WatchOptions = {
+  pattern: string;
+  // A file that is still there only needs to be read again itself.
+  changed: (uri: Uri, sameFiles?: boolean) => void;
+  created?: (folder: WorkspaceFolder) => void;
+  foldersChanged: (folder: WorkspaceFolder) => void;
+  isIncluded: ConfigurationProjects["included"];
+};
 
 function watchFolder(
   folder: WorkspaceFolder,
-  pattern: string,
-  changed: Changed,
-  created?: (folder: WorkspaceFolder) => void,
-  foldersChanged?: (folder: WorkspaceFolder) => void,
-  isIncluded?: Projects["included"],
+  { pattern, changed, created, foldersChanged, isIncluded }: WatchOptions,
 ) {
   const root = Uri.joinPath(folder.uri, configuration).toString();
   const marker = workspace.createFileSystemWatcher(
@@ -81,7 +87,7 @@ function watchFolder(
 
   function moved(uri: Uri) {
     if (owned(uri) && mayBeFolder(folder, uri, isIncluded))
-      foldersChanged?.(folder);
+      foldersChanged(folder);
   }
 
   async function check() {
@@ -134,13 +140,7 @@ function watchFolder(
   };
 }
 
-export function configurationWatchers(
-  pattern: string,
-  changed: Changed,
-  created?: (folder: WorkspaceFolder) => void,
-  foldersChanged?: (folder: WorkspaceFolder) => void,
-  isIncluded?: Projects["included"],
-) {
+export function configurationWatchers(options: WatchOptions) {
   const roots = new Map<string, ReturnType<typeof watchFolder>>();
 
   function refresh() {
@@ -153,25 +153,14 @@ export function configurationWatchers(
       // The configuration folder of a home tells about changes itself.
       if (
         uri.scheme === "spook" ||
-        uri.scheme === "spook-config" ||
+        uri.scheme === configurationScheme ||
         uri.query ||
         uri.fragment
       )
         continue;
       const key = uri.toString();
       current.add(key);
-      if (!roots.has(key))
-        roots.set(
-          key,
-          watchFolder(
-            folder,
-            pattern,
-            changed,
-            created,
-            foldersChanged,
-            isIncluded,
-          ),
-        );
+      if (!roots.has(key)) roots.set(key, watchFolder(folder, options));
     }
     for (const [key, watcher] of roots) {
       if (current.has(key)) continue;
@@ -195,7 +184,7 @@ export function configurationWatchers(
 function mayMatter(
   folder: WorkspaceFolder,
   { uri, type }: FileChangeEvent,
-  included: Projects["included"],
+  included: ConfigurationProjects["included"],
 ) {
   if (uri.path === folder.uri.path || /\.(?:ya?ml|jinja)$/i.test(uri.path))
     return true;
@@ -205,12 +194,12 @@ function mayMatter(
 // The configuration folder of a home says itself what changed, so nothing
 // else has to watch it.
 export function remoteConfigurationChanges(
-  projects: Pick<Projects, "edit" | "included" | "invalidate">,
+  projects: Pick<ConfigurationProjects, "edit" | "included" | "invalidate">,
   changes: readonly FileChangeEvent[],
 ) {
   if (!workspace.isTrusted || !changes.length) return;
   const folder = workspace.getWorkspaceFolder(changes[0].uri);
-  if (folder?.uri.scheme !== "spook-config") return;
+  if (folder?.uri.scheme !== configurationScheme) return;
   const found = changes.filter((change) =>
     mayMatter(folder, change, projects.included),
   );

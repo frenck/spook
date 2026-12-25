@@ -10,6 +10,7 @@ import {
 } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { isMerge } from "./content.ts";
 
 // Home Assistant loads each include as its own document. Track the nodes
 // in source order without expanding an alias or reading a referenced value.
@@ -42,11 +43,7 @@ export function aliasAnalysis(doc: Document, cursor?: number) {
       const parent = path.at(-1);
       const list = isSeq(parent);
       const pair = list ? path.at(-2) : parent;
-      const merge =
-        isPair(pair) &&
-        isScalar(pair.key) &&
-        pair.key.type === "PLAIN" &&
-        pair.key.value === "<<";
+      const merge = isPair(pair) && isMerge(pair.key);
       const allowed = (candidate: Node) => {
         if (!merge) return key !== "key" || isScalar(candidate);
         return (

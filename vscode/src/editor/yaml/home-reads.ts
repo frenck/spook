@@ -1,15 +1,6 @@
 // Home Assistant reads a file as YAML 1.1, where a few plain words are not
 // text. Spook reads YAML 1.2, which has almost none of those. These are the
 // rules of the reader that Home Assistant uses.
-const booleans = new Map([
-  ["yes", true],
-  ["no", false],
-  ["true", true],
-  ["false", false],
-  ["on", true],
-  ["off", false],
-]);
-
 const boolean =
   /^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$/;
 
@@ -49,7 +40,7 @@ function counted(source: string) {
 // What Home Assistant makes of a word without quotes in a file.
 export function homeReads(source: string): HomeReading {
   if (boolean.test(source))
-    return { type: "boolean", value: booleans.get(source.toLowerCase())! };
+    return { type: "boolean", value: /^(?:yes|true|on)$/i.test(source) };
   if (nothing.test(source)) return { type: "nothing" };
   if (infinite.test(source)) {
     const value = source.toLowerCase().endsWith("nan") ? NaN : Infinity;

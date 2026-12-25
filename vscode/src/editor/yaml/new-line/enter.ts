@@ -69,7 +69,7 @@ function startingAt(text: string, offset: number) {
 
 // A key behind a dash or an anchor starts a little further on the line.
 function contentStart(line: string) {
-  const lead = leading.exec(line)![0].length;
+  const lead = leading.exec(line)?.[0].length ?? 0;
   const props = /^(?:[&!][^\s:]* +)+/.exec(line.slice(lead));
   return { lead, content: lead + (props?.[0].length ?? 0) };
 }

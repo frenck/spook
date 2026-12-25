@@ -15,11 +15,11 @@ import { includeChoices } from "./includes/completion.ts";
 import { blueprintDomain } from "./paths.ts";
 import { secretSuggestions } from "./secret-editor.ts";
 import { readTags } from "./tags.ts";
-import { type configurationProjects, folderOf } from "./workspace.ts";
+import { type ConfigurationProjects, folderOf } from "./workspace.ts";
 
 // A tag like !include, and after it a path or the key of a secret.
 export function tagCompletion(
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
 ): CompletionItemProvider {
   return {
     async provideCompletionItems(doc, position, token) {

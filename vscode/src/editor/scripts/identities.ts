@@ -1,7 +1,8 @@
 import type { HomeData } from "../home/home-data.ts";
 import { type Ownership, ownershipRows } from "../workspace/ownership.ts";
 
-const controls = new Set([
+// These actions operate on scripts. Their names are not direct script calls.
+export const scriptControls: ReadonlySet<string> = new Set([
   "script.turn_on",
   "script.turn_off",
   "script.toggle",
@@ -9,7 +10,7 @@ const controls = new Set([
 ]);
 
 export function directScript(action: string) {
-  return /^script\.[a-z0-9_]+$/.test(action) && !controls.has(action);
+  return /^script\.[a-z0-9_]+$/.test(action) && !scriptControls.has(action);
 }
 
 // A registry rename changes the entity ID, but the action keeps the script key.
@@ -29,14 +30,14 @@ export async function scriptAction(
 }
 
 type Owners = ReadonlyMap<string, Ownership>;
-type Registered = {
+type ScriptNames = {
   entity(action: string): string | undefined;
   action(entity: string): string | undefined;
 };
 
 // A home answers with a new map each time, so one map always says the same.
 // Counting the users of a whole file asks for every script in it.
-const known = new WeakMap<Owners, Registered>();
+const known = new WeakMap<Owners, ScriptNames>();
 
 export function registeredScripts(owners: Owners) {
   let scripts = known.get(owners);
@@ -44,7 +45,7 @@ export function registeredScripts(owners: Owners) {
   return scripts;
 }
 
-function readScripts(owners: Owners): Registered {
+function readScripts(owners: Owners): ScriptNames {
   const entities = new Map<string, string>();
   const actions = new Map<string, string>();
   const ambiguous = new Set<string>();

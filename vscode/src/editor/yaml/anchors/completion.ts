@@ -17,7 +17,7 @@ import { read } from "./content.ts";
 // Where a new key starts, with or without the first part of a merge.
 const mergeStart = /^ *(?:- +)*(<{0,2}|<<: ?)$/;
 
-// Everything a merge can take, for someone who starts a key.
+// Everything a merge can take, where a key can start.
 function merges(doc: TextDocument, position: Position) {
   const { text } = doc.lineAt(position);
   const typed = mergeStart.exec(text.slice(0, position.character))?.[1];

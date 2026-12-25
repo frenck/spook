@@ -30,19 +30,23 @@ type Row = HitRow & {
   switches?: boolean;
 };
 
-// Finds any text in what the home manages and in its configuration folder.
-export function textSearch(
-  context: ExtensionContext,
-  current: () => Remote | undefined,
-  lookup: (uri: Uri) => Draft | undefined,
+type TextSearchHost = {
+  lookup: (uri: Uri) => Draft | undefined;
   // A file in the configuration folder of the connected home.
-  fileOf: (path: string) => Uri | undefined,
+  fileOf: (path: string) => Uri | undefined;
   search: (
     remote: Remote,
     query: string,
     mode: SearchMode,
-  ) => Promise<SearchResults | undefined>,
-  reveal: (remote: Remote, file: SearchFile, selection: Range) => Promise<void>,
+  ) => Promise<SearchResults | undefined>;
+  reveal: (remote: Remote, file: SearchFile, selection: Range) => Promise<void>;
+};
+
+// Finds any text in what the home manages and in its configuration folder.
+export function textSearch(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  { lookup, fileOf, search, reveal }: TextSearchHost,
 ) {
   // What a text search leaves out stays the choice for this window.
   let leaveOut = false;

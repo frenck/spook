@@ -2,6 +2,7 @@ import { isAlias, isMap, isNode, isScalar, isSeq } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
+import { pairOf, primitiveText } from "../../yaml/plain.ts";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
 
@@ -67,14 +68,13 @@ export function scenes({ node, text }: Section): Analysis {
     describe(entry, sceneKeys);
     if (!isMap(entry) || !entry.range || entry.has("<<")) return;
     const keyFor = (field: string) =>
-      entry.items.find(({ key }) => isScalar(key) && key.value === field)
-        ?.key ??
-      entry.items[0]?.key ??
-      entry;
+      pairOf(entry, field)?.key ?? entry.items[0]?.key ?? entry;
     const name = entry.get("name", true);
-    if (isScalar(name) && !name.tag && name.value != null) {
+    const label =
+      isScalar(name) && !name.tag ? primitiveText(name.value) : undefined;
+    if (label !== undefined) {
       const [start, end] = entry.range;
-      result.symbols.push({ label: String(name.value), start, end });
+      result.symbols.push({ label, start, end });
     } else if (!isAlias(name) && !name?.tag) {
       issue(keyFor("name"), t("A scene needs a name."));
     }

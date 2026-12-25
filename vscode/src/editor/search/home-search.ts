@@ -1,10 +1,4 @@
-import {
-  isMap,
-  isScalar,
-  LineCounter,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
@@ -17,8 +11,11 @@ import type { LocalDraft } from "../drafts/restore.ts";
 import { directScript } from "../scripts/identities.ts";
 import { requireSpook } from "../too-old.ts";
 import { WorkspaceIndex } from "../workspace/workspace-model.ts";
+import { textRange } from "../yaml/text-range.ts";
 import {
+  entityMatches,
   match,
+  readSource,
   referenceMatches,
   type SearchMatch,
   textMatches,
@@ -60,6 +57,19 @@ export async function savedFiles(
   return readFiles(result);
 }
 
+type SavedRow = DocumentRef & {
+  key: string;
+  config: unknown;
+  revision: unknown;
+};
+
+const nameFields: Record<DocumentRef["kind"], string> = {
+  automation: "alias",
+  script: "alias",
+  scene: "name",
+  dashboard: "title",
+};
+
 export function readFiles(result: unknown) {
   if (
     !mapping(result) ||
@@ -67,31 +77,29 @@ export function readFiles(result: unknown) {
     typeof result.truncated !== "boolean"
   )
     throw new Error(t("Invalid item list from Home Assistant."));
-  // Validate addresses exactly as we do for the virtual filesystem.
+  // Validate addresses exactly as we do for the virtual filesystem. This
+  // throws unless every row has one.
   new WorkspaceIndex(result.files);
-  const files: SearchFile[] = result.files.map(
-    ({ kind, id, key, config, revision }) => {
-      if (!mapping(config) || typeof revision !== "string" || !revision)
-        throw new Error(t("Invalid item from Home Assistant."));
-      const name =
-        config[
-          kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias"
-        ];
-      const label = typeof name === "string" && name.trim() ? name : undefined;
-      return { ref: { kind, id }, key, text: render(config), label };
-    },
-  );
+  const rows = result.files as SavedRow[];
+  const files = rows.map(({ kind, id, key, config, revision }): SearchFile => {
+    if (!mapping(config) || typeof revision !== "string" || !revision)
+      throw new Error(t("Invalid item from Home Assistant."));
+
+    const name = config[nameFields[kind]];
+    const label = typeof name === "string" && name.trim() ? name : undefined;
+    return { ref: { kind, id }, key, text: render(config), label };
+  });
   return { files, truncated: result.truncated };
 }
 
-function identity(file: SearchFile) {
+export function fileId(file: SearchFile) {
   return file.ref.kind + ":" + file.key;
 }
 
 export function overlayFiles(saved: SearchFile[], open: SearchFile[]) {
   // Overlay even buffers that no longer contain the search term.
-  const files = new Map(saved.map((file) => [identity(file), file]));
-  for (const file of open) files.set(identity(file), file);
+  const files = new Map(saved.map((file) => [fileId(file), file]));
+  for (const file of open) files.set(fileId(file), file);
   return [...files.values()];
 }
 
@@ -140,32 +148,28 @@ function scriptMatches(
 ) {
   const { text } = file;
   if (!text.includes(id) && (!action || !text.includes(action))) return [];
-  const lines = new LineCounter();
-  const doc = parseDocument(text, { lineCounter: lines });
-  if (!isMap(doc.contents)) return referenceMatches(text, id, budget);
-  const sources = text.split(/\r?\n/);
+  const source = readSource(text);
+  const { contents } = source.doc;
+  if (!isMap(contents)) return entityMatches(source, id, budget);
   const calls: SearchMatch[] = [];
   const excluded = new Set<string>();
-  for (const node of actionSlots(doc.contents, file.ref.kind === "dashboard")) {
+  for (const node of actionSlots(contents, file.ref.kind === "dashboard")) {
     if (
-      !node.range ||
       node.tag ||
       typeof node.value !== "string" ||
       (node.value !== id && node.value !== action)
     )
       continue;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    if (text.slice(start, node.range[1] - quote) !== node.value) continue;
-    const { line, col } = lines.linePos(start);
+    const range = textRange(text, node);
+    if (!range) continue;
+    const { line, col } = source.counter.linePos(range.start);
     if (node.value === id) excluded.add(line - 1 + ":" + (col - 1));
     else
       calls.push(
-        match(line - 1, sources[line - 1], col - 1, node.value.length),
+        match(line - 1, source.lines[line - 1], col - 1, node.value.length),
       );
   }
-  const mentions = referenceMatches(text, id, budget + excluded.size).filter(
+  const mentions = entityMatches(source, id, budget + excluded.size).filter(
     (hit) => !excluded.has(hit.line + ":" + hit.start),
   );
   return [...mentions, ...calls]

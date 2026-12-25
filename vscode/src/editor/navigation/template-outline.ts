@@ -2,6 +2,7 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { platforms } from "../configuration/authoring/template-keys.ts";
+import { readableKey } from "../home/domain-names.ts";
 import { flowOutline } from "./flow-outline.ts";
 import { type OutlineItem, outlineItem } from "./outline-item.ts";
 
@@ -23,14 +24,11 @@ function entity(map: YAMLMap, fallback: string, instance?: YAMLMap) {
     ? literal(instance.get("path", true))
     : literal(map.get("default_entity_id", true));
   const label = name ?? id ?? literal(map.get("unique_id", true));
-  return outlineItem(
-    map,
-    label ?? literal(map.items[0]?.key) ?? map,
-    label?.value ?? fallback,
-    "entity",
-    [],
-    name ? id?.value : undefined,
-  );
+  return outlineItem(map, label ?? literal(map.items[0]?.key) ?? map, {
+    name: label?.value ?? fallback,
+    kind: "entity",
+    detail: name ? id?.value : undefined,
+  });
 }
 
 function block(map: YAMLMap) {
@@ -49,8 +47,7 @@ function block(map: YAMLMap) {
       !value.range
     )
       continue;
-    const title =
-      field.value[0].toUpperCase() + field.value.slice(1).replaceAll("_", " ");
+    const title = readableKey(field.value);
     const rows = isSeq(value) ? value.items : [value];
     const children = rows.flatMap((row, index) =>
       isMap(row) && row.range && !row.tag
@@ -63,7 +60,9 @@ function block(map: YAMLMap) {
         : field.value === "weather"
           ? "Weather"
           : title + "s";
-    items.push(outlineItem(value, field, t(name), "group", children));
+    items.push(
+      outlineItem(value, field, { name: t(name), kind: "group", children }),
+    );
   }
   if (!items.length) return [];
   return [...items, ...flowOutline(map)].sort((a, b) => a.start - b.start);

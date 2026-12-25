@@ -3,16 +3,17 @@ import { readableKey } from "../../home/domain-names.ts";
 import type { BlueprintKind } from "../catalog.ts";
 import type { Left } from "./blueprint.ts";
 import { type Candidate, isThing } from "./candidates.ts";
-import type { Fixed } from "./fixed.ts";
+import type { HomeSpecific } from "./fixed.ts";
 import type { Details } from "./inputs.ts";
 
 // What this is called here. An ID says enough when there is no name.
 export function nameOf({ kind, value }: Candidate, home?: Details) {
   const known = isThing(kind) && home?.name(kind, String(value));
-  return known || shown(value, kind);
+  return known || valueText({ kind, value });
 }
 
-export function shown(value: unknown, kind?: Candidate["kind"]) {
+// The name of a secret may be read, a password in the YAML may not.
+export function valueText({ kind, value }: Pick<Candidate, "kind" | "value">) {
   if (kind === "secret")
     return String(value).startsWith("!secret ") ? String(value) : "••••••";
   if (typeof value !== "object" || !value) return String(value);
@@ -50,7 +51,7 @@ export function linesText(lines: number[]) {
   return countText(each.length, "Line {1}", "Lines {1}", listText(each));
 }
 
-// Why Spook did not change a place, and what somebody can do there.
+// Why Spook did not change a place, and what can be done there by hand.
 export function leftText({ input, why, variable }: Left) {
   const { id, name, candidate } = input;
   const variableHelp = () =>
@@ -95,12 +96,12 @@ export function leftText({ input, why, variable }: Left) {
   return t(
     "{0} still has {1} here. {2}",
     name,
-    shown(candidate.value, candidate.kind),
+    valueText(candidate),
     reasons[why](),
   );
 }
 
-export function fixedText({ kind, value }: Fixed, home?: Details) {
+export function fixedText({ kind, value }: HomeSpecific, home?: Details) {
   const known =
     kind !== "action" &&
     kind !== "webhook" &&

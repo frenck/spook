@@ -2,7 +2,7 @@ import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { sameContent } from "../../drafts/merge-plan.ts";
 import type { BlueprintKind } from "../catalog.ts";
-import type { Made } from "./blueprint.ts";
+import type { NewBlueprint } from "./blueprint.ts";
 import { writtenOut } from "./jinja.ts";
 import { variablesAt } from "./scope.ts";
 import { blueprintConfig, type Source } from "./source.ts";
@@ -11,7 +11,11 @@ type Config = Record<string, unknown>;
 
 // What an automation or script is once it uses the blueprint. The name and what
 // it is for stay with it.
-export function useOf({ config }: Source, path: string, made: Made): Config {
+export function useOf(
+  { config }: Source,
+  path: string,
+  made: NewBlueprint,
+): Config {
   return {
     ...pick(config, "alias"),
     ...pick(config, "description"),
@@ -25,7 +29,10 @@ function pick(config: Config, key: string) {
 
 // The blueprint, filled in with the values of now. The same way as Home
 // Assistant does it, for when there is no home to ask.
-export function filledIn(source: Source, made: Made): Config | undefined {
+export function filledIn(
+  source: Source,
+  made: NewBlueprint,
+): Config | undefined {
   const read = blueprintConfig(made.text);
   if (!read || !mapping(read.blueprint)) return;
   const { blueprint: _, ...body } = read;
@@ -66,7 +73,11 @@ function newer(config: Config, kind: BlueprintKind): Config {
 
 // The added variables, taken out again. Not when one is missing, has another
 // value, or comes after the variables that can need it.
-function withoutVariables(filled: Config, original: Config, made: Made) {
+function withoutVariables(
+  filled: Config,
+  original: Config,
+  made: NewBlueprint,
+) {
   const rest = { ...filled };
   const left = new Map(made.variables);
   for (const setting of ["trigger_variables", "variables"]) {
@@ -74,9 +85,10 @@ function withoutVariables(filled: Config, original: Config, made: Made) {
     if (!mapping(variables)) continue;
     const entries = Object.entries(variables);
     while (entries.length && left.has(entries[0][0])) {
-      const [name, value] = entries.shift()!;
+      const [name, value] = entries[0];
       if (left.get(name) !== value) return;
       left.delete(name);
+      entries.shift();
     }
     if (entries.length || Object.hasOwn(original, setting))
       rest[setting] = Object.fromEntries(entries);
@@ -86,7 +98,7 @@ function withoutVariables(filled: Config, original: Config, made: Made) {
 }
 
 // Which of the added variables Home Assistant has for what is there.
-function reachOf(filled: Config, made: Made) {
+function reachOf(filled: Config, made: NewBlueprint) {
   const early = mapping(filled.trigger_variables)
     ? filled.trigger_variables
     : {};
@@ -98,7 +110,11 @@ function reachOf(filled: Config, made: Made) {
 
 // The blueprint with the values of now has to do the same as what it was made
 // from. It only may have more variables, and use those in its templates.
-export function doesTheSame(source: Source, made: Made, filled: Config) {
+export function doesTheSame(
+  source: Source,
+  made: NewBlueprint,
+  filled: Config,
+) {
   const { kind } = source;
   const original = newer(source.config, kind);
   const reach = reachOf(filled, made);

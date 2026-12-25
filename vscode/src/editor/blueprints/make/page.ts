@@ -5,7 +5,7 @@ import { drawGhost } from "../../../pages/ghost.ts";
 import { pageHead } from "../../../pages/head.ts";
 import { escape, htmlText } from "../../../webview-text.ts";
 
-// What somebody should know about a line before they save.
+// What to know about a line before the blueprint is saved.
 export type Remark = { lines: number[]; where: string; text: string };
 
 export type MakePage =
@@ -51,7 +51,7 @@ function section(title: string, about: string, rows: Remark[]) {
   return `<section><h2>${title}</h2><p>${about}</p>${remarks(rows)}</section>`;
 }
 
-// Each line can be gone to, by who selects a remark about it.
+// Selecting a remark goes to its line.
 function yamlLines(text: string, marked: ReadonlySet<number>) {
   return text
     .trimEnd()

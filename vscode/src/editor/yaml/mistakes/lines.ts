@@ -94,7 +94,7 @@ export function readLines(text: string): Line[] {
     }
 
     // A dash can have another one behind it, for a list in a list.
-    const dashes = /^(?:-(?: +|$))*/.exec(written.slice(indent))![0];
+    const dashes = /^(?:-(?: +|$))*/.exec(written.slice(indent))?.[0] ?? "";
     if (dashes) {
       line.kind = "item";
       line.column = indent + dashes.length;

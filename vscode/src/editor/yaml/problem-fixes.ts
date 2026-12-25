@@ -13,8 +13,8 @@ type Problems = {
   doc: TextDocument;
   diagnostics: Diagnostic[];
   // Whether the text is still the one the problems are about. Ask again after
-  // every wait. It leaves out the token on purpose: an edit that is made when
-  // somebody selects its fix comes with a token of its own.
+  // every wait. It leaves out the token on purpose: an edit that is made once
+  // its fix is selected comes with a token of its own.
   unchanged: () => boolean;
   token: CancellationToken;
 };
@@ -51,7 +51,7 @@ export function problemFixes<Known>(
   };
 }
 
-// For a fix that is only worked out when somebody selects it. The text, or
+// For a fix that is only worked out once it is selected. The text, or
 // what Spook knows about it, can change while the menu is open.
 export function editsWhenSelected() {
   const edits = new WeakMap<CodeAction, () => WorkspaceEdit | undefined>();

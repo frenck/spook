@@ -83,8 +83,8 @@ export function helperValues(
   if (value.range[0] === value.range[1] && !quote) {
     if (start !== offset || value.range[0] < start) return;
   } else if (value.range[0] !== start || value.range[1] !== end) return;
-  const items = select
-    ? options(body)
-    : values!.map((label) => ({ label, insert: label }));
+  const items = values
+    ? values.map((label) => ({ label, insert: label }))
+    : options(body);
   return { start, end, key, quote, items };
 }

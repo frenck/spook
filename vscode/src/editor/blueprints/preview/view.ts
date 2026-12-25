@@ -62,8 +62,8 @@ export function registerBlueprintView(context: ExtensionContext) {
       path: "/Blueprint (Inspection only).yaml",
     });
     snapshots.set(uri.toString(), { uri, text, current });
-    if (snapshots.size > maximumPreviews)
-      forget(snapshots.values().next().value!.uri);
+    const [oldest] = snapshots.values();
+    if (snapshots.size > maximumPreviews) forget(oldest.uri);
 
     try {
       await window.showTextDocument(uri, {

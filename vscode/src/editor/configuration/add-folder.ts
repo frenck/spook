@@ -11,6 +11,7 @@ import {
 import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import { configurationParent } from "./nested-folder.ts";
+import { sameFolders } from "./workspace.ts";
 
 export function registerConfigurationFolder(): Disposable {
   function nested() {
@@ -51,19 +52,12 @@ export function registerConfigurationFolder(): Disposable {
       return;
     }
     const version = doc.version;
-    const current = () => {
-      const roots = workspace.workspaceFolders;
-      return (
-        workspace.isTrusted &&
-        window.activeTextEditor?.document === doc &&
-        !doc.isClosed &&
-        doc.version === version &&
-        roots?.length === folders.length &&
-        folders.every(
-          (folder, i) => folder.uri.toString() === roots[i].uri.toString(),
-        )
-      );
-    };
+    const current = () =>
+      workspace.isTrusted &&
+      window.activeTextEditor?.document === doc &&
+      !doc.isClosed &&
+      doc.version === version &&
+      sameFolders(folders, workspace.workspaceFolders ?? []);
 
     const uri = await configurationParent(doc.uri);
     if (!current()) return;

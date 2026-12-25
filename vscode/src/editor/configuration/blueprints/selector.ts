@@ -1,12 +1,15 @@
-import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isScalar, isSeq, visit } from "yaml";
 
 import { mapping } from "../../../protocol/values.ts";
-import { singleLetters } from "../tags.ts";
+import { parseTyped } from "../tags.ts";
 
 type Check = (value: unknown) => boolean;
 type Fields = Record<string, Check>;
 
-function fields(value: unknown, checks: Fields) {
+function fields(
+  value: unknown,
+  checks: Fields,
+): value is Record<string, unknown> {
   return (
     mapping(value) &&
     Object.getPrototypeOf(value) === Object.prototype &&
@@ -99,6 +102,10 @@ const selectors: Record<string, Fields> = {
   },
 };
 
+function hasRange({ min, max }: Record<string, unknown>) {
+  return min !== undefined && max !== undefined;
+}
+
 // The surrounding document uses the failsafe schema to preserve identifiers.
 // Resolve types only inside small, self-contained selectors, never references.
 export function selectorConfig(
@@ -137,23 +144,18 @@ export function selectorConfig(
     },
   });
   if (unsafe) return;
-  const doc = parseDocument(text.slice(start, end), {
-    schema: "yaml-1.1",
-    resolveKnownTags: false,
-    prettyErrors: false,
-    customTags: (tags) => [singleLetters, ...tags],
-  });
+  const doc = parseTyped(text.slice(start, end));
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
-  const config = doc.toJS({ maxAliasCount: 0 })[kind] ?? {};
+  const selector: unknown = doc.toJS({ maxAliasCount: 0 });
+  if (!mapping(selector)) return;
+  const config = selector[kind] ?? {};
   if (!fields(config, { ...selectors[kind], read_only: flag })) return;
   if (kind === "area" && config.reorder && !config.multiple) return;
   if (kind === "select" && !config.options) return;
-  if (
-    kind === "number" &&
-    (config.min > config.max ||
-      (config.mode === "slider" &&
-        (config.min === undefined || config.max === undefined)))
-  )
+
+  const { min = -Infinity, max = Infinity } = config;
+  if (kind === "number" && Number(min) > Number(max)) return;
+  if (kind === "number" && config.mode === "slider" && !hasRange(config))
     return;
   return { [kind]: config };
 }

@@ -2,6 +2,7 @@ import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { lineStart } from "../../yaml/lines.ts";
+import { primitiveText } from "../../yaml/plain.ts";
 import { column } from "../../yaml/spans.ts";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
@@ -100,10 +101,9 @@ function groupMembers(value: unknown, issues: Analysis["issues"]) {
   const list = isSeq(value);
   if (list && value.tag) return;
   for (const item of list ? value.items : [value]) {
-    if (!isScalar(item) || item.tag || !item.range || item.value == null)
-      continue;
-    const raw = String(item.value);
-    if (/\{[{%#]/.test(raw)) continue;
+    if (!isScalar(item) || item.tag || !item.range) continue;
+    const raw = primitiveText(item.value);
+    if (raw === undefined || /\{[{%#]/.test(raw)) continue;
     const members = list ? [raw] : raw.split(",").map((id) => id.trim());
     if (!members.every(memberId))
       issues.push({

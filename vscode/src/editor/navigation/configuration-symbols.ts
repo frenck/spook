@@ -14,13 +14,22 @@ import {
   conventions,
   observeDefinition,
 } from "../configuration/conventions.ts";
-import { integrationMaps } from "../configuration/package-scope.ts";
-import { parsedSections, sectionMapping } from "../configuration/sections.ts";
+import {
+  integrationMaps,
+  sectionDomain,
+} from "../configuration/package-scope.ts";
+import { nameOfFile } from "../configuration/paths.ts";
+import {
+  isOneScript,
+  parsedSections,
+  sectionMapping,
+} from "../configuration/sections.ts";
 import { referenceRoles, rolesInMap } from "../search/reference-roles.ts";
 import { entityTokens } from "../search/search-matches.ts";
 import { tags } from "../templates/tags.ts";
 import { decodeScalar } from "../templates/template-position.ts";
 import { parseRaw, type YamlDocument } from "../yaml/parse.ts";
+import { writtenRange } from "../yaml/text-range.ts";
 import { collectScriptLinks } from "./script-links.ts";
 
 const entityFields = new Set([
@@ -132,7 +141,7 @@ export function configurationIndex(
         ? scriptId(key ? literal(key) : filename)
         : literal(identifier);
     if (key && !id) return;
-    if (key) references.record(key, true);
+    if (key) references.define(key);
     const notifies = body && references.calls(body);
     const title = literal(alias);
     if (
@@ -175,28 +184,9 @@ export function configurationIndex(
 
   function scripts(node: unknown, included = false) {
     if (!isMap(node) || node.tag) return;
-    const sequence = node.get("sequence", true);
-    const blueprint = node.get("use_blueprint", true);
-    if (
-      included &&
-      (named ||
-        isScalar(node.get("alias", true)) ||
-        isSeq(sequence) ||
-        (isMap(sequence) && !sequence.has("sequence")) ||
-        (isMap(blueprint) && blueprint.has("path")))
-    ) {
+    if (included && (named || isOneScript(node))) {
       result.scriptLayout = "single";
-      add(
-        "script",
-        node,
-        undefined,
-        named
-          ? path
-              .split("/")
-              .at(-1)
-              ?.replace(/\.ya?ml$/, "")
-          : undefined,
-      );
+      add("script", node, undefined, named ? nameOfFile(path) : undefined);
       return;
     }
     if (included) result.scriptLayout = "keyed";
@@ -212,7 +202,7 @@ export function configurationIndex(
   function configuration(node: unknown) {
     if (!isMap(node) || node.tag) return;
     for (const { key, value } of node.items) {
-      const kind = literal(key)?.split(" ")[0];
+      const kind = sectionDomain(literal(key) ?? "");
       if (kind === "automation") automations(value);
       if (kind === "script") scripts(value);
     }
@@ -262,19 +252,10 @@ function collectEntities(
       if (node.tag || node.anchor) return visit.SKIP;
     },
     Scalar(key, node, parents) {
-      if (
-        node.tag ||
-        node.anchor ||
-        !node.range ||
-        typeof node.value !== "string"
-      )
-        return;
-      let [start, end] = node.range;
-      if (node.type === "BLOCK_FOLDED" || node.type === "BLOCK_LITERAL") {
-        const newline = text.indexOf("\n", start);
-        if (newline < 0 || newline >= end) return;
-        start = newline + 1;
-      }
+      if (node.tag || node.anchor || typeof node.value !== "string") return;
+      const range = writtenRange(text, node);
+      if (!range) return;
+      const { start, end } = range;
       const raw = text.slice(start, end);
       if (!raw.includes(".")) return;
       if (key !== "key" && /\{[{%]/.test(raw)) {

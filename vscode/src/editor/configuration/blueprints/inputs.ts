@@ -13,6 +13,7 @@ import { t } from "../../../i18n.ts";
 import { parseRaw } from "../../yaml/parse.ts";
 import { untaggedText } from "../../yaml/plain.ts";
 import type { Span } from "../../yaml/spans.ts";
+import { sectionDomain } from "../package-scope.ts";
 import { selectorConfig } from "./selector.ts";
 
 export type BlueprintProblem = Span & {
@@ -262,7 +263,12 @@ function fromMapping(
 }
 
 export function instance(text: string) {
-  return fromMapping(root(text));
+  return instanceOf(root(text));
+}
+
+// The same for YAML that was read already.
+export function instanceOf(node: unknown) {
+  return fromMapping(node);
 }
 
 function documentRows(node: unknown, domain?: string): BlueprintInstance[] {
@@ -289,7 +295,7 @@ function packages(node: unknown): BlueprintInstance[] {
 
 function sections(doc: YAMLMap, area?: string): BlueprintInstance[] {
   return doc.items.flatMap(({ key, value }) => {
-    const name = untaggedText(key)?.split(" ")[0];
+    const name = sectionDomain(untaggedText(key) ?? "");
     if (name === "automation" || name === "script" || name === "template")
       return documentRows(value, name);
     if (

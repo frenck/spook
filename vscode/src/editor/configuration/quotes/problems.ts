@@ -9,7 +9,7 @@ export type QuoteProblem = {
   start: number;
   end: number;
   message: string;
-  // The same word in quotes. Not there when somebody likely means another one.
+  // The same word in quotes. Not there when another word is likely meant.
   text?: string;
   // Which value it is part of, like all states in one list.
   value: number;

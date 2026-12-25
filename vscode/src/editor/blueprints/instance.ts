@@ -42,6 +42,7 @@ export async function installedBlueprints(
   try {
     return blueprintIndex(await instanceCatalog(text, kind, data));
   } catch {
+    // The home gave no answer, so nothing is known about its blueprints.
     return;
   }
 }
@@ -52,6 +53,7 @@ export async function checkBlueprint(
   data: Pick<HomeData, "blueprints">,
   cancelled: () => boolean,
 ) {
+  // A home that does not answer is no problem of this draft.
   const installed = await instanceCatalog(text, kind, data).catch(() => []);
   if (!installed.length || cancelled()) return [];
   return [

@@ -14,7 +14,7 @@ import {
 import { configurationHome } from "../workspace/home-workspace.ts";
 import { textMatches } from "./search-matches.ts";
 
-// What somebody mostly did not write themselves, and can leave out.
+// Mostly downloaded files, which the search can leave out.
 export const largeFolders = ["custom_components", "www"];
 
 export type FolderResults = {
@@ -34,7 +34,7 @@ const mostOpen = 50;
 const isBelow = (folders: string[], path: string) =>
   folders.some((folder) => path.toLowerCase().startsWith(folder + "/"));
 
-// Text that is not saved yet is what somebody has in front of them.
+// An unsaved file is searched as it is in the editor, not as it was saved.
 function openMatches(
   context: ExtensionContext,
   home: string,

@@ -19,7 +19,6 @@ import {
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { dashboardLinkAt } from "../dashboards/dashboard-routes.ts";
 import {
-  type DocumentKind,
   type DocumentRef,
   type EditorAPI,
   entityReference,
@@ -27,26 +26,10 @@ import {
 import type { HomeData } from "../home/home-data.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { directScript } from "../scripts/identities.ts";
-import { scriptCallSites } from "../scripts/input-sites.ts";
+import { scriptFieldAt } from "../scripts/input-sites.ts";
 import { registerVariableTools } from "../variables/variable-tools.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { rangeOf } from "../yaml/ranges.ts";
-
-function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
-  if (kind === "dashboard" || kind === "scene" || !text.includes("script."))
-    return;
-  for (const call of scriptCallSites({
-    text,
-    kind,
-    start: 0,
-    end: text.length,
-  })) {
-    const field = call.fields.find(
-      ({ start, end }) => start <= offset && offset <= end,
-    );
-    if (field) return { call, name: field.id };
-  }
-}
 
 function fieldLocation(target: TextDocument, name: string) {
   const span = scriptFieldRange(target.getText(), name);
@@ -111,7 +94,14 @@ export function registerDefinitions(
           doc.version !== version;
         try {
           let ref: DocumentRef;
-          const field = scriptFieldAt(text, draft.kind, offset);
+          const { kind } = draft;
+          const field =
+            kind === "scene"
+              ? undefined
+              : scriptFieldAt(
+                  { text, kind, start: 0, end: text.length },
+                  offset,
+                );
           let fieldAction: string | undefined;
           if (field) {
             if (draft.accessIssue || stale()) return;

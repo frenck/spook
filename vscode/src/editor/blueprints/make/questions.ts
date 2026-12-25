@@ -10,8 +10,9 @@ import { t } from "../../../i18n.ts";
 import { placesOf, usesText } from "../../targets/missing/uses.ts";
 import { type Candidate, isThing } from "./candidates.ts";
 import { type Details, type Input, renamed } from "./inputs.ts";
+import { isInUse } from "./mentions.ts";
 import type { Source } from "./source.ts";
-import { nameOf, settingName, shown } from "./words.ts";
+import { nameOf, settingName, valueText } from "./words.ts";
 
 type Row = QuickPickItem & { candidate?: Candidate; input?: Input };
 
@@ -29,10 +30,7 @@ function answered<T extends QuickPickItem, Answer>(
 }
 
 function whereUsed(source: Source, candidate: Candidate) {
-  const refs = candidate.mentions.filter(
-    (mention) =>
-      mention.how !== "left" || !["text", "comment"].includes(mention.why),
-  );
+  const refs = candidate.mentions.filter(isInUse);
   const places = placesOf(source.text, source.kind);
   return usesText(places, { refs, templates: [] });
 }
@@ -46,7 +44,7 @@ function candidateRows(
 ): Row[] {
   const row = (candidate: Candidate): Row => {
     const thing = isThing(candidate.kind);
-    const value = shown(candidate.value, candidate.kind);
+    const value = valueText(candidate);
     const name = nameOf(candidate, home);
     return {
       label: thing ? name : settingName(candidate),
@@ -71,7 +69,7 @@ function candidateRows(
   ];
 }
 
-// What becomes an input. Nothing when somebody closes the list.
+// What becomes an input. Nothing when the list is closed.
 export function askInputs(
   source: Source,
   candidates: Candidate[],
@@ -109,7 +107,7 @@ function askName(input: Input) {
     title: t("Name of the input"),
     prompt: t(
       "People see this name when they use the blueprint. Now it is {0}.",
-      shown(input.candidate.value, input.candidate.kind),
+      valueText(input.candidate),
     ),
     value: input.name,
     ignoreFocusOut: true,
@@ -166,7 +164,7 @@ export async function askNames(
   }
 }
 
-// Two inputs with one name are the same to who fills them in.
+// Two inputs with one name look the same in the form of the blueprint.
 function freeName(name: string, others: Input[]) {
   let free = name;
   for (let i = 2; others.some((other) => other.name === free); i++)

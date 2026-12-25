@@ -10,8 +10,9 @@ import {
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   projectUri,
+  sameFolders,
 } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
@@ -19,7 +20,7 @@ import { blueprintSource } from "./source.ts";
 
 export function registerBlueprintLinks(
   context: ExtensionContext,
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
   linked: (folder: WorkspaceFolder) => boolean,
   lookup: DraftFiles["lookup"],
   current: () => Remote | undefined,
@@ -34,7 +35,9 @@ export function registerBlueprintLinks(
           const remote = current();
           if (!draft || !remote || draft.home !== remote.home) return;
           const version = doc.version;
-          const folders = (workspace.workspaceFolders ?? []).filter(linked);
+          const linkedNow = () =>
+            (workspace.workspaceFolders ?? []).filter(linked);
+          const folders = linkedNow();
           const source = await blueprintSource(
             draft.kind,
             doc.getText(),
@@ -42,21 +45,13 @@ export function registerBlueprintLinks(
             projects.forFolder,
           );
           if (!source || token.isCancellationRequested) return;
-          const valid = () => {
-            const active = (workspace.workspaceFolders ?? []).filter(linked);
-            return (
-              current() === remote &&
-              !doc.isClosed &&
-              doc.version === version &&
-              lookup(doc.uri) === draft &&
-              source.current() &&
-              active.length === folders.length &&
-              folders.every(
-                (folder, i) =>
-                  folder.uri.toString() === active[i].uri.toString(),
-              )
-            );
-          };
+          const valid = () =>
+            current() === remote &&
+            !doc.isClosed &&
+            doc.version === version &&
+            lookup(doc.uri) === draft &&
+            source.current() &&
+            sameFolders(folders, linkedNow());
           if (!valid()) return;
           const link = new DocumentLink(rangeOf(doc, source));
           link.tooltip = t("Open blueprint in linked configuration folder");

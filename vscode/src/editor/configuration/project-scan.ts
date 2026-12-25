@@ -108,6 +108,7 @@ export function projectScan(
     active.delete(path);
   }
 
+  // Undefined when the file cannot be read, and then the project is incomplete.
   async function textOf(path: string) {
     return buffers.get(path) ?? files.read(path).catch(() => undefined);
   }
@@ -116,8 +117,8 @@ export function projectScan(
   // Reclassify its outgoing links before propagating to the next level.
   async function reindex(path: string, place: Place) {
     let file = parsed.get(path);
-    if (!file) return;
-    const refs = links.get(path)!;
+    const refs = links.get(path);
+    if (!file || !refs) return;
     if (
       file.domain !== place.domain ||
       file.area !== place.area ||

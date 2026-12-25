@@ -1,13 +1,10 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
+import { pairOf } from "../../yaml/plain.ts";
 import { rowLines, type Rows, rowsAtIndent } from "../../yaml/selected-rows.ts";
-import type { Reshaped } from "./plan.ts";
+import type { ShapeEdit } from "./plan.ts";
 
 const settings = ["alias", "note", "enabled", "continue_on_error"];
-
-function pair(row: YAMLMap, name: string) {
-  return row.items.find(({ key }) => isScalar(key) && key.value === name);
-}
 
 function only(row: YAMLMap, names: string[]) {
   return row.items.every(
@@ -51,7 +48,7 @@ function reshaped(
   text: string,
   { start, end, indent }: Rows,
   lines: string[],
-): Reshaped | undefined {
+): ShapeEdit | undefined {
   const [first, ...rest] = lines;
   const head = [" ".repeat(indent) + "- " + first.trimStart(), ...rest].join(
     "\n",
@@ -62,7 +59,7 @@ function reshaped(
 }
 
 // if / then / else as a choose, where an "else if" becomes an option too.
-export function asChoose(text: string, rows: Rows): Reshaped | undefined {
+export function asChoose(text: string, rows: Rows): ShapeEdit | undefined {
   const [row] = rows.rows;
   if (rows.rows.length !== 1 || !row.has("if") || !row.has("then")) return;
   if (!only(row, ["if", "then", "else", ...settings])) return;
@@ -109,7 +106,7 @@ export function asChoose(text: string, rows: Rows): Reshaped | undefined {
 }
 
 // A choose with one option is an if.
-export function asIf(text: string, rows: Rows): Reshaped | undefined {
+export function asIf(text: string, rows: Rows): ShapeEdit | undefined {
   const [row] = rows.rows;
   if (rows.rows.length !== 1 || !only(row, ["choose", "default", ...settings]))
     return;
@@ -133,7 +130,7 @@ export function asIf(text: string, rows: Rows): Reshaped | undefined {
 }
 
 // The last branch of an if or a choose, for when nothing else fits.
-export function addOtherwise(rows: Rows): Reshaped | undefined {
+export function addOtherwise(rows: Rows): ShapeEdit | undefined {
   const [row] = rows.rows;
   if (rows.rows.length !== 1) return;
   const key = row.has("choose") ? "default" : row.has("if") ? "else" : "";
@@ -149,10 +146,10 @@ export function addOtherwise(rows: Rows): Reshaped | undefined {
 }
 
 // One more option in a choose, starting with its condition.
-export function addOption(text: string, rows: Rows): Reshaped | undefined {
+export function addOption(text: string, rows: Rows): ShapeEdit | undefined {
   const [row] = rows.rows;
   if (rows.rows.length !== 1) return;
-  const options = pair(row, "choose")?.value;
+  const options = pairOf(row, "choose")?.value;
   if (!isSeq(options) || options.flow || options.anchor) return;
   const last = rowLines(text, options.items.at(-1));
   if (!last) return;

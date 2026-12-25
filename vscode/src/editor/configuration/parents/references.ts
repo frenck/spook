@@ -5,9 +5,9 @@ import { t } from "../../../i18n.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 import type { Link } from "../project.ts";
 import { projectLocation } from "../project-location.ts";
-import {
-  type configurationProjects,
-  type ConfigurationSource,
+import type {
+  ConfigurationProjects,
+  ConfigurationSource,
 } from "../workspace.ts";
 
 function includingFiles(source: ConfigurationSource, targets: string[]) {
@@ -48,9 +48,7 @@ export function registerIncludeReferences(
   });
 }
 
-export function registerIncludingFiles(
-  projects: ReturnType<typeof configurationProjects>,
-) {
+export function registerIncludingFiles(projects: ConfigurationProjects) {
   return commands.registerCommand("spook.showIncludeReferences", async () => {
     const editor = window.activeTextEditor;
     if (!editor) return;

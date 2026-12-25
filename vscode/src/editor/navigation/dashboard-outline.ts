@@ -63,10 +63,12 @@ function describe(map: YAMLMap, kind: Part, index: number) {
     primary?.node ??
       type?.node ??
       (isScalar(map.items[0]?.key) ? map.items[0].key : map),
-    name,
-    kind,
-    opaque(map) ? [] : children(map, kind),
-    detail,
+    {
+      name,
+      kind,
+      children: opaque(map) ? [] : children(map, kind),
+      detail,
+    },
   );
 }
 
@@ -83,7 +85,7 @@ function entries(value: unknown, kind: Part) {
       typeof item.value === "string" &&
       item.value.trim()
     )
-      result.push(outlineItem(item, item, item.value.trim(), kind));
+      result.push(outlineItem(item, item, { name: item.value.trim(), kind }));
   }
   return result;
 }

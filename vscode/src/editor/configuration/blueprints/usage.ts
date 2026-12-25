@@ -5,7 +5,12 @@ import {
   includedValueIssues,
   localValueIssues,
 } from "../../blueprints/values.ts";
-import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import {
+  leadingSpaces,
+  lineBreakOf,
+  lineEnd,
+  lineStart,
+} from "../../yaml/lines.ts";
 import { blueprintDomain } from "../paths.ts";
 import type { Project } from "../project.ts";
 import {
@@ -130,7 +135,7 @@ export function selectorField(id: string, input: BlueprintInput): Field {
 export async function blueprintProblems(
   source: Source,
   text: string,
-  // The instances in this text, when somebody found them already.
+  // The instances in this text, when the caller found them already.
   known?: BlueprintInstance[],
 ): Promise<BlueprintProblem[]> {
   const domain = blueprintDomain(source.path);
@@ -260,7 +265,7 @@ export function requiredInputs(
   const header = item.inputKey ?? item.start;
   const start = lineStart(text, header);
   const line = text.slice(start, lineEnd(text, header));
-  const indent = /^ */.exec(line)![0];
+  const indent = " ".repeat(leadingSpaces(line));
   const create = item.inputKey === undefined;
   if (create ? !/^ +path: +/.test(line) : !/^ +input: *(?:#.*)?$/.test(line))
     return;
@@ -269,7 +274,7 @@ export function requiredInputs(
     ? text.slice(lineStart(text, first.start), first.start)
     : indent + "  ";
   if (!/^ +$/.test(padding) || padding.length <= indent.length) return;
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const eol = lineBreakOf(text);
   const prefix = create ? eol + indent + "input:" : "";
   const fields = missing.map(([key]) => eol + padding + inputKey(key) + ": ");
   const offset = start + line.length;

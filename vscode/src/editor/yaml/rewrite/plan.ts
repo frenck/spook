@@ -8,7 +8,9 @@ import {
   visit,
 } from "yaml";
 
-import { parseYaml } from "../parse.ts";
+import { commentAfter } from "../lines.ts";
+import { parseYaml, sourceOf, sourceRange } from "../parse.ts";
+import { primitiveText } from "../plain.ts";
 import { column } from "../spans.ts";
 import { flowLines } from "./lines.ts";
 import { blockText, foldedText, isProse, quotedText } from "./text.ts";
@@ -24,7 +26,7 @@ type Target = {
   indent: number;
 };
 
-// Quoting something short only to put it on two lines helps nobody.
+// Shorter text reads fine on one line, so there is nothing to offer for it.
 const longText = 40;
 
 const read = (text: string) =>
@@ -62,7 +64,7 @@ function targetAt(
       const parent = path.at(-1);
       const name = isPair(parent) && isScalar(parent.key) ? parent.key : null;
       const start = name?.range?.[0] ?? node.range[0];
-      const end = node.range[0] + written(text, node).trimEnd().length;
+      const end = node.range[0] + sourceOf(text, node).length;
       if (from >= start && to <= end) {
         const colon = name?.range && text.indexOf(":", name.range[1]);
         found = {
@@ -113,14 +115,14 @@ function forms(text: string, target: Target): Rewrite[] {
 // Put the lines of a collection below its key, or behind its dash.
 function below(text: string, target: Target, lines: string[]): Rewrite {
   const { node, keyEnd, indent } = target;
-  const [first, end] = node.range!;
+  const [first, end] = sourceRange(node);
   const margin = "\n" + " ".repeat(indent);
   if (keyEnd === undefined)
     return { form: "lines", start: first, end, text: lines.join(margin) };
 
   // An anchor stays behind the key.
   const start = keyEnd + text.slice(keyEnd, first).trimEnd().length;
-  const { comment, end: last } = lineRest(text, end);
+  const { comment, end: last } = commentAfter(text, end);
   return {
     form: "lines",
     start,
@@ -138,10 +140,10 @@ function behind(
   lines: string[],
 ): Rewrite {
   const value = String((node as { value?: unknown }).value);
-  const [first, end] = node.range!;
+  const [first, end] = sourceRange(node);
   // The text may be on the line below its key, where a block looks odd.
   const attached = keyEnd !== undefined && !text.slice(keyEnd, first).trim();
-  const { comment, end: last } = lineRest(text, end);
+  const { comment, end: last } = commentAfter(text, end);
 
   const endsLine = value.endsWith("\n");
   const header = sign + (endsLine ? "" : "-") + comment;
@@ -161,8 +163,8 @@ function behind(
 
 // Put the text of a block behind its key again.
 function onLine(text: string, node: Node, quoted: string): Rewrite {
-  const [start] = node.range!;
-  const source = written(text, node).trimEnd();
+  const [start] = sourceRange(node);
+  const source = sourceOf(text, node);
   const comment = /^[^\s#]+([ \t]+#[^\r\n]*)?/.exec(source)?.[1] ?? "";
   return {
     form: "quoted",
@@ -170,16 +172,6 @@ function onLine(text: string, node: Node, quoted: string): Rewrite {
     end: start + source.length,
     text: quoted + comment,
   };
-}
-
-// A comment behind a value has to stay on the line of its key.
-function lineRest(text: string, end: number) {
-  const rest = /^[ \t]+#[^\r\n]*/.exec(text.slice(end))?.[0] ?? "";
-  return { comment: rest, end: end + rest.length };
-}
-
-function written(text: string, { range }: Node) {
-  return text.slice(range![0], range![1]);
 }
 
 // Everything Home Assistant reads, to compare before and after. Unquoted text
@@ -195,7 +187,7 @@ function meaning(doc: ReturnType<typeof read>) {
       nodes.push([path.length, key, tag, anchor]);
       if (isAlias(node)) nodes.push(node.source);
       else if (isScalar(node)) {
-        const value = String(node.value ?? "");
+        const value = primitiveText(node.value) ?? "";
         nodes.push(node.type === "PLAIN" && !isProse(value), value);
       } else nodes.push(isMap(node), node.items.length);
     },

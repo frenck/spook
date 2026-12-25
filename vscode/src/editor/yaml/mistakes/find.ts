@@ -15,7 +15,7 @@ import {
 const attempts = 250;
 const deepest = 4;
 const rounds = 8;
-// How many lines all the tries together can read. This is while somebody types.
+// How many lines all the tries together can read. This runs during typing.
 const enough = 20_000;
 // From here on, only what is near a mistake is read.
 const long = 200;
@@ -36,7 +36,7 @@ const callers = ["action", "service", "perform_action", "trigger", "condition"];
 const id = String.raw`[a-z0-9_]+\.[a-z0-9_]+`;
 const gluedText = new RegExp(`^(?:- ?)?${id}(?:\\s+-\\s?${id})+$|^-${id}$`);
 
-// What can be read as YAML, but not as what anybody meant. Only what Home
+// What can be read as YAML, but not as what was meant. Only what Home
 // Assistant refuses for sure.
 function misread(doc: YamlDocument) {
   const offsets: number[] = [];
@@ -177,7 +177,7 @@ function weigh({ text, placed }: Try, shape: Shape, taken: Set<string>) {
       if (placed.has(line)) return true;
     return false;
   };
-  // Text that took in the line below it is not what anybody meant.
+  // Text that took in the line below it is never what was meant.
   let swallows = false;
   visit(doc, {
     Scalar(_, { type, range }) {
@@ -250,7 +250,7 @@ function solutions(
               cost +
               10 * repair.texts.size +
               distance +
-              // Nobody writes one without its list, and misses all the spaces.
+              // A missing dash is more likely than a line with all its spaces wrong.
               (repair.kind === "dash" ? 0 : 10),
             before: { line, last, broken },
           });
@@ -263,17 +263,18 @@ function solutions(
   return [];
 }
 
-// Nobody who means a place far away ends up right next to another one.
+// A line that is almost in one place was not meant for a place far away.
 function closest(readings: Solution[]) {
-  const steps = readings.map(({ repairs: [first, ...rest] }) =>
-    first?.kind === "indent" && !rest.length
-      ? { line: first.line, step: Math.abs(first.to - first.from) }
-      : undefined,
-  );
-  const line = steps[0]?.line;
-  if (steps.some((one) => !one || one.line !== line)) return;
-  const least = Math.min(...steps.map((one) => one!.step));
-  const near = readings.filter((_, index) => steps[index]!.step < 3 * least);
+  const moves: { line: number; step: number }[] = [];
+  for (const { repairs } of readings) {
+    const [first, ...rest] = repairs;
+    if (first?.kind !== "indent" || rest.length) return;
+    moves.push({ line: first.line, step: Math.abs(first.to - first.from) });
+  }
+  if (moves.some(({ line }) => line !== moves[0].line)) return;
+
+  const least = Math.min(...moves.map(({ step }) => step));
+  const near = readings.filter((_, index) => moves[index].step < 3 * least);
   if (near.length === 1) return near;
 }
 
@@ -285,8 +286,8 @@ function changes({ repairs }: Solution, lines: Line[]) {
   return texts;
 }
 
-// Whoever changes the same and then something else, sees a mistake that is not
-// there.
+// A repair that does the same as another one and more, changes something that
+// was right.
 function smallest(readings: Solution[], lines: Line[]) {
   const all = readings.map((one) => changes(one, lines));
   return readings.filter(
@@ -367,7 +368,7 @@ function around(lines: Line[], { lines: near, last }: Problem) {
 // before and after the mistake, the ones right next to it are enough.
 function closeBy(lines: Line[], all: number[], from: number, to: number) {
   const kept: number[] = [];
-  const end = all.at(-1)! + 1;
+  const end = all[all.length - 1] + 1;
   const isRow = (index: number, indent: number) =>
     index < end &&
     lines[index].kind === "item" &&
@@ -416,7 +417,7 @@ function once(errors: YAMLError[], lines: Line[]) {
   });
 }
 
-export type Found = {
+export type FoundRepair = {
   repair: Repair;
   // The lines as they were when this one was found.
   lines: Line[];
@@ -431,7 +432,7 @@ export function findRepairs(
   doc = parseYaml(text),
 ) {
   const original = readLines(text);
-  const found: Found[] = [];
+  const found: FoundRepair[] = [];
   let lines = original;
   let current = doc;
   // What is above this line was looked at already.
@@ -444,19 +445,21 @@ export function findRepairs(
 
     const near = around(lines, problem);
     const part = near.map((index) => lines[index]);
-    const past = near.at(-1)! + 1;
-    const cut = past - near[0] > near.length;
+    const start = near[0];
+    const end = near[near.length - 1];
+    const past = end + 1;
+    const cut = past - start > near.length;
     done = cut ? problem.last + 1 : past;
     if (part.some(hasTabs)) continue;
 
     const texts = new Map<number, string>();
-    const [start, end] = [near[0], near.at(-1)!];
-    const taken = new Set(
-      lines
-        .filter((_, index) => index < start || index > end)
-        .filter(({ kind, indent }) => kind === "key" && !indent)
-        .map(({ key }) => key!),
-    );
+    const taken = new Set<string>();
+    for (const { kind, indent, key } of [
+      ...lines.slice(0, start),
+      ...lines.slice(past),
+    ])
+      if (kind === "key" && !indent && key !== undefined) taken.add(key);
+
     const source = part.map(({ text }) => text).join("\n");
     const sure = certain(solutions(source, shape, taken, budget), part);
     for (const repair of apart(sure, part)) {

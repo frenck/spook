@@ -4,7 +4,6 @@ import {
   Range,
   type TextDocument,
   type TextDocumentChangeEvent,
-  TextDocumentChangeReason,
   type TextEditorEdit,
   window,
   workspace,
@@ -12,6 +11,7 @@ import {
 
 import type { Edit } from "../spans.ts";
 import type { Help, OwnChanges } from "../typing/own-changes.ts";
+import { typedChange } from "../typing/typed-change.ts";
 import { commaMove, listMove, templateMove, textMove } from "./value.ts";
 
 type Rule = {
@@ -56,20 +56,13 @@ const rules: Rule[] = [
   },
 ];
 
-// The rule for what was just typed, and where that value starts.
-function typedValue({
-  document: doc,
-  contentChanges,
-  reason,
-}: TextDocumentChangeEvent) {
-  // Undo has to bring the value back to the line of its key.
-  if (
-    reason === TextDocumentChangeReason.Undo ||
-    reason === TextDocumentChangeReason.Redo ||
-    contentChanges.length !== 1
-  )
-    return;
-  const [{ text, range }] = contentChanges;
+// The rule for what was just typed, and where that value starts. Undo has to
+// bring the value back to the line of its key, so it has no rule.
+function typedValue(event: TextDocumentChangeEvent) {
+  const change = typedChange(event);
+  if (!change) return;
+  const { document: doc } = event;
+  const { text, range } = change;
   const rule = rules.find(({ typed }) => typed.test(text));
   if (!rule) return;
 
@@ -82,22 +75,23 @@ function typedValue({
 
 // People type a space behind a comma. Once that comma became a new list item,
 // the space is there already.
-type Expected = { doc: TextDocument; at: Position };
+type ExpectedSpace = { doc: TextDocument; at: Position };
 
-function repeatsSpace(event: TextDocumentChangeEvent, expected?: Expected) {
-  const [change] = event.contentChanges;
+function repeatsSpace(
+  event: TextDocumentChangeEvent,
+  expected?: ExpectedSpace,
+) {
+  const change = typedChange(event);
   return (
     expected?.doc === event.document &&
-    event.reason === undefined &&
-    event.contentChanges.length === 1 &&
-    change.text === " " &&
+    change?.text === " " &&
     change.range.isEmpty &&
     change.range.start.isEqual(expected.at)
   );
 }
 
 // Where a text just started, and the sign that went to its | or > since.
-type Started = {
+type StartedText = {
   doc: TextDocument;
   header: Position;
   at: Position;
@@ -105,13 +99,11 @@ type Started = {
 };
 
 // Habits from before the text got its own line: Enter, or the minus of |-.
-function corrects(event: TextDocumentChangeEvent, started?: Started) {
-  const [change] = event.contentChanges;
+function corrects(event: TextDocumentChangeEvent, started?: StartedText) {
+  const change = typedChange(event);
   if (
     started?.doc !== event.document ||
-    event.reason !== undefined ||
-    event.contentChanges.length !== 1 ||
-    !change.range.isEmpty ||
+    !change?.range.isEmpty ||
     !change.range.start.isEqual(started.at)
   )
     return;
@@ -122,30 +114,39 @@ function corrects(event: TextDocumentChangeEvent, started?: Started) {
     // The text is on a new line already.
     const spaces = text.length - text.indexOf("\n") - 1;
     const cursor = new Position(at.line + 1, spaces);
-    return (edit: TextEditorEdit) => edit.delete(new Range(at, cursor));
+    return {
+      edit(builder: TextEditorEdit) {
+        builder.delete(new Range(at, cursor));
+      },
+    };
   }
   const typed = new Range(at, at.translate(0, 1));
   if (!sign && /^[-+]$/.test(text))
-    return (edit: TextEditorEdit) => {
-      edit.insert(header, text);
-      edit.delete(typed);
+    return {
+      edit(builder: TextEditorEdit) {
+        builder.insert(header, text);
+        builder.delete(typed);
+      },
+      signed: { ...started, sign: text },
     };
   // With a space it was the first item of a list in the text.
   if (sign && text === " ")
-    return (edit: TextEditorEdit) => {
-      edit.delete(new Range(header, header.translate(0, 1)));
-      edit.replace(typed, sign + " ");
+    return {
+      edit(builder: TextEditorEdit) {
+        builder.delete(new Range(header, header.translate(0, 1)));
+        builder.replace(typed, sign + " ");
+      },
     };
 }
 
-// Give a template, a text or a list its own line as soon as someone starts typing it
-// behind a key.
+// Give a template, a text or a list its own line as soon as its first character
+// is typed behind a key.
 export function registerNewLines(
   recognized: (doc: TextDocument) => Promise<boolean>,
   own: OwnChanges,
 ) {
-  let expected: Expected | undefined;
-  let started: Started | undefined;
+  let expected: ExpectedSpace | undefined;
+  let started: StartedText | undefined;
 
   return workspace.onDidChangeTextDocument(async (event) => {
     const { document: doc } = event;
@@ -167,12 +168,10 @@ export function registerNewLines(
     }
 
     const correction = corrects(event, started);
-    const before = started;
     started = undefined;
     if (correction) {
-      const { text } = event.contentChanges[0];
-      if ((await editor.edit(correction)) && /^[-+]$/.test(text))
-        started = { ...before!, sign: text };
+      const { edit, signed } = correction;
+      if ((await editor.edit(edit)) && signed) started = signed;
       return;
     }
 
@@ -187,8 +186,8 @@ export function registerNewLines(
     )
       return;
 
-    // VS Code refuses an edit when somebody typed on meanwhile, which can take
-    // a few keys. Those all come after the start, so its position still holds.
+    // VS Code refuses an edit when more was typed meanwhile, which can take a
+    // few keys. Those all come after the start, so its position still holds.
     for (let attempt = 0; attempt < 10; attempt++) {
       if (
         window.activeTextEditor !== editor ||
@@ -216,8 +215,11 @@ export function registerNewLines(
       const comma = rule.move === commaMove;
       if (comma) {
         const added = move.text.split("\n");
-        const line = from.line + added.length - 1;
-        expected = { doc, at: new Position(line, added.at(-1)!.length) };
+        const last = added.length - 1;
+        expected = {
+          doc,
+          at: new Position(from.line + last, added[last].length),
+        };
       }
 
       // Moving to the next line closed the suggestions for the value. A dash

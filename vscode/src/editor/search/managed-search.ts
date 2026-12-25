@@ -45,6 +45,7 @@ export function managedSearch(
     if (!valid()) return;
     const action = verified ? (registry?.action(query) ?? null) : undefined;
     const terms = action && action !== query ? [query, action] : [query];
+    // A question without an answer makes the result a failed one, see below.
     const [saved, recovered] = await Promise.all([
       Promise.all(
         terms.map((term) =>

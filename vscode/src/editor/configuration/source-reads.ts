@@ -15,6 +15,7 @@ export async function* readSources<T>(
         try {
           return await read(item);
         } catch {
+          // One file that cannot be read must not stop the others.
           return;
         }
       }),

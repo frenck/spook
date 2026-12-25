@@ -41,9 +41,7 @@ function fixture(source: string, area = "customize") {
   };
   async function help(hover = false) {
     return customizeHelp(
-      doc,
-      offset,
-      area,
+      { doc, offset, area },
       token as CancellationToken,
       async () => {
         state.lookups++;

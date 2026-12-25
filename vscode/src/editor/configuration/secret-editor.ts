@@ -22,7 +22,7 @@ import { rangeOf } from "../yaml/ranges.ts";
 import { secretKeys } from "./secrets.ts";
 import { scalarText, type SecretRef } from "./tags.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   type ConfigurationSource,
   projectUri,
 } from "./workspace.ts";
@@ -167,7 +167,7 @@ async function chooseSecret(
 export function registerSecretCommands(
   context: ExtensionContext,
   selector: DocumentSelector,
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
 ) {
   type Target = { uri: string; version: number; offset: number };
   async function run(action: "open" | "choose", target?: Target) {

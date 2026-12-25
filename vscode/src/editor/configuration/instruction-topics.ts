@@ -1,6 +1,6 @@
 import { isNode, isScalar } from "yaml";
 
-import { integrationMaps } from "./package-scope.ts";
+import { integrationMaps, sectionDomain } from "./package-scope.ts";
 import { blueprintDomain } from "./paths.ts";
 import { type ConfigurationDocument, configurationYaml } from "./sections.ts";
 import type { ConfigurationSource } from "./workspace.ts";
@@ -44,7 +44,7 @@ export function instructionTopics(
           !value.range
         )
           continue;
-        const name = key.value.split(" ")[0];
+        const name = sectionDomain(key.value);
         if (supported(name))
           regions.push({
             start: key.range[0],

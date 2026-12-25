@@ -26,9 +26,7 @@ const containers = new Set([
 ]);
 
 export async function customizeHelp(
-  doc: TextDocument,
-  offset: number,
-  area: string,
+  { doc, offset, area }: { doc: TextDocument; offset: number; area: string },
   token: CancellationToken,
   live: BlueprintHome,
   current: () => boolean,
@@ -49,6 +47,7 @@ export async function customizeHelp(
   if (!valid()) return;
   const home = await live(doc);
   if (!home?.current() || !valid()) return;
+  // This help is an extra from the home. Without an answer there is none.
   const entities = await home.data.entities().catch(() => undefined);
   if (!entities || !valid() || !home.current()) return;
   const targets = customizeTargets(entities, key.domain, key.existing);

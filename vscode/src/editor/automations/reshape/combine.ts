@@ -4,10 +4,12 @@ import { isEntityId } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
 import { rowLines, type Rows } from "../../yaml/selected-rows.ts";
 import { column } from "../../yaml/spans.ts";
-import type { Reshaped } from "./plan.ts";
+import type { ShapeEdit } from "./plan.ts";
 
 type Plain = {
-  row: YAMLMap;
+  // The lines of the step in the whole text.
+  start: number;
+  end: number;
   // What it does, apart from what it does it to.
   same: string;
   ids: string[];
@@ -64,12 +66,12 @@ function plainAction(text: string, row: unknown): Plain | undefined {
   const [from] = key.range;
   const to = range[0] + text.slice(range[0], range[1]).trimEnd().length;
   const data = row.get("data", true);
+  const values: unknown[] = isMap(data)
+    ? [data.toJSON(), homeValues(data)]
+    : [data ?? null];
   return {
-    row,
-    same: JSON.stringify([
-      action,
-      ...(isMap(data) ? [data.toJSON(), homeValues(data)] : [data ?? null]),
-    ]),
+    ...lines,
+    same: JSON.stringify([action, ...values]),
     ids,
     from: from - lines.start,
     to: to - lines.start,
@@ -87,7 +89,7 @@ function withEntities({ text, from, to, indent }: Plain, ids: string[]) {
 
 // Steps in a row that do the same to other entities, as one step. With the
 // cursor on one of them, take the ones next to it along.
-export function combineSteps(text: string, rows: Rows): Reshaped | undefined {
+export function combineSteps(text: string, rows: Rows): ShapeEdit | undefined {
   const { list, index } = rows;
   const own = plainAction(text, list.items[index]);
   if (!own) return;
@@ -116,15 +118,15 @@ export function combineSteps(text: string, rows: Rows): Reshaped | undefined {
   const ids = found.flatMap((step) => step.ids);
   // Twice a toggle is not the same as once.
   if (new Set(ids).size !== ids.length) return;
-  const { start } = rowLines(text, found[0].row)!;
-  const { end } = rowLines(text, found.at(-1)!.row)!;
+  const { start } = found[0];
+  const { end } = found[found.length - 1];
   // A comment between two of them has no place in one step.
   if (/(?:^|\s)#/.test(text.slice(start, end))) return;
   return { start, end, head: withEntities(found[0], ids) };
 }
 
 // One step for each entity, to give them a color or a moment of their own.
-export function splitStep(text: string, rows: Rows): Reshaped | undefined {
+export function splitStep(text: string, rows: Rows): ShapeEdit | undefined {
   if (rows.rows.length !== 1) return;
   const step = plainAction(text, rows.rows[0]);
   if (!step || step.ids.length < 2) return;

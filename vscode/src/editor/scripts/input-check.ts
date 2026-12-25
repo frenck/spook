@@ -26,6 +26,7 @@ export async function scriptInputProblems(
     section.text.includes("script.") ? scriptCallSites(section) : [],
   );
   if (!calls.length) return [];
+  // A call by entity is not checked when the home does not say its script.
   const [{ services, draftScripts, removedScriptFields }, scripts] =
     await Promise.all([
       data.actions(),
@@ -64,6 +65,7 @@ export async function localScriptInputProblems(
     if (catalog.has(action)) continue;
     if (cancelled()) return [];
     if (catalog.size >= localReadLimit) break;
+    // A script that cannot be read has no fields to hold a call against.
     const fields = await readScript(action).catch(() => undefined);
     if (cancelled()) return [];
     const key = action.slice("script.".length);

@@ -1,4 +1,5 @@
 import { instance } from "../configuration/blueprints/inputs.ts";
+import { leadingSpaces, lineBreakOf } from "../yaml/lines.ts";
 import type { Span } from "../yaml/spans.ts";
 import {
   fieldKeySpot,
@@ -75,7 +76,7 @@ export function blueprintPosition(
     const item = instance(text);
     if (!item || item.inputKey !== line + empty[1].length) return;
     const comment = empty[3].trim() ? empty[3] : "";
-    const newline = text.includes("\r\n") ? "\r\n" : "\n";
+    const newline = lineBreakOf(text);
     return {
       kind: "input",
       start,
@@ -141,7 +142,7 @@ export function blueprintPosition(
   if (tail === undefined) return;
   const keyStart = line + value[1].length;
   const start = keyStart + value[2].length + 1;
-  const valueStart = start + /^ +/.exec(text.slice(start))![0].length;
+  const valueStart = start + leadingSpaces(text.slice(start));
   const end = offset + tail;
   const probe = text.slice(0, valueStart) + "spook_candidate" + text.slice(end);
   const item = instance(probe);

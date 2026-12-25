@@ -2,27 +2,21 @@ import { isScalar, isSeq } from "yaml";
 
 import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
+import { mayHoldSections } from "../../configuration/package-scope.ts";
+import { isSecretsFile } from "../../configuration/private-file.ts";
 import {
   type ConfigurationDocument,
   configurationYaml,
 } from "../../configuration/sections.ts";
-import { type Definition, literalId } from "./literal-id.ts";
-
-const scopes = new Set([
-  "root",
-  "package",
-  "packages",
-  "homeassistant",
-  "scene",
-]);
+import { type Definition, literalId, plainRow } from "./literal-id.ts";
 
 export function sceneDefinitions(
   doc: ConfigurationDocument,
   area: string | undefined,
   path: string,
 ): Definition[] {
-  if (!area || !scopes.has(area) || /(?:^|\/)secrets\.ya?ml$/i.test(path))
-    return [];
+  if (area !== "scene" && !mayHoldSections(area)) return [];
+  if (isSecretsFile(path)) return [];
   const { contents, errors } = configurationYaml(doc);
   if (errors.length) return [];
   const text = doc.getText();
@@ -30,13 +24,7 @@ export function sceneDefinitions(
   function collect(node: unknown, wrapped = false) {
     if (isSeq(node) && (node.tag || node.anchor)) return;
     for (const row of rows(node)) {
-      if (
-        row.tag ||
-        row.anchor ||
-        row.has("<<") ||
-        row.items.some(({ key }) => !isScalar(key) || key.tag || key.anchor)
-      )
-        continue;
+      if (!plainRow(row)) continue;
       if (row.has("platform")) {
         const platform = row.get("platform", true);
         if (

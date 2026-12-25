@@ -19,6 +19,17 @@ function supported(selector: unknown) {
   );
 }
 
+// A field of a script takes values the way an input of a blueprint does.
+function fieldInput(id: string, field: unknown) {
+  if (!mapping(field) || !mapping(field.selector)) return;
+  return {
+    id,
+    name: typeof field.name === "string" ? field.name : id,
+    required: field.required === true,
+    selector: field.selector,
+  };
+}
+
 export async function scriptSelectorItems(
   doc: TextDocument,
   source: CompletionSource,
@@ -29,14 +40,7 @@ export async function scriptSelectorItems(
   if (kind === "script" && text.includes("fields")) {
     const field = scriptFieldSelector(text, offset);
     if (field && supported(field.input.selector))
-      return valueCompletions(
-        doc,
-        field.position,
-        field.input,
-        data,
-        current,
-        start,
-      );
+      return valueCompletions(doc, field, data, current, start);
   }
   if (!data && !source.readScript) return;
   const call = scriptCallSelector(text, offset);
@@ -46,17 +50,12 @@ export async function scriptSelectorItems(
     const fields = await source.readScript?.(call.action);
     const id = call.position.input;
     if (!current() || !fields || !Object.hasOwn(fields, id)) return;
-    const field = fields[id];
-    if (!mapping(field) || !mapping(field.selector)) return;
+    const input = fieldInput(id, fields[id]);
+    if (!input) return;
+    const { position } = call;
     return valueCompletions(
       doc,
-      call.position,
-      {
-        id,
-        name: typeof field.name === "string" ? field.name : id,
-        required: field.required === true,
-        selector: field.selector,
-      },
+      { position, input },
       undefined,
       current,
       start,
@@ -68,22 +67,17 @@ export async function scriptSelectorItems(
   if (!action || !directScript(action) || !current()) return;
   const { services, draftScripts } = await data.actions();
   if (!current()) return;
-  const id = call.position.input;
-  const field = fieldsOf(services, action).get(id);
-  if (!field || !mapping(field.selector) || !supported(field.selector)) return;
+  const { position } = call;
+  const id = position.input;
+  const input = fieldInput(id, fieldsOf(services, action).get(id));
+  if (!input || !supported(input.selector)) return;
   // Single IDs already have live state details in the action provider.
-  const kindId = selectorKind(field.selector);
-  const settings = kindId && field.selector[kindId];
+  const kindId = selectorKind(input.selector);
+  const settings = kindId && input.selector[kindId];
   if (kindId && !(mapping(settings) && settings.multiple === true)) return;
   const items = await valueCompletions(
     doc,
-    call.position,
-    {
-      id,
-      name: typeof field.name === "string" ? field.name : id,
-      required: field.required === true,
-      selector: field.selector,
-    },
+    { position, input },
     data,
     current,
     start,

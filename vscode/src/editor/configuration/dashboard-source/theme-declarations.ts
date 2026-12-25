@@ -3,6 +3,7 @@ import { isMap, isScalar, type YAMLMap } from "yaml";
 import { type Theme, themes } from "../../dashboards/dashboard-data.ts";
 import { plainMap } from "../../yaml/plain.ts";
 import { configurationSections } from "../authoring/domains.ts";
+import { nameOfFile } from "../paths.ts";
 
 export function* themeEntries(node: unknown) {
   if (!plainMap(node)) return;
@@ -83,12 +84,7 @@ export function themeDeclarations(
 ) {
   const result: (Theme & { start: number; end: number })[] = [];
   for (const { name, value, start, end } of themeBodies(root, area)) {
-    const title =
-      name ??
-      path
-        .split("/")
-        .pop()!
-        .replace(/\.ya?ml$/i, "");
+    const title = name ?? nameOfFile(path);
     const [theme] = themes({ themes: { [title]: settings(value) } });
     if (theme) result.push({ ...theme, start, end });
   }

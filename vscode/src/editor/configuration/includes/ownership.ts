@@ -22,7 +22,7 @@ function orderedParents(links: Map<string, Link[]>) {
     else ordered.push(path);
   }
   for (const path of ordered) {
-    for (const link of links.get(path)!) {
+    for (const link of links.get(path) ?? []) {
       for (const target of link.targets) {
         const count = pending.get(target);
         if (count === 1) ordered.push(target);
@@ -54,9 +54,9 @@ export async function inferOwnership(
   const { parents, ordered, pending } = orderedParents(links);
   for (const path of ordered) {
     if (prepare) await prepare(path);
-    const refs = links.get(path)!;
+    const refs = links.get(path);
     const owners = parents.get(path);
-    if (!owners || !refs.length) continue;
+    if (!owners || !refs?.length) continue;
     const owner = context(owners[0]);
     if (
       !owner ||

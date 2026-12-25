@@ -3,8 +3,12 @@ import { isMap, isScalar, isSeq, type LineCounter, type YAMLMap } from "yaml";
 import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { at, positionAt } from "../completion/action-position.ts";
 import type { Section } from "../configuration/sections.ts";
-import type { scriptIdentities } from "../scripts/identities.ts";
+import {
+  scriptControls,
+  type scriptIdentities,
+} from "../scripts/identities.ts";
 import { lineStart } from "../yaml/lines.ts";
+import { textRange } from "../yaml/text-range.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;
 
@@ -16,14 +20,6 @@ export type ScriptLink = {
   end: number;
 };
 
-// These actions operate on scripts. Their names are not direct script calls.
-const controls = new Set([
-  "script.turn_on",
-  "script.turn_off",
-  "script.toggle",
-  "script.reload",
-]);
-
 function* scriptSlots(root: YAMLMap) {
   if (root.tag || root.has("use_blueprint")) return;
   for (const step of actionSteps(root)) {
@@ -31,7 +27,7 @@ function* scriptSlots(root: YAMLMap) {
     const action = step.get(step.has("action") ? "action" : "service", true);
     if (!isScalar(action) || action.tag) continue;
     const name = actionName(step);
-    if (!name || !controls.has(name)) {
+    if (!name || !scriptControls.has(name)) {
       yield { kind: "action" as const, value: action, invokes: true };
       continue;
     }
@@ -95,35 +91,25 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
 
   function record(
     node: unknown,
-    definition = false,
-    invokes = false,
-    entity = false,
+    link: Pick<IndexedLink, "definition" | "invokes" | "entity">,
   ) {
-    if (
-      !isScalar(node) ||
-      node.tag ||
-      !node.range ||
-      typeof node.value !== "string"
-    )
-      return;
-    const id = definition ? "script." + node.value : node.value;
+    if (!isScalar(node) || node.tag || typeof node.value !== "string") return;
+    const id = link.definition ? "script." + node.value : node.value;
     if (!/^script\.[a-z0-9_]+$/.test(id)) return;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    const end = node.range[1] - quote;
-    if (text.slice(start, end) === node.value)
+    const range = textRange(text, node);
+    if (range)
       links.push({
         id,
-        definition,
-        invokes,
-        ...(entity && { entity: true as const }),
-        ...(entity && invokes && { launch: true }),
-        start,
-        end,
-        from: lines.linePos(start),
-        to: lines.linePos(end),
+        ...link,
+        ...range,
+        from: lines.linePos(range.start),
+        to: lines.linePos(range.end),
       });
+  }
+
+  // The key of a script is what an action calls it by.
+  function define(key: unknown) {
+    record(key, { definition: true, invokes: false });
   }
 
   function calls(root: YAMLMap) {
@@ -135,22 +121,24 @@ export function collectScriptLinks(text: string, lines: LineCounter) {
         /^notify\.[a-z0-9_]+$/.test(value.value)
       )
         notifies = true;
-      if (isSeq(value))
-        for (const item of value.items)
-          record(item, false, invokes, kind === "entity");
-      else record(value, false, invokes, kind === "entity");
+      const link = {
+        definition: false,
+        invokes,
+        ...(kind === "entity" && { entity: true as const }),
+      };
+      for (const item of isSeq(value) ? value.items : [value])
+        record(item, link);
     }
     return notifies;
   }
 
-  return { record, calls, links };
+  return { define, calls, links };
 }
 
 export type IndexedLink = ScriptLink & {
   from: Position;
   to: Position;
   invokes: boolean;
-  launch?: boolean;
 };
 type Position = { line: number; col: number };
 type Hit = {

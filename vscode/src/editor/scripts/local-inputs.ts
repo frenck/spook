@@ -50,6 +50,7 @@ export async function localInputItems(
   );
   if (!call) return;
   const version = doc.version;
+  // A script that cannot be read has no fields to suggest.
   const fields = await readScript(call.action).catch(() => undefined);
   if (!fields || !current() || doc.isClosed || doc.version !== version) return;
   const metadata = new Map<string, Record<string, unknown>>();

@@ -1,4 +1,13 @@
-import { CST, isMap, isPair, isScalar, isSeq, Parser, visit } from "yaml";
+import {
+  CST,
+  isMap,
+  isPair,
+  isScalar,
+  isSeq,
+  parseDocument,
+  Parser,
+  visit,
+} from "yaml";
 
 import { parseRaw } from "../yaml/parse.ts";
 import { configurationSections, forwardsSection } from "./authoring/domains.ts";
@@ -39,12 +48,25 @@ export const placeholders = referenceTags.map(({ tag }) => ({
 }));
 
 // Home Assistant reads yes and no as true and false, and keeps a single y or n.
-export const singleLetters = {
+const singleLetters = {
   tag: "tag:yaml.org,2002:str",
   default: true,
   test: /^[yn]$/i,
   resolve: (value: string) => value,
 };
+
+// Every value gets the type it has in Home Assistant, which reads YAML 1.1.
+export function parseTyped(
+  text: string,
+  references: typeof referenceTags = [],
+) {
+  return parseDocument(text, {
+    schema: "yaml-1.1",
+    customTags: (tags) => [singleLetters, ...tags, ...references],
+    resolveKnownTags: false,
+    prettyErrors: false,
+  });
+}
 
 export function readTags(text: string, cursor?: number, container?: string) {
   const doc = parseRaw(text, { keepSourceTokens: cursor === undefined });

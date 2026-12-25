@@ -8,13 +8,11 @@ import {
 } from "vscode";
 
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   projectUri,
 } from "../configuration/workspace.ts";
 
-export function registerConfigurationSymbols(
-  projects: ReturnType<typeof configurationProjects>,
-) {
+export function registerConfigurationSymbols(projects: ConfigurationProjects) {
   return languages.registerWorkspaceSymbolProvider({
     async provideWorkspaceSymbols(query, token) {
       if (!workspace.isTrusted || token.isCancellationRequested) return [];

@@ -2,7 +2,6 @@ import {
   commands,
   type ExtensionContext,
   ProgressLocation,
-  type Range,
   type Uri,
   window,
   workspace,
@@ -10,11 +9,10 @@ import {
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { countText, t } from "../../i18n.ts";
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
-import { sourceEntity } from "../explore/entity-at.ts";
 import { connectionLost } from "../explore/xray/connection-lost.ts";
 import { xrayReferences } from "../explore/xray/references.ts";
 import type { Entity } from "../home/entities.ts";
@@ -24,18 +22,15 @@ import { showFailure } from "../open-update.ts";
 import { requireSpook } from "../too-old.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { blueprintRoles } from "./blueprint-roles.ts";
+import { entityChoice } from "./entity-choice.ts";
 import { entityCursor } from "./entity-cursor.ts";
-import { hitRows, matchRange } from "./hit-rows.ts";
-import {
-  documentQuery,
-  type SearchFile,
-  type SearchMode,
-  type SearchResults,
-} from "./home-search.ts";
+import { matchRange } from "./hit-rows.ts";
+import { documentQuery, type SearchMode } from "./home-search.ts";
 import type { impactLocations } from "./impact-locations.ts";
 import { managedSearch } from "./managed-search.ts";
 import { registerNativeReferences } from "./native-references.ts";
 import { pickReference, readLinked } from "./reference-picker.ts";
+import { resultList } from "./result-list.ts";
 import { textSearch } from "./text-search.ts";
 
 export function registerSearch(
@@ -88,88 +83,17 @@ export function registerSearch(
     );
   }
 
-  // A typed query can be narrowed, a search for uses cannot. Again repeats the
-  // search when part of the home gave no answer.
-  async function show(
-    remote: Remote,
-    query: string,
-    result: SearchResults,
-    { again }: { again?: () => Promise<void> } = {},
-  ) {
-    if (current() !== remote) return;
-    const { hits, truncated, limited } = result;
-    const found = limited
-      ? t("First {0}. There are more.", hits.length)
-      : countText(hits.length, "{0} match", "{0} matches") +
-        (truncated ? " · " + t("Partial results") : "");
-    const retry = result.failed ? again : undefined;
-    if (!hits.length) {
-      if (retry) {
-        const choice = await window.showWarningMessage(
-          t("Spook could not read all saved YAML on {0}.", homeName(remote)),
-          t("Try Again"),
-        );
-        if (choice && current() === remote) await retry();
-        return;
-      }
-      void window.showInformationMessage(
-        !truncated
-          ? t("No matches in managed YAML on {0}.", homeName(remote))
-          : t("Nothing found in what Spook could read."),
-      );
-      return;
-    }
-    const rows = hitRows(hits);
-    if (retry)
-      rows.unshift({
-        label: "$(refresh) " + t("Try Again"),
-        description: t(
-          "Spook could not read all saved YAML on {0}.",
-          homeName(remote),
-        ),
-        again: true,
-      });
-    const picked = await window.showQuickPick(rows, {
-      title: [homeName(remote), query, found].join(" · "),
-      placeHolder: t("Filter by line, item ID or dashboard path"),
-      matchOnDescription: true,
-    });
-    if (!picked || current() !== remote) return;
-    if (picked.again) return retry?.();
-    if (!picked.hit) return;
-    await reveal(remote, picked.hit.file, matchRange(picked.hit.match));
-  }
-
-  async function reveal(remote: Remote, file: SearchFile, selection: Range) {
-    if (current() !== remote) return;
-    const uri = file.local
-      ? undefined
-      : await referenceUri(remote.home, file.ref, file.key);
-    if (current() !== remote) return;
-    const doc = file.local
-      ? await sources.files.reopenLocal(file.local)
-      : await workspace.openTextDocument(uri!);
-    const draft = lookup(doc.uri);
-    if (
-      current() !== remote ||
-      doc.isClosed ||
-      draft?.key !== file.key ||
-      draft.home !== remote.home ||
-      draft.kind !== file.ref.kind
-    )
-      return;
-    const unchanged = doc.getText() === file.text;
-    await window.showTextDocument(doc, {
-      preview: false,
-      selection: unchanged ? selection : undefined,
-    });
-    if (!unchanged)
-      void window.showInformationMessage(
-        t(
-          "This draft has changed. Run the check or search again to locate the match.",
-        ),
-      );
-  }
+  const { show, reveal } = resultList(
+    current,
+    lookup,
+    referenceUri,
+    sources.files,
+  );
+  const chooseEntity = entityChoice(current, lookup, entities, {
+    cursorEntity,
+    managedCursor,
+    entitySource: sources.linked.at,
+  });
 
   async function findUses(remote: Remote, ref: DocumentRef): Promise<void> {
     const { query, mode } = documentQuery(ref);
@@ -184,77 +108,13 @@ export function registerSearch(
     const selected = sources.selected(node);
     if (selected) return references(remote, selected);
     if (node && !(typeof node === "object" && "scheme" in node)) return;
-    const editor = window.activeTextEditor;
-    const draft = editor && lookup(editor.document.uri);
-    if (draft && draft.home !== remote.home)
-      throw new Error(t("Connect to the home that owns this draft first."));
-    let id: string | undefined;
-    if (editor && draft) {
-      const doc = editor.document;
-      const version = doc.version;
-      const position = editor.selection.active;
-      const offset = doc.offsetAt(position);
-      const cursor = await managedCursor(
-        doc,
-        position,
-        () =>
-          current() === remote &&
-          window.activeTextEditor === editor &&
-          !doc.isClosed &&
-          doc.version === version &&
-          doc.offsetAt(editor.selection.active) === offset,
-      );
-      if (!cursor?.valid()) return;
-      id = cursor.id;
-    }
-    if (!draft && editor && workspace.isTrusted) {
-      const offset = editor.document.offsetAt(editor.selection.active);
-      const active = () =>
-        workspace.isTrusted &&
-        current() === remote &&
-        window.activeTextEditor === editor &&
-        editor.document.offsetAt(editor.selection.active) === offset;
-      const source = await sources.linked.at(editor.document, offset);
-      if (!active() || (source && !source.current())) return;
-      if (source?.data) {
-        const relative = offset - source.start;
-        const candidate = await cursorEntity(
-          sourceEntity(source, relative),
-          source.text,
-          relative,
-          source.kind === "dashboard",
-        );
-        if (!active() || !source.current()) return;
-        if (candidate) {
-          const catalog = await entities()?.catch(() => undefined);
-          if (!active() || !source.current()) return;
-          // A removed entity can still have local uses. Keep identifiers
-          // from linked files local unless this home recognizes them.
-          if (!catalog?.some((entry) => entry.id === candidate))
-            return sources.linked.references(remote, candidate);
-          id = candidate;
-        }
-      }
-    }
-    if (!id) {
-      const catalog = await entities();
-      if (!catalog || remote !== current()) return;
-      const picked = await window.showQuickPick(
-        catalog.map((entity) => ({
-          label: entity.name || entity.id,
-          description: entity.id,
-          detail: [entity.state, entity.unit].filter(Boolean).join(" "),
-        })),
-        {
-          title: t("Find where an entity is used") + " · " + homeName(remote),
-          placeHolder: t("Choose an entity by name or ID"),
-          matchOnDescription: true,
-        },
-      );
-      id = picked?.description;
-    }
-    if (!id || remote !== current()) return;
-    await references(remote, id);
+
+    const choice = await chooseEntity(remote);
+    if (!choice?.id || remote !== current()) return;
+    // A removed entity can still have local uses. Keep identifiers
+    // from linked files local unless this home recognizes them.
+    if (choice.unknown) return sources.linked.references(remote, choice.id);
+    await references(remote, choice.id);
   }
 
   async function references(remote: Remote, id: string): Promise<void> {
@@ -274,6 +134,7 @@ export function registerSearch(
                 : undefined;
             return { result, roles };
           }),
+          // No answer counts as a part of the result that is missing.
           sources.linked
             .collectReferences(remote, id, true)
             .catch(() => undefined),
@@ -288,9 +149,7 @@ export function registerSearch(
     const pick = await pickReference(
       homeName(remote),
       id,
-      result,
-      readLinked(linked),
-      xray,
+      { managed: result, linked: readLinked(linked), xray },
       roles,
     );
     if (!valid() || !pick) return;
@@ -336,7 +195,12 @@ export function registerSearch(
   context.subscriptions.push(
     command(
       "spook.searchHome",
-      textSearch(context, current, lookup, sources.fileOf, search, reveal),
+      textSearch(context, current, {
+        lookup,
+        fileOf: sources.fileOf,
+        search,
+        reveal,
+      }),
     ),
     command("spook.entityReferences", findEntity),
   );

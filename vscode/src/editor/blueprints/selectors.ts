@@ -24,8 +24,8 @@ function integration(filter: unknown, target?: Target) {
 // satisfy a device class or integration from a different branch.
 function accepts(
   filters: unknown,
+  entity: Entity,
   target?: Target,
-  entity?: Entity,
   device?: Target | null,
 ) {
   if (target?.disabled) return false;
@@ -33,8 +33,8 @@ function accepts(
   return (Array.isArray(filters) ? filters : [filters]).some(
     (filter) =>
       mapping(filter) &&
-      matches(filter.domain, entity?.id.split(".")[0]) &&
-      matches(filter.device_class, entity?.deviceClass) &&
+      matches(filter.domain, entity.id.split(".")[0]) &&
+      matches(filter.device_class, entity.deviceClass) &&
       (filter.device === undefined ||
         device === undefined ||
         (device !== null && acceptsDevice(filter.device, device))) &&
@@ -54,8 +54,8 @@ export function acceptsEntity(
     !(
       Array.isArray(exclude_entities) && exclude_entities.includes(entity.id)
     ) &&
-    accepts(settings, target, entity) &&
-    accepts(filter, target, entity, device)
+    accepts(settings, entity, target) &&
+    accepts(filter, entity, target, device)
   );
 }
 

@@ -8,6 +8,7 @@ import {
 } from "../../drafts/draft.ts";
 import { sameContent } from "../../drafts/merge-plan.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
+import { lineBreakOf } from "../../yaml/lines.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 
 type Config = ManagedDocument["config"];
@@ -50,14 +51,14 @@ function startsLine(text: string, at: number) {
 }
 
 // The draft with everything the blueprint does in the place of the blueprint.
-// What somebody wrote around it stays as it is, with its comments.
+// Everything around it stays as it is, with its comments.
 export function ownText(
   text: string,
   kind: DocumentKind,
   whole: Config,
 ): OwnText {
   const own = parseDraft(text, kind);
-  const line = text.includes("\r\n") ? "\r\n" : "\n";
+  const line = lineBreakOf(text);
   const written = (config: Config) =>
     render(config).replace(/\r?\n/g, () => line);
 
@@ -94,6 +95,7 @@ function says(text: string, kind: DocumentKind, config: Config) {
   try {
     return sameContent(parseDraft(text, kind), config);
   } catch {
+    // Text that cannot be read does not say the same.
     return false;
   }
 }

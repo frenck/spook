@@ -16,6 +16,12 @@ export function conventions() {
 }
 export type Conventions = ReturnType<typeof conventions>;
 
+function idStyle(id: string | undefined, body: YAMLMap) {
+  if (!id) return body.has("id") ? "other" : "absent";
+  if (/^\d+$/.test(id)) return "numeric";
+  return /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(id) ? "snakeCase" : "other";
+}
+
 export function observeDefinition(
   counts: Conventions,
   kind: "automation" | "script",
@@ -25,16 +31,7 @@ export function observeDefinition(
 ) {
   if (kind === "automation") {
     counts.automations++;
-    const style = !id
-      ? body.has("id")
-        ? "other"
-        : "absent"
-      : /^\d+$/.test(id)
-        ? "numeric"
-        : /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(id)
-          ? "snakeCase"
-          : "other";
-    counts.automationIds[style]++;
+    counts.automationIds[idStyle(id, body)]++;
     const plural =
       body.has("triggers") || body.has("actions") || body.has("conditions");
     const singular =

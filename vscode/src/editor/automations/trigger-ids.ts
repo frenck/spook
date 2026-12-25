@@ -1,6 +1,6 @@
 import { isAlias, isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
-import { parseYaml } from "../yaml/parse.ts";
+import { parseYaml, sourceRange } from "../yaml/parse.ts";
 import { actionName, actionSteps, automationSlots } from "./automation-rows.ts";
 
 export type TriggerId = {
@@ -80,7 +80,7 @@ function definitions(root: YAMLMap) {
     const implicit = !row.has("id");
     const node = implicit ? platform : literal(row.get("id", true));
     if (!node || !identifier(node.value)) return;
-    const [start, end] = node.range!;
+    const [start, end] = sourceRange(node);
     const alias = row.get("alias");
     items.push({
       role: "definition",
@@ -171,7 +171,7 @@ export function mappedTriggerIds(root: YAMLMap): TriggerId[] | undefined {
     for (const item of list(row.get("id", true))) {
       const node = literal(item);
       if (!node) return;
-      const [start, end] = node.range!;
+      const [start, end] = sourceRange(node);
       // A condition coerces a numeric index to text. Only use integers with
       // an unambiguous representation across the YAML and Python readers.
       const id =

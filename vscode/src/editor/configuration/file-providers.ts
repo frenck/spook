@@ -28,7 +28,7 @@ import { fileMistakes } from "./file-mistakes.ts";
 import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
 import { registerQuoteFixes } from "./quotes/fixes.ts";
 import type {
-  configurationProjects,
+  ConfigurationProjects,
   ConfigurationSource,
 } from "./workspace.ts";
 
@@ -63,7 +63,9 @@ function fileFormatter(
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.yaml.format")) refresh();
     }),
-    new Disposable(() => formatter?.dispose()),
+    new Disposable(() => {
+      formatter?.dispose();
+    }),
   );
 }
 
@@ -93,7 +95,7 @@ function selectLanguage(doc: TextDocument) {
 // Register only for recognized files. A global YAML provider can displace
 // formatters and color pickers belonging to unrelated projects.
 export function fileProviders(
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
   live: BlueprintHome,
   current?: () => Remote | undefined,
 ) {
@@ -148,7 +150,7 @@ export function fileProviders(
       ),
     );
   }
-  // Somebody may type right after opening a file. The debounced check starts
+  // Typing can start right after a file opens. The debounced check starts
   // over with every key, and until it runs the file would have no providers.
   async function open(doc: TextDocument) {
     let version: number;

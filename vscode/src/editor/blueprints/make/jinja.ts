@@ -69,7 +69,7 @@ export function literalsOf(words: Word[]): Literal[] {
 
 // The template with every variable it can reach written out as its value. Two
 // templates that come out the same do the same. A text that is one of these
-// values gets the same quotes, whoever wrote it.
+// values gets the same quotes, however it was written.
 export function writtenOut(
   source: string,
   reachable: ReadonlyMap<string, string>,

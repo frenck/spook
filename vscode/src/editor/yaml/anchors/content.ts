@@ -12,7 +12,8 @@ import {
 } from "yaml";
 
 import { homeReads } from "../home-reads.ts";
-import { parseYaml } from "../parse.ts";
+import { leadingSpaces } from "../lines.ts";
+import { parseYaml, sourceOf, sourceRange } from "../parse.ts";
 import { applyEdits, column, type Edit } from "../spans.ts";
 
 export function read(text: string) {
@@ -21,12 +22,6 @@ export function read(text: string) {
     schema: "failsafe",
     logLevel: "silent",
   });
-}
-
-// The way a value is written, without the empty lines behind it.
-export function sourceOf(text: string, node: Node) {
-  const [start, end] = node.range!;
-  return text.slice(start, end).trimEnd();
 }
 
 // The lines of a value as if it started at the first column. The text of a |
@@ -41,15 +36,11 @@ export function contentLines(text: string, node: Node): string[] | undefined {
     return [first, ...rest.map((line) => line && "  " + line.slice(own))];
   }
 
-  const own = column(text, node.range![0]);
+  const own = column(text, sourceRange(node)[0]);
   return [
     first,
     ...rest.map((line) => line.slice(Math.min(own, leadingSpaces(line)))),
   ];
-}
-
-function leadingSpaces(line: string) {
-  return /^ */.exec(line)![0].length;
 }
 
 // Take the anchors out of YAML that may be a part of something bigger.
@@ -162,7 +153,7 @@ export function mergeSources(
   if (isMap(node)) return [node];
   if (!isSeq(node)) return [];
   const sources = node.items.map(content);
-  // Home Assistant refuses the file, so nobody knows what this has to be.
+  // Home Assistant refuses the file, so there is no right answer.
   if (sources.some(isSeq)) throw new RangeError("A merge from a list of lists");
   return sources.filter(isMap);
 }

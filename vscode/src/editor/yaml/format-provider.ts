@@ -23,7 +23,7 @@ import {
   sectionMapping,
 } from "../configuration/sections.ts";
 import type {
-  configurationProjects,
+  ConfigurationProjects,
   ConfigurationSource,
 } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
@@ -81,7 +81,7 @@ async function inTime(formatted: Promise<string>, original: string) {
 export function registerFormatting(
   lookup: (uri: Uri) => Draft | undefined,
   current: () => Remote | undefined,
-  projects: ReturnType<typeof configurationProjects>,
+  projects: ConfigurationProjects,
 ) {
   // Use Spook's local formatter directly, regardless of the default YAML
   // formatter. This command never sends the document's templates to a home.

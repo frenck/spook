@@ -1,7 +1,15 @@
-import { isMap, isScalar, type Node, type Pair, type YAMLMap } from "yaml";
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  type Node,
+  type Pair,
+  type YAMLMap,
+} from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { lineStart } from "../../yaml/lines.ts";
+import { primitiveText } from "../../yaml/plain.ts";
 import type { Analysis, Section } from "./types.ts";
 
 type Entry = { key: string; description: string };
@@ -161,7 +169,7 @@ export function appearance(section: Section): Analysis {
   } else if (isMap(node)) {
     for (const pair of node.items)
       entries.push({
-        name: String(scalar(pair.key) ?? ""),
+        name: keyText(pair.key),
         key: pair.key,
         value: pair.value,
       });
@@ -224,7 +232,7 @@ function theme(
   }
 
   for (const pair of body.items) {
-    const name = String(scalar(pair.key) ?? "");
+    const name = keyText(pair.key);
     if (name !== "modes") {
       variable(pair, report, explain);
       continue;
@@ -266,7 +274,7 @@ function theme(
 }
 
 function variable(pair: Pair, report: Report, explain: Explain) {
-  const name = String(scalar(pair.key) ?? "");
+  const name = keyText(pair.key);
   explain(
     pair.key,
     VARIABLES.find((entry) => entry.key === name),
@@ -456,6 +464,11 @@ function filled(node: unknown): unknown {
   return isScalar(node) && node.value == null && range?.[0] === range?.[1]
     ? undefined
     : node;
+}
+
+// An alias as a key shows the way it is written.
+function keyText(key: unknown) {
+  return isAlias(key) ? `*${key.source}` : (primitiveText(scalar(key)) ?? "");
 }
 
 function scalar(node: unknown): unknown {

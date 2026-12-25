@@ -1,14 +1,19 @@
-import { lineStart } from "../yaml/lines.ts";
+import { lineBreakOf, lineStart } from "../yaml/lines.ts";
 import { type EntityFile, entityIdEdit } from "./entity-id.ts";
 import { idPosition } from "./recipes.ts";
+
+type IdOwner = {
+  kind: Parameters<typeof idPosition>[2];
+  // Home Assistant keeps the text itself, and gave it an ID already.
+  managed: boolean;
+  file?: EntityFile;
+};
 
 export function generateId(
   text: string,
   offset: number,
-  kind: Parameters<typeof idPosition>[2],
-  managed: boolean,
+  { kind, managed, file }: IdOwner,
   uuid: () => string = () => crypto.randomUUID(),
-  file?: EntityFile,
 ) {
   function fresh() {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -37,8 +42,7 @@ export function generateId(
   const match = /^( *(?:- +)?)(alias|trigger|platform):(?: |$)/.exec(line);
   if (!match || / #/.test(line.slice(0, offset - start + 1))) return;
   const at = start + match[1].length;
-  const suffix =
-    (text.includes("\r\n") ? "\r\n" : "\n") + " ".repeat(match[1].length);
+  const suffix = lineBreakOf(text) + " ".repeat(match[1].length);
   const probe = text.slice(0, at) + "id:" + suffix + text.slice(at);
   const target = idPosition(probe, at, kind, managed);
   if (!target || (target.section === "root" && match[2] !== "alias")) return;

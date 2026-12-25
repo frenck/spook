@@ -2,6 +2,7 @@ import { isMap, isScalar, isSeq, type Node, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
+import { primitiveText } from "../../yaml/plain.ts";
 import { configurationSections } from "./domains.ts";
 import { entity, platforms, section } from "./template-keys.ts";
 import type { Analysis } from "./types.ts";
@@ -43,12 +44,9 @@ export function templateProblems(node: unknown): Analysis["issues"] {
     if (isSeq(value) && value.tag) return;
     for (const row of isSeq(value) ? value.items : [value]) {
       if (isMap(row) && !row.tag) yield row;
-      else if (
-        isScalar(row) &&
-        !row.tag &&
-        row.value != null &&
-        !/\{[{%#]/.test(String(row.value))
-      )
+      if (!isScalar(row) || row.tag) continue;
+      const written = primitiveText(row.value);
+      if (written !== undefined && !/\{[{%#]/.test(written))
         warn(row, t("Each {0} must be a YAML mapping.", label));
     }
   }

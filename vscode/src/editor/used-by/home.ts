@@ -10,7 +10,7 @@ type Entry = {
   task?: Promise<void>;
 };
 
-export type Known<T> = {
+export type Answer<T> = {
   value?: T;
   problem?: string;
   reading: boolean;
@@ -60,8 +60,8 @@ export function homeReader(changed: () => void) {
     get connected() {
       return !!remote;
     },
-    // What is known now. Asks when there is somebody to ask.
-    read<T>(key: string, question: (remote: Remote) => Promise<T>): Known<T> {
+    // What is known now. Asks the home when it is connected.
+    read<T>(key: string, question: (remote: Remote) => Promise<T>): Answer<T> {
       let entry = entries.get(key);
       if (!entry) {
         entry = { stale: true, wanted: true };
@@ -76,8 +76,8 @@ export function homeReader(changed: () => void) {
       };
     },
     known: (key: string) => entries.get(key)?.value !== undefined,
-    // Something changed in the home. What nobody looks at any more is not
-    // worth another question.
+    // Something changed in the home. An answer that was not read since the last
+    // change is not worth another question.
     refresh() {
       for (const [key, entry] of entries) {
         if (!entry.wanted) entries.delete(key);

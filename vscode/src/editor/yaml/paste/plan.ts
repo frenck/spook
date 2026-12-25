@@ -13,10 +13,10 @@ import {
 } from "../../target-insertion/target-slot.ts";
 import { configurationSyntaxFixes } from "../../validation/modern-syntax.ts";
 import { lineStart } from "../lines.ts";
-import { parseYaml } from "../parse.ts";
+import { parseYaml, sourceRange } from "../parse.ts";
 import { applyEdits, type Edit } from "../spans.ts";
 import { missingQuotes } from "../write.ts";
-import { type Copied, copiedYaml, inner, withoutKey } from "./copied.ts";
+import { type ClipboardYaml, copiedYaml, inner, withoutKey } from "./copied.ts";
 
 type Source = Pick<CompletionSource, "text" | "kind">;
 
@@ -39,7 +39,7 @@ function fits(kind: TargetSlot["kind"], row: YAMLMap) {
 
 // Rows of a list, from a list, a single row or the section around them.
 function listRows(
-  { text, root }: Copied,
+  { text, root }: ClipboardYaml,
   wrappers: string[],
   fitting: (row: YAMLMap) => boolean,
 ) {
@@ -56,7 +56,7 @@ function listRows(
   if (!fitting(root)) return;
 
   // A single row without its dash. Comments above it stay above it.
-  const start = root.range![0];
+  const [start] = sourceRange(root);
   const row = text.slice(start).replace(/\n(?=[^\n])/g, "\n  ");
   return text.slice(0, start) + "- " + row;
 }
@@ -93,7 +93,7 @@ const automationKeys = [
 // A whole automation or script, for a draft that is replaced as a whole. The
 // copy can come from a list of automations, or be named like in scripts.yaml.
 function wholeDraft(
-  { text, root }: Copied,
+  { text, root }: ClipboardYaml,
   kind: "automation" | "script",
 ): string | undefined {
   let body: string | undefined;
@@ -176,7 +176,7 @@ function emptyRow<T extends Slot>(
   }
 }
 
-function dashboardRows({ text, root }: Copied, kind: PartSlot["kind"]) {
+function dashboardRows({ text, root }: ClipboardYaml, kind: PartSlot["kind"]) {
   const lists = { view: "views", section: "sections", card: "cards" };
   const fitting = (row: YAMLMap) => {
     const type = row.get("type");

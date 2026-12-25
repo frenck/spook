@@ -5,6 +5,7 @@ import type { DocumentKind } from "../../drafts/draft.ts";
 import { entityUnderCursor } from "../../explore/entity-at.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 import { parseYaml } from "../../yaml/parse.ts";
+import { textRange } from "../../yaml/text-range.ts";
 
 export function entityReferenceAt(
   text: string,
@@ -42,14 +43,12 @@ export function entityReferenceAt(
       if (!isPair(pair) || !isScalar(pair.key) || pair.key.tag) return;
       const field = pair.key.value;
       if (field !== "entity_id" && field !== "entity") return;
-      // Only accept exact source text so escapes cannot shift the hit range.
-      const quote =
-        node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-      const raw = text.slice(start + quote, end - quote);
-      if (raw !== node.value) return;
-      const ids = !list && field === "entity_id" ? raw.split(",") : [raw];
+      const range = textRange(text, node);
+      if (!range) return;
+      const ids =
+        !list && field === "entity_id" ? node.value.split(",") : [node.value];
       if (!ids.every((id) => validTargetId("entity", id.trim()))) return;
-      let left = start + quote;
+      let left = range.start;
       for (const part of ids) {
         const id = part.trim();
         const from = left + part.indexOf(id);

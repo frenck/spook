@@ -5,17 +5,17 @@ export type SubjectKind = "script" | "blueprint" | "macro";
 export type UserKind =
   "automation" | "script" | "dashboard" | "template" | "macro" | "file";
 
-export type Told = {
+export type Usage = {
   kind: SubjectKind;
   users: { kind: UserKind; misfit: boolean }[];
-  // It uses itself, which is not somebody else that uses it.
+  // It uses itself, which does not count as a use.
   self: boolean;
   // The home gave no answer, and there were no files to look in either.
   failed: boolean;
   onlyFiles: boolean;
   // What could have been read, and was not.
   gaps: string[];
-  // What nobody can count, but what makes "nobody" too much to say.
+  // What Spook can never count, so "nobody uses this" would be too much to say.
   doubts: string[];
 };
 
@@ -56,7 +56,7 @@ function unread(kind: SubjectKind) {
   }
 }
 
-function nobody(kind: SubjectKind) {
+function unused(kind: SubjectKind) {
   switch (kind) {
     case "script":
       return t("Nobody calls this script");
@@ -67,7 +67,7 @@ function nobody(kind: SubjectKind) {
   }
 }
 
-function count({ kind, users }: Told) {
+function count({ kind, users }: Usage) {
   const parts = order.flatMap((user) => {
     const number = users.filter((item) => item.kind === user).length;
     return number ? [counted(user, number)] : [];
@@ -77,9 +77,9 @@ function count({ kind, users }: Told) {
     : t("Used by {0}", listText(parts));
 }
 
-function start(told: Told) {
-  const { kind, users, self, failed, onlyFiles, gaps, doubts } = told;
-  if (users.length) return count(told);
+function start(usage: Usage) {
+  const { kind, users, self, failed, onlyFiles, gaps, doubts } = usage;
+  if (users.length) return count(usage);
   if (failed) return unread(kind);
 
   const sure = !onlyFiles && !gaps.length && !doubts.length;
@@ -87,17 +87,17 @@ function start(told: Told) {
     return kind === "script"
       ? t("Only this script calls itself")
       : t("Only this macro uses itself");
-  if (sure) return nobody(kind);
+  if (sure) return unused(kind);
   return kind === "script" ? t("No callers found") : t("No uses found");
 }
 
 // The one line above a script, a blueprint and a macro.
-export function usedByLine(told: Told) {
-  const { users, failed, onlyFiles, gaps, doubts } = told;
+export function usedByLine(usage: Usage) {
+  const { users, failed, onlyFiles, gaps, doubts } = usage;
   const misfits = users.filter((user) => user.misfit).length;
   const whole = !gaps.length && (!!users.length || !doubts.length);
   return [
-    start(told),
+    start(usage),
     misfits && countText(misfits, "{0} no longer fits", "{0} no longer fit"),
     onlyFiles
       ? t("only the files were counted")

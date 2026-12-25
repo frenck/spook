@@ -8,9 +8,9 @@ import {
   visit,
 } from "yaml";
 
-import { column, type Edit } from "../spans.ts";
-import { applyEdits } from "../spans.ts";
-import { read, resolved, sourceOf } from "./content.ts";
+import { sourceOf, sourceRange } from "../parse.ts";
+import { applyEdits, column, type Edit } from "../spans.ts";
+import { read, resolved } from "./content.ts";
 
 type Place = {
   node: Node;
@@ -71,7 +71,7 @@ export function shareRepeated(text: string, offset: number) {
 }
 
 function anchored(text: string, { node, keyEnd }: Place, name: string): Edit {
-  const [start] = node.range!;
+  const [start] = sourceRange(node);
   const mark = "&" + name;
   if (isCollection(node) && node.flow)
     return { start, end: start, text: mark + " " };
@@ -84,7 +84,7 @@ function anchored(text: string, { node, keyEnd }: Place, name: string): Edit {
 
 function replaced(text: string, place: Place, name: string): Edit[] {
   const { node, keyEnd, to } = place;
-  const [start] = node.range!;
+  const [start] = sourceRange(node);
   const { anchor, tag } = node as { anchor?: string; tag?: string };
   // Comments would get lost, and other aliases may need this anchor.
   if (anchor || tag || /(?:^|\s)#/.test(text.slice(start, to))) return [];

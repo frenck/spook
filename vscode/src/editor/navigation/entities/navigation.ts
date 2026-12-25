@@ -15,8 +15,9 @@ import {
 } from "../../completion/source.ts";
 import { projectLocation } from "../../configuration/project-location.ts";
 import {
-  type configurationProjects,
+  type ConfigurationProjects,
   linkedFolders,
+  sameFolders,
 } from "../../configuration/workspace.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -32,7 +33,7 @@ export type ResolveInput = (
 ) => Promise<string | undefined>;
 
 export function entityNavigation(
-  projects: Pick<ReturnType<typeof configurationProjects>, "forFolder">,
+  projects: Pick<ConfigurationProjects, "forFolder">,
   linked: (folder: WorkspaceFolder) => boolean,
   current: () => Remote | undefined,
   resolve: ResolveSource,
@@ -77,6 +78,7 @@ export function entityNavigation(
       if (!summary) return;
       // VS Code also resolves definitions on hover. Only return a location
       // here so the interactive inspector never opens on a passive lookup.
+      // No answer means no summary. The next hover asks again.
       const entities = await source.data.entities().catch(() => []);
       const entity = entities.find((entry) => entry.id === id);
       if (entity && valid()) return summary(remote, entity);
@@ -87,19 +89,10 @@ export function entityNavigation(
     const loaded = await Promise.all(
       roots.map((folder) => projects.forFolder(folder).catch(() => undefined)),
     );
-    function fresh() {
-      const active = folders();
-      return (
-        valid() &&
-        active.length === roots.length &&
-        roots.every(
-          (root, i) =>
-            active[i].uri.toString() === root.uri.toString() &&
-            loaded[i]?.current() &&
-            !loaded[i]?.data.limited,
-        )
-      );
-    }
+    const fresh = () =>
+      valid() &&
+      sameFolders(folders(), roots) &&
+      loaded.every((project) => project?.current() && !project.data.limited);
     return { roots, loaded, fresh };
   }
 
@@ -137,21 +130,23 @@ export function entityNavigation(
     if (!valid() || !folders().length) return;
     try {
       const target = (await data.targets())?.lookup("entity", id);
+      const integrations = target?.integrations;
       const source =
         id.startsWith("automation.") &&
-        target?.integrations?.length === 1 &&
-        target.integrations[0] === "automation"
+        integrations?.length === 1 &&
+        integrations[0] === "automation"
           ? "automation"
-          : definitionSource(id, target?.integrations);
+          : definitionSource(id, integrations);
       if (
         !target ||
+        !integrations ||
         target.id !== id ||
         !source ||
         source === "managed" ||
         !valid()
       )
         return;
-      const platform = target.integrations![0];
+      const [platform] = integrations;
       // Storage helpers can have the same registry identity as a YAML key.
       if (source === "helper") {
         const entity = (await data.entities()).find((entry) => entry.id === id);

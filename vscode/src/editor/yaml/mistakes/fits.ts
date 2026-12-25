@@ -1,6 +1,7 @@
 import { isAlias, isMap, isNode, isScalar, isSeq, type Node } from "yaml";
 
 import { integrationSections } from "../../configuration/authoring/integration-scopes.ts";
+import { sectionDomain } from "../../configuration/package-scope.ts";
 
 // Home Assistant takes one of these without its list, so that says the same.
 const lists = new Set([
@@ -18,7 +19,7 @@ export const meaning = (value: unknown) =>
       : inside,
   );
 
-// What a document is, for as far as somebody can tell without a home.
+// What a document is, for as far as Spook can tell without a home.
 export type Shape =
   | "automation"
   | "automations"
@@ -35,8 +36,8 @@ export type Shape =
 // Tells whether a repair put this node where it is now. Only that has to be
 // right: Spook does not know every key of every card, and what stood there
 // already is not what this is about.
-type Placed = (node: unknown) => boolean;
-type Check = (node: unknown, placed: Placed) => boolean;
+type IsPlaced = (node: unknown) => boolean;
+type Check = (node: unknown, placed: IsPlaced) => boolean;
 
 const anything: Check = () => true;
 
@@ -335,7 +336,7 @@ const step: Check = (node, placed) => {
 const stepKind = (node: { has(name: string): boolean }) =>
   Object.keys(stepKinds).find((name) => node.has(name));
 
-const isMoved = (node: { items: { key: unknown }[] }, placed: Placed) =>
+const isMoved = (node: { items: { key: unknown }[] }, placed: IsPlaced) =>
   node.items.some(({ key }) => placed(key));
 
 const running = [
@@ -499,14 +500,13 @@ const rich: Fields = {
 const others = ["frontend", "lovelace", "homeassistant"];
 let sections: ReturnType<typeof integrationSections> | undefined;
 
-// A second section of one kind has a name behind it.
-const domain = (name: string) => name.split(" ")[0];
 function isSection(name: string) {
   sections ??= integrationSections();
+  const domain = sectionDomain(name);
   return (
-    others.includes(domain(name)) ||
-    Object.hasOwn(rich, domain(name)) ||
-    Object.hasOwn(sections, domain(name))
+    others.includes(domain) ||
+    Object.hasOwn(rich, domain) ||
+    Object.hasOwn(sections, domain)
   );
 }
 
@@ -514,7 +514,7 @@ const configuration: Check = (node, placed) => {
   if (!mapping({}, { names: isSection })(node, placed)) return false;
   if (!isMap(node)) return true;
   return node.items.every(({ key, value }) => {
-    const name = domain(String((key as { value: unknown }).value));
+    const name = sectionDomain(String((key as { value: unknown }).value));
     return !Object.hasOwn(rich, name) || rich[name](value, placed);
   });
 };
@@ -539,7 +539,7 @@ const shapes: Record<Shape, Check> = {
 export function fits(
   root: Node | null,
   shape: Shape,
-  placed: Placed,
+  placed: IsPlaced,
   // The names at the left of the page that are somewhere else already.
   taken: Set<string>,
 ) {

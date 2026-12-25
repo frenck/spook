@@ -1,22 +1,22 @@
 import { countText, t } from "../../i18n.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import { registeredScripts } from "../scripts/identities.ts";
-import { savedFiles, type SearchFile } from "../search/home-search.ts";
+import { fileId, savedFiles, type SearchFile } from "../search/home-search.ts";
 import { type Ownership, ownershipRows } from "../workspace/ownership.ts";
-import type { HomeReader, Known } from "./home.ts";
+import type { Answer, HomeReader } from "./home.ts";
 import type { ScriptName } from "./script-uses.ts";
 import { blueprintPlace, type Subject } from "./subjects.ts";
 import {
-  type Found,
   type Instance,
   instanceInDocument,
   type Target,
+  type UserInText,
   usersOf,
   type Uses,
   usesInDocument,
 } from "./users.ts";
 
-export type User = Found & {
+export type User = UserInText & {
   // Home Assistant keeps it, a file holds it, or only its name is known.
   place:
     | { ref: DocumentRef; key: string }
@@ -35,16 +35,16 @@ type Sources = {
   problem?: string;
 };
 
-type Saved = Awaited<ReturnType<typeof savedFiles>>;
+type SavedFiles = Awaited<ReturnType<typeof savedFiles>>;
 type Owners = ReadonlyMap<string, Ownership>;
 
-export function owners(reader: HomeReader): Known<Owners> {
+export function owners(reader: HomeReader): Answer<Owners> {
   return reader.read("owners", async (remote) =>
     ownershipRows(await remote.client.request("spook/editor/ownership")),
   );
 }
 
-function search(reader: HomeReader, query: string): Known<Saved> {
+function search(reader: HomeReader, query: string): Answer<SavedFiles> {
   return reader.read("search:" + query, (remote) => savedFiles(remote, query));
 }
 
@@ -52,16 +52,20 @@ function search(reader: HomeReader, query: string): Known<Saved> {
 // not ask fifty. A large home does not fit in that answer.
 const everyScript = "script.";
 
-export type Asked = {
+export type CountRequest = {
   // This is one of many, so the answer for all of them can do.
   many: boolean;
-  // Somebody wants to see them, so only the full answer will do.
+  // The list with all of them is open, so only the full answer will do.
   exact: boolean;
 };
 
-function scriptSearch(reader: HomeReader, script: ScriptName, asked: Asked) {
+function scriptSearch(
+  reader: HomeReader,
+  script: ScriptName,
+  request: CountRequest,
+) {
   const one = "search:" + script.action;
-  if (asked.many && !asked.exact && !reader.known(one)) {
+  if (request.many && !request.exact && !reader.known(one)) {
     const all = search(reader, everyScript);
     return [all];
   }
@@ -91,7 +95,7 @@ function readOnce<T>(
   return known.found;
 }
 
-export function usersIn(file: SearchFile, target: Target): Found[] {
+export function usersIn(file: SearchFile, target: Target): UserInText[] {
   if (target.kind !== "blueprint") {
     const found = readOnce(uses, file, usesInDocument);
     return found ? usersOf(found, target) : [];
@@ -107,22 +111,22 @@ export function usersIn(file: SearchFile, target: Target): Found[] {
 export function homeUsers(
   reader: HomeReader,
   target: Target,
-  asked: Asked,
+  request: CountRequest,
   open: (SearchFile & { unsaved: boolean })[],
 ): Sources & { rows?: Owners } {
   const known = owners(reader);
   const questions =
     target.kind === "script"
-      ? scriptSearch(reader, target.script, asked)
+      ? scriptSearch(reader, target.script, request)
       : [search(reader, target.path)];
 
   const files = new Map<string, SearchFile & { unsaved?: boolean }>();
-  const id = (file: SearchFile) => file.ref.kind + ":" + file.key;
+
   for (const { value } of questions)
-    for (const file of value?.files ?? []) files.set(id(file), file);
+    for (const file of value?.files ?? []) files.set(fileId(file), file);
   // Halfway a word it cannot be read. What is saved still says something then.
   for (const file of open)
-    if (readOnce(uses, file, usesInDocument)) files.set(id(file), file);
+    if (readOnce(uses, file, usesInDocument)) files.set(fileId(file), file);
 
   const users = [...files.values()].flatMap((file) =>
     usersIn(file, target).map((user): User => ({
@@ -160,7 +164,7 @@ function slug(name: string) {
 }
 
 // The home knows the blueprint of everything it loaded, also from YAML files
-// nobody linked here. Those have no text to read, only a name.
+// that are not linked here. Those have no text to read, only a name.
 export function unreadBlueprintUsers(
   rows: Owners,
   subject: Subject,
@@ -201,7 +205,7 @@ export function unreadBlueprintUsers(
 }
 
 // Automations and scripts Home Assistant loads from YAML files. Without those
-// files here, nobody can tell what they call.
+// files here, Spook cannot tell what they call.
 export function unlinkedFiles(rows: Owners) {
   const count = [...rows].filter(
     ([entity, { source }]) => source === "file" && !entity.startsWith("scene."),

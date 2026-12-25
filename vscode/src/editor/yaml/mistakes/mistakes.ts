@@ -1,7 +1,7 @@
 import { countText, t } from "../../../i18n.ts";
 import type { YamlDocument } from "../parse.ts";
 import { syntaxMessage } from "../syntax-message.ts";
-import { findRepairs, type Found } from "./find.ts";
+import { findRepairs, type FoundRepair } from "./find.ts";
 import type { Shape } from "./fits.ts";
 import type { Line } from "./lines.ts";
 import { previous } from "./repairs.ts";
@@ -43,7 +43,7 @@ const kinds: Record<string, "trigger" | "condition" | "action" | "card"> = {
   cards: "card",
 };
 
-function addDash({ repair, lines }: Found) {
+function addDash({ repair, lines }: FoundRepair) {
   let above = previous(lines, repair.line);
   while (
     above !== undefined &&
@@ -67,7 +67,7 @@ function addDash({ repair, lines }: Found) {
 }
 
 // Where a line belongs, in the words of the lines above it.
-function belongs({ repair: { line, to }, lines }: Found) {
+function belongs({ repair: { line, to }, lines }: FoundRepair) {
   if (!to) return t("It belongs at the beginning of the line.");
   const row = lines[line].kind === "item";
   for (
@@ -97,7 +97,7 @@ function belongs({ repair: { line, to }, lines }: Found) {
   return countText(to, "It belongs at {0} space.", "It belongs at {0} spaces.");
 }
 
-function describe(found: Found) {
+function describe(found: FoundRepair) {
   const { kind, from, to, placed } = found.repair;
   const others = placed.length - 1;
   const more =

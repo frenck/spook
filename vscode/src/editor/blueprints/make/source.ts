@@ -11,6 +11,7 @@ import {
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
+import { lineEnd } from "../../yaml/lines.ts";
 import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
 import { applyEdits, column, type Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
@@ -74,10 +75,8 @@ function withPlainTemplates(text: string) {
 
       const [start, end] = range;
       const isPlain = text.slice(start + 1, end - 1) === value;
-      const restOfLine = /[^\n]*/y;
-      restOfLine.lastIndex = end;
-      if (isPlain || restOfLine.exec(text)![0].trim() || !fitsBlock(value))
-        return;
+      const behind = text.slice(end, lineEnd(text, end)).trim();
+      if (isPlain || behind || !fitsBlock(value)) return;
 
       const parent = parents.at(-1);
       const above = isPair(parent) && isScalar(parent.key) && parent.key.range;
@@ -94,12 +93,14 @@ function withPlainTemplates(text: string) {
   if (!edits.length) return text;
 
   const next = applyEdits(text, edits);
-  const [before, after] = [text, next].map((one) => parsed(one).toJSON());
+  const [before, after] = [text, next].map((one): unknown =>
+    parsed(one).toJSON(),
+  );
   return JSON.stringify(before) === JSON.stringify(after) ? next : text;
 }
 
 // Without a first space or a second line break at the end, a block needs no
-// signs that nobody knows.
+// signs that few people know.
 function fitsBlock(value: string) {
   return !/^\s|\n\n$|\n\s+$|[^\P{C}\n]/u.test(value);
 }
@@ -212,7 +213,7 @@ export function sourceOf(
 
 // A part of a file starts further to the right than a file does.
 export function outdented(text: string) {
-  const column = /^[ \t]*/.exec(text)![0].length;
+  const column = text.search(/[^ \t]|$/);
   if (!column) return text;
   return text.replace(new RegExp(`^[ \\t]{1,${column}}`, "gm"), "");
 }

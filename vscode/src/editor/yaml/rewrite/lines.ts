@@ -9,11 +9,14 @@ import {
   visit,
 } from "yaml";
 
+import { sourceRange } from "../parse.ts";
+
 // The lines of {a: 1} or [a, b] without its brackets.
 export function flowLines(text: string, node: Node): string[] | undefined {
   if (!isCollection(node) || !node.items.length) return;
   // A comment behind the brackets can stay there, one inside them cannot.
-  const behind = /^[ \t]*#([^\r\n]*)/.exec(text.slice(node.range![1]))?.[1];
+  const [, end] = sourceRange(node);
+  const behind = /^[ \t]*#([^\r\n]*)/.exec(text.slice(end))?.[1];
   let possible = !node.comment || node.comment === behind;
   visit(node, {
     Node(_, inner) {
@@ -56,7 +59,7 @@ function valueLines(text: string, node: Node | null | undefined) {
 
 // Keep the way it was written, except for text that spans several lines.
 function scalarText(text: string, node: Node) {
-  const [start, end] = node.range!;
+  const [start, end] = sourceRange(node);
   const tag = isScalar(node) && node.tag ? node.tag + " " : "";
   const source = text.slice(start, end);
   if (!source.includes("\n")) return tag + source;

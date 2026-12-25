@@ -18,9 +18,9 @@ import {
 import { sectionEditable } from "../../configuration/sections.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { selectedSteps } from "../wrap/steps.ts";
-import { type Reshaped, reshapes, type Shape } from "./plan.ts";
+import { reshapes, type Shape, type ShapeEdit } from "./plan.ts";
 
-function title(shape: Shape, { waitsFor }: Reshaped) {
+function title(shape: Shape, { waitsFor }: ShapeEdit) {
   switch (shape) {
     case "combine":
       return t("Combine into one step");
@@ -41,7 +41,7 @@ function title(shape: Shape, { waitsFor }: Reshaped) {
   }
 }
 
-function edit(doc: TextDocument, offset: number, reshaped: Reshaped) {
+function edit(doc: TextDocument, offset: number, reshaped: ShapeEdit) {
   const { start, end, head, placeholder, tail } = reshaped;
   const range = rangeOf(doc, { start, end }, offset);
   const result = new WorkspaceEdit();

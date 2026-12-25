@@ -286,5 +286,7 @@ test("included schedules use the file name only for named directories", () => {
   }
   assert.deepEqual(suggestions("⌖", "schedule"), []);
   assert.deepEqual(suggestions("porch:\n  ⌖", "schedule:named"), []);
+  // A schedule can have the name of an integration.
+  assert.deepEqual(suggestions("http:\n  ⌖", "schedule:named"), []);
   assert.deepEqual(suggestions("monday:\n  - ⌖", "fragment"), []);
 });

@@ -20,7 +20,7 @@ export type Misfit = {
   name: string;
 };
 
-type Given = { before: Contract; now: Contract; call: Call };
+type ChangedCall = { before: Contract; now: Contract; call: Call };
 
 function find({ asks }: Contract, name: string) {
   return asks.findIndex((ask) => ask.name === name);
@@ -33,7 +33,7 @@ function supplied(contract: Contract, call: Call, name: string) {
 
 // A value by position goes to whatever is in that place now. Only another name
 // in the same place is a rename, and then the value still ends up well.
-function positional({ before, now, call }: Given) {
+function positional({ before, now, call }: ChangedCall) {
   const result: Misfit[] = [];
   for (let index = 0; index < call.positions; index++) {
     const old = before.asks[index]?.name;
@@ -59,7 +59,7 @@ function positional({ before, now, call }: Given) {
   return result;
 }
 
-function named({ before, now, call }: Given) {
+function named({ before, now, call }: ChangedCall) {
   return call.names
     .filter(
       (name) =>
@@ -70,7 +70,7 @@ function named({ before, now, call }: Given) {
     .map((name): Misfit => ({ reason: "gone", name }));
 }
 
-function missing({ before, now, call }: Given) {
+function missing({ before, now, call }: ChangedCall) {
   if (call.open) return [];
   return now.asks
     .filter(({ name, required }) => {
@@ -86,11 +86,11 @@ function missing({ before, now, call }: Given) {
 export function newMisfits(before: Contract, now: Contract, calls: Call[]) {
   const found = new Map<string, Misfit>();
   for (const call of calls) {
-    const given = { before, now, call };
+    const changed = { before, now, call };
     for (const misfit of [
-      ...positional(given),
-      ...named(given),
-      ...missing(given),
+      ...positional(changed),
+      ...named(changed),
+      ...missing(changed),
     ])
       if (!found.has(misfit.name)) found.set(misfit.name, misfit);
   }

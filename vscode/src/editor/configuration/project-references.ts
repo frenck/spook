@@ -105,7 +105,8 @@ export function projectReferences(
     scriptLocations: scripts.locations,
     hasScriptLaunches() {
       for (const file of parsed.values())
-        if (file.scripts.some((link) => link.launch)) return true;
+        if (file.scripts.some((link) => link.entity && link.invokes))
+          return true;
       return false;
     },
     scriptCallerPaths(action: string) {

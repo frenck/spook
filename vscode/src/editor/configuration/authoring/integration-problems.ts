@@ -2,6 +2,7 @@ import { isMap, isScalar, type Node, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
+import { primitiveText } from "../../yaml/plain.ts";
 import { integrationScopes } from "./integration-scopes.ts";
 import type { Analysis } from "./types.ts";
 
@@ -32,7 +33,7 @@ function invalid(node: unknown, type?: string, options?: readonly string[]) {
     const plain = node.type === "PLAIN";
     if (!plain && node.type !== "QUOTE_SINGLE" && node.type !== "QUOTE_DOUBLE")
       return;
-    const text = plain ? (node.source ?? "") : String(value).trim();
+    const text = (plain ? node.source : primitiveText(value)?.trim()) ?? "";
     if (plain && /^(?:yes|no|on|off|[+-]?0\d.*)$/i.test(text)) return;
     if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) {
       const port = Number(text);

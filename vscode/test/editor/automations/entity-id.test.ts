@@ -6,10 +6,12 @@ import { generateId } from "../../../src/editor/automations/generate-id.ts";
 function insert(input: string, area = "root", path = "configuration.yaml") {
   const offset = input.indexOf("⌖");
   const text = input.replace("⌖", "");
-  const edit = generateId(text, offset, "package", false, () => "fresh", {
-    area,
-    path,
-  });
+  const edit = generateId(
+    text,
+    offset,
+    { kind: "package", managed: false, file: { area, path } },
+    () => "fresh",
+  );
   if (edit)
     return text.slice(0, edit.offset) + edit.text + text.slice(edit.offset);
 }

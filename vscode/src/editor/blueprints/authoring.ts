@@ -10,7 +10,6 @@ import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { scalarText } from "../configuration/tags.ts";
-import type { Entity } from "../home/entities.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import {
   blueprintCard,
@@ -28,18 +27,16 @@ import {
   type BlueprintSuggestion,
   suggestionItems,
 } from "./suggestion-items.ts";
-import {
-  type Registry,
-  valueCompletions,
-  valueSuggestions,
-} from "./value-suggestions.ts";
+import { valueCompletions } from "./value-suggestions.ts";
 
 // Keep full-path search alongside one level of folder navigation. Only
 // suggest directories that lead to a blueprint in this domain's catalog.
 function pathSuggestions(
   position: PathPosition,
   paths: Iterable<string>,
-  metadata: (path: string) => Pick<BlueprintSuggestion, "detail" | "card">,
+  metadata: (
+    path: string,
+  ) => Pick<BlueprintSuggestion, "detail" | "card"> | undefined,
 ): BlueprintSuggestion[] {
   const { directory, quote } = position;
   const folders = new Set<string>();
@@ -72,40 +69,37 @@ function pathSuggestions(
 }
 
 export function blueprintSuggestions(
-  position: BlueprintPosition,
+  position: Extract<BlueprintPosition, { kind: "path" | "input" }>,
   installed: Map<string, InstalledBlueprint>,
-  entities: Entity[] = [],
-  registry?: Registry,
 ): BlueprintSuggestion[] {
   if (position.kind === "path")
     return pathSuggestions(position, installed.keys(), (path) => {
-      const item = installed.get(path)!;
-      return { detail: item.name, card: blueprintCard(item) };
+      const item = installed.get(path);
+      return item && { detail: item.name, card: blueprintCard(item) };
     });
 
-  const target = installed.get(position.path);
-  if (!target) return [];
-  if (position.kind === "input")
-    return target.inputs
-      .filter((input) => !input.hidden && !position.used.has(input.id))
-      .map((input) => ({
-        label: input.id,
-        kind: "input",
-        insertText:
-          (position.expansion?.prefix ?? "") + inputKey(input.id) + ": ",
-        ...(position.expansion && {
-          filterText: position.expansion.filter + input.id,
-        }),
-        detail: input.required ? t("Required") : t("Optional"),
-        card: inputCard(input),
-        sortText: (input.required ? "0" : "1") + input.id,
-      }));
-
-  const input = target.inputs.find((field) => field.id === position.input);
-  return input && !input.hidden
-    ? valueSuggestions(position, input, entities, registry)
-    : [];
+  const inputs = installed.get(position.path)?.inputs ?? [];
+  return inputs
+    .filter((input) => !input.hidden && !position.used.has(input.id))
+    .map((input) => ({
+      label: input.id,
+      kind: "input",
+      insertText:
+        (position.expansion?.prefix ?? "") + inputKey(input.id) + ": ",
+      ...(position.expansion && {
+        filterText: position.expansion.filter + input.id,
+      }),
+      detail: input.required ? t("Required") : t("Optional"),
+      card: inputCard(input),
+      sortText: (input.required ? "0" : "1") + input.id,
+    }));
 }
+
+const localBlueprintNames: Record<string, () => string> = {
+  automation: () => t("automation blueprint"),
+  script: () => t("script blueprint"),
+  template: () => t("Template blueprint"),
+};
 
 export function localPathCompletions(
   doc: TextDocument,
@@ -117,14 +111,7 @@ export function localPathCompletions(
     doc,
     position,
     pathSuggestions(position, paths, () => ({
-      detail:
-        domain === "automation"
-          ? t("automation blueprint")
-          : domain === "script"
-            ? t("script blueprint")
-            : domain === "template"
-              ? t("Template blueprint")
-              : t("{0} blueprint", domain),
+      detail: localBlueprintNames[domain]?.() ?? t("{0} blueprint", domain),
     })),
     0,
   );
@@ -169,8 +156,7 @@ export function registerBlueprintAuthoring(
           if (!input) return [];
           return valueCompletions(
             doc,
-            hit,
-            input,
+            { position: hit, input },
             data,
             () => !stale(),
             source.start,

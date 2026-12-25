@@ -138,7 +138,7 @@ export function renamed(
 
 const box = { mode: "box", step: "any" };
 
-// What somebody picks the value with. Only as narrow as Spook is sure of.
+// The selector for the value. Only as narrow as Spook is sure of.
 export function selectorOf(
   { kind, value, field, about }: Candidate,
   home?: Details,

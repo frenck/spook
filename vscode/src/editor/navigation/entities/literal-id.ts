@@ -1,4 +1,6 @@
-import { isScalar, parseDocument } from "yaml";
+import { isScalar, parseDocument, type YAMLMap } from "yaml";
+
+import { plainMap } from "../../yaml/plain.ts";
 
 // Where an entity gets its ID in the registry of Home Assistant.
 export type Definition = {
@@ -7,6 +9,14 @@ export type Definition = {
   start: number;
   end: number;
 };
+
+// A row in which every key is what it looks like.
+export function plainRow(row: YAMLMap) {
+  return (
+    plainMap(row) &&
+    row.items.every(({ key }) => isScalar(key) && !key.tag && !key.anchor)
+  );
+}
 
 export function literalId(
   node: unknown,

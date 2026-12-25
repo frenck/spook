@@ -35,6 +35,7 @@ export function scriptDraftFields(
   try {
     script = parseDraft(text, "script");
   } catch {
+    // A draft that is still being typed has no fields for a moment.
     return;
   }
   if (

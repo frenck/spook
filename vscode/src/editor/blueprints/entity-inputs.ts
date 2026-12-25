@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, visit } from "yaml";
 import { mapping } from "../../protocol/values.ts";
 import type { BlueprintInstance } from "../configuration/blueprints/inputs.ts";
 import { parseRaw } from "../yaml/parse.ts";
+import { textRange } from "../yaml/text-range.ts";
 import type { InstalledBlueprint } from "./catalog.ts";
 
 type Hit = { id: string; start: number };
@@ -19,15 +20,12 @@ export function inputEntities(
   const hits: Hit[] = [];
 
   function record(node: unknown) {
-    if (!isScalar(node) || node.tag || node.anchor || !node.range) return;
+    if (!isScalar(node) || node.tag || node.anchor) return;
     const id = node.value;
     if (typeof id !== "string" || !/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(id))
       return;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    if (text.slice(start, node.range[1] - quote) === id)
-      hits.push({ id, start });
+    const range = textRange(text, node);
+    if (range) hits.push({ id, start: range.start });
   }
 
   visit(doc, {

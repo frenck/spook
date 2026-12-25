@@ -49,10 +49,7 @@ const files = {
 test("a caller finds the declaration, scoped template reads and direct calls only", async () => {
   const { data, source, text } = await fixture(root, files);
   const refs = await scriptFieldReferences(
-    data,
-    source,
-    text,
-    text.indexOf("message"),
+    { data, path: source, text, offset: text.indexOf("message") },
     true,
     () => true,
   );
@@ -67,10 +64,7 @@ test("a caller finds the declaration, scoped template reads and direct calls onl
   );
   assert.deepEqual(
     await scriptFieldReferences(
-      data,
-      source,
-      text,
-      text.indexOf("message"),
+      { data, path: source, text, offset: text.indexOf("message") },
       false,
       () => true,
     ),
@@ -89,10 +83,7 @@ test("from a declaration or template only caller keys are added to variable refe
       welcome.lastIndexOf("message"),
     ]) {
       const refs = await scriptFieldReferences(
-        data,
-        path,
-        welcome,
-        offset,
+        { data, path, text: welcome, offset },
         true,
         () => true,
       );
@@ -115,10 +106,7 @@ test("resolve two scripts in one package independently", async () => {
     { [file]: pkg },
   );
   const found = await scriptFieldReferences(
-    data,
-    file,
-    pkg,
-    pkg.indexOf("message: {}"),
+    { data, path: file, text: pkg, offset: pkg.indexOf("message: {}") },
     false,
     () => true,
   );
@@ -128,10 +116,7 @@ test("resolve two scripts in one package independently", async () => {
   );
   assert.deepEqual(
     await scriptFieldReferences(
-      data,
-      file,
-      pkg,
-      pkg.lastIndexOf("message"),
+      { data, path: file, text: pkg, offset: pkg.lastIndexOf("message") },
       false,
       () => true,
     ),
@@ -146,10 +131,7 @@ test("ambiguous definitions and cancelled reads yield no references", async () =
   );
   assert.equal(
     await scriptFieldReferences(
-      data,
-      path,
-      welcome,
-      welcome.indexOf("message"),
+      { data, path, text: welcome, offset: welcome.indexOf("message") },
       true,
       () => true,
     ),
@@ -164,10 +146,12 @@ test("ambiguous definitions and cancelled reads yield no references", async () =
   };
   assert.equal(
     await scriptFieldReferences(
-      project,
-      path,
-      welcome,
-      welcome.indexOf("message"),
+      {
+        data: project,
+        path,
+        text: welcome,
+        offset: welcome.indexOf("message"),
+      },
       true,
       () => active,
     ),
@@ -222,10 +206,7 @@ test("renamed launches and direct callers share exact locations once, including 
     [path, welcome, welcome.indexOf("message")],
   ] as const) {
     const refs = await scriptFieldReferences(
-      data,
-      file,
-      text,
-      offset,
+      { data, path: file, text, offset },
       true,
       () => true,
       identities,
@@ -248,10 +229,12 @@ test("renamed launches and direct callers share exact locations once, including 
 test("a launch entity sharing a direct action name belongs only to its registered script", async () => {
   const { data } = await fixture(root, linked);
   const refs = await scriptFieldReferences(
-    data,
-    mixedPath,
-    mixed,
-    mixed.indexOf("message: other"),
+    {
+      data,
+      path: mixedPath,
+      text: mixed,
+      offset: mixed.indexOf("message: other"),
+    },
     true,
     () => true,
     identities,
@@ -276,10 +259,12 @@ test("missing and ambiguous identities suppress launches but retain direct calls
     const lookup = async () => rows && scriptIdentities(rows);
     assert.equal(
       await scriptFieldReferences(
-        data,
-        legacyPath,
-        legacy,
-        legacy.indexOf("message"),
+        {
+          data,
+          path: legacyPath,
+          text: legacy,
+          offset: legacy.indexOf("message"),
+        },
         true,
         () => true,
         lookup,
@@ -287,10 +272,7 @@ test("missing and ambiguous identities suppress launches but retain direct calls
       undefined,
     );
     const refs = await scriptFieldReferences(
-      data,
-      path,
-      welcome,
-      welcome.indexOf("message"),
+      { data, path, text: welcome, offset: welcome.indexOf("message") },
       false,
       () => true,
       lookup,
@@ -309,10 +291,7 @@ test("discard references if the connection changes during identity lookup", asyn
   const { data } = await fixture(root, linked);
   let current = true;
   const refs = await scriptFieldReferences(
-    data,
-    legacyPath,
-    legacy,
-    legacy.indexOf("message"),
+    { data, path: legacyPath, text: legacy, offset: legacy.indexOf("message") },
     true,
     () => current,
     async () => {
@@ -330,10 +309,7 @@ test("dynamic or multi-script targets cannot bind variables to one script", asyn
     const { data } = await fixture(root, { ...linked, [legacyPath]: text });
     assert.equal(
       await scriptFieldReferences(
-        data,
-        legacyPath,
-        text,
-        text.indexOf("message"),
+        { data, path: legacyPath, text, offset: text.indexOf("message") },
         true,
         () => true,
         identities,
@@ -341,10 +317,7 @@ test("dynamic or multi-script targets cannot bind variables to one script", asyn
       undefined,
     );
     const refs = await scriptFieldReferences(
-      data,
-      path,
-      welcome,
-      welcome.indexOf("message"),
+      { data, path, text: welcome, offset: welcome.indexOf("message") },
       false,
       () => true,
       identities,
@@ -382,10 +355,7 @@ test("script callers overlap four reads, preserve order and stop on cancellation
   };
   const lookup = () =>
     scriptFieldReferences(
-      data,
-      path,
-      welcome,
-      welcome.indexOf("message"),
+      { data, path, text: welcome, offset: welcome.indexOf("message") },
       false,
       () => current,
     );

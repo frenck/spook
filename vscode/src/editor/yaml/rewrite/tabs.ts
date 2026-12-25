@@ -6,7 +6,7 @@ import { parseYaml } from "../parse.ts";
 const lead = /^[ \t]*(?:-[ \t]+)*/;
 
 export function tabInLead(line: string) {
-  return lead.exec(line)![0].includes("\t");
+  return !!lead.exec(line)?.[0].includes("\t");
 }
 
 const tabSizes = [2, 4, 8];

@@ -177,7 +177,7 @@ function mappingIndex(mapping: YAMLMap, detail: string) {
 }
 
 type Prefix = {
-  steps: Generator<YAMLMap>;
+  steps: Generator<YAMLMap, undefined>;
   next: YAMLMap | undefined;
   names: Map<string, Variable>;
 };

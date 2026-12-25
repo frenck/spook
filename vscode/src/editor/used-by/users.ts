@@ -5,7 +5,7 @@ import { definitionPath } from "../configuration/blueprints/usage.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import type { Domain } from "../configuration/paths.ts";
 import type { Project } from "../configuration/project.ts";
-import { sectionMapping, sections } from "../configuration/sections.ts";
+import { parsedSections, sectionMapping } from "../configuration/sections.ts";
 import type { SearchFile } from "../search/home-search.ts";
 import { type MacroUse, macroUses } from "../templates/macros/uses.ts";
 import { parseYaml } from "../yaml/parse.ts";
@@ -25,16 +25,16 @@ export type Target =
 
 // Something that uses it, in one text. The key is what Home Assistant knows
 // it by, so the same automation in a file and in the home is one user.
-export type Found = {
+export type UserInText = {
   kind: UserKind;
   key: string;
   name: string;
   start: number;
-  // Not there when nobody can tell what it gives.
+  // Not there when Spook cannot tell what it gives.
   calls?: Call[];
 };
 
-type Owner = Pick<Found, "kind" | "key" | "name">;
+type Owner = Pick<UserInText, "kind" | "key" | "name">;
 type By<Use> = Use & { by: Owner };
 
 // Every script and every macro one text uses, and who does. Looking for one of
@@ -73,21 +73,21 @@ function placesOf({ scripts, macros }: Uses, target: Lookup) {
 }
 
 // Who uses this script or macro. One user can do that in more than one place.
-export function usersOf(uses: Uses, target: Lookup): Found[] {
-  const users = new Map<string, Found>();
+export function usersOf(uses: Uses, target: Lookup): UserInText[] {
+  const users = new Map<string, UserInText>();
   for (const { by, start, call } of placesOf(uses, target)) {
     const id = by.kind + ":" + by.key;
     const user = users.get(id) ?? { ...by, start };
     users.set(id, user);
-    if (call) user.calls = [...(user.calls ?? []), call];
-    // Somebody who only shows a script gives it nothing. A macro that is
+    if (call) (user.calls ??= []).push(call);
+    // A dashboard that only shows a script gives it nothing. A macro that is
     // handed on can get anything.
     else if (target.kind === "script") user.calls ??= [];
   }
   return [...users.values()];
 }
 
-function filledIn(names: Iterable<string>, open: boolean): Call {
+function filledIn(names: Iterable<string>, open = false): Call {
   return { names: [...names], positions: 0, ...(open && { open }) };
 }
 
@@ -96,9 +96,9 @@ function titleIn(root: YAMLMap, dashboard: boolean) {
   if (typeof title === "string" && title.trim()) return title;
 }
 
-type Saved = Pick<SearchFile, "ref" | "key" | "text">;
+type DocumentText = Pick<SearchFile, "ref" | "key" | "text">;
 
-function ownerOf({ ref, key }: Saved, root: YAMLMap): Owner | undefined {
+function ownerOf({ ref, key }: DocumentText, root: YAMLMap): Owner | undefined {
   if (ref.kind === "scene") return;
   const name = titleIn(root, ref.kind === "dashboard") ?? ref.id;
   return { kind: ref.kind, key, name };
@@ -106,7 +106,7 @@ function ownerOf({ ref, key }: Saved, root: YAMLMap): Owner | undefined {
 
 // One automation, script or dashboard that Home Assistant keeps itself. Gives
 // nothing when the text cannot be read.
-export function usesInDocument(file: Saved): Uses | undefined {
+export function usesInDocument(file: DocumentText): Uses | undefined {
   const root = parsed(file.text);
   if (!isMap(root)) return;
   const by = ownerOf(file, root);
@@ -120,19 +120,19 @@ export function usesInDocument(file: Saved): Uses | undefined {
   };
 }
 
-export type Instance = { domain: string; path: string; user: Found };
+export type Instance = { domain: string; path: string; user: UserInText };
 
 // The blueprint that automation or script is made from.
-export function instanceInDocument(file: Saved): Instance | undefined {
+export function instanceInDocument(file: DocumentText): Instance | undefined {
   const root = parsed(file.text);
   const by = isMap(root) && ownerOf(file, root);
   const item = by && instance(file.text);
   if (!item) return;
-  const call = filledIn(item.inputs.keys(), item.inputInclude !== undefined);
+  const calls = [filledIn(item.inputs.keys())];
   return {
     domain: by.kind,
     path: item.path,
-    user: { ...by, start: item.start, calls: [call] },
+    user: { ...by, start: item.start, calls },
   };
 }
 
@@ -168,8 +168,9 @@ function wholeFile(path: string): Owner {
 
 // The same for a YAML file, where every automation and script counts apart.
 export function usesInFile(place: Place, text: string): Uses | undefined {
-  const root = parsed(text);
-  if (root === undefined) return;
+  const doc = parseYaml(text);
+  if (doc.errors.length) return;
+  const root = doc.contents;
   if (!root) return { scripts: [], macros: [] };
 
   const dashboard =
@@ -183,7 +184,8 @@ export function usesInFile(place: Place, text: string): Uses | undefined {
     return { scripts: uses.map((use) => ({ ...use, by: dashboard })), macros };
   }
 
-  const scripts = sections(text, flowContext(place)).flatMap((section) => {
+  const parts = parsedSections(text, flowContext(place), doc);
+  const scripts = parts.flatMap((section) => {
     const mapping = sectionMapping(section);
     if (!mapping) return [];
     const by = ownerAt(place, mapping.range?.[0] ?? section.start) ?? {
@@ -216,7 +218,7 @@ export function blueprintUsers(
   target: Extract<Target, { kind: "blueprint" }>,
 ) {
   const definition = "blueprints/" + target.domain + "/" + target.path;
-  const users: (Found & { path: string })[] = [];
+  const users: (UserInText & { path: string })[] = [];
   for (const path of data.links.keys())
     for (const item of data.instanceIndex(path)?.items ?? []) {
       const place = { data, path };

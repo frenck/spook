@@ -60,6 +60,7 @@ export function registerNativeReferences(
     if (!valid()) return;
     // X-ray only browses for trusted workspaces on homes that report it.
     const browse = workspace.isTrusted && can(remote, "xray.browse");
+    // Linked files without an answer count as a part that is missing.
     const [result, found, xray] = await Promise.all([
       managed(remote, id, "reference", valid),
       includeLinked
@@ -93,8 +94,11 @@ export function registerNativeReferences(
       void window.showWarningMessage(
         locations.length
           ? t("Only some matching Home Assistant references are shown.")
-          : nothingFound(id, homeName(remote), result, linkedHits, xray)
-              .message,
+          : nothingFound(id, homeName(remote), {
+              managed: result,
+              linked: linkedHits,
+              xray,
+            }).message,
       );
     return locations;
   }
@@ -184,6 +188,7 @@ export function registerNativeReferences(
         if (!valid()) return;
         const id = await linkedEntity(source, offset);
         if (!id || !valid()) return;
+        // Only look for what the home knows for sure.
         const catalog = await entities()?.catch(() => undefined);
         if (!valid() || !catalog?.some((entry) => entry.id === id)) return;
         // The configuration provider already contributes the local locations.

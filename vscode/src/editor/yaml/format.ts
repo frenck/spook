@@ -9,6 +9,7 @@ import {
 } from "yaml";
 
 import { referenceTags } from "../configuration/tags.ts";
+import { isMerge } from "./anchors/content.ts";
 import { parseYaml } from "./parse.ts";
 
 type Mode = "draft" | "configuration" | "fragment";
@@ -81,13 +82,7 @@ function read(text: string, mode: Mode) {
         }
         anchors.set(node.anchor, node);
       }
-      if (
-        configuration &&
-        key === "key" &&
-        isScalar(node) &&
-        node.value === "<<" &&
-        node.type === "PLAIN"
-      ) {
+      if (configuration && key === "key" && isMerge(node)) {
         // Only accept explicit merges of previously anchored mappings.
         const pair = path.at(-1);
         const value = isPair(pair) ? pair.value : undefined;
@@ -278,7 +273,7 @@ function formatLines(
   if (after.at(-1) === "" && before.at(-1) !== "") after.pop();
   if (before.length !== after.length) return text;
   let offset = 0;
-  const output = before
+  return before
     .map((line, index) => {
       const from = offset;
       offset += line.length + 1;
@@ -287,5 +282,4 @@ function formatLines(
       return complete ? after[index] : line;
     })
     .join("\n");
-  return output;
 }

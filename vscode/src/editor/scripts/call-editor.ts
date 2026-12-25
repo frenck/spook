@@ -39,6 +39,7 @@ export function registerScriptCalls(resolve: ResolveSource) {
         )
           return;
         const { data, start, text } = source;
+        // Without an answer from the home there is nothing safe to offer.
         const scripts = await data.scripts().catch(() => undefined);
         if (!scripts || !source.current() || token.isCancellationRequested)
           return;

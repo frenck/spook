@@ -1,6 +1,7 @@
 import { isMap, isPair, isScalar, visit } from "yaml";
 
 import { configurationSections } from "../../configuration/authoring/domains.ts";
+import { mayHoldSections } from "../../configuration/package-scope.ts";
 import {
   type ConfigurationDocument,
   configurationYaml,
@@ -26,7 +27,6 @@ const nullable = new Set([
   "timer",
   "counter",
 ]);
-const containers = new Set(["root", "homeassistant", "package", "packages"]);
 
 const slug = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
@@ -47,7 +47,7 @@ export function helperDefinitions(
 ): Definition[] {
   if (
     !area ||
-    (!containers.has(area) && !helperDomains.has(area.split(":")[0]))
+    (!mayHoldSections(area) && !helperDomains.has(area.split(":")[0]))
   )
     return [];
   const { contents, errors } = configurationYaml(doc);

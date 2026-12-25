@@ -1,5 +1,6 @@
 import {
   type DocumentOptions,
+  type Node,
   parseDocument,
   type ParseOptions,
   type SchemaOptions,
@@ -27,4 +28,17 @@ export function parseRaw(text: string, options?: Options) {
     prettyErrors: false,
     ...options,
   });
+}
+
+// Where a node is in the text it was read from. Only a node that Spook made
+// itself has no place.
+export function sourceRange({ range }: Node) {
+  if (!range) throw new TypeError("This YAML was not read from a text");
+  return range;
+}
+
+// The way a value is written, without the empty lines behind it.
+export function sourceOf(text: string, node: Node) {
+  const [start, end] = sourceRange(node);
+  return text.slice(start, end).trimEnd();
 }

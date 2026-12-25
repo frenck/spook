@@ -11,6 +11,7 @@ export function scriptLookup(
   let identities: ReturnType<typeof scriptIdentities> | undefined;
   let started = false;
   let failed = false;
+  // Null is no answer, which is another thing than no home.
   async function sameHome() {
     return current() && (await live().catch(() => null)) === home && current();
   }

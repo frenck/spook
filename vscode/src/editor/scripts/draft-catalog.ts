@@ -64,6 +64,7 @@ export function draftCatalog(
         })
       )
         return saved;
+      // Without the names of the scripts, what is saved is the best there is.
       const identities = await data.scripts().catch(() => undefined);
       if (!identities) return saved;
       // Resolve duplicates after the asynchronous ownership read.

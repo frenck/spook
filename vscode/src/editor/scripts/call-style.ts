@@ -3,7 +3,7 @@ import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { t } from "../../i18n.ts";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
-import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { lineBreakOf, lineEnd, lineStart } from "../yaml/lines.ts";
 import { isPlain } from "../yaml/plain.ts";
 import { column, type Edit } from "../yaml/spans.ts";
 import { directScript } from "./identities.ts";
@@ -92,7 +92,7 @@ function transform(
   const pos = key(step, name);
   if (!call || pos === undefined) return;
   const line = lineStart(text, pos);
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const eol = lineBreakOf(text);
   const stop = lineEnd(text, pos);
   if (offset < line || offset > stop || call.end > stop) return;
 
@@ -112,7 +112,9 @@ function transform(
     if (!action || !directScript(action)) return;
     changes.push(header);
     if (!target.flow) {
-      const row = removeLine(text, key(target, "entity_id")!);
+      const entityKey = key(target, "entity_id");
+      if (entityKey === undefined) return;
+      const row = removeLine(text, entityKey);
       if (!row) return;
       if (isSeq(entity) && !entity.flow) {
         const dash = text.lastIndexOf("-", script.start);
