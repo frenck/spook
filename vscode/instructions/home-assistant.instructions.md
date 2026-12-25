@@ -22,13 +22,13 @@ Use available editor tools when the active YAML buffer is the one in question. S
 
 Use the column that answers the question. Keep local reviews offline. For authorized home checks, verify the MCP server belongs to the intended home and the specific read-only tool is offered. A connected editor alone proves neither. If uncertain, stop before sharing data, report the gap and keep local findings separate.
 
-| Question | Editor | Intended home via MCP |
-| --- | --- | --- |
-| Health | `spookHealth` for indexed files | `spook__health` for failures, `spook__overview` for repairs, `spook__next_steps` for priorities |
-| Dependencies | `spookImpact` for project callers | `spook__find_usages` for saved consumers, `spook__rename_impact` before a rename |
-| Validation | `spookValidate` for the active buffer | `spook__check_draft` for installed schemas and references |
-| Simulation | `spookScenario` for timing and interruptions | `spook__dry_run` for paths with representative inputs |
-| History | `spookTrace` for the selected run | `spook__automation_runs` for recent runs, `spook__diagnose_automation` for failure evidence |
+| Question     | Editor                                       | Intended home via MCP                                                                           |
+| ------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Health       | `spookHealth` for indexed files              | `spook__health` for failures, `spook__overview` for repairs, `spook__next_steps` for priorities |
+| Dependencies | `spookImpact` for project callers            | `spook__find_usages` for saved consumers, `spook__rename_impact` before a rename                |
+| Validation   | `spookValidate` for the active buffer        | `spook__check_draft` for installed schemas and references                                       |
+| Simulation   | `spookScenario` for timing and interruptions | `spook__dry_run` for paths with representative inputs                                           |
+| History      | `spookTrace` for the selected run            | `spook__automation_runs` for recent runs, `spook__diagnose_automation` for failure evidence     |
 
 Send only the smallest supported fragment for an authorized draft check. Never substitute saved YAML for an unpublished change, or a simulation for a recorded run. Explain assumptions and unverified effects.
 

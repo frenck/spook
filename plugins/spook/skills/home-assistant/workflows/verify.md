@@ -2,13 +2,13 @@
 
 Choose checks that can answer the actual question. Stop at the boundary of the requested work. Use available client equivalents when Spook tools are absent.
 
-| Question | Useful evidence | Limit |
-| --- | --- | --- |
-| Does the fragment fit? | Check YAML shape, indentation, duplicate keys and placement in the parent. | A generic parser may reject Home Assistant tags or miss schema errors. |
-| Will the home accept it? | Check installed schemas and supported options. Use the configuration check for the files it actually reads. | A saved-file check misses unpublished drafts. |
-| Are references valid? | Resolve targets and actions in the correct home. Use `spook__check_draft` for a supported automation, script, scene or card. | Inspect invalid fields, unknown references and lint separately. A blueprint instance may expose only inputs. |
-| Which path would run? | Check the trigger and conditions with representative inputs. Use `spook__dry_run` on an automation or script draft when offered. | Report skipped steps, assumptions and unresolved templates. Simulation cannot prove a device responded. |
-| Did the change take effect? | Read back the saved revision, check loaded status and inspect a matching subsequent trace when available. | A successful write alone proves only persistence. |
+| Question                    | Useful evidence                                                                                                                  | Limit                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Does the fragment fit?      | Check YAML shape, indentation, duplicate keys and placement in the parent.                                                       | A generic parser may reject Home Assistant tags or miss schema errors.                                       |
+| Will the home accept it?    | Check installed schemas and supported options. Use the configuration check for the files it actually reads.                      | A saved-file check misses unpublished drafts.                                                                |
+| Are references valid?       | Resolve targets and actions in the correct home. Use `spook__check_draft` for a supported automation, script, scene or card.     | Inspect invalid fields, unknown references and lint separately. A blueprint instance may expose only inputs. |
+| Which path would run?       | Check the trigger and conditions with representative inputs. Use `spook__dry_run` on an automation or script draft when offered. | Report skipped steps, assumptions and unresolved templates. Simulation cannot prove a device responded.      |
+| Did the change take effect? | Read back the saved revision, check loaded status and inspect a matching subsequent trace when available.                        | A successful write alone proves only persistence.                                                            |
 
 Send the smallest necessary fragment to an authorized validator. Exclude credentials and unrelated data. Never invent values for unresolved includes or secrets to get a passing result. If validation is unavailable, walk through representative inputs and identify the remaining uncertainty.
 

@@ -69,9 +69,18 @@ for (const entry of ["main", "browser"]) {
           return undefined;
         };
         await host.commands.get("spook.aiAssistance")();
-        assert.deepEqual(options.map((row) => row.action), [
-          "agent", "workflows", "skill", "instructions", "tools", "mcp", "guide",
-        ]);
+        assert.deepEqual(
+          options.map((row) => row.action),
+          [
+            "agent",
+            "workflows",
+            "skill",
+            "instructions",
+            "tools",
+            "mcp",
+            "guide",
+          ],
+        );
       });
     });
   }

@@ -1,7 +1,20 @@
 ---
 name: Home Assistant by Spook
 description: Read-only Home Assistant specialist for independent review of automation behavior, cross-file migrations, script dependencies and ambiguous run failures. Delegate a focused question about a proposed change or recorded run. Leave edits and live operations to the caller.
-tools: [read, search, frenck.spook/spookContext, frenck.spook/spookValidate, frenck.spook/spookReferences, frenck.spook/spookValidateProposal, frenck.spook/spookSelection, frenck.spook/spookDraftDiff, frenck.spook/spookProject, frenck.spook/spookTrace, frenck.spook/spookImpact, frenck.spook/spookHealth, frenck.spook/spookScenario]
+tools:
+  - read
+  - search
+  - frenck.spook/spookContext
+  - frenck.spook/spookValidate
+  - frenck.spook/spookReferences
+  - frenck.spook/spookValidateProposal
+  - frenck.spook/spookSelection
+  - frenck.spook/spookDraftDiff
+  - frenck.spook/spookProject
+  - frenck.spook/spookTrace
+  - frenck.spook/spookImpact
+  - frenck.spook/spookHealth
+  - frenck.spook/spookScenario
 skills: [home-assistant]
 user-invocable: true
 disable-model-invocation: false

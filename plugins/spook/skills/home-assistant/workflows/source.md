@@ -6,13 +6,13 @@ Resolve the smallest unit that owns the requested change. In a workspace with se
 
 Start at the relevant key in `configuration.yaml` or the supplied fragment. Follow includes and package declarations to the actual definition. Keep tags, anchors, comments, ordering and unrelated entries. Never expand `!secret` or read `secrets.yaml` to validate a reference.
 
-| Parent | Shape to preserve in the included file |
-| --- | --- |
-| `automation: !include automations.yaml` | List of automations, each beginning with a dash |
-| `script: !include scripts.yaml` | Mapping keyed by script ID |
-| `automation: !include_dir_list rules/` | One automation mapping per file |
-| `automation: !include_dir_merge_list rules/` | List per file, even for one automation |
-| A package | Integration keys within the package |
+| Parent                                       | Shape to preserve in the included file          |
+| -------------------------------------------- | ----------------------------------------------- |
+| `automation: !include automations.yaml`      | List of automations, each beginning with a dash |
+| `script: !include scripts.yaml`              | Mapping keyed by script ID                      |
+| `automation: !include_dir_list rules/`       | One automation mapping per file                 |
+| `automation: !include_dir_merge_list rules/` | List per file, even for one automation          |
+| A package                                    | Integration keys within the package             |
 
 A full automation editor takes one mapping. Keep an existing file's automation ID stable. A script's YAML key, entity ID and display name can differ. Match by stable identity and confirm with content. Search other included files before assuming an object is missing.
 

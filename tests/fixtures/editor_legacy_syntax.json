@@ -35,7 +35,9 @@
     "kind": "automation",
     "config": {
       "triggers": [{ "trigger": "state", "entity_id": "light.hall" }],
-      "actions": [{ "action": "script.start", "data": { "service": "payload" } }]
+      "actions": [
+        { "action": "script.start", "data": { "service": "payload" } }
+      ]
     },
     "findings": []
   }

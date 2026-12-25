@@ -10,9 +10,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -38,9 +36,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -61,9 +57,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -84,9 +78,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -112,9 +104,7 @@
               "entity_id": "light.color"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -140,9 +130,7 @@
               "entity_id": "light.white"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -171,9 +159,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "light.toggle"
-          ]
+          "services": ["light.toggle"]
         },
         "lint": [
           {
@@ -194,9 +180,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -222,9 +206,7 @@
               "entity_id": "light.gone"
             }
           ],
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -321,9 +303,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -349,9 +329,7 @@
               "entity_id": "fan.bare"
             }
           ],
-          "services": [
-            "fan.turn_on"
-          ]
+          "services": ["fan.turn_on"]
         },
         "lint": [
           {
@@ -377,9 +355,7 @@
               "entity_id": "fan.modes"
             }
           ],
-          "services": [
-            "fan.turn_on"
-          ]
+          "services": ["fan.turn_on"]
         },
         "lint": [
           {
@@ -405,9 +381,7 @@
               "entity_id": "light.downstairs"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -433,9 +407,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.set_value"
-          ]
+          "services": ["input_number.set_value"]
         },
         "lint": [
           {
@@ -456,9 +428,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -479,9 +449,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -531,9 +499,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.set_value"
-          ]
+          "services": ["input_number.set_value"]
         },
         "lint": [
           {
@@ -559,9 +525,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.set_value"
-          ]
+          "services": ["input_number.set_value"]
         },
         "lint": [
           {
@@ -587,9 +551,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.increment"
-          ]
+          "services": ["input_number.increment"]
         },
         "lint": [
           {
@@ -615,9 +577,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.increment"
-          ]
+          "services": ["input_number.increment"]
         },
         "lint": [
           {
@@ -643,9 +603,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.increment"
-          ]
+          "services": ["input_number.increment"]
         },
         "lint": [
           {
@@ -671,9 +629,7 @@
               "entity_id": "number.bare"
             }
           ],
-          "services": [
-            "number.set_value"
-          ]
+          "services": ["number.set_value"]
         },
         "lint": [
           {
@@ -699,9 +655,7 @@
               "entity_id": "input_number.bare"
             }
           ],
-          "services": [
-            "input_number.increment"
-          ]
+          "services": ["input_number.increment"]
         },
         "lint": [
           {
@@ -722,9 +676,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.mobile_app_pixel"
-          ]
+          "services": ["notify.mobile_app_pixel"]
         },
         "lint": [
           {
@@ -750,9 +702,7 @@
               "entity_id": "scene.evening"
             }
           ],
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -778,9 +728,7 @@
               "entity_id": "script.x"
             }
           ],
-          "services": [
-            "script.turn_on"
-          ]
+          "services": ["script.turn_on"]
         },
         "lint": [
           {
@@ -801,9 +749,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": []
       }
@@ -818,9 +764,7 @@
               "entity_id": "input_select.mode"
             }
           ],
-          "services": [
-            "input_select.select_first"
-          ]
+          "services": ["input_select.select_first"]
         },
         "lint": [
           {
@@ -846,9 +790,7 @@
               "entity_id": "input_select.mode"
             }
           ],
-          "services": [
-            "input_select.select_next"
-          ]
+          "services": ["input_select.select_next"]
         },
         "lint": [
           {
@@ -874,9 +816,7 @@
               "entity_id": "input_select.mode"
             }
           ],
-          "services": [
-            "input_select.select_next"
-          ]
+          "services": ["input_select.select_next"]
         },
         "lint": [
           {
@@ -902,9 +842,7 @@
               "entity_id": "select.bare"
             }
           ],
-          "services": [
-            "select.select_first"
-          ]
+          "services": ["select.select_first"]
         },
         "lint": [
           {
@@ -930,9 +868,7 @@
               "entity_id": "select.mode"
             }
           ],
-          "services": [
-            "select.select_option"
-          ]
+          "services": ["select.select_option"]
         },
         "lint": [
           {
@@ -953,9 +889,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1041,9 +975,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1064,9 +996,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1087,9 +1017,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1115,9 +1043,7 @@
               "entity_id": "sensor.gone"
             }
           ],
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1143,9 +1069,7 @@
               "entity_id": "text.bare"
             }
           ],
-          "services": [
-            "text.set_value"
-          ]
+          "services": ["text.set_value"]
         },
         "lint": [
           {
@@ -1171,9 +1095,7 @@
               "entity_id": "input_text.bare"
             }
           ],
-          "services": [
-            "input_text.set_value"
-          ]
+          "services": ["input_text.set_value"]
         },
         "lint": [
           {
@@ -1194,9 +1116,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1217,9 +1137,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1240,9 +1158,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1263,9 +1179,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1286,9 +1200,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1309,9 +1221,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1332,9 +1242,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "templates": [
-            "{{ false }}"
-          ]
+          "templates": ["{{ false }}"]
         },
         "lint": [
           {
@@ -1355,9 +1263,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "trigger_ids": [
-            "x"
-          ]
+          "trigger_ids": ["x"]
         },
         "lint": [
           {
@@ -1397,9 +1303,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "templates": [
-            "{{ false }}"
-          ]
+          "templates": ["{{ false }}"]
         },
         "lint": [
           {
@@ -1420,9 +1324,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1448,9 +1350,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1495,9 +1395,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "light.blink"
-          ]
+          "services": ["light.blink"]
         },
         "lint": [
           {
@@ -1518,9 +1416,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1541,9 +1437,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "answers.ask"
-          ]
+          "services": ["answers.ask"]
         },
         "lint": [
           {
@@ -1569,9 +1463,7 @@
               "entity_id": "input_select.mode"
             }
           ],
-          "services": [
-            "input_select.select_option"
-          ]
+          "services": ["input_select.select_option"]
         },
         "lint": [
           {
@@ -1616,9 +1508,7 @@
               "entity_id": "select.bare"
             }
           ],
-          "services": [
-            "select.select_option"
-          ]
+          "services": ["select.select_option"]
         },
         "lint": [
           {
@@ -1644,9 +1534,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "switch.turn_on"
-          ]
+          "services": ["switch.turn_on"]
         },
         "lint": [
           {
@@ -1667,9 +1555,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1695,9 +1581,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1737,9 +1621,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1760,9 +1642,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1783,9 +1663,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1806,9 +1684,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1829,9 +1705,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1857,9 +1731,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -1880,9 +1752,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1903,9 +1773,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1926,9 +1794,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -1979,9 +1845,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -2021,9 +1885,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2044,12 +1906,8 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ],
-          "trigger_ids": [
-            "x"
-          ]
+          "services": ["notify.phone"],
+          "trigger_ids": ["x"]
         },
         "lint": [
           {
@@ -2075,9 +1933,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "light.toggle"
-          ]
+          "services": ["light.toggle"]
         },
         "lint": [
           {
@@ -2098,9 +1954,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "light.turn_off"
-          ]
+          "services": ["light.turn_off"]
         },
         "lint": [
           {
@@ -2126,9 +1980,7 @@
               "entity_id": "input_boolean.guest"
             }
           ],
-          "services": [
-            "fan.oscillate"
-          ]
+          "services": ["fan.oscillate"]
         },
         "lint": [
           {
@@ -2175,9 +2027,7 @@
               "entity_id": "input_number.level"
             }
           ],
-          "services": [
-            "input_number.set_value"
-          ]
+          "services": ["input_number.set_value"]
         },
         "lint": [
           {
@@ -2203,10 +2053,7 @@
               "entity_id": "automation.itself"
             }
           ],
-          "services": [
-            "automation.turn_off",
-            "notify.phone"
-          ]
+          "services": ["automation.turn_off", "notify.phone"]
         },
         "lint": [
           {
@@ -2235,10 +2082,7 @@
               "entity_id": "automation.other"
             }
           ],
-          "services": [
-            "automation.toggle",
-            "shell_command.reboot"
-          ]
+          "services": ["automation.toggle", "shell_command.reboot"]
         },
         "lint": [
           {
@@ -2289,12 +2133,8 @@
               "entity_id": "automation.itself"
             }
           ],
-          "services": [
-            "automation.turn_off"
-          ],
-          "trigger_ids": [
-            "x"
-          ]
+          "services": ["automation.turn_off"],
+          "trigger_ids": ["x"]
         },
         "lint": [
           {
@@ -2323,9 +2163,7 @@
               "entity_id": "light.porch"
             }
           ],
-          "services": [
-            "light.turn_on"
-          ]
+          "services": ["light.turn_on"]
         },
         "lint": [
           {
@@ -2346,9 +2184,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2374,9 +2210,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.dance"
-          ]
+          "services": ["light.dance"]
         },
         "lint": [
           {
@@ -2397,9 +2231,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2425,9 +2257,7 @@
               "entity_id": "light.lounge"
             }
           ],
-          "services": [
-            "light.turn_off"
-          ]
+          "services": ["light.turn_off"]
         },
         "lint": [
           {
@@ -2448,9 +2278,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2471,9 +2299,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2494,10 +2320,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "answers.ask",
-            "notify.phone"
-          ]
+          "services": ["answers.ask", "notify.phone"]
         },
         "lint": [
           {
@@ -2518,9 +2341,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "answers.ask"
-          ]
+          "services": ["answers.ask"]
         },
         "lint": [
           {
@@ -2560,9 +2381,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2583,9 +2402,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "shell_command.reboot"
-          ]
+          "services": ["shell_command.reboot"]
         },
         "lint": [
           {
@@ -2606,9 +2423,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2629,9 +2444,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2657,9 +2470,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "light.toggle"
-          ]
+          "services": ["light.toggle"]
         },
         "lint": [
           {
@@ -2685,9 +2496,7 @@
               "entity_id": "light.hall"
             }
           ],
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2713,9 +2522,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2755,9 +2562,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2778,9 +2583,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {
@@ -2801,9 +2604,7 @@
       "data": {
         "clean": false,
         "unknown": {
-          "services": [
-            "notify.phone"
-          ]
+          "services": ["notify.phone"]
         },
         "lint": [
           {

@@ -287,9 +287,7 @@
     ],
     "ends": "finished",
     "changes_nothing": false,
-    "notes": [
-      "Trigger 0 is disabled: it would not start a run."
-    ]
+    "notes": ["Trigger 0 is disabled: it would not start a run."]
   },
   "a_fan_without_modes": {
     "ran_as": "automation draft",
@@ -414,10 +412,7 @@
         },
         "verdict": {
           "changes": {
-            "notification": [
-              null,
-              "Boo"
-            ]
+            "notification": [null, "Boo"]
           }
         }
       },
@@ -504,10 +499,7 @@
         "entities": {
           "input_number.level": {
             "changes": {
-              "state": [
-                "40.0",
-                41.0
-              ]
+              "state": ["40.0", 41.0]
             }
           }
         }
@@ -1018,9 +1010,7 @@
         "path": "action/0",
         "wait_for_trigger": [
           {
-            "event_type": [
-              "boo"
-            ],
+            "event_type": ["boo"],
             "variables": {
               "x": "{{ 1 }}"
             },
@@ -1157,9 +1147,7 @@
       },
       {
         "path": "action/0/repeat/sequence/0",
-        "rounds": [
-          1
-        ],
+        "rounds": [1],
         "call": "notify.phone",
         "data": {
           "message": "Boo"
@@ -1168,9 +1156,7 @@
       },
       {
         "path": "action/0/repeat/sequence/0",
-        "rounds": [
-          2
-        ],
+        "rounds": [2],
         "call": "notify.phone",
         "data": {
           "message": "Boo"
@@ -1407,9 +1393,7 @@
     "ends": "finished",
     "changes_nothing": true,
     "assume": {
-      "read": [
-        "binary_sensor.door"
-      ],
+      "read": ["binary_sensor.door"],
       "not_read": []
     },
     "notes": []
@@ -1443,9 +1427,7 @@
     "assume": {
       "read": [],
       "not_read": [],
-      "not_found": [
-        "binary_sensor.gone"
-      ]
+      "not_found": ["binary_sensor.gone"]
     },
     "notes": [
       "Home Assistant has no state for binary_sensor.gone, so Spook did not assume one: the walk reads it as missing, as a real run would."
@@ -1469,10 +1451,7 @@
         "entities": {
           "light.lounge": {
             "changes": {
-              "brightness": [
-                153,
-                20
-              ]
+              "brightness": [153, 20]
             }
           }
         }
@@ -1671,10 +1650,7 @@
         "entities": {
           "light.color": {
             "changes": {
-              "state": [
-                "on",
-                "off"
-              ]
+              "state": ["on", "off"]
             }
           },
           "light.downstairs": {
@@ -1683,19 +1659,13 @@
           "light.hall": "already",
           "light.lounge": {
             "changes": {
-              "state": [
-                "on",
-                "off"
-              ]
+              "state": ["on", "off"]
             }
           },
           "light.porch": "skipped_unavailable",
           "light.white": {
             "changes": {
-              "state": [
-                "on",
-                "off"
-              ]
+              "state": ["on", "off"]
             }
           }
         }
@@ -1761,10 +1731,7 @@
         "entities": {
           "automation.itself": {
             "changes": {
-              "state": [
-                "on",
-                "off"
-              ]
+              "state": ["on", "off"]
             }
           }
         }
@@ -1926,10 +1893,7 @@
         "entities": {
           "light.lounge": {
             "changes": {
-              "state": [
-                "on",
-                "off"
-              ]
+              "state": ["on", "off"]
             }
           }
         }
@@ -1967,10 +1931,7 @@
       "idx": "0",
       "platform": "state",
       "entity_id": "binary_sensor.door",
-      "not_given": [
-        "for",
-        "to_state"
-      ]
+      "not_given": ["for", "to_state"]
     },
     "variables": {
       "who": "unknown: it reads who: it reads trigger.to_state: the trigger data was not given, so it is not known"
@@ -2262,9 +2223,7 @@
       "idx": "0",
       "platform": "state",
       "entity_id": "binary_sensor.door",
-      "not_given": [
-        "to_state"
-      ]
+      "not_given": ["to_state"]
     },
     "variables": {
       "who": "unknown: it reads who: it reads trigger.to_state: the trigger data was not given, so it is not known"

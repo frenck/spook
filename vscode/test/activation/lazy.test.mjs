@@ -16,7 +16,10 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import manifest from "../../package.json" with { type: "json" };
 import { build } from "esbuild";
-import { integrationCatalog, lazyDependencies } from "../../lazy-dependencies.mjs";
+import {
+  integrationCatalog,
+  lazyDependencies,
+} from "../../lazy-dependencies.mjs";
 
 test("desktop dependencies stay idle until first use and preserve their APIs", async () => {
   const { outputFiles } = await build({
@@ -85,7 +88,12 @@ test("rebuilt desktop and web bundles load without eager formatters", async (t) 
   t.after(() => rm(root, { recursive: true, force: true }));
   const cwd = join(root, "vscode");
   await mkdir(cwd);
-  for (const path of ["src", "node_modules", "../custom_components", "../plugins"])
+  for (const path of [
+    "src",
+    "node_modules",
+    "../custom_components",
+    "../plugins",
+  ])
     await symlink(join(source, path), join(cwd, path), "junction");
   for (const path of ["package.json", "../LICENSE.md"])
     await copyFile(join(source, path), join(cwd, path));

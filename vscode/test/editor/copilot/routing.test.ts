@@ -61,7 +61,7 @@ for (const [topic, localQuestion, local, homeQuestion, home] of cases) {
   test("Offline: " + localQuestion + " Connected: " + homeQuestion, () => {
     const row = guide
       .split("\n")
-      .find((line) => line.startsWith("| " + topic + " |"));
+      .find((line) => line.split("|")[1]?.trim() === topic);
     assert.ok(row);
     const [, , offline, connected] = row.split("|");
     const names = (cell: string) =>
