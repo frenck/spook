@@ -552,6 +552,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.makeBlueprint",
+        "title": "%command.spook.makeBlueprint%",
+        "category": "Spook"
+      },
+      {
         "command": "spook.previewBlueprint",
         "title": "%command.spook.previewBlueprint%",
         "category": "Spook"
@@ -1630,6 +1635,10 @@
           "when": "isWorkspaceTrusted && spook.connected && spook.usesBlueprint && resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/"
         },
         {
+          "command": "spook.makeBlueprint",
+          "when": "isWorkspaceTrusted && (spook.linkedFlows || (!spook.usesBlueprint && resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/))"
+        },
+        {
           "command": "spook.previewBlueprint",
           "when": "isWorkspaceTrusted && (resourceScheme == spook || spook.configurationFile)"
         },
@@ -2538,6 +2547,11 @@
         {
           "command": "spook.makeThisMyOwn",
           "when": "isWorkspaceTrusted && spook.connected && spook.usesBlueprint && resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/",
+          "group": "spook@7"
+        },
+        {
+          "command": "spook.makeBlueprint",
+          "when": "isWorkspaceTrusted && (spook.linkedFlows || (!spook.usesBlueprint && resourceScheme == spook && spook.draftKind =~ /^(automation|script)$/))",
           "group": "spook@7"
         },
         {

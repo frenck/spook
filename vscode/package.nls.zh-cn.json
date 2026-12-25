@@ -52,6 +52,7 @@
   "command.spook.captureScene": "根据当前状态创建场景…",
   "command.spook.compareWithRoom": "与房间比较…",
   "command.spook.makeThisMyOwn": "变成我自己的…",
+  "command.spook.makeBlueprint": "用它制作蓝图…",
   "command.spook.newScene": "新建场景…",
   "command.spook.duplicateDocument": "复制为新草稿",
   "command.spook.compareDocument": "与已保存版本比较",

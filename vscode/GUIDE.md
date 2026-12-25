@@ -299,6 +299,42 @@ apply, Spook names the comments that do not come along and the values that can
 only be saved as text. This is for automations and scripts that Home Assistant
 manages, not for a file in a linked folder.
 
+The other way around, right-click in an automation or script of your own and
+select **Make a Blueprint from This…**. This works in a draft and in a linked
+folder, also without a connection.
+
+1. Tick what somebody else fills in. Your entities, devices, areas, floors and
+   labels are ticked already. Times, durations, brightness, temperatures and
+   thresholds are in the list too. Something you use more than once is one row,
+   and becomes one input.
+2. Select a name to change it, or press Enter to keep them all. The names are in
+   the language of VS Code. Sharing the blueprint with everybody? Then English
+   works best.
+3. Read the blueprint. Nothing is written yet. Select **Save…**, and choose a
+   folder and a file name in the configuration folder of your home. Spook never
+   writes over a blueprint that is there. A folder in VS Code that you linked to
+   this home, like a checkout from Git, gets the file too. In Studio Code Server
+   it goes in the `/config` folder that is open there.
+
+`!input` does not work inside a template, so Spook adds a variable and uses that
+in the template. Where it is not sure, like `states.light.hall.state` or an ID in
+a longer text, it changes nothing. The page shows those lines, and which variable
+has the value. It also shows what only your home has: an entity you did not tick,
+a script or notify action, a webhook ID or an address in your network. What looks
+like a password comes first, and Spook asks once more before it saves that.
+
+Before you see the blueprint, it is filled in with the values you have now.
+Home Assistant does that when you are connected, and Spook when you are not.
+When the result does not do the same as what you started with, there is nothing
+to save. An input for an entity, device, area, floor, label or password has no
+default. Other inputs keep the value of now as their default.
+
+After saving, you can let the automation or script use its new blueprint, with
+the same name, ID and values. That changes the draft or the file, and nothing at
+home until you save. Saving a blueprint needs an administrator and access to the
+configuration folder. Without that, select **Open as a Document** and save it
+yourself. YAML with anchors or includes has to be written out first.
+
 ## Explore the Spook sidebar
 
 Select the ghost in the Activity Bar to investigate repairs, logs and

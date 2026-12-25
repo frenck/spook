@@ -52,6 +52,7 @@
   "command.spook.captureScene": "Capture Scene from Current States…",
   "command.spook.compareWithRoom": "Compare with the Room…",
   "command.spook.makeThisMyOwn": "Make This My Own…",
+  "command.spook.makeBlueprint": "Make a Blueprint from This…",
   "command.spook.newScene": "New Scene…",
   "command.spook.duplicateDocument": "Duplicate as New Draft",
   "command.spook.compareDocument": "Compare with Saved",

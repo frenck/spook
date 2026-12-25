@@ -32,7 +32,7 @@ export function closedReason(why: string | undefined) {
   }
 }
 
-function reasonText({ reason, why }: Refused, home: string) {
+export function reasonText({ reason, why }: Refused, home: string) {
   switch (reason) {
     case "busy":
       return t("{0} is busy with other files. Try again in a moment.", home);

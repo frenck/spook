@@ -189,3 +189,68 @@ async def test_rights_lost_meanwhile(
         result = await _fill_in(client, "motion.yaml", {})
 
     assert result["error"]["code"] == "unauthorized"
+
+
+async def test_unsaved(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
+    """One that is only text yet is filled in the same way, and not saved."""
+    saved = await _fill_in(client, "motion.yaml", {"who": "me"})
+
+    result = await ask(
+        client,
+        {
+            **FILL_IN_BLUEPRINT,
+            "config": {"use_blueprint": {"path": "new.yaml", "input": {"who": "me"}}},
+            "blueprint": MOTION,
+        },
+    )
+
+    assert result["result"] == saved["result"]
+    file = Path(hass.config.path("blueprints/automation/new.yaml"))
+    assert not await hass.async_add_executor_job(file.exists)
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        # Nobody reads a file of the home this way.
+        (MOTION + "extra: !include secrets.yaml\n", "!include"),
+        (MOTION + "extra: !secret password\n", "!secret"),
+        (MOTION + "extra: !<!include> secrets.yaml\n", "!include"),
+        (MOTION + "extra: !!python/name:os.system\n", "python"),
+        (MOTION + "extra: !input gone\n", "gone"),
+        (SCRIPT, "script"),
+        ("- one\n- two\n", "not a blueprint"),
+        ("one: [two\n", "expected"),
+    ],
+)
+async def test_unsaved_cannot(
+    client: MockHAClientWebSocket, text: str, problem: str
+) -> None:
+    """What is wrong with the text is an answer, like for one in the home."""
+    result = await ask(
+        client,
+        {
+            **FILL_IN_BLUEPRINT,
+            "config": {"use_blueprint": {"path": "new.yaml", "input": {"who": "me"}}},
+            "blueprint": text,
+        },
+    )
+
+    assert list(result["result"]) == ["problem"]
+    assert problem in result["result"]["problem"]
+
+
+async def test_unsaved_without_its_inputs(client: MockHAClientWebSocket) -> None:
+    """The automation can be wrong as well, and that is no crash."""
+    for use in ({"path": "new.yaml", "input": {}}, {"input": {"who": "me"}}):
+        result = await ask(
+            client,
+            {
+                **FILL_IN_BLUEPRINT,
+                "config": {"use_blueprint": use},
+                "blueprint": MOTION,
+            },
+        )
+
+        assert list(result["result"]) == ["problem"]
+        assert result["result"]["problem"]

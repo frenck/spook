@@ -28,8 +28,11 @@ function found(
   remote: Remote | undefined,
   { linked = false, inStudio = false, trusted = true } = {},
 ) {
-  const folder = { uri: { scheme, path: root } };
+  const folder = {
+    uri: { scheme, path: root, toString: () => scheme + "://" + root },
+  };
   workspace.isTrusted = trusted;
+  workspace.workspaceFolders = [folder];
   workspace.getWorkspaceFolder = () => folder;
   return (
     folderOfHome(

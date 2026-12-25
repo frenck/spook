@@ -6,8 +6,16 @@ from datetime import date
 from math import isfinite
 from typing import TYPE_CHECKING, Any, Final
 
+import probatio
+import yaml
+
+from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
+from homeassistant.components.blueprint.schemas import (
+    BLUEPRINT_INSTANCE_FIELDS,
+    BLUEPRINT_SCHEMA,
+)
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.util.yaml import UndefinedSubstitution
+from homeassistant.util.yaml import UndefinedSubstitution, parse_yaml
 
 from ....writing.blueprint_writing import domain_blueprints
 
@@ -25,13 +33,23 @@ class BlueprintError(Exception):
 
 
 async def async_fill_in(
-    hass: HomeAssistant, domain: str, config: dict[str, Any]
+    hass: HomeAssistant,
+    domain: str,
+    config: dict[str, Any],
+    unsaved: str | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Return what Home Assistant runs for this, and where that is not kept.
 
     With the blueprint as Home Assistant has it now, not read again: a file
-    that changed since the last reload is not what the home runs.
+    that changed since the last reload is not what the home runs. Or with the
+    text of one that is not in the home yet, which this does not save.
     """
+    if unsaved is not None:
+        filled_in = await hass.async_add_executor_job(
+            _fill_in_unsaved, domain, config, unsaved
+        )
+        return filled_in, list(_not_kept(filled_in, ()))
+
     if (blueprints := domain_blueprints(hass, domain)) is None:
         message = f"Home Assistant has no {domain} blueprints set up."
         raise BlueprintError(message)
@@ -42,6 +60,35 @@ async def async_fill_in(
     except (HomeAssistantError, UndefinedSubstitution) as err:
         raise BlueprintError(str(err)) from err
     return filled_in, list(_not_kept(filled_in, ()))
+
+
+def _fill_in_unsaved(domain: str, config: dict[str, Any], text: str) -> dict[str, Any]:
+    """Fill in a blueprint that is only text, the way the home does it."""
+    try:
+        # A blueprint in the home can include files of that home. Text that
+        # comes in from outside does not get to read those.
+        for token in yaml.scan(text):
+            if isinstance(token, yaml.TagToken) and token.value != ("!", "input"):
+                # One written out in full, like !<!include>, has no handle.
+                handle, suffix = token.value
+                message = f"A blueprint cannot use {handle or ''}{suffix} here."
+                raise BlueprintError(message)
+
+        data = parse_yaml(text)
+        if not isinstance(data, dict):
+            message = "This is not a blueprint."
+            raise BlueprintError(message)
+        blueprint = Blueprint(data, expected_domain=domain, schema=BLUEPRINT_SCHEMA)
+        inputs = BlueprintInputs(blueprint, BLUEPRINT_INSTANCE_FIELDS(config))
+        inputs.validate()
+        return inputs.async_substitute()
+    except (
+        HomeAssistantError,
+        UndefinedSubstitution,
+        probatio.Invalid,
+        yaml.YAMLError,
+    ) as err:
+        raise BlueprintError(str(err)) from err
 
 
 def _not_kept(value: Any, path: tuple[str, ...]) -> Iterator[str]:

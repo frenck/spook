@@ -12,7 +12,6 @@ import { safeMaps } from "../../dashboards/reference-source.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { TargetDocument } from "../target-repairs.ts";
-import type { MissingItem } from "./items.ts";
 
 type PlaceKind = "trigger" | "condition" | "action" | "card" | "template";
 export type Place = {
@@ -94,7 +93,10 @@ export function placesOf(
 
 // The smallest one around it. The last one wins when two are the same size:
 // a condition between the actions is also a step.
-export function placeOf(places: Place[], ref: TargetReference) {
+export function placeOf(
+  places: Place[],
+  ref: Pick<TargetReference, "start" | "end">,
+) {
   let found: Place | undefined;
   for (const place of places) {
     if (place.start > ref.start || place.end < ref.end) continue;
@@ -116,7 +118,10 @@ export function inField(
 }
 
 // Say where something is used, like "in 2 triggers and in 1 action".
-export function usesText(places: Place[], item: MissingItem) {
+export function usesText(
+  places: Place[],
+  item: Record<"refs" | "templates", Pick<TargetReference, "start" | "end">[]>,
+) {
   const counts = new Map<PlaceKind, Set<Place>>();
   let others = 0;
   for (const ref of [...item.refs, ...item.templates]) {

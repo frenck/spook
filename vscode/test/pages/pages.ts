@@ -4,6 +4,7 @@ import { problemPage } from "../../src/connection/details/problem-page.ts";
 import { connectionReport } from "../../src/connection/details/report.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
+import { makePage } from "../../src/editor/blueprints/make/page.ts";
 import { simulationPage } from "../../src/editor/simulation/page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
@@ -37,6 +38,40 @@ export const webview = {
 const lamp = { id: "light.hall", name: "Hall" } as Parameters<
   typeof entityPage
 >[3][number];
+
+const remark = { lines: [2], where: "Line 2", text: "Look here." };
+
+export function blueprintPage(notSaved?: string[]) {
+  return makePage(
+    "Home",
+    {
+      state: "ready",
+      name: "Hall",
+      text: "blueprint:\n  name: Hall\n",
+      checked: "It does the same.",
+      secrets: [remark],
+      left: [remark],
+      fixed: [remark],
+      notSaved,
+    },
+    webview,
+  );
+}
+
+export function savedBlueprintPage() {
+  return makePage(
+    "Home",
+    {
+      state: "saved",
+      name: "Hall",
+      file: "blueprints/automation/my_blueprints/hall.yaml",
+      notes: ["Not listed yet."],
+      use: { label: "Let This Automation Use It", about: "It can." },
+      canOpen: true,
+    },
+    webview,
+  );
+}
 
 export function repairPage(flow?: RepairStep, linked = false) {
   return detailHtml(
@@ -102,6 +137,9 @@ export async function everyPage() {
       detailsPage(remote, report, true, "7.0.0", true),
     ],
     ["connection/details/problem-page.ts", problemPage("Spook 7.0.0")],
+    ["editor/blueprints/make/page.ts", blueprintPage()],
+    ["editor/blueprints/make/page.ts", blueprintPage(["Not connected."])],
+    ["editor/blueprints/make/page.ts", savedBlueprintPage()],
     ["editor/simulation/page.ts", simulationPage()],
     ["editor/dashboards/preview-page.ts", previewPage(webview)],
     [

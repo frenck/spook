@@ -52,6 +52,7 @@
   "command.spook.captureScene": "Créer une scène à partir des états actuels…",
   "command.spook.compareWithRoom": "Comparer avec la pièce…",
   "command.spook.makeThisMyOwn": "En faire le mien…",
+  "command.spook.makeBlueprint": "En faire un blueprint…",
   "command.spook.newScene": "Nouvelle scène…",
   "command.spook.duplicateDocument": "Dupliquer comme nouveau brouillon",
   "command.spook.compareDocument": "Comparer à la version enregistrée",

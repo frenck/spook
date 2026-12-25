@@ -52,6 +52,7 @@
   "command.spook.captureScene": "現在の状態からシーンを作成…",
   "command.spook.compareWithRoom": "部屋と比較…",
   "command.spook.makeThisMyOwn": "自分用にする…",
+  "command.spook.makeBlueprint": "これをブループリントにする…",
   "command.spook.newScene": "新しいシーン…",
   "command.spook.duplicateDocument": "新しい下書きとして複製",
   "command.spook.compareDocument": "保存済みの内容と比較",

@@ -1041,7 +1041,16 @@ test("leaving a blueprint and comparing a scene are in the text, where they appl
       assert.ok(offered("makeThisMyOwn", draft(kind, uses)));
       assert.ok(!offered("makeThisMyOwn", draft(kind)));
       assert.ok(!offered("compareWithRoom", draft(kind)));
+
+      // One that has a blueprint already is not made into one again.
+      assert.ok(offered("makeBlueprint", draft(kind)));
+      assert.ok(!offered("makeBlueprint", draft(kind, uses)));
+      const away = { "spook.connected": false };
+      assert.ok(offered("makeBlueprint", draft(kind, away)));
     }
+    assert.ok(!offered("makeBlueprint", draft("scene")));
+    const file = { resourceScheme: "file", "spook.linkedFlows": true };
+    assert.ok(offered("makeBlueprint", draft("", file)));
     assert.ok(offered("compareWithRoom", draft("scene")));
     assert.ok(!offered("makeThisMyOwn", draft("scene", uses)));
     for (const without of [
@@ -1054,6 +1063,10 @@ test("leaving a blueprint and comparing a scene are in the text, where they appl
     }
   }
   assert.equal(english("%command.spook.makeThisMyOwn%"), "Make This My Own…");
+  assert.equal(
+    english("%command.spook.makeBlueprint%"),
+    "Make a Blueprint from This…",
+  );
   assert.equal(
     english("%command.spook.compareWithRoom%"),
     "Compare with the Room…",

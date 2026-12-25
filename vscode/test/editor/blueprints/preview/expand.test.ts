@@ -186,3 +186,17 @@ test("text of only spaces and line breaks survives the expansion", () => {
   assert.ok("text" in result);
   assert.equal(parse(result.text).description, " \n  \n");
 });
+
+test("a time without quotes is what Home Assistant makes of it", () => {
+  // Only one that starts with a zero stays text. The others count in seconds.
+  const result = expandBlueprint(
+    "script",
+    header + "times: [00:05:00, 05:00, 12:30:00, 1:05]\n",
+    instance,
+    true,
+  );
+  assert.ok("text" in result);
+  assert.deepEqual(parse(result.text, { version: "1.2" }), {
+    times: ["00:05:00", "05:00", 45000, 65],
+  });
+});

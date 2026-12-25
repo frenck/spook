@@ -125,9 +125,10 @@ export function homeData(
     answersWhyNot: capabilities.includes("automation.why_not"),
     canTry: capabilities.includes("editor.dry_run"),
     knowsIgnored: capabilities.includes("editor.ignored"),
-    blueprints: (kind: BlueprintKind) => installed[kind](),
+    blueprints: (kind: BlueprintKind, age?: number) => installed[kind](age),
     stateLabels: stateLabels(client, language),
     domainTitles: translations(client, language ?? "en", "title"),
+    entityKinds: translations(client, language ?? "en", "entity_component"),
     dashboard: dashboardData(client, capabilities),
     icons:
       catalog || capabilities.includes("mdi.paths")

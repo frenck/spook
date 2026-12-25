@@ -219,19 +219,23 @@ def written_in_docs(checkout: Path) -> list[Written]:
     """Return the ones in the code blocks of the documentation."""
     loader = _reader_differential()._TagsAsText  # noqa: SLF001
     found: list[tuple[str, dict[str, Any]]] = []
+    for block in code_blocks(checkout):
+        try:
+            documents = list(yaml.load_all(block, loader))
+        except yaml.YAMLError:
+            continue
+        for document in documents:
+            found += list(_found_in(document)) or list(_steps_of(document))
+    return _each_once("documentation", found)
+
+
+def code_blocks(checkout: Path) -> Iterator[str]:
+    """Yield the YAML in the code blocks of the documentation."""
     for path in sorted((checkout / "source").rglob("*.markdown")):
         for language, fenced in _FENCE.findall(path.read_text(encoding="utf-8")):
-            if language not in {"yaml", ""}:
-                continue
-            # The documentation wraps its templates in `{% raw %}` for Jekyll.
-            block = _RAW_MARKER.sub("", fenced)
-            try:
-                documents = list(yaml.load_all(block, loader))
-            except yaml.YAMLError:
-                continue
-            for document in documents:
-                found += list(_found_in(document)) or list(_steps_of(document))
-    return _each_once("documentation", found)
+            if language in {"yaml", ""}:
+                # The documentation wraps its templates in `{% raw %}` for Jekyll.
+                yield _RAW_MARKER.sub("", fenced)
 
 
 def _reader_differential() -> Any:

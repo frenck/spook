@@ -52,6 +52,7 @@
   "command.spook.captureScene": "Scène vastleggen met huidige statussen…",
   "command.spook.compareWithRoom": "Met de kamer vergelijken…",
   "command.spook.makeThisMyOwn": "Helemaal van mij maken…",
+  "command.spook.makeBlueprint": "Hier een blueprint van maken…",
   "command.spook.newScene": "Nieuwe scène…",
   "command.spook.duplicateDocument": "Als nieuw concept dupliceren",
   "command.spook.compareDocument": "Met opgeslagen versie vergelijken",

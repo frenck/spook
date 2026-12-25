@@ -39,7 +39,7 @@ export type FixedValue = {
 };
 
 // Home Assistant gives these to every template.
-const builtin = new Set([
+export const builtin = new Set([
   ...["states", "trigger", "this", "context", "wait", "repeat", "loop", "now"],
   ...["true", "false", "none", "and", "or", "not", "is", "in", "if", "else"],
   ...["True", "False", "None", "namespace", "range", "dict", "caller"],

@@ -58,12 +58,14 @@ function read(text: string, definition: boolean, local: boolean) {
       }
       if (!isScalar(node)) return;
       if (node.value instanceof Date) throw new PreviewError(unsupported);
-      // PyYAML treats single-letter y/n, invalid octals and exponents
-      // without a decimal point and signed exponent as strings.
+      // PyYAML treats single-letter y/n, invalid octals, a time that starts
+      // with a zero, and exponents without a decimal point and signed exponent
+      // as strings.
       if (local && node.type === "PLAIN" && !node.tag && node.source) {
         const raw = node.source;
         if (
           /^[yYnN]$|^[-+]?0[0-9_]*[89][0-9_]*$/.test(raw) ||
+          /^[-+]?0[0-9_]*(?::[0-5]?[0-9])+$/.test(raw) ||
           (node.format === "EXP" && !/\..*[eE][-+]/.test(raw))
         )
           node.value = raw;

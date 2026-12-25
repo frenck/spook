@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import voluptuous as vol
 
@@ -14,6 +14,9 @@ from ....editor.session import EditorCommand
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+# In characters. Longer than any blueprint somebody writes.
+_LONGEST_BLUEPRINT: Final = 512_000
+
 
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(EditorCommand):
@@ -24,6 +27,8 @@ class SpookWebSocketCommand(EditorCommand):
     schema = {
         vol.Required("kind"): vol.In(KINDS),
         vol.Required("config"): dict,
+        # The text of a blueprint that is not in the home yet.
+        vol.Optional("blueprint"): vol.All(str, vol.Length(max=_LONGEST_BLUEPRINT)),
     }
 
     @override
@@ -34,7 +39,9 @@ class SpookWebSocketCommand(EditorCommand):
         too.
         """
         try:
-            config, not_kept = await async_fill_in(hass, msg["kind"], msg["config"])
+            config, not_kept = await async_fill_in(
+                hass, msg["kind"], msg["config"], msg.get("blueprint")
+            )
         except BlueprintError as err:
             return {"problem": str(err)}
         return {"config": config, "not_kept": not_kept}

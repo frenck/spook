@@ -39,7 +39,7 @@ export function selectorConfig(input: BlueprintInput) {
   return type ? input.selector?.[type] : undefined;
 }
 
-function validPath(path: string) {
+export function validPath(path: string) {
   return (
     path.endsWith(".yaml") &&
     !/[\\:{}?#%\p{Cc}\p{Cf}]|\$\(/u.test(path) &&

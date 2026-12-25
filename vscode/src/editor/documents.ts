@@ -45,7 +45,7 @@ import { registerRecentRuns } from "./runs/recent-runs.ts";
 import { keepMoreRuns } from "./runs/keep-more-runs.ts";
 import type { RunItem } from "./runs/run-list.ts";
 import { registerIconExplorer } from "./icons/icon-explorer.ts";
-import { folderOfHome } from "./operations/home-folder.ts";
+import { folderOfHome, studioFolder } from "./operations/home-folder.ts";
 import { registerOperations } from "./operations/operations.ts";
 import { openReportedLocation } from "./configuration/reported-location.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
@@ -79,6 +79,7 @@ import { registerConfiguration } from "./configuration/configuration-editor.ts";
 import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
 import { homeBlueprint } from "./blueprints/preview/source.ts";
 import { registerBlueprintEditing } from "./blueprints/edit.ts";
+import { registerMakeBlueprint } from "./blueprints/make/command.ts";
 import { registerOwnBlueprint } from "./blueprints/own/command.ts";
 import { renderInputTarget } from "./blueprints/input-hover.ts";
 import { sourceEntity } from "./explore/entity-at.ts";
@@ -897,6 +898,16 @@ export function registerDocuments(
     lookup,
     sameVisit,
   });
+  const madeBlueprint = registerMakeBlueprint(context, {
+    current,
+    away: () => away,
+    lookup,
+    resolve: resolveSource,
+    sameVisit,
+    fileOf: configurationFolders.fileOf,
+    linked: (folder) => linked.linked(folder),
+    studioFolder: () => studioFolder(connected, inStudio),
+  });
   const sceneRoom = registerSceneRoom(context, {
     current,
     away: () => away,
@@ -1261,6 +1272,7 @@ export function registerDocuments(
     revisions.clear(home);
     clearTemplates();
     macroTries.clear();
+    madeBlueprint.refresh();
     scratchpad.goodbye();
     summary.clear();
     impact.clear();
