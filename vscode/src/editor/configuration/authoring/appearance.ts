@@ -1,6 +1,7 @@
 import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Node, type Pair, type YAMLMap } from "yaml";
 import type { Analysis, Section } from "./types.ts";
+import { lineStart } from "../../yaml/lines.ts";
 
 type Entry = { key: string; description: string };
 
@@ -463,8 +464,4 @@ function scalar(node: unknown): unknown {
 function span(node: unknown): [number, number] | undefined {
   const range = (node as Node | null | undefined)?.range;
   return range ? [range[0], range[1]] : undefined;
-}
-
-function lineStart(text: string, offset: number): number {
-  return text.lastIndexOf("\n", offset - 1) + 1;
 }

@@ -395,3 +395,17 @@ test("only the earlier version with the card in it is read again, once", () => {
   assert.match(after, /# By the door/);
   assert.equal(reads, 1);
 });
+
+test("a dashboard that starts with blank lines or a comment can change", () => {
+  for (const above of ["\n", "\n\n", "\n# Mine\n", "# Mine\n\n"]) {
+    const text = above + "title: Home\nviews:\n  - title: Hall\n";
+    assert.equal(
+      change(text, (config) => (config.title = "House")),
+      text.replace("Home", "House"),
+    );
+    assert.equal(
+      change(text, (config) => config.views.push({ title: "Attic" })),
+      text + "  - title: Attic\n",
+    );
+  }
+});

@@ -18,6 +18,7 @@ import type { DocumentKind } from "../drafts/draft.ts";
 import { yamlText } from "../yaml/write.ts";
 import { looksLikeCode } from "./comment-code.ts";
 import { managedComments, type ManagedComment } from "./losses.ts";
+import { lineStart } from "../yaml/lines.ts";
 
 // Home Assistant drops every comment of a managed automation or script when it
 // saves. It does keep a `note` with each trigger, condition, action and option
@@ -400,10 +401,6 @@ function valueEnd(text: string, { key, value }: Pair) {
   if (!isNode(value) || !value.range) return colon;
   const end = Math.max(colon, value.range[1]);
   return start + text.slice(start, end).trimEnd().length;
-}
-
-function lineStart(text: string, offset: number) {
-  return text.lastIndexOf("\n", offset - 1) + 1;
 }
 
 function lineEnd(text: string, offset: number) {

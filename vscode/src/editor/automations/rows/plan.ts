@@ -8,6 +8,7 @@ import {
 } from "../../yaml/selected-rows.ts";
 import { automationSlots } from "../automation-rows.ts";
 import { flowIn } from "../flow-root.ts";
+import { lineStart } from "../../yaml/lines.ts";
 
 export type RowEdit = {
   start: number;
@@ -38,7 +39,7 @@ export function editableRows(
 function withComments(text: string, start: number, indent: number) {
   const comment = " ".repeat(indent) + "#";
   while (start > 0) {
-    const above = text.lastIndexOf("\n", start - 2) + 1;
+    const above = lineStart(text, start - 1);
     if (!text.startsWith(comment, above)) break;
     start = above;
   }

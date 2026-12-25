@@ -269,6 +269,7 @@ export function madeUpDashboard(random: Random): MadeUp {
     gap: pick([1, 1, 1, 3]),
   }).join("\n");
   if (chance(30)) text = `${comment()}\n\n${text}`;
+  if (chance(10)) text = "\n" + text;
   if (chance(75)) text += "\n";
   if (text.endsWith("\n") && chance(10)) text += `${comment()}\n`;
   if (chance(20)) text = text.replaceAll("\n", "\r\n");

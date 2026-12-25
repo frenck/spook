@@ -93,3 +93,13 @@ test("a trailing step comment never takes the next step’s indentation", () => 
     assert.equal(next[0], second);
   }
 });
+
+test("a file that starts with a blank line does not end up in a loop", () => {
+  const text = "\n# Hall\n- alias: Hall\n  actions: []\n";
+  const [ranges] = selectionRanges(text, [text.indexOf("alias")]);
+  assert.ok(
+    ranges.some(({ start, end }) =>
+      text.slice(start, end).startsWith("# Hall\n- alias"),
+    ),
+  );
+});

@@ -26,7 +26,6 @@ import {
   flowPlaces,
   hasComment,
   lineAfter,
-  lineStart,
   listIndentIn,
   placesIn,
   trimmedEnd,
@@ -38,6 +37,7 @@ import { Refusal } from "./refusal.ts";
 import { dropFields, flowEdits, itemEdits, type Row } from "./row-edits.ts";
 import type { Part, Shown } from "./shown.ts";
 import { pieceOf, sourcesIn } from "./sources.ts";
+import { lineStart } from "../../yaml/lines.ts";
 
 export type TextChange = {
   edits: Edit[];

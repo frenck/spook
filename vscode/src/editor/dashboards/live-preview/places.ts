@@ -11,6 +11,7 @@ import {
 import type { Range } from "./check.ts";
 import { Refusal } from "./refusal.ts";
 import type { Part } from "./shown.ts";
+import { lineStart } from "../../yaml/lines.ts";
 
 // An item of a list, or a field of a mapping, with the lines that belong to
 // it. The comments right above it are its own. A blank line and what is above
@@ -24,9 +25,6 @@ export type Unit = {
   // After its last line.
   end: number;
 };
-
-export const lineStart = (text: string, offset: number) =>
-  text.lastIndexOf("\n", offset - 1) + 1;
 
 export function lineAfter(text: string, offset: number) {
   const end = text.indexOf("\n", offset);

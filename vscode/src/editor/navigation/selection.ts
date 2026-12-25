@@ -1,4 +1,5 @@
 import { isMap, isNode, isSeq, parseDocument, visit } from "yaml";
+import { lineStart } from "../yaml/lines.ts";
 
 export type Span = { start: number; end: number };
 
@@ -9,7 +10,7 @@ function itemStart(text: string, dash: number) {
   const indent = text.slice(line, dash);
   if (indent.trim()) return dash;
   while (line > 0) {
-    const previous = text.lastIndexOf("\n", line - 2) + 1;
+    const previous = lineStart(text, line - 1);
     if (!text.startsWith(indent + "#", previous)) break;
     line = previous;
   }

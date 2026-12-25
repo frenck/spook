@@ -10,6 +10,7 @@ import { parseDraft } from "../../drafts/draft.ts";
 import { dashboardOutline } from "../../navigation/dashboard-outline.ts";
 import type { OutlineItem } from "../../navigation/outline-item.ts";
 import { isWrittenOut } from "../reference-source.ts";
+import { lineStart } from "../../yaml/lines.ts";
 
 export type Operation = "duplicate" | "up" | "down" | "copy";
 
@@ -58,7 +59,7 @@ export function span(text: string, list: YAMLSeq, index: number) {
     return;
   let start = line;
   while (start > 0) {
-    const prev = text.lastIndexOf("\n", start - 2) + 1;
+    const prev = lineStart(text, start - 1);
     if (!text.startsWith(indent + "#", prev)) break;
     start = prev;
   }
