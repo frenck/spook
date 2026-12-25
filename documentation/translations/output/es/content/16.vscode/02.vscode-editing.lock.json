@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "cec946a57340ff92",
-      "source": "4b65c15321667f7b",
+      "hash": "e0f41685d02695cb",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
@@ -49,7 +49,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -73,12 +73,13 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "ffe425f78ab4cf60",
-      "source": "5a0b783255d08fd7",
+      "hash": "eb0abf30118bbbb4",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "acción",
         "area": "área",
         "automation": "automatización",
+        "blueprint": "plano",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
@@ -90,17 +91,18 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "dc2219b0aa7c5b51",
-      "source": "b08e4151772f0bbd",
+      "hash": "fc012b104e2ff4f7",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "Automatizaciones",
         "Scripts": "Scripts",
         "Scenes": "Escenas",
         "Dashboards": "Paneles de control",
+        "area": "área",
         "automation": "automatización",
         "blueprint": "plano",
         "dashboard": "panel de control",
@@ -115,7 +117,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",

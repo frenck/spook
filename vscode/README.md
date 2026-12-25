@@ -57,4 +57,4 @@ Edit file-backed automations, scripts, scenes and dashboards in their original f
 Open the folder containing `configuration.yaml` and run **Spook: Link Configuration to Home Assistant…**
 for live suggestions, or work offline. Saving writes to the file. You decide when to reload Home Assistant.
 
-[Read the full guide](https://github.com/frenck/spook/blob/main/vscode/GUIDE.md?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode) · [Report an issue](https://github.com/frenck/spook/issues)
+[Read the full guide](https://spook.boo/vscode?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode) · [Report an issue](https://github.com/frenck/spook/issues)

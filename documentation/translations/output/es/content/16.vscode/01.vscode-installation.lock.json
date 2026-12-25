@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "f5c3bfa300d256df",
-      "source": "09fc7a2d5ed74f1b",
+      "hash": "45ab097f3172db3b",
+      "source": "57c5ad8a559772ba",
       "glossary": {
         "automation": "automatización",
         "condition": "condición",
@@ -54,27 +54,27 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "next-time",
-      "hash": "cdf64144efe0356b",
-      "source": "f123eb069aea52e6",
+      "hash": "4d482dd86b0191ea",
+      "source": "4eea63b937e6664b",
       "glossary": {
         "device": "dispositivo",
         "restart": "reiniciar",
         "sidebar": "panel lateral"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "one-home-more-than-one-address",
-      "hash": "8d5f5200e625350a",
-      "source": "f5a31516ddfe879f",
+      "hash": "60577034fd46e7f6",
+      "source": "b4251e65623d9e40",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "in-studio-code-server",
@@ -91,16 +91,16 @@
     },
     {
       "id": "in-your-browser",
-      "hash": "b00796b39785416e",
-      "source": "50cf3f951487d9ef",
+      "hash": "71cea24b3271cd2d",
+      "source": "58ec04a133b0de48",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "63ead542013ea557",
-      "source": "fc79fb077ca9670b",
+      "hash": "d8976933fed2e56d",
+      "source": "34732cab83a16ad0",
       "glossary": {
         "Repairs": "Reparaciones",
         "automation": "automatización",
@@ -112,7 +112,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "looking-the-part",

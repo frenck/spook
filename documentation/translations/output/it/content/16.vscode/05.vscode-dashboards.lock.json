@@ -39,8 +39,8 @@
     },
     {
       "id": "writing-cards",
-      "hash": "96d68cd6b94aa055",
-      "source": "d59859d819a3e0fa",
+      "hash": "06c69d94c0e73b4f",
+      "source": "64bf68f901e15692",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -54,7 +54,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-25"
     },
     {
       "id": "seeing-it",
@@ -78,13 +78,13 @@
     },
     {
       "id": "the-saved-one",
-      "hash": "e14ecf7fd32d08fa",
-      "source": "93d80327d8100800",
+      "hash": "ec6e2586d5078c5b",
+      "source": "b9e69fffba3f0a7c",
       "glossary": {
         "dashboard": "plancia"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "moving-things-around",
@@ -96,18 +96,18 @@
         "entity": "entità"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-25"
     },
     {
       "id": "pointing-at-the-real-thing",
-      "hash": "9a718f82cbed714f",
-      "source": "f62029eb7fa1d691",
+      "hash": "2de111843c96fb6a",
+      "source": "e56556ff758c94d2",
       "glossary": {
         "automation": "automazione",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     }
   ]
 }

@@ -60,9 +60,10 @@
     },
     {
       "id": "where-your-data-goes",
-      "hash": "9cabac9245e799c1",
+      "hash": "24691b2789ba4dc6",
       "source": "adcdb585ac1f5471",
       "glossary": {
+        "Watch": "监视",
         "blueprint": "蓝图",
         "entity": "实体",
         "icon": "图标",
@@ -76,24 +77,25 @@
     },
     {
       "id": "when-something-is-not-right",
-      "hash": "981961f3997231de",
-      "source": "1532988d40c3200f",
+      "hash": "bee23a35255d31bf",
+      "source": "400d6a49479a67b4",
       "glossary": {
         "issue": "问题"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "where-to-start",
-      "hash": "d5af38a97a4633a9",
-      "source": "80821f2ea0f6a57e",
+      "hash": "d6d6d134ae792a20",
+      "source": "5f1d5169548adc13",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
         "helper": "辅助元素",
+        "icon": "图标",
         "logs": "日志",
         "repair": "修复",
         "scene": "场景",
@@ -102,7 +104,7 @@
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     }
   ]
 }

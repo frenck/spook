@@ -288,6 +288,14 @@ labels:
 # A label that is another word on the screen of one page, or of one section of it
 # (page#section), than the one above. What the panel or the repair shows there.
 pages:
+  16.vscode/00.vscode.md:
+    Watch: Bewaking
+  16.vscode/03.vscode-live-values.md:
+    # A condition that fails, in the list of live checks of the extension.
+    does not pass: niet vervuld
+  16.vscode/07.vscode-configuration-files.md:
+    # The view of VS Code itself. It has no Dutch.
+    Search: Search
   10.dashboards/17.camera-wall.md:
     Picture: Beeld
   10.dashboards/14.spook-dashboard.md:

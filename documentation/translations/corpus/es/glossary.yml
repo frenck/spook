@@ -352,6 +352,14 @@ labels:
 # A label that is another word on the screen of one page, or of one section of it
 # (page#section), than the one above. What the panel or the repair shows there.
 pages:
+  16.vscode/00.vscode.md:
+    Watch: Seguimiento
+  16.vscode/03.vscode-live-values.md:
+    # A condition that fails, in the list of live checks of the extension.
+    does not pass: no se cumple
+  16.vscode/12.vscode-troubleshooting.md:
+    # The page of Home Assistant, and not of somebody else's app.
+    Apps: Aplicaciones
   "04.enhanced-integrations/13.homeassistant.md#unknown-area-sensors":
     Keep it, stop telling me: Conservarlo, no me avises más
     Keep them, stop telling me: Conservarlos, no me avises más

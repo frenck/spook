@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "484e8ea41a8e0009",
-      "source": "eaaadfc87d58170f",
+      "hash": "1d4abe17ee94c1a8",
+      "source": "bb45014a3a9a55c1",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -31,8 +31,8 @@
         "state": "status",
         "template": "template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "entities-by-their-name",
@@ -78,9 +78,10 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "da959228b30e7959",
-      "source": "18936e0588c0a2ed",
+      "hash": "f01905b08eb3f9ab",
+      "source": "bb951354088cf311",
       "glossary": {
+        "does not pass": "niet vervuld",
         "Enter": "Enter",
         "automation": "automatisering",
         "condition": "voorwaarde",
@@ -89,20 +90,21 @@
         "trigger ID": "trigger-ID"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "templates-with-their-result",
-      "hash": "0277820184f9ff11",
-      "source": "9752d53068b80bd0",
+      "hash": "6d578912da9b7ef4",
+      "source": "f4b3c1adfe412b86",
       "glossary": {
         "automation": "automatisering",
+        "device": "apparaat",
         "entity": "entiteit",
         "state": "status",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-does-this-target-hit",
@@ -123,8 +125,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "a1da13ef99453e47",
-      "source": "9c63c20486222ea8",
+      "hash": "c4ffa74d17202332",
+      "source": "5f7a646ddfde78b9",
       "glossary": {
         "automation": "automatisering",
         "entity": "entiteit",
@@ -134,7 +136,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-goes-where",

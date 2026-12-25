@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "c8be60bf0de12ea1",
-      "source": "f13c3934e46513a1",
+      "hash": "a0986e3b48805077",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "Cerca",
         "automation": "automazione",
         "condition": "condizione"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "96fee5a1ec800425",
-      "source": "766099f0a04b121f",
+      "hash": "15008c65f22e8926",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "agente IA",
+        "debug logging": "registrazione di debug",
         "device": "dispositivo",
         "integration": "integrazione",
         "label": "etichetta"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -67,12 +69,12 @@
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-spook-understands",
-      "hash": "3210d8526621c8a2",
-      "source": "d5f55154e216f442",
+      "hash": "300adec221c78fad",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "Problemi",
         "automation": "automazione",
@@ -87,10 +89,11 @@
         "script": "script",
         "template": "modello",
         "trigger": "attivazione",
-        "trigger ID": "ID attivatore"
+        "trigger ID": "ID attivatore",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

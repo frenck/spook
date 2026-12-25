@@ -64,14 +64,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "a97e68505fceecbd",
-      "source": "b30ad135e73a7129",
+      "hash": "4f93b9694ce0bb79",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -132,18 +132,19 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "41097b36d7f71ff0",
-      "source": "adc1e990923f5f82",
+      "hash": "12bbab4fccdeab0b",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "script": "script",
-        "sidebar": "zijbalk"
+        "sidebar": "zijbalk",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",
@@ -158,8 +159,8 @@
         "script": "script",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "what-would-this-do-now",
@@ -194,7 +195,7 @@
       "source": "cfa8cf06f3496ce5",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-if-it-restarts-halfway",

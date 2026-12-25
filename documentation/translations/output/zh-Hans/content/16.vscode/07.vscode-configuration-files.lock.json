@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "55ec6d47af63a277",
-      "source": "f13c3934e46513a1",
+      "hash": "f987973e271ea2ef",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "搜索",
         "automation": "自动化",
         "condition": "条件"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "3875d5544c49c523",
-      "source": "766099f0a04b121f",
+      "hash": "8c56bf131a79fd25",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "AI 智能体",
+        "debug logging": "调试日志",
         "device": "设备",
         "integration": "集成",
         "label": "标签"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -71,8 +73,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "056a97e0d7092518",
-      "source": "d5f55154e216f442",
+      "hash": "a009b1d1889735cc",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "问题",
         "automation": "自动化",
@@ -87,10 +89,11 @@
         "script": "脚本",
         "template": "模板",
         "trigger": "触发条件",
-        "trigger ID": "触发条件标识符"
+        "trigger ID": "触发条件标识符",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

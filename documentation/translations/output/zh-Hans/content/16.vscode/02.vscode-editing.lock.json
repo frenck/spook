@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "17c7c25be2ea8acc",
-      "source": "4b65c15321667f7b",
+      "hash": "0d5deee7841b13c2",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
@@ -49,7 +49,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -69,16 +69,17 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-before-you-save",
-      "hash": "a55573c478e7c4df",
-      "source": "5a0b783255d08fd7",
+      "hash": "b281c1fc14b98f3e",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
@@ -89,17 +90,18 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "62213b4d6b91928d",
-      "source": "b08e4151772f0bbd",
+      "hash": "4e7bedf52de6deaf",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "自动化",
         "Scripts": "脚本",
         "Scenes": "场景",
         "Dashboards": "仪表盘",
+        "area": "区域",
         "automation": "自动化",
         "blueprint": "蓝图",
         "dashboard": "仪表盘",
@@ -114,7 +116,7 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",
@@ -132,7 +134,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     }
   ]
 }

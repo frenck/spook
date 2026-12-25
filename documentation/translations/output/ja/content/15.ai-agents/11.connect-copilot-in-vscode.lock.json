@@ -15,13 +15,13 @@
     },
     {
       "id": "intro",
-      "hash": "e0b91fe5512882d0",
-      "source": "935073f2360512ed",
+      "hash": "35c62e9a0693df88",
+      "source": "e47f9745592e25e7",
       "glossary": {
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "what-you-need",

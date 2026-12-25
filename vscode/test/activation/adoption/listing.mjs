@@ -62,10 +62,7 @@ export async function checkListing(page, version) {
   ).toBeVisible();
   await expect(
     content.getByRole("link", { name: "Read the full guide" }),
-  ).toHaveAttribute(
-    "href",
-    /^https:\/\/github\.com\/frenck\/spook\/blob\/main\/vscode\/GUIDE\.md\?/,
-  );
+  ).toHaveAttribute("href", /^https:\/\/spook\.boo\/vscode\?/);
   const preview = content.getByRole("img", {
     name: /Spook showing a hallway automation/,
   });

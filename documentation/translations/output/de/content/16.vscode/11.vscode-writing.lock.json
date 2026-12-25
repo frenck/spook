@@ -1,0 +1,143 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/11.vscode-writing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/11.vscode-writing.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3f6c7d1c3b8f5bd9",
+      "source": "5c3c5614ff3dd932",
+      "glossary": {
+        "icon": "Symbol",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "b6095f6defa31717",
+      "source": "ee53fade8fd4eba1",
+      "glossary": {
+        "icon": "Symbol",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-step-in-a-few-words",
+      "hash": "113fcb5e1dafd31b",
+      "source": "64ebb4c728d5f26a",
+      "glossary": {
+        "Steps": "Schritte",
+        "area": "Bereich",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "floor": "Etage",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "snippets",
+      "hash": "73dbdf1ee9e20dc2",
+      "source": "c1ec05f8ed79b25f",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "using-a-script",
+      "hash": "6adb45328ecc0951",
+      "source": "8c7951b4286af137",
+      "glossary": {
+        "action": "Aktion",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-trigger-was-it",
+      "hash": "669f415aece634d6",
+      "source": "2770341418116e26",
+      "glossary": {
+        "condition": "Bedingung",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "icons-and-colours",
+      "hash": "a4b6811612356429",
+      "source": "7d611350d51803d3",
+      "glossary": {
+        "Icons": "Symbole",
+        "action": "Aktion",
+        "icon": "Symbol"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "finding-your-way",
+      "hash": "de703c878f74c51e",
+      "source": "6bf4adb439d859b3",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "change-one-thing-everywhere",
+      "hash": "2ad1e64a014ee889",
+      "source": "0ed53bf3da506987",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "label": "Label",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "lift-turn-combine",
+      "hash": "5e04d60aacec1216",
+      "source": "0495ced5aa8f362b",
+      "glossary": {
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

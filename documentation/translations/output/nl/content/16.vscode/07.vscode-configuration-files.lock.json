@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "37f80c54bb2f0b47",
-      "source": "f13c3934e46513a1",
+      "hash": "0db0da5fda356d2c",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "Search",
         "automation": "automatisering",
         "condition": "voorwaarde"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "220491e2cc6cbf2d",
-      "source": "766099f0a04b121f",
+      "hash": "1b076d5d2b2ec632",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "AI-agent",
+        "debug logging": "debug-logging",
         "device": "apparaat",
         "integration": "integratie",
         "label": "label"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -67,12 +69,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-spook-understands",
-      "hash": "087d07cedef34c78",
-      "source": "d5f55154e216f442",
+      "hash": "94a2ea3814096814",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "Problemen",
         "automation": "automatisering",
@@ -90,7 +92,7 @@
         "trigger ID": "trigger-ID"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

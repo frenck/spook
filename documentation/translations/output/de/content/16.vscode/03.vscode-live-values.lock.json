@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "c77876117aa1d6df",
-      "source": "eaaadfc87d58170f",
+      "hash": "c86e107d6d517c2b",
+      "source": "bb45014a3a9a55c1",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -31,8 +31,8 @@
         "state": "Zustand",
         "template": "Template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "entities-by-their-name",
@@ -78,9 +78,10 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "91b17fff79b30a2b",
-      "source": "18936e0588c0a2ed",
+      "hash": "9a980914245e57e9",
+      "source": "bb951354088cf311",
       "glossary": {
+        "does not pass": "nicht erfüllt",
         "Enter": "Eingabe",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -89,20 +90,21 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "templates-with-their-result",
-      "hash": "57594b0fd8a28c15",
-      "source": "9752d53068b80bd0",
+      "hash": "baf922666b4232e5",
+      "source": "f4b3c1adfe412b86",
       "glossary": {
         "automation": "Automation",
+        "device": "Gerät",
         "entity": "Entität",
         "state": "Zustand",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-does-this-target-hit",
@@ -123,8 +125,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "85b06be8e06b97c9",
-      "source": "9c63c20486222ea8",
+      "hash": "c232880fcc57b29a",
+      "source": "5f7a646ddfde78b9",
       "glossary": {
         "automation": "Automation",
         "entity": "Entität",
@@ -134,7 +136,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-goes-where",

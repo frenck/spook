@@ -39,8 +39,8 @@
     },
     {
       "id": "writing-cards",
-      "hash": "9e3451707be03232",
-      "source": "d59859d819a3e0fa",
+      "hash": "0c7ce8ec2d75ba9d",
+      "source": "64bf68f901e15692",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -54,7 +54,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-25"
     },
     {
       "id": "seeing-it",
@@ -78,13 +78,13 @@
     },
     {
       "id": "the-saved-one",
-      "hash": "981cf6cbdc0b81fe",
-      "source": "93d80327d8100800",
+      "hash": "48911ccbdccd5bde",
+      "source": "b9e69fffba3f0a7c",
       "glossary": {
         "dashboard": "tableau de bord"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "moving-things-around",
@@ -100,14 +100,14 @@
     },
     {
       "id": "pointing-at-the-real-thing",
-      "hash": "b4ae2d8cff6a6852",
-      "source": "f62029eb7fa1d691",
+      "hash": "3054f6e6f5c0642b",
+      "source": "e56556ff758c94d2",
       "glossary": {
         "automation": "automatisation",
         "script": "script"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     }
   ]
 }

@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "9146ca791d29480a",
-      "source": "f13c3934e46513a1",
+      "hash": "c9aeb5861107a37c",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "Pesquisar",
         "automation": "automação",
         "condition": "condição"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "2dfabe6c44d66240",
-      "source": "766099f0a04b121f",
+      "hash": "8bcde60bb7ac5ecf",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "agente de IA",
+        "debug logging": "log de depuração",
         "device": "dispositivo",
         "integration": "integração",
         "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -71,8 +73,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "c0b781fad850e8e1",
-      "source": "d5f55154e216f442",
+      "hash": "e0525fe817110a3a",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "Problemas",
         "automation": "automação",
@@ -90,7 +92,7 @@
         "trigger ID": "ID do gatilho"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

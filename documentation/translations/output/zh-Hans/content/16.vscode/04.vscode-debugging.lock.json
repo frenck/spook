@@ -40,7 +40,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "no-runs",
@@ -65,14 +65,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "9d2ee0026b53e0f8",
-      "source": "b30ad135e73a7129",
+      "hash": "e5810e45acbcd6a5",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "动作",
         "condition": "条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -129,12 +129,12 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "d6da72d958e86054",
-      "source": "adc1e990923f5f82",
+      "hash": "cc59912fd21237fe",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -142,10 +142,11 @@
         "entity ID": "实体标识符",
         "script": "脚本",
         "sidebar": "侧边栏",
+        "state": "状态",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",

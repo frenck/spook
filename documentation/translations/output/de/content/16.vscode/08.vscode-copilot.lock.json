@@ -60,16 +60,17 @@
     },
     {
       "id": "checks-copilot-can-run",
-      "hash": "9a81efb66a6c7b16",
-      "source": "16c3af4ec3427502",
+      "hash": "d656b931b0d7dd2b",
+      "source": "61a1345b61ef6f17",
       "glossary": {
+        "automation": "Automation",
         "entity": "Entität",
         "restart": "neu starten",
         "script": "Skript",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reviewing-a-suggestion",
@@ -84,13 +85,13 @@
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "1682b9fd2c7006c4",
-      "source": "afd34395483b4267",
+      "hash": "529d91ff5d281129",
+      "source": "c94dddff107e2569",
       "glossary": {
         "AI agent": "KI-Agent"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     }
   ]
 }

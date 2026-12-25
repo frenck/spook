@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "db01fa932cd8720a",
-      "source": "4b65c15321667f7b",
+      "hash": "e9b9c543b5d756b9",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -48,7 +48,7 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -66,16 +66,17 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-before-you-save",
-      "hash": "5e039e3e742d4523",
-      "source": "5a0b783255d08fd7",
+      "hash": "d089df04bf4ec995",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "ação",
         "area": "área",
         "automation": "automação",
+        "blueprint": "blueprint",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "entity": "entidade",
@@ -86,17 +87,18 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "a9c63265b0c03ab3",
-      "source": "b08e4151772f0bbd",
+      "hash": "c0a98c1219e2d632",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
         "Scenes": "Cenas",
         "Dashboards": "Dashboards",
+        "area": "área",
         "automation": "automação",
         "blueprint": "blueprint",
         "dashboard": "dashboard",
@@ -111,7 +113,7 @@
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",

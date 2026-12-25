@@ -75,8 +75,8 @@
     },
     {
       "id": "devices-and-entities",
-      "hash": "c51639ada1dd891b",
-      "source": "e6754af4ae90b753",
+      "hash": "0fa2d1566dfa786d",
+      "source": "eee1462cd4a0d396",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -88,10 +88,21 @@
         "label": "标签",
         "script": "脚本",
         "state": "状态",
+        "template": "模板",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "esphome-devices",
+      "hash": "333b148269029cdf",
+      "source": "1d168178ee439466",
+      "glossary": {
+        "device": "设备"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "finding-things",
@@ -131,13 +142,13 @@
     },
     {
       "id": "a-terminal-on-your-home",
-      "hash": "ec5deb0bd100e9e0",
-      "source": "8f55a9c8b13fa578",
+      "hash": "723956a7e9dad5e9",
+      "source": "dd0fb1b52e45b3ac",
       "glossary": {
         "icon": "图标"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "home-assistant-itself",

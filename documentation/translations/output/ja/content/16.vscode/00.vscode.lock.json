@@ -60,9 +60,10 @@
     },
     {
       "id": "where-your-data-goes",
-      "hash": "156abd9c43e8873c",
+      "hash": "e271c46152080fd4",
       "source": "adcdb585ac1f5471",
       "glossary": {
+        "Watch": "ウォッチ",
         "blueprint": "ブループリント",
         "entity": "エンティティ",
         "icon": "アイコン",
@@ -72,28 +73,29 @@
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "when-something-is-not-right",
-      "hash": "b09eef79f58205e9",
-      "source": "1532988d40c3200f",
+      "hash": "8b429208bd90d125",
+      "source": "400d6a49479a67b4",
       "glossary": {
         "issue": "問題"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "where-to-start",
-      "hash": "78ce0871cb340e25",
-      "source": "80821f2ea0f6a57e",
+      "hash": "361d5eaff4fc3396",
+      "source": "5f1d5169548adc13",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "logs": "ログ",
         "repair": "修復",
         "scene": "シーン",
@@ -102,7 +104,7 @@
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     }
   ]
 }

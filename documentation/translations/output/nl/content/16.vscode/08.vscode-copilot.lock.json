@@ -45,7 +45,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "guided-workflows",
@@ -60,16 +60,17 @@
     },
     {
       "id": "checks-copilot-can-run",
-      "hash": "200b9b1807599988",
-      "source": "16c3af4ec3427502",
+      "hash": "3b77a28657e83956",
+      "source": "61a1345b61ef6f17",
       "glossary": {
+        "automation": "automatisering",
         "entity": "entiteit",
         "restart": "herstarten",
         "script": "script",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reviewing-a-suggestion",
@@ -80,17 +81,17 @@
         "device": "apparaat"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "acdb695822be0ffd",
-      "source": "afd34395483b4267",
+      "hash": "54be0053fbc48c2b",
+      "source": "c94dddff107e2569",
       "glossary": {
         "AI agent": "AI-agent"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     }
   ]
 }

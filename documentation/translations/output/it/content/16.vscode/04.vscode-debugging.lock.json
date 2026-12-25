@@ -65,14 +65,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "11a1553fa195ff10",
-      "source": "b30ad135e73a7129",
+      "hash": "e3dca57c8ad44ea3",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "azione",
         "condition": "condizione"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -129,12 +129,12 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "1ddc6f4bec33d056",
-      "source": "adc1e990923f5f82",
+      "hash": "1257bb9b47791f15",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -142,10 +142,11 @@
         "entity ID": "ID entità",
         "script": "script",
         "sidebar": "barra laterale",
+        "state": "stato",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",
@@ -209,7 +210,7 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "running-it-now",

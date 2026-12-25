@@ -69,8 +69,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "b3598a38dfbd5dcb",
-      "source": "0909599065a93f96",
+      "hash": "28b4e89ee21e4f3b",
+      "source": "9b80221af6c68f94",
       "glossary": {
         "Enter": "Enter",
         "attribute": "attribuut",
@@ -81,7 +81,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "how-it-looks",

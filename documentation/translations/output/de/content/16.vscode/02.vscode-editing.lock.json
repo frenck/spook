@@ -30,10 +30,10 @@
     },
     {
       "id": "opening-one",
-      "hash": "25f13f0711d2d869",
-      "source": "4b65c15321667f7b",
+      "hash": "43676b99114610c2",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
-        "Automations": "Automatisierungen",
+        "Automations": "Automationen",
         "Scripts": "Skripte",
         "Scenes": "Szenen",
         "Dashboards": "Dashboards",
@@ -48,7 +48,7 @@
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -66,16 +66,17 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-before-you-save",
-      "hash": "73e5249abcfdc9ea",
-      "source": "5a0b783255d08fd7",
+      "hash": "ff19162ef40c9c28",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
         "automation": "Automation",
+        "blueprint": "Blueprint",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
@@ -85,17 +86,18 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "9cb169c50fdadeaa",
-      "source": "b08e4151772f0bbd",
+      "hash": "5af5b22cf3ebe9c5",
+      "source": "787414e3972e5d10",
       "glossary": {
-        "Automations": "Automatisierungen",
+        "Automations": "Automationen",
         "Scripts": "Skripte",
         "Scenes": "Szenen",
         "Dashboards": "Dashboards",
+        "area": "Bereich",
         "automation": "Automation",
         "blueprint": "Blueprint",
         "dashboard": "Dashboard",
@@ -110,7 +112,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",
@@ -126,7 +128,7 @@
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     }
   ]
 }

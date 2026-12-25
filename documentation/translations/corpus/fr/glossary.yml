@@ -348,6 +348,17 @@ labels:
 # A label that is another word on the screen of one page, or of one section of it
 # (page#section), than the one above. What the panel or the repair shows there.
 pages:
+  16.vscode/00.vscode.md:
+    Watch: Surveillance
+  16.vscode/03.vscode-live-values.md:
+    # A condition that fails, in the list of live checks of the extension.
+    does not pass: non remplie
+  16.vscode/07.vscode-configuration-files.md:
+    # The view of VS Code itself.
+    Search: Rechercher
+  16.vscode/12.vscode-troubleshooting.md:
+    # The page of Home Assistant, and not of somebody else's app.
+    Apps: Applications
   "04.enhanced-integrations/13.homeassistant.md#unknown-area-sensors":
     Keep it, stop telling me: Gardez-le et arrêtez de me le demander
   "04.enhanced-integrations/13.homeassistant.md#empty-floors":

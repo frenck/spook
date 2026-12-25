@@ -71,8 +71,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "9a4bc03416d038bc",
-      "source": "0909599065a93f96",
+      "hash": "63db5670ee50ab91",
+      "source": "9b80221af6c68f94",
       "glossary": {
         "Enter": "Intro",
         "attribute": "atributo",
@@ -85,7 +85,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "how-it-looks",

@@ -60,9 +60,10 @@
     },
     {
       "id": "where-your-data-goes",
-      "hash": "44913380d98f6a22",
+      "hash": "8b5f445bda6c0845",
       "source": "adcdb585ac1f5471",
       "glossary": {
+        "Watch": "Seguimiento",
         "blueprint": "plano",
         "entity": "entidad",
         "icon": "icono",
@@ -73,28 +74,29 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "when-something-is-not-right",
-      "hash": "0f5e7c7fedf0c4a6",
-      "source": "1532988d40c3200f",
+      "hash": "df1c1e91fb6afbf9",
+      "source": "400d6a49479a67b4",
       "glossary": {
         "issue": "problema"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "where-to-start",
-      "hash": "8a012f130a44991d",
-      "source": "80821f2ea0f6a57e",
+      "hash": "63625b298be2e0e0",
+      "source": "5f1d5169548adc13",
       "glossary": {
         "automation": "automatización",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "helper": "ayudante",
+        "icon": "icono",
         "logs": "registros",
         "repair": "reparación",
         "scene": "escena",
@@ -103,7 +105,7 @@
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     }
   ]
 }

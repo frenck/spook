@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "3c0608a8afbb00bf",
-      "source": "4b65c15321667f7b",
+      "hash": "ef01c202bf7aa6cc",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -49,7 +49,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -73,12 +73,13 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "c659e8ef7218f227",
-      "source": "5a0b783255d08fd7",
+      "hash": "6a5cc2b3c0aa4fed",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -89,17 +90,18 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "8535bb85eb09759d",
-      "source": "b08e4151772f0bbd",
+      "hash": "a554b4b635beb21c",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
         "Scenes": "シーン",
         "Dashboards": "ダッシュボード",
+        "area": "エリア",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "dashboard": "ダッシュボード",
@@ -114,7 +116,7 @@
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",

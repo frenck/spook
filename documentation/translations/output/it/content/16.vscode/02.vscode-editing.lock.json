@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "50e8153e4c472fc1",
-      "source": "4b65c15321667f7b",
+      "hash": "b38aa7ff094f27c5",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "Automazioni",
         "Scripts": "Script",
@@ -49,7 +49,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -73,12 +73,13 @@
     },
     {
       "id": "check-before-you-save",
-      "hash": "239ad91103834d2b",
-      "source": "5a0b783255d08fd7",
+      "hash": "8afb08a1c1bf8aa7",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "azione",
         "area": "area",
         "automation": "automazione",
+        "blueprint": "progetto",
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
@@ -90,17 +91,18 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "6cb10dff4d90d212",
-      "source": "b08e4151772f0bbd",
+      "hash": "742c548288a2b2f0",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "Automazioni",
         "Scripts": "Script",
         "Scenes": "Scene",
         "Dashboards": "Plance",
+        "area": "area",
         "automation": "automazione",
         "blueprint": "progetto",
         "dashboard": "plancia",
@@ -115,7 +117,7 @@
         "state": "stato"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",

@@ -64,14 +64,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "5f59917a1fb1efd0",
-      "source": "b30ad135e73a7129",
+      "hash": "bd9b6038c49711a7",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "ação",
         "condition": "condição"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -132,18 +132,19 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "b11043b37b682be9",
-      "source": "adc1e990923f5f82",
+      "hash": "4fddda0ea35d14fa",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "entity": "entidade",
         "entity ID": "ID da entidade",
         "script": "script",
-        "sidebar": "barra lateral"
+        "sidebar": "barra lateral",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",

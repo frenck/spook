@@ -75,8 +75,8 @@
     },
     {
       "id": "devices-and-entities",
-      "hash": "6e67a4f6071bf0a1",
-      "source": "e6754af4ae90b753",
+      "hash": "acaa925ddd4c4607",
+      "source": "eee1462cd4a0d396",
       "glossary": {
         "area": "pièce",
         "attribute": "attribut",
@@ -88,10 +88,21 @@
         "label": "étiquette",
         "script": "script",
         "state": "état",
+        "template": "modèle",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "esphome-devices",
+      "hash": "96cda411cb80ab51",
+      "source": "1d168178ee439466",
+      "glossary": {
+        "device": "appareil"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "finding-things",
@@ -131,13 +142,13 @@
     },
     {
       "id": "a-terminal-on-your-home",
-      "hash": "abcc97b0e698a4fa",
-      "source": "8f55a9c8b13fa578",
+      "hash": "00c68f902fd563bc",
+      "source": "dd0fb1b52e45b3ac",
       "glossary": {
         "icon": "icône"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "home-assistant-itself",

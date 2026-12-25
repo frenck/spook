@@ -1,0 +1,87 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/12.vscode-troubleshooting.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/12.vscode-troubleshooting.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "de9f88fc14758d3c",
+      "source": "03d6e1f0e2768244",
+      "glossary": {
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "b91f77be14de314f",
+      "source": "738881b0d08e66c7",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "connecting",
+      "hash": "5a21112def00bf68",
+      "source": "351cf165095dacfe",
+      "glossary": {
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-a-browser",
+      "hash": "dbdcf72b8f9dcfca",
+      "source": "77f3afde6af402ad",
+      "glossary": {
+        "Security": "Seguridad"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-studio-code-server",
+      "hash": "044051dddcadc2e4",
+      "source": "7318501f8ab1922c",
+      "glossary": {
+        "Settings": "Configuración",
+        "Apps": "Aplicaciones",
+        "restart": "reiniciar",
+        "sidebar": "panel lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts",
+      "hash": "c96cc1640757f3cc",
+      "source": "b3a581a8af237280",
+      "glossary": {
+        "automation": "automatización",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-the-editor",
+      "hash": "ed098b5e31857419",
+      "source": "a648a33e5dc8e6ff",
+      "glossary": {
+        "YAML": "YAML"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "still-stuck",
+      "hash": "0c7e77b7e5fa14fc",
+      "source": "a07c2dec66ac31f9",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

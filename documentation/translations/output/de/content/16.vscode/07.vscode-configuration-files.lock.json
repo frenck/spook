@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "fd3632e8b0ea0e02",
-      "source": "f13c3934e46513a1",
+      "hash": "c75028affc2db573",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "Suchen",
         "automation": "Automation",
         "condition": "Bedingung"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "68d574f9b0def96f",
-      "source": "766099f0a04b121f",
+      "hash": "9ea966ef196f5095",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "KI-Agent",
+        "debug logging": "Debug-Protokoll",
         "device": "Gerät",
         "integration": "Integration",
         "label": "Label"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -71,8 +73,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "8c2ce89278b99297",
-      "source": "d5f55154e216f442",
+      "hash": "7e310d4f28bc780f",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "Probleme",
         "automation": "Automation",
@@ -89,7 +91,7 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

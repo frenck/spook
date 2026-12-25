@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "d7543b8dd583dad7",
-      "source": "09fc7a2d5ed74f1b",
+      "hash": "b9f97a1c5cd48bef",
+      "source": "57c5ad8a559772ba",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -53,27 +53,27 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "next-time",
-      "hash": "a2a01311c1ae0552",
-      "source": "f123eb069aea52e6",
+      "hash": "c856a618cf5c9247",
+      "source": "4eea63b937e6664b",
       "glossary": {
         "device": "Gerät",
         "restart": "neu starten",
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "one-home-more-than-one-address",
-      "hash": "8d5f5200e625350a",
-      "source": "f5a31516ddfe879f",
+      "hash": "60577034fd46e7f6",
+      "source": "b4251e65623d9e40",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "in-studio-code-server",
@@ -90,16 +90,16 @@
     },
     {
       "id": "in-your-browser",
-      "hash": "b00796b39785416e",
-      "source": "50cf3f951487d9ef",
+      "hash": "71cea24b3271cd2d",
+      "source": "58ec04a133b0de48",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "ae7e2bb280e04935",
-      "source": "fc79fb077ca9670b",
+      "hash": "87b466f294c13f41",
+      "source": "34732cab83a16ad0",
       "glossary": {
         "Repairs": "Reparaturen",
         "automation": "Automation",
@@ -110,7 +110,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "looking-the-part",

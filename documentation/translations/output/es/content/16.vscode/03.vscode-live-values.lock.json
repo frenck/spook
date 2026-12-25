@@ -19,8 +19,8 @@
     },
     {
       "id": "intro",
-      "hash": "f3c1fdcfa7b55b76",
-      "source": "eaaadfc87d58170f",
+      "hash": "9189f402329b3c60",
+      "source": "bb45014a3a9a55c1",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -31,8 +31,8 @@
         "state": "estado",
         "template": "plantilla"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "entities-by-their-name",
@@ -80,9 +80,10 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "d52a2b96d8a851cb",
-      "source": "18936e0588c0a2ed",
+      "hash": "a5dc11649cde207a",
+      "source": "bb951354088cf311",
       "glossary": {
+        "does not pass": "no se cumple",
         "Enter": "Intro",
         "automation": "automatización",
         "condition": "condición",
@@ -93,20 +94,22 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "templates-with-their-result",
-      "hash": "b7bac70d75c7e4f5",
-      "source": "9752d53068b80bd0",
+      "hash": "01262459b6fd07ee",
+      "source": "f4b3c1adfe412b86",
       "glossary": {
         "automation": "automatización",
+        "device": "dispositivo",
         "entity": "entidad",
         "state": "estado",
-        "template": "plantilla"
+        "template": "plantilla",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-does-this-target-hit",
@@ -129,8 +132,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "81db37071afd27eb",
-      "source": "9c63c20486222ea8",
+      "hash": "e569aba5b86d932c",
+      "source": "5f7a646ddfde78b9",
       "glossary": {
         "automation": "automatización",
         "entity": "entidad",
@@ -141,7 +144,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-goes-where",

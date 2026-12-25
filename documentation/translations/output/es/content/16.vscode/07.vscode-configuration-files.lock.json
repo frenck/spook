@@ -26,27 +26,29 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "f2a56ff00cb7c5b5",
-      "source": "f13c3934e46513a1",
+      "hash": "d0eb608b23ce1a43",
+      "source": "a20adc25805776d1",
       "glossary": {
+        "Search": "Buscar",
         "automation": "automatización",
         "condition": "condición"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "choosing-what-to-share",
-      "hash": "42b7438067ee9865",
-      "source": "766099f0a04b121f",
+      "hash": "40168d8a957c850e",
+      "source": "b81212b3c840110b",
       "glossary": {
         "AI agent": "agente de IA",
+        "debug logging": "registro de depuración",
         "device": "dispositivo",
         "integration": "integración",
         "label": "etiqueta"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "saving",
@@ -67,12 +69,12 @@
         "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-spook-understands",
-      "hash": "b24aff17f38f11f9",
-      "source": "d5f55154e216f442",
+      "hash": "aec9ebae00994a43",
+      "source": "c925337d50c06923",
       "glossary": {
         "Problems": "Problemas",
         "automation": "automatización",
@@ -87,10 +89,11 @@
         "script": "script",
         "template": "plantilla",
         "trigger": "disparador",
-        "trigger ID": "ID del disparador"
+        "trigger ID": "ID del disparador",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-reload-restart",

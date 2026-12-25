@@ -1,0 +1,143 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/11.vscode-writing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/11.vscode-writing.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7420909f232bd965",
+      "source": "5c3c5614ff3dd932",
+      "glossary": {
+        "icon": "icoon",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "bfd5d3b59d7c8ef0",
+      "source": "ee53fade8fd4eba1",
+      "glossary": {
+        "icon": "icoon",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-step-in-a-few-words",
+      "hash": "c4d6c6356fc841f2",
+      "source": "64ebb4c728d5f26a",
+      "glossary": {
+        "Steps": "Stappen",
+        "area": "ruimte",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "script": "script",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "snippets",
+      "hash": "7a9c9e55db980d5d",
+      "source": "c1ec05f8ed79b25f",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "using-a-script",
+      "hash": "f13fd5842a2e8bd5",
+      "source": "8c7951b4286af137",
+      "glossary": {
+        "action": "actie",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-trigger-was-it",
+      "hash": "f0b1e4641e98e388",
+      "source": "2770341418116e26",
+      "glossary": {
+        "condition": "voorwaarde",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "icons-and-colours",
+      "hash": "a26ab5cb26995135",
+      "source": "7d611350d51803d3",
+      "glossary": {
+        "Icons": "Iconen",
+        "action": "actie",
+        "icon": "icoon"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "finding-your-way",
+      "hash": "455345e6be9ebc1b",
+      "source": "6bf4adb439d859b3",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "change-one-thing-everywhere",
+      "hash": "dce1aacd61d8dd69",
+      "source": "0ed53bf3da506987",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "label": "label",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "lift-turn-combine",
+      "hash": "0ac569062405e27f",
+      "source": "0495ced5aa8f362b",
+      "glossary": {
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

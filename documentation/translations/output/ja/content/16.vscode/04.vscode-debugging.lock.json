@@ -65,14 +65,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "3ed3aa2ce3090075",
-      "source": "b30ad135e73a7129",
+      "hash": "1f86e1654f1e796d",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "アクション",
         "condition": "条件"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -133,8 +133,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "5f2e138ab7dc6304",
-      "source": "adc1e990923f5f82",
+      "hash": "5513ab2e2f72adc7",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -142,10 +142,11 @@
         "entity ID": "エンティティ ID",
         "script": "スクリプト",
         "sidebar": "サイドバー",
+        "state": "状態",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",

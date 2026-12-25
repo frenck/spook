@@ -64,14 +64,14 @@
     },
     {
       "id": "going-through-it",
-      "hash": "3b5d47fdca559cd3",
-      "source": "b30ad135e73a7129",
+      "hash": "d7bc553706b1f031",
+      "source": "c82302d4a3eb710a",
       "glossary": {
         "action": "Aktion",
         "condition": "Bedingung"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "reading-the-error",
@@ -128,22 +128,23 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "0f50f728d94c4099",
-      "source": "adc1e990923f5f82",
+      "hash": "eba6c8635384967d",
+      "source": "73e07600334aee20",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "script": "Skript",
-        "sidebar": "Seitenleiste"
+        "sidebar": "Seitenleiste",
+        "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "pausing-a-run",
@@ -222,7 +223,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "what-you-wrote-by-hand",

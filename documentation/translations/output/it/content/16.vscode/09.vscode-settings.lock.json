@@ -71,8 +71,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "6154bdae9c938ac7",
-      "source": "0909599065a93f96",
+      "hash": "7dae725935d019a7",
+      "source": "9b80221af6c68f94",
       "glossary": {
         "Enter": "Invio",
         "attribute": "attributo",
@@ -85,7 +85,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-25"
     },
     {
       "id": "how-it-looks",

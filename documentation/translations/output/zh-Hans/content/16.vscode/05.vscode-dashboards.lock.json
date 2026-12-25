@@ -35,12 +35,12 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "writing-cards",
-      "hash": "d47500563f15f12e",
-      "source": "d59859d819a3e0fa",
+      "hash": "459195e2def5ab8f",
+      "source": "64bf68f901e15692",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -54,7 +54,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-22"
+      "date": "2026-12-25"
     },
     {
       "id": "seeing-it",
@@ -78,13 +78,13 @@
     },
     {
       "id": "the-saved-one",
-      "hash": "f3a367f918d6695d",
-      "source": "93d80327d8100800",
+      "hash": "561785354fb81af9",
+      "source": "b9e69fffba3f0a7c",
       "glossary": {
         "dashboard": "仪表盘"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "moving-things-around",
@@ -100,14 +100,14 @@
     },
     {
       "id": "pointing-at-the-real-thing",
-      "hash": "6ca553f3b3fd9d17",
-      "source": "f62029eb7fa1d691",
+      "hash": "07c6e12f4c2b30f3",
+      "source": "e56556ff758c94d2",
       "glossary": {
         "automation": "自动化",
         "script": "脚本"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-25"
     }
   ]
 }

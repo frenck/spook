@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "26967b7c21bc9901",
-      "source": "4b65c15321667f7b",
+      "hash": "81b1efe505af826f",
+      "source": "59fc0f4ac6656c33",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -48,7 +48,7 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-and-saving",
@@ -66,16 +66,17 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "check-before-you-save",
-      "hash": "75eca2fa6815e759",
-      "source": "5a0b783255d08fd7",
+      "hash": "6242d25baaabffbd",
+      "source": "6cc1c3ed8acb7592",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "blueprint": "blueprint",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
@@ -85,17 +86,18 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "f21beb205a4b5d7a",
-      "source": "b08e4151772f0bbd",
+      "hash": "8ebe5db616330724",
+      "source": "787414e3972e5d10",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
         "Scenes": "Scènes",
         "Dashboards": "Dashboards",
+        "area": "ruimte",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "dashboard": "dashboard",
@@ -110,7 +112,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-25"
     },
     {
       "id": "drafts-that-survive",

@@ -1,7 +1,7 @@
 # VS Code screenshots for spook.boo
 
 Use the same packaged files and standalone code-server 4.146.0 as
-[the Studio tests](../GUIDE.md#test-the-studio-code-server-preview).
+[the Studio tests](../CONTRIBUTING.md#test-the-studio-code-server-preview).
 Install dependencies with `npm ci` in both `documentation/` and `vscode/`.
 From `vscode/`, with `dist/spook.vsix`, `dist/spook.zip` and their matching
 `dist/release.json` in place, run
