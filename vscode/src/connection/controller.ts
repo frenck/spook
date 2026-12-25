@@ -148,6 +148,20 @@ export async function ownContract({
 // Only while a home is starting, which takes a minute or so.
 const startCheck = 3000;
 
+// Nobody has to answer a question that does not count any more.
+async function untilAborted<T>(asking: Promise<T>, signal: AbortSignal) {
+  let stop!: () => void;
+  const aborted = new Promise<undefined>((resolve) => {
+    stop = () => resolve(undefined);
+  });
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    return await Promise.race([asking, aborted]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
 // Spook is not there yet. Only somebody who asked for the home hears about it.
 function notInstalled(error: unknown) {
   return (
@@ -249,12 +263,20 @@ export function connectionController(
   let target: string | undefined;
   let discovering: Promise<Remote | undefined> | undefined;
   let awaitingTrust = desktop && !workspace.isTrusted;
+  // The rest of the extension asks about the startup while it registers, which
+  // is before anything here has started.
+  let started!: () => void;
+  const hasStarted = new Promise<void>((resolve) => {
+    started = resolve;
+  });
   let disposed = false;
   let away: Away | undefined;
   let restoring: Promise<Remote | undefined> | undefined;
   // Ends with the retry, or once waiting for the home stops making sense.
   let patience: Promise<Remote | undefined> | undefined;
   let triedAgain: ((ended?: Error) => void) | undefined;
+  // Everybody who tries again before the home answered waits for this.
+  let tryingAgain: Promise<Error | undefined> | undefined;
   let interactive: AbortController | undefined;
   let connecting: ConnectingNotice | undefined;
   let selectedHome: string | undefined;
@@ -644,8 +666,8 @@ export function connectionController(
             continue;
           }
           if (!(error instanceof SetupRequired)) throw error;
-          if (!(await offerSetup(home, error.issue, () => !signal.aborted)))
-            return;
+          const offer = offerSetup(home, error.issue, () => !signal.aborted);
+          if (!(await untilAborted(offer, signal))) return;
           await renewToken();
         }
       }
@@ -707,17 +729,23 @@ export function connectionController(
     return pending;
   }
 
+  function nextTry() {
+    return (tryingAgain ??= takingItsTime(
+      new Promise<Error | undefined>((resolve) => {
+        triedAgain = resolve;
+      }),
+    ).finally(() => {
+      tryingAgain = undefined;
+    }));
+  }
+
   async function reconnectHome() {
     if (pending || disposed) return;
     // Without trust only signing in again works, never a saved sign-in.
     if (restoring && (!desktop || workspace.isTrusted)) {
       updateAway({ state: away?.state ?? "reconnecting", trying: true });
       reconnect.tryNow();
-      const ended = await takingItsTime(
-        new Promise<Error | undefined>((resolve) => {
-          triedAgain = resolve;
-        }),
-      );
+      const ended = await nextTry();
       // The retry itself says nothing about this, but here somebody asked.
       if (!notInstalled(ended) || session.current || pending || disposed)
         return;
@@ -840,6 +868,7 @@ export function connectionController(
         }),
       );
     else restoreStartup();
+    started();
   }
 
   return {
@@ -852,6 +881,9 @@ export function connectionController(
     tryAgain: reconnectHome,
     disconnected: () =>
       !disposed && !session.current && !away && !pending && !discovering,
-    startup: async () => (restoring ? patience : (pending ?? discovering)),
+    async startup() {
+      await hasStarted;
+      return restoring ? patience : (pending ?? discovering);
+    },
   };
 }

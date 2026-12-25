@@ -154,38 +154,31 @@ test("only a rejected current saved session prompts for reauthentication", async
           return undefined;
         },
       },
-      home,
+      session,
       home,
       signal,
     ),
     undefined,
   );
   assert.equal(
-    await refreshSaved(saved, home, home, AbortSignal.abort()),
+    await refreshSaved(saved, session, home, AbortSignal.abort()),
     undefined,
   );
   assert.equal(request.mock.callCount(), 0);
-  await assert.rejects(refreshSaved(saved, home, home, signal), {
+  await assert.rejects(refreshSaved(saved, session, home, signal), {
     code: "auth_invalid",
   });
   assert.equal(await refresh(home, session, signal), undefined);
   request.mock.mockImplementation(async () =>
     Response.json({}, { status: 503 }),
   );
-  await assert.rejects(refreshSaved(saved, home, home, signal), {
+  await assert.rejects(refreshSaved(saved, session, home, signal), {
     code: "disconnected",
   });
   request.mock.mockImplementation(async () =>
     Response.json({ access_token: "fresh" }),
   );
-  let verified = false;
-  assert.equal(
-    await refreshSaved(saved, home, home, signal, (login) => {
-      verified = login === session;
-    }),
-    "fresh",
-  );
-  assert.ok(verified);
+  assert.equal(await refreshSaved(saved, session, home, signal), "fresh");
 });
 
 test("late background refresh replies never apply to a replacement session", async (t) => {
@@ -209,21 +202,11 @@ test("late background refresh replies never apply to a replacement session", asy
     },
   };
   const signal = new AbortController().signal;
-  assert.equal(
-    await refreshSaved(homes, home, home, signal, () =>
-      assert.fail("stale login"),
-    ),
-    undefined,
-  );
+  assert.equal(await refreshSaved(homes, original, home, signal), undefined);
   assert.deepEqual(saved, replacement);
   saved = original;
   reply = Response.json({ access_token: "stale" });
-  assert.equal(
-    await refreshSaved(homes, home, home, signal, () =>
-      assert.fail("stale login"),
-    ),
-    undefined,
-  );
+  assert.equal(await refreshSaved(homes, original, home, signal), undefined);
   assert.deepEqual(saved, replacement);
 });
 

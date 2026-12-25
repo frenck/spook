@@ -14,7 +14,6 @@ import {
   deleteCommands,
   longCommands,
   openCommands,
-  optionalReads,
   saveCommands,
 } from "./requests.ts";
 import {
@@ -169,6 +168,17 @@ function validResult(type: string, value: unknown) {
   );
 }
 
+// Without an answer to one of these, nobody knows what the home has now. A
+// slow answer to anything else is only about that request.
+function mustAnswer(type: string) {
+  return (
+    openCommands.has(type) ||
+    createCommands.has(type) ||
+    saveCommands.has(type) ||
+    deleteCommands.has(type)
+  );
+}
+
 interface Pending {
   type: string;
   finish(outcome: Outcome, reason?: string): void;
@@ -304,7 +314,14 @@ export async function connectEditor(
     if (message?.type === "event") {
       // Home Assistant may emit before the acknowledgement or after disposal.
       const listener = listeners.get(message.id)?.listener;
-      listener?.(message.event);
+      try {
+        listener?.(message.event);
+      } catch (error) {
+        // The socket of an older VS Code stops reading when this gets there.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
       return;
     }
     const entry = pending.get(message?.id);
@@ -315,7 +332,7 @@ export async function connectEditor(
       message.id >= 2 &&
       message.id < nextId
     ) {
-      // A late reply to a timed-out subscription or optional read.
+      // A late reply to a subscription or request that timed out.
       return;
     }
     if (
@@ -361,20 +378,7 @@ export async function connectEditor(
   }
 
   function expire(id: number, type: string) {
-    if (
-      type !== "call_service" &&
-      type !== "spook/editor/change_category" &&
-      type !== "spook/editor/edit_category" &&
-      type !== "spook/editor/change_icon" &&
-      type !== "spook/editor/change_ignored" &&
-      type !== "spook/editor/change_labels" &&
-      type !== "spook/editor/create_helper" &&
-      type !== "spook/editor/run_now" &&
-      type !== "config/category_registry/create" &&
-      !optionalReads.has(type) &&
-      !listeners.has(id) &&
-      type !== "unsubscribe_events"
-    ) {
+    if (mustAnswer(type)) {
       close("timeout", pending.get(id));
       return;
     }

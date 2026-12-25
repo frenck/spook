@@ -1,3 +1,4 @@
+import { networkMayPass } from "../connection/diagnosis.ts";
 import { parseCallback } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
 import { createHash, randomBytes } from "node:crypto";
@@ -6,7 +7,7 @@ import { once } from "node:events";
 import type { Address } from "../connection/home.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
-import type { Homes } from "./homes.ts";
+import { addressesOf, type Homes, type Saved } from "./homes.ts";
 import { prove } from "./proof.ts";
 
 export type Session = {
@@ -78,21 +79,6 @@ async function exchange(
   };
 }
 
-const transient = new Set([
-  "ECONNREFUSED",
-  "ECONNRESET",
-  "ENOTFOUND",
-  "ETIMEDOUT",
-  "EHOSTDOWN",
-  "EHOSTUNREACH",
-  "ENETDOWN",
-  "ENETUNREACH",
-  "EAI_AGAIN",
-  "UND_ERR_CONNECT_TIMEOUT",
-  "UND_ERR_HEADERS_TIMEOUT",
-  "UND_ERR_SOCKET",
-]);
-
 async function refreshGrant(
   address: Address,
   session: Session,
@@ -111,12 +97,7 @@ async function refreshGrant(
     );
   }
   const tokens = await ask().catch((error: unknown) => {
-    if (
-      error instanceof TypeError &&
-      error.cause instanceof Error &&
-      "code" in error.cause &&
-      transient.has(String(error.cause.code))
-    )
+    if (error instanceof TypeError && networkMayPass(error.cause))
       throw Object.assign(
         new Error(t("Home Assistant unavailable"), { cause: error.cause }),
         {
@@ -159,24 +140,32 @@ export async function mcpGrant(
 
 // Background reconnect must leave credentials and display names intact.
 // Interactive sign-in handles invalid_grant by starting browser authorization.
+// Another window can change all of it in the meantime. Without a token, this
+// sign-in or this address is not of the home any more.
 export async function refreshSaved(
   homes: Pick<Homes, "get">,
-  home: string,
+  { home, refreshToken }: Pick<Saved, "home" | "refreshToken">,
   address: Address,
   signal: AbortSignal,
-  verified?: (session: Session) => void,
 ) {
-  const saved = await homes.get(home);
-  if (!saved || signal.aborted) return;
+  async function current() {
+    const saved = await homes.get(home);
+    if (
+      !signal.aborted &&
+      saved?.refreshToken === refreshToken &&
+      addressesOf(saved).includes(address)
+    )
+      return saved;
+  }
+
+  const saved = await current();
+  if (!saved) return;
   const token = await refresh(address, saved, signal);
-  if (signal.aborted) return;
-  const current = await homes.get(home);
-  if (signal.aborted || current?.refreshToken !== saved.refreshToken) return;
+  if (!(await current())) return;
   if (!token)
     throw new AuthenticationError(
       t("Home Assistant rejected the saved session."),
     );
-  verified?.(saved);
   return token;
 }
 

@@ -5,9 +5,11 @@ import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Away } from "../../src/connection/away.ts";
+import type { Address, Home } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { fingerprint } from "../../src/connection/account.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
+import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
 import type { Saved } from "../../src/desktop/homes.ts";
 import {
   at,
@@ -43,6 +45,8 @@ const hooks = registerHooks({
 });
 const { connectionController } =
   await import("../../src/connection/controller.ts");
+const { manageAddresses } =
+  await import("../../src/desktop/connections/addresses.ts");
 const { Homes } = await import("../../src/desktop/homes.ts");
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
 hooks.deregister();
@@ -178,6 +182,27 @@ function setup(
       await wait(3000);
       return pending;
     },
+    // Remove This Address, in Manage Saved Homes.
+    async remove(address: Address) {
+      const [choice] = await homes.choices();
+      const steps = [{ address }];
+      const removing = manageAddresses(
+        {
+          homes,
+          ui: {
+            pickAddress: async () => steps.pop(),
+            pickAddressAction: async () => "remove",
+            warn: (message: string) => void screen.told.push(message),
+          },
+          current: () => controller.session.current,
+          connect: (home: Home) => controller.select(home),
+          suggestions: () => [],
+        } as unknown as ConnectionDeps,
+        choice,
+      );
+      await wait(3000);
+      return removing;
+    },
     sockets,
     shown,
     current: () => controller.session.current,
@@ -209,6 +234,25 @@ test("moving from home to outside is a connection that dropped and came back", a
     ([name]: string[]) => name !== "setContext",
   );
   assert.deepEqual(moved, []);
+});
+
+test("a home with several addresses comes back after nobody answered anywhere", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const h = setup(t, { [local]: home, [outside]: home });
+  await h.select(local);
+
+  delete h.neighbours[local];
+  delete h.neighbours[outside];
+  h.drop();
+  await h.wait(20_000);
+  assert.equal(h.shown.at(-1)?.away?.state, "reconnecting");
+
+  h.neighbours[local] = home;
+  h.neighbours[outside] = home;
+  await h.wait(40_000);
+  assert.equal(h.current()?.address, local);
+  assert.deepEqual([h.asked, h.told], [[], []]);
 });
 
 test("coming home changes nothing until the connection drops", async (t) => {
@@ -282,6 +326,38 @@ test("removing an address while a question is open goes on with the rest", async
   assert.equal((await h.select(local))?.address, outside);
   assert.deepEqual((await h.homes.get(local))?.addresses, [outside]);
   assert.equal(h.current()?.home, local);
+});
+
+test("removing the address in use goes on through another one of the same home", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const h = setup(t, { [local]: home, [outside]: home });
+  await h.select(local);
+  await h.remove(local);
+  assert.equal(h.current()?.address, outside);
+  assert.deepEqual((await h.homes.get(local))?.addresses, [outside]);
+  assert.deepEqual([h.asked, h.told], [[], []]);
+});
+
+test("removing the address in use never moves this window to a copy by itself", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const copy = house();
+  copy.tokens.add(token);
+  const h = setup(t, { [local]: home, [outside]: copy });
+  await h.select(local);
+
+  await h.remove(local);
+  assert.match(h.asked[0].message, /does not remember your last connection/);
+  assert.equal(h.current()?.address, local);
+  assert.deepEqual((await h.homes.get(local))?.addresses, [local, outside]);
+  assert.match(h.told[0], /does not answer at another address now/);
+
+  // Letting go of the copy leaves only the address that was to go.
+  h.answers.push("Remove This Address");
+  await h.remove(local);
+  assert.equal(h.current()?.address, local);
+  assert.deepEqual((await h.homes.get(local))?.addresses, [local]);
 });
 
 const first = "1".repeat(32);

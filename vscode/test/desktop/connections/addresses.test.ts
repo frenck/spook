@@ -224,14 +224,14 @@ test("removing an address that is not in use leaves the connection alone", async
   assert.deepEqual(h.asked, []);
 });
 
-test("removing the address in use goes on through another one, or puts it back", async () => {
+test("removing the address in use goes on through another one, or leaves it", async () => {
   const moved = await setup([{ address: local }], {
     actions: ["remove"],
     connected: local,
     reaches: outside,
     saved: { allowsHTTP: [local] },
   });
-  assert.deepEqual(moved.asked, [{ home: local }]);
+  assert.deepEqual(moved.asked, [{ home: local, except: local }]);
   assert.deepEqual(moved.saved.addresses, [outside]);
   assert.equal(moved.saved.allowsHTTP, undefined);
 
@@ -269,7 +269,7 @@ test("adding, moving and removing keep what another window did meanwhile", async
   assert.deepEqual(moved.saved.addresses, [outside, local]);
 });
 
-test("an address that is put back leaves the rest of the list alone", async () => {
+test("an address that has to stay leaves the rest of the list alone", async () => {
   let once = 0;
   const h = await setup([{ address: local }], {
     actions: ["remove"],
@@ -278,7 +278,7 @@ test("an address that is put back leaves the rest of the list alone", async () =
     meanwhile: async (homes) => once++ && another(homes),
   });
   assert.deepEqual(h.saved.addresses, [local, outside, fourth]);
-  assert.deepEqual(h.saved.unproven, [fourth, local]);
+  assert.deepEqual(h.saved.unproven, [local, fourth]);
 });
 
 test("only an address that proved itself is trusted from the start", async () => {

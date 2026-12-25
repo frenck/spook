@@ -76,15 +76,20 @@ export function activate(context: ExtensionContext) {
   moveWorkspaceLinks(context.workspaceState, joined());
 
   // Another window can save, rename or forget a home as well.
-  const readNames = () =>
-    void homes
-      .list()
-      .then(knowSavedHomes)
-      .catch(() => undefined);
-  readNames();
+  // Answers can come in another order than the questions.
+  let asked = 0;
+  let known = 0;
+  async function readNames() {
+    const turn = ++asked;
+    const list = await homes.list().catch(() => undefined);
+    if (!list || turn < known) return;
+    known = turn;
+    knowSavedHomes(list);
+  }
+  void readNames();
   context.subscriptions.push(
     context.secrets.onDidChange(({ key }) => {
-      if (key === sessionKey) readNames();
+      if (key === sessionKey) void readNames();
     }),
   );
 

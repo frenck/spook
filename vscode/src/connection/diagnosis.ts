@@ -65,14 +65,34 @@ const silent = new Set([
   "UND_ERR_CONNECT_TIMEOUT",
 ]);
 
+// Somebody was there, and the line broke. Home Assistant that stops does this.
+const broken = new Set([
+  "ECONNRESET",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
+
+const hasCode = (error: Error, codes: Set<string>) =>
+  "code" in error && codes.has(String(error.code));
+
 // Nobody there, as far as this machine can tell.
 export function noAnswer(error: unknown) {
   return eitherCause(
     error,
     (cause) =>
       cause instanceof Error &&
-      (cause.name === "TimeoutError" ||
-        ("code" in cause && silent.has(String(cause.code)))),
+      (cause.name === "TimeoutError" || hasCode(cause, silent)),
+  );
+}
+
+// A network or a home that is gone for now, and can be back in a minute.
+export function networkMayPass(error: unknown) {
+  return (
+    noAnswer(error) ||
+    eitherCause(
+      error,
+      (cause) => cause instanceof Error && hasCode(cause, broken),
+    )
   );
 }
 

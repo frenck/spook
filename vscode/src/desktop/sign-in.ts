@@ -130,6 +130,8 @@ export function savedSignIn({
     login?: Session;
     // The only address of the home did not take its sign-in any more.
     refused?: boolean;
+    // The address that is on its way out, also when this goes on elsewhere.
+    except?: Address;
   };
   const attempts = new WeakMap<AbortSignal, Attempt>();
   function attemptOf(signal: AbortSignal) {
@@ -144,7 +146,7 @@ export function savedSignIn({
   // is a new home otherwise, whatever it was before.
   async function place(requested: Home): Promise<Home> {
     if (requested.home === studioHome) return requested;
-    const { only } = requested;
+    const { only, except } = requested;
     const saved = await homes.list();
     // Right after homes were joined, only the sign-in says so.
     const joining = (await homes.saved()).find((item) =>
@@ -160,6 +162,10 @@ export function savedSignIn({
         ...known,
         name: known.name ?? requested.name,
         ...(only && { only }),
+        ...(except && {
+          except,
+          addresses: known.addresses?.filter((address) => address !== except),
+        }),
       };
     if (!only) {
       if (madeUp(key)) throw keyOnly();
@@ -200,7 +206,7 @@ export function savedSignIn({
   // Tries the addresses that answer. Those that need a question come last, so
   // nobody is asked about plain HTTP while HTTPS works.
   async function useSaved(
-    { home, only }: Home,
+    { home, only, except }: Home,
     saved: Saved,
     signal: AbortSignal,
     notice?: ConnectingNotice,
@@ -209,9 +215,10 @@ export function savedSignIn({
   > {
     const all = addressesOf(saved);
     const several = all.length > 1;
+    const left = all.filter((address) => address !== except);
     const order = [
-      all.filter((address) => byItself(saved, address)),
-      all.filter((address) => !byItself(saved, address)),
+      left.filter((address) => byItself(saved, address)),
+      left.filter((address) => !byItself(saved, address)),
     ];
     let nobody: unknown;
     async function* inOrder() {
@@ -361,6 +368,7 @@ export function savedSignIn({
     notice?: ConnectingNotice,
   ): Promise<Access | undefined> {
     const { home, only, addresses } = requested;
+    attemptOf(signal).except = requested.except;
     let address = only ?? addresses?.[0] ?? homeURL(home);
     const saved = await homes.get(home);
     signal.throwIfAborted();
@@ -393,6 +401,7 @@ export function savedSignIn({
     const all = addressesOf(saved);
     const several = all.length > 1;
     if (!all.length) throw nowhere(home);
+    if (at && !all.includes(at)) return;
     const mine = at ? [at] : all.filter((address) => byItself(saved, address));
     if (!mine.length) {
       if (!several) return;
@@ -401,6 +410,7 @@ export function savedSignIn({
 
     let failure: unknown;
     let nobody: unknown;
+    let stale = false;
     async function* inOrder() {
       if (mine.length === 1) return yield* mine;
       try {
@@ -410,14 +420,16 @@ export function savedSignIn({
       }
     }
     for await (const address of inOrder()) {
-      let watch: SessionWatch | undefined;
       try {
-        const token = await refreshSaved(homes, home, address, signal, () => {
-          watch = watchSaved(home, saved.refreshToken);
-        });
-        if (signal.aborted || !token || !watch) return;
+        const token = await refreshSaved(homes, saved, address, signal);
+        if (signal.aborted) return;
+        if (!token) {
+          stale = true;
+          break;
+        }
+
         await nowProven(saved, address);
-        return { token, address, watch };
+        return { token, address, watch: watchSaved(home, saved.refreshToken) };
       } catch (error) {
         if (signal.aborted) return;
         failure ??=
@@ -427,6 +439,8 @@ export function savedSignIn({
       }
     }
     if (signal.aborted) return;
+    // Another window changed the home since the list of addresses was made.
+    if (stale) return renew(home, signal, at);
     throw failure ?? nobody;
   }
 
@@ -466,12 +480,16 @@ export function savedSignIn({
     signal: AbortSignal,
   ): Promise<{ other: Saved; certain: boolean } | undefined> {
     const { home, address } = remote;
-    for (const other of await homes.saved()) {
+    const saved = await homes.saved();
+    // Keep Apart is written down with only one of the two.
+    const apart = saved.find((item) => item.home === home)?.apart;
+    for (const other of saved) {
       if (
         other.home === home ||
         other.told?.id !== told.id ||
         other.told.who !== told.who ||
-        other.apart?.includes(home)
+        other.apart?.includes(home) ||
+        apart?.includes(other.home)
       )
         continue;
       const soon = AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
@@ -527,7 +545,8 @@ export function savedSignIn({
 
     async function remove(): Promise<never> {
       await homes.removeAddress(home, saved!.refreshToken, address);
-      throw new GoOnWith({ home });
+      const { except } = attempt;
+      throw new GoOnWith({ home, ...(except && { except }) });
     }
 
     if (several && before && answer && answer.told.id !== before.id) {

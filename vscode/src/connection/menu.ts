@@ -59,7 +59,7 @@ export async function homeMenu(
   add("disconnect", "debug-disconnect", "Disconnect");
 
   const address =
-    remote.home === studioHome ? "Studio Code Server" : remote.home;
+    remote.home === studioHome ? "Studio Code Server" : remote.address;
   return (
     await window.showQuickPick(items, {
       title: nameBesideAddress(remote) + " · " + address,

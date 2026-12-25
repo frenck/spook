@@ -263,6 +263,14 @@ export async function connectionReport({ client }: Remote) {
       .catch(() => undefined),
     client.request<unknown>("auth/current_user").catch(() => undefined),
   ]);
+  return reportOf(config, user);
+}
+
+// Without any answer, it says that nothing is known.
+export function reportOf(
+  config?: { ms: number; mcp: boolean },
+  user?: unknown,
+) {
   const account = mapping(user) ? user : undefined;
   const admin = account?.is_admin;
   return {

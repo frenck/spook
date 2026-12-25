@@ -2,7 +2,7 @@ import { HomeProblem } from "../../connection/home-problem.ts";
 import type { Address, Home } from "../../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { t } from "../../i18n.ts";
-import { addressesOf, allowsHTTP } from "../homes.ts";
+import { addressesOf } from "../homes.ts";
 import { sessionChanged, type Choice, type ConnectionDeps } from "./manage.ts";
 
 export type AddressChoice =
@@ -133,7 +133,6 @@ async function removeAddress(
     return true;
   }
   const { home, refreshToken } = saved;
-  const place = addressesOf(saved).indexOf(address);
   if (addressesOf(saved).length === 1) {
     ui.info(
       t(
@@ -143,31 +142,29 @@ async function removeAddress(
     );
     return false;
   }
+
+  // When this window uses it, the home first has to be there at another one.
+  // Until then the address stays: with only one left, nobody would notice that
+  // a copy of the home answers there.
+  const remote = deps.current();
+  const used = remote?.home === home && remote.address === address;
+  if (used) {
+    const next = await deps.connect({ home, except: address });
+    if (!next || next.address === address) {
+      ui.warn(
+        t(
+          "{0} does not answer at another address now, so {1} stays. Remove it once Spook can connect through another one.",
+          homeName(saved),
+          address,
+        ),
+      );
+      return true;
+    }
+  }
+
   if (!(await homes.removeAddress(home, refreshToken, address))) {
     sessionChanged(deps, home);
     return true;
   }
-
-  const remote = deps.current();
-  if (remote?.home !== home || remote.address !== address) return false;
-  // This window uses it now. The connection stays until another one is there.
-  const next = await deps.connect({ home });
-  if (next && next.address !== address) return true;
-
-  // Nothing else of the home is there now, so this window goes on here.
-  const back = await homes.addAddress(home, refreshToken, address, {
-    proven: !saved.unproven?.includes(address),
-    place,
-  });
-  if (back && allowsHTTP(saved, address))
-    await homes.allowHTTP(home, refreshToken, address);
-  if (back)
-    ui.warn(
-      t(
-        "{0} does not answer at another address now, so {1} stays. Remove it once Spook can connect through another one.",
-        homeName(saved),
-        address,
-      ),
-    );
-  return true;
+  return used;
 }

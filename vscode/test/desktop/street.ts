@@ -84,6 +84,7 @@ export function street(t: TestContext, homes: Record<string, Neighbour>) {
   const opened: string[] = [];
   // Which starts of another home it was asked about.
   const heard: string[] = [];
+  const calls: string[] = [];
   const nobody = () =>
     Object.assign(new TypeError("fetch failed"), {
       cause: Object.assign(new Error(), { code: "ECONNREFUSED" }),
@@ -109,6 +110,7 @@ export function street(t: TestContext, homes: Record<string, Neighbour>) {
     looked,
     opened,
     heard,
+    calls,
     // Everything a sign-in is in, and nothing that only proves that it is known.
     got: (address: string, token: string) =>
       arrived.some(
@@ -134,6 +136,7 @@ export function street(t: TestContext, homes: Record<string, Neighbour>) {
               found.spook && !found.older ? ["editor.addresses"] : [],
           },
           async request(type: string, { seen }: { seen?: string } = {}) {
+            calls.push(type);
             if (type === "auth/current_user") return { id: found.user };
             if (seen) heard.push(seen);
             return {

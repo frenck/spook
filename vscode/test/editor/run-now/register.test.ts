@@ -1306,7 +1306,6 @@ test("only a person can run something, never an AI", async () => {
     "editor/run-now/answer.ts",
     "editor/run-now/register.ts",
     "protocol/activity.ts",
-    "protocol/client.ts",
     "protocol/requests.ts",
   ]);
 });

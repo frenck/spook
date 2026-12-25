@@ -11,7 +11,7 @@ import { studioHome } from "../home.ts";
 import { nameBesideAddress, onHomeNames } from "../home-name.ts";
 import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import type { Remote } from "../session.ts";
-import { activityRows, connectionReport } from "./report.ts";
+import { activityRows, connectionReport, reportOf } from "./report.ts";
 import { detailsPage } from "./page.ts";
 
 export function registerConnectionDetails(
@@ -36,7 +36,11 @@ export function registerConnectionDetails(
   function changed(remote?: Remote, next?: Away) {
     away = next;
     if (!active || active.remote === remote) return;
-    if (away) return render();
+    if (away) {
+      // The home can be gone before it said anything.
+      active.report ??= reportOf();
+      return render();
+    }
     if (remote?.home !== active.remote.home) return active.panel.dispose();
     active.remote = remote;
     void load();

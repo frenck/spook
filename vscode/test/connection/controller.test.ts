@@ -50,6 +50,8 @@ function start({
   read = async () => "default_config:",
   studio,
   pick = async () => undefined,
+  mayResume,
+  before,
 }: {
   saved?: string;
   mounted?: string;
@@ -60,6 +62,9 @@ function start({
   stat?: (path: string) => Promise<{ type: number }>;
   studio?: StudioConnection;
   pick?: () => Promise<{ home: string } | undefined>;
+  mayResume?: () => Promise<boolean>;
+  // What happens while the rest of the extension is being registered.
+  before?: (controller: ReturnType<typeof connectionController>) => void;
 } = {}) {
   const calls: string[] = [];
   const ended: string[] = [];
@@ -97,6 +102,7 @@ function start({
     {
       desktop: true,
       pick,
+      mayResume,
       async signIn() {
         return undefined;
       },
@@ -115,6 +121,7 @@ function start({
     undefined,
     (home) => void ended.push(home),
   );
+  before?.(controller);
   controller.start();
   return {
     ...controller,
@@ -187,6 +194,30 @@ for (const action of ["select", "disconnect", "dispose"] as const) {
     assert.deepEqual(controller.calls, ["/0/configuration.yaml"]);
   });
 }
+
+test("who asks before the start hears about the connection that starts", async () => {
+  const plain = "http://192.168.1.2:8123/";
+  let allow!: (allowed: boolean) => void;
+  let settled = false;
+  const controller = start({
+    saved: plain,
+    mayResume: () => new Promise((resolve) => (allow = resolve)),
+    before: ({ startup }) => void startup().then(() => (settled = true)),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(settled, false);
+  allow(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(settled, true);
+  assert.deepEqual(controller.calls, [plain]);
+
+  // Without anything to wait for, nobody waits.
+  for (const nothing of [{ saved: "" }, { saved: plain, trusted: false }]) {
+    let early!: Promise<unknown>;
+    start({ ...nothing, before: ({ startup }) => (early = startup()) });
+    assert.equal(await early, undefined);
+  }
+});
 
 test("removing the root during discovery prevents Studio startup", async () => {
   const controller = start({ roots: ["file", "virtual"] });
@@ -267,6 +298,35 @@ test("inactive Studio integration offers a check without blocking startup or ope
   controller.disconnect();
   answer("Check Integration");
   await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(controller.calls, [studioHome]);
+});
+
+test("disconnecting lets go of a setup offer that nobody answered", async () => {
+  let answer!: (button: object) => void;
+  let action!: object;
+  window.showInformationMessage = (_: string, button: object) => {
+    action = button;
+    return new Promise((resolve) => (answer = resolve));
+  };
+  env.openExternal = async () => assert.fail("a late answer opened a browser");
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const controller = start({
+    saved: "",
+    async studio() {
+      throw new SetupRequired("inactive");
+    },
+  });
+  let done = false;
+  void controller.select({ home: studioHome }).then(() => (done = true));
+  await settle();
+  assert.equal(done, false);
+
+  controller.disconnect();
+  await settle();
+  assert.equal(done, true);
+  assert.ok(controller.disconnected());
+  answer(action);
+  await settle();
   assert.deepEqual(controller.calls, [studioHome]);
 });
 

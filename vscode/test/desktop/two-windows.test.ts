@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../src/connection/session.ts";
+import { homeName, knowSavedHomes } from "../../src/connection/home-name.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { at, dialogs } from "./street.ts";
@@ -171,4 +172,34 @@ test("two windows can use one home through different addresses", async () => {
   await homes.forget(local, "local");
   await flush();
   assert.equal(closed.length, 2);
+});
+
+test("a slow first look at the saved homes never undoes a later rename", async (t) => {
+  t.after(() => knowSavedHomes([]));
+  const { secrets, globalState, memento } = computer();
+  const homes = new Homes(secrets);
+  await homes.rename(local, "Old");
+  const { get } = secrets;
+  const slow: (() => void)[] = [];
+  secrets.get = async (key) => {
+    const value = await get(key);
+    await new Promise<void>((resolve) => slow.push(resolve));
+    return value;
+  };
+  activate({
+    subscriptions: [],
+    globalState,
+    workspaceState: memento(),
+    secrets,
+  } as unknown as ExtensionContext);
+  await flush();
+  const before = slow.splice(0);
+  secrets.get = get;
+
+  await homes.rename(local, "New");
+  await flush();
+  assert.equal(homeName(local), "New");
+  for (const answer of before) answer();
+  await flush();
+  assert.equal(homeName(local), "New");
 });

@@ -3,7 +3,9 @@ import {
   readdir,
   rename,
   rmdir,
+  stat,
   unlink,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,33 +18,57 @@ import { randomUUID } from "node:crypto";
 // even if this process exits during a keychain write.
 const lock = join(tmpdir(), "spook-homes-" + (process.getuid?.() ?? "user"));
 
+// The owner touches its marker, so the others can see that it is still there.
+// This many looks without a sign of it, about ten seconds, and it is gone. That
+// counts looks and no time, for a computer that slept.
+const heartbeat = 1000;
+const patience = 200;
+
 async function release(directory: string, owner: string) {
-  await unlink(join(directory, owner));
+  await unlink(join(directory, owner)).catch((error) => {
+    // Somebody took it for a lock that was left behind.
+    if (error.code !== "ENOENT") throw error;
+  });
   await rmdir(directory).catch((error) => {
     // Another waiter may already have replaced the empty directory.
     if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code)) throw error;
   });
 }
 
-async function recover() {
-  const [owner] = await readdir(lock);
-  if (!owner) return rmdir(lock);
+function ended(owner: string) {
   const match = /^(\d+)-[a-f0-9-]+$/.exec(owner);
-  if (!match) return;
+  if (!match) return false;
   try {
     process.kill(Number(match[1]), 0);
+    return false;
   } catch (error) {
-    // Remove only the marker we checked, never a successor's.
-    if ((error as NodeJS.ErrnoException).code === "ESRCH")
-      await release(lock, owner);
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
   }
+}
+
+// Somebody else has the lock. Lets go of it when that one is gone.
+function lookout() {
+  let last: string | undefined;
+  let quiet = 0;
+  return async () => {
+    const [owner] = await readdir(lock);
+    if (!owner) return rmdir(lock);
+
+    const sign = owner + " " + (await stat(join(lock, owner))).mtimeMs;
+    quiet = sign === last ? quiet + 1 : 0;
+    last = sign;
+    // Remove only the marker we checked, never a successor's.
+    if (ended(owner) || quiet >= patience) await release(lock, owner);
+  };
 }
 
 export async function withHomeLock<T>(change: () => Promise<T>) {
   const pending = await mkdtemp(lock + "-");
   const owner = process.pid + "-" + randomUUID();
   await writeFile(join(pending, owner), "");
+  const recover = lookout();
   let directory = pending;
+  let beat: NodeJS.Timeout | undefined;
   try {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -63,8 +89,14 @@ export async function withHomeLock<T>(change: () => Promise<T>) {
         await delay(50);
       }
     }
+    beat = setInterval(() => {
+      const now = new Date();
+      utimes(join(lock, owner), now, now).catch(() => undefined);
+    }, heartbeat);
+    beat.unref();
     return await change();
   } finally {
+    clearInterval(beat);
     await release(directory, owner);
   }
 }

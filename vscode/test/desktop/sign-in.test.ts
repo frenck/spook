@@ -59,7 +59,7 @@ function setup(
   const signIn = savedSignIn({
     homes,
     joined: () => joined,
-    probe: outdoors.probe,
+    probe: (address) => outdoors.probe(address),
     watchSaved: () => async () => ({ dispose() {} }),
     forgetVersions: async (home) => void versions.push(home),
     open: async ({ home, address }) => outdoors.remote(home, address),
@@ -69,6 +69,7 @@ function setup(
   return {
     ...outdoors,
     ...screen,
+    outdoors,
     homes,
     versions,
     browsed,
@@ -515,6 +516,39 @@ test("what a home says about itself is only a suggestion", async (t) => {
   assert.equal((await h.entry()).addresses, undefined);
   assert.ok(h.looked.every((address) => address === local));
   assert.ok(h.arrived.every(({ address }) => address === local));
+});
+
+test("a sign-in never goes to an address that was removed while Spook looked around", async (t) => {
+  for (const replaced of [true, false]) {
+    const home = known(house(), token, "fresh");
+    const h = setup(t, { [local]: home, [outside]: home }, [
+      { ...allowsBoth, addresses: [outside, local] },
+    ]);
+    const now = replaced ? "fresh" : token;
+    const { probe } = h.outdoors;
+    t.mock.method(
+      h.outdoors,
+      "probe",
+      async (address: string) => {
+        // Another window, right before the first one gets its answer.
+        if (replaced)
+          await h.homes.update(local, {
+            clientId: "client",
+            refreshToken: now,
+          });
+        await h.homes.removeAddress(local, now, outside);
+        return probe(address);
+      },
+      { times: 1 },
+    );
+    assert.equal((await h.resume(local))?.address, local);
+    assert.deepEqual(
+      [h.got(outside, token), h.got(outside, now)],
+      [false, false],
+    );
+    assert.ok(h.got(local, now));
+    t.mock.restoreAll();
+  }
 });
 
 test("a home that is forgotten while it changes address stays forgotten", async (t) => {

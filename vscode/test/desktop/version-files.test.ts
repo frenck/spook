@@ -190,6 +190,27 @@ test("another account on the same address starts without the history", async (t)
   assert.deepEqual(await kept(second), []);
 });
 
+test("a sign-out that is late leaves the history of the next account alone", async (t) => {
+  const { window, secrets } = await computer(t);
+  const first = window();
+  await first.signedIn(home, "lee");
+  const second = window();
+
+  const { get } = secrets;
+  let reads = 0;
+  secrets.get = async (key) => {
+    const value = await get(key);
+    // Between looking up what has to go, and letting go of its key.
+    if (++reads === 1) {
+      await second.signedIn(home, "sam");
+      await second.add(item(), [version(2)]);
+    }
+    return value;
+  };
+  await first.forget(home);
+  assert.deepEqual(await kept(second), ["r2"]);
+});
+
 test("another account sees nothing, also when the key could not be replaced", async (t) => {
   const { window, secrets } = await computer(t);
   const store = window();

@@ -178,6 +178,26 @@ test("the report stays open while the home is away, and is read again after", as
   assert.equal(h.disposed(), 1);
 });
 
+test("a home that drops before its first report still shows how to get back", async () => {
+  const h = host();
+  const remote = h.state.current;
+  const { home, name } = remote;
+  const showing = h.show();
+  h.state.current = undefined!;
+  h.changed(undefined, { home, name, since: 0, state: "reconnecting" });
+  await showing;
+  assert.match(h.html(), /Reconnecting to House/);
+  assert.doesNotMatch(h.html(), /Lee|Administrator<|signOut/);
+  await h.send("test");
+  assert.deepEqual(h.executed, ["spook.tryAgain"]);
+
+  h.state.current = { ...remote };
+  h.changed(h.state.current);
+  await settle();
+  assert.match(h.html(), /Connected · \d+ ms/);
+  assert.match(h.html(), /Lee/);
+});
+
 test("untrusted names render as text and hidden panels cannot run commands", async () => {
   const h = host();
   h.responses["auth/current_user"] = { name: "<script>alert(1)</script>" };

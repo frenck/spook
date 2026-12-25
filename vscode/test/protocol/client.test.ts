@@ -467,6 +467,8 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "spook/xray/impact",
     "spook/xray/reach",
     "trace/list",
+    "trace/debug/continue",
+    "somebody/forgot/this_one",
   ];
   const expired = reads.map((type) =>
     assert.rejects(client.request(type), { code: "timeout" }),
@@ -480,6 +482,27 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   s.success(2 + reads.length, result);
   assert.deepEqual(await saving, result);
   assert.equal(s.closed(), 0);
+  client.close();
+});
+
+test("a listener that fails does not stop the rest from being heard", async (t) => {
+  const s = session();
+  const client = await s.connect();
+  const failure = new Error("listener");
+  const listening = client.subscribe("subscribe_events", {}, () => {
+    throw failure;
+  });
+  s.success(2, null);
+  await listening;
+
+  // VS Code still hears about it, after the socket is done with the message.
+  const later: (() => void)[] = [];
+  t.mock.method(globalThis, "queueMicrotask", (work: () => void) => {
+    later.push(work);
+  });
+  s.receive({ type: "event", id: 2, event: {} });
+  assert.equal(later.length, 1);
+  assert.throws(later[0], failure);
   client.close();
 });
 

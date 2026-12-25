@@ -290,7 +290,8 @@ export function versionFiles(
 
     const [locked, removed] = await Promise.allSettled([
       change((entries) => {
-        delete entries[home];
+        // Another window can have signed in with another account by now.
+        if (entries[home]?.folder === entry.folder) delete entries[home];
       }),
       remove(entry.folder),
     ]);

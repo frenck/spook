@@ -178,6 +178,17 @@ test("the selected home status opens connection actions and a live, repeatable i
   ]);
 });
 
+test("the menu says where the connection goes, not what the home is known by", async () => {
+  const { click } = start("https://made-up.invalid/");
+  session.current.address = "http://192.168.1.10:8123/";
+  let title = "";
+  window.showQuickPick = (_: Item[], options: { title: string }) => {
+    ({ title } = options);
+  };
+  await click();
+  assert.equal(title, "Lake house · http://192.168.1.10:8123/");
+});
+
 test("Studio hides sign-out and its internal address, while web discards stale status menu choices", async () => {
   const studio = start(studioHome);
   window.showQuickPick = (items: Item[], options: { title: string }) => {

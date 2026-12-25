@@ -1,6 +1,5 @@
-// A slow inspector or completion request must not interrupt a concurrent save.
-// Neither does a file that takes long: what became of it is looked up.
-export const optionalReads = new Set([
+// Everything else that is worth a name of its own in a log.
+export const otherRequests = new Set([
   "supervisor/ingress/info",
   "supervisor/ingress/session",
   "config/entity_registry/get",
@@ -119,7 +118,7 @@ export const saveCommands = new Set([
 // Everything Spook asks of Home Assistant that has a name worth reading in a
 // log. A command that is missing here is only logged as the group it is in.
 export const requestNames: readonly string[] = [
-  ...optionalReads,
+  ...otherRequests,
   ...openCommands,
   ...createCommands,
   ...deleteCommands,

@@ -448,6 +448,38 @@ test("Try Again says that it is trying, and goes back to not answering", async (
   );
 });
 
+test("Try Again twice waits for one answer, and nothing keeps turning after it", async (t) => {
+  const { controller, sockets } = host(t, {
+    // Refuses after five seconds.
+    refresh: () =>
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(Object.assign(new Error(), { code: "disconnected" })),
+          5000,
+        ),
+      ),
+  });
+  let turning = 0;
+  window.withProgress = async (_: object, work: () => Promise<unknown>) => {
+    turning++;
+    await work();
+    turning--;
+  };
+  await controller.select({ home });
+  sockets[0].onclose();
+
+  let answered = 0;
+  const tryAgain = () =>
+    void commands["spook.tryAgain"]().then(() => answered++);
+  tryAgain();
+  tryAgain();
+  await seconds(t, 4);
+  assert.deepEqual([turning, answered], [1, 0]);
+  tryAgain();
+  await seconds(t, 2);
+  assert.deepEqual([turning, answered], [0, 3]);
+});
+
 test("a home that drops right after every connection is not stormed", async (t) => {
   const { controller, sockets } = host(t);
   await controller.select({ home });

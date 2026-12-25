@@ -14,7 +14,7 @@ export type Told = {
   address: Address;
 };
 
-export type Saved = Omit<Home, "only"> &
+export type Saved = Omit<Home, "only" | "except"> &
   Session & {
     // Somebody allowed plain HTTP at these addresses for good. It lives with
     // the sign-in, so signing out or forgetting the home forgets it too.
@@ -150,6 +150,10 @@ export class Homes {
         home,
       };
       const taken = others.some((item) => has(item, address));
+      // It was nobody's when somebody went to the browser. An address is of
+      // one home, so this new one cannot be saved any more.
+      if (!before && taken)
+        throw new Error("Another home has this address by now");
       if (!has(entry, address) && !taken)
         entry.addresses = [...addressesOf(entry), address];
       leaveOut(entry, "unproven", address);
@@ -208,11 +212,7 @@ export class Homes {
     home: string,
     refreshToken: string,
     address: Address,
-    {
-      proven = false,
-      place = Infinity,
-      from,
-    }: { proven?: boolean; place?: number; from?: string } = {},
+    { proven = false, from }: { proven?: boolean; from?: string } = {},
   ) {
     return this.change(async (entries) => {
       const entry = entries.find(
@@ -225,9 +225,7 @@ export class Homes {
 
       if (owner) takeOut(owner, address);
       if (!has(entry, address)) {
-        const addresses = [...addressesOf(entry)];
-        addresses.splice(place, 0, address);
-        entry.addresses = addresses;
+        entry.addresses = [...addressesOf(entry), address];
         if (!proven) entry.unproven = [...(entry.unproven ?? []), address];
       }
       await this.save(entries);

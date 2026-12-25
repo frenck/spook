@@ -1,5 +1,6 @@
 import { t } from "../i18n.ts";
 import { SetupRequired } from "../protocol/setup.ts";
+import { networkMayPass } from "./diagnosis.ts";
 import { homeURL, plainLAN, type Home } from "./home.ts";
 import type { Remote } from "./session.ts";
 
@@ -103,7 +104,7 @@ function mayPass(error: Error) {
     code === "disconnected" ||
     code === "timeout" ||
     code === "unproven" ||
-    error.name === "TimeoutError"
+    networkMayPass(error)
   );
 }
 

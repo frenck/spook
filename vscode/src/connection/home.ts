@@ -29,6 +29,8 @@ export type Home = {
   addresses?: readonly Address[];
   // Somebody asked for this address, so no other one is tried.
   only?: Address;
+  // This one is about to go, so the home has to answer at another one.
+  except?: Address;
 };
 
 // A home that was found on the network can be one that is known already, by

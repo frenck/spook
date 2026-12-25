@@ -158,8 +158,8 @@ async function setup(
     signIn,
     asides,
     typing,
-    offer: (current = () => true) =>
-      offerJoin(outdoors.remote(outside, outside), current, {
+    offer: (current = () => true, through = outside) =>
+      offerJoin(outdoors.remote(through, through), current, {
         ...finishing,
         twin: signIn.twin,
         async keepBoth(from, into) {
@@ -360,8 +360,20 @@ test("keeping them apart is asked once", async (t) => {
   h.answers.push("Keep Apart");
   await h.offer();
   await h.offer();
+  // Also from the other one of the two, which gets no visit for it either.
+  h.opened.length = 0;
+  await h.offer(undefined, local);
   assert.equal(h.asked.length, 1);
+  assert.deepEqual(h.opened, [local]);
   assert.equal((await h.homes.saved()).length, 2);
+});
+
+test("a home that is the only one here is not asked who it is", async (t) => {
+  const h = await setup(t);
+  await h.homes.forget(local);
+  h.calls.length = 0;
+  await h.offer();
+  assert.deepEqual(h.calls, []);
 });
 
 test("a copy next to its home is never offered", async (t) => {

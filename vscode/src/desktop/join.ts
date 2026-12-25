@@ -34,6 +34,8 @@ export async function offerJoin(
   deps: Deps,
 ) {
   const { homes, twin } = deps;
+  const others = (await homes.saved()).some(({ home }) => home !== remote.home);
+  if (!others) return;
   const answer = await whoIs(remote);
   if (!answer || !current()) return;
   const found = await twin(remote, answer, AbortSignal.timeout(30_000));

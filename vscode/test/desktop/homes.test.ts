@@ -340,3 +340,16 @@ test("an address is of one home, also when two windows add it", async () => {
   assert.equal(await homes.addAddress(far, garage.refreshToken, third), false);
   assert.equal((await homes.get(far))?.addresses, undefined);
 });
+
+test("a new home never gets an address that another one took in the meantime", async () => {
+  const homes = new Homes(storage());
+  await homes.update(near, kitchen);
+  // Somebody is in the browser for a new home, and adds its address here.
+  await homes.addAddress(near, kitchen.refreshToken, far);
+  await assert.rejects(homes.update(far, garage));
+  const list = await homes.list();
+  assert.deepEqual(
+    list.map(({ home, addresses }) => [home, addresses]),
+    [[near, [near, far]]],
+  );
+});

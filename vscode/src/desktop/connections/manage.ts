@@ -35,7 +35,6 @@ export type ConnectionDeps = {
     | "addAddress"
     | "removeAddress"
     | "moveAddress"
-    | "allowHTTP"
   >;
   ui: ConnectionUI;
   revoke(saved: Saved): Promise<void>;
