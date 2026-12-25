@@ -5,7 +5,7 @@ import {
   type Parsed,
 } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
-import { scalarOffsets } from "../templates/calls/problems.ts";
+import { scalarOffsets } from "../templates/decoded.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
 import { createdEntities, type TargetReference } from "./target-references.ts";

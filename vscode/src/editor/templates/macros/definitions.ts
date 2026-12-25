@@ -1,4 +1,4 @@
-import { identifier, tags, type Token } from "../imports.ts";
+import { closes, identifier, pairs, tags, type Word } from "../tags.ts";
 
 export type Parameter = {
   name: string;
@@ -18,30 +18,27 @@ export type Macro = {
   kwargs: boolean;
 };
 
-const opens = /^[([{]$/;
-const closes = /^[)\]}]$/;
-
-export function wordEnd({ start, value }: Token) {
+export function wordEnd({ start, value }: Word) {
   return start + value.length;
 }
 
 // Splits what is between two brackets at its own commas. Gives the index of
 // the closing bracket too, or nothing when it is not there yet.
-export function bracketed(words: Token[], open: number) {
-  const parts: Token[][] = [[]];
+export function bracketed(words: Word[], open: number) {
+  const parts: Word[][] = [[]];
   let depth = 0;
   for (let index = open + 1; index < words.length; index++) {
     const word = words[index];
     if (closes.test(word.value) && !depth--)
       return { parts: parts.filter((part) => part.length), close: index };
 
-    if (opens.test(word.value)) depth++;
+    if (pairs.has(word.value)) depth++;
     if (word.value === "," && !depth) parts.push([]);
     else parts[parts.length - 1].push(word);
   }
 }
 
-function parameter(source: string, words: Token[]): Parameter | undefined {
+function parameter(source: string, words: Word[]): Parameter | undefined {
   const [name, equals, first] = words;
   if (!identifier.test(name.value)) return;
   return {
@@ -60,13 +57,14 @@ function parameter(source: string, words: Token[]): Parameter | undefined {
 export function macroDefinitions(source: string): Macro[] {
   const found = new Map<string, Macro>();
   const inside: (Macro | undefined)[] = [];
-  for (const { statement, words } of tags(source)) {
+  for (const { kind, words } of tags(source)) {
     const [tag, name, bracket] = words;
-    if (statement && tag?.value === "endmacro") {
+    const statement = kind === "statement" && tag?.value;
+    if (statement === "endmacro") {
       inside.pop();
       continue;
     }
-    if (!statement || tag?.value !== "macro") {
+    if (statement !== "macro") {
       for (const { value } of words)
         if (value === "varargs" || value === "kwargs")
           for (const macro of inside.slice(-1)) if (macro) macro[value] = true;

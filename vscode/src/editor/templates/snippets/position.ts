@@ -1,44 +1,6 @@
 import { isMap, parseDocument, visit } from "yaml";
 import { variablesIn } from "../../variables/variable-scope.ts";
-
-// Statement bodies may contain snippets, but never start another tag in
-// an unfinished expression, statement, comment, or raw block.
-export function betweenTags(text: string) {
-  const opening = /\{[#{%]/g;
-  let match;
-  while ((match = opening.exec(text))) {
-    const start = opening.lastIndex;
-    if (match[0] === "{#") {
-      const end = text.indexOf("#}", start);
-      if (end < 0) return false;
-      opening.lastIndex = end + 2;
-      continue;
-    }
-    const close = match[0] === "{{" ? "}}" : "%}";
-    let quote = "";
-    let braces = 0;
-    let i = start;
-    for (; i < text.length; i++) {
-      const char = text[i];
-      if (quote) {
-        if (char === "\\") i++;
-        else if (char === quote) quote = "";
-      } else if (char === "'" || char === '"') quote = char;
-      else if (!braces && text.startsWith(close, i)) break;
-      else if (char === "{") braces++;
-      else if (char === "}") braces--;
-    }
-    if (i >= text.length) return false;
-    opening.lastIndex = i + 2;
-    if (close === "%}" && /^[-+]?\s*raw\s*[-+]?$/.test(text.slice(start, i))) {
-      const end = /\{%[-+]?\s*endraw\s*[-+]?%\}/g;
-      end.lastIndex = opening.lastIndex;
-      if (!end.test(text)) return false;
-      opening.lastIndex = end.lastIndex;
-    }
-  }
-  return true;
-}
+import { readsToTheEnd } from "../tags.ts";
 
 export function snippetPosition(
   text: string,
@@ -73,10 +35,12 @@ export function snippetPosition(
       const [start, end] = node.range;
       if (offset <= start || offset >= end) return;
       const header = text.indexOf("\n", start);
+      // The body of a statement can have snippets. An unfinished tag, a
+      // comment or a raw block cannot.
       found =
         header >= 0 &&
         header < offset &&
-        betweenTags(text.slice(header + 1, offset));
+        readsToTheEnd(text.slice(header + 1, offset));
       return visit.BREAK;
     },
   });

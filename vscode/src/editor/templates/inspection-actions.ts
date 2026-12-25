@@ -8,7 +8,7 @@ import {
   type Disposable,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
-import { decodedTemplate, selectedTemplate, templateText } from "./decoded.ts";
+import { decodedTemplate, selectedTemplate, sectionText } from "./decoded.ts";
 
 export function registerInspectionActions(resolve: ResolveSource): Disposable {
   const kind = CodeActionKind.Refactor;
@@ -38,7 +38,7 @@ export function registerInspectionActions(resolve: ResolveSource): Disposable {
           return;
 
         const offset = start - source.start;
-        const text = templateText(source, doc);
+        const text = sectionText(source, doc);
         const scalar = decodedTemplate(text, offset);
         if (!scalar || end - source.start > scalar.end) return;
         const template =

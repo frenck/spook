@@ -32,15 +32,20 @@ export function scratchUri(
   });
 }
 
+// The file in a tab, when it is open as text.
+export function tabUri({ input }: Tab) {
+  return input instanceof TabInputText ? input.uri : undefined;
+}
+
 export function scratchTabs(id?: string) {
   return window.tabGroups.all
     .flatMap(({ tabs }) => tabs)
-    .filter(
-      (tab): tab is Tab & { input: TabInputText } =>
-        tab.input instanceof TabInputText &&
-        isScratch(tab.input.uri) &&
-        (id === undefined || tab.input.uri.authority === id),
-    );
+    .filter((tab): tab is Tab & { input: TabInputText } => {
+      const uri = tabUri(tab);
+      return (
+        !!uri && isScratch(uri) && (id === undefined || uri.authority === id)
+      );
+    });
 }
 
 // Scratches as files, so VS Code opens, saves and restores them by itself.

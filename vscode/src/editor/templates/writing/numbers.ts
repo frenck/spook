@@ -1,5 +1,5 @@
 import type { CompletionSource } from "../../completion/source.ts";
-import { templatePosition, templateText } from "../source.ts";
+import { templatePosition, templateAround } from "../source.ts";
 
 export type NumberEdit = { start: number; end: number; text: string };
 
@@ -53,8 +53,8 @@ export function numberComparisons(
       continue;
 
     // The template can go on over more lines.
-    const first = templateText(source, from);
-    const last = templateText(source, from + whole.length);
+    const first = templateAround(source, from);
+    const last = templateAround(source, from + whole.length);
     if (
       !first ||
       !last ||

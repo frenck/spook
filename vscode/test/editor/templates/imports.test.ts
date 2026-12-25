@@ -3,9 +3,8 @@ import test from "node:test";
 import {
   importedTemplate,
   macroOffset,
-  readsToTheEnd,
-  tags,
 } from "../../../src/editor/templates/imports.ts";
+import { readsToTheEnd, tags } from "../../../src/editor/templates/tags.ts";
 
 function resolve(text: string, yaml = false) {
   return importedTemplate(text.replace("|", ""), text.indexOf("|"), yaml);

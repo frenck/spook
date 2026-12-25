@@ -1,41 +1,13 @@
-import { isMap, isSeq, visit, type Scalar } from "yaml";
+import { isMap, isSeq, visit } from "yaml";
 import {
   sectionYaml,
   type ValidationSection,
 } from "../../configuration/sections.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { variableLookup } from "../../variables/variable-scope.ts";
+import { scalarOffsets } from "../decoded.ts";
 import { checkCall, type CallProblem } from "./check.ts";
 import { scanCalls } from "./scan.ts";
-
-// Match decoded tokens to their original UTF-16 offsets. YAML may have
-// folded whitespace or doubled quotes. Decline other escapes if uncertain.
-export function scalarOffsets(text: string, node: Scalar, decoded: string) {
-  if (!node.range) return;
-  let [i, end] = node.range;
-  const single = node.type === "QUOTE_SINGLE";
-  const double = node.type === "QUOTE_DOUBLE";
-  if (single || double) {
-    i++;
-    end--;
-  }
-  if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED")
-    i = text.indexOf("\n", i) + 1;
-  const result: number[] = [];
-  for (let at = 0; at < decoded.length; at++) {
-    if (/\s/.test(decoded[at])) continue;
-    while (i < end && /\s/.test(text[i])) i++;
-    if (i >= end) return;
-    result[at] = i;
-    if (single && text[i] === "'" && text[i + 1] === "'") i++;
-    else if (double && text[i] === "\\") {
-      if (!/["\\]/.test(text[i + 1])) return;
-      i++;
-    }
-    if (text[i++] !== decoded[at]) return;
-  }
-  return result;
-}
 
 export async function callProblems(
   sections: ValidationSection[],

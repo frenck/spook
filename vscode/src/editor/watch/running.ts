@@ -1,5 +1,6 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { followTemplate, rest, type Answer } from "../templates/follow.ts";
+import type { Answer } from "../templates/answer.ts";
+import { followTemplate, rest } from "../templates/follow.ts";
 import { watchResult } from "./result.ts";
 
 export type Running = {

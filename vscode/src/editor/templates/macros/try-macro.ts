@@ -1,6 +1,6 @@
 import { countText, t } from "../../../i18n.ts";
-import { identifier, tags } from "../imports.ts";
-import type { Rendered } from "../render.ts";
+import { identifier, tags } from "../tags.ts";
+import type { Rendered } from "../answer.ts";
 import { bracketed, macroDefinitions, type Macro } from "./definitions.ts";
 
 // What somebody gives a macro, each as an expression. Left out is the default.
@@ -194,8 +194,9 @@ export function tryText(options: {
           : t("Home Assistant returned something else than this macro."),
       );
   const imports = [...tags(source)].some(
-    ({ statement, words }) =>
-      statement && (words[0]?.value === "import" || words[0]?.value === "from"),
+    ({ kind, words }) =>
+      kind === "statement" &&
+      (words[0]?.value === "import" || words[0]?.value === "from"),
   );
   return [
     [callOf(macro, values), home].join(" · "),

@@ -1,5 +1,6 @@
 import { t } from "../../i18n.ts";
 import { isScalar } from "yaml";
+import { textRange } from "../yaml/text-range.ts";
 import { cardSlots } from "./card-position.ts";
 import { literal, type Problem } from "./dashboard-problem.ts";
 import { energyFields } from "./energy-fields.ts";
@@ -25,18 +26,13 @@ function* keys(text: string, source: ReturnType<typeof referenceSource>) {
       !isScalar(node) ||
       node.tag ||
       node.anchor ||
-      !node.range ||
       typeof node.value !== "string" ||
       !node.value ||
       /[\r\n]|{{|{%|{#/.test(node.value)
     )
       continue;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    const end = node.range[1] - quote;
-    if (text.slice(start, end) === node.value)
-      yield { start, end, value: node.value };
+    const range = textRange(text, node);
+    if (range) yield { ...range, value: node.value };
   }
 }
 

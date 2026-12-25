@@ -2,7 +2,8 @@ import { isMap, isScalar, isSeq } from "yaml";
 import { navigationPath } from "./dashboard-routes.ts";
 import { referenceSource } from "./reference-source.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
-import { navigationSlots, dashboardCards } from "./dashboard-position.ts";
+import { navigationSlots } from "./dashboard-position.ts";
+import { dashboardCards, opaque } from "./layout.ts";
 
 type PartLink = {
   kind: "action" | "navigation" | "theme";
@@ -59,9 +60,7 @@ export function partLinks(
   }
 
   for (const view of views.items) {
-    if (!isMap(view) || !safe.has(view) || view.has("strategy")) continue;
-    const type = view.get("type");
-    if (typeof type === "string" && type.startsWith("custom:")) continue;
+    if (!isMap(view) || !safe.has(view) || opaque(view)) continue;
     add("theme", view.get("theme", true));
   }
   for (const card of dashboardCards(root, true))

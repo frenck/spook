@@ -1,3 +1,5 @@
+import { bindsNothing, everyTag, identifier } from "./tags.ts";
+
 type Reference = { name: string; start: number; end: number };
 
 const reserved = new Set([
@@ -62,64 +64,30 @@ export function scanTemplateNames(
   const text = scalar(source);
   if (!text) return;
   const result: Reference[] = [];
-  const open = /\{[#{%]/g;
-  const token =
-    /\s+|[_\p{ID_Start}][_\p{ID_Continue}]*|0[xX][\da-fA-F_]+|0[bBoO][\d_]+|[\d_]+(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?|==|./uy;
-  let match;
-  while ((match = open.exec(text))) {
-    if (match[0] === "{#") {
-      const end = text.indexOf("#}", open.lastIndex);
-      if (end < 0) return;
-      open.lastIndex = end + 2;
-      continue;
-    }
-    const statement = match[0] === "{%";
-    const close = statement ? "%}" : "}}";
-    let i = open.lastIndex;
+  for (const { kind, words: all, finished } of everyTag(text)) {
+    if (!finished) return;
     // A binding anywhere in this scalar can shadow a YAML variable.
-    if (statement) {
-      const tag = /^[-+]?\s*(if|elif|else|endif|do)\b/.exec(text.slice(i));
-      if (!tag) return;
-      i += tag[0].length;
-    }
+    if (kind === "statement" && !bindsNothing.has(all[0]?.value)) return;
 
-    let previous = "";
-    let before = "";
+    const words = kind === "statement" ? all.slice(1) : all;
     let braces = 0;
-    while (braces || !text.startsWith(close, i)) {
-      token.lastIndex = i;
-      const word = token.exec(text)?.[0];
-      if (!word) return;
-      const start = i;
-      i = token.lastIndex;
-      if (/^\s/.test(word)) continue;
-      if (word === "'" || word === '"') {
-        while (i < text.length && text[i] !== word) {
-          if (text[i] === "\\") i++;
-          i++;
-        }
-        if (i >= text.length) return;
-        i++;
-      } else if (word === "{") braces++;
-      else if (word === "}") {
-        if (!braces) return;
-        braces--;
-      } else if (
-        /^[_\p{ID_Start}]/u.test(word) &&
-        !reserved.has(word) &&
-        previous !== "." &&
-        previous !== "|" &&
-        previous !== "is" &&
-        !(before === "is" && previous === "not") &&
-        !/^\s*=(?!=)/.test(text.slice(i)) &&
-        (includeCalls || !/^\s*\(/.test(text.slice(i)))
-      ) {
-        result.push({ name: word, start, end: i });
-      }
-      before = previous;
-      previous = word;
+    for (const [index, { value, start }] of words.entries()) {
+      if (value === "{") braces++;
+      if (value === "}" && !braces--) return;
+      if (!identifier.test(value) || reserved.has(value)) continue;
+
+      const earlier = words[index - 2]?.value;
+      const before = words[index - 1]?.value;
+      const next = words[index + 1]?.value;
+      const isMember = before === ".";
+      const isFilter = before === "|";
+      const isTest = before === "is" || (earlier === "is" && before === "not");
+      const isArgument = next === "=" && words[index + 2]?.value !== "=";
+      if (isMember || isFilter || isTest || isArgument) continue;
+      if (includeCalls || next !== "(")
+        result.push({ name: value, start, end: start + value.length });
     }
-    open.lastIndex = i + close.length;
+    if (braces) return;
   }
   return result;
 }

@@ -1,8 +1,9 @@
 import { t } from "../../i18n.ts";
-import { isAlias, isCollection, isMap, isScalar, isSeq, visit } from "yaml";
+import { isMap, isScalar, isSeq } from "yaml";
 import { typo } from "../validation/input-schema.ts";
+import { textRange } from "../yaml/text-range.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
-import { parseDashboard } from "./reference-source.ts";
+import { isWrittenOut, parseDashboard } from "./reference-source.ts";
 
 type Span = { start: number; end: number };
 export type NavigationProblem = Span & {
@@ -36,18 +37,8 @@ export function viewDeclarations(text: string, doc = parseDashboard(text)) {
     return;
   const views = root.get("views", true);
   if (!isSeq(views) || !views.items.length) return;
-  let indirect = false;
-  visit(doc, (_, node) => {
-    if (
-      isAlias(node) ||
-      ((isCollection(node) || isScalar(node)) && (node.tag || node.anchor)) ||
-      (isMap(node) && node.has("<<"))
-    ) {
-      indirect = true;
-      return visit.BREAK;
-    }
-  });
-  if (indirect) return;
+  if (!isWrittenOut(doc)) return;
+
   const names = new Map<string, Span[]>();
   for (const view of views.items) {
     if (!isMap(view) || view.has("strategy")) return;
@@ -56,19 +47,15 @@ export function viewDeclarations(text: string, doc = parseDashboard(text)) {
       return;
     if (!view.has("path")) continue;
     const path = view.get("path", true);
-    if (!isScalar(path) || !path.range || typeof path.value !== "string")
-      return;
+    if (!isScalar(path) || typeof path.value !== "string") return;
     const name = path.value;
     if (!name) continue;
     if (!/^[\p{L}\p{M}\p{N}_-]+$/u.test(name)) return;
     if (!named(name)) continue;
-    const quoted =
-      path.type === "QUOTE_SINGLE" || path.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = path.range[0] + quoted;
-    const end = path.range[1] - quoted;
-    if (text.slice(start, end) !== name) return;
+    const range = textRange(text, path);
+    if (!range) return;
     const spans = names.get(name) ?? [];
-    spans.push({ start, end });
+    spans.push(range);
     names.set(name, spans);
   }
   return names;

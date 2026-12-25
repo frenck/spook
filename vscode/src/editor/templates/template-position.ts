@@ -211,12 +211,234 @@ export function triggerLiterals(text: string, node: Scalar) {
   return found;
 }
 
+// A text in quotes, with what is in front of it.
+type Quoted = {
+  start: number;
+  end: number;
+  // From the start of the tag, and from the start of its own argument.
+  prefix: string;
+  argument: string;
+  frame?: Frame;
+  triggerId: boolean;
+};
+
+function quotedAt(
+  source: string,
+  start: number,
+  end: number,
+  expression: number,
+  frame?: Frame,
+): Quoted {
+  const prefix = source.slice(expression, start);
+  const argument = frame ? source.slice(frame.argument, start) : "";
+  const triggerId =
+    (!!frame?.triggerList && !argument.trim()) ||
+    comparesTrigger(prefix, false);
+  return { start, end, prefix, argument, frame, triggerId };
+}
+
+// The ID of a trigger that a template compares with.
+function triggerLiteral(
+  { source, offsets }: TemplateSource,
+  { start, end, frame, triggerId }: Quoted,
+): TriggerLiteral | undefined {
+  const id = source.slice(start + 1, end);
+  const suffix = frame?.triggerList
+    ? /^\s*[,\])]/
+    : /^\s*(?:[-+]?[}%]}|[),\]]|(?:and|or|if|else)\b)/;
+  if (
+    triggerId &&
+    id &&
+    !/[\\\r\n]/.test(id) &&
+    suffix.test(source.slice(end + 1))
+  )
+    return { id, start: offsets[start + 1], end: offsets[end] };
+}
+
+// What the text in quotes at the cursor is for. Nothing when it is not a value
+// that somebody can choose.
+function quotedPosition(
+  { source, at, offsets, yamlQuote }: TemplateSource,
+  { start, end, prefix, argument, frame, triggerId }: Quoted,
+  locals: Map<string, string>,
+): TemplatePosition | undefined {
+  const comparison = comparesState(prefix, false);
+  const call =
+    comparison ??
+    (frame?.call
+      ? { ...frame.call, keyword: keyword(argument) }
+      : frame?.listCall);
+  if (
+    !triggerId &&
+    !comparison &&
+    (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument))
+  )
+    return;
+  if (frame?.listCall && argument.trim() && !triggerId) return;
+
+  const expanded = !triggerId && !comparison ? frame?.expanded : undefined;
+  if (expanded && end < source.length) {
+    const suffix = source.slice(end + 1);
+    if (!/^\s*(?:[,\]]|$)/.test(suffix)) return;
+    // Only count adjacent literal siblings. A nested call can also
+    // contain quoted IDs, but may return something else entirely.
+    const sibling = /\s*,\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1(?=\s*[,\]])/y;
+    let match;
+    while ((match = sibling.exec(suffix))) expanded.add(match[2]);
+  }
+
+  // An unfinished quote can run through the rest of a block scalar.
+  // Never replace trailing template code or a different line.
+  let limit = end;
+  // The next quote may actually open another call. Entity IDs cannot
+  // contain parentheses, whitespace or template delimiters.
+  if (
+    call?.name === "states" &&
+    !comparison &&
+    call.kind === "function" &&
+    (call.keyword === "entity_id" || (!call.index && !call.keyword))
+  ) {
+    limit = start + 1;
+    while (limit < end && /[\w.-]/.test(source[limit])) limit++;
+    if (at > limit) return;
+  } else if (end === source.length) {
+    limit = at;
+    while (limit < end && /[\w.-]/.test(source[limit])) limit++;
+  }
+  if (/[\r\n]/.test(source.slice(start + 1, limit))) return;
+
+  return {
+    start: offsets[start + 1],
+    end: offsets[limit],
+    quote: source[start],
+    yamlQuote,
+    locals,
+    kind: "function",
+    ...(triggerId ? { triggerId: true } : { call }),
+    ...(expanded && { expanded }),
+  };
+}
+
+// What a bracket starts: a call, a list of values for one, or just a bracket.
+function openedFrame(
+  source: string,
+  bracket: number,
+  expression: number,
+  frame?: Frame,
+): Frame {
+  const char = source[bracket];
+  const next: Frame = {
+    close: char === "(" ? ")" : char === "[" ? "]" : "}",
+    argument: bracket + 1,
+  };
+  if (char === "{") return next;
+
+  const prefix = source.slice(expression, bracket);
+  if (comparesTrigger(prefix, true)) next.triggerList = true;
+  else next.listCall = comparesState(prefix, true);
+  if (char === "(") {
+    if (!next.listCall) next.call = callBefore(prefix);
+    return next;
+  }
+
+  const { call } = frame ?? {};
+  if (!frame || !call) return next;
+  const argument = source.slice(frame.argument, bracket);
+  // Keep the signature for direct list elements without treating
+  // commas inside a list as new parameters.
+  if (
+    call.name === "expand" &&
+    call.kind !== "test" &&
+    !call.used.length &&
+    !argument.trim()
+  ) {
+    next.listCall = call;
+    next.expanded = new Set();
+  }
+  if (
+    call.name === "is_state" &&
+    call.firstArgument &&
+    call.kind !== "filter" &&
+    call.index === (call.kind === "function" ? 1 : 0) &&
+    /^\s*(?:state\s*=\s*)?$/.test(argument)
+  )
+    next.listCall = { ...call, keyword: keyword(argument) };
+  return next;
+}
+
+// The function, filter or test with its name right in front of a bracket.
+function callBefore(prefix: string): Call | undefined {
+  const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);
+  if (!match || /\.\s*$/.test(prefix.slice(0, match.index))) return;
+
+  const before = prefix.slice(0, match.index);
+  const kind = kindAfter(before);
+  const piped =
+    kind === "function"
+      ? undefined
+      : /(?:^|[(,=])\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1\s*(?:\||is(?:\s+not)?)\s*$/.exec(
+          before,
+        );
+  return {
+    name: match[1],
+    kind,
+    firstArgument: piped?.[2],
+    index: 0,
+    used: [],
+    argumentStart: false,
+  };
+}
+
+// The name at the cursor, also when it is still empty.
+function wordPosition(
+  { source, at, offsets }: TemplateSource,
+  expression: number,
+  locals: Map<string, string>,
+  frame?: Frame,
+): TemplatePosition | undefined {
+  let start = at,
+    end = at;
+  while (start > expression && /\w/.test(source[start - 1])) start--;
+  while (end < source.length && /\w/.test(source[end])) end++;
+  const before = source.slice(expression, start);
+  if (/^\d/.test(source.slice(start, end))) return;
+
+  const path = receiver(before);
+  const method = /\.\s*$/.test(before) && /^\s*\(/.test(source.slice(end));
+  if (!method && !path && /\.\s*$/.test(before)) return;
+  if (
+    path &&
+    locals.get(path[0]) !== (path[0] === "loop" ? "Jinja loop" : undefined)
+  )
+    return;
+
+  const position: TemplatePosition = {
+    start: offsets[start],
+    end: offsets[end],
+    kind: kindAfter(before),
+  };
+  if (method) position.method = true;
+  else if (path) position.path = path;
+  if (locals.size) position.locals = locals;
+  if (frame?.call) {
+    const argument = source.slice(frame.argument, start);
+    position.call = {
+      ...frame.call,
+      keyword: keyword(argument),
+      argumentStart: !argument.trim() && !/^\s*=/.test(source.slice(end)),
+    };
+  }
+  return position;
+}
+
+// Walks to the cursor and says what is there. With `literals` it goes on to
+// the end, and collects the IDs that the template compares the trigger with.
 function scan(
   scalar: TemplateSource,
   literals?: TriggerLiteral[],
 ): TemplatePosition | undefined {
   let pending: TriggerLiteral[] = [];
-  const { source, at, offsets } = scalar;
+  const { source, at } = scalar;
   const stack: Frame[] = [];
   const bindings = new Bindings();
   const separators: number[] = [];
@@ -237,6 +459,7 @@ function scan(
       i++;
       continue;
     }
+
     if (close === "endraw") {
       if (
         pair === "{%" &&
@@ -245,6 +468,7 @@ function scan(
         close = "%}";
       continue;
     }
+
     if (!stack.length && pair === close) {
       if (pending.length) {
         literals?.push(...pending);
@@ -259,187 +483,26 @@ function scan(
       continue;
     }
     if (close === "#}") continue;
+
     const frame = stack.at(-1);
     const char = source[i];
     if (char === "'" || char === '"') {
       const end = stringEnd(source, i);
       if (end >= at || literals) {
-        const argument = frame ? source.slice(frame.argument, i) : "";
-        const triggerId =
-          (frame?.triggerList && !argument.trim()) ||
-          comparesTrigger(source.slice(expression, i), false);
-        if (literals) {
-          const id = source.slice(i + 1, end);
-          const suffix = frame?.triggerList
-            ? /^\s*[,\])]/
-            : /^\s*(?:[-+]?[}%]}|[),\]]|(?:and|or|if|else)\b)/;
-          if (
-            triggerId &&
-            id &&
-            !/[\\\r\n]/.test(id) &&
-            suffix.test(source.slice(end + 1)) &&
-            !bindings.names().has("trigger")
-          ) {
-            pending.push({ id, start: offsets[i + 1], end: offsets[end] });
-          }
-          i = end;
-          continue;
-        }
-        const comparison = comparesState(source.slice(expression, i), false);
-        const call =
-          comparison ??
-          (frame?.call
-            ? { ...frame.call, keyword: keyword(argument) }
-            : frame?.listCall);
-        if (
-          !triggerId &&
-          !comparison &&
-          (!call || !/^\s*(?:\w+\s*=\s*)?$/.test(argument))
-        )
-          return;
-        if (frame?.listCall && argument.trim() && !triggerId) return;
-        if (
-          frame?.expanded &&
-          end < source.length &&
-          !triggerId &&
-          !comparison
-        ) {
-          const suffix = source.slice(end + 1);
-          if (!/^\s*(?:[,\]]|$)/.test(suffix)) return;
-          // Only count adjacent literal siblings. A nested call can also
-          // contain quoted IDs, but may return something else entirely.
-          const sibling =
-            /\s*,\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1(?=\s*[,\]])/y;
-          let match;
-          while ((match = sibling.exec(suffix))) frame.expanded.add(match[2]);
-        }
-        // An unfinished quote can run through the rest of a block scalar.
-        // Never replace trailing template code or a different line.
-        let limit = end;
-        // The next quote may actually open another call. Entity IDs cannot
-        // contain parentheses, whitespace or template delimiters.
-        if (
-          call?.name === "states" &&
-          !comparison &&
-          call.kind === "function" &&
-          (call.keyword === "entity_id" || (!call.index && !call.keyword))
-        ) {
-          limit = i + 1;
-          while (limit < end && /[\w.-]/.test(source[limit])) limit++;
-          if (at > limit) return;
-        } else if (end === source.length) {
-          limit = at;
-          while (limit < end && /[\w.-]/.test(source[limit])) limit++;
-        }
-        if (/[\r\n]/.test(source.slice(i + 1, limit))) return;
-        return {
-          start: offsets[i + 1],
-          end: offsets[limit],
-          quote: char,
-          yamlQuote: scalar.yamlQuote,
-          locals: bindings.names(),
-          kind: "function",
-          ...(triggerId ? { triggerId: true } : { call }),
-          ...(frame?.expanded &&
-            !triggerId &&
-            !comparison && { expanded: frame.expanded }),
-        };
+        const quoted = quotedAt(source, i, end, expression, frame);
+        if (!literals) return quotedPosition(scalar, quoted, bindings.names());
+        const literal = triggerLiteral(scalar, quoted);
+        if (literal && !bindings.names().has("trigger")) pending.push(literal);
       }
       i = end;
     } else if (char === "(" || char === "[" || char === "{") {
       // Bound the work of matching comparison prefixes in incomplete code.
       if (stack.length >= 64) return;
-      const next: Frame = {
-        close: char === "(" ? ")" : char === "[" ? "]" : "}",
-        argument: i + 1,
-      };
-      if (char === "[" || char === "(") {
-        const prefix = source.slice(expression, i);
-        if (comparesTrigger(prefix, true)) next.triggerList = true;
-        else next.listCall = comparesState(prefix, true);
-      }
-      // Keep the signature for direct list elements without treating
-      // commas inside a list as new parameters.
-      if (
-        char === "[" &&
-        frame?.call?.name === "expand" &&
-        frame.call.kind !== "test" &&
-        !frame.call.used.length &&
-        !source.slice(frame.argument, i).trim()
-      ) {
-        next.listCall = frame.call;
-        next.expanded = new Set();
-      }
-      if (
-        char === "[" &&
-        frame?.call?.name === "is_state" &&
-        frame.call.firstArgument &&
-        frame.call.kind !== "filter" &&
-        frame.call.index === (frame.call.kind === "function" ? 1 : 0)
-      ) {
-        const argument = source.slice(frame.argument, i);
-        if (/^\s*(?:state\s*=\s*)?$/.test(argument))
-          next.listCall = { ...frame.call, keyword: keyword(argument) };
-      }
-      if (char === "(" && !next.listCall) {
-        const prefix = source.slice(expression, i);
-        const match = /\b([a-zA-Z_]\w*)\s*$/.exec(prefix);
-        if (match && !/\.\s*$/.test(prefix.slice(0, match.index))) {
-          const before = prefix.slice(0, match.index);
-          const kind = kindAfter(before);
-          const piped =
-            kind === "function"
-              ? undefined
-              : /(?:^|[(,=])\s*(['"])([a-z0-9_]+\.[a-z0-9_]+)\1\s*(?:\||is(?:\s+not)?)\s*$/.exec(
-                  before,
-                );
-          next.call = {
-            name: match[1],
-            kind,
-            firstArgument: piped?.[2],
-            index: 0,
-            used: [],
-            argumentStart: false,
-          };
-        }
-      }
-      stack.push(next);
+      stack.push(openedFrame(source, i, expression, frame));
     } else if (char === frame?.close) stack.pop();
     else if (char === "," && frame) nextArgument(frame, source, i);
     else if (char === "," && close === "%}") separators.push(i - expression);
   }
-  if (close !== "}}" && close !== "%}") return;
-  let start = at,
-    end = at;
-  while (start > expression && /\w/.test(source[start - 1])) start--;
-  while (end < source.length && /\w/.test(source[end])) end++;
-  const before = source.slice(expression, start);
-  if (/^\d/.test(source.slice(start, end))) return;
-  const path = receiver(before);
-  const method = /\.\s*$/.test(before) && /^\s*\(/.test(source.slice(end));
-  if (!method && !path && /\.\s*$/.test(before)) return;
-  const locals = bindings.names();
-  if (
-    path &&
-    locals.get(path[0]) !== (path[0] === "loop" ? "Jinja loop" : undefined)
-  )
-    return;
-  const frame = stack.at(-1);
-  const position: TemplatePosition = {
-    start: offsets[start],
-    end: offsets[end],
-    kind: kindAfter(before),
-  };
-  if (method) position.method = true;
-  else if (path) position.path = path;
-  if (locals.size) position.locals = locals;
-  if (frame?.call) {
-    const argument = source.slice(frame.argument, start);
-    position.call = {
-      ...frame.call,
-      keyword: keyword(argument),
-      argumentStart: !argument.trim() && !/^\s*=/.test(source.slice(end)),
-    };
-  }
-  return position;
+  if (close === "}}" || close === "%}")
+    return wordPosition(scalar, expression, bindings.names(), stack.at(-1));
 }

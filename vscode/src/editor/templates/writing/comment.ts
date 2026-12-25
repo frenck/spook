@@ -1,4 +1,4 @@
-import { templateTags } from "./blocks.ts";
+import { everyTag } from "../tags.ts";
 
 export type Edit = { start: number; end: number; text: string };
 
@@ -41,7 +41,7 @@ export function textBlock(lines: readonly string[], line: number) {
 // Comment the selected lines of a template, or take the comments away. A # is
 // plain text there, and would end up in the result.
 export function toggleComment(source: string, from: number, to: number) {
-  const tags = templateTags(source);
+  const tags = [...everyTag(source)].filter(({ finished }) => finished);
   const lineStart = (offset: number) =>
     source.lastIndexOf("\n", offset - 1) + 1;
   const lineEnd = (offset: number) => {

@@ -12,7 +12,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { decodedTemplate, selectedTemplate, templateText } from "./decoded.ts";
+import { decodedTemplate, selectedTemplate, sectionText } from "./decoded.ts";
 import { renderOnce, renderedText } from "./render.ts";
 
 // A selected expression is worth a look too, without its brackets.
@@ -91,7 +91,7 @@ export function registerTemplateInspection(
       )
         return;
       const offset = start - source.start;
-      const text = templateText(source, document);
+      const text = sectionText(source, document);
       const template = source.jinja
         ? scratchPart(text, offset, end - source.start)
         : render && !selection.isEmpty

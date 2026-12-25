@@ -1,5 +1,5 @@
 import { isMap, isNode, isScalar, isSeq, type Document } from "yaml";
-import type { Edit } from "./text-change.ts";
+import type { Edit } from "./edits.ts";
 
 // An edit that puts back what was there before.
 export type Back = Edit & { isBack?: true };

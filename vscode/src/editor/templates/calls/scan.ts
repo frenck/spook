@@ -1,3 +1,12 @@
+import {
+  bindsNothing,
+  closes,
+  everyTag,
+  identifier,
+  pairs,
+  type Word,
+} from "../tags.ts";
+
 type Span = { start: number; end: number };
 export type Call = Span & {
   name: string;
@@ -29,100 +38,64 @@ function argument(source: string, frame: Frame, end: number, closing: boolean) {
   );
 }
 
+const kindAfter = (before: string, earlier?: string): Call["kind"] => {
+  if (before === "|") return "filter";
+  if (before === "is" || (before === "not" && earlier === "is")) return "test";
+  return "function";
+};
+
+// The call that starts at a bracket, when there is a name in front of it.
+function callAt(words: Word[], bracket: number): Call | undefined {
+  const name = words[bracket - 1];
+  const before = words[bracket - 2]?.value ?? "";
+  const earlier = words[bracket - 3]?.value;
+  if (!name || !identifier.test(name.value)) return;
+  if (before === "." || /^\d/.test(before)) return;
+
+  const kind = kindAfter(before, earlier);
+  if (kind === "function" && reserved.test(name.value)) return;
+  const { value, start } = name;
+  return { name: value, kind, start, end: start + value.length, args: [] };
+}
+
 // Offsets refer to one decoded YAML scalar. Only explicit calls have an
-// unambiguous argument list. A bare Jinja test can take an unparenthesized argument.
+// unambiguous argument list. A bare Jinja test can take an unparenthesized
+// argument.
 export function scanCalls(source: string): Call[] {
   const calls: Call[] = [];
-  const open = /\{[#{%]/g;
-  const token = /\s+|[_\p{ID_Start}][_\p{ID_Continue}]*|[\d_]+|[=!<>]=|./uy;
-  let match;
-  while ((match = open.exec(source))) {
-    if (match[0] === "{#") {
-      const end = source.indexOf("#}", open.lastIndex);
-      if (end < 0) return [];
-      open.lastIndex = end + 2;
-      continue;
-    }
-    const statement = match[0] === "{%";
-    const close = statement ? "%}" : "}}";
-    let i = open.lastIndex;
-    if (statement) {
-      const raw = /^[-+]?\s*raw\s*[-+]?%\}/.exec(source.slice(i));
-      if (raw) {
-        const end = /\{%[-+]?\s*endraw\s*[-+]?%\}/g;
-        end.lastIndex = i + raw[0].length;
-        if (!end.test(source)) return [];
-        open.lastIndex = end.lastIndex;
-        continue;
-      }
-      // A local assignment, loop, macro or import can shadow a function.
-      const tag = /^[-+]?\s*(?:if|elif|else|endif|do)\b/.exec(source.slice(i));
-      if (!tag) return [];
-      i += tag[0].length;
+  for (const { kind, words: all, finished } of everyTag(source)) {
+    if (!finished) return [];
+
+    let words = all;
+    if (kind === "statement") {
+      const name = all[0]?.value;
+      if (name === "raw" || name === "endraw") continue;
+      // It can shadow a function.
+      if (!bindsNothing.has(name)) return [];
+      words = all.slice(1);
     }
 
     const stack: Frame[] = [];
-    let previous = "",
-      before = "",
-      earlier = "",
-      start = 0;
-    while (stack.length || !source.startsWith(close, i)) {
-      token.lastIndex = i;
-      const word = token.exec(source)?.[0];
-      if (!word) return [];
-      const at = i;
-      i = token.lastIndex;
-      if (/^\s/.test(word)) continue;
+    for (const [index, { value, start }] of words.entries()) {
+      const close = pairs.get(value);
+      if (close) {
+        const call = value === "(" ? callAt(words, index) : undefined;
+        stack.push({ close, from: start + 1, call });
+        continue;
+      }
+
       const frame = stack.at(-1);
-      if (word === "'" || word === '"') {
-        while (i < source.length && source[i] !== word) {
-          if (source[i] === "\\") i++;
-          i++;
-        }
-        if (i >= source.length) return [];
-        i++;
-      } else if (word === "(" || word === "[" || word === "{") {
-        const next: Frame = {
-          close: word === "(" ? ")" : word === "[" ? "]" : "}",
-          from: i,
-        };
-        if (
-          word === "(" &&
-          /^[_\p{ID_Start}]/u.test(previous) &&
-          before !== "." &&
-          !/^\d/.test(before)
-        ) {
-          const kind =
-            before === "|"
-              ? "filter"
-              : before === "is" || (before === "not" && earlier === "is")
-                ? "test"
-                : "function";
-          if (kind !== "function" || !reserved.test(previous))
-            next.call = {
-              name: previous,
-              kind,
-              start,
-              end: start + previous.length,
-              args: [],
-            };
-        }
-        stack.push(next);
-      } else if (word === ")" || word === "]" || word === "}") {
-        if (!frame || word !== frame.close) return [];
-        argument(source, frame, at, true);
+      if (closes.test(value)) {
+        if (value !== frame?.close) return [];
+        argument(source, frame, start, true);
         if (frame.call) calls.push(frame.call);
         stack.pop();
-      } else if (word === "," && frame) {
-        argument(source, frame, at, false);
-        frame.from = i;
+      } else if (value === "," && frame) {
+        argument(source, frame, start, false);
+        frame.from = start + 1;
       }
-      earlier = before;
-      before = previous;
-      previous = word;
-      start = at;
     }
-    open.lastIndex = i + 2;
+    if (stack.length) return [];
   }
   return calls.sort((a, b) => a.start - b.start);
 }

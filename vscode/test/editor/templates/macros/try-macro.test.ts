@@ -11,7 +11,7 @@ import {
   tryText,
   type Values,
 } from "../../../../src/editor/templates/macros/try-macro.ts";
-import type { Rendered } from "../../../../src/editor/templates/render.ts";
+import type { Rendered } from "../../../../src/editor/templates/answer.ts";
 
 const mark = "spook-1:";
 

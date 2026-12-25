@@ -8,7 +8,8 @@ export function stack(type: unknown) {
 }
 
 // Only cards accept card types. Badges, entity rows and picture elements
-// have their own type lists, even when they are nested in a card.
+// have their own type lists, even when they are nested in a card. For all of
+// them together, see `dashboardCards` in layout.ts.
 export function* cardSlots(root: YAMLMap, safe: ReadonlySet<YAMLMap>) {
   function* list(node: unknown) {
     if (isSeq(node))

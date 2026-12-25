@@ -30,7 +30,7 @@ import { matchesInspection } from "../templates/inspection-target.ts";
 import {
   decodedTemplate,
   selectedTemplate,
-  templateText,
+  sectionText,
 } from "../templates/decoded.ts";
 
 type Entities = ReturnType<typeof entityTree>;
@@ -399,7 +399,7 @@ export function registerWatch(
     }
     const offset = startOffset - source.start;
     const end = endOffset - source.start;
-    const yaml = templateText(source, document);
+    const yaml = sectionText(source, document);
     const text = selection.isEmpty
       ? decodedTemplate(yaml, offset)?.value
       : selectedTemplate(yaml, offset, end);

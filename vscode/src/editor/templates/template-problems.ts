@@ -37,6 +37,77 @@ const severity = {
 
 type LinkedSource = { sections: Section[]; current(): boolean };
 type Scope = { kind: Draft["kind"]; text: string; start: number };
+type Finding = Awaited<ReturnType<typeof checkTemplates>>[number] & {
+  scope: Scope;
+};
+
+// The home gets no more requests than this for one file.
+const maxSections = 24;
+
+// The findings as problems, and which of them a Quick Fix can change.
+function problemsOf(doc: TextDocument, findings: Finding[]) {
+  const candidates = new Map<Diagnostic, Finding>();
+  const items = findings.map((finding) => {
+    const { start, end, message, renamed, severity: level } = finding;
+    const item = new Diagnostic(
+      new Range(doc.positionAt(start), doc.positionAt(end)),
+      message,
+      severity[level],
+    );
+    item.source = "Spook templates";
+    if (finding.missing) sayMissing(item, finding.missing);
+    if (renamed) item.code = "template.renamed";
+    if (finding.stateFix) {
+      item.code = "template.state";
+      candidates.set(item, finding);
+    }
+    return item;
+  });
+  return { items, candidates };
+}
+
+// Local checks may arrive first or last, or be disabled independently.
+// Keep the diagnostic with the Quick Fix only at the identical span.
+function withoutLocal(
+  doc: TextDocument,
+  items: Diagnostic[],
+  findings: Finding[],
+) {
+  const local = new Set<string>();
+  for (const { source, code, range } of languages.getDiagnostics(doc.uri)) {
+    if (
+      source !== "Spook" ||
+      (code !== "action.unknown" && code !== "target.missing")
+    )
+      continue;
+    local.add(
+      [code, doc.offsetAt(range.start), doc.offsetAt(range.end)].join(":"),
+    );
+  }
+  return items.filter((_, index) => {
+    const { localCode, start, end } = findings[index];
+    return !localCode || !local.has([localCode, start, end].join(":"));
+  });
+}
+
+// For somebody who asked for the check.
+function tellOutcome(scopes: number, findings: number) {
+  if (scopes > maxSections)
+    void window.showWarningMessage(
+      t("Spook checked only the first 24 sections containing templates."),
+    );
+  else if (scopes)
+    window.setStatusBarMessage(
+      findings
+        ? countText(
+            findings,
+            "Spook: {0} template finding in Problems",
+            "Spook: {0} template findings in Problems",
+          )
+        : t("Spook: No template issues found"),
+      4000,
+    );
+}
 
 export function registerTemplateChecks(
   context: ExtensionContext,
@@ -46,13 +117,12 @@ export function registerTemplateChecks(
   const issues = calmProblems("spook-templates");
   const reconcile = new Map<string, () => void>();
   const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
-  type Finding = Awaited<ReturnType<typeof checkTemplates>>[number];
   let fixes = new WeakMap<
     TextDocument,
     {
       draft?: Draft;
       current: () => boolean;
-      candidates: Map<Diagnostic, Finding & { scope: Scope }>;
+      candidates: Map<Diagnostic, Finding>;
     }
   >();
   const requests = new WeakMap<TextDocument, object>();
@@ -86,6 +156,7 @@ export function registerTemplateChecks(
     // The server cannot read an unfinished line either. What it said about the
     // other lines stays.
     if (!explicit && configurationYaml(doc).errors.length) return;
+
     const version = doc.version;
     const epoch = generation;
     const request = {};
@@ -100,6 +171,7 @@ export function registerTemplateChecks(
       lookup(doc.uri) === draft &&
       remote === home;
     const latest = () => requests.get(doc) === request && current();
+
     try {
       let scopes: Scope[];
       if (draft) {
@@ -127,20 +199,16 @@ export function registerTemplateChecks(
           t("No supported automation or script templates in this file."),
         );
       }
-      // Never send the containing configuration file. Bound requests and stop
-      // between sections if the file, connection or folder link changed.
-      const results: (Finding & { scope: Scope })[] = [];
-      const limit = 24;
-      for (const scope of scopes.slice(0, limit)) {
+
+      // Never send the containing configuration file. Stop between sections if
+      // the file, connection or folder link changed.
+      const findings: Finding[] = [];
+      for (const scope of scopes.slice(0, maxSections)) {
         if (!latest() || (!draft && !explicit && !visible(doc))) return;
-        const findings = await checkTemplates(
-          home.client,
-          scope.text,
-          scope.kind,
-        );
+        const found = await checkTemplates(home.client, scope.text, scope.kind);
         if (!latest()) return;
-        for (const finding of findings) {
-          results.push({
+        for (const finding of found) {
+          findings.push({
             ...finding,
             scope,
             start: scope.start + finding.start,
@@ -148,55 +216,21 @@ export function registerTemplateChecks(
           });
         }
       }
-      const candidates = new Map<Diagnostic, Finding & { scope: Scope }>();
+
+      const { items, candidates } = problemsOf(doc, findings);
       // A retry supersedes pending requests immediately, but the previous
       // findings stay current until a successful check replaces them.
       const published = () =>
         current() && fixes.get(doc)?.candidates === candidates;
       fixes.set(doc, { draft, current: published, candidates });
-      const items = results.map((finding) => {
-        const { start, end, message, renamed, severity: level } = finding;
-        const item = new Diagnostic(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          message,
-          severity[level],
-        );
-        item.source = "Spook templates";
-        if (finding.missing) sayMissing(item, finding.missing);
-        if (renamed) item.code = "template.renamed";
-        if (finding.stateFix) {
-          item.code = "template.state";
-          candidates.set(item, finding);
-        }
-        return item;
-      });
-      // Local checks may arrive first or last, or be disabled independently.
-      // Keep the diagnostic with the Quick Fix only at the identical span.
+
       const key = doc.uri.toString();
       reconcile.delete(key);
-      if (results.some((finding) => finding.localCode)) {
+      if (findings.some((finding) => finding.localCode)) {
         let shown: Diagnostic[] | undefined;
         function publish() {
           if (!published()) return;
-          const local = new Set<string>();
-          for (const { source, code, range } of languages.getDiagnostics(
-            doc.uri,
-          )) {
-            if (
-              source !== "Spook" ||
-              (code !== "action.unknown" && code !== "target.missing")
-            )
-              continue;
-            local.add(
-              [code, doc.offsetAt(range.start), doc.offsetAt(range.end)].join(
-                ":",
-              ),
-            );
-          }
-          const visible = items.filter((_, index) => {
-            const { localCode, start, end } = results[index];
-            return !localCode || !local.has([localCode, start, end].join(":"));
-          });
+          const visible = withoutLocal(doc, items, findings);
           if (
             shown?.length === visible.length &&
             shown.every((item, i) => visible[i] === item)
@@ -208,22 +242,11 @@ export function registerTemplateChecks(
         reconcile.set(key, publish);
         publish();
       } else issues.set(doc.uri, items);
-      if (explicit) showEveryProblem(doc.uri);
-      if (explicit && scopes.length > limit)
-        void window.showWarningMessage(
-          t("Spook checked only the first 24 sections containing templates."),
-        );
-      else if (explicit && scopes.length)
-        window.setStatusBarMessage(
-          results.length
-            ? countText(
-                results.length,
-                "Spook: {0} template finding in Problems",
-                "Spook: {0} template findings in Problems",
-              )
-            : t("Spook: No template issues found"),
-          4000,
-        );
+
+      if (explicit) {
+        showEveryProblem(doc.uri);
+        tellOutcome(scopes.length, findings.length);
+      }
     } catch (error) {
       // An answer about an earlier text cannot stand in for this one.
       if (latest() && !fixes.has(doc)) issues.delete(doc.uri);

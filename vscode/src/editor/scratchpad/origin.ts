@@ -12,6 +12,7 @@ import {
   type TextDocumentChangeEvent,
 } from "vscode";
 import { t } from "../../i18n.ts";
+import { tabUri } from "./files.ts";
 import { lookFor, writeAt, type Place } from "./place.ts";
 
 // Where the template of a scratch comes from. Only in memory: it holds a piece
@@ -97,11 +98,7 @@ export function origins() {
   async function show(origin: Origin, doc: TextDocument, place: Place) {
     // The scratch keeps its own column, so go where the YAML already is.
     const column = window.tabGroups.all.find(({ tabs }) =>
-      tabs.some(
-        ({ input }) =>
-          (input as { uri?: Uri } | undefined)?.uri?.toString() ===
-          origin.uri.toString(),
-      ),
+      tabs.some((tab) => tabUri(tab)?.toString() === origin.uri.toString()),
     )?.viewColumn;
     await window.showTextDocument(doc, {
       viewColumn: column ?? ViewColumn.Active,

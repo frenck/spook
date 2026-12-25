@@ -1,5 +1,6 @@
 import type { Call } from "../../used-by/fit.ts";
-import { identifier, tags, templatePath, type Token } from "../imports.ts";
+import { importIn } from "../imports.ts";
+import { identifier, tags, type Word } from "../tags.ts";
 import { bracketed, macroDefinitions } from "./definitions.ts";
 
 type Target = {
@@ -22,24 +23,7 @@ export type MacroUse = {
 
 type Names = Map<string, Target>;
 
-function imports(words: Token[], names: Names) {
-  const [tag, file, operation] = words;
-  const path = file && templatePath(file.value);
-  const whole = tag.value === "import";
-  // The name of the file can come from somewhere else. Then nobody knows it.
-  if (!path || operation?.value !== (whole ? "as" : "import")) return;
-  for (let i = 3; words[i] && identifier.test(words[i].value); i++) {
-    const name = words[i];
-    if (!whole && words[i + 1]?.value === "as") i += 2;
-    const alias = words[i];
-    if (!alias || !identifier.test(alias.value)) return;
-    names.set(alias.value, whole ? { path } : { path, macro: name.value });
-    if (whole || words[i + 1]?.value !== ",") return;
-    i++;
-  }
-}
-
-function callAt(words: Token[], open: number): Call | undefined {
+function callAt(words: Word[], open: number): Call | undefined {
   if (words[open]?.value !== "(") return;
   const list = bracketed(words, open);
   if (!list) return;
@@ -58,7 +42,7 @@ function callAt(words: Token[], open: number): Call | undefined {
 }
 
 // Another name for the same macro, like the function made of it.
-function sameMacro(words: Token[], names: Names): Target | undefined {
+function sameMacro(words: Word[], names: Names): Target | undefined {
   const [, , equals, value, pipe, filter] = words;
   if (equals?.value !== "=" || !value) return;
   const target = names.get(value.value);
@@ -82,7 +66,7 @@ export function macroUses(source: string, self?: string): MacroUse[] {
   const outside: { names: Names; owner?: string }[] = [];
   let owner: string | undefined;
 
-  function collect(words: Token[], from: number) {
+  function collect(words: Word[], from: number) {
     let depth = 0;
     for (let i = from; i < words.length; i++) {
       const { value, start } = words[i];
@@ -117,10 +101,10 @@ export function macroUses(source: string, self?: string): MacroUse[] {
     }
   }
 
-  for (const { statement, words } of tags(source)) {
+  for (const { kind, words } of tags(source)) {
     const [tag, name] = words;
     if (!tag) continue;
-    if (!statement) {
+    if (kind === "expression") {
       collect(words, 0);
       continue;
     }
@@ -128,7 +112,8 @@ export function macroUses(source: string, self?: string): MacroUse[] {
     switch (tag.value) {
       case "import":
       case "from":
-        imports(words, names);
+        for (const { alias, target } of importIn(words)?.names ?? [])
+          names.set(alias.value, target);
         break;
       case "for": {
         const list = words.findIndex(({ value }) => value === "in");

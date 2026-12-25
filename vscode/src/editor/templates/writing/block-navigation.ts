@@ -11,8 +11,9 @@ import {
   type TextDocument,
 } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
-import { jinjaFiles, templateSelector, templateText } from "../source.ts";
-import { blockAt, templateBlocks, templateTags, type Tag } from "./blocks.ts";
+import { jinjaFiles, templateSelector, templateAround } from "../source.ts";
+import { everyTag, type Tag } from "../tags.ts";
+import { blockAt, templateBlocks } from "./blocks.ts";
 
 // Which {% endif %} belongs to which {% if %}: show it, go there, fold it.
 export function registerTemplateBlocks(resolve: ResolveSource): Disposable {
@@ -25,7 +26,7 @@ export function registerTemplateBlocks(resolve: ResolveSource): Disposable {
     const cursor = doc.offsetAt(position);
     const source = await resolve(doc, cursor);
     if (token.isCancellationRequested || !source?.current()) return;
-    const template = templateText(source, cursor - source.start);
+    const template = templateAround(source, cursor - source.start);
     const found = template && blockAt(template.source, template.at);
     if (!found) return;
 
@@ -38,7 +39,7 @@ export function registerTemplateBlocks(resolve: ResolveSource): Disposable {
     return {
       index: found.index,
       names: found.tags.map(({ name, nameStart }) =>
-        range(nameStart, nameStart + name!.length),
+        range(nameStart, nameStart + name.length),
       ),
       tags: found.tags.map(({ start, end }) => range(start, end)),
     };
@@ -83,8 +84,8 @@ export function registerTemplateBlocks(resolve: ResolveSource): Disposable {
         for (const tags of templateBlocks(text))
           for (let index = 1; index < tags.length; index++)
             between(tags[index - 1], tags[index]);
-        for (const { start, end } of templateTags(text)) {
-          if (!text.startsWith("{#", start) || line(end) === line(start))
+        for (const { kind, start, end, finished } of everyTag(text)) {
+          if (kind !== "comment" || !finished || line(end) === line(start))
             continue;
           folds.push(
             new FoldingRange(line(start), line(end), FoldingRangeKind.Comment),

@@ -12,7 +12,8 @@ import type {
   ResolveSource,
 } from "../../completion/source.ts";
 import { isJinjaFile, templateSelector } from "../source.ts";
-import { betweenTags, snippetPosition } from "./position.ts";
+import { readsToTheEnd } from "../tags.ts";
+import { snippetPosition } from "./position.ts";
 
 const snippets = [
   ["if", "if … endif", "{% if ${1:condition} %}\n  ${2:result}\n{% endif %}$0"],
@@ -39,7 +40,7 @@ const macro = [
 ];
 
 function fits({ jinja, kind, text }: CompletionSource, offset: number) {
-  if (jinja) return betweenTags(text.slice(0, offset));
+  if (jinja) return readsToTheEnd(text.slice(0, offset));
   return (
     (kind === "automation" || kind === "script") &&
     snippetPosition(text, offset, kind)

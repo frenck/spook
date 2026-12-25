@@ -1,20 +1,24 @@
 import type { CompletionSource } from "../../completion/source.ts";
-import { templateText } from "../source.ts";
-import { templateTags } from "./blocks.ts";
+import { templateAround } from "../source.ts";
+import { everyTag } from "../tags.ts";
+import { setsAtOnce, statements, type BlockTag } from "./blocks.ts";
 
-const opening =
-  /^\{%([-+]?)\s*(if|for|macro|call|filter|set)\b((?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?)([-+]?)%\}$/;
+// The blocks that people write all the time.
+const closed = new Set(["if", "for", "macro", "call", "filter", "set"]);
 
-function opens(name: string, rest: string) {
-  if (name === "set") return !rest.includes("=");
-  return ["if", "for", "macro", "call", "filter"].includes(name);
+const opens = (tag: BlockTag) => closed.has(tag.name) && !setsAtOnce(tag);
+
+// The start of a block, on a line that begins with it and ends with a tag.
+function opening(line: string) {
+  const last = [...everyTag(line)].at(-1);
+  if (last?.kind !== "statement" || !last.finished || last.end < line.length)
+    return;
+  const [first] = statements(line);
+  if (first?.start === 0 && opens(first)) return first;
 }
 
 // A line with nothing but the start of a block.
-export function startsBlock(line: string) {
-  const match = opening.exec(line.trim());
-  return !!match && opens(match[2], match[3]);
-}
+export const startsBlock = (line: string) => !!opening(line.trim());
 
 type Open = { name: string; start: number; indent: string };
 
@@ -27,24 +31,27 @@ export function closingTag(
   const { text } = source;
   const lineStart = text.lastIndexOf("\n", lineEnd - 1) + 1;
   const line = text.slice(lineStart, lineEnd);
-  const match = opening.exec(line.trim());
-  if (!match || !opens(match[2], match[3])) return;
+  const written = line.trim();
+  const name = opening(written)?.name;
+  if (!name) return;
 
-  const scalar = templateText(source, lineEnd);
+  const scalar = templateAround(source, lineEnd);
   // Text in quotes folds its lines, so it has no lines to indent.
   if (!scalar || scalar.yamlQuote) return;
   const { source: template, offsets } = scalar;
   const start = offsets.indexOf(lineStart + line.search(/\S/));
   if (start < 0) return;
 
-  const name = match[2];
-  const closing = "{%" + match[1] + " end" + name + " " + match[4] + "%}";
+  const sign = (at: number) => (/[-+]/.test(written[at]) ? written[at] : "");
+  const before = sign(2);
+  const after = sign(written.length - 3);
+  const closing = `{%${before} end${name} ${after}%}`;
   const stack: Open[] = [];
-  for (const found of templateTags(template)) {
+  for (const found of statements(template)) {
     const word = found.name;
-    if (!word || word === "raw" || word === "endraw") continue;
+    if (word === "raw" || word === "endraw") continue;
     const indent = indentAt(template, found.start);
-    if (opens(word, found.rest)) {
+    if (opens(found)) {
       stack.push({ name: word, start: found.start, indent });
       continue;
     }

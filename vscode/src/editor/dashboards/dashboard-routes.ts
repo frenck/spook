@@ -6,7 +6,8 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
-import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
+import { linkPlaces } from "./dashboard-position.ts";
+import { opaque } from "./layout.ts";
 import { parseDashboard } from "./reference-source.ts";
 
 type Link = { path: string; encoded?: string; start: number; end: number };
@@ -24,14 +25,6 @@ function draft(text: string, parsed = parseDashboard(text)) {
     !contents.has("strategy")
   )
     return contents;
-}
-
-function opaqueView(view: YAMLMap) {
-  const type = view.get("type");
-  return (
-    view.has("strategy") ||
-    (typeof type === "string" && type.startsWith("custom:"))
-  );
 }
 
 type ViewRoute = { route: Route; view: YAMLMap; start: number; named: boolean };
@@ -61,7 +54,7 @@ function viewRoutes(
       dashboardId === undefined ? `/${slug}` : `/${dashboardId}/${slug}`;
     const number = Number(slug);
     if (
-      opaqueView(view) ||
+      opaque(view) ||
       routes.has(path) ||
       (Number.isInteger(number) &&
         number >= 0 &&
@@ -162,21 +155,6 @@ export function savedViewPath(
   return path;
 }
 
-function* navigation(root: YAMLMap) {
-  const views = root.get("views", true);
-  if (isSeq(views))
-    for (const view of views.items)
-      if (isMap(view) && !opaqueView(view) && view.get("subview") === true)
-        yield view.get("back_path", true);
-  for (const action of dashboardActions(root, true))
-    if (action.get("action") === "navigate")
-      yield action.get("navigation_path", true);
-  // Older area cards use a direct path until a tap action overrides it.
-  for (const card of dashboardCards(root, true))
-    if (card.get("type") === "area" && !card.get("tap_action"))
-      yield card.get("navigation_path", true);
-}
-
 export function dashboardLinks(text: string): Link[] {
   const root = draft(text);
   return root ? navigationLinks(root) : [];
@@ -230,7 +208,8 @@ export function navigationPath(value: string) {
 
 function navigationLinks(root: YAMLMap) {
   const links: Link[] = [];
-  for (const value of navigation(root)) {
+  for (const [owner, field] of linkPlaces(root)) {
+    const value = owner.get(field, true);
     if (
       !isScalar(value) ||
       value.tag ||

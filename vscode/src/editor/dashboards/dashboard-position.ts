@@ -1,7 +1,6 @@
 import { pictureFields } from "./picture-fields.ts";
 import { cardSlots } from "./card-position.ts";
 import { dashboardCards, opaque } from "./layout.ts";
-export { dashboardCards } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
 import { referenceSource, safeMaps } from "./reference-source.ts";
 import { isMap, isScalar, isSeq, type parseDocument, type YAMLMap } from "yaml";
@@ -290,28 +289,28 @@ function themeCursor(text: string, cursor: number) {
   }
 }
 
-export function* navigationSlots(root: YAMLMap, safe: Set<YAMLMap>) {
-  for (const view of rows(root.get("views", true))) {
-    const subview = view.get("subview", true);
-    if (
-      safe.has(view) &&
-      isScalar(subview) &&
-      !subview.tag &&
-      !subview.anchor &&
-      subview.value === true
-    )
-      yield view.get("back_path", true);
-  }
+// Every place that holds a link to a view: what it is in, and the field.
+export function* linkPlaces(root: YAMLMap): Generator<[YAMLMap, string]> {
+  for (const view of rows(root.get("views", true)))
+    if (!opaque(view) && view.get("subview") === true)
+      yield [view, "back_path"];
+  // Older area cards use a direct path until a tap action overrides it.
   for (const card of dashboardCards(root, true))
-    if (
-      safe.has(card) &&
-      card.get("type") === "area" &&
-      !card.get("tap_action")
-    )
-      yield card.get("navigation_path", true);
+    if (card.get("type") === "area" && !card.get("tap_action"))
+      yield [card, "navigation_path"];
   for (const row of dashboardActions(root, true))
-    if (safe.has(row) && row.get("action") === "navigate")
-      yield row.get("navigation_path", true);
+    if (row.get("action") === "navigate") yield [row, "navigation_path"];
+}
+
+// Those that are safe to complete or change, without anything around them that
+// can make it something else.
+export function* navigationSlots(root: YAMLMap, safe: Set<YAMLMap>) {
+  for (const [owner, field] of linkPlaces(root)) {
+    const subview = owner.get("subview", true);
+    if (field === "back_path" && isScalar(subview))
+      if (subview.tag || subview.anchor) continue;
+    if (safe.has(owner)) yield owner.get(field, true);
+  }
 }
 
 // Let YAML identify the full scalar, including in flow mappings. Leave

@@ -6,7 +6,7 @@ import {
 import { attributeChoices, changeChoices } from "./attributes.ts";
 import { countChoices } from "./counts.ts";
 import type { CompletionSource } from "../../completion/source.ts";
-import { templatePosition, templateText } from "../source.ts";
+import { templatePosition, templateAround } from "../source.ts";
 
 export type NamedTemplate = { start: number; query: string; quote: string };
 
@@ -61,7 +61,7 @@ export function namedTemplate(
   )
     return;
 
-  const { yamlQuote } = templateText(source, cursor) ?? {};
+  const { yamlQuote } = templateAround(source, cursor) ?? {};
   return { start, query, quote: yamlQuote === "'" ? '"' : "'" };
 }
 

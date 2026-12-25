@@ -1,6 +1,6 @@
 import { countText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { Listeners } from "../templates/render.ts";
+import { listenerRows, type Listeners } from "../templates/answer.ts";
 
 const maxLines = 500;
 const maxLength = 20_000;
@@ -74,26 +74,12 @@ export function shownResult(value: unknown): Shown {
   };
 }
 
-function few(names: string[]) {
-  const rest = names.length - maxNames;
-  return (
-    names.slice(0, maxNames).join(", ") +
-    (rest > 0 ? " " + t("and {0} more", rest) : "")
-  );
-}
-
 // Home Assistant does not run this one again by itself.
 export const standsStill = ({ all, entities, domains, time }: Listeners) =>
   !all && !time && !entities.length && !domains.length;
 
 // What makes the result change.
-export function listensTo({ all, entities, domains, time }: Listeners) {
-  const rows: string[] = [];
-  if (all) rows.push(t("All entity states"));
-  else {
-    if (entities.length) rows.push(t("Entities · {0}", few(entities)));
-    if (domains.length) rows.push(t("Domains · {0}", few(domains)));
-  }
-  if (time) rows.push(t("Time · every minute"));
+export function listensTo(listeners: Listeners) {
+  const rows = listenerRows(listeners, maxNames);
   return rows.length ? rows : [t("Nothing in your home")];
 }

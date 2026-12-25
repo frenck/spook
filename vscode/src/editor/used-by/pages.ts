@@ -16,9 +16,9 @@ import {
 } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
-import { readsToTheEnd } from "../templates/imports.ts";
 import { macroPath, type macroFiles } from "../templates/macros/files.ts";
 import { isJinjaFile } from "../templates/source.ts";
+import { readsToTheEnd } from "../templates/tags.ts";
 import type { Folder } from "./files.ts";
 import {
   blueprintSubject,

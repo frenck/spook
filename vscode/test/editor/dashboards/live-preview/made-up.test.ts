@@ -9,7 +9,7 @@ import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.
 import {
   applyEdits,
   type Edit,
-} from "../../../../src/editor/dashboards/live-preview/text-change.ts";
+} from "../../../../src/editor/dashboards/live-preview/edits.ts";
 import { draftVersions } from "../../../../src/editor/dashboards/live-preview/versions.ts";
 import {
   asShown,

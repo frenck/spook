@@ -1,28 +1,9 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../../protocol/values.ts";
-import { listenersOf, type Listeners } from "./render.ts";
+import { answerOf, renderRequest, type Answer } from "./answer.ts";
 
 // From here on, a template takes long, and gets a rest before it runs again.
 export const slow = 1000;
 export const rest = 60_000;
-// Home Assistant stops a template that takes longer. In seconds.
-export const limit = 2;
-
-export type Answer =
-  | { result: unknown; listeners?: Listeners }
-  // Home Assistant says what is wrong with the template.
-  | { error: string }
-  // Home Assistant did not take it, or stopped it.
-  | { refused: unknown };
-
-function answerOf(event: unknown): Answer | undefined {
-  if (!mapping(event)) return;
-  if (typeof event.error === "string")
-    return event.level === "WARNING" ? undefined : { error: event.error };
-  if (!("result" in event)) return;
-  const listeners = listenersOf(event.listeners);
-  return { result: event.result, ...(listeners && { listeners }) };
-}
 
 // What one template comes out to, from now on. One that takes long stops after
 // its first result: whoever asked decides when it runs again.
@@ -64,17 +45,7 @@ export function followTemplate(
   }
 
   const settled = client
-    .subscribe(
-      "render_template",
-      {
-        template,
-        ...(variables && { variables }),
-        strict: true,
-        report_errors: true,
-        timeout: limit,
-      },
-      hear,
-    )
+    .subscribe("render_template", renderRequest(template, variables), hear)
     .then(
       (unsubscribe) => {
         confirmed = true;

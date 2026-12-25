@@ -3,10 +3,10 @@ import type { CompletionSource } from "../completion/source.ts";
 
 const jinja = /\{[{%#]/;
 
-// Linked projections stop just before the line break separating two
-// sections. Restore that break for chomping, without reading sibling YAML
-// into the parser or changing the offsets of the selected text.
-export function templateText(
+// The YAML of a section. Linked projections stop just before the line break
+// separating two sections. Restore that break for chomping, without reading
+// sibling YAML into the parser or changing the offsets of the selected text.
+export function sectionText(
   source: CompletionSource,
   document: { getText(): string },
 ) {
@@ -44,6 +44,35 @@ export function templateValue(text: string, node: Scalar) {
   )
     return value.slice(0, -1);
   return value;
+}
+
+// Match decoded tokens to their original UTF-16 offsets. YAML may have
+// folded whitespace or doubled quotes. Decline other escapes if uncertain.
+export function scalarOffsets(text: string, node: Scalar, decoded: string) {
+  if (!node.range) return;
+  let [i, end] = node.range;
+  const single = node.type === "QUOTE_SINGLE";
+  const double = node.type === "QUOTE_DOUBLE";
+  if (single || double) {
+    i++;
+    end--;
+  }
+  if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED")
+    i = text.indexOf("\n", i) + 1;
+  const result: number[] = [];
+  for (let at = 0; at < decoded.length; at++) {
+    if (/\s/.test(decoded[at])) continue;
+    while (i < end && /\s/.test(text[i])) i++;
+    if (i >= end) return;
+    result[at] = i;
+    if (single && text[i] === "'" && text[i + 1] === "'") i++;
+    else if (double && text[i] === "\\") {
+      if (!/["\\]/.test(text[i + 1])) return;
+      i++;
+    }
+    if (text[i++] !== decoded[at]) return;
+  }
+  return result;
 }
 
 // Read the scalar itself. Reconstructing it from source lines loses YAML

@@ -21,7 +21,7 @@ type Source = Pick<CompletionSource, "text" | "jinja">;
 
 // The template around the cursor, without its YAML quotes. A .jinja file is
 // one template from start to end.
-export function templateText({ text, jinja }: Source, cursor: number) {
+export function templateAround({ text, jinja }: Source, cursor: number) {
   if (!jinja) return scalarAt(text, cursor);
   const offsets = Array.from({ length: text.length + 1 }, (_, at) => at);
   return { source: text, offsets, at: cursor, yamlQuote: undefined };
@@ -33,7 +33,7 @@ export function templatePosition(source: Source, cursor: number) {
         source.text,
         cursor,
         undefined,
-        templateText(source, cursor),
+        templateAround(source, cursor),
       )
     : jinjaPosition(source.text, cursor);
 }

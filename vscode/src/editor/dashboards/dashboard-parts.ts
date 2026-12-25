@@ -5,7 +5,8 @@ import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
-import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
+import { dashboardActions } from "./dashboard-position.ts";
+import { dashboardCards } from "./layout.ts";
 
 export type DashboardPart = {
   kind: "view" | "section" | "card" | "badge";

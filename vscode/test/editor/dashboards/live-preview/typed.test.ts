@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEdits } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
+import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
 import {
   difference,
   moveEdit,

@@ -5,8 +5,10 @@ import { referenceSource } from "./reference-source.ts";
 import { rows } from "../completion/action-position.ts";
 import { validTargetId } from "../targets/target-references.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
+import { textRange } from "../yaml/text-range.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
-import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
+import { dashboardActions } from "./dashboard-position.ts";
+import { dashboardCards } from "./layout.ts";
 
 type Reference = {
   kind: TargetKind;
@@ -27,19 +29,14 @@ export function partEntities(
     for (const item of isSeq(node) ? node.items : [node]) {
       if (
         !isScalar(item) ||
-        !item.range ||
         item.tag ||
         item.anchor ||
         typeof item.value !== "string" ||
         !validTargetId(kind, item.value)
       )
         continue;
-      const quote =
-        item.type === "QUOTE_SINGLE" || item.type === "QUOTE_DOUBLE" ? 1 : 0;
-      const start = item.range[0] + quote;
-      const end = item.range[1] - quote;
-      if (text.slice(start, end) === item.value)
-        result.push({ kind, value: item.value, start, end });
+      const range = textRange(text, item);
+      if (range) result.push({ kind, value: item.value, ...range });
     }
   }
 

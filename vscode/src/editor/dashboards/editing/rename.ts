@@ -1,14 +1,8 @@
 import { t } from "../../../i18n.ts";
-import {
-  isAlias,
-  isCollection,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-} from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { insideQuotes, textRange } from "../../yaml/text-range.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
+import { isWrittenOut } from "../reference-source.ts";
 import { matchesDashboardYaml } from "./cards.ts";
 
 export type Change = { start: number; end: number; text: string };
@@ -34,17 +28,7 @@ function source(text: string, id?: string) {
         return;
     }
   }
-  let unsupported = false;
-  visit(doc, (_, node) => {
-    if (
-      isAlias(node) ||
-      ((isCollection(node) || isScalar(node)) && (node.tag || node.anchor))
-    ) {
-      unsupported = true;
-      return visit.BREAK;
-    }
-  });
-  if (unsupported) return;
+  if (!isWrittenOut(doc, { orMerged: true })) return;
   return { doc, views, ...index };
 }
 
@@ -56,24 +40,16 @@ function declaration(text: string, data: Source, id: string, offset: number) {
     const node = view.get("path", true);
     if (!isScalar(node) || typeof node.value !== "string" || !node.range)
       continue;
-    const [from, to] = node.range;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = from + quote;
-    const end = to - quote;
-    if (
-      offset < start ||
-      offset > end ||
-      !node.value ||
-      text.slice(start, end) !== node.value
-    )
+    const [from] = node.range;
+    const range = textRange(text, node);
+    if (!node.value || !range || offset < range.start || offset > range.end)
       continue;
     if (
       data.routes.some(
         (r) => r.start === from && r.path === "/" + id + "/" + node.value,
       )
     )
-      return { name: node.value, start, end };
+      return { name: node.value, ...range };
   }
 }
 
@@ -112,14 +88,15 @@ function changes(
   const edits: Change[] = [];
   visit(data.doc, {
     Scalar(_, node) {
-      if (!node.range || typeof node.value !== "string") return;
+      const range = insideQuotes(node);
+      if (!node.range || !range || typeof node.value !== "string") return;
       const from = node.range[0];
-      const quoted =
-        node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE";
-      const start = from + Number(quoted);
+      const { start } = range;
       if (field && start === field.start) {
         node.value = field.text;
-        edits.push(quoted ? field : { ...field, text: plainName(field.text) });
+        edits.push(
+          start > from ? field : { ...field, text: plainName(field.text) },
+        );
       } else if (links.has(from)) {
         const encoded = links.get(from)?.encoded;
         const original = encoded ?? oldPath;

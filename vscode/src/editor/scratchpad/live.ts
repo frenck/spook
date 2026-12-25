@@ -1,13 +1,7 @@
 import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import {
-  followTemplate,
-  limit,
-  rest,
-  slow,
-  type Answer,
-} from "../templates/follow.ts";
-import type { Listeners } from "../templates/render.ts";
+import { limit, type Answer, type Listeners } from "../templates/answer.ts";
+import { followTemplate, rest, slow } from "../templates/follow.ts";
 
 export type Question = {
   text: string;

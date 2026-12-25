@@ -3,7 +3,7 @@ import { isNote } from "../targets/template-references.ts";
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
-import { scalarOffsets } from "./calls/problems.ts";
+import { scalarOffsets } from "./decoded.ts";
 import { scanCalls } from "./calls/scan.ts";
 
 type Fix = { entity: string; state: string; suggestion: string };

@@ -15,7 +15,6 @@ import {
   type QuickInputButton,
   type QuickPickItem,
   type TextDocument,
-  type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { agoText, t } from "../../i18n.ts";
@@ -27,7 +26,7 @@ import { templateHover } from "../templates/template-hover.ts";
 import { isScratch, scratchScheme } from "./address.ts";
 import { scratchChecks } from "./checks.ts";
 import { example } from "./example.ts";
-import { scratchFiles, scratchTabs, scratchUri } from "./files.ts";
+import { scratchFiles, scratchTabs, scratchUri, tabUri } from "./files.ts";
 import { origins, type Origin } from "./origin.ts";
 import { resultPanel, type Home, type Subject } from "./panel.ts";
 import { recordedSamples, type Sample } from "./samples.ts";
@@ -448,8 +447,8 @@ export function registerScratchpad(
       void store.opened(editor.document.uri.authority).catch(() => undefined);
     }),
     window.tabGroups.onDidChangeTabs(({ closed }) => {
-      const ids = closed.flatMap(({ input }) => {
-        const uri = (input as { uri?: Uri } | undefined)?.uri;
+      const ids = closed.flatMap((tab) => {
+        const uri = tabUri(tab);
         return uri && isScratch(uri) ? [uri.authority] : [];
       });
       for (const id of new Set(ids)) {

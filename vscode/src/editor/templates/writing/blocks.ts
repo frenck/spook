@@ -1,36 +1,21 @@
-export type Tag = {
-  start: number;
-  end: number;
-  // Only statements have a name, like if or endfor.
-  name?: string;
-  nameStart: number;
-  rest: string;
-};
+import { everyTag, type Tag } from "../tags.ts";
 
-const anyTag =
-  /\{#[\s\S]*?#\}|\{\{(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?\}\}|\{%[-+]?\s*(\w*)((?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?)%\}/g;
+// A tag of a block, like if or endfor, with where its name is.
+export type BlockTag = Tag & { name: string; nameStart: number };
 
-// Every comment, expression and statement of a template, in order.
-export function templateTags(source: string): Tag[] {
-  const found: Tag[] = [];
-  const pattern = new RegExp(anyTag);
-  let match;
-  while ((match = pattern.exec(source))) {
-    const [text, name, rest = ""] = match;
-    const start = match.index;
-    const nameStart = name ? start + text.indexOf(name) : start;
-    found.push({ start, end: start + text.length, name, nameStart, rest });
-
-    // Whatever stands in a raw block only looks like a tag.
-    if (name !== "raw") continue;
-    const end = /\{%[-+]?\s*endraw\b/g;
-    end.lastIndex = pattern.lastIndex;
-    const closing = end.exec(source);
-    if (!closing) break;
-    pattern.lastIndex = closing.index;
+// Every finished statement. One that is not finished does not take the ones
+// behind it along.
+export function* statements(source: string): Generator<BlockTag> {
+  for (const tag of everyTag(source)) {
+    const [name] = tag.words;
+    if (tag.kind === "statement" && tag.finished && name)
+      yield { ...tag, name: name.value, nameStart: name.start };
   }
-  return found;
 }
+
+// {% set a = 1 %} is complete, {% set a %} goes on until its {% endset %}.
+export const setsAtOnce = ({ name, words }: BlockTag) =>
+  name === "set" && words.some(({ value }) => value === "=");
 
 const openers = new Set([
   ...["if", "for", "macro", "call", "filter", "set", "raw"],
@@ -38,12 +23,11 @@ const openers = new Set([
 ]);
 
 // The tags that belong together: {% if %}, its {% else %} and its {% endif %}.
-export function templateBlocks(source: string): Tag[][] {
-  const blocks: Tag[][] = [];
-  const open: Tag[][] = [];
-  for (const tag of templateTags(source)) {
+export function templateBlocks(source: string): BlockTag[][] {
+  const blocks: BlockTag[][] = [];
+  const open: BlockTag[][] = [];
+  for (const tag of statements(source)) {
     const { name } = tag;
-    if (!name) continue;
     if (name === "elif" || name === "else") {
       const owner = open.at(-1);
       const takes = owner?.[0].name;
@@ -54,10 +38,7 @@ export function templateBlocks(source: string): Tag[][] {
       if (at < 0) continue;
       const [block] = open.splice(at);
       blocks.push([...block, tag]);
-    } else if (openers.has(name)) {
-      // {% set a = 1 %} is complete, {% set a %} is not.
-      if (name !== "set" || !tag.rest.includes("=")) open.push([tag]);
-    }
+    } else if (openers.has(name) && !setsAtOnce(tag)) open.push([tag]);
   }
   return blocks;
 }
@@ -67,7 +48,7 @@ export function templateBlocks(source: string): Tag[][] {
 export function blockAt(source: string, offset: number) {
   for (const tags of templateBlocks(source)) {
     const index = tags.findIndex(({ start, end, name, nameStart }) => {
-      const nameEnd = nameStart + name!.length;
+      const nameEnd = nameStart + name.length;
       return (
         (offset >= start && offset <= nameEnd) ||
         (offset >= end - 2 && offset <= end)

@@ -13,10 +13,10 @@ import {
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
+import { applyEdits } from "./edits.ts";
 import { same } from "./plan.ts";
 import { Refusal, type Reason } from "./refusal.ts";
 import { pathAt, readShown, type Trusted } from "./shown.ts";
-import { applyEdits } from "./text-change.ts";
 import { difference } from "./typed.ts";
 import { draftVersions, type Version } from "./versions.ts";
 

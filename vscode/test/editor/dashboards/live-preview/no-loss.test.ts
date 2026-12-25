@@ -7,10 +7,8 @@ import {
   readShown,
   trustIn,
 } from "../../../../src/editor/dashboards/live-preview/shown.ts";
-import {
-  applyEdits,
-  changeText,
-} from "../../../../src/editor/dashboards/live-preview/text-change.ts";
+import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
+import { changeText } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
 import { difference } from "../../../../src/editor/dashboards/live-preview/typed.ts";
 import { draftVersions } from "../../../../src/editor/dashboards/live-preview/versions.ts";
 

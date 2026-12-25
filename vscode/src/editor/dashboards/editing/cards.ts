@@ -1,7 +1,4 @@
 import {
-  isAlias,
-  isCollection,
-  isScalar,
   isMap,
   isSeq,
   parseDocument,
@@ -12,6 +9,7 @@ import {
 import { parseDraft } from "../../drafts/draft.ts";
 import { dashboardOutline } from "../../navigation/dashboard-outline.ts";
 import type { OutlineItem } from "../../navigation/outline-item.ts";
+import { isWrittenOut } from "../reference-source.ts";
 
 export type Operation = "duplicate" | "up" | "down" | "copy";
 
@@ -31,6 +29,8 @@ function lineEnd(text: string, offset: number) {
 
 // Move complete lines, keeping the separator (and final newline) in place.
 // The YAML range starts after the dash and can omit trailing comments.
+// `units` in live-preview/places.ts does the same for a whole list. That one
+// also needs the blank lines, and only gets the short kind of line breaks.
 export function span(text: string, list: YAMLSeq, index: number) {
   const map = list.items[index];
   if (!isMap(map) || !map.range || typeof map.get("type") !== "string") return;
@@ -119,6 +119,8 @@ export function cardAt(text: string, offset: number) {
     prettyErrors: false,
   });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
+  if (!isWrittenOut(doc, { orMerged: true })) return;
+
   const starts = cardStarts(dashboardOutline(doc.contents));
   let found:
     | {
@@ -128,15 +130,7 @@ export function cardAt(text: string, offset: number) {
         block: NonNullable<ReturnType<typeof span>>;
       }
     | undefined;
-  let unsafe = false;
   visit(doc, (index, node, path) => {
-    if (
-      isAlias(node) ||
-      ((isCollection(node) || isScalar(node)) && (node.tag || node.anchor))
-    ) {
-      unsafe = true;
-      return visit.BREAK;
-    }
     if (!isMap(node) || !node.range || !starts.has(node.range[0])) return;
     const list = path.at(-1);
     if (offset >= node.range[0] && offset < node.range[1]) found = undefined;
@@ -145,7 +139,7 @@ export function cardAt(text: string, offset: number) {
     if (block && offset >= block.start && offset <= block.end)
       found = { list, index, card: node, block };
   });
-  if (!found || unsafe) return;
+  if (!found) return;
   const { list, index, card, block } = found;
   const previous = span(text, list, index - 1);
   const next = span(text, list, index + 1);

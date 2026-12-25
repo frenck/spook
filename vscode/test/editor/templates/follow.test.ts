@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import {
-  followTemplate,
-  limit,
-  slow,
-  type Answer,
-} from "../../../src/editor/templates/follow.ts";
+import { limit, type Answer } from "../../../src/editor/templates/answer.ts";
+import { followTemplate, slow } from "../../../src/editor/templates/follow.ts";
 
 const listeners = { all: false, entities: [], domains: [], time: true };
 

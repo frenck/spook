@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  applyEdits,
-  changeText,
-  namesIn,
-} from "../../../../src/editor/dashboards/live-preview/text-change.ts";
+import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
+import { changeText } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
+import { namesIn } from "../../../../src/editor/dashboards/live-preview/sources.ts";
 import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import { readShown } from "../../../../src/editor/dashboards/live-preview/shown.ts";
 

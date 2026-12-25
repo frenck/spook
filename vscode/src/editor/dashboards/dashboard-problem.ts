@@ -1,4 +1,5 @@
 import { isScalar } from "yaml";
+import { textRange } from "../yaml/text-range.ts";
 
 export type Problem = {
   start: number;
@@ -8,20 +9,16 @@ export type Problem = {
   replacement?: string;
 };
 
+// A name that somebody wrote right here, and where it is.
 export function literal(node: unknown, text: string) {
   if (
     !isScalar(node) ||
-    !node.range ||
     node.tag ||
     node.anchor ||
     typeof node.value !== "string" ||
     !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(node.value)
   )
     return;
-  const quote =
-    node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-  const start = node.range[0] + quote;
-  const end = node.range[1] - quote;
-  if (text.slice(start, end) === node.value)
-    return { start, end, value: node.value };
+  const range = textRange(text, node);
+  if (range) return { ...range, value: node.value };
 }
