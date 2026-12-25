@@ -371,6 +371,7 @@ export function registerTraceViewer(
   ) {
     const { steps, ranges, run } = snapshot;
     const step = steps[index];
+    const sentence = runSentence(snapshot, lineOf(editor.document, snapshot));
     snapshot.index = index;
     const previous = painted.get(editor);
     if (previous?.snapshot === snapshot) previous.update(step);
@@ -411,10 +412,10 @@ export function registerTraceViewer(
       step && stepOutcome(step),
       step && !range && t("Source unavailable"),
       step && t("Browse recorded steps"),
-      runSentence(snapshot, lineOf(editor.document, snapshot)),
+      sentence,
     );
     status.tooltip = [
-      runSentence(snapshot, lineOf(editor.document, snapshot)),
+      sentence,
       runTimestamp(snapshot.clock, run),
       step && stepName(snapshot, step),
       step?.path,
@@ -709,7 +710,7 @@ export function registerTraceViewer(
           description: stepOutcome(step) + " · " + elapsed(step, s.run),
           detail: [
             step.path,
-            !s.ranges.has(step.path) && "No source",
+            !s.ranges.has(step.path) && t("No source"),
             errorHere(s, step),
             step.child
               ? t("Show Linked Runs to follow this call")

@@ -6,6 +6,7 @@ import { yaml } from "../blueprints/pick-input.ts";
 import { check } from "../blueprints/values.ts";
 import {
   fieldDetail,
+  isPassword,
   selectorKind,
   selectorOptions,
 } from "../completion/action-fields.ts";
@@ -95,7 +96,7 @@ export function scriptField(
     required: metadata.required === true,
     way: wayOf(type, settings, start?.value),
     multiple: settings.multiple === true,
-    secret: type === "text" && settings.type === "password",
+    secret: isPassword(selector),
     selector,
     start,
   };

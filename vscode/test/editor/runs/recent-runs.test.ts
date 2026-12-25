@@ -66,9 +66,10 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
   };
   commands.executeCommand = (name: string) => done.push([name]);
   window.setStatusBarMessage = (text: string) => messages.push(text);
-  window.showWarningMessage = window.showInformationMessage = async (
-    text: string,
-  ) => void messages.push(text);
+  window.showErrorMessage =
+    window.showWarningMessage =
+    window.showInformationMessage =
+      async (text: string) => void messages.push(text);
   window.withProgress = () => {};
 
   let released = 0;
@@ -80,7 +81,10 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
     description: undefined as string | undefined,
     onDidExpandElement: (run: any) => handlers.set("expand", run),
     onDidCollapseElement: (run: any) => handlers.set("collapse", run),
-    onDidChangeVisibility: (run: any) => handlers.set("visibility", run),
+    onDidChangeVisibility(run: any) {
+      handlers.set("visibility", run);
+      return { dispose() {} };
+    },
     dispose() {},
   };
   window.createTreeView = (id: string, { treeDataProvider: provider }: any) => {
@@ -95,6 +99,7 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
   const state = {
     answer,
     failing: false,
+    ownersFail: false,
     timeZone: undefined as string | undefined,
     owners: [] as Entry[],
   };
@@ -109,7 +114,10 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
         result: { capabilities: [...capabilities, "editor.ownership"] },
         async request(type: string, fields: Entry) {
           calls.push([type, fields]);
-          if (type === "spook/editor/ownership") return state.owners;
+          if (type === "spook/editor/ownership") {
+            if (state.ownersFail) throw new Error("private");
+            return state.owners;
+          }
           if (state.failing) throw new Error("private");
           return structuredClone(state.answer);
         },
@@ -175,6 +183,9 @@ function host(t: TestContext, { capabilities = ["recent.runs"] } = {}) {
       current = remote(home);
       update();
       await flush();
+    },
+    dispose() {
+      for (const { dispose } of context.subscriptions) dispose?.();
     },
     async signOut() {
       current = undefined;
@@ -319,6 +330,60 @@ test("a run that was still going says how it ended on its own line", async (t) =
   assert.equal(h.reads(), reads, "Nothing is going any more.");
 });
 
+test("runs of one automation that are still going share one question", async (t) => {
+  const h = host(t);
+  const going = [1, 2, 3].map((minutes) =>
+    entry("automation.hall", minutes, { state: "running" }),
+  );
+  h.state.answer.runs = going;
+  await h.visible();
+  const reads = h.reads();
+
+  // The oldest is no longer kept. Nobody can say how that one ended.
+  h.state.answer.runs = [entry("automation.hall", 1), going[1]];
+  await h.tick(30_000);
+  assert.equal(h.reads(), reads + 1);
+  const [done, still, gone] = await h.labels();
+  assert.match(done, /Finished/);
+  assert.match(still, /Running/);
+  assert.match(gone, /Unknown outcome/);
+
+  h.state.answer.runs = [];
+  await h.tick(30_000);
+  await h.tick(90_000);
+  assert.equal(h.reads(), reads + 2, "Nothing is going any more.");
+});
+
+test("a run that is not in half an answer, or in none, can still be going", async (t) => {
+  const h = host(t);
+  const running = entry("automation.hall", 1, { state: "running" });
+  h.state.answer.runs = [running];
+  await h.visible();
+  h.state.answer = { limited: true, kept: {}, runs: [] };
+  await h.tick(30_000);
+  assert.match((await h.labels())[0], /Running/);
+  h.state.failing = true;
+  await h.tick(30_000);
+  assert.match((await h.labels())[0], /Running/);
+
+  h.state.failing = false;
+  h.state.answer.runs = [entry("automation.hall", 1)];
+  await h.tick(30_000);
+  assert.match((await h.labels())[0], /Finished/);
+});
+
+test("nothing is asked any more when it stops during an answer", async (t) => {
+  const h = host(t);
+  h.state.answer.runs = [entry("automation.hall", 1, { state: "running" })];
+  await h.visible();
+  t.mock.timers.tick(30_000);
+  h.dispose();
+  await h.tick(0);
+  const reads = h.reads();
+  await h.tick(120_000);
+  assert.equal(h.reads(), reads);
+});
+
 test("a hidden view reads nothing and lets go of its events", async (t) => {
   const h = host(t);
   h.state.answer.runs = [entry("automation.hall", 1, { state: "running" })];
@@ -401,6 +466,56 @@ test("the line below the oldest run of one item says how many are kept", async (
   assert.deepEqual(h.done.pop(), ["edit", "script.welcome", true]);
 
   assert.equal((await h.children(full)).length, 2);
+});
+
+test("who owns what is asked again after no answer", async (t) => {
+  const h = host(t);
+  h.state.owners = [{ entity_id: "automation.hall", ownership: "file" }];
+  h.state.ownersFail = true;
+  h.state.answer = {
+    limited: false,
+    kept: { "automation.hall": 5 },
+    runs: [entry("automation.hall", 1), entry("automation.hall", 2)],
+  };
+  await h.visible();
+  const [fold] = await h.children();
+  assert.equal((await h.children(fold)).length, 2);
+
+  // Not opened as if Home Assistant manages it.
+  await commands["spook.editRunDocument"](fold);
+  assert.deepEqual(h.done, []);
+  assert.equal(h.messages.length, 1);
+
+  h.state.ownersFail = false;
+  assert.equal((await h.children(fold)).length, 3);
+  await commands["spook.editRunDocument"](fold);
+  assert.deepEqual(h.done, [["edit", "automation.hall", true]]);
+});
+
+test("a row of another home opens nothing in this one", async (t) => {
+  const h = host(t);
+  h.state.owners = [{ entity_id: "automation.hall", ownership: "managed" }];
+  h.state.answer = {
+    limited: false,
+    kept: { "automation.hall": 5 },
+    runs: [entry("automation.hall", 1), entry("automation.hall", 2)],
+  };
+  await h.visible();
+  const [fold] = await h.children();
+  const [run, , keeps] = await h.children(fold);
+
+  // The same home in a new connection still knows its rows.
+  h.drop();
+  await h.back();
+  await commands["spook.openRecordedRun"](run);
+  assert.deepEqual(h.done.splice(0), [["open", "automation.hall1"]]);
+
+  await h.back("https://other.example/");
+  await commands["spook.openRecordedRun"](run);
+  await commands["spook.editRunDocument"](fold);
+  await commands["spook.keepMoreRuns"](keeps);
+  assert.deepEqual(h.done, []);
+  assert.deepEqual(await h.children(fold), []);
 });
 
 test("a list that was cut off says so, and does not claim to have the oldest run", async (t) => {

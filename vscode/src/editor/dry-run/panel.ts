@@ -67,7 +67,9 @@ type Shown = { text?: string } & (
 
 type Place = Spot | { offset: number };
 
-type How = { compare?: boolean; devices?: boolean };
+// With the integrations somebody said may be set up. That is about this one
+// question: the home asks again when the text names a device of another.
+type How = { compare?: boolean; devices?: string[] };
 
 type View = { result: string; rows: Row<Place>[]; notes: string[] };
 
@@ -359,7 +361,7 @@ export function registerTryPanel(
         ...(written.key !== undefined && { key: written.key }),
         config: written.config,
         ...(how.compare && { compare: true }),
-        ...(how.devices && { check_devices: true }),
+        ...(how.devices && { check_devices: how.devices }),
       };
       const asked = new Map(changed);
       fillIn(question, values, asked);
@@ -397,8 +399,16 @@ export function registerTryPanel(
     }
 
     function settle(told: Told) {
-      if (told.answer.told === "run")
-        values = valuesOf(told.answer, knownOf(told), changed, values);
+      if (told.answer.told !== "run") return;
+      const before = values;
+      values = valuesOf(told.answer, knownOf(told), changed, before);
+      // A password does not come back in a field that shows its text.
+      for (const { key, input } of before)
+        if (
+          input?.as === "password" &&
+          values.find((value) => value.key === key)?.input?.as !== "password"
+        )
+          changed.delete(key);
     }
 
     async function ask(how: How = {}) {
@@ -521,8 +531,12 @@ export function registerTryPanel(
       switch (message.action) {
         case "again":
           return ask({ compare: comparing() });
-        case "devices":
-          return ask({ compare: comparing(), devices: true });
+        case "devices": {
+          const told = answered();
+          if (told?.answer.told !== "asks") return;
+          const devices = told.answer.integrations.map(({ domain }) => domain);
+          return ask({ compare: comparing(), devices });
+        }
         case "other":
           return ask({ compare: !comparing() });
       }

@@ -27,19 +27,29 @@ const yaml =
 function host(t: TestContext) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let text = yaml;
+  const reads: number[] = [];
   const doc = {
     version: 1,
     uri: { path: "/private.yaml", scheme: "spook" },
     offsetAt: () => 0,
-    getText: () => text,
+    getText() {
+      reads.push(this.version);
+      return text;
+    },
   };
   const draft = { kind: "automation", revision: "1", home: home.home };
   const noop = { dispose() {} };
   const messages: any[] = [];
   let onMessage: (input: unknown) => void;
   let onDispose: () => void;
+  let onViewState: () => void;
   const panel = {
     disposed: false,
+    visible: true,
+    onDidChangeViewState(cb: typeof onViewState) {
+      onViewState = cb;
+      return noop;
+    },
     webview: {
       html: "",
       onDidReceiveMessage(cb: typeof onMessage) {
@@ -92,6 +102,11 @@ function host(t: TestContext) {
     panel,
     doc,
     draft,
+    reads,
+    look(visible: boolean) {
+      panel.visible = visible;
+      onViewState();
+    },
     last: () => messages.at(-1),
     send: (m: unknown) => onMessage(m),
     edit(next: string) {
@@ -157,6 +172,26 @@ test("a hidden simulation comes back with the choice it had", async (t) => {
   h.send("ready");
   assert.equal(h.last().event, "reload");
   assert.equal(h.last().elapsed, 12);
+});
+
+test("behind another tab it reads nothing, and it catches up when it is back", async (t) => {
+  const h = host(t);
+  await h.open();
+  h.send({ event: "retrigger", at: 40 });
+  // Somebody stops typing, and goes to another tab at once.
+  h.look(false);
+  h.reads.length = 0;
+  h.edit(yaml.replace("30", "40"));
+  h.edit(yaml.replace("30", "50"));
+  assert.deepEqual(h.reads, []);
+  assert.equal(h.messages.length, 1);
+
+  h.look(true);
+  assert.equal(h.last().elapsed, 60);
+  const read = h.reads.length;
+  h.send("ready");
+  assert.equal(h.last().elapsed, 60);
+  assert.equal(h.reads.length, read, "once is enough");
 });
 
 test("closing the file is said, and opening it again resumes", async (t) => {

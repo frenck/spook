@@ -253,7 +253,7 @@ test("asks what it does, runs exactly that once, and goes to the run", async () 
     key: "hall",
     trigger: { by_hand: true },
     skip_conditions: true,
-    check_devices: false,
+    check_devices: [],
   });
   assert.deepEqual(sent, [
     { kind: "automation", key: "hall", revision: "one" },
@@ -311,6 +311,134 @@ test("asks again when the home does something else with the same version", async
   await run();
   assert.equal(asked.length, 2);
   assert.deepEqual(sent, []);
+});
+
+// Both say the same in short, and something else happens.
+test("asks again when it reads the same and does something else", async (t) => {
+  const arms = (mode: string) => {
+    const call = "alarm_control_panel.alarm_arm_" + mode;
+    const entity_id = "alarm_control_panel.house";
+    const answer = unlocks(entity_id);
+    return {
+      ...answer,
+      entities: { [entity_id]: { name: "House alarm" } },
+      run: {
+        ...answer.run,
+        steps: [{ ...answer.run.steps[0], call }],
+        doors: [{ ...answer.run.doors[0], action: call }],
+      },
+    };
+  };
+  const named = (id: string) => ({
+    ...unlocks(id),
+    entities: { [id]: { name: "Front door" } },
+  });
+  // More lights than there is room for, and only the last one is another.
+  const lights = (last: string) => {
+    const answer = unlocks();
+    const steps = [...Array(9).keys()].map((index) => ({
+      kind: "call_service",
+      path: "action/" + index,
+      call: "light.turn_on",
+      entities: [
+        { entity_id: index < 8 ? "light.l" + index : last, is: "every_run" },
+      ],
+    }));
+    return { ...answer, run: { ...answer.run, steps, doors: [] } };
+  };
+
+  for (const [name, looks, first, second] of [
+    [
+      "another lock with the same name",
+      [named("lock.front"), named("lock.rear")],
+      "Unlocks Front door",
+      "Calls lock.unlock for Front door (lock.rear)",
+    ],
+    [
+      "another way to arm",
+      [arms("home"), arms("away")],
+      "Arms House alarm",
+      "Calls alarm_control_panel.alarm_arm_away for House alarm (alarm_control_panel.house)",
+    ],
+    ["what is cut off", [lights("light.a"), lights("light.b")]],
+  ] as const)
+    await t.test(name, async () => {
+      const { asked, sent, run } = setup({
+        looks: [...looks],
+        select: ({ detail, buttons }) =>
+          detail!.startsWith("This changed") ? undefined : buttons[0],
+      });
+      await run();
+      assert.equal(asked.length, 2);
+      assert.deepEqual(sent, []);
+      if (!first) return;
+      assert.equal(asked[0].detail, first);
+      assert.equal(
+        asked[1].detail,
+        "This changed while you were looking. It does this now.\n\n" + second,
+      );
+    });
+});
+
+test("a reading that changes all the time is not another run", async () => {
+  const dims = (brightness: number) => {
+    const answer = unlocks();
+    const changes = [{ what: "brightness", from: 0, to: brightness }];
+    const [step] = answer.run.steps;
+    const entities = [{ entity_id: "light.hall", is: "changes", changes }];
+    return {
+      ...answer,
+      run: {
+        ...answer.run,
+        steps: [{ ...step, call: "light.turn_on", entities }],
+        doors: [],
+      },
+    };
+  };
+  const { asked, sent, run } = setup({ looks: [dims(20), dims(21)] });
+  await run();
+  assert.equal(asked.length, 1);
+  assert.equal(sent.length, 1);
+});
+
+test("a door that opens further is another run", async () => {
+  const opens = (to: number) => {
+    const answer = unlocks("cover.garage");
+    const verdict = {
+      is: "changes",
+      changes: [{ what: "current_position", from: 0, to }],
+    };
+    const call = "cover.set_cover_position";
+    return {
+      ...answer,
+      run: {
+        ...answer.run,
+        doors: [{ ...answer.run.doors[0], action: call, verdict }],
+      },
+    };
+  };
+  const { asked, run } = setup({ looks: [opens(20), opens(100)] });
+  await run();
+  assert.equal(asked.length, 2);
+});
+
+test("an answer with a door that cannot be read runs nothing", async () => {
+  for (const part of ["steps", "doors", "may_reach"]) {
+    const answer = unlocks();
+    const { asked, sent, run } = setup({
+      looks: [
+        {
+          ...answer,
+          run: { ...answer.run, [part]: [null], changes: "nothing" },
+        },
+      ],
+    });
+    await run();
+    assert.deepEqual(texts(asked), [
+      "Spook gave an answer this extension cannot read.",
+    ]);
+    assert.deepEqual(sent, []);
+  }
 });
 
 test("asks again when Home Assistant says that it was saved in between", async () => {
@@ -891,6 +1019,78 @@ test("a password is never shown, and is what the script gets", async () => {
   assert.deepEqual(sent[0].variables, { code: "hunter2" });
 });
 
+// The fields of a script that somebody saves while the question is open.
+function resaved(before: Raw, after: Raw, more: Setup = {}) {
+  let changed = false;
+  const now = () => (changed ? after : before);
+  return setup({
+    ...script,
+    looks: [
+      () =>
+        scripted(
+          { saved: { ...saved, revision: changed ? "two" : "one" } },
+          Object.keys(now()),
+        ),
+    ],
+    fields: now,
+    select(asked) {
+      changed = true;
+      return press(asked);
+    },
+    ...more,
+  });
+}
+
+test("a password does not come back in a field that shows its text", async () => {
+  const code = (settings: Raw) => ({
+    name: "Code",
+    required: true,
+    selector: { text: settings },
+  });
+  const { asked, boxes, sent, run } = resaved(
+    { code: code({ type: "password" }) },
+    { code: code({}) },
+    {
+      act(box, index) {
+        box.type(index ? box.value + "open" : "hunter2");
+        box.enter();
+      },
+    },
+  );
+  await run();
+
+  assert.deepEqual(
+    boxes.map(({ password }) => password),
+    [true, false],
+  );
+  assert.doesNotMatch(JSON.stringify(asked), /hunter2/);
+  assert.match(asked[1].detail!, /Code: open/);
+  assert.deepEqual(sent[0].variables, { code: "open" });
+});
+
+test("a script that lost its fields gets none of what was filled in", async () => {
+  const { asked, boxes, looked, sent, run } = resaved(
+    {
+      code: { required: true, selector: { text: { type: "password" } } },
+    },
+    {},
+    {
+      act(box) {
+        box.type("hunter2");
+        box.enter();
+      },
+    },
+  );
+  await run();
+
+  assert.equal(boxes.length, 1);
+  assert.equal(asked.length, 2);
+  assert.doesNotMatch(asked[1].detail!, /filled in/);
+  assert.deepEqual(looked.at(-1)!.variables, {});
+  assert.deepEqual(sent[0].variables, {});
+  assert.equal(sent[0].revision, "two");
+});
+
 test("does not guess at fields it cannot read", async () => {
   const { asked, boxes, sent, run } = setup({ ...script, fields: () => ({}) });
   await run();
@@ -943,8 +1143,28 @@ test("asks before Home Assistant sets up what a device needs", async () => {
     "Let Home Assistant set up what Hall needs?",
     "Run Hall now?",
   ]);
-  assert.equal(yes.looked.at(-1)!.check_devices, true);
+  assert.deepEqual(yes.looked.at(-1)!.check_devices, ["hue"]);
   assert.equal(yes.sent.length, 1);
+
+  // Saved in between with a device of another one.
+  const other = nothing("invalid", {
+    not_loaded: [{ domain: "zha", name: "Zigbee", steps: ["action/0"] }],
+  });
+  const again = setup({
+    looks: [asks, unlocks(), other],
+    select: ({ text, buttons }) =>
+      text.startsWith("Let ") && again.asked.length > 1
+        ? undefined
+        : buttons[0],
+  });
+  await again.run();
+  assert.deepEqual(texts(again.asked), [
+    "Let Home Assistant set up what Hall needs?",
+    "Run Hall now?",
+    "Let Home Assistant set up what Hall needs?",
+  ]);
+  assert.match(again.asked[2].detail!, /Zigbee\.$/);
+  assert.deepEqual(again.sent, []);
 });
 
 test("still asks when Spook cannot tell anything", async () => {
@@ -996,6 +1216,18 @@ test("does not take somebody away from what they do now", async (t) => {
     assert.deepEqual(opened, []);
     assert.equal(asked[1].text, "Hall ran.");
     assert.deepEqual(asked[1].buttons, ["Open Run"]);
+  });
+
+  await t.test("they went there while it ran", async () => {
+    const { asked, opened, run } = setup({
+      answer: () => {
+        window.activeTextEditor = {};
+        return started;
+      },
+    });
+    await run();
+    assert.deepEqual(opened, []);
+    assert.equal(asked[1].text, "Hall ran.");
   });
 
   await t.test("it took more than a moment", async (t) => {

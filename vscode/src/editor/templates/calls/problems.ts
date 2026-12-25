@@ -1,5 +1,8 @@
-import { isMap, isSeq, parseDocument, visit, type Scalar } from "yaml";
-import type { ValidationSection } from "../../configuration/sections.ts";
+import { isMap, isSeq, visit, type Scalar } from "yaml";
+import {
+  sectionYaml,
+  type ValidationSection,
+} from "../../configuration/sections.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { variableLookup } from "../../variables/variable-scope.ts";
 import { checkCall, type CallProblem } from "./check.ts";
@@ -48,13 +51,10 @@ export async function callProblems(
   if (!entries.length || cancelled()) return [];
   const catalog = new Map(entries.map((fn) => [fn.kind + ":" + fn.name, fn]));
   const results: CallProblem[] = [];
-  for (const { text, kind, start: base } of candidates) {
+  for (const section of candidates) {
     if (cancelled()) return [];
-    const doc = parseDocument(text, {
-      stringKeys: true,
-      logLevel: "silent",
-      prettyErrors: false,
-    });
+    const { text, kind, start: base } = section;
+    const doc = sectionYaml(section);
     if (doc.errors.length) continue;
     const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
     if (!isMap(root) || root.has("use_blueprint")) continue;

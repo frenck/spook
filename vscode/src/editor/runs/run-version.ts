@@ -15,6 +15,27 @@ const stepSpellings = new Map([
   ["platform", "trigger"],
 ]);
 
+// Where a step has other steps, triggers or conditions in it. All the rest, like
+// the data of an event, has names that somebody made up.
+const nested = new Set([
+  "then",
+  "else",
+  "default",
+  "sequence",
+  "parallel",
+  "choose",
+  "repeat",
+  "if",
+  "while",
+  "until",
+  "conditions",
+  "and",
+  "or",
+  "not",
+  "triggers",
+  "wait_for_trigger",
+]);
+
 function respell(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(respell);
   if (!mapping(value)) return value;
@@ -23,7 +44,7 @@ function respell(value: unknown): unknown {
       const newer = stepSpellings.get(key);
       return [
         newer && !Object.hasOwn(value, newer) ? newer : key,
-        respell(item),
+        nested.has(key) ? respell(item) : item,
       ];
     }),
   );
@@ -40,10 +61,8 @@ function meaning(config: Config): Config {
       .map(([key, value]) => {
         const name = spellings.get(key) ?? key;
         const steps = [...spellings.values(), "sequence"].includes(name);
-        return [
-          name,
-          respell(steps && !Array.isArray(value) ? [value] : value),
-        ];
+        if (!steps) return [name, value];
+        return [name, respell(Array.isArray(value) ? value : [value])];
       }),
   );
 }

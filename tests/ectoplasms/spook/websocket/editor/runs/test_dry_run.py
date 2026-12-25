@@ -237,7 +237,7 @@ async def test_everything_it_can_be_asked_with(client: MockHAClientWebSocket) ->
                 "variables": {"y": "boo"},
                 "assume": {"switch.fan": "on"},
                 "at": "2026-07-01T23:00:00",
-                "check_devices": True,
+                "check_devices": ["hue"],
             },
         )
     )["result"]
@@ -278,6 +278,7 @@ async def test_everything_it_can_be_asked_with(client: MockHAClientWebSocket) ->
         {"at": "tonight"},
         {"assume": {f"light.x{number}": "on" for number in range(201)}},
         {"compare": "yes"},
+        {"check_devices": True},
         {"run": True},
     ],
 )

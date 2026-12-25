@@ -39,6 +39,12 @@ export function registerLinkedLive(
   const offset = (editor: TextEditor) =>
     editor.document.offsetAt(editor.selection.active);
 
+  // Marks that wait for the connection can be next to a panel with the focus,
+  // with no editor active at all.
+  const front = () =>
+    window.activeTextEditor ??
+    window.visibleTextEditors.find(({ document }) => document === waiting);
+
   function release() {
     if (active && session) clear(session.doc);
     active = undefined;
@@ -80,7 +86,7 @@ export function registerLinkedLive(
   }
 
   async function start(automatic = false) {
-    const editor = window.activeTextEditor;
+    const editor = front();
     const remote = current();
     if (!editor || !remote || !enabled() || session) return;
     const doc = editor.document;
@@ -91,7 +97,7 @@ export function registerLinkedLive(
       request === generation &&
       enabled() &&
       current() === remote &&
-      window.activeTextEditor === editor &&
+      front() === editor &&
       !doc.isClosed &&
       version === doc.version;
     const source = await resolve(doc);
@@ -133,7 +139,7 @@ export function registerLinkedLive(
   }
 
   function autoStart() {
-    const editor = window.activeTextEditor;
+    const editor = front();
     if (
       session ||
       !editor ||

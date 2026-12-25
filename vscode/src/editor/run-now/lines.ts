@@ -13,6 +13,9 @@ import type {
 
 export type NameOf = (id: string) => string;
 
+// How one question words things: the short way, or by the exact action and ID.
+export type Words = { nameOf: NameOf; verbOf: (action: string) => Verb };
+
 // How many names go on one line, before the rest is a number.
 const named = 3;
 
@@ -89,14 +92,14 @@ const verbs: Record<string, Verb> = {
   set_temperature: changes,
 };
 
-function called(action: string): Verb {
+export function called(action: string): Verb {
   return [
     (name) => t("Calls {0} for {1}", action, name),
     (name) => t("May call {0} for {1}", action, name),
   ];
 }
 
-function verbOf(action: string): Verb {
+export function verbOf(action: string): Verb {
   const service = action.slice(action.indexOf(".") + 1);
   if (Object.hasOwn(verbs, action)) return verbs[action];
   if (Object.hasOwn(verbs, service)) return verbs[service];
@@ -105,9 +108,9 @@ function verbOf(action: string): Verb {
 
 // Only an action of its own says what happens to a door. A scene that is
 // turned on can lock it as well as unlock it.
-function doorVerb(action: string, id: string) {
+function doorVerb(action: string, id: string, words: Words) {
   const own = action.split(".")[0] === id.split(".")[0];
-  return own ? verbOf(action) : called(action);
+  return own ? words.verbOf(action) : called(action);
 }
 
 function duration(seconds: number) {
@@ -235,8 +238,9 @@ function through(line: string, group: string | undefined, nameOf: NameOf) {
   return group ? t("{0}, through {1}", line, nameOf(group)) : line;
 }
 
-function doorLine(door: DoorReached, nameOf: NameOf) {
-  const [sure] = doorVerb(door.action, door.id);
+function doorLine(door: DoorReached, words: Words) {
+  const { nameOf } = words;
+  const [sure] = doorVerb(door.action, door.id, words);
   const line = through(sure(nameOf(door.id)), door.through, nameOf);
   return door.verdict.is === "already"
     ? t("{0} (it is like that already)", line)
@@ -248,7 +252,7 @@ function doorLine(door: DoorReached, nameOf: NameOf) {
 export function doorLines(
   { doors, steps, limits }: Run,
   { at }: Moments,
-  nameOf: NameOf,
+  words: Words,
 ) {
   const found = new Map<string, { line: string; steps: Set<number> }>();
   // Steps or entities that were too many to send are missing in the count.
@@ -256,7 +260,7 @@ export function doorLines(
     (limit) => limit === "steps_cut" || limit === "entities_cut",
   );
   for (const door of doors) {
-    const line = doorLine(door, nameOf);
+    const line = doorLine(door, words);
     const key = JSON.stringify([door.at, line]);
     const lines = found.get(key) ?? { line, steps: new Set() };
     found.set(key, lines);
@@ -316,7 +320,7 @@ export function maybeLine(
   door: DoorMaybe,
   run: Run,
   moments: Moments,
-  nameOf: NameOf,
+  words: Words,
 ) {
   const when = whenMaybe(door, run, moments);
   if (!door.action && !door.id)
@@ -336,14 +340,15 @@ export function maybeLine(
           "May call {0} for any door, valve, lock or alarm. Spook cannot tell which, or when.",
           door.action!,
         );
-  const line = maybeText(door, door.id, nameOf);
+  const line = maybeText(door, door.id, words);
   return when ? later(when, line) : noMoment(line);
 }
 
-function maybeText(door: DoorMaybe, id: string, nameOf: NameOf) {
+function maybeText(door: DoorMaybe, id: string, words: Words) {
+  const { nameOf } = words;
   const name = nameOf(id);
   const line = door.action
-    ? doorVerb(door.action, id)[1](name)
+    ? doorVerb(door.action, id, words)[1](name)
     : t("May do something with {0}", name);
   return through(line, door.through, nameOf);
 }
@@ -362,7 +367,7 @@ function notifies({ action = "", disabled }: Call) {
 
 // What a call does to what it reaches, the doors aside: those have a line of
 // their own.
-function callLine(step: Call, doors: Set<string>, nameOf: NameOf) {
+function callLine(step: Call, doors: Set<string>, { nameOf, verbOf }: Words) {
   const { action = "", entities } = step;
   const acts = entities.filter(
     ({ id, is }) =>
@@ -386,8 +391,9 @@ function callLine(step: Call, doors: Set<string>, nameOf: NameOf) {
 export function restLines(
   { steps, doors }: Run,
   { at }: Moments,
-  nameOf: NameOf,
+  words: Words,
 ) {
+  const { nameOf } = words;
   // What a step does again in another round is one line, with how often.
   const lines = new Map<string, { line: string; times: Moment[] }>();
   const already = new Set<string>();
@@ -453,7 +459,7 @@ export function restLines(
       if (is === "already" && !told.has(id)) already.add(id);
       if (notReached.has(is)) unreached.add(id);
     }
-    const line = callLine({ ...step, entities }, told, nameOf);
+    const line = callLine({ ...step, entities }, told, words);
     if (line) tell(step, when, line);
   }
 

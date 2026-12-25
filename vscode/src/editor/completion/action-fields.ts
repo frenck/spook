@@ -182,6 +182,15 @@ export function selectorKind(selector: unknown): TargetKind | undefined {
     if (Object.hasOwn(selector, kind)) return kind;
 }
 
+// Typed without anybody seeing it, and never shown.
+export function isPassword(selector: unknown) {
+  return (
+    mapping(selector) &&
+    mapping(selector.text) &&
+    selector.text.type === "password"
+  );
+}
+
 export function inputSuggestions(
   metadata: Map<string, Record<string, unknown>>,
   existing: string[],

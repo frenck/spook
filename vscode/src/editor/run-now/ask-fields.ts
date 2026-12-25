@@ -27,6 +27,22 @@ import {
 // they come back to it. Only for as long as the question is open.
 export type Before = { typed?: string; picked?: Choice[] };
 
+// The script changed since. What was typed for a field that takes something
+// else now is gone: a password would be there to read in a field for text.
+export function forgetOthers(
+  before: Map<string, Before>,
+  was: ScriptField[],
+  now: ScriptField[],
+) {
+  const takes = ({ key, selector }: ScriptField) =>
+    JSON.stringify([key, selector]);
+  const known = new Set(was.map(takes));
+  const same = new Set(
+    now.filter((field) => known.has(takes(field))).map(({ key }) => key),
+  );
+  for (const key of before.keys()) if (!same.has(key)) before.delete(key);
+}
+
 // What a script is called with, and the lines that say so.
 export type Filled = { variables: Record<string, unknown>; lines: string[] };
 

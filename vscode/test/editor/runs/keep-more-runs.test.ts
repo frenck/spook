@@ -81,7 +81,7 @@ function draft(text: string) {
   window.showTextDocument = async () => editor;
   workspace.applyEdit = async ({ edit }: any) => {
     const { start, end } = edit.range;
-    state.text = text.slice(0, start) + edit.text + text.slice(end);
+    state.text = state.text.slice(0, start) + edit.text + state.text.slice(end);
     return true;
   };
   commands.executeCommand = async (...args: unknown[]) => run.push(args);
@@ -111,6 +111,24 @@ test("somebody picks a number, sees the change, and saves it themselves", async 
     trace: { stored_traces: 50 },
   });
   assert.deepEqual(h.run, [["spook.compareDocument", "spook:hall"]]);
+});
+
+test("what somebody types while the draft opens stays as they typed it", async () => {
+  const h = draft("alias: Hall\ntrace:\n  stored_traces: 5\nactions: []\n");
+  window.showQuickPick = async (items: any[]) => items[0];
+  window.showTextDocument = async () => {
+    h.state.text = "alias: The whole hall\n" + h.state.text.slice(12);
+    return h.editor;
+  };
+  await keepMoreRuns(
+    { ...target, keeps: 5 },
+    async () => h.doc,
+    () => ({}) as never,
+  );
+  assert.equal(
+    h.state.text,
+    "alias: The whole hall\ntrace:\n  stored_traces: 20\nactions: []\n",
+  );
 });
 
 test("closing the picker opens nothing", async () => {

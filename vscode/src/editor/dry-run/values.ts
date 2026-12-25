@@ -1,6 +1,7 @@
 import { parse } from "yaml";
 import { listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { isPassword } from "../completion/action-fields.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { readableKey } from "../home/domain-names.ts";
 import type { Entity } from "../home/entities.ts";
@@ -18,7 +19,7 @@ export type Changed = ReadonlyMap<string, string>;
 type Input =
   | { as: "choice"; options: { value: string; label: string }[] }
   | { as: "text"; unit?: string }
-  | { as: "time" | "date" };
+  | { as: "password" | "time" | "date" };
 
 export type Value = {
   key: string;
@@ -237,6 +238,7 @@ function fieldValue(field: Field): Value {
     ? (Object.entries(about)[0] ?? [])
     : [];
   const options = kind === "select" ? fieldOptions(settings) : undefined;
+  const secret = isPassword(about);
   const isText =
     !!options ||
     (kind !== undefined &&
@@ -251,9 +253,11 @@ function fieldValue(field: Field): Value {
             ...(options ?? yesNo()),
           ],
         }
-      : { as: "text" };
+      : { as: secret ? "password" : "text" };
   const suggested =
-    field.default?.known === "all" ? written(field.default.value) : undefined;
+    !secret && field.default?.known === "all"
+      ? written(field.default.value)
+      : undefined;
   return {
     key: "field " + key,
     label: display(name ?? key, 80),

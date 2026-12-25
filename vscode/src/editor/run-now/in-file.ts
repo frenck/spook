@@ -1,6 +1,7 @@
 import { Uri, window } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
@@ -20,14 +21,15 @@ type Config = Record<string, unknown>;
 
 // What the text under the cursor is, for Home Assistant to hold next to what it
 // has loaded. Only a text that reads the same in both, to the letter: no tags,
-// no anchors, no blueprint, and nothing that YAML 1.1 takes another way.
+// no anchors, no blueprint, and nothing that YAML 1.1 takes another way. And one
+// with a password in it stays here: it is only sent to leave out one sentence.
 function configAt(
   doc: ConfigurationDocument,
   sections: Section[],
   offset: number,
 ): Config | undefined {
   const found = linkedSection(doc, sections, offset);
-  if (!found || found.skipLines) return;
+  if (!found || found.skipLines || possibleCredential(found.text)) return;
   const section = sections.find(
     ({ start, text }) => start === found.start && text === found.text,
   );

@@ -80,6 +80,9 @@ export function registerLiveEditor(
     timer?: ReturnType<typeof setTimeout>;
     // It brings its own home, so no connection comes, goes or changes for it.
     practice?: boolean;
+    // Until then it was drawn a moment ago, and an answer can wait its turn.
+    settling?: ReturnType<typeof setTimeout>;
+    behind?: boolean;
   };
   const views = new Map<TextDocument, View>();
   let remote: Remote | undefined;
@@ -88,8 +91,39 @@ export function registerLiveEditor(
   const paintAll = () => {
     for (const doc of views.keys()) paint(doc);
   };
-  const readings = conditionFeed(paintAll);
-  const practiceReadings = conditionFeed(paintAll);
+  const paintViews = (practice: boolean) => {
+    for (const [doc] of viewsOf(practice)) paint(doc);
+  };
+  const readings = conditionFeed(() => paintViews(false));
+  const practiceReadings = conditionFeed(() => paintViews(true));
+
+  // One sensor can change the answer of a lot of conditions, and each of those
+  // comes by itself. The first is drawn at once, the others together.
+  function paintSoon(doc: TextDocument) {
+    const view = views.get(doc);
+    if (!view) return;
+    if (view.settling) {
+      view.behind = true;
+      return;
+    }
+    view.behind = false;
+    paint(doc);
+    view.settling = setTimeout(() => {
+      view.settling = undefined;
+      if (view.behind) paintSoon(doc);
+    }, 100);
+  }
+
+  function watch(
+    doc: TextDocument,
+    client: ConstructorParameters<typeof LiveDraft>[0],
+  ) {
+    return new LiveDraft(
+      client,
+      () => paint(doc),
+      () => paintSoon(doc),
+    );
+  }
 
   function viewsOf(practice: boolean) {
     return Array.from(views).filter(([, view]) => !!view.practice === practice);
@@ -97,7 +131,9 @@ export function registerLiveEditor(
 
   function conditionsOf(practice: boolean) {
     return viewsOf(practice).flatMap(([, { live }]) =>
-      live.indicators.flatMap((item) => item.condition ?? []),
+      live.connected
+        ? live.indicators.flatMap((item) => item.condition ?? [])
+        : [],
     );
   }
 
@@ -352,6 +388,7 @@ export function registerLiveEditor(
     const view = views.get(doc);
     if (!view) return;
     clearTimeout(view.timer);
+    clearTimeout(view.settling);
     view.live.dispose();
     views.delete(doc);
     paint(doc);
@@ -370,10 +407,12 @@ export function registerLiveEditor(
     (doc, section) => {
       if (!remote) return;
       const view: View = views.get(doc) ?? {
-        live: new LiveDraft(remote.client, () => paint(doc)),
+        live: watch(doc, remote.client),
       };
       views.set(doc, view);
       view.live.updateLinked(section);
+      // Only now it is sure that the file still belongs to this home.
+      view.live.resume(remote.client);
       followConditions();
     },
     remove,
@@ -383,7 +422,7 @@ export function registerLiveEditor(
   // never leave this computer.
   function practise(doc: TextDocument) {
     if (views.has(doc)) return paint(doc);
-    const live = new LiveDraft(practiceRemote.client, () => paint(doc));
+    const live = watch(doc, practiceRemote.client);
     const view: View = { live, practice: true };
     views.set(doc, view);
     update(doc, view);
@@ -424,7 +463,7 @@ export function registerLiveEditor(
         paint(doc);
         continue;
       }
-      const live = new LiveDraft(remote.client, () => paint(doc));
+      const live = watch(doc, remote.client);
       views.set(doc, { live });
       live.update(doc.getText());
     }
@@ -454,13 +493,22 @@ export function registerLiveEditor(
   }
 
   // Back at the same home: every mark waits in place for its own new answer.
+  // A file waits until it is sure that it still belongs to this home.
   function resume(next: Remote) {
     remote = next;
     for (const [doc, { live }] of viewsOf(false)) {
+      if (doc.uri.scheme !== "spook") continue;
+      // First what the text says now, so nothing is asked for what is gone.
+      live.update(doc.getText());
       live.resume(next.client);
-      if (doc.uri.scheme === "spook") live.update(doc.getText());
     }
     sync();
+  }
+
+  // What was refused can have been too early.
+  function homeStarted() {
+    for (const [, { live }] of viewsOf(false)) live.retry();
+    followConditions();
   }
 
   function changeHome(next?: Remote, lost = false) {
@@ -529,6 +577,7 @@ export function registerLiveEditor(
   });
   return {
     changeHome,
+    homeStarted,
     paint,
     refreshFiles: files.refresh,
     stopFiles: files.stop,

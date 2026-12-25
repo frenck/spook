@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { functionCatalog } from "../../../src/editor/templates/template-functions.ts";
 import type { InputFields } from "../../../src/editor/validation/input-schema.ts";
 
 const yaml = new URL(import.meta.resolve("yaml"));
@@ -32,6 +33,16 @@ const { configurationInputProblems } =
   await import("../../../src/editor/validation/input-problems.ts");
 const { calls } =
   await import("../../../src/editor/validation/capabilities/calls.ts");
+const { configurationTargets } =
+  await import("../../../src/editor/targets/target-references.ts");
+const { configurationTemplates } =
+  await import("../../../src/editor/targets/template-references.ts");
+const { placesOf } =
+  await import("../../../src/editor/targets/missing/uses.ts");
+const { scriptCallSites } =
+  await import("../../../src/editor/scripts/input-sites.ts");
+const { callProblems } =
+  await import("../../../src/editor/templates/calls/problems.ts");
 const { project } =
   await import("../../../src/editor/configuration/project.ts");
 const { colorValues } =
@@ -53,6 +64,8 @@ const row = `- triggers:
       target: {entity_id: light.hall}
       data: {flash: short}
       response_variable: ""
+    - action: script.hello
+    - variables: {hall: "{{ states('light.hall', 1) }}"}
 `;
 
 const fields: InputFields = Object.assign(
@@ -61,6 +74,14 @@ const fields: InputFields = Object.assign(
     closed: true as const,
   },
 );
+
+const functions = functionCatalog([
+  {
+    name: "states",
+    kind: "function",
+    parameters: [{ name: "entity_id", kind: "both", required: true }],
+  },
+]);
 
 function document(text = row.repeat(2)) {
   return {
@@ -84,10 +105,24 @@ async function check(doc: ReturnType<typeof document>) {
         () => false,
       )
     ).map(({ start }) => start),
-    actions: actionIssues(sections, new Set(["light.turn_on"])).map(
-      ({ start }) => start,
-    ),
+    actions: actionIssues(
+      sections,
+      new Set(["light.turn_on", "script.hello"]),
+    ).map(({ start }) => start),
     targets: sections.flatMap(calls).map(({ targets }) => targets[0].start),
+    uses: configurationTargets(sections).map(({ start }) => start),
+    templates: configurationTemplates(sections).map(({ start }) => start),
+    scripts: sections.flatMap(scriptCallSites).map(({ start }) => start),
+    functions: (
+      await callProblems(
+        sections,
+        { functions: async () => functions },
+        () => false,
+      )
+    ).map(({ start }) => start),
+    rows: placesOf(doc.getText(), { domain: "automation" }, sections).map(
+      ({ kind }) => kind,
+    ),
   };
 }
 
@@ -123,6 +158,19 @@ test("the checks of a file parse each of its automations once", async () => {
     inputs: places("flash"),
     actions: places("light.turn_off"),
     targets: places("light.hall}"),
+    uses: [0, row.length].flatMap((start) =>
+      ["light.hall\n", "light.hall}"].map((id) => start + row.indexOf(id)),
+    ),
+    templates: places("light.hall'"),
+    scripts: places("script.hello"),
+    functions: places("1) }}"),
+    rows: places("").flatMap(() => [
+      "trigger",
+      "action",
+      "action",
+      "action",
+      "template",
+    ]),
   });
 });
 

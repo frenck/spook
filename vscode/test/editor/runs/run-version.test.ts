@@ -39,6 +39,63 @@ test("another step, order or setting is another version", () => {
     assert.equal(anotherVersion(ran({ ...saved, ...change }), saved), true);
 });
 
+test("older words deep in the steps are the same version", () => {
+  const steps = (action: string, trigger: string) => [
+    {
+      if: [{ condition: "state", entity_id: "light.hall", state: "on" }],
+      then: [{ [action]: "light.turn_off" }],
+      else: { choose: [{ conditions: [], sequence: [{ [action]: "a.b" }] }] },
+    },
+    { parallel: [[{ [action]: "a.b" }], { sequence: [{ [action]: "a.c" }] }] },
+    { repeat: { count: 2, sequence: { [action]: "a.b" } } },
+    { wait_for_trigger: { [trigger]: "state", entity_id: "light.hall" } },
+  ];
+  const triggers = (trigger: string) => [
+    { triggers: [{ [trigger]: "state", entity_id: "light.hall" }] },
+  ];
+  assert.equal(
+    anotherVersion(
+      ran({
+        trigger: triggers("platform"),
+        action: steps("service", "platform"),
+      }),
+      { triggers: triggers("trigger"), actions: steps("action", "trigger") },
+    ),
+    false,
+  );
+});
+
+test("a name that somebody made up is not an older word", () => {
+  const says = (key: string) => ({ [key]: "x" });
+  for (const make of [
+    (key: string) => ({
+      actions: [{ event: "hello", event_data: says(key) }],
+    }),
+    (key: string) => ({ actions: [{ action: "a.b", data: says(key) }] }),
+    (key: string) => ({ actions: [{ variables: says(key) }] }),
+    (key: string) => ({
+      triggers: [{ trigger: "event", event_data: says(key) }],
+    }),
+    (key: string) => ({ variables: says(key) }),
+  ])
+    assert.equal(
+      anotherVersion(ran(make("service")), make("action")),
+      true,
+      JSON.stringify(make("service")),
+    );
+
+  const filled = (key: string) => ({
+    use_blueprint: { path: "hall.yaml", input: says(key) },
+  });
+  assert.equal(
+    anotherVersion(
+      ran({}, { blueprint_inputs: filled("platform") }),
+      filled("trigger"),
+    ),
+    true,
+  );
+});
+
 test("a script compares its sequence", () => {
   const script = { sequence: [{ action: "light.turn_on" }] };
   assert.equal(

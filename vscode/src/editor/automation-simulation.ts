@@ -68,7 +68,7 @@ export function registerAutomationSimulation(
       return;
     const domain = source ? flowContext(source) : draft?.kind;
     const offset = doc.offsetAt(selection.active);
-    const first = readAutomations(doc.getText(), domain)?.find(
+    const first = readAutomations(doc, domain)?.find(
       ({ start, end }) => offset >= start && offset <= end,
     );
     const opened = first && rowScenario(first.row);
@@ -96,6 +96,8 @@ export function registerAutomationSimulation(
     let model: ScenarioModel = opened;
     let note = "";
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // The text changed since it was read.
+    let behind = false;
     // Keep the moment as it was chosen, with the automation it was chosen in.
     // Half a number typed in a delay then moves nothing for good.
     let choice: { event: ScenarioEvent; at?: number; model: ScenarioModel } = {
@@ -117,7 +119,9 @@ export function registerAutomationSimulation(
     }
 
     function follow() {
-      const rows = readAutomations(doc.getText(), domain);
+      clearTimeout(timer);
+      behind = false;
+      const rows = readAutomations(doc, domain);
       const row = rows && automation.find(rows);
       const next = row && rowScenario(row);
       if (next?.status === "ok") {
@@ -138,9 +142,11 @@ export function registerAutomationSimulation(
       show();
     }
 
+    // Behind another tab nobody sees it. It catches up when it is back.
     function followSoon() {
+      behind = true;
       clearTimeout(timer);
-      timer = setTimeout(follow, 250);
+      if (view.visible) timer = setTimeout(follow, 250);
     }
 
     const sameFile = (other: vscode.TextDocument) =>
@@ -160,14 +166,13 @@ export function registerAutomationSimulation(
       vscode.workspace.onDidCloseTextDocument((closed) => {
         if (!sameFile(closed)) return;
         clearTimeout(timer);
+        behind = false;
         note = t("The file is closed. This is the last version that worked.");
         show();
       }),
       view.webview.onDidReceiveMessage((input: unknown) => {
-        if (input === "ready") {
-          show();
-          return;
-        }
+        // A page that was hidden starts over, and says so.
+        if (input === "ready") return behind ? follow() : show();
         if (!input || typeof input !== "object" || !("event" in input)) return;
         const { event } = input;
         if (event !== "restart" && event !== "reload" && event !== "retrigger")
@@ -185,6 +190,12 @@ export function registerAutomationSimulation(
         show();
       }),
     ];
+    subscriptions.push(
+      view.onDidChangeViewState(() => {
+        if (!view.visible) clearTimeout(timer);
+        else if (behind) follow();
+      }),
+    );
     view.onDidDispose(() => {
       if (panel === view) panel = undefined;
       clearTimeout(timer);

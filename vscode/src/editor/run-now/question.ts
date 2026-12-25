@@ -2,11 +2,13 @@ import { t } from "../../i18n.ts";
 import type { DryRunAnswer, Kind, Run } from "../dry-run/facts.ts";
 import { firstOf } from "../first-of.ts";
 import {
+  called,
   doorLines,
   later,
   maybeLine,
   moments,
   restLines,
+  verbOf,
   type NameOf,
 } from "./lines.ts";
 
@@ -20,7 +22,7 @@ const most = 8;
 
 // The names in one question. Two things with the same name get their ID too:
 // only one of them is the garage door somebody thinks of.
-function naming({ entities }: Told): NameOf {
+function naming({ entities }: Told, exact: boolean): NameOf {
   // A name is of the home. It gets one line, whatever is in it.
   const plain = (id: string) =>
     entities.get(id)?.name.replace(/\s+/g, " ").trim() || id;
@@ -30,8 +32,51 @@ function naming({ entities }: Told): NameOf {
 
   return (id) => {
     const name = plain(id);
-    return name !== id && (seen.get(name) ?? 0) > 1 ? `${name} (${id})` : name;
+    if (name === id) return id;
+    return exact || (seen.get(name) ?? 0) > 1 ? `${name} (${id})` : name;
   };
+}
+
+// What a run does to what, by action and ID, also where the question is
+// shorter. Two locks can have the same name, and arming reads the same for home
+// and away. Not in it: a value that a call sets, like a brightness. That can
+// follow a sensor, and then there would be no end to asking. Except for a door:
+// how far it opens is what somebody said yes to.
+export function effects({ run }: Told): string {
+  const steps = run.steps.flatMap((step): unknown[] => {
+    if (step.disabled) return [];
+    const { path, rounds } = step;
+    if (step.kind === "event") return [[path, rounds, step.event]];
+    if (step.kind !== "call_service") return [];
+    return [
+      [
+        path,
+        rounds,
+        step.action,
+        step.entities.map(({ id, is }) => [id, is].join(" ")).sort(),
+        step.scripts?.map(({ id, runs }) => [id, runs]),
+      ],
+    ];
+  });
+  const doors = run.doors.map(
+    ({ at, rounds, action, id, through, verdict }) => [
+      at,
+      rounds,
+      action,
+      id,
+      through,
+      verdict.is,
+      verdict.is === "changes" &&
+        verdict.changes.map(({ what, to }) => [what, to]),
+    ],
+  );
+  const maybe = run.mayReach.map(({ at, action, id, through }) => [
+    at,
+    action,
+    id,
+    through,
+  ]);
+  return JSON.stringify([steps, doors, maybe]);
 }
 
 function anything(kind: Kind) {
@@ -70,17 +115,20 @@ function ending({ end, changes, unsure, limits }: Run, kind: Kind) {
 }
 
 // What a run does, for somebody who is about to say yes to it.
-function runLines(answer: Told, clock: boolean) {
+function runLines(answer: Told, clock: boolean, exact: boolean) {
   const { run, kind } = answer;
-  const nameOf = naming(answer);
+  const words = {
+    nameOf: naming(answer, exact),
+    verbOf: exact ? called : verbOf,
+  };
   const when = moments(run.steps, clock);
 
   // First, every one of them, and each on its own line.
   const doors = new Set([
-    ...doorLines(run, when, nameOf),
-    ...run.mayReach.map((door) => maybeLine(door, run, when, nameOf)),
+    ...doorLines(run, when, words),
+    ...run.mayReach.map((door) => maybeLine(door, run, when, words)),
   ]);
-  const { lines, counted } = restLines(run, when, nameOf);
+  const { lines, counted } = restLines(run, when, words);
   const does = [...firstOf(lines, most), ...counted];
 
   const then = ending(run, kind);
@@ -109,8 +157,12 @@ export function question(about: {
   values?: string[];
   // Off to compare two questions without how long the delays take.
   clock?: boolean;
+  // Every action and ID in full, for when the short way reads the same as what
+  // somebody just said yes to.
+  exact?: boolean;
 }): string {
-  const { kind, answer, conditions, runs, values = [], clock = true } = about;
+  const { kind, answer, conditions, runs, values = [] } = about;
+  const { clock = true, exact = false } = about;
   const first = [
     runs === "without_edits" &&
       t("Runs the saved version, without your changes."),
@@ -133,7 +185,7 @@ export function question(about: {
   const groups = [
     first,
     values,
-    ...(answer ? runLines(answer, clock) : [[anything(kind)]]),
+    ...(answer ? runLines(answer, clock, exact) : [[anything(kind)]]),
   ];
   return groups
     .filter((lines) => lines.length)

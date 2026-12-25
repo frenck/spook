@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate as flush } from "node:timers/promises";
 import type { SecretStorage } from "vscode";
 import {
   canWatch,
@@ -106,6 +107,40 @@ test("clearing wins from a write that is still on its way", async () => {
   await Promise.all([change, clear]);
   assert.equal(values.size, 0);
   assert.deepEqual(await pins.list(home), { pins: [] });
+});
+
+test("a list that is read late does not bring back what was cleared", async () => {
+  const { values, secrets, pins } = fixture();
+  await pins.change(home, adds(one));
+
+  const { get } = secrets;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let started!: () => void;
+  const reading = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  secrets.get = async (key) => {
+    const value = await get(key);
+    started();
+    await pending;
+    return value;
+  };
+
+  const late = pins.list(home);
+  await reading;
+  // Without a queue, the clear is done long before the read is.
+  const clear = pins.clear(home);
+  for (let turn = 0; turn < 50; turn++) await flush();
+  release();
+  await Promise.all([late, clear]);
+  assert.equal(values.size, 0);
+
+  // What this window remembers is shown when the storage cannot be read.
+  secrets.get = async () => assert.fail("no storage");
+  assert.deepEqual(await pins.list(home), { pins: [], trouble: "read" });
 });
 
 test("a change from before a goodbye does not write", async () => {

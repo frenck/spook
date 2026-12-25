@@ -109,9 +109,9 @@ export function templatePins(secrets: SecretStorage) {
     return result;
   }
 
-  async function list(home: string) {
-    await state.writes;
-    return read(await storageKey(home));
+  // In the same queue: a read that is late would bring back what was cleared.
+  function list(home: string) {
+    return enqueue(home, read);
   }
 
   // Another window can have changed the list, so `edit` gets what is stored

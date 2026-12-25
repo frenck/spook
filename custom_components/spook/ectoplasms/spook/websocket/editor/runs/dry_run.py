@@ -180,7 +180,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         vol.Optional("skip_conditions", default=False): bool,
         vol.Optional("assume", default=dict): vol.All(dict, vol.Length(max=_ASSUMED)),
         vol.Optional("at"): moment_argument,
-        vol.Optional("check_devices", default=False): bool,
+        # The integrations that may be set up for it, by the domains of the
+        # answer that asked. The text can name another one by now.
+        vol.Optional("check_devices", default=list): [str],
         vol.Optional("compare", default=False): bool,
     }
 
@@ -221,7 +223,7 @@ async def _async_of_loaded(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str
             trigger=msg.get("trigger"),
             variables=msg["variables"],
             skip_conditions=msg["skip_conditions"],
-            check_devices=msg["check_devices"],
+            check_devices=frozenset(msg["check_devices"]),
         ),
     )
     return {
@@ -257,7 +259,7 @@ async def _async_answer(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, A
             skip_conditions=msg["skip_conditions"],
             assume=msg["assume"],
             at=msg.get("at"),
-            check_devices=msg["check_devices"],
+            check_devices=frozenset(msg["check_devices"]),
             may_tell=partial(_async_may_tell, hass),
         ),
     )

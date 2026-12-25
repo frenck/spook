@@ -111,6 +111,32 @@ sequence:
   ]);
 });
 
+test("a branch that is still empty has no steps, and stops nothing", async () => {
+  const h = host(`sequence:
+  - if: "{{ true }}"
+    then:
+      - delay: 1
+    else:
+  - choose:
+      - conditions: "{{ true }}"
+        sequence:
+    default:
+  - choose:
+  - stop: Done
+`);
+  const source = await h.attach();
+  assert.deepEqual(
+    [...(source?.paths ?? [])],
+    [
+      ["sequence/0", 2],
+      ["sequence/0/then/0", 4],
+      ["sequence/1", 6],
+      ["sequence/2", 10],
+      ["sequence/3", 11],
+    ],
+  );
+});
+
 test("automation actions support both stored spellings and verify the separate trace id", async () => {
   for (const key of ["actions", "action"]) {
     const h = host(

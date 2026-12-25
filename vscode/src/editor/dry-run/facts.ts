@@ -601,7 +601,8 @@ export type DryRunQuestion = {
     string | { state?: string; attributes?: Record<string, unknown> }
   >;
   at?: string;
-  check_devices?: boolean;
+  // The integrations it may set up or install to check their devices.
+  check_devices?: string[];
   compare?: boolean;
 };
 
@@ -993,19 +994,18 @@ function conditionsOf(value: unknown): Run["conditions"] {
   };
 }
 
+// What opens or unlocks something is never left out in silence. So one that
+// cannot be read is no answer at all.
+function allOf(value: unknown): Fact[] {
+  return Array.isArray(value) && value.every(mapping) ? value : unreadable();
+}
+
 function runOf(value: unknown): Run {
-  // What opens or unlocks something is never left out in silence.
-  if (
-    !mapping(value) ||
-    !Array.isArray(value.steps) ||
-    !Array.isArray(value.doors) ||
-    !Array.isArray(value.may_reach)
-  )
-    return unreadable();
+  if (!mapping(value)) return unreadable();
   const trigger = value.trigger;
   const assumed = mapping(value.assumed) ? value.assumed : {};
   return {
-    steps: facts(value.steps).map(step),
+    steps: allOf(value.steps).map(step),
     end: end(value.end),
     changes:
       value.changes === "something" || value.changes === "nothing"
@@ -1013,8 +1013,8 @@ function runOf(value: unknown): Run {
         : "unknown",
     unsure: reasons(value.unsure),
     notes: reasons(value.notes),
-    doors: facts(value.doors).map(reached),
-    mayReach: facts(value.may_reach).map(maybeReached),
+    doors: allOf(value.doors).map(reached),
+    mayReach: allOf(value.may_reach).map(maybeReached),
     asksForTrigger: value.asks_for_trigger === true,
     conditions: conditionsOf(value.conditions),
     variables: valueOf(value.variables),

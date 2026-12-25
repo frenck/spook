@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Uri } from "vscode";
+import { parseMapping } from "../../../src/editor/drafts/draft.ts";
 import { editor } from "./tab.ts";
 import { rawAnswer, read, turnsOn } from "./told.ts";
 
@@ -99,6 +100,9 @@ test("a line that is not finished in a file says where", async (context) => {
   await h.send({ action: "again" });
   assert.equal(h.view().result, "");
   assert.equal(h.view().rows.length, 1);
+  assert.throws(() => parseMapping(doc.text), {
+    message: h.view().rows[0].text.join(""),
+  });
   await h.showLine(h.view().rows[0]);
   assert.equal(h.went.length, 1);
 });

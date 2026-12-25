@@ -533,6 +533,11 @@ async def test_a_device_is_asked_about_first(
         }
     ]
 
-    answer = await _ask(hass, config, check_devices=True)
+    # A yes to another integration is not one to this.
+    answer = await _ask(hass, config, check_devices=frozenset({"zha"}))
+    assert not checked
+    assert [asked["domain"] for asked in answer["not_loaded"]] == ["hue"]
+
+    answer = await _ask(hass, config, check_devices=frozenset({"hue"}))
     assert len(checked) == 1
     assert "problem" not in answer

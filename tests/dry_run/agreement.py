@@ -736,7 +736,6 @@ async def async_compare(
                 kind=kind,
                 config=config,
                 trigger={BY_HAND: True} if by_hand else None,
-                check_devices=True,
             ),
         )
         # It goes over a connection, whatever a template made of it.

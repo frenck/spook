@@ -97,6 +97,24 @@ function configOf(text: string, parse: () => Config, start = 0) {
   }
 }
 
+// A line somebody has not finished can make the whole file unreadable. The file
+// is parsed already, so what is wrong and where is known.
+function checkFile(doc: TextDocument) {
+  const [problem] = configurationYaml(doc).errors;
+  if (!problem) return;
+  const at = problem.pos[0];
+  const { line, character } = doc.positionAt(at);
+  throw new Mistake(
+    t(
+      "Check the YAML at line {0}, column {1}. See Problems for details.",
+      line + 1,
+      character + 1,
+    ),
+    doc.getText(),
+    at,
+  );
+}
+
 function draftSubject(
   uri: Uri,
   kind: Kind,
@@ -192,9 +210,7 @@ function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
     const source = await editor.resolve(doc);
     if (!source?.current())
       throw new Gone(t("This file is no longer linked to this home."));
-    // A line somebody has not finished can make the whole file unreadable.
-    if (configurationYaml(doc).errors.length)
-      configOf(doc.getText(), () => parseMapping(doc.getText()));
+    checkFile(doc);
     const sections = source.sections.filter((section) => section.kind === kind);
     const row = follow.find(
       sections.flatMap((section) => rowOf(section) ?? []),
@@ -260,8 +276,7 @@ export async function subjectAt(
     ({ start, end }) => start <= offset && offset <= end,
   );
   // Halfway a line there is nothing to find yet, and this says where.
-  if (source && !matches?.length && configurationYaml(doc).errors.length)
-    configOf(doc.getText(), () => parseMapping(doc.getText()));
+  if (source && !matches?.length) checkFile(doc);
   const section = matches?.length === 1 && checkSections(doc, matches)[0];
   if (!section || !isMap(sectionMapping(section)))
     throw new Error(cannotRead());

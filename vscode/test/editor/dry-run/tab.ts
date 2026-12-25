@@ -82,7 +82,13 @@ function makeDoc(uri: string, text: string) {
     text,
     getText: () => doc.text,
     offsetAt: (position: number) => position,
-    positionAt: (offset: number) => offset,
+    // Counts as its offset as well, so a test can compare it to one.
+    positionAt(offset: number) {
+      const before = doc.text.slice(0, offset).split("\n");
+      const line = before.length - 1;
+      const character = before[line].length;
+      return { line, character, valueOf: () => offset };
+    },
     lineAt: (position: number) => {
       const start = doc.text.lastIndexOf("\n", position - 1) + 1;
       return { text: doc.text.slice(start).split("\n")[0] };
@@ -166,7 +172,7 @@ export function editor(
       doc: Doc,
       options: { selection: { start: number } },
     ) {
-      went.push({ uri: String(doc.uri), at: options.selection.start });
+      went.push({ uri: String(doc.uri), at: Number(options.selection.start) });
     },
   });
   Object.defineProperty(workspace, "textDocuments", {

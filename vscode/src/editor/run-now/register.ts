@@ -1,4 +1,11 @@
-import { commands, window, workspace, type Disposable, type Uri } from "vscode";
+import {
+  commands,
+  window,
+  workspace,
+  type Disposable,
+  type TextEditor,
+  type Uri,
+} from "vscode";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { listText, t } from "../../i18n.ts";
@@ -20,10 +27,15 @@ import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import type { savedItems } from "../workspace/open-in-home-assistant.ts";
 import { runOnce, type Outcome } from "./answer.ts";
-import { askFields, type Before, type Filled } from "./ask-fields.ts";
+import {
+  askFields,
+  forgetOthers,
+  type Before,
+  type Filled,
+} from "./ask-fields.ts";
 import { scriptField, type ScriptField } from "./fields.ts";
 import { delaysOf } from "./lines.ts";
-import { question, type Conditions, type Told } from "./question.ts";
+import { effects, question, type Conditions, type Told } from "./question.ts";
 
 // Going to the run by itself is only for somebody who is still there, right
 // after the button. Later it would take the screen from what they do now.
@@ -60,7 +72,11 @@ type Host = ReturnType<typeof savedItems> & {
 type Asked = {
   revision: string;
   detail: string;
-  // The same without its times, and how long each of its delays takes.
+  // The same with the exact actions and IDs.
+  exactly: string;
+  // What it says without its times, what it does to what, and how long each of
+  // its delays takes.
+  says: string;
   does: string;
   delays: number[];
   at: number;
@@ -73,6 +89,7 @@ function same(asked: Asked, now: Asked) {
   const passed = (now.at - asked.at) / 1000 + 1;
   return (
     now.revision === asked.revision &&
+    now.says === asked.says &&
     now.does === asked.does &&
     now.delays.length === asked.delays.length &&
     now.delays.every(
@@ -249,16 +266,21 @@ export function registerRunNow(host: Host): Disposable {
     name: string,
     told: Told | undefined,
   ): Promise<ScriptField[]> {
+    function cannotRead(): never {
+      throw new Error(
+        t("Spook could not read the fields of {0}. Try again.", name),
+      );
+    }
+
     const { services } = await home.actions();
     const found = actionMetadata(services, "script." + key)?.fields;
+    // Not knowing them is something else than a script without fields.
+    if (!told && !mapping(found)) return cannotRead();
     const known = mapping(found) ? found : {};
     const keys = told?.fields.map((field) => field.key) ?? Object.keys(known);
     return keys.map((field) => {
       const metadata = known[field];
-      if (!mapping(metadata))
-        throw new Error(
-          t("Spook could not read the fields of {0}. Try again.", name),
-        );
+      if (!mapping(metadata)) return cannotRead();
       return scriptField(field, metadata);
     });
   }
@@ -271,10 +293,11 @@ export function registerRunNow(host: Host): Disposable {
     const inFile = "config" in item ? item : undefined;
     const lost = () => host.current() !== remote;
     let name = inFile?.name ?? host.nameOf(item.ref.id) ?? item.ref.id;
-    let check_devices = false;
+    // The integrations somebody said Home Assistant may set up, and no others.
+    let check_devices: string[] = [];
     // What the script gets. It is about the fields somebody was asked for, and
     // gone when this is over.
-    let filled: (Filled & { fields: string }) | undefined;
+    let filled: (Filled & { fields: ScriptField[] }) | undefined;
     const before = new Map<string, Before>();
 
     // What it does now. Nothing back means that somebody was told why not.
@@ -309,9 +332,12 @@ export function registerRunNow(host: Host): Disposable {
       }
 
       if (answer.told === "asks") {
-        const names = answer.integrations.map((needed) => needed.name);
-        if (check_devices || !(await mayCheck(names, name))) return;
-        check_devices = true;
+        const { integrations } = answer;
+        if (integrations.every(({ domain }) => check_devices.includes(domain)))
+          return;
+        const names = integrations.map((needed) => needed.name);
+        if (!(await mayCheck(names, name))) return;
+        check_devices = integrations.map(({ domain }) => domain);
         return look();
       }
 
@@ -330,7 +356,7 @@ export function registerRunNow(host: Host): Disposable {
       }
 
       const told = answer.told === "run" ? answer : undefined;
-      if (kind === "script" && told?.fields.length !== 0) {
+      if (kind === "script" && (filled || told?.fields.length !== 0)) {
         const home = host.homeData();
         const fields =
           home &&
@@ -339,8 +365,12 @@ export function registerRunNow(host: Host): Disposable {
           }));
         if (!fields || lost()) return;
 
-        const asks = JSON.stringify(fields);
-        if (fields.length && filled?.fields !== asks) {
+        // One that lost all its fields has to let go of what was filled in too.
+        const others = filled
+          ? JSON.stringify(filled.fields) !== JSON.stringify(fields)
+          : fields.length > 0;
+        if (others) {
+          forgetOthers(before, filled?.fields ?? [], fields);
           const answers = await askFields({
             name,
             fields,
@@ -352,7 +382,7 @@ export function registerRunNow(host: Host): Disposable {
               : () => void openInHomeAssistant(remote, item),
           });
           if (!answers) return;
-          filled = { ...answers, fields: asks };
+          filled = { ...answers, fields };
           return look();
         }
       }
@@ -374,7 +404,9 @@ export function registerRunNow(host: Host): Disposable {
       return {
         revision,
         detail: question(shown),
-        does: question({ ...shown, clock: false }),
+        exactly: question({ ...shown, exact: true }),
+        says: question({ ...shown, clock: false }),
+        does: told ? effects(told) : "",
         delays: told ? delaysOf(told.run.steps) : [],
         at: Date.now(),
       };
@@ -404,10 +436,15 @@ export function registerRunNow(host: Host): Disposable {
       const now = await look();
       if (!now || lost()) break;
       changed = !same(asked, now);
-      asked = now;
-      if (changed) continue;
+      if (changed) {
+        // Reading the same words again tells nobody what is different.
+        if (now.says === asked.says && now.does !== asked.does)
+          now.detail = now.exactly;
+        asked = now;
+        continue;
+      }
 
-      const pressed = Date.now();
+      const pressed = { at: Date.now(), front: window.activeTextEditor };
       const result = await takingItsTime(
         runOnce(remote, {
           kind,
@@ -439,7 +476,7 @@ export function registerRunNow(host: Host): Disposable {
     item: Item,
     name: string,
     result: Outcome,
-    pressed: number,
+    pressed: { at: number; front?: TextEditor },
   ) {
     const { kind, key, ref } = item;
     const runs = t("Show Runs…");
@@ -491,12 +528,12 @@ export function registerRunNow(host: Host): Disposable {
     };
     if (running) return offerRun(t("{0} is still running.", name));
 
-    const front = window.activeTextEditor;
     let late = false;
     try {
       await host.open(remote, match, undefined, () => {
         late ||=
-          Date.now() - pressed > moment || window.activeTextEditor !== front;
+          Date.now() - pressed.at > moment ||
+          window.activeTextEditor !== pressed.front;
         return !late;
       });
     } catch {

@@ -110,8 +110,9 @@ class Question:  # pylint: disable=too-many-instance-attributes
     #: The states to pretend by entity ID, and the time.
     assume: dict[str, Any] = field(default_factory=dict)
     at: datetime | None = None
-    #: Whether Home Assistant may set up or install what a device needs.
-    check_devices: bool = False
+    #: The integrations somebody said Home Assistant may install something for,
+    #: to check a device of them. For any other one, the answer asks first.
+    check_devices: frozenset[str] = frozenset()
     #: Says of a script this calls, by entity ID, whether its text may be in
     #: the answer. Home Assistant has the secrets filled in. None when all may.
     may_tell: Callable[[str], Awaitable[bool]] | None = None
@@ -173,7 +174,8 @@ def _problem(err: DryRunError | NotAssumable) -> dict[str, Any]:
 
 async def _async_answer(hass: HomeAssistant, question: Question) -> dict[str, Any]:
     """Return the walk, and that of the saved version when it is asked for."""
-    if not question.check_devices and (asks := await _async_asks(hass, question)):
+    asks = await _async_asks(hass, question)
+    if not question.check_devices.issuperset(needed["domain"] for needed in asks):
         names = [integration[CONF_NAME] for integration in asks]
         return {
             "problem": reason(why("devices_not_loaded", names=names)),

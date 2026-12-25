@@ -50,6 +50,13 @@ const PACKAGE = `automation:
       - action: switch.set
         data:
           state: on
+  - id: phone
+    alias: With a password in it
+    triggers: []
+    actions:
+      - action: rest_command.call
+        data:
+          password: "fakeexample"
   - alias: No ID
     triggers: []
     actions: []
@@ -127,11 +134,13 @@ test("finds the item by its key, with its text where that reads the same", () =>
   });
 });
 
-test("has no text to compare when Home Assistant can read it another way", () => {
-  // A secret, a value that YAML 1.1 takes for a yes, and a blueprint.
+test("has no text to compare when that should stay here, or reads another way", () => {
+  // A secret, a value that YAML 1.1 takes for a yes, a password, and a
+  // blueprint.
   for (const [marker, key] of [
     ["notify.phone", "secret"],
     ["switch.set", "other"],
+    ["rest_command.call", "phone"],
     ["spook/light.yaml", "made"],
   ]) {
     const found = at(marker);

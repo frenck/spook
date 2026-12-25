@@ -1,7 +1,11 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { actionName, rows } from "../completion/action-position.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
-import { cachedSections } from "../configuration/sections.ts";
+import {
+  cachedSections,
+  sectionYaml,
+  type Parsed,
+} from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { cardTargets } from "../dashboards/card-targets.ts";
 import { safeMaps } from "../dashboards/reference-source.ts";
@@ -218,7 +222,8 @@ export function targetReferences(
 }
 
 export const configurationTargets = cachedSections(
-  ({ kind, text }) => scanTargets(text, kind, true) ?? [],
+  (section) =>
+    targetsInTree(section.text, section.kind, sectionYaml(section)) ?? [],
 );
 
 // An invalid draft must not be reported as a successful check with no findings.
@@ -232,6 +237,10 @@ export function scanTargets(
     logLevel: "error",
     customTags: configuration ? placeholders : undefined,
   });
+  return targetsInTree(text, kind, doc);
+}
+
+function targetsInTree(text: string, kind: DocumentKind, doc: Parsed) {
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   return targetsInMap(text, kind, root);

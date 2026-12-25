@@ -10,13 +10,15 @@ export type Ownership = {
   labels?: string[];
 };
 
-export async function documentOwnership(remote: Remote) {
+export function documentOwnership(remote: Remote) {
+  return askOwnership(remote).catch(() => new Map<string, Ownership>());
+}
+
+// For who has to know that there was no answer.
+export async function askOwnership(remote: Remote) {
   if (!remote.client.result.capabilities.includes("editor.ownership"))
     return new Map<string, Ownership>();
-  const rows = await remote.client
-    .request("spook/editor/ownership")
-    .catch(() => undefined);
-  return ownershipRows(rows);
+  return ownershipRows(await remote.client.request("spook/editor/ownership"));
 }
 
 export function ownershipRows(rows: unknown) {

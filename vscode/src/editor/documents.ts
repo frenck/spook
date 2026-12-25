@@ -1425,6 +1425,7 @@ export function registerDocuments(
     unanswered.changeHome(remote);
     helpers.changeHome(remote);
     drafts.refresh();
+    live.homeStarted();
   }
 
   function updateLiveHome(remote?: Remote, lost?: Away) {

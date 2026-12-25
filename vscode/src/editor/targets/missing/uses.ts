@@ -2,7 +2,11 @@ import { isMap, isNode, parseDocument, visit, type YAMLMap } from "yaml";
 import { countText, listText, t } from "../../../i18n.ts";
 import { automationSlots } from "../../automations/automation-rows.ts";
 import { placeholders } from "../../configuration/tags.ts";
-import { sections, type Section } from "../../configuration/sections.ts";
+import {
+  sections,
+  sectionYaml,
+  type Section,
+} from "../../configuration/sections.ts";
 import { cardSlots } from "../../dashboards/card-position.ts";
 import { safeMaps } from "../../dashboards/reference-source.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
@@ -34,14 +38,18 @@ function* rowPlaces(
   }
 }
 
-function placesIn(text: string, kind: DocumentKind, offset: number) {
-  const places: Place[] = [];
-  const doc = parseDocument(text, {
+function placesIn(
+  text: string,
+  kind: DocumentKind,
+  offset: number,
+  doc = parseDocument(text, {
     stringKeys: true,
     customTags: placeholders,
     logLevel: "error",
     prettyErrors: false,
-  });
+  }),
+) {
+  const places: Place[] = [];
   if (!isMap(doc.contents)) return places;
 
   for (const [place, row] of rowPlaces(doc.contents, kind)) {
@@ -80,7 +88,7 @@ export function placesOf(
 ): Place[] {
   if (typeof kind === "string") return placesIn(text, kind, 0);
   return (parts ?? sections(text, kind.domain)).flatMap((part) =>
-    placesIn(part.text, part.kind, part.start),
+    placesIn(part.text, part.kind, part.start, sectionYaml(part)),
   );
 }
 

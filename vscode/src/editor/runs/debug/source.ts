@@ -23,8 +23,9 @@ type Inspection = {
   earlier: { path: string; line: number; variables: Variable[] }[];
 };
 
+// One that is still empty, like an else: with nothing below it, has no steps.
 function list(value: unknown) {
-  return Array.isArray(value) ? value : value === undefined ? [] : [value];
+  return Array.isArray(value) ? value : value == null ? [] : [value];
 }
 
 // A breakpoint belongs to a script action. Conditions inside an if or

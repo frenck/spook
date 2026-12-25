@@ -150,6 +150,10 @@ export async function keepMoreRuns(
   const doc = await openDraft();
   const draft = doc && lookup(doc);
   if (!doc || !draft || doc.isClosed) return;
+
+  // First on the screen: somebody can type in it until then, and the edit is
+  // only right for the text it was made for.
+  const editor = await window.showTextDocument(doc, { preview: false });
   const edit = storedTraces(doc.getText(), domain, picked.count);
   if (!edit)
     throw new Error(
@@ -159,7 +163,6 @@ export async function keepMoreRuns(
       ),
     );
 
-  const editor = await window.showTextDocument(doc, { preview: false });
   const changes = new WorkspaceEdit();
   changes.replace(
     doc.uri,

@@ -1,6 +1,10 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { actionSteps } from "../completion/action-position.ts";
-import type { ValidationSection } from "../configuration/sections.ts";
+import {
+  sectionYaml,
+  type Parsed,
+  type ValidationSection,
+} from "../configuration/sections.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { directScript } from "./identities.ts";
@@ -17,7 +21,9 @@ type Call = {
 
 export function scriptCallSites(section: ValidationSection): Call[] {
   const calls = Array.from(
-    scriptCalls(section.text, section.kind, section.start),
+    scriptCalls(section.text, section.kind, section.start, () =>
+      sectionYaml(section),
+    ),
     ({ site }) => site,
   );
   return calls.sort((a, b) => a.start - b.start);
@@ -28,13 +34,16 @@ export function* scriptCalls(
   text: string,
   kind?: ValidationSection["kind"],
   base = 0,
+  // The tree of the text, when there is one already.
+  tree: () => Parsed = () =>
+    parseDocument(text, {
+      stringKeys: true,
+      prettyErrors: false,
+      customTags: placeholders,
+    }),
 ): Generator<{ site: Call; inputs?: YAMLMap }> {
   if (!text.includes("script.") || kind === "dashboard") return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: placeholders,
-  });
+  const doc = tree();
   const root = doc.contents;
   if (
     doc.errors.length ||

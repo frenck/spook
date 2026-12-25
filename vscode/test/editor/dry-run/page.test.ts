@@ -125,6 +125,13 @@ test("an answer is text, and its values have a name for a screen reader", () => 
   assert.equal(h.row(2).all("label").length, 0);
 });
 
+test("a password is not there to read", () => {
+  const h = page();
+  h.show({ values: [{ ...lux, input: { as: "password" }, value: "boo" }] });
+  assert.equal((h.input(0) as { type?: string }).type, "password");
+  assert.doesNotMatch(h.row(0).textContent, /boo/);
+});
+
 test("a changed value is told once, and says pretended in words", () => {
   const h = page();
   h.show();

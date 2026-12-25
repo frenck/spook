@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import { setImmediate as settled } from "node:timers/promises";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { lineEnds } from "../../../src/editor/live/line-ends.ts";
 import { practiceText } from "../../../src/editor/practice/hallway.ts";
@@ -139,7 +141,8 @@ for (const hide of [true, false]) {
   });
 }
 
-test("Show Live Checks distinguishes listening triggers and navigates to a spoken verdict", async () => {
+test("Show Live Checks distinguishes listening triggers and navigates to a spoken verdict", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const text = `triggers:
   - trigger: state
     entity_id: binary_sensor.hall
@@ -213,6 +216,7 @@ conditions:
     },
   } as unknown as Remote);
   await Promise.resolve();
+  t.mock.timers.tick(100);
   window.showQuickPick = (
     rows: { label: string; detail: string }[],
     options: { matchOnDetail: boolean },
@@ -383,13 +387,16 @@ const observers = [
   "subscribe_trigger",
 ];
 
-test("two splits of one automation share observers until the last split closes", async () => {
+test("two splits of one automation share observers until the last split closes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { left, right, show, live, connect } = splitAutomation();
   const calls = connect();
   show(left, right);
   await Promise.resolve();
   assert.deepEqual(calls.map((call) => call.type).sort(), observers);
   const condition = calls.find((call) => call.type === "subscribe_condition")!;
+  t.mock.timers.tick(100);
+  t.mock.timers.tick(100);
   left.marks = right.marks = 0;
   condition.emit({ result: true });
   assert.ok(left.marks > 0);
@@ -397,6 +404,7 @@ test("two splits of one automation share observers until the last split closes",
   show(right);
   left.marks = right.marks = 0;
   condition.emit({ result: false });
+  t.mock.timers.tick(100);
   assert.equal(left.marks, 0);
   assert.ok(right.marks > 0);
   assert.ok(calls.every((call) => !call.stops));
@@ -421,6 +429,7 @@ test("moving two splits to another home restores one observer set and detaches t
   assert.deepEqual(next.map((call) => call.type).sort(), observers);
   assert.ok(next.every((call) => !call.stops));
 
+  t.mock.timers.tick(100);
   left.marks = right.marks = 0;
   for (const call of previous)
     call.emit(
@@ -463,6 +472,7 @@ test("same-home reconnect restores one observer set across splits and ignores re
   show(right, left);
   await Promise.resolve();
   assert.deepEqual(current.map((call) => call.type).sort(), observers);
+  t.mock.timers.tick(100);
   left.marks = right.marks = 0;
   for (const call of old)
     call.emit(
@@ -485,13 +495,23 @@ test("same-home reconnect restores one observer set across splits and ignores re
 });
 
 // One automation in one editor, with what is drawn in it by kind of mark.
-function watched(text: string) {
+function watched(
+  t: TestContext,
+  text: string,
+  file?: string,
+  resolve: Parameters<typeof registerLiveEditor>[2] = async () => undefined,
+) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   let content = text;
   const drawn = new Map<string, unknown[]>();
   let draws = 0;
   const lines = () => content.split("\n");
   const document = {
-    uri: { scheme: "spook", path: "hall" },
+    uri: file
+      ? { scheme: "file", path: file }
+      : { scheme: "spook", path: "hall" },
+    version: 1,
+    offsetAt: (offset: number) => offset,
     getText: () => content,
     get lineCount() {
       return lines().length;
@@ -509,12 +529,15 @@ function watched(text: string) {
   };
   const editor = {
     document,
+    selection: { active: 0 },
     setDecorations(kind: { name: string }, marks: unknown[]) {
       draws++;
       drawn.set(kind.name, marks);
     },
   };
   setup([editor]);
+  window.activeTextEditor = editor;
+  commands.executeCommand = async () => {};
   let icons = 0;
   let edit!: (event: unknown) => void;
   window.createTextEditorDecorationType = (options: {
@@ -527,10 +550,15 @@ function watched(text: string) {
   const live = registerLiveEditor(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => ({ home: "home", kind: "automation" }) as Draft,
-    async () => undefined,
+    resolve,
     lineEnds(),
   );
-  const calls: { type: string; emit: (event: unknown) => void }[] = [];
+  const calls: {
+    type: string;
+    fields: any;
+    emit: (event: unknown) => void;
+  }[] = [];
+  let refuses = false;
   const remote = (home = "home") =>
     ({
       home,
@@ -538,10 +566,11 @@ function watched(text: string) {
       client: {
         async subscribe(
           type: string,
-          _: unknown,
+          fields: unknown,
           emit: (event: unknown) => void,
         ) {
-          calls.push({ type, emit });
+          calls.push({ type, fields, emit });
+          if (refuses) throw new Error("Not yet.");
           return () => {};
         },
       },
@@ -550,6 +579,10 @@ function watched(text: string) {
   return {
     live,
     remote,
+    calls,
+    refuse(value: boolean) {
+      refuses = value;
+    },
     // The answers of the latest subscriptions, one for each condition. What
     // comes back sends the readings.
     async answer(...results: boolean[]) {
@@ -560,6 +593,7 @@ function watched(text: string) {
       );
       for (const [index, result] of results.entries())
         conditions[index].emit({ result });
+      t.mock.timers.tick(100);
       return latest.flatMap(({ type, emit }) =>
         type === "subscribe_entities" ? [emit] : [],
       );
@@ -612,8 +646,7 @@ const twoConditions = `conditions:
     state: "on"`;
 
 test("an edit takes away the mark of its block at once and draws nothing else again", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = watched(twoConditions);
+  const h = watched(t, twoConditions);
   h.live.changeHome(h.remote());
   await h.answer(true, false);
   assert.deepEqual(h.icons(), { "pass.svg": 1, "not-passed.svg": 1 });
@@ -632,11 +665,13 @@ test("an edit takes away the mark of its block at once and draws nothing else ag
 });
 
 test("a reading that arrives after the verdict still reaches the hover", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = watched(`conditions:
+  const h = watched(
+    t,
+    `conditions:
   - condition: numeric_state
     entity_id: sensor.lux
-    below: 20`);
+    below: 20`,
+  );
   h.live.changeHome(h.remote());
   const [read] = await h.answer(true);
   assert.doesNotMatch(h.hover(), /lx/);
@@ -655,8 +690,7 @@ test("a reading that arrives after the verdict still reaches the hover", async (
 });
 
 test("a lost connection dates the marks until each has a new answer", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = watched(twoConditions);
+  const h = watched(t, twoConditions);
   h.live.changeHome(h.remote());
   await h.answer(true, false);
 
@@ -672,12 +706,148 @@ test("a lost connection dates the marks until each has a new answer", async (t) 
   assert.deepEqual(h.icons(), {});
 });
 
+test("the answers of one sensor are drawn together, and none after the end", async (t) => {
+  const h = watched(
+    t,
+    "conditions:\n" +
+      [...Array(24).keys()]
+        .map(
+          (below) =>
+            `  - condition: numeric_state\n    entity_id: sensor.lux\n    below: ${below}\n`,
+        )
+        .join(""),
+  );
+  h.live.changeHome(h.remote());
+  await Promise.resolve();
+  const conditions = h.calls.filter(
+    ({ type }) => type === "subscribe_condition",
+  );
+  assert.equal(conditions.length, 24);
+  for (const { emit } of conditions) emit({ result: false });
+  t.mock.timers.tick(100);
+  assert.deepEqual(h.icons(), { "not-passed.svg": 24 });
+  t.mock.timers.tick(100);
+
+  const before = h.draws();
+  for (const { emit } of conditions) emit({ result: true });
+  // The first is there at once. The rest is one more time.
+  assert.deepEqual(h.icons(), { "pass.svg": 1, "not-passed.svg": 23 });
+  t.mock.timers.tick(100);
+  assert.deepEqual(h.icons(), { "pass.svg": 24 });
+  assert.ok(h.draws() - before <= 6, String(h.draws() - before));
+  t.mock.timers.tick(100);
+
+  for (const { emit } of conditions) emit({ result: false });
+  h.live.changeHome();
+  const after = h.draws();
+  assert.deepEqual(h.icons(), {});
+  t.mock.timers.tick(5000);
+  assert.equal(h.draws(), after);
+});
+
+test("a draft that changed without a connection asks only for what it says now", async (t) => {
+  const h = watched(t, twoConditions);
+  h.live.changeHome(h.remote());
+  await h.answer(true, false);
+  h.live.changeHome(undefined, true);
+  h.type("light.kitchen", "light.attic");
+
+  h.live.changeHome(h.remote());
+  await Promise.resolve();
+  assert.deepEqual(
+    h.calls
+      .filter(({ type }) => type === "subscribe_condition")
+      .map(({ fields }) => fields.condition.entity_id),
+    ["light.hall", "light.attic"],
+  );
+  assert.deepEqual(
+    h.calls.find(({ type }) => type === "subscribe_entities")!.fields
+      .entity_ids,
+    ["light.attic", "light.hall"],
+  );
+  h.live.changeHome();
+});
+
+test("what a home refused while it started is asked again when it is ready", async (t) => {
+  const h = watched(t, twoConditions);
+  h.refuse(true);
+  h.live.changeHome(h.remote());
+  await settled();
+  t.mock.timers.tick(100);
+  assert.deepEqual(h.icons(), {});
+  assert.match(h.hover(), /Condition unavailable/);
+
+  h.refuse(false);
+  h.calls.length = 0;
+  h.live.homeStarted();
+  await h.answer(true, false);
+  assert.deepEqual(h.icons(), { "pass.svg": 1, "not-passed.svg": 1 });
+
+  // Nothing was refused this time.
+  h.live.homeStarted();
+  assert.deepEqual(h.calls, []);
+  h.live.changeHome();
+});
+
+for (const [name, linked] of [
+  ["listens again once it is sure of its home", true],
+  ["lets go when it is no longer linked", false],
+] as const)
+  test(`after a lost connection a file ${name}`, async (t) => {
+    const text = `- alias: Hall
+  triggers: []
+  conditions:
+    - condition: state
+      entity_id: light.hall
+      state: "on"
+  actions: []
+`;
+    let found = true;
+    let lookup: Promise<void> | undefined;
+    const h = watched(t, text, "/config/automations.yaml", async (doc) => {
+      await lookup;
+      return found
+        ? {
+            current: () => true,
+            sections: documentSections(doc, "automation"),
+          }
+        : undefined;
+    });
+    h.live.changeHome(h.remote());
+    t.mock.timers.tick(250);
+    await settled();
+    await h.answer(true);
+    assert.deepEqual(h.icons(), { "pass.svg": 1 });
+
+    // Somebody is in a panel beside it, so there is no active editor.
+    h.live.changeHome(undefined, true);
+    window.activeTextEditor = undefined;
+    let release!: () => void;
+    lookup = new Promise((resolve) => (release = resolve));
+    found = linked;
+    h.live.changeHome(h.remote());
+    await settled();
+    assert.deepEqual(h.calls, [], "nothing before it is sure");
+    assert.deepEqual(h.icons(), { "pass-earlier.svg": 1 });
+
+    t.mock.timers.tick(250);
+    release();
+    await settled();
+    assert.deepEqual(
+      h.calls.map(({ type }) => type).sort(),
+      linked ? ["subscribe_condition", "subscribe_entities"] : [],
+    );
+    if (linked) await h.answer(false);
+    assert.deepEqual(h.icons(), linked ? { "not-passed.svg": 1 } : {});
+    h.live.changeHome();
+  });
+
 for (const [goodbye, next] of [
   ["signing out", undefined],
   ["another home", "other"],
 ] as const)
-  test(`${goodbye} clears the marks a lost connection left behind`, async () => {
-    const h = watched(twoConditions);
+  test(`${goodbye} clears the marks a lost connection left behind`, async (t) => {
+    const h = watched(t, twoConditions);
     h.live.changeHome(h.remote());
     await h.answer(true, false);
     h.live.changeHome(undefined, true);

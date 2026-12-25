@@ -61,14 +61,30 @@ export function stepError(ending: Ending | undefined, step: Step) {
   return ending?.errors.get(visit(step.path, step.time));
 }
 
+// Per recording, which never changes: every path with a failed step below it.
+const pathsAround = new WeakMap<Step[], Set<string>>();
+
+function aroundFailures(steps: Step[]) {
+  let around = pathsAround.get(steps);
+  if (around) return around;
+
+  around = new Set();
+  for (const { failed, path } of steps) {
+    if (!failed) continue;
+    let end = path.lastIndexOf("/");
+    // What is around a path that is in here, is in here too.
+    while (end > 0 && !around.has(path.slice(0, end))) {
+      around.add(path.slice(0, end));
+      end = path.lastIndexOf("/", end - 1);
+    }
+  }
+  pathsAround.set(steps, around);
+  return around;
+}
+
 // The step where it went wrong. Every step around it has the same error.
 export function failedHere(steps: Step[], step: Step) {
-  return (
-    step.failed &&
-    !steps.some(
-      (other) => other.failed && other.path.startsWith(step.path + "/"),
-    )
-  );
+  return step.failed && !aroundFailures(steps).has(step.path);
 }
 
 // The step that ended the run. One before it can have failed and carried on.

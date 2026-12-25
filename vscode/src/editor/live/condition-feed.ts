@@ -62,6 +62,8 @@ export function conditionFeed(repaint: () => void) {
         },
         () => {
           if (generation !== revision) return;
+          // So the next time somebody looks, it is asked again.
+          key = "";
           states.clear();
           repaint();
         },

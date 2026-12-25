@@ -1,5 +1,9 @@
 import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
-import { cachedSections } from "../configuration/sections.ts";
+import {
+  cachedSections,
+  sectionYaml,
+  type Parsed,
+} from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { scalarOffsets } from "../templates/calls/problems.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
@@ -34,14 +38,17 @@ export function isNote(path: readonly unknown[]) {
 export function templateEntityReferences(
   text: string,
   domain?: "automation" | "script",
+  // The tree of the text, when there is one already.
+  tree: () => Parsed = () =>
+    parseDocument(text, {
+      stringKeys: true,
+      customTags: placeholders,
+      logLevel: "error",
+      prettyErrors: false,
+    }),
 ): TargetReference[] {
   if (!/\{[{%]/.test(text) || !text.includes("(")) return [];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = tree();
   if (doc.errors.length || doc.warnings.length) return [];
   const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
   const created =
@@ -113,6 +120,8 @@ export function templateEntityReferences(
   return result.sort((a, b) => a.start - b.start);
 }
 
-export const configurationTemplates = cachedSections(({ kind, text }) =>
-  templateEntityReferences(text, kind),
+export const configurationTemplates = cachedSections((section) =>
+  templateEntityReferences(section.text, section.kind, () =>
+    sectionYaml(section),
+  ),
 );

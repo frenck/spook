@@ -67,7 +67,7 @@ function inputOf(input,id){
     }
   }else{
     made.type=input.as;
-    if(input.as==="text")made.maxLength=1000;
+    if(input.as==="text"||input.as==="password")made.maxLength=1000;
   }
   return made;
 }

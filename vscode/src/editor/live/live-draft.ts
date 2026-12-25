@@ -43,6 +43,8 @@ type Watch = {
   reading: Reading;
   asOf?: Date;
   stop?: () => void;
+  // Home Assistant did not take it. While it starts, that can be too early.
+  refused?: boolean;
   flash?: ReturnType<typeof setTimeout>;
 };
 
@@ -127,10 +129,18 @@ export class LiveDraft {
   private readonly watches = new Map<string, Watch>();
   private client?: Pick<EditorClient, "subscribe">;
   private readonly changed: () => void;
+  private readonly answered: () => void;
 
-  constructor(client: Pick<EditorClient, "subscribe">, changed: () => void) {
+  // An edit changes what there is to draw at once. Answers of Home Assistant
+  // can come in numbers, so whoever draws can take those together.
+  constructor(
+    client: Pick<EditorClient, "subscribe">,
+    changed: () => void,
+    answered = changed,
+  ) {
     this.client = client;
     this.changed = changed;
+    this.answered = answered;
   }
 
   update(text: string) {
@@ -265,8 +275,21 @@ export class LiveDraft {
 
   // Each mark keeps its place and look until its own new answer arrives.
   resume(client: Pick<EditorClient, "subscribe">) {
+    if (this.client === client) return;
     this.client = client;
     for (const [key, watch] of this.watches) this.subscribe(key, watch);
+  }
+
+  // Nothing is asked of a home for one that lost it, until it resumes.
+  get connected() {
+    return !!this.client;
+  }
+
+  // Only what was refused. A trigger that is wrong is refused again.
+  retry() {
+    for (const [key, watch] of this.watches)
+      if (watch.refused) this.subscribe(key, watch);
+    this.changed();
   }
 
   private dropUnseen() {
@@ -293,6 +316,11 @@ export class LiveDraft {
   private subscribe(key: string, watch: Watch) {
     const { client } = this;
     if (!client) return;
+    if (watch.refused) {
+      watch.refused = false;
+      watch.asOf = undefined;
+      watch.reading = pending(watch.observer.kind, false);
+    }
     const { observer, reading: initial } = watch;
     const current = () =>
       this.watches.get(key) === watch && this.client === client;
@@ -305,10 +333,10 @@ export class LiveDraft {
         watch.flash = setTimeout(() => {
           if (!current()) return;
           watch.reading.tone = "quiet";
-          this.changed();
+          this.answered();
         }, 1600);
       }
-      this.changed();
+      this.answered();
     };
     void client.subscribe(observer.type, observer.fields, event).then(
       (stop) => {
@@ -325,9 +353,12 @@ export class LiveDraft {
 
         watch.asOf = undefined;
         if (waiting) watch.reading = pending(observer.kind, true);
-        this.changed();
+        this.answered();
       },
-      () => event(null),
+      () => {
+        if (current()) watch.refused = true;
+        event(null);
+      },
     );
   }
 

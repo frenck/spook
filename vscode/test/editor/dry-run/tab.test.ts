@@ -225,12 +225,67 @@ test("a device that could set something up is asked about first, every time", as
   assert.equal(h.requests[0].check_devices, undefined);
 
   await h.send({ action: "devices" });
-  assert.equal(h.requests[1].check_devices, true);
+  assert.deepEqual(h.requests[1].check_devices, ["hue"]);
   await h.answer(lights());
   assert.equal(h.view().devices, false);
 
   await h.send({ action: "again" });
   assert.equal(h.requests[2].check_devices, undefined, "it is not remembered");
+});
+
+test("checking anyway is about the integrations that were named", async (context) => {
+  const asks = (domain: string, name: string) => ({
+    ...lights(),
+    run: undefined,
+    problem: { code: "devices_not_loaded", facts: { names: [name] } },
+    not_loaded: [{ domain, name, steps: ["trigger/0"], saved_steps: [] }],
+  });
+  const h = editor(context);
+  const doc = h.draft(text);
+  await h.ask(doc);
+  await h.send({ action: "devices" });
+  assert.equal(h.requests.length, 1, "nothing was asked yet");
+  await h.answer(asks("hue", "Philips Hue"));
+
+  // The text names another one by now. The home says so, and asks again.
+  await h.type(doc, "delay: 5", "delay: 6");
+  await h.wait(300);
+  await h.send({ action: "devices" });
+  assert.deepEqual(h.requests[1].check_devices, ["hue"]);
+  await h.answer(asks("zha", "Zigbee"));
+  assert.match(h.view().result, /Zigbee/);
+  assert.equal(h.view().devices, true);
+  await h.send({ action: "devices" });
+  assert.deepEqual(h.requests[2].check_devices, ["zha"]);
+});
+
+test("a password is typed unseen, and does not come back as text", async (context) => {
+  const field = (settings: Raw, more: Raw = {}) => ({
+    field: "code",
+    given: false,
+    selector: { value: { text: settings } },
+    ...more,
+  });
+  const secret = field({ type: "password" }, { default: { value: "1234" } });
+  const h = editor(context);
+  await h.ask(h.draft(text));
+  await h.answer(lights({}, { fields: [secret] }));
+  const value = () => h.view().values.find(({ key }) => key === "field code")!;
+  assert.equal(value().input!.as, "password");
+  assert.doesNotMatch(JSON.stringify(h.view()), /1234/);
+
+  await h.send({ action: "change", key: "field code", value: "0042" });
+  await h.send({ action: "again" });
+  assert.deepEqual(h.requests[1].variables, { code: "0042" });
+  await h.answer(lights({}, { fields: [secret] }));
+  assert.equal(value().value, "0042", "it stays while it is one");
+
+  await h.send({ action: "again" });
+  await h.answer(lights({}, { fields: [field({})] }));
+  assert.equal(value().input!.as, "text");
+  assert.doesNotMatch(JSON.stringify(h.view()), /0042/);
+  await h.send({ action: "again" });
+  assert.equal(h.requests[3].variables, undefined);
 });
 
 test("the only trigger there is gets chosen, and of several somebody chooses", async (context) => {
