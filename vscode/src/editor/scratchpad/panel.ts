@@ -54,12 +54,19 @@ export type Home = {
 };
 
 // The result beside a scratch. One page follows the scratch somebody is in.
-export function resultPanel({ current, away }: Home, onVisible: () => void) {
+export function resultPanel(
+  { current, away }: Home,
+  onVisible: () => void,
+  onNames: (doc: TextDocument) => void,
+) {
   let panel: WebviewPanel | undefined;
   let subject: Subject | undefined;
   // What somebody filled in goes when the tab of the scratch closes. It can be
   // private, so it is never written down anywhere.
   const given = new Map<string, Given>();
+  // Another scratch and another home have a number of their own, so the page
+  // cannot give one what somebody typed for the other.
+  let about = 0;
   let goto = false;
   let ready = false;
 
@@ -198,6 +205,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
     const old = !live.answered || !!live.mistake || !!block;
     const count = Object.keys(samples.values).length;
     return {
+      about,
       home: shownHome(),
       heading: subject.label,
       status: "",
@@ -251,7 +259,13 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
         wrong: true,
       });
     }
-    if (subject?.id === id) ask();
+    if (subject?.id === id) {
+      ask();
+      // The checks only want to know which names there are.
+      const names = Object.keys(samplesOf(id).values);
+      if (String(names) !== String(Object.keys(before.values)))
+        onNames(subject.doc);
+    }
     draw();
   }
 
@@ -314,7 +328,8 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
         return fillIn(subject.id, withName(text, missing), note);
       }
       case "samples":
-        if (typeof message.text === "string") fillIn(subject.id, message.text);
+        if (typeof message.text === "string" && message.about === about)
+          fillIn(subject.id, message.text);
     }
   }
 
@@ -358,7 +373,10 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
       onVisible();
     }
     live.keep(allowed());
-    if (other) live.clear();
+    if (other) {
+      about++;
+      live.clear();
+    }
     live.watch(panel.visible);
     connect();
     ask(other || !live.good);
@@ -396,6 +414,7 @@ export function resultPanel({ current, away }: Home, onVisible: () => void) {
     // Signing out and another home take what is private along.
     goodbye() {
       given.clear();
+      about++;
       live.clear();
       ask(true);
       draw();

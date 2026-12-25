@@ -4,13 +4,13 @@ import {
   isCollection,
   isMap,
   isScalar,
-  parseDocument,
   visit,
   type YAMLMap,
 } from "yaml";
 import { typo } from "../../validation/input-schema.ts";
 import { gestureAction, gestureActions } from "./catalog.ts";
 import { dashboardActions } from "../dashboard-position.ts";
+import { parseDashboard } from "../reference-source.ts";
 
 type GestureProblem = {
   start: number;
@@ -41,9 +41,12 @@ function required(row: YAMLMap, action: string) {
     return action === "perform-action" ? "perform_action" : "service";
 }
 
-export function gestureProblems(text: string): GestureProblem[] {
+export function gestureProblems(
+  text: string,
+  parsed?: ReturnType<typeof parseDashboard>,
+): GestureProblem[] {
   if (!text.includes("_action")) return [];
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parsed ?? parseDashboard(text);
   const root = doc.contents;
   if (!isMap(root) || doc.errors.length || doc.warnings.length) return [];
   let indirect = false;

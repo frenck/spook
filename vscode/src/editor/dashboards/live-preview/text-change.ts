@@ -16,7 +16,7 @@ import { documentText } from "../../yaml/write.ts";
 import { checkChange, commentsIn, type Range } from "./check.ts";
 import { canonical, planChange, type Entry, type Plan } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
-import type { Part, Shown } from "./shown.ts";
+import { nameOf, type Part, type Shown } from "./shown.ts";
 
 export type Edit = { start: number; end: number; text: string };
 
@@ -56,7 +56,23 @@ export type TextChange = {
 };
 
 // A dashboard as it was before. A card that comes back gets its own YAML back.
-export type Older = { text: string; shown: Shown };
+export type Older = {
+  text: string;
+  // Of everything that moves around as a whole. Reading the YAML again takes
+  // long, so that is only for a version that has what came back.
+  names: ReadonlySet<string>;
+  again: () => Shown;
+};
+
+// Every view, section, card and badge.
+function* wholesIn(part: Part): Generator<Part> {
+  if (part.whole && part.node && mapping(part.value)) yield part;
+  for (const item of part.items ?? []) yield* wholesIn(item);
+  for (const field of part.fields?.values() ?? []) yield* wholesIn(field);
+}
+
+export const namesIn = ({ root }: Shown): ReadonlySet<string> =>
+  new Set([...wholesIn(root)].map(({ value }) => nameOf(canonical(value))));
 
 const step = 2;
 
@@ -112,26 +128,26 @@ function joined(edits: Edit[]) {
 
 // Writes the YAML for a dashboard, from a text that ends with a line break and
 // only has the short kind of those.
-function writer(text: string, shown: Shown, older: () => Iterable<Older>) {
+function writer(
+  text: string,
+  shown: Shown,
+  // Somebody deleted it, and now it is back. Its own text says more than what
+  // the page has of it.
+  sourceBefore: (value: unknown) => Piece | undefined,
+) {
   const dropped: Range[] = [];
   const replaced: Range[] = [];
   const guessed: Range[] = [];
   const unitsOf = new Map<Node, Unit[]>();
-  // Every view, section, card and badge as it was, to use its own text for a
-  // copy of it or for one that ends up in something new.
+  // By what they say, to use the text of one for a copy of it or for one that
+  // ends up in something new.
   const written = new Map<string, Part[]>();
+  for (const part of wholesIn(shown.root)) {
+    const name = canonical(part.value);
+    written.set(name, [...(written.get(name) ?? []), part]);
+  }
   const comments = commentsIn(text);
   const listIndent = findListIndent(shown.root.node);
-
-  function collect(part: Part) {
-    if (part.whole && part.node && mapping(part.value)) {
-      const name = canonical(part.value);
-      written.set(name, [...(written.get(name) ?? []), part]);
-    }
-    part.items?.forEach(collect);
-    part.fields?.forEach(collect);
-  }
-  collect(shown.root);
 
   function sourceFor(value: unknown): Piece | undefined {
     if (!mapping(value)) return;
@@ -141,17 +157,6 @@ function writer(text: string, shown: Shown, older: () => Iterable<Older>) {
     if (new Set(meanings).size > 1) throw new Refusal("alike");
     guessed.push(...parts.map(placeOf));
     return pieceOf(parts[0], { kind: "same" });
-  }
-
-  // Somebody deleted it, and now it is back. Its own text says more than what
-  // the page has of it.
-  function sourceBefore(value: unknown): Piece | undefined {
-    if (!mapping(value)) return;
-    for (const before of older()) {
-      const again = writer(before.text, before.shown, () => []);
-      const piece = again.sourceFor(value);
-      if (piece) return piece;
-    }
   }
 
   // With the comments above it, for one with lines of its own.
@@ -955,16 +960,27 @@ export function changeText(
   text: string,
   read: (text: string) => Shown,
   next: unknown,
-  older: Iterable<Older> = [],
+  older: readonly Older[] = [],
 ): TextChange {
   const { plain, whole, shown, sign } = wholeOf(text, read);
-  function* before() {
+  const writers = new Map<Older, ReturnType<typeof writer>>();
+  function writerOf(old: Older) {
+    let again = writers.get(old);
+    if (!again) {
+      const { whole, shown } = wholeOf(old.text, read, old.again());
+      again = writer(whole, shown, () => undefined);
+      writers.set(old, again);
+    }
+    return again;
+  }
+  function sourceBefore(value: unknown) {
+    const name = nameOf(canonical(value));
     for (const old of older) {
-      const { whole, shown } = wholeOf(old.text, read, old.shown);
-      yield { text: whole, shown };
+      const piece = old.names.has(name) && writerOf(old).sourceFor(value);
+      if (piece) return piece;
     }
   }
-  const made = writer(whole, shown, before).change(next);
+  const made = writer(whole, shown, sourceBefore).change(next);
 
   // Back to the text without that sign.
   const signEnd = sign ? sign.start + sign.text.length : 0;

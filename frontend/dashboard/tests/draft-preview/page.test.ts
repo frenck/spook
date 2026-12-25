@@ -23,13 +23,14 @@ interface Lovelace {
 
 let hear: (update: object) => void;
 let refuseUs: boolean;
+let hearing: (typeof hear)[];
 let sent: Message[];
 let went: Message[];
 let toasts: string[];
 let closed: boolean;
 let socket: EventTarget & { send(data: string): void };
 let root: HTMLElement & { lovelace?: Lovelace };
-const connection = new EventTarget();
+let connection: EventTarget;
 
 class FakeSocket extends EventTarget {
   public url = `ws://${location.host}/api/websocket`;
@@ -102,6 +103,9 @@ const { fetch } = window;
 
 const start = async ({ withRoot = true, lost = false } = {}) => {
   refuseUs = lost;
+  hearing = [];
+  // The pages of the tests before this one still listen to theirs.
+  connection = new EventTarget();
   history.replaceState(null, "", `/${page}/0`);
   const app = Object.assign(document.createElement("home-assistant"), {
     hass: { localize: () => "Saved" },
@@ -129,6 +133,9 @@ const start = async ({ withRoot = true, lost = false } = {}) => {
           if (refuseUs) {
             throw { code: "not_subscribed" };
           }
+          // The place goes to the last one that asks for it.
+          hearing[hearing.length - 1]?.({ replaced: true });
+          hearing.push(listener);
           hear = listener;
           return async () => {};
         },
@@ -397,4 +404,138 @@ it("stays on the page, whatever wants to leave it", async () => {
   expect(leave("https://elsewhere.example/")).toBe(true);
   expect(leave(`/${page}/kitchen?edit=1`)).toBe(false);
   expect(leave("/api/file", { downloadRequest: "file.txt" })).toBe(false);
+});
+
+it("subscribes once, also when both sides were away", async () => {
+  await start();
+  await draft(1, views("Hall"));
+  // VS Code went, and right after that this page lost its connection as well.
+  hear({ closed: true });
+  hearing = [];
+  await settle(500);
+  connection.dispatchEvent(new Event("disconnected"));
+  await settle(500);
+  connection.dispatchEvent(new Event("ready"));
+  await settle(10_000);
+  expect(hearing).toHaveLength(1);
+  await draft(2, views("Porch"));
+  expect(ghost()).toMatchObject({ status: "", cover: "" });
+  expect(root.lovelace!.config).toEqual(views("Porch"));
+
+  // Another page is still another page.
+  hear({ replaced: true });
+  expect(ghost().cover).toBe("elsewhere");
+});
+
+it("what waited for a dialog does not undo what came from that dialog", async () => {
+  await start();
+  await draft(1, views("Hall"));
+  const dialog = (type: string, detail: object) =>
+    root.dispatchEvent(
+      new CustomEvent(type, { detail, bubbles: true, composed: true }),
+    );
+  dialog("show-dialog", { dialogTag: "hui-dialog-edit-card" });
+  // Something else in the YAML first, and then only a comment.
+  await draft(2, views("Attic"));
+  await draft(3);
+  save(views("Porch"));
+  await settle();
+  const { id } = last("change")!;
+  hear({ message: { answer: { id, ok: true, version: 4, same: true } } });
+  dialog("dialog-closed", { dialog: "hui-dialog-edit-card" });
+  await settle();
+  expect(root.lovelace!.config).not.toEqual(views("Attic"));
+  save(views("Cellar"));
+  await settle();
+  expect(last("change")!.version).toBe(4);
+});
+
+it("a newer draft that waited for a dialog is still drawn", async () => {
+  await start();
+  await draft(1, views("Hall"));
+  save(views("Porch"));
+  await settle();
+  const { id } = last("change")!;
+  await draft(3, views("Attic"));
+  hear({ message: { answer: { id, ok: true, version: 2, same: true } } });
+  await settle();
+  expect(root.lovelace!.config).toEqual(views("Attic"));
+});
+
+it("goes on after a draft that could not be drawn", async () => {
+  await start();
+  await draft(1, views("Hall"));
+  const scroll = vi.spyOn(window, "scrollTo").mockImplementationOnce(() => {
+    throw new Error("unexpected");
+  });
+  await draft(2, views("Porch"));
+  expect(scroll).toHaveBeenCalled();
+  await settle(1500);
+  expect(ghost().status).toBe("mistake");
+
+  await draft(3, views("Attic"));
+  expect(root.lovelace!.config).toEqual(views("Attic"));
+  expect(ghost().status).toBe("");
+  expect(last("shown")).toBeGreaterThanOrEqual(0);
+});
+
+it("a mistake that comes while it draws is still one after that", async () => {
+  await start();
+  const send = (version: number, title: string) => {
+    hear({
+      message: { draft: { version, held: false, config: views(title) } },
+    });
+    hear({ message: { note: "mistake" } });
+  };
+  // The first one takes the place of nothing.
+  send(1, "Hall");
+  expect(ghost().cover).toBe("none_mistake");
+  await settle(1000);
+  expect(ghost()).toMatchObject({ cover: "", status: "" });
+  await settle(1500);
+  expect(ghost()).toMatchObject({ cover: "", status: "mistake" });
+
+  send(2, "Porch");
+  await settle(1000);
+  expect(root.lovelace!.config).toEqual(views("Porch"));
+  await settle(1500);
+  expect(ghost().status).toBe("mistake");
+  await draft(3, views("Porch"));
+  expect(ghost().status).toBe("");
+});
+
+it("only the last place of the cursor gets a line around it", async () => {
+  const lined: string[] = [];
+  const animate = vi.fn(function (this: Element) {
+    lined.push(this.id);
+    return { cancel: () => lined.splice(0) } as unknown as Animation;
+  });
+  Element.prototype.animate = animate;
+  await start();
+  const cards = [{ type: "a" }, { type: "b" }];
+  const config = { views: [{ cards }] };
+  await draft(1, config);
+  const mount = (index: number) =>
+    root.shadowRoot!.querySelector("#view")!.append(
+      Object.assign(document.createElement("hui-card"), {
+        id: cards[index].type,
+        config: cards[index],
+      }),
+    );
+  Object.assign(root, { config });
+  mount(1);
+  const point = (index: number) =>
+    hear({
+      message: {
+        point: { version: 1, path: ["views", 0, "cards", index], moved: true },
+      },
+    });
+  point(0);
+  await settle(100);
+  point(1);
+  await settle(100);
+  expect(lined).toEqual(["b"]);
+  mount(0);
+  await settle(1000);
+  expect(lined).toEqual(["b"]);
 });

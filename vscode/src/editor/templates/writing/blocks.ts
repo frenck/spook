@@ -8,7 +8,7 @@ export type Tag = {
 };
 
 const anyTag =
-  /\{#[\s\S]*?#\}|\{\{(?:"[^"]*"|'[^']*'|[^"'])*?\}\}|\{%[-+]?\s*(\w*)((?:"[^"]*"|'[^']*'|[^"'])*?)%\}/g;
+  /\{#[\s\S]*?#\}|\{\{(?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?\}\}|\{%[-+]?\s*(\w*)((?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?)%\}/g;
 
 // Every comment, expression and statement of a template, in order.
 export function templateTags(source: string): Tag[] {

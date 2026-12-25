@@ -32,16 +32,24 @@ export function scratchChecks(
     workspace.isTrusted &&
     !!remote?.client.result.capabilities.includes(what as never);
 
+  const asks = () =>
+    workspace.getConfiguration("spook.checks").get("askHome", true);
+
   async function check(doc: TextDocument) {
     const remote = current();
     if (!remote || !able(remote, "template.check")) return;
     const { version } = doc;
+    const known = names(doc);
     const here = () =>
-      !doc.isClosed && doc.version === version && current() === remote;
+      !doc.isClosed &&
+      doc.version === version &&
+      current() === remote &&
+      asks() &&
+      String(names(doc)) === String(known);
     const found = await checkTemplate(
       remote.client,
       doc.getText(),
-      names(doc),
+      known,
     ).catch(() => undefined);
     // What it said about other lines stays when there is no answer.
     if (!found || !here()) return;
@@ -67,7 +75,7 @@ export function scratchChecks(
   function later(doc: TextDocument) {
     if (!isScratch(doc.uri)) return;
     forget(doc);
-    if (!workspace.getConfiguration("spook.checks").get("askHome", true)) {
+    if (!asks()) {
       problems.delete(doc.uri);
       return;
     }

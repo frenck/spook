@@ -1,4 +1,4 @@
-import { parseDocument, visit } from "yaml";
+import { parseDocument, visit, type Scalar } from "yaml";
 import type { CompletionSource } from "../completion/source.ts";
 
 const jinja = /\{[{%#]/;
@@ -29,6 +29,23 @@ function trailingBreaks(text: string) {
   return count;
 }
 
+// What a template in here reads as in Home Assistant.
+export function templateValue(text: string, node: Scalar) {
+  const { value, type, range } = node;
+  if (typeof value !== "string" || !range || !jinja.test(value)) return;
+  // The JS YAML parser adds a newline to unterminated block content.
+  // Home Assistant preserves the absence of that final line break.
+  if (
+    (type === "BLOCK_FOLDED" || type === "BLOCK_LITERAL") &&
+    range[1] === text.length &&
+    value.endsWith("\n") &&
+    !text.endsWith("\n") &&
+    trailingBreaks(value) > trailingBreaks(text)
+  )
+    return value.slice(0, -1);
+  return value;
+}
+
 // Read the scalar itself. Reconstructing it from source lines loses YAML
 // folding, escaped quotes, indentation indicators and final newlines.
 export function decodedTemplate(text: string, offset: number) {
@@ -37,27 +54,11 @@ export function decodedTemplate(text: string, offset: number) {
   let found: { start: number; end: number; value: string } | undefined;
   visit(doc, {
     Scalar(key, node) {
-      if (
-        key === "key" ||
-        node.tag ||
-        !node.range ||
-        typeof node.value !== "string" ||
-        !jinja.test(node.value)
-      )
-        return;
+      if (key === "key" || node.tag || !node.range) return;
       const [start, end] = node.range;
-      if (start <= offset && offset < end) {
-        let value = node.value;
-        // The JS YAML parser adds a newline to unterminated block content.
-        // Home Assistant preserves the absence of that final line break.
-        if (
-          (node.type === "BLOCK_FOLDED" || node.type === "BLOCK_LITERAL") &&
-          end === text.length &&
-          value.endsWith("\n") &&
-          !text.endsWith("\n") &&
-          trailingBreaks(value) > trailingBreaks(text)
-        )
-          value = value.slice(0, -1);
+      if (start > offset || offset >= end) return;
+      const value = templateValue(text, node);
+      if (value !== undefined) {
         found = { start, end, value };
         return visit.BREAK;
       }

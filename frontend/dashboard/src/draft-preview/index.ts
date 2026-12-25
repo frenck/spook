@@ -70,6 +70,8 @@ interface FromEditor {
   end?: End;
 }
 
+type Trouble = "away" | "mistake" | "large";
+
 type End = "closed" | "home" | "unsupported" | "rights";
 
 type Update =
@@ -150,6 +152,14 @@ class DraftPage {
 
   private _connected = false;
 
+  /** Counts the subscriptions, so an earlier one has nothing more to say. */
+  private _turn = 0;
+
+  private _retry?: ReturnType<typeof setTimeout>;
+
+  /** Why the draft on screen is not the newest one, or why there is none. */
+  private _trouble?: Trouble;
+
   private _over = false;
 
   /** What is on screen. */
@@ -216,7 +226,12 @@ class DraftPage {
       () => !!home()?.themes?.darkMode,
     );
     this._connection.addEventListener("ready", () => void this._subscribe());
-    this._connection.addEventListener("disconnected", () => this._away());
+    this._connection.addEventListener("disconnected", () => {
+      // From here on "ready" is what subscribes again.
+      this._turn++;
+      clearTimeout(this._retry);
+      this._away();
+    });
     await this._subscribe();
   }
 
@@ -225,9 +240,15 @@ class DraftPage {
     if (this._over) {
       return;
     }
+    clearTimeout(this._retry);
+    const turn = ++this._turn;
     try {
-      this._unsubscribe = await this._connection!.subscribeMessage<Update>(
-        (update) => this._heard(update),
+      const unsubscribe = await this._connection!.subscribeMessage<Update>(
+        (update) => {
+          if (turn === this._turn) {
+            this._heard(update);
+          }
+        },
         {
           type: "spook/editor/inspect",
           side: "browser",
@@ -236,16 +257,24 @@ class DraftPage {
         },
         { resubscribe: false },
       );
+      if (turn !== this._turn) {
+        return;
+      }
+      this._unsubscribe = unsubscribe;
       this._connected = true;
       this._ghost?.state();
+      this._trouble = undefined;
     } catch {
-      this._away();
-      setTimeout(() => {
-        if (!this._connected) {
-          void this._subscribe();
-        }
-      }, retryAfter);
+      if (turn === this._turn) {
+        this._tryLater();
+      }
     }
+  }
+
+  private _tryLater(): void {
+    this._away();
+    clearTimeout(this._retry);
+    this._retry = setTimeout(() => void this._subscribe(), retryAfter);
   }
 
   private _away(): void {
@@ -256,12 +285,12 @@ class DraftPage {
     }
   }
 
-  /** Why the draft on screen is not the newest one, or why there is none. */
-  private _tell(what: "away" | "mistake" | "large"): void {
+  private _tell(trouble: Trouble): void {
+    this._trouble = trouble;
     if (this._config) {
-      this._ghost?.state(what);
+      this._ghost?.state(trouble);
     } else {
-      this._ghost?.cover(`none_${what}`);
+      this._ghost?.cover(`none_${trouble}`);
     }
   }
 
@@ -276,8 +305,7 @@ class DraftPage {
     } else if ("ended" in update) {
       this._leave("end_rights");
     } else {
-      this._away();
-      setTimeout(() => void this._subscribe(), retryAfter);
+      this._tryLater();
     }
   }
 
@@ -314,6 +342,7 @@ class DraftPage {
       this._follow();
     }
     if (draft) {
+      this._trouble = undefined;
       this._ghost?.uncover();
       this._ghost?.state();
       this._ghost?.held(draft.held || this._isBlocked);
@@ -326,6 +355,7 @@ class DraftPage {
   /** The draft is over here, so nothing of it or of the home stays. */
   private _leave(why: string, back?: () => void): void {
     this._over = true;
+    this._turn++;
     this._connected = false;
     this._next = undefined;
     this._config = undefined;
@@ -380,18 +410,37 @@ class DraftPage {
 
     this._next = undefined;
     this._drawing = true;
-    if (next.origins) {
-      await this._limit(next.origins);
+    let started = 0;
+    let shown = false;
+    let failed = false;
+    try {
+      if (next.origins) {
+        await this._limit(next.origins);
+      }
+      started = performance.now();
+      shown = await this._draw(next.config);
+    } catch {
+      failed = true;
     }
-    const started = performance.now();
-    const shown = await this._draw(next.config);
     this._drawing = false;
-    if (!shown || this._over) {
+    if (this._over) {
+      return;
+    }
+    if (failed) {
+      // Nobody knows what is on screen, so no change can count from it.
+      this._version = 0;
+      this._tell("mistake");
+      void this._catchUp();
+      return;
+    }
+    if (!shown) {
       return;
     }
     this._version = next.version;
     this._config = next.config;
-    this._ghost?.state();
+    // What went wrong while it was drawing still counts.
+    this._ghost?.uncover();
+    this._ghost?.state(this._trouble);
     this._place();
     if (isFirst) {
       this._scrollBack();
@@ -489,10 +538,12 @@ class DraftPage {
     for (let change = this._changes[0]; change; change = this._changes[0]) {
       const answer = await this._ask(change.config);
       if (answer.ok) {
+        this._trouble = undefined;
         this._ghost?.state();
         // With more in the YAML by now, this is no version that VS Code knows.
         this._version = (answer.same && answer.version) || 0;
         this._config = change.config;
+        this._passBy();
         this._gate.show(change.config);
         change.done();
       } else {
@@ -509,6 +560,19 @@ class DraftPage {
       }
     }
     void this._catchUp();
+  }
+
+  /** What waited from before this version is part of it by now. */
+  private _passBy(): void {
+    const next = this._next;
+    if (next && next.version < this._version) {
+      this._next = {
+        ...next,
+        version: this._version,
+        // Drawn once more, because where it can load from comes along with it.
+        ...(next.config && { config: this._config }),
+      };
+    }
   }
 
   private _refuse(change: Change, reason = "unsafe"): string {
@@ -563,7 +627,9 @@ class DraftPage {
       this._goTo(view);
     }
     this._pointed = path;
-    void until(() => this._look.outline(path, goes), 1000);
+    // A card can take a moment to show up. Only wait for the last one.
+    const isOver = () => this._pointed !== path || this._drawing || this._over;
+    void until(() => isOver() || this._look.outline(path, goes), 1000);
   }
 
   private _goTo(view: string | number): void {
@@ -612,7 +678,7 @@ class DraftPage {
         (event as CustomEvent<{ dialog: string }>).detail.dialog,
       );
       if (!this._dialogs.size && this._next) {
-        this._ghost?.state();
+        this._ghost?.state(this._trouble);
       }
       void this._catchUp();
     });

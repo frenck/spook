@@ -281,7 +281,14 @@ export function previewSession({ id, editor, trusted, ended }: Options) {
     if (mapping(change)) {
       if (changing >= mostChanges) return refuse(change.id, "moved_on");
       changing++;
-      changes = changes.then(() => take(change)).finally(() => changing--);
+      // One that goes wrong does not stop the ones after it.
+      changes = changes
+        .then(() => take(change))
+        .catch(() => {
+          refuse(change.id, "locked");
+          updateSoon();
+        })
+        .finally(() => changing--);
     } else if (mapping(select)) {
       void reveal(select.version, select.path);
     } else if (typeof shown === "number" && Number.isFinite(shown)) {
@@ -335,6 +342,8 @@ export function previewSession({ id, editor, trusted, ended }: Options) {
   }
 
   function retry(next: Remote) {
+    // The clock can be the one of a newer connection by now.
+    if (over || remote !== next) return;
     clearTimeout(waiting);
     waiting = setTimeout(() => {
       if (!over && remote === next) connect(next).catch(() => retry(next));

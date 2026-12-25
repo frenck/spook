@@ -53,18 +53,25 @@ export function registerNavigationChecks(
     if (!draft && !source) return navigation.delete(doc.uri);
 
     // Nothing can be said about the cards while a line is unfinished.
-    if (configurationYaml(doc).errors.length) return;
+    const parsed = configurationYaml(doc);
+    if (parsed.errors.length) return;
     const open = draft && openDashboards(draft.home, lookup);
     const text = doc.getText();
-    const layout = referenceSource(text);
+    const layout = referenceSource(text, parsed);
     const found = [
-      ...gestureProblems(text),
+      ...gestureProblems(text, parsed),
       ...(layout ? energyKeyProblems(text, layout) : []),
       ...(layout ? cardProblems(text, layout) : []),
       ...(layout ? visibilityProblems(text, layout) : []),
       ...(!draft?.isNew && id
-        ? navigationProblems(text, id, (key) =>
-            open ? open.get(key)?.getText() : source?.data.dashboardViews(key),
+        ? navigationProblems(
+            text,
+            id,
+            (key) =>
+              open
+                ? open.get(key)?.getText()
+                : source?.data.dashboardViews(key),
+            parsed,
           )
         : []),
     ];

@@ -159,9 +159,16 @@ export function planChange(root: Part, next: unknown, behind: Behind) {
       const name = canonical(value);
       wanted.set(name, (wanted.get(name) ?? 0) + 1);
     }
+    const groups = new Map<string, Part[]>();
+    for (const part of old) {
+      const name = canonical(part.value);
+      const group = groups.get(name);
+      if (group) group.push(part);
+      else groups.set(name, [part]);
+    }
     const without = new Set<Part>();
     for (const [name, count] of wanted) {
-      const group = old.filter(({ value }) => canonical(value) === name);
+      const group = groups.get(name) ?? [];
       if (group.length < count) return new Set<Part>();
       if (group.length === count) continue;
       const notes = (part: Part) => behind(part).comments.length;

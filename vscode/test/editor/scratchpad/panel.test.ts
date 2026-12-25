@@ -181,6 +181,25 @@ test("another home clears the result, and an answer of the old one is too late",
   assert.equal(running(h), 1);
 });
 
+test("sample values that come late do not go to another scratch or home", async (t) => {
+  const h = await opened(t, "{{ a }}");
+  const { about } = await h.view();
+  const late = { action: "samples", text: "a: private", about };
+
+  await h.run("scratches");
+  h.pickers[0].handlers.button({});
+  await h.pass(600);
+  await h.send(late);
+  assert.equal((await h.view()).samples.text, "");
+
+  const second = (await h.view()).about;
+  await h.connect(h.makeRemote("Cabin"));
+  await h.send({ ...late, about: second });
+  await h.pass(600);
+  assert.equal((await h.view()).samples.text, "");
+  assert.doesNotMatch(JSON.stringify(h.questions), /private/);
+});
+
 test("a workspace that is not trusted sends nothing and says what helps", async (t) => {
   const h = await opened(t, "{{ 5 }}", { trusted: false });
   const view = await h.view();
@@ -320,6 +339,7 @@ test("what somebody types in the sample values is not written over", async (t) =
     take: false,
   };
   const view = {
+    about: 1,
     home: "Home",
     heading: "",
     status: "",
@@ -339,7 +359,16 @@ test("what somebody types in the sample values is not written over", async (t) =
   page.receive(view);
   assert.equal(field.value, "a: 12");
   t.mock.timers.tick(300);
-  assert.deepEqual(page.sent.at(-1), { action: "samples", text: "a: 12" });
+  const sent = { action: "samples", text: "a: 12", about: 1 };
+  assert.deepEqual(page.sent.at(-1), sent);
+
+  // Another scratch comes while somebody types.
+  field.value = "a: 123";
+  field.listeners.get("input")!({});
+  page.receive({ ...view, about: 2, samples: { ...samples, text: "b: 1" } });
+  assert.equal(field.value, "b: 1");
+  t.mock.timers.tick(300);
+  assert.deepEqual(page.sent.at(-1), sent);
 });
 
 test("the page follows the name of the home without asking again", async (t) => {

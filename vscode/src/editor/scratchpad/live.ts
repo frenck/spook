@@ -80,9 +80,14 @@ export function liveResult(changed: () => void) {
     const mine = turn;
     asking = !quietly;
     changed();
-    busy = busy.then(async () => {
-      if (mine === turn) await listen(mine);
-    });
+    busy = busy
+      .then(async () => {
+        if (mine === turn) await listen(mine);
+      })
+      // Whatever went wrong with this one, the next one still runs.
+      .catch(() => {
+        if (mine === turn) asking = false;
+      });
   }
 
   async function listen(mine: number) {

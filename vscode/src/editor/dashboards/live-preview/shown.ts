@@ -86,7 +86,7 @@ export type StandIn = {
 };
 
 // The same YAML gets the same name, wherever it moves to.
-function nameOf(text: string) {
+export function nameOf(text: string) {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index++)
     hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;

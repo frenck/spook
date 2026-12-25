@@ -20,7 +20,7 @@ const stub =
  const on=(name)=>(fn)=>{(fake[name]??=new Set()).add(fn);return{dispose(){fake[name].delete(fn)}}};
  export const fire=(name,value)=>{for(const fn of [...(fake[name]??[])])fn(value)};
  export const commands={registerCommand(id,fn){fake.run=fn;return{dispose(){}}},
-  getCommands:async()=>fake.commands,
+  getCommands:async()=>{await fake.beforeCommands?.();return fake.commands},
   executeCommand:async(id,options)=>{if(fake.broken)throw Error("no tab");fake.opened.push(options);fake.addTab()}};
  export const env={language:"en",openExternal:async(uri)=>{fake.outside.push(uri.href);return true}};
  export const window={onDidChangeTextEditorSelection:on("selection"),
@@ -68,6 +68,8 @@ function preview(
   const sent: Sent[] = [];
   let hear: ((event: unknown) => void) | undefined;
   let stops = 0;
+  // Holds the next subscription back, until this gets an answer or an error.
+  let subscribing: Promise<void> | undefined;
   const home = (url = address, capabilities = ["editor.preview_dashboard"]) =>
     ({
       home: url,
@@ -76,6 +78,9 @@ function preview(
         async subscribe(type: string, detail: Sent, fn: typeof hear) {
           assert.equal(type, "spook/editor/inspect");
           assert.deepEqual([detail.side, detail.preview], ["editor", true]);
+          const waiting = subscribing;
+          subscribing = undefined;
+          await waiting;
           hear = fn;
           return () => void stops++;
         },
@@ -187,7 +192,7 @@ function preview(
       kind: "dashboard",
       text,
       start: 0,
-      data: remote && ({} as never),
+      data: remote?.home === address ? ({} as never) : undefined,
       current: () => true,
     }),
     () => saved,
@@ -245,6 +250,7 @@ function preview(
       fire("selection", { textEditor: editor, kind });
       await h.wait(120);
     },
+    holdSubscription: (until: Promise<void>) => void (subscribing = until),
     async connect(next?: Remote, away?: string) {
       remote = next;
       changeHome((next?.home ?? away) as string);
@@ -416,6 +422,30 @@ test("typing while the edit goes in means planning it once more", async (t) => {
   });
 });
 
+test("an edit that goes wrong does not stop the ones after it", async (t) => {
+  const h = preview(t);
+  await h.open();
+  const [{ version, config }] = h.of("draft");
+  const next = structuredClone(config);
+  next.views[0].cards[0].entity = "light.lamp";
+
+  const { apply } = fake;
+  fake.apply = async () => {
+    fake.apply = apply;
+    throw new Error("The window is closing");
+  };
+  await h.hears(change(version, next, 1));
+  await h.hears(change(version, next, 2));
+  assert.deepEqual(
+    h.of("answer").map(({ id, ok, reason }) => [id, ok, reason]),
+    [
+      [1, false, "locked"],
+      [2, true, undefined],
+    ],
+  );
+  assert.equal(h.text(), board.replace("light.couch", "light.lamp"));
+});
+
 test("selecting a card shows its YAML and leaves the keyboard where it is", async (t) => {
   const h = preview(t);
   await h.open();
@@ -465,6 +495,21 @@ test("a lost connection keeps the preview, and it catches up", async (t) => {
   await h.wait(3000);
   await h.page({ ready: true });
   assert.equal(h.of("draft").length, 3);
+});
+
+test("an old connection that fails leaves the clock of the new one alone", async (t) => {
+  const h = preview(t);
+  await h.open();
+  let fail = (_error: Error) => {};
+  h.holdSubscription(new Promise((_, reject) => (fail = reject)));
+  await h.connect(h.home());
+  await h.connect(h.home());
+  fail(new Error("Gone"));
+  await h.wait(0);
+
+  // The page never comes back. So the preview ends, like any other.
+  await h.wait(10 * 60_000);
+  assert.equal(h.stops(), 1);
 });
 
 test("signing out, another home and a closed draft end the preview", async (t) => {
@@ -587,6 +632,30 @@ test("without a browser tab a button opens the real one in a browser", async (t)
   assert.match(fake.outside[0], /\/spook-draft-[a-f0-9]{32}\/0$/);
   await h.page({ ready: true });
   assert.equal(h.of("draft").length, 1);
+});
+
+test("a dashboard never goes to another home than its own", async (t) => {
+  const h = preview(t, { uri: "file:///home/board.yaml" });
+  const elsewhere = h.home("https://cabin.example/");
+
+  // The sketch is still there after connecting to another home.
+  fake.commands = [];
+  await h.run();
+  await h.connect(elsewhere);
+  fake.press("browser");
+  await h.wait(0);
+  await h.wait(0);
+  assert.deepEqual(fake.outside, []);
+  assert.match(why()!, /Link this folder/);
+
+  // The home changes while VS Code looks for a browser tab.
+  await h.connect(h.home());
+  fake.commands = ["workbench.action.browser.open"];
+  fake.beforeCommands = () => h.connect(elsewhere);
+  t.after(() => (fake.beforeCommands = undefined));
+  await h.run();
+  assert.equal(fake.opened.length, 0);
+  assert.deepEqual(h.sent, []);
 });
 
 test("what is on this computer does not run in the home yet", async (t) => {

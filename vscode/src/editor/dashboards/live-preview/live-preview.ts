@@ -41,10 +41,10 @@ export function registerDashboardPreview(
 
   // Whether the page can show this, and why not.
   async function reasonFor(
+    remote: Remote | undefined,
     doc: TextDocument,
     offset: number,
   ): Promise<SketchReason | true | undefined> {
-    const remote = current();
     if (!remote)
       return {
         text: t(
@@ -80,18 +80,21 @@ export function registerDashboardPreview(
     return true;
   }
 
-  async function preview(editor: TextEditor) {
+  async function preview(editor: TextEditor, isOutside = false) {
     const doc = editor.document;
+    const remote = current();
     const answer = await reasonFor(
+      remote,
       doc,
       doc.offsetAt(editor.selection.active),
     ).catch(() => undefined);
     if (doc.isClosed) return;
     if (answer !== true) return sketch.show(editor, answer);
+    if (isOutside) return start(editor, remote, openOutside);
 
     if ((await commands.getCommands(true)).includes(browser))
       try {
-        await start(editor, (url) => openTab(editor, url));
+        await start(editor, remote, (url) => openTab(editor, url));
         return;
       } catch {
         // Some hosts advertise the browser but cannot open it.
@@ -103,8 +106,9 @@ export function registerDashboardPreview(
     text: t(
       "This is a sketch, because there is no browser tab here. A browser shows the real dashboard, and follows what you type.",
     ),
+    // The sketch can be there for hours. By then another home can be connected.
     browser: () =>
-      void start(editor, openOutside).catch((error: unknown) =>
+      void preview(editor, true).catch((error: unknown) =>
         window.showErrorMessage(
           error instanceof Error
             ? error.message
@@ -173,9 +177,10 @@ export function registerDashboardPreview(
 
   async function start(
     editor: TextEditor,
+    // The home that this dashboard is of. Never another one.
+    remote: Remote | undefined,
     show: (url: string) => Promise<Tab | undefined>,
   ) {
-    const remote = current();
     const { document: doc } = editor;
     const base = remote && (await browserHome(remote.home));
     if (!base || remote !== current() || doc.isClosed) return;
@@ -200,6 +205,7 @@ export function registerDashboardPreview(
     open.set(uri, session);
     try {
       await session.connect(remote);
+      if (open.get(uri) !== session) return;
       const url = new URL(`spook-draft-${id}/${session.view()}`, base);
       session.tab = await show(url.href);
     } catch (error) {

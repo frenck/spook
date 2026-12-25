@@ -183,3 +183,60 @@ test("the oldest version on the page still counts after a lot of typing", () => 
     undefined,
   );
 });
+
+test("a card of the oldest version comes back with its own YAML", () => {
+  const versions = draftVersions(false);
+  const first = versions.add(board);
+  const without = applyEdits(
+    board,
+    versions.change(
+      first.number,
+      edited(first, (cards) => cards.shift()),
+      board,
+    ),
+  );
+  let text = board;
+  function type(next: string) {
+    versions.typed([difference(text, next)]);
+    text = next;
+    return versions.add(text);
+  }
+  type(without);
+  let last = first;
+  for (let index = 0; index < 48; index++) last = type(`# ${index}\n${text}`);
+
+  // Inside something new, so nothing but that version has it.
+  const [tile] = (first.shown.root.value as any).views[0].cards;
+  const config = edited(last, (cards) =>
+    cards.push({ type: "vertical-stack", cards: [tile] }),
+  );
+  const after = applyEdits(text, versions.change(last.number, config, text));
+  assert.match(after, /# Above the couch\n +- type: tile/);
+});
+
+test("an older version is still what the page showed then", () => {
+  const picture = board.replace(
+    "content: Welcome",
+    "content: '![a](https://example.com/a.png)' # Mine",
+  );
+  const versions = draftVersions(false);
+  const first = versions.add(picture);
+  assert.equal(first.shown.held, true);
+
+  // It goes, and only after that everything is fine to show.
+  const without = board.slice(0, board.indexOf("      - type: markdown"));
+  versions.typed([difference(picture, without)]);
+  versions.add(without);
+  versions.allow();
+  const last = versions.add(without);
+
+  // What waited for a yes has another name now, so it is no way back to it.
+  assert.throws(
+    () => versions.change(last.number, first.shown.root.value, without),
+    refused("unsafe"),
+  );
+  assert.equal(
+    versions.placeOf(first.number, ["views", 0, "cards", 1]),
+    without.length,
+  );
+});

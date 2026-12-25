@@ -2,6 +2,12 @@ import { scalarAt } from "./template-position.ts";
 
 export type Token = { value: string; start: number };
 type Target = { path: string; macro?: string };
+const pairs = new Map([
+  ["(", ")"],
+  ["[", "]"],
+  ["{", "}"],
+]);
+const closes = /^[)\]}]$/;
 export const identifier = /^[_\p{ID_Start}][_\p{ID_Continue}]*$/u;
 
 // Keep string literals intact, including delimiters that look like tags.
@@ -23,11 +29,29 @@ export function* tags(
     const statement = match[0] === "{%";
     const close = statement ? "%}" : "}}";
     const words: Token[] = [];
+    // The closing brackets that still have to come.
+    const brackets: (string | undefined)[] = [];
+    let first: { start: number; count: number } | undefined;
     token.lastIndex = open.lastIndex;
-    while (!source.startsWith(close, token.lastIndex)) {
+    for (;;) {
       const start = token.lastIndex;
+      if (source.startsWith(close, start)) {
+        if (!brackets.length) break;
+        // Two dictionaries can end here, and then the tag goes on.
+        first ??= { start, count: words.length };
+      }
       const value = token.exec(source)?.[0];
-      if (!value || value === '"' || value === "'") return false;
+      const isHalf = !value || value === '"' || value === "'";
+      const isWrong =
+        isHalf || (closes.test(value) && brackets.pop() !== value);
+      if (isWrong && first) {
+        // It does not go on, so a bracket is missing. The tag ended there.
+        token.lastIndex = first.start;
+        words.length = first.count;
+        break;
+      }
+      if (isHalf) return false;
+      if (pairs.has(value)) brackets.push(pairs.get(value));
       if (!/^\s/.test(value)) words.push({ value, start });
     }
     open.lastIndex = token.lastIndex + 2;
@@ -79,11 +103,15 @@ export function importedTemplate(
   const { source, at } = template;
   const selected = (word: Token) =>
     word.start <= at && at <= word.start + word.value.length;
-  const names = new Map<string, Target>();
+  let names = new Map<string, Target>();
+  const outside: (typeof names)[] = [];
   for (const { statement, words } of tags(source)) {
     const [tag, file, op] = words;
     if (!tag) continue;
     if (tag.start > at) return;
+    // The names of a loop are gone after it.
+    if (statement && tag.value === "for") outside.push(new Map(names));
+    if (statement && tag.value === "endfor") names = outside.pop() ?? names;
     if (statement && (tag.value === "from" || tag.value === "import")) {
       const path = file && templatePath(file.value);
       const namespace = tag.value === "import";
@@ -125,7 +153,9 @@ export function importedTemplate(
   }
 }
 
+// Of two macros with one name the last one counts.
 export function macroOffset(text: string, name: string) {
+  let found: number | undefined;
   for (const { statement, words } of tags(text)) {
     if (
       statement &&
@@ -133,6 +163,7 @@ export function macroOffset(text: string, name: string) {
       words[1]?.value === name &&
       words[2]?.value === "("
     )
-      return words[1].start;
+      found = words[1].start;
   }
+  return found;
 }

@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   importedTemplate,
   macroOffset,
+  readsToTheEnd,
+  tags,
 } from "../../../src/editor/templates/imports.ts";
 
 function resolve(text: string, yaml = false) {
@@ -73,4 +75,44 @@ test("macro offsets point at the declaration outside raw blocks and comments", (
     "{% raw %}{% macro temp() %}{% endraw %}{# {% macro temp() %} #}\n{%- macro temp (x) -%}";
   assert.equal(macroOffset(text, "temp"), text.lastIndexOf("temp"));
   assert.equal(macroOffset(text, "other"), undefined);
+});
+
+test("a loop only takes a name for as long as it lasts", () => {
+  const loop =
+    "{% from 'lib.jinja' import temp %}{% for temp in xs %}{{ temp }}{% endfor %}";
+  assert.equal(resolve(loop.replace("{{ temp", "{{ te|mp")), undefined);
+  assert.deepEqual(resolve(loop + "{{ te|mp(3) }}"), {
+    path: "lib.jinja",
+    macro: "temp",
+  });
+});
+
+test("of two macros with one name the last one counts", () => {
+  const text =
+    "{% macro a() %}1{% endmacro %}{% macro a() %}2{% endmacro %}{% macro b() %}{% endmacro %}";
+  assert.equal(macroOffset(text, "a"), text.lastIndexOf("a() %}2"));
+});
+
+test("brackets that end together do not end the tag", () => {
+  const read = (source: string) =>
+    [...tags(source)].map(({ words }) =>
+      words.map(({ value }) => value).join(" "),
+    );
+  assert.deepEqual(read("{{ m({'a': {'b': 1}}, n(2)) }}{{ x }}"), [
+    "m ( { 'a' : { 'b' : 1 } } , n ( 2 ) )",
+    "x",
+  ]);
+  assert.deepEqual(read("{% set a = {'b': {'c': 1}} %}{{ {'a': {}}}}"), [
+    "set a = { 'b' : { 'c' : 1 } }",
+    "{ 'a' : { } }",
+  ]);
+  // Halfway typing, the tags behind it are still there.
+  for (const half of ["{{ m( }}", "{{ m([) }}", "{{ m) }}"])
+    for (const rest of ["{{ x }}", "it's {{ x }}", "{% if x %}"]) {
+      const words = read(half + rest);
+      assert.equal(words.length, 2, half + rest);
+      assert.ok(words[1].endsWith("x"), half + rest);
+      assert.ok(readsToTheEnd(half + rest));
+    }
+  assert.equal(readsToTheEnd("{{ m('a }}"), false);
 });

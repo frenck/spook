@@ -3,11 +3,11 @@ import {
   isMap,
   isScalar,
   isSeq,
-  parseDocument,
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
 import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
+import { parseDashboard } from "./reference-source.ts";
 
 type Link = { path: string; encoded?: string; start: number; end: number };
 export type Route = Link & { title: string; fallback?: boolean };
@@ -15,12 +15,8 @@ export type Route = Link & { title: string; fallback?: boolean };
 const dashboard = /^[a-z0-9_-]+$/;
 const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
-function draft(text: string, keepSourceTokens = false) {
-  const { contents, errors, warnings } = parseDocument(text, {
-    keepSourceTokens,
-    stringKeys: true,
-    prettyErrors: false,
-  });
+function draft(text: string, parsed = parseDashboard(text)) {
+  const { contents, errors, warnings } = parsed;
   if (
     !errors.length &&
     !warnings.length &&
@@ -109,7 +105,7 @@ export function dashboardRoutes(text: string, dashboardId: string): Route[] {
 }
 
 function viewAt(text: string, offset: number, dashboardId: string) {
-  const root = draft(text, true);
+  const root = draft(text, parseDashboard(text, true));
   const views = root?.get("views", true);
   // An alias or merge may introduce a second copy of the selected path.
   if (
@@ -187,8 +183,12 @@ export function dashboardLinks(text: string): Link[] {
 }
 
 // A file can keep its views while configuration.yaml changes its URL.
-export function dashboardIndex(text: string, dashboardId?: string) {
-  const root = draft(text);
+export function dashboardIndex(
+  text: string,
+  dashboardId?: string,
+  parsed = parseDashboard(text),
+) {
+  const root = draft(text, parsed);
   const views = root?.get("views", true);
   if (!root || !isSeq(views) || !views.items.every((view) => isMap(view)))
     return;

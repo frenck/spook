@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   applyEdits,
   changeText,
+  namesIn,
 } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
 import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import { readShown } from "../../../../src/editor/dashboards/live-preview/shown.ts";
@@ -367,4 +368,32 @@ test("text over more lines stays a block, and words that are not text get quotes
     }),
     text.replace("World", "You").replace("title: Hi", 'title: "on"'),
   );
+});
+
+test("only the earlier version with the card in it is read again, once", () => {
+  const without = "views:\n  - cards:\n      - type: map\n";
+  const shown = read(board);
+  let reads = 0;
+  const earlier = {
+    text: board,
+    names: namesIn(shown),
+    again: () => (reads++, shown),
+  };
+  const later = {
+    text: without,
+    names: namesIn(read(without)),
+    again: () => assert.fail("there is nothing in it"),
+  };
+
+  const config = structuredClone(read(without).root.value) as any;
+  const { views } = structuredClone(shown.root.value) as any;
+  const cards = [...views[0].sections[0].cards, { type: "clock" }];
+  config.views[0].cards.push({ type: "vertical-stack", cards });
+  const after = applyEdits(
+    without,
+    changeText(without, read, config, [later, earlier]).edits,
+  );
+  assert.match(after, /'light\.couch'  # the big one/);
+  assert.match(after, /# By the door/);
+  assert.equal(reads, 1);
 });

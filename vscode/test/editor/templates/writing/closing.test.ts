@@ -56,6 +56,15 @@ test("Enter behind the start of a block closes it", async () => {
   );
 });
 
+test("raw text and a quote behind a backslash do not stop it", async () => {
+  assert.equal(
+    await enter("x: >\n  {% raw %}{% if b %}{% endraw %}\n  {% if a %}¦\n"),
+    "x: >\n  {% raw %}{% if b %}{% endraw %}\n  {% if a %}\n    ¦\n  {% endif %}\n",
+  );
+  const quote = String.raw`x: >\n  {% if a == 'it\'s' %}`.replace("\\n", "\n");
+  assert.equal(await enter(quote + "¦\n"), quote + "\n    ¦\n  {% endif %}\n");
+});
+
 test("a block that is closed already is left alone", async () => {
   for (const text of [
     "x: >\n  {% if a %}¦\n  {% endif %}\n",

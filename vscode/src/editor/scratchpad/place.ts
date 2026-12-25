@@ -7,10 +7,12 @@ import {
   isSeq,
   parseDocument,
   visit,
+  type Document,
   type Node,
   type ParsedNode,
 } from "yaml";
-import { decodedTemplate } from "../templates/decoded.ts";
+import { templateValue } from "../templates/decoded.ts";
+import { needsQuotes } from "../yaml/home-reads.ts";
 import { blockText, foldedText } from "../yaml/rewrite/text.ts";
 
 type Path = readonly (string | number)[];
@@ -34,7 +36,10 @@ type Written = {
   indent: number;
 };
 
-type Found = Place & Written;
+type Found = Place &
+  Written & {
+    isTemplate: boolean;
+  };
 
 const read = (text: string) =>
   parseDocument(text, { logLevel: "silent", prettyErrors: false });
@@ -66,8 +71,7 @@ const samePath = (a: Path, b: Path) =>
   a.length === b.length && a.every((part, index) => part === b[index]);
 
 // Every text with a value of its own. Nothing when the YAML has a mistake.
-function texts(text: string): Found[] | undefined {
-  const doc = read(text);
+function texts(text: string, doc = read(text)): Found[] | undefined {
   if (doc.errors.length) return;
 
   const found: Found[] = [];
@@ -81,6 +85,7 @@ function texts(text: string): Found[] | undefined {
       )
         return;
       const [start, end] = node.range;
+      const template = templateValue(text, node);
       const parent = ancestors.at(-1);
       const name =
         isPair(parent) && isScalar(parent.key) ? parent.key.range?.[0] : null;
@@ -88,7 +93,8 @@ function texts(text: string): Found[] | undefined {
         start,
         end,
         raw: text.slice(start, end),
-        value: node.value,
+        value: template ?? node.value,
+        isTemplate: template !== undefined,
         path: pathOf(ancestors, node),
         type: node.type,
         flow: ancestors.some((one) => isCollection(one) && one.flow),
@@ -101,12 +107,13 @@ function texts(text: string): Found[] | undefined {
 
 // The template around the cursor.
 export function placeAt(text: string, offset: number): Place | undefined {
-  const scalar = decodedTemplate(text, offset);
-  const found =
-    scalar && texts(text)?.find(({ start }) => start === scalar.start);
-  if (!scalar || !found) return;
-  const { start, end, raw, path } = found;
-  return { start, end, raw, path, value: scalar.value };
+  const found = texts(text)?.find(
+    ({ start, end, isTemplate }) =>
+      isTemplate && start <= offset && offset < end,
+  );
+  if (!found) return;
+  const { start, end, raw, path, value } = found;
+  return { start, end, raw, path, value };
 }
 
 // Whether the cursor is on something that a blueprint fills in.
@@ -131,6 +138,20 @@ export type Look =
   | { unreadable: true }
   | { gone: true };
 
+// Whether something that is in another place can be the one that was here: the
+// same field, below everything that has a name. Only its place in a list can be
+// another one, and there can be something new around it.
+function isMoved(from: Path, to: Path) {
+  if (from.at(-1) !== to.at(-1)) return false;
+  let at = 0;
+  for (const part of from) {
+    if (typeof part === "number") continue;
+    at = to.indexOf(part, at) + 1;
+    if (!at) return false;
+  }
+  return true;
+}
+
 // Where a template is now. Its position moves along with what is typed around
 // it. When that is not where it is, look at the way to it and at the text.
 export function lookFor(text: string, from: Place): Look {
@@ -138,21 +159,23 @@ export function lookFor(text: string, from: Place): Look {
   if (!found) return { unreadable: true };
 
   const written = found.filter(({ raw }) => raw === from.raw);
+  const onItsWay = found.filter(({ path }) => samePath(path, from.path));
+  const isStillThere = onItsWay.some(({ start }) => start === from.start);
   const place =
     written.find(({ start }) => start === from.start) ??
-    written.find(({ path }) => samePath(path, from.path)) ??
-    (written.length === 1 ? written[0] : undefined);
+    written.find((one) => onItsWay.includes(one)) ??
+    // Another field can say the same as this one did before it changed.
+    (!isStillThere &&
+    written.length === 1 &&
+    isMoved(from.path, written[0].path)
+      ? written[0]
+      : undefined);
   if (place) return { place: { ...place, value: from.value } };
 
-  const there =
-    found.find(({ path }) => samePath(path, from.path)) ??
-    found.find(({ start }) => start === from.start);
+  const there = onItsWay[0] ?? found.find(({ start }) => start === from.start);
   if (!there) return { gone: true };
   // The same template in other quotes is still the same template.
-  const value = decodedTemplate(text, there.start)?.value ?? there.value;
-  return value === from.value
-    ? { place: { ...there, value } }
-    : { changed: { ...there, value } };
+  return there.value === from.value ? { place: there } : { changed: there };
 }
 
 type Edit = { start: number; end: number; text: string };
@@ -165,7 +188,8 @@ export function writeAt(
   place: Place,
   template: string,
 ): Edit | undefined {
-  const before = texts(text);
+  const old = read(text);
+  const before = texts(text, old);
   const at = before?.findIndex(({ start }) => start === place.start) ?? -1;
   if (!before || at < 0) return;
 
@@ -177,30 +201,26 @@ export function writeAt(
       text: windows ? written.text.replaceAll("\n", "\r\n") : written.text,
     };
     const result = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
-    const after = texts(result);
+    const now = read(result);
+    const after = texts(result, now);
     if (
       after?.length === before.length &&
-      after.every((one, index) =>
-        index === at
-          ? valueAt(result, one) === value && samePath(one.path, place.path)
-          : one.value === before[index].value &&
-            samePath(one.path, before[index].path),
+      after.every(
+        (one, index) =>
+          one.value === (index === at ? value : before[index].value) &&
+          samePath(one.path, (index === at ? place : before[index]).path),
       ) &&
-      sameAround(text, result)
+      sameAround(old, now)
     )
       return edit;
   }
 }
 
-function valueAt(text: string, { start, value }: Found) {
-  return decodedTemplate(text, start)?.value ?? value;
-}
-
 // Numbers, tags and aliases are not in the list of texts.
-function sameAround(before: string, after: string) {
-  const [a, b] = [before, after].map((text) => {
+function sameAround(before: Document, after: Document) {
+  const [a, b] = [before, after].map((doc) => {
     const rest: unknown[] = [];
-    visit(read(text), {
+    visit(doc, {
       Node(_, node) {
         if (isScalar(node) && typeof node.value === "string" && !node.tag)
           return;
@@ -253,7 +273,8 @@ function* forms(text: string, found: Found, value: string): Generator<Edit> {
   }
 
   if (line) {
-    if (type === "PLAIN") yield { start, end, text: value };
+    if (type === "PLAIN" && !needsQuotes(value))
+      yield { start, end, text: value };
     if (type === "QUOTE_SINGLE" || (type === "PLAIN" && value.includes('"')))
       yield { start, end, text: "'" + value.replaceAll("'", "''") + "'" };
   } else if (!flow && blockText(value)) {

@@ -168,6 +168,7 @@ export function editor(
   const pickers: ReturnType<typeof makePicker>[] = [];
   const names: (string | undefined)[] = [];
   let refusedName: string | undefined;
+  let askHome = true;
   let clipboard: string | undefined;
   let editing = true;
   let format!: (
@@ -347,7 +348,10 @@ export function editor(
     openTextDocument: documentAt,
     getConfiguration: (section: string) => ({
       get: (key: string, fallback: unknown) =>
-        section + "." + key === "spook.live.feedback" ? feedback : fallback,
+        ({
+          "spook.live.feedback": feedback,
+          "spook.checks.askHome": askHome,
+        })[section + "." + key] ?? fallback,
     }),
     async applyEdit({
       edits,
@@ -567,6 +571,13 @@ export function editor(
       scratchpad.changeHome();
       await pass();
     },
+    async askHome(on: boolean) {
+      askHome = on;
+      settings.fire({
+        affectsConfiguration: (name: string) => name === "spook.checks.askHome",
+      });
+      await pass();
+    },
     async settings(value: string) {
       feedback = value;
       settings.fire({
@@ -578,8 +589,10 @@ export function editor(
       await pass(1000);
       return panels.at(-1)!.views.at(-1)!;
     },
+    // A page says what the view that it shows is about.
     async send(message: object) {
-      panels.at(-1)!.send(message);
+      const panel = panels.at(-1)!;
+      panel.send({ about: panel.views.at(-1)?.about, ...message });
       await pass();
     },
   };

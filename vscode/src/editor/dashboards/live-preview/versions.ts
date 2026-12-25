@@ -1,9 +1,10 @@
 import { mapping } from "../../../protocol/values.ts";
 import { foundIn } from "./outside.ts";
 import { checkChange, commentsIn, type Range } from "./check.ts";
-import { same } from "./plan.ts";
+import { canonical, same } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import {
+  nameOf,
   partAt,
   pathAt,
   rangeOf,
@@ -12,7 +13,13 @@ import {
   type Shown,
   type Trusted,
 } from "./shown.ts";
-import { applyEdits, changeText, type Edit } from "./text-change.ts";
+import {
+  applyEdits,
+  changeText,
+  namesIn,
+  type Edit,
+  type Older,
+} from "./text-change.ts";
 import { keysAt, moveEdit, moveOffset, wayBack, type Back } from "./typed.ts";
 
 export type Version = {
@@ -23,7 +30,12 @@ export type Version = {
   repeats: boolean;
 };
 
-type Kept = Version & {
+// What it takes to know a version again. A parsed one is a hundred times as
+// large as its text, so only the newest one stays parsed. The others are read
+// again as they were shown then, also when more is fine to show by now.
+type Kept = Older & {
+  number: number;
+  // With what is fine to show now.
   read: (text: string) => Shown;
   // How much was typed before this one.
   typed: number;
@@ -31,7 +43,8 @@ type Kept = Version & {
 
 // A change of the page that went in, and what takes it away again.
 type Own = {
-  from: unknown;
+  // The name of the dashboard before it.
+  from: string;
   back: Back[];
   // How much was typed by then, this change included.
   typed: number;
@@ -40,12 +53,15 @@ type Own = {
 // More than anybody waits for. The page asks for the newest one after that.
 const most = 50;
 
+const nameOfConfig = (config: unknown) => nameOf(canonical(config));
+
 const isDashboard = (config: unknown): config is Record<string, unknown> =>
   mapping(config) && (Array.isArray(config.views) || mapping(config.strategy));
 
 // The versions of one draft that the page got, and how to get from each of
 // them to the text of now.
 export function draftVersions(file: boolean) {
+  let latest: Version | undefined;
   let kept: Kept[] = [];
   let number = 0;
   let typed: Edit[] = [];
@@ -58,12 +74,25 @@ export function draftVersions(file: boolean) {
   const typedSince = (version: Kept) => typed.slice(version.typed - forgotten);
   const find = (wanted: unknown) =>
     kept.find((version) => version.number === wanted);
+  const shownIn = (version: Kept) =>
+    latest?.number === version.number ? latest.shown : version.again();
+
+  const options = (trusted: Trusted, mine: ReadonlySet<string>) =>
+    everything
+      ? { file }
+      : {
+          file,
+          trusted: {
+            ...trusted,
+            has: (key: string) => mine.has(key) || trusted.has(key),
+          },
+        };
 
   // Somebody puts a picture on the dashboard with the dialogs of Home
   // Assistant. That needs no yes. What was held back is not in what the page
   // hands over, so it does not get one this way.
   function trustNew(version: Kept, config: Record<string, unknown>) {
-    const known = new Set(textsIn(version.shown.root.value));
+    const known = new Set(textsIn(shownIn(version).root.value));
     for (const { key, text } of foundIn(config))
       if (!known.has(text)) made.add(key);
   }
@@ -71,8 +100,9 @@ export function draftVersions(file: boolean) {
   // Undo and redo in the preview. The text that somebody deleted comes back as
   // it was, wherever that is by now. Not when somebody typed in that place.
   function wayBackTo(version: Kept, config: unknown): Edit[] | undefined {
+    const name = nameOfConfig(config);
     for (const { from, back, typed: known } of [...own].reverse()) {
-      if (known > version.typed || !same(config, from)) continue;
+      if (known > version.typed || from !== name) continue;
       const since = typed.slice(known - forgotten, version.typed - forgotten);
       const edits = back.flatMap((edit) => moveEdit(edit, since) ?? []);
       if (edits.length < back.length) continue;
@@ -99,7 +129,8 @@ export function draftVersions(file: boolean) {
     config: unknown,
     edits: readonly Edit[],
   ) {
-    const change = own.filter(({ from }) => same(from, config)).at(-1);
+    const name = nameOfConfig(config);
+    const change = own.filter(({ from }) => from === name).at(-1);
     if (!change) return;
     const now = commentsIn(applyEdits(version.text, edits));
     for (const { text } of change.back)
@@ -118,7 +149,7 @@ export function draftVersions(file: boolean) {
 
   return {
     get latest(): Version | undefined {
-      return kept.at(-1);
+      return latest;
     },
 
     // Shows everything from now on, also what comes from another address.
@@ -132,36 +163,26 @@ export function draftVersions(file: boolean) {
 
     // Throws for YAML with a mistake in it. The last version stays then.
     add(text: string, trusted: Trusted = trustIn([])): Version {
-      const read = (other: string) =>
-        readShown(
-          other,
-          everything
-            ? { file }
-            : {
-                file,
-                trusted: {
-                  ...trusted,
-                  has: (key) => made.has(key) || trusted.has(key),
-                },
-              },
-        );
-      const shown = read(text);
+      const then = options(trusted, new Set(made));
+      const shown = readShown(text, then);
       if (!isDashboard(shown.root.value)) throw new Error();
 
-      const last = kept.at(-1);
-      const version = {
-        number: ++number,
+      const repeats =
+        !!latest && same(latest.shown.root.value, shown.root.value);
+      latest = { number: ++number, text, shown, repeats };
+      const version: Kept = {
+        number,
         text,
-        shown,
-        read,
-        repeats: !!last && same(last.shown.root.value, shown.root.value),
+        names: namesIn(shown),
+        again: () => readShown(text, then),
+        read: (other) => readShown(other, options(trusted, made)),
         typed: forgotten + typed.length,
       };
       kept = [...kept, version].slice(-most);
       typed = typed.slice(kept[0].typed - forgotten);
       forgotten = kept[0].typed;
       own = own.filter((change) => change.typed >= forgotten);
-      return version;
+      return latest;
     },
 
     // The edits for the text of now, to make it say what the page did to the
@@ -192,13 +213,13 @@ export function draftVersions(file: boolean) {
       } catch {
         throw new Refusal("mistake");
       }
+      const { doc } = shownIn(version);
       const since = typedSince(version);
       for (const place of guessed)
         if (!moveEdit({ ...place, text: "" }, since))
           throw new Refusal("moved_on");
       const moved = edits.map((edit) => {
         const place = moveEdit(edit, since);
-        const { doc } = version.shown;
         // The same place can be another option by now.
         if (
           !place ||
@@ -235,7 +256,7 @@ export function draftVersions(file: boolean) {
       const version = find(from);
       if (version?.text !== before || applyEdits(before, edits) !== now) return;
       const change = {
-        from: version.shown.root.value,
+        from: nameOfConfig(shownIn(version).root.value),
         back: wayBack(before, edits),
         typed: forgotten + typed.length,
       };
@@ -245,7 +266,7 @@ export function draftVersions(file: boolean) {
     // Where a card of the page is in the text of now.
     placeOf(from: unknown, path: readonly unknown[]) {
       const version = find(from);
-      const part = version && partAt(version.shown.root, path);
+      const part = version && partAt(shownIn(version).root, path);
       const range = part && rangeOf(version.text, part);
       return range && moveOffset(range.start, typedSince(version));
     },

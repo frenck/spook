@@ -53,3 +53,8 @@ test("the braces and the name select a block, its condition does not", () => {
   ] as const)
     assert.equal(at(marked), name, marked);
 });
+
+test("a quote behind a backslash does not end a text", () => {
+  const source = String.raw`{% if a == 'it\'s' or b == "\"" %}x{% else %}y{% endif %}`;
+  assert.deepEqual(names(source), ["if else endif"]);
+});

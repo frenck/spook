@@ -1,10 +1,9 @@
 import type { CompletionSource } from "../../completion/source.ts";
 import { templateText } from "../source.ts";
+import { templateTags } from "./blocks.ts";
 
-const tag =
-  /\{#[\s\S]*?#\}|\{\{[\s\S]*?\}\}|\{%([-+]?)\s*(\w+)((?:"[^"]*"|'[^']*'|[^"'])*?)([-+]?)%\}/g;
 const opening =
-  /^\{%([-+]?)\s*(if|for|macro|call|filter|set)\b((?:"[^"]*"|'[^']*'|[^"'])*?)([-+]?)%\}$/;
+  /^\{%([-+]?)\s*(if|for|macro|call|filter|set)\b((?:"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[^"'])*?)([-+]?)%\}$/;
 
 function opens(name: string, rest: string) {
   if (name === "set") return !rest.includes("=");
@@ -41,14 +40,12 @@ export function closingTag(
   const name = match[2];
   const closing = "{%" + match[1] + " end" + name + " " + match[4] + "%}";
   const stack: Open[] = [];
-  for (const found of template.matchAll(tag)) {
-    const word = found[2];
-    if (!word) continue;
-    // Whatever stands in a raw block only looks like a tag.
-    if (word === "raw") return;
-    const indent = indentAt(template, found.index);
-    if (opens(word, found[3])) {
-      stack.push({ name: word, start: found.index, indent });
+  for (const found of templateTags(template)) {
+    const word = found.name;
+    if (!word || word === "raw" || word === "endraw") continue;
+    const indent = indentAt(template, found.start);
+    if (opens(word, found.rest)) {
+      stack.push({ name: word, start: found.start, indent });
       continue;
     }
     if (!word.startsWith("end")) continue;

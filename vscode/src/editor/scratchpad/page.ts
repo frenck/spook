@@ -7,6 +7,8 @@ import { maxSamples } from "./samples.ts";
 
 // What the page shows. The words are ready, and everything is text.
 export type ScratchView = {
+  // Which scratch and home this is about. What somebody fills in says it too.
+  about: number;
   home: string;
   heading: string;
   // Read aloud when it changes, so it never holds a result.
@@ -98,12 +100,13 @@ export function scratchPage(home: string, webview?: Webview) {
 const scratchScript = `
 let typing;
 let sent="";
+let about;
 function commit(){
   clearTimeout(typing);
   typing=undefined;
   if(el("samples").value===sent)return;
   sent=el("samples").value;
-  post({action:"samples",text:sent});
+  post({action:"samples",text:sent,about});
 }
 el("samples").addEventListener("input",()=>{
   clearTimeout(typing);
@@ -128,6 +131,12 @@ function drawSamples(samples){
   el("take").hidden=!samples.take;
 }
 window.addEventListener("message",({data})=>{
+  // What was typed for another scratch or home does not go along to this one.
+  if(data.about!==about){
+    clearTimeout(typing);
+    typing=undefined;
+    about=data.about;
+  }
   announce("heading",data.heading);
   announce("status",data.status);
   announce("say",data.say);

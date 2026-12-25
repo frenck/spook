@@ -43,6 +43,19 @@ test("text without quotes gets them when it needs them", () => {
   );
 });
 
+test("a word that Home Assistant does not read as text gets quotes", () => {
+  const text = around("Good {{ x }}");
+  const place = placeAt(text, text.indexOf("{{"))!;
+  for (const [template, written] of [
+    ["off", '"off"'],
+    ["12:30", '"12:30"'],
+    ["yes", '"yes"'],
+    ["5", '"5"'],
+    ["Good night", "Good night"],
+  ])
+    assert.equal(writeAt(text, place, template)?.text, written);
+});
+
 test("several lines become a block behind the key, with the comment", () => {
   assert.equal(
     put(around(`"{{ x }}" # why`), "{% if x %}\n  {{ x }}\n{% endif %}"),
@@ -165,4 +178,50 @@ test("a place is found back after other edits, and never by guessing", () => {
   const other = lookFor("c: 1\n" + twice, second);
   assert.ok("place" in other);
   assert.equal(other.place.path[0], "b");
+});
+
+test("another field that says the same is not the place", () => {
+  const item = (title: string, message: string) =>
+    `- alias: Hall\n  data:\n${title}    message: ${message}\n`;
+  const same = `"{{ x }}"`;
+  const text = item(`    title: ${same}\n`, same);
+  const title = placeAt(text, text.indexOf("{{"))!;
+
+  // Somebody typed in the title, and the message still says the same.
+  const typed = item(`    title: "{{ y }}"\n`, same);
+  for (const start of [title.start, 0]) {
+    const look = lookFor(typed, { ...title, start });
+    assert.ok("changed" in look);
+    assert.equal(look.changed.path.at(-1), "title");
+  }
+
+  // The title is gone, or all of its automation.
+  assert.deepEqual(lookFor(item("", same), { ...title, start: 0 }), {
+    gone: true,
+  });
+  const other = text.replace("Hall", "Attic").replace("message", "text");
+  assert.deepEqual(lookFor(other, { ...title, start: 0 }), { gone: true });
+
+  // Of two cards that say the same, one changed and stayed where it was.
+  const cards = (first: string) =>
+    `cards:\n- content: ${first}\n- content: ${same}\n`;
+  const card = placeAt(cards(same), cards(same).indexOf("{{"))!;
+  const look = lookFor(cards(`"{{ y }}"`), card);
+  assert.ok("changed" in look);
+  assert.equal(look.changed.start, card.start);
+});
+
+test("a template goes along with what it is in", () => {
+  const steps = (more: string, indent = "") =>
+    `- id: "1"\n  actions:\n${more}${indent}    - data:\n${indent}        message: "{{ x }}"\n`;
+  const from = placeAt(steps(""), steps("").indexOf("{{"))!;
+  for (const now of [
+    // One step more above it, or a block around it.
+    steps(`    - data:\n        message: "{{ y }}"\n`),
+    steps(`    - if: "{{ z }}"\n      then:\n`, "    "),
+  ]) {
+    const look = lookFor(now, { ...from, start: 0 });
+    assert.ok("place" in look);
+    assert.equal(look.place.start, now.indexOf(`"{{ x }}"`));
+  }
 });

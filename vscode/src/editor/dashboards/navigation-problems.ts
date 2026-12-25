@@ -1,15 +1,8 @@
 import { t } from "../../i18n.ts";
-import {
-  isAlias,
-  isCollection,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-} from "yaml";
+import { isAlias, isCollection, isMap, isScalar, isSeq, visit } from "yaml";
 import { typo } from "../validation/input-schema.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
+import { parseDashboard } from "./reference-source.ts";
 
 type Span = { start: number; end: number };
 export type NavigationProblem = Span & {
@@ -32,8 +25,7 @@ function named(slug: string) {
 
 // A route index intentionally omits ambiguous and dynamic views. Before
 // reporting absence, establish that every view in this file can be read.
-export function viewDeclarations(text: string) {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+export function viewDeclarations(text: string, doc = parseDashboard(text)) {
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -103,9 +95,10 @@ export function navigationProblems(
   text: string,
   id: string,
   lookup?: (id: string) => string | ReturnType<typeof viewDeclarations>,
+  parsed = parseDashboard(text),
 ): NavigationProblem[] {
   if (!/^[a-z0-9_-]+$/.test(id)) return [];
-  const own = viewDeclarations(text);
+  const own = viewDeclarations(text, parsed);
   if (!own) return [];
   const problems: NavigationProblem[] = [];
   for (const spans of own.values()) {
@@ -122,7 +115,7 @@ export function navigationProblems(
   const known = new Map<string, ReturnType<typeof viewDeclarations>>([
     [id, own],
   ]);
-  for (const link of dashboardIndex(text, id)?.links ?? []) {
+  for (const link of dashboardIndex(text, id, parsed)?.links ?? []) {
     const [, dashboard, name] = link.path.split("/");
     if (!name || !named(name)) continue;
     const raw = text.slice(link.start, link.end);

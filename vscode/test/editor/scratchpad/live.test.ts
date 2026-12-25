@@ -327,3 +327,23 @@ test("without live feedback a mistake ends it too", async (t) => {
   assert.equal(mistakeOf(live)?.missing, "x");
   assert.equal(at.open, 0);
 });
+
+test("after something unexpected the next one still runs", async (t) => {
+  const at = home(t);
+  const live = liveResult(() => {});
+  let broken = true;
+  live.connect({
+    subscribe: (...asked: Parameters<typeof at.client.subscribe>) => {
+      if (!broken) return at.client.subscribe(...asked);
+      broken = false;
+      throw new Error("unexpected");
+    },
+  } as never);
+  live.watch(true);
+  live.ask(text("one"), true);
+  await at.pass(0);
+  assert.equal(live.asking, false);
+  live.now();
+  await at.settle();
+  assert.equal(at.asked.length, 1);
+});

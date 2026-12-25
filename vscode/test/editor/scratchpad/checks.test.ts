@@ -35,6 +35,50 @@ test("a scratch has the checks of a template, and knows its sample values", asyn
   assert.equal(h.problems.size, 0);
 });
 
+test("other sample names are checked again, other values are not", async (t) => {
+  const h = editor(t);
+  const checks = () =>
+    h.requests.map(([, fields]) => (fields as typeof check).context.variables);
+  const check = { context: { variables: [] as string[] } };
+  await h.run("openScratchpad");
+  await h.pass(750);
+  assert.deepEqual(checks(), [[]]);
+
+  await h.send({ action: "samples", text: "states: 1" });
+  await h.pass(750);
+  await h.send({ action: "samples", text: "states: 2" });
+  await h.pass(750);
+  // The last names that could be read stay in use.
+  await h.send({ action: "samples", text: "states: [" });
+  await h.pass(750);
+  assert.deepEqual(checks(), [[], ["states"]]);
+});
+
+test("an answer that is no longer asked for shows nothing", async (t) => {
+  const h = editor(t);
+  let tell!: (reply: object) => void;
+  const later = () =>
+    (h.replies["spook/template/check"] = new Promise((resolve) => {
+      tell = resolve;
+    }));
+  later();
+  await h.run("openScratchpad");
+  await h.write(h.active, "{{ states('light.nobody') }}");
+  await h.pass(750);
+  await h.send({ action: "samples", text: "states: 1" });
+  tell({ findings: [unknown] });
+  await h.pass();
+  assert.equal(h.problems.size, 0);
+
+  later();
+  await h.pass(750);
+  assert.equal(h.requests.length, 2);
+  await h.askHome(false);
+  tell({ findings: [unknown] });
+  await h.pass();
+  assert.equal(h.problems.size, 0);
+});
+
 test("formatting a scratch is formatting one template", async (t) => {
   const h = editor(t);
   h.replies["spook/template/format"] = {

@@ -79,7 +79,11 @@ export function registerScratchpad(
   });
   const lensesChanged = new EventEmitter<void>();
   const from = origins();
-  const panel = resultPanel({ current, away }, () => lensesChanged.fire());
+  const panel = resultPanel(
+    { current, away },
+    () => lensesChanged.fire(),
+    (doc) => checks.later(doc),
+  );
   const checks = scratchChecks(current, (doc) =>
     Object.keys(panel.samples(doc.uri.authority)),
   );

@@ -1,12 +1,15 @@
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 
-// Share one syntax tree across the outline and all reference kinds.
-export function referenceSource(text: string) {
-  const doc = parseDocument(text, {
+export const parseDashboard = (text: string, keepSourceTokens = false) =>
+  parseDocument(text, {
+    keepSourceTokens,
     stringKeys: true,
     prettyErrors: false,
     logLevel: "error",
   });
+
+// Share one syntax tree across the outline and all reference kinds.
+export function referenceSource(text: string, doc = parseDashboard(text)) {
   const root = doc.contents;
   if (doc.errors.length || !isMap(root)) return;
 
