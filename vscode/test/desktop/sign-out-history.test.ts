@@ -1,3 +1,4 @@
+import "./own-lock.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { registerHooks } from "node:module";

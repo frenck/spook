@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import type { Address } from "../../../../src/connection/home.ts";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import {
   WebSocketServer,
   WebSocket as NodeSocket,
   type WebSocket as WS,
 } from "ws";
+import { waitFor } from "../../../wait-for.ts";
 import { connectSocket } from "../../../../src/connection/session.ts";
 import { attach } from "../../../../src/editor/runs/debug/session.ts";
 
@@ -21,10 +22,15 @@ const item = { domain: "automation", item_id: "porch" };
 // Mirrors homeassistant/components/trace/websocket_api.py: debug_step answers
 // the request, then the resumed script reports its next stop.
 async function stepOnce(
+  t: TestContext,
   socketFor: (url: string) => WebSocket,
   mode: "cork" | "apart",
 ) {
   const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  t.after(() => {
+    server.close();
+    for (const client of server.clients) client.terminate();
+  });
   await once(server, "listening");
   const list: object[] = [];
   let subscription = 0;
@@ -70,10 +76,9 @@ async function stepOnce(
             ._socket;
           if (mode === "cork") tcp.cork();
           ok();
-          if (mode === "apart") setTimeout(() => hit("action/1"), 20);
-          else hit("action/1");
-          if (mode === "cork") tcp.uncork();
-          return;
+          if (mode === "apart") return;
+          hit("action/1");
+          return tcp.uncork();
         }
         case "trace/debug/breakpoint/clear":
         case "trace/debug/continue": {
@@ -97,6 +102,7 @@ async function stepOnce(
     contract,
     () => {},
   );
+  t.after(() => remote.client.close());
   const hits: string[] = [];
   const warnings: string[] = [];
   const session = await attach(
@@ -108,16 +114,16 @@ async function stepOnce(
   );
   await session.set(["action/0"]);
   hit("action/0");
-  while (!hits.length) await new Promise((r) => setTimeout(r, 1));
+  await waitFor("the first stop", () => hits.length);
   const error = await session.resume("run1", "step").then(
     () => undefined,
     (e: Error) => e.message,
   );
-  await new Promise((r) => setTimeout(r, 60));
+  if (mode === "apart") hit("action/1");
+  await waitFor("the next stop", () => hits.length > 1);
+  // Everything that is still on its way is here before the answer to this.
+  await remote.client.request("trace/debug/breakpoint/list");
   await session.close();
-  remote.client.close();
-  server.close();
-  for (const c of server.clients) c.terminate();
   return { error, hits, warnings };
 }
 
@@ -127,16 +133,16 @@ const sockets = {
   "built-in WebSocket": (url: string) => new WebSocket(url),
 };
 for (const [name, make] of Object.entries(sockets)) {
-  test(`${name}: control, next stop arrives later`, async () => {
-    const r = await stepOnce(make, "apart");
+  test(`${name}: control, next stop arrives later`, async (t) => {
+    const r = await stepOnce(t, make, "apart");
     assert.deepEqual(r, {
       error: undefined,
       hits: ["action/0", "action/1"],
       warnings: [],
     });
   });
-  test(`${name}: Step survives reply and next stop in one TCP segment`, async () => {
-    const r = await stepOnce(make, "cork");
+  test(`${name}: Step survives reply and next stop in one TCP segment`, async (t) => {
+    const r = await stepOnce(t, make, "cork");
     assert.deepEqual(r, {
       error: undefined,
       hits: ["action/0", "action/1"],

@@ -1,3 +1,4 @@
+import "./own-lock.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";

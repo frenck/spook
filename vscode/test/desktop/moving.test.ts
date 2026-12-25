@@ -7,6 +7,7 @@ import type { ExtensionContext } from "vscode";
 import type { Away } from "../../src/connection/away.ts";
 import type { Address, Home } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { waitFor } from "../wait-for.ts";
 import { fingerprint } from "../../src/connection/account.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
@@ -103,12 +104,18 @@ function setup(
     work: (progress: object, token: object) => Promise<void>,
   ) => work({}, { onCancellationRequested: () => ({ dispose() {} }) });
   // Somebody signs in, in the browser.
+  let answered: Promise<void> | undefined;
   env.openExternal = async (login: string) => {
     const { searchParams } = new URL(login);
     const callback = new URL(searchParams.get("redirect_uri")!);
     callback.searchParams.set("code", "one");
     callback.searchParams.set("state", searchParams.get("state")!);
-    get(callback, { agent: false }, (response) => response.resume());
+    answered = new Promise((resolve, reject) => {
+      const signal = AbortSignal.timeout(10_000);
+      get(callback, { agent: false, signal }, (response) =>
+        response.on("end", resolve).on("error", reject).resume(),
+      ).on("error", reject);
+    });
     return true;
   };
   const versions: string[] = [];
@@ -163,17 +170,18 @@ function setup(
     homes,
     versions,
     wait,
-    // With a browser in it, which takes real time.
+    // With a browser in it, which takes real time. The clock waits for its page,
+    // or the time to sign in is over before it is there.
     async signInAgain(home: string) {
       const pending = controller.select({ home });
       let done = false;
-      void pending.finally(() => (done = true));
-      while (!done) {
+      const end = () => (done = true);
+      pending.then(end, end);
+      await waitFor("the sign-in in the browser", async () => {
         await wait(250);
-        await new Promise((resolve) =>
-          get("http://127.0.0.1:1/").on("error", resolve),
-        );
-      }
+        await answered;
+        return done;
+      });
       return pending;
     },
     // The clock stands still, so give the attempt the time it needs.

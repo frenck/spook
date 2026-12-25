@@ -1,7 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { registerHooks } from "node:module";
-import test, { type TestContext } from "node:test";
+import test, { mock, type TestContext } from "node:test";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { ExtensionContext } from "vscode";
 import { endpoint, studioHome } from "../../src/connection/home.ts";
@@ -217,6 +218,16 @@ function host(
     },
   };
 }
+
+// Node makes the fingerprint of an account on another thread, and on a busy
+// machine that takes longer than `settle` waits. Many of these tests see that
+// Spook does not connect, so there is nothing to wait for either.
+mock.method(
+  crypto.subtle,
+  "digest",
+  async (_: string, data: Uint8Array) =>
+    Uint8Array.from(hash("sha256", data, "buffer")).buffer,
+);
 
 async function settle() {
   for (let i = 0; i < 50 && !window.current; i++) await delay(1);

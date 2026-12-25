@@ -8,7 +8,8 @@ import { fakeHome } from "./home.ts";
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const state={};
+  import {AsyncLocalStorage} from "node:async_hooks";
+  export const state={}, said=new AsyncLocalStorage();
   export const StatusBarAlignment={Left:1}, UIKind={Desktop:1,Web:2}, env={uiKind:1,language:"en",openExternal:async uri=>(state.opened.push(uri.toString()),true)};
   export const ProgressLocation={Notification:15,Window:10}, QuickPickItemKind={Separator:-1,Default:0};
   export const FilePermission={Readonly:1}, FileType={File:1,Directory:2,SymbolicLink:64}, FileChangeType={Changed:1,Created:2,Deleted:3};
@@ -57,7 +58,7 @@ const api =
     async decode(bytes,{encoding}){return new TextDecoder(encoding.replace("windows","windows-")).decode(bytes)},
     onDidCloseTextDocument:on("close"),onDidChangeWorkspaceFolders:on("folders"),onDidGrantWorkspaceTrust:on("trust"),
   };
-  const say=kind=>async(message,...rest)=>{state.messages.push({kind,message,rest});return state.answer?.(message,rest)};
+  const say=kind=>async(message,...rest)=>{(said.getStore()??state.messages).push({kind,message,rest});return state.answer?.(message,rest)};
   export const window={
     state:{focused:true},
     createTreeView(){return state.notice={dispose(){}}},
@@ -127,11 +128,15 @@ export function openWindow(
     first = false,
   } = {},
 ) {
-  const { state, window, workspace } = mock;
+  const { state, said, window, workspace } = mock;
+  // A window can still say something after its test, like which files did not
+  // arrive. That is no message of the next window.
+  const messages: unknown[] = [];
+  said.enterWith(messages);
   Object.assign(state, {
     handlers: {},
     commands: [],
-    messages: [],
+    messages,
     progress: [],
     closed: [],
     opened: [],

@@ -1,3 +1,4 @@
+import "../desktop/own-lock.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { beforeEach } from "node:test";

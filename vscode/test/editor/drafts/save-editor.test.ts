@@ -25,7 +25,7 @@ const stub =
   encodeURIComponent(`
   export const commands={},window={},workspace={};
   export class TabInputText {}
-  export class Range {constructor(start,end){this.start=start;this.end=end}}
+  export class Range {constructor(...at){const [start,end]=at.length===4?[{line:at[0],character:at[1]},{line:at[2],character:at[3]}]:at;Object.assign(this,{start,end})}}
   export class WorkspaceEdit {
     edits=[];
     replace(uri,range,text){this.text=text;this.edits.push({range,text})}

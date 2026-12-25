@@ -1,8 +1,9 @@
 // What Spook finds out about a save that never got an answer. The files, the
 // drafts and the save are the real ones. Only VS Code and the home are not.
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { registerHooks } from "node:module";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { noSummary } from "../summary/none.ts";
 import type { ExtensionContext } from "vscode";
 import type { Away } from "../../../src/connection/away.ts";
@@ -79,6 +80,16 @@ const { draftEdits } =
 hooks.deregister();
 
 const home = "https://house.example/";
+// Node makes a hash on another thread, and on a busy machine that takes longer
+// than any wait here. Most of these tests see that nothing happens, so there is
+// nothing to wait for either. At once, everything is done when a timer ends.
+mock.method(
+  crypto.subtle,
+  "digest",
+  async (_: string, data: Uint8Array) =>
+    Uint8Array.from(hash("sha256", data, "buffer")).buffer,
+);
+
 const settle = () => new Promise((done) => setTimeout(done, 20));
 // Looking at what is saved can take longer than that on a busy machine.
 async function looked(

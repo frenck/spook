@@ -1,5 +1,5 @@
 // Profile the disposable extension host only. No inspector network listener.
-const { readFileSync, watch, writeFileSync } = require("node:fs");
+const { readFileSync, renameSync, watch, writeFileSync } = require("node:fs");
 const { Session } = require("node:inspector");
 let started = false;
 
@@ -22,7 +22,10 @@ module.exports = (file) => {
           file + "." + label + ".cpuprofile",
           JSON.stringify(profile),
         );
-        writeFileSync(file + "." + label + ".json", JSON.stringify(cpu));
+        // The other side reads it as soon as it is there, so all at once.
+        const result = file + "." + label + ".json";
+        writeFileSync(result + ".tmp", JSON.stringify(cpu));
+        renameSync(result + ".tmp", result);
         if (label === "idle") {
           watcher.close();
           setImmediate(() => session.disconnect());

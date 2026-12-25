@@ -9,7 +9,7 @@ const api =
   // The review that stays open.
   export const commands = {}, window = {}, workspace = {onDidCloseTextDocument() {return {dispose(){}}}};
   export const ViewColumn = {Beside: -2};
-  export class Range {constructor(startLine, startCharacter){this.start={line:startLine,character:startCharacter}}}
+  export class Range {constructor(startLine, startCharacter, endLine, endCharacter){this.start={line:startLine,character:startCharacter};this.end={line:endLine,character:endCharacter}}}
   export class EventEmitter {fire() {} dispose() {}}
   export class TabInputTextDiff {constructor(original, modified){this.original=original;this.modified=modified}}
   export const Uri = {from: ({scheme,authority,path})=>({scheme,authority,path,toString:()=>scheme+"://"+authority+path})};

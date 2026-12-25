@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { CodeLens, ExtensionContext, TextDocument, Uri } from "vscode";
+import type {
+  CodeLens,
+  ExtensionContext,
+  l10n,
+  TextDocument,
+  Uri,
+} from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { initializeTranslations } from "../../../src/i18n.ts";
 
 const stub =
   "data:text/javascript," +
@@ -176,6 +183,24 @@ test("closing the tab forgets the edits, and opening again starts fresh", async 
   assert.equal(h.stored(), practiceText());
   assert.ok(workspace.files.stat(h.uri).mtime > before);
   assert.deepEqual(h.commandsAbove(practiceText()), ["spook.openPracticeRun"]);
+});
+
+test("the practice file is only made when somebody reads it", (t) => {
+  const said: string[] = [];
+  const translate = (say: (text: string) => string) =>
+    initializeTranslations("en", { t: say } as unknown as typeof l10n);
+  translate((text) => (said.push(text), text));
+  t.after(() => translate((text) => text));
+  const made = () => said.some((text) => /The hallway is at 12 lx/.test(text));
+
+  const h = host();
+  // Every tab that closes looks whether the practice one is still there.
+  h.close();
+  assert.equal(made(), false);
+
+  const { size } = workspace.files.stat(h.uri);
+  assert.equal(made(), true);
+  assert.equal(size, workspace.files.readFile(h.uri).length);
 });
 
 test("there is one practice document, and nothing else to make or remove", () => {

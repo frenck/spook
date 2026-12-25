@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
+import { waitFor } from "../../wait-for.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 
 const stub =
@@ -587,7 +588,7 @@ test("a second press does nothing while the first is on its way", async () => {
   });
   const first = run();
   await run();
-  while (!sent.length) await turn();
+  await waitFor("the first run to be sent", () => sent.length);
   await run();
   assert.equal(asked.length, 1);
   finish(started);
@@ -596,7 +597,7 @@ test("a second press does nothing while the first is on its way", async () => {
 
   // Done, so it can be run again. That asks again.
   const again = run();
-  while (sent.length < 2) await turn();
+  await waitFor("the second run to be sent", () => sent.length > 1);
   finish(started);
   await again;
   assert.equal(asked.length, 2);

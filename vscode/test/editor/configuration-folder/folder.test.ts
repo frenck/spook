@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { waitFor } from "../../wait-for.ts";
 import { bytes, fakeHome, part, sha } from "./home.ts";
 import { mock, openWindow, overwrite, settle } from "./vscode.ts";
 
@@ -349,15 +350,6 @@ async function quiet() {
   for (let i = 0; i < 20; i++) await turn();
 }
 
-// However long that takes on a busy machine.
-async function until(done: () => boolean) {
-  const start = performance.now();
-  while (!done()) {
-    assert.ok(performance.now() - start < 20_000, "It never came");
-    await turn();
-  }
-}
-
 // A save that arrives or not, on a home that does not come back in time.
 async function lostForLong(t: any, way: "before" | "after") {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -376,8 +368,8 @@ async function lostForLong(t: any, way: "before" | "after") {
   const saving = assert
     .rejects(view.save(doc), /may or may not be done/)
     .finally(() => (told = true));
-  await until(() => !server.state[way]);
-  await until(() => {
+  await waitFor("the answer to get lost", () => !server.state[way]);
+  await waitFor("word of the save", () => {
     t.mock.timers.tick(20_000);
     return told;
   });
@@ -392,7 +384,7 @@ async function lostForLong(t: any, way: "before" | "after") {
         server.sent("look").filter(({ fields }) => fields.hash).length;
       const before = looks();
       view.reconnect();
-      await until(() => looks() > before);
+      await waitFor("another look", () => looks() > before);
       await quiet();
     },
   };
@@ -720,7 +712,7 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
     overwrite,
   );
   const result = assert.rejects(sending, /Canceled/);
-  for (let i = 0; i < 10; i++) await tick(0);
+  await waitFor("the second part of the file", () => release);
   await tick(1_100);
   const [progress] = view.state.progress;
   assert.equal(progress.options.title, "Uploading to Canal House");
@@ -729,10 +721,8 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
 
   progress.cancel();
   release?.();
-  await tick(0);
   await result;
-  await tick(0);
-  assert.equal(server.uploads.size, 0);
+  await waitFor("the upload to be gone", () => !server.uploads.size);
   assert.ok(!server.files.has("video.mp4"));
   await tick(2_000);
   assert.ok(progress.done);
@@ -935,9 +925,9 @@ test("the hash of an open file is its base, also after a window reload", async (
   const first = openWindow(server);
   await first.provider.readFile(first.at("a.yaml"));
   first.show(first.open("a.yaml", "a: 1\n"), "a: 2\n");
-  await settle();
-  const kept = [...first.stored.values()].filter(Boolean);
-  assert.deepEqual(kept, [sha("a: 1\n")], "a hash, and never the text");
+  const kept = () => [...first.stored.values()].filter(Boolean);
+  await waitFor("the base to be stored", () => kept().length);
+  assert.deepEqual(kept(), [sha("a: 1\n")], "a hash, and never the text");
 
   const next = openWindow(server, first);
   const doc = next.open("a.yaml", "a: 2\n", true);
@@ -1431,7 +1421,7 @@ test("what nobody saw is not deleted before somebody did", async () => {
   assert.equal(server.text("photos/one.jpg"), undefined);
 });
 
-test("a link stays a link after a save", async () => {
+test("a link stays a link after a save", async (t) => {
   const server = fakeHome({ "a.yaml": "a: 1\n" });
   server.links.add("a.yaml");
   const view = openWindow(server);
@@ -1442,16 +1432,21 @@ test("a link stays a link after a save", async () => {
   view.events.length = 0;
   await view.save(doc);
   await view.provider.stat(view.at("a.yaml"));
+  server.put("b.yaml", "");
   view.focus(false);
   const watching = view.provider.watch(view.root, { recursive: true });
+  t.after(() => watching.dispose());
   view.focus(true);
-  await settle(30);
-  watching.dispose();
+  const about = (name: string) =>
+    view.events.filter(({ uri }) => uri.path.endsWith(name));
+  await waitFor("the other file to show up", () => about("b.yaml").length);
   // An editor closes when VS Code hears that its file is gone.
-  assert.ok(view.events.every(({ type }) => type === FileChangeType.Changed));
+  assert.ok(
+    about("a.yaml").every(({ type }) => type === FileChangeType.Changed),
+  );
 });
 
-test("one answer can leave folders for the next question", async () => {
+test("one answer can leave folders for the next question", async (t) => {
   const server = fakeHome({ "one/a": "", "two/b": "", "three/c": "" });
   server.state.most = 3;
   const view = openWindow(server);
@@ -1461,9 +1456,9 @@ test("one answer can leave folders for the next question", async () => {
   view.events.length = 0;
   view.focus(false);
   const watching = view.provider.watch(view.root, { recursive: true });
+  t.after(() => watching.dispose());
   view.focus(true);
-  await settle(50);
-  watching.dispose();
+  await waitFor("news of all three", () => view.events.length >= 3);
   assert.deepEqual(
     view.events.map(({ uri }) => uri.path.split("House/")[1]).sort(),
     ["one/new", "three/new", "two/new"],
@@ -1496,6 +1491,7 @@ test("a link that became a folder is not deleted as that link", async () => {
 
 test("a write that waits is not sent over the next connection", async (t) => {
   await t.test("behind a question", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     const { env, UIKind } = mock;
     env.uiKind = UIKind.Web;
     t.after(() => (env.uiKind = UIKind.Desktop));
@@ -1509,7 +1505,10 @@ test("a write that waits is not sent over the next connection", async (t) => {
       overwrite,
     );
     const result = assert.rejects(sending, /The connection dropped before/);
-    await until(() => !!answer);
+    await waitFor("the question", () => {
+      t.mock.timers.tick(300);
+      return answer;
+    });
     view.disconnect("reconnecting");
     view.reconnect();
     answer!("Replace");
@@ -1560,7 +1559,7 @@ test("a write that waits is not sent over the next connection", async (t) => {
         view.provider.writeFile(view.at(name), bytes(name), overwrite),
       ),
     );
-    await until(() => release.length === 3);
+    await waitFor("all three files", () => release.length === 3);
     await settle();
     assert.equal(server.sent("write").length, 3);
     view.disconnect("reconnecting");
@@ -1586,7 +1585,7 @@ test("a write that waits is not sent over the next connection", async (t) => {
       server.state.after = (command) =>
         command === "list" && new Promise<void>((resolve) => (next = resolve));
       const result = assert.rejects(work(), { code: "Unavailable" });
-      await until(() => !!next);
+      await waitFor("the request", () => next);
       server.state.after = undefined;
       view.disconnect();
       view.reconnect();

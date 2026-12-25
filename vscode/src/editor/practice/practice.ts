@@ -66,8 +66,10 @@ export function registerPractice(
 ) {
   const changes = new EventEmitter<FileChangeEvent[]>();
   const lensesChanged = new EventEmitter<void>();
-  // Only in memory, and only for as long as its tab is open.
-  let content: Uint8Array = encoder.encode(practiceText());
+  // Only in memory, and only for as long as its tab is open. Made when somebody
+  // reads it: it needs the YAML library, and most starts of VS Code do not.
+  let content: Uint8Array | undefined;
+  const read = () => (content ??= encoder.encode(practiceText()));
   let modified = Date.now();
   let passes = false;
 
@@ -94,12 +96,12 @@ export function registerPractice(
     watch: () => new Disposable(() => {}),
     stat(uri) {
       known(uri);
-      const { length } = content;
+      const { length } = read();
       return { type: FileType.File, ctime: 0, mtime: modified, size: length };
     },
     readFile(uri) {
       known(uri);
-      return content;
+      return read();
     },
     writeFile(uri, next) {
       known(uri);
@@ -130,7 +132,7 @@ export function registerPractice(
   // the fresh one before the next start.
   function startOver() {
     passes = false;
-    if (decoder.decode(content) === practiceText()) return;
+    if (!content || decoder.decode(content) === practiceText()) return;
     content = encoder.encode(practiceText());
     modified = Math.max(Date.now(), modified + 1);
     changes.fire([{ type: FileChangeType.Changed, uri: practiceUri() }]);

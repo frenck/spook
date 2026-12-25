@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { noSummary } from "../summary/none.ts";
+import { waitFor } from "../../wait-for.ts";
 import type { ExtensionContext, Uri } from "vscode";
 import {
   render,
@@ -167,18 +168,27 @@ function setup() {
   };
 }
 
-const settle = () => new Promise((done) => setTimeout(done, 20));
+type Files = ReturnType<ReturnType<typeof setup>["start"]>["files"];
+
+// Everything that goes to storage waits in one line, and so does this question.
+const stored = (files: Files) => files.localChanges();
+
+// After a reload the typing is back first, and its draft follows.
+const recovered = (files: Files, uri: Uri) =>
+  waitFor("the draft of the typing", () => files.lookup(uri));
 
 async function typedThenReloaded(home_: ReturnType<typeof setup>) {
   const first = home_.start();
   const uri: Uri = await first.files.attach(home, ref, home_.saved());
   const doc = await workspace.openTextDocument(uri);
-  await settle(); // tab address is stored
-  // The backup keeps the file stamp from when the tab was read.
+  await stored(first.files);
+  // The backup keeps the file stamp from when the tab was read. A moment
+  // earlier, so whatever comes after it is newer.
   const meta = await workspace.provider.stat(uri);
-  await new Promise((done) => setTimeout(done, 5));
+  meta.mtime--;
   const backup = render(home_.saved().config).replace("Hall", "My edit");
   doc.type(backup);
+  await stored(first.files);
   return { uri, backup, meta };
 }
 
@@ -188,7 +198,7 @@ test("unsaved typing in a managed draft can still be saved after a window reload
 
   const { files } = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(files, uri);
   assert.equal(files.lookup(uri)?.revision, "r1");
   assert.ok(await doc.save());
   assert.equal((await files.localChanges()).found.length, 1);
@@ -202,7 +212,7 @@ test("an open tab with typing goes along when its home was joined with another o
 
   const { files } = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(files, uri);
   assert.equal(files.lookup(uri)?.home, kept);
   assert.equal(files.lookup(uri)?.revision, "r1");
   assert.ok(await doc.save());
@@ -229,7 +239,7 @@ test("the same item typed in for both homes stays apart when they are joined", a
   ]) {
     const uri = await files.attach(from, ref, house.saved());
     const doc = await workspace.openTextDocument(uri);
-    await settle();
+    await stored(files);
     doc.type(render(house.saved().config).replace("Hall", name));
     docs.push(doc);
   }
@@ -239,7 +249,7 @@ test("the same item typed in for both homes stays apart when they are joined", a
     key: "night",
   });
   const elsewhere = await workspace.openTextDocument(other);
-  await settle();
+  await stored(files);
   elsewhere.type("alias: Night\n");
 
   assert.equal(await files.keepBoth(home, kept), true);
@@ -270,7 +280,7 @@ test("typing that cannot be kept is told, and stays in its tab", async () => {
   for (const from of [home, kept]) {
     const uri = await files.attach(from, ref, house.saved());
     const doc = await workspace.openTextDocument(uri);
-    await settle();
+    await stored(files);
     doc.type("alias: " + from + "\n");
     doc.save = async () => false;
     docs.push(doc);
@@ -358,7 +368,7 @@ test("an undo while Auto Save is writing also undoes the local draft", async () 
 
   doc.type(original.replace("Hall", "My edit"));
   await doc.undoDuringSave();
-  await settle();
+  await stored(files);
 
   assert.equal(files.lookup(uri)?.text, original);
   assert.equal(files.lookup(uri)?.snapshot, undefined);
@@ -392,15 +402,20 @@ test("a search that reads the file first does not decide what the typing started
   const { uri, backup } = await typedThenReloaded(house);
   house.remoteEdit({ alias: "Hall", triggers: [moved] });
 
-  house.start();
+  const { files: first } = house.start();
   await workspace.provider.readFile(uri);
+  const read = first.lookup(uri);
   workspace.document(uri, backup, false).dirty();
-  await settle();
+  await waitFor(
+    "the draft of the typing, instead of what was read",
+    () => first.lookup(uri) !== read,
+  );
+  await stored(first);
 
   // The second reload trusts what the first one stored.
   const { files, save } = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(files, uri);
   assert.equal(files.lookup(uri)?.revision, "r1");
   await assert.rejects(() => save(doc, files.lookup(uri)!), /changed/);
   assert.deepEqual(house.saved().config.triggers, [moved]);
@@ -413,7 +428,7 @@ test("a restored tab that turns unsaved after it opened gets its draft", async (
   const doc = workspace.document(uri, backup, false);
   assert.equal(files.lookup(uri), undefined);
   doc.dirty();
-  await settle();
+  await recovered(files, uri);
   assert.equal(files.lookup(uri)?.revision, "r1");
 });
 
@@ -423,7 +438,7 @@ test("Revert File after a reload brings back what Home Assistant has", async () 
   house.remoteEdit({ alias: "Hall", triggers: [moved] });
   const { files, save } = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(files, uri);
   await doc.revert();
   assert.equal(doc.getText(), render(house.saved().config));
   assert.equal((await files.localChanges()).found.length, 0);
@@ -439,7 +454,7 @@ test("Don't Save after a reload leaves no local draft", async () => {
   const { uri, backup } = await typedThenReloaded(house);
   const { files } = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(files, uri);
   doc.isClosed = true;
   workspace.textDocuments = [];
   workspace.closed(doc);
@@ -451,7 +466,7 @@ test("typing while Home Assistant saves is no conflict after a reload", async ()
   const { files, save } = house.start();
   const uri = await files.attach(home, ref, house.saved());
   const doc: any = await workspace.openTextDocument(uri);
-  await settle();
+  await stored(files);
   doc.type(doc.getText().replace("Hall", "One"));
   const send = house.api.save;
   house.api.save = async (...request) => {
@@ -460,11 +475,11 @@ test("typing while Home Assistant saves is no conflict after a reload", async ()
   };
   await save(doc, files.lookup(uri)!);
   house.api.save = send;
-  await settle();
+  await stored(files);
 
   const next = house.start();
   const restored = workspace.document(uri, doc.getText(), true);
-  await settle();
+  await recovered(next.files, uri);
   await next.save(restored, next.files.lookup(uri)!);
   assert.equal(house.saved().config.alias, "Two");
 });
@@ -496,7 +511,7 @@ function mountedHome(t: { after(fn: () => void): void }) {
     const names = await files.mounted.readDirectory(
       MockUri.joinPath(root, "automations"),
     );
-    await settle();
+    await stored(files);
     return names;
   }
   return { house, list };
@@ -510,17 +525,17 @@ test("an unreadable automations.yaml does not lose the address of an open tab", 
   assert.equal(names.length, 1);
   const uri = await files.attach(home, ref, house.saved());
   const doc: any = await workspace.openTextDocument(uri);
-  await settle();
+  await stored(files);
   const broken = [{ kind: "automation", unreadable: "storage_error" }];
   assert.deepEqual(await list(files, broken), names);
   await list(files, listed("42"));
   doc.type(doc.getText().replace("Hall", "My edit"));
-  await settle();
+  await stored(files);
 
   const next = house.start();
   await list(next.files, listed("42"));
   const restored = workspace.document(uri, doc.getText(), true);
-  await settle();
+  await recovered(next.files, uri);
   assert.equal(next.files.lookup(uri)?.revision, "r1");
   assert.ok(await restored.save());
 });
@@ -535,12 +550,12 @@ for (const gone of [false, true])
       await list(files, listed("42"));
       const uri = await files.attach(home, ref, house.saved());
       const doc: any = await workspace.openTextDocument(uri);
-      await settle();
+      await stored(files);
 
       house.saved().key = "43";
       await list(files, gone ? [] : listed("43"));
       doc.type(doc.getText().replace("Hall", "Old"));
-      await settle();
+      await stored(files);
       await list(files, listed("43"));
       doc.isDirty = false;
       doc.isClosed = true;
@@ -566,18 +581,15 @@ test("only typing changes when a draft was edited", async (t) => {
   const first = house.start();
   const uri: Uri = await first.files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
-  await settle();
   doc.type(render(house.saved().config).replace("Hall", "My edit"));
   assert.deepEqual(await editTimes(first), [monday]);
 
   // Auto Save keeps the draft an hour later, and once more without an edit.
   t.mock.timers.setTime(monday + hour);
   assert.ok(await doc.save());
-  await settle();
   assert.deepEqual(await editTimes(first), [monday]);
   doc.dirty();
   assert.ok(await doc.save());
-  await settle();
   assert.deepEqual(await editTimes(first), [monday]);
 
   // Another window, or this one after a reload, reads the same draft.
@@ -586,7 +598,6 @@ test("only typing changes when a draft was edited", async (t) => {
   assert.deepEqual(await editTimes(second), [monday]);
   const [entry] = (await second.files.localChanges()).found;
   const reopened = await second.files.reopenLocal(entry);
-  await settle();
   assert.deepEqual(await editTimes(second), [monday]);
 
   (reopened as unknown as typeof doc).type("alias: Another edit\n");
@@ -597,14 +608,11 @@ test("typing that comes back after a window reload keeps its time", async (t) =>
   t.mock.timers.enable({ apis: ["Date"], now: monday });
   const house = setup();
   const { uri, backup } = await typedThenReloaded(house);
-  await settle();
 
   t.mock.timers.setTime(monday + 24 * hour);
   const second = house.start();
   const doc = workspace.document(uri, backup, true);
-  // On a busy machine, taking the typing back can last longer than settling.
-  for (let i = 0; i < 100 && !(await editTimes(second)).length; i++)
-    await settle();
+  await recovered(second.files, uri);
   assert.deepEqual(await editTimes(second), [monday]);
   assert.ok(await doc.save());
   assert.deepEqual(await editTimes(second), [monday]);
@@ -614,7 +622,6 @@ test("typing that comes back without a time has no time", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: monday });
   const house = setup();
   const { uri, backup } = await typedThenReloaded(house);
-  await settle();
   for (const [key, value] of house.state)
     if (value && typeof value === "object" && "edited" in value) {
       const { edited: _, ...rest } = value;
@@ -623,7 +630,7 @@ test("typing that comes back without a time has no time", async (t) => {
 
   const second = house.start();
   const doc = workspace.document(uri, backup, true);
-  await settle();
+  await recovered(second.files, uri);
   assert.deepEqual(await editTimes(second), [undefined]);
   assert.ok(await doc.save());
   assert.deepEqual(await editTimes(second), [undefined]);
@@ -635,7 +642,7 @@ test("a new version from Home Assistant is not an edit", async (t) => {
   const { files } = house.start();
   const uri: Uri = await files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
-  await settle();
+  await stored(files);
   const draft = files.lookup(uri)!;
   house.remoteEdit({ alias: "Changed elsewhere", triggers: [] });
   assert.ok(draft.receive(house.saved(), doc.getText(), false));
@@ -674,7 +681,7 @@ test("undoing the typing in a draft from before leaves nothing changed", async (
   const { files } = house.start();
   const doc = workspace.document(uri, before, false);
   doc.type(backup);
-  await settle();
+  await recovered(files, uri);
   await workspace.provider.readFile(uri);
   doc.back();
   assert.equal(files.lookup(uri)?.snapshot, undefined);
