@@ -9,7 +9,7 @@ import {
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { followAutomation } from "../automation-simulation-follow.ts";
+import { followAutomation } from "../simulation/follow.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import {
   configurationYaml,

@@ -1,14 +1,16 @@
 import * as vscode from "vscode";
-import { countText, t } from "../i18n.ts";
-import { prepareReplacement } from "./copilot-replacement.ts";
-import { blocks, validate, validateProposalText } from "./copilot.ts";
-import { possibleCredential } from "./configuration/credentials.ts";
-import { flowContext } from "./configuration/package-scope.ts";
-import type { ConfigurationSource } from "./configuration/workspace.ts";
-import type { Draft } from "./drafts/draft.ts";
-import type { HomeData } from "./home/home-data.ts";
-import type { SummaryAbove } from "./summary/above.ts";
-import { registerYamlReview } from "./yaml/review.ts";
+import { countText, t } from "../../i18n.ts";
+import { editorToolsEnabled } from "./chat.ts";
+import { prepareReplacement } from "./replacement.ts";
+import { blocks, validate, validateProposalText } from "./tools.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import type { SummaryAbove } from "../summary/above.ts";
+import { registerYamlReview } from "../yaml/review.ts";
 
 type Editor = {
   // Whether it is still the same home, also while it is away.
@@ -52,19 +54,14 @@ export function registerProposalReview(
   }
 
   function enabled() {
-    return (
-      !disposed &&
-      vscode.workspace.isTrusted &&
-      vscode.workspace.getConfiguration("spook.ai").get("editorTools", true) &&
-      !vscode.workspace.getConfiguration("chat").get("disableAIFeatures", false)
-    );
+    return !disposed && editorToolsEnabled();
   }
 
   function canReview(doc: vscode.TextDocument) {
     return (
       !doc.isClosed &&
       /\.ya?ml$/i.test(doc.uri.path) &&
-      !/(?:^|\/)(?:secrets\.ya?ml$|\.storage\/)/i.test(doc.uri.path) &&
+      !isPrivateFile(doc.uri) &&
       doc.getText().length <= 1_000_000 &&
       !possibleCredential(doc.getText())
     );

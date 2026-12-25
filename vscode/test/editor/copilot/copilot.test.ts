@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parse } from "yaml";
-import manifest from "../../package.json" with { type: "json" };
+import manifest from "../../../package.json" with { type: "json" };
 
 test("Copilot editing instructions require trust and an active Home Assistant document", () => {
   const { chatInstructions } = manifest.contributes;
@@ -12,7 +12,7 @@ test("Copilot editing instructions require trust and an active Home Assistant do
     entry.when,
     "isWorkspaceTrusted && (spook.configurationFile || resourceScheme == spook || resourceScheme == spook-config || resourceScheme == spook-saved || editorLangId == spook-jinja)",
   );
-  const url = new URL("../../" + entry.path, import.meta.url);
+  const url = new URL("../../../" + entry.path, import.meta.url);
   const text = readFileSync(url, "utf8");
   const metadata = text.match(/^---\r?\n([\s\S]+?)\r?\n---\r?\n/);
   assert.ok(metadata);
@@ -26,7 +26,10 @@ test("Copilot editing instructions require trust and an active Home Assistant do
 });
 
 function frontmatter(path: string) {
-  const page = readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+  const page = readFileSync(
+    new URL("../../../" + path, import.meta.url),
+    "utf8",
+  );
   const metadata = page.match(/^---\r?\n([\s\S]+?)\r?\n---\r?\n/);
   assert.ok(metadata, path);
   return parse(metadata[1]);
@@ -133,7 +136,7 @@ test("specialized instructions are scoped, individually previewable and concise"
       );
     assert.ok(
       readFileSync(
-        new URL("../../" + page.path, import.meta.url),
+        new URL("../../../" + page.path, import.meta.url),
         "utf8",
       ).split(/\s+/).length < 150,
     );
@@ -143,7 +146,7 @@ test("specialized instructions are scoped, individually previewable and concise"
 test("primary guidance names the registered specialist and delegated reviews stay bounded", () => {
   const { chatAgents, chatInstructions } = manifest.contributes;
   const read = (path: string) =>
-    readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+    readFileSync(new URL("../../../" + path, import.meta.url), "utf8");
   const agent = frontmatter(chatAgents[0].path);
   for (const name of ["home-assistant", "trace"]) {
     const page = chatInstructions.find((entry) =>

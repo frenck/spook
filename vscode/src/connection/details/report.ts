@@ -148,7 +148,6 @@ const features = {
     "editor.addresses",
   ],
   Categories: [
-    "automation.categories",
     "editor.categories",
     "editor.ownership",
     "editor.change_category",
@@ -194,7 +193,6 @@ const names: Record<string, string> = {
   "editor.esphome": "find ESPHome devices",
   "editor.handoff": "open items from Home Assistant",
   "editor.addresses": "more addresses for one home",
-  "automation.categories": "automation categories",
   "editor.ownership": "item sources",
   "editor.categories": "item categories",
   "editor.edit_category": "edit folders",

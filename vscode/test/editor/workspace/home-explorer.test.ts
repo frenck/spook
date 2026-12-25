@@ -49,7 +49,7 @@ let leave: (() => void) | undefined;
 afterEach(() => leave?.());
 
 function explorer(
-  lookup: Parameters<typeof registerExplorer>[1] = () => undefined,
+  lookup: Parameters<typeof registerExplorer>[1]["lookup"] = () => undefined,
 ) {
   window.renames = [];
   window.fired = [];
@@ -70,29 +70,27 @@ function explorer(
   const inspected: string[] = [];
   const opened: string[] = [];
   const previews: boolean[] = [];
-  const update = registerExplorer(
-    extension,
+  const update = registerExplorer(extension, {
     lookup,
-    async (_, ref, preview) => {
+    async open(_, ref, preview) {
       opened.push(ref.id);
       previews.push(preview);
       window.activeTextEditor = { document: ref.id };
     },
-    recent,
-    undefined,
-    async (remote, id) => {
+    store: recent,
+    async watchDocument(remote, id) {
       watched.push({ remote, id });
     },
-    async (_, id) => {
+    async showGenerated(_, id) {
       generated.push(id);
     },
-    async (_, id) => {
+    async inspectScene(_, id) {
       inspected.push(id);
     },
-    async (_, ref, file) => {
+    async openSceneFile(_, ref, file) {
       opened.push(ref.id + "/" + file.key);
     },
-  );
+  });
   leave = () => update();
   return {
     update,
@@ -409,7 +407,7 @@ test("label folders give each occurrence a distinct parent and ID while preservi
     ref: { kind: "script", id: "script.hall" },
   };
   const { update, tree } = explorer(
-    () => draft as ReturnType<Parameters<typeof registerExplorer>[1]>,
+    () => draft as ReturnType<Parameters<typeof registerExplorer>[1]["lookup"]>,
   );
   const files = [
     { entity_id: "automation.hall", labels: ["Morning"] },
@@ -641,7 +639,7 @@ test("watch from the active editor only for an existing draft on the connected h
   const uri = { scheme: "spook" };
   const { update, watched } = explorer((value) =>
     value === uri
-      ? (draft as ReturnType<Parameters<typeof registerExplorer>[1]>)
+      ? (draft as ReturnType<Parameters<typeof registerExplorer>[1]["lookup"]>)
       : undefined,
   );
   update(remote);
@@ -760,7 +758,9 @@ test("rows, filter and open folders survive a drop, and fresh rows take over whe
           home: "https://house.example/",
           ref: { kind: "script", id: "hall" },
         }
-      : undefined) as unknown as Parameters<typeof registerExplorer>[1]);
+      : undefined) as unknown as Parameters<
+    typeof registerExplorer
+  >[1]["lookup"]);
   let starts = 0,
     state = "on",
     answer: Promise<void> | undefined;

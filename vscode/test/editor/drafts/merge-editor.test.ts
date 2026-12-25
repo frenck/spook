@@ -115,17 +115,17 @@ function fixture(
   };
   const merge = registerMerge(
     { subscriptions: [] } as unknown as ExtensionContext,
-    api,
-    () => remote,
-    () => attached,
-    () => ({}) as Uri,
-    async () => {
-      calls.push("persist");
-    },
-    () => {
-      calls.push("changed");
-    },
     {
+      api,
+      current: () => remote,
+      lookup: () => attached,
+      comparison: () => ({}) as Uri,
+      async persist() {
+        calls.push("persist");
+      },
+      stopInspection() {
+        calls.push("changed");
+      },
       async confirm(_draft, text) {
         confirmed.push(text);
         return !window.declines;

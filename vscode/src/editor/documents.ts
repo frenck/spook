@@ -1,8 +1,7 @@
-import { registerCopilotActions } from "./copilot-actions.ts";
-import { registerStepWrapping } from "./automations/wrap/editor.ts";
-import { registerAutomationSimulation } from "./automation-simulation.ts";
-import { registerProposalReview } from "./copilot-proposal.ts";
-import { registerEditorTools } from "./copilot.ts";
+import { registerCopilotActions } from "./copilot/actions.ts";
+import { registerAutomationSimulation } from "./simulation/simulation.ts";
+import { registerProposalReview } from "./copilot/proposal.ts";
+import { registerEditorTools } from "./copilot/tools.ts";
 import { t } from "../i18n.ts";
 import { registerDashboardPreview } from "./dashboards/live-preview/live-preview.ts";
 import { repairSelection } from "./diagnostics/repair-selection.ts";
@@ -38,7 +37,6 @@ import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
 import type { Away } from "../connection/away.ts";
 import type { ConnectionHost } from "../connection/controller.ts";
 import { tellAway, tellSidebar } from "./away-notice.ts";
-import { takingItsTime } from "./taking-its-time.ts";
 import { registerConfigurationFolders } from "./configuration-folder/register.ts";
 import { registerDashboardNavigation } from "./dashboards/navigation.ts";
 import type { recentDocuments } from "./workspace/recent.ts";
@@ -70,7 +68,6 @@ import {
 } from "vscode";
 import { followTour } from "../connection/tour.ts";
 import type { SavedPlace } from "../connection/handoff.ts";
-import { homeName } from "../connection/home-name.ts";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects, folderOf } from "./configuration/workspace.ts";
@@ -91,20 +88,10 @@ import {
 } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { registerRequiredInputs } from "./completion/required-editor.ts";
-import { showYamlDashboard } from "./dashboards/yaml-browser.ts";
-import {
-  showDashboard,
-  showGeneratedDashboard,
-} from "./dashboards/dashboard-browser.ts";
+import { showGeneratedDashboard } from "./dashboards/dashboard-browser.ts";
 import { registerCreation } from "./drafts/create-editor.ts";
 import { documentSync } from "./drafts/document-sync.ts";
-import {
-  entityReference,
-  type DocumentKind,
-  type DocumentRef,
-  type Draft,
-  type EditorAPI,
-} from "./drafts/draft.ts";
+import { type DocumentRef, type EditorAPI } from "./drafts/draft.ts";
 import { documentManagement } from "./drafts/manage-editor.ts";
 import { saveLanding, type Landed } from "./drafts/landing.ts";
 import { lostSaves } from "./drafts/lost-save.ts";
@@ -130,7 +117,6 @@ import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
 import { practiceHome, practiceRemote } from "./practice/hallway.ts";
 import { practiceUri, registerPractice } from "./practice/practice.ts";
-import type { RunSource } from "./runs/recording.ts";
 import { underCursor } from "./run-now/in-file.ts";
 import { registerRunNow } from "./run-now/register.ts";
 import { impactLocations } from "./search/impact-locations.ts";
@@ -138,22 +124,12 @@ import { managedCounterpart } from "./runs/debug/counterpart.ts";
 import { registerDebugger } from "./runs/debug/editor.ts";
 import { registerSearch } from "./search/search-editor.ts";
 import { registerAudit } from "./targets/audit-editor.ts";
-import { registerTriggerBranches } from "./automations/branches/editor.ts";
-import { registerStepReshaping } from "./automations/reshape/editor.ts";
-import { registerRowEditing } from "./automations/rows/editor.ts";
-import { registerCardFirst } from "./dashboards/card-first/provider.ts";
-import { registerCardWrapping } from "./dashboards/editing/wrap-editor.ts";
 import { registerSceneRoom } from "./scenes/register.ts";
-import { registerScriptInputs } from "./scripts/inputs/editor.ts";
-import { closesBlocks } from "./templates/writing/closing-typing.ts";
-import { registerNormalConditions } from "./templates/writing/condition-action.ts";
-import { registerNamedTemplates } from "./templates/writing/named-completion.ts";
 import { registerTargetNames } from "./targets/names/provider.ts";
 import { registerMissingReplacement } from "./targets/missing/editor.ts";
 import { registerIgnore } from "./targets/ignore/ignore-editor.ts";
 import { fileItems } from "./targets/ignore/items.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
-import { registerEntityFirst } from "./target-insertion/entity-first/provider.ts";
 import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
 import { registerTemplateInspection } from "./templates/inspect.ts";
 import { registerFileValidation } from "./validation/file-validation.ts";
@@ -171,8 +147,10 @@ import { registerTryHover } from "./dry-run/alias-hover.ts";
 import { registerTry } from "./dry-run/command.ts";
 import { registerSummary } from "./summary/above.ts";
 import { registerWhy } from "./why/register.ts";
-import type { Place } from "./why/story.ts";
-import { documentOwnership } from "./workspace/ownership.ts";
+import { editorContext } from "./workspace/editor-context.ts";
+import { documentOpening } from "./workspace/opening.ts";
+import { registerDashboardViews } from "./dashboards/view-commands.ts";
+import { registerWritingHelp } from "./writing-help.ts";
 import {
   documentCommands,
   openCommand,
@@ -185,34 +163,39 @@ import {
 import { registerAutomationSwitch } from "./workspace/switch-automation.ts";
 import { registerExplorer } from "./workspace/home-explorer.ts";
 import { finishesLines } from "./yaml/line-end/typing.ts";
-import { registerAfterEnter } from "./yaml/typing/after-enter.ts";
 import { ownChanges } from "./yaml/typing/own-changes.ts";
-import { registerDashes, startsLines } from "./yaml/new-line/enter-typing.ts";
-import { registerAnchorEditing } from "./yaml/anchors/editor.ts";
 import { isScratch } from "./scratchpad/address.ts";
 import { registerScratchpad } from "./scratchpad/register.ts";
 import { isJinjaFile } from "./templates/source.ts";
-import { registerTemplateHelp } from "./templates/template-help.ts";
-import { registerTemplateBlocks } from "./templates/writing/block-navigation.ts";
-import { registerTemplateComments } from "./templates/writing/comment-command.ts";
-import { registerNewLines } from "./yaml/new-line/typing.ts";
-import { registerRewrites } from "./yaml/rewrite/editor.ts";
-import { registerYamlPaste } from "./yaml/paste/provider.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
 declare const __SPOOK_MARKETPLACE__: boolean;
 
+type Options = {
+  home: EditorAPI;
+  select: () => Promise<Remote | undefined>;
+  startup: (() => Promise<unknown>) | undefined;
+  connectLinked: (home: string) => Promise<Remote | undefined>;
+  recent: ReturnType<typeof recentDocuments>;
+  keeper: VersionKeeper;
+  handoff?: ConnectionHost["registerHandoff"];
+  welcomeVisible?: (visible: boolean, source?: string) => void;
+  inStudio?: boolean;
+};
+
 export function registerDocuments(
   context: ExtensionContext,
-  home: EditorAPI,
-  select: () => Promise<Remote | undefined>,
-  startup: (() => Promise<unknown>) | undefined,
-  connectLinked: (home: string) => Promise<Remote | undefined>,
-  recent: ReturnType<typeof recentDocuments>,
-  keeper: VersionKeeper,
-  handoff?: ConnectionHost["registerHandoff"],
-  welcomeVisible?: (visible: boolean, source?: string) => void,
-  inStudio = false,
+  {
+    home,
+    select,
+    startup,
+    connectLinked,
+    recent,
+    keeper,
+    handoff,
+    welcomeVisible,
+    inStudio = false,
+  }: Options,
 ) {
   let connected: Remote | undefined;
   let away: Away | undefined;
@@ -288,6 +271,9 @@ export function registerDocuments(
     },
     connectLinked,
   );
+  const { openReference, openSelection, choose, openWritten, reopenDraft } =
+    documentOpening({ api, files, current, linked, recent });
+  const contextKeys = editorContext(lookup, linked.activeConfiguration);
   const updateSimulation = registerAutomationSimulation(context, {
     current,
     lookup,
@@ -382,20 +368,19 @@ export function registerDocuments(
     }
   });
   const moveFile = registerCategoryChange(context, current, lookup);
-  const updateTree = registerExplorer(
-    context,
+  const updateTree = registerExplorer(context, {
     lookup,
-    (remote, ref, preview) =>
-      openReference(remote, ref, undefined, undefined, { preview }),
-    recent,
-    moveFile,
-    (remote, id) => entities.addWatch(remote, id),
-    (remote, id) => showGeneratedDashboard(remote, id, current),
-    (remote, id) => entities.inspectReference(remote, id),
-    async (remote, ref, file, preview) => {
+    store: recent,
+    open: (remote, ref, preview) =>
+      openReference(remote, ref, { reveal: { preview } }),
+    move: moveFile,
+    watchDocument: (remote, id) => entities.addWatch(remote, id),
+    showGenerated: (remote, id) => showGeneratedDashboard(remote, id, current),
+    inspectScene: (remote, id) => entities.inspectReference(remote, id),
+    async openSceneFile(remote, ref, file, preview) {
       await openSelection({ home: remote.home, ref, file }, undefined, preview);
     },
-  );
+  });
 
   function refreshExplorer() {
     updateTree(connected, data?.icons, away);
@@ -427,12 +412,10 @@ export function registerDocuments(
       return {
         ref: match.ref,
         open: (selected: () => boolean) =>
-          openReference(
-            remote,
-            match.ref,
-            match.key,
-            () => selected() && valid(),
-          ),
+          openReference(remote, match.ref, {
+            key: match.key,
+            valid: () => selected() && valid(),
+          }),
       };
     },
   );
@@ -449,37 +432,33 @@ export function registerDocuments(
     keptInBrowser: inStudio && env.uiKind === UIKind.Web,
   });
   const oldDraft = oldDraftNotice(context, files, current);
-  const sync = documentSync(
-    context,
+  const sync = documentSync(context, {
     api,
     lookup,
     changed,
-    inspection.changed,
-    (doc, draft, before) => seeChange(doc, draft, before),
-    () => {
+    stopInspection: inspection.changed,
+    showChange: (doc, draft, before) => seeChange(doc, draft, before),
+    conflictChanged() {
       drafts.refresh();
       oldDraft.refresh();
       refreshNavigation();
     },
-    files.retirePrevious,
-    (draft) => unanswered.unconfirmed(draft),
-    (doc, draft) => persist(doc.uri, draft),
-    (draft, issue, justNow) => revisions.gone(draft, issue, justNow),
-  );
-  const merge = registerMerge(
-    context,
+    retirePrevious: files.retirePrevious,
+    unconfirmed: (draft) => unanswered.unconfirmed(draft),
+    settled: (doc, draft) => persist(doc.uri, draft),
+    gone: (draft, issue, justNow) => revisions.gone(draft, issue, justNow),
+  });
+  const merge = registerMerge(context, {
     api,
     current,
     lookup,
     comparison,
     persist,
-    inspection.changed,
-    {
-      confirm: (draft, text) => confirmLosses(draft, text),
-      save: (doc, draft, text) =>
-        writing(draft.home, () => saveMerged(doc, draft, text)),
-    },
-  );
+    stopInspection: inspection.changed,
+    confirm: (draft, text) => confirmLosses(draft, text),
+    save: (doc, draft, text) =>
+      writing(draft.home, () => saveMerged(doc, draft, text)),
+  });
 
   function dataFor(doc: TextDocument) {
     if (connected && lookup(doc.uri)?.home === connected.home)
@@ -644,7 +623,7 @@ export function registerDocuments(
   ) {
     return keepMoreRuns(
       { domain, id, keeps },
-      () => openReference(remote, { kind: domain, id }, key, undefined, false),
+      () => openReference(remote, { kind: domain, id }, { key, reveal: false }),
       (doc) => lookup(doc.uri),
     );
   }
@@ -676,7 +655,7 @@ export function registerDocuments(
       // its names along by itself, so they wait for a pause.
       names.refresh();
       await linked.refreshStatus();
-      updateTemplateTopic();
+      contextKeys.updateTemplate();
       await fileValidation.refresh();
     },
     onConfigurationCreated: linked.configurationCreated,
@@ -685,51 +664,6 @@ export function registerDocuments(
   });
 
   recheckFiles = configurationEditor.recheck;
-
-  async function open(kind?: DocumentKind) {
-    const selection = await api.choose(kind);
-    if (!selection) return;
-    return openSelection(selection);
-  }
-
-  async function openSelection(
-    selection: NonNullable<Awaited<ReturnType<EditorAPI["choose"]>>>,
-    valid: () => boolean = () => true,
-    preview = false,
-  ) {
-    const { home, ref } = selection;
-    const remote = connected;
-    if (remote?.home !== home) return;
-    if (selection.generated && ref.kind === "dashboard")
-      return showGeneratedDashboard(remote, ref.id, current);
-    if (!selection.file) {
-      await openReference(remote, ref, undefined, valid, { preview });
-      return;
-    }
-    const location = await linked.source(remote, ref, selection.file.key);
-    if (current() !== remote || !valid()) return;
-    if (location) {
-      await window.showTextDocument(location.uri, {
-        selection: location.range,
-        preview,
-      });
-      void recent.record(home, ref);
-      return;
-    }
-    const link = t("Link Configuration…");
-    const action = await window.showInformationMessage(
-      t(
-        "Home Assistant loads {0} from YAML. Spook couldn't identify a unique source in the configuration folders linked to {1}.",
-        ref.id,
-        homeName(remote),
-      ),
-      ...(workspace.isTrusted && workspace.workspaceFolders?.length
-        ? [link]
-        : []),
-    );
-    if (action && current() === remote && valid())
-      await commands.executeCommand("spook.linkConfiguration");
-  }
 
   const updateHandoff = handoff?.(
     context,
@@ -746,69 +680,8 @@ export function registerDocuments(
     key: string,
     place?: SavedPlace,
   ) {
-    const doc = await openReference(remote, ref, key, undefined, false);
+    const doc = await openReference(remote, ref, { key, reveal: false });
     if (doc) await showSaved(doc, place);
-  }
-
-  async function openReference(
-    remote: Remote,
-    ref: DocumentRef,
-    expectedKey?: string,
-    valid: () => boolean = () => true,
-    reveal: false | { preview: boolean } = { preview: false },
-  ) {
-    if (!remote || connected !== remote || !valid()) return;
-    const item = await takingItsTime(api.open(remote.home, ref));
-    if (connected !== remote || !valid()) return;
-    if (expectedKey !== undefined && item.key !== expectedKey)
-      throw new Error(t("The saved item changed."));
-    const uri = await attach(remote.home, ref, item);
-    if (connected !== remote || !valid()) return;
-    const doc = await files.openRegistered(uri);
-    if (connected !== remote || !valid()) return;
-    if (reveal) await window.showTextDocument(doc, reveal);
-    return doc;
-  }
-
-  async function reopenDraft({ home, domain, id, key, source }: RunSource) {
-    const remote = connected;
-    if (!remote || remote.home !== home)
-      throw new Error(
-        t("Connect to the home that owns this {0} first.", t(domain)),
-      );
-    const ref = { kind: domain, id };
-    const item = await api.open(home, ref);
-    if (remote !== connected || item.key !== key)
-      throw new Error(
-        t(
-          "The original {0} is no longer available on this connection.",
-          t(domain),
-        ),
-      );
-    const uri = await attach(home, ref, item);
-    if (remote !== connected || uri.toString() !== source.toString())
-      throw new Error(t("Could not identify the original draft."));
-    const doc = await files.openRegistered(uri);
-    if (remote !== connected)
-      throw new Error(t("The connection changed while opening the draft."));
-    return doc;
-  }
-
-  function dashboard(destination: "beside" | "external" | "copy") {
-    return (doc: TextDocument, draft: Draft) => {
-      const remote = connected;
-      return showDashboard(
-        doc,
-        draft,
-        connected?.home === draft.home ? api : undefined,
-        destination,
-        () => connected === remote && lookup(doc.uri) === draft,
-      );
-    };
-  }
-
-  function yamlDashboard(destination: "beside" | "external" | "copy") {
-    return () => showYamlDashboard(destination, projects, linked, current);
   }
 
   const { command, onDraft } = documentCommands(
@@ -818,9 +691,7 @@ export function registerDocuments(
       openReference(
         remote,
         ref,
-        renameTarget?.savedKey,
-        undefined,
-        renameTarget ? false : undefined,
+        renameTarget && { key: renameTarget.savedKey, reveal: false },
       ),
     sync.display,
     linked.activeConfiguration,
@@ -854,7 +725,7 @@ export function registerDocuments(
       away: () => away,
       keeper,
       openDraft: (remote, ref, key) =>
-        openReference(remote, ref, key, undefined, false),
+        openReference(remote, ref, { key, reveal: false }),
       putBack,
       deleted,
       sameVisit,
@@ -1120,16 +991,6 @@ export function registerDocuments(
     selectedEntity,
     (id) => entities.nameOf(id),
   );
-  // The way the Home view opens it. Gives the draft, or nothing when it went to
-  // YAML in a file.
-  async function openWritten(remote: Remote, { id, key }: Place) {
-    const ref = entityReference(id);
-    const owner = (await documentOwnership(remote)).get(id);
-    if (current() !== remote) return;
-    if (owner?.source !== "file") return openReference(remote, ref);
-    const file = { key: ref.kind === "script" ? owner.scriptKey : key };
-    await openSelection({ home: remote.home, ref, file });
-  }
   const why = registerWhy(current, {
     data: () => data,
     line: (remote, place, valid) =>
@@ -1181,7 +1042,7 @@ export function registerDocuments(
       if (draft?.kind === "automation" && !draft.isNew) return draft.ref.id;
     },
     references: search.references,
-    open: openReference,
+    open: (remote, ref) => openReference(remote, ref),
     hasFolders: linked.hasFolders,
     linked: linked.linked,
     data: () => data,
@@ -1221,7 +1082,7 @@ export function registerDocuments(
       away: () => away,
       lookup,
       openReference: (remote, ref, key) =>
-        openReference(remote, ref, key, undefined, false),
+        openReference(remote, ref, { key, reveal: false }),
       openLoaded: (remote, ref, key) =>
         openSelection({ home: remote.home, ref, file: { key } }),
     }),
@@ -1234,52 +1095,13 @@ export function registerDocuments(
     resolve: resolveTemplate,
     entities: entities.leaves,
   });
-  let inlineTemplate = false;
-  function updateTemplateTopic() {
-    const editor = window.activeTextEditor;
-    const doc = editor?.document;
-    const next =
-      !!editor &&
-      !!doc &&
-      workspace.isTrusted &&
-      (doc.uri.scheme === "spook" || linked.activeConfiguration()) &&
-      /\{[{%#]/.test(doc.lineAt(editor.selection.active.line).text);
-    if (next === inlineTemplate) return;
-    inlineTemplate = next;
-    void commands.executeCommand("setContext", "spook.inlineTemplate", next);
-  }
   function activeDraftChanged() {
-    updateTemplateTopic();
+    contextKeys.updateTemplate();
     const doc = window.activeTextEditor?.document;
     const draft = doc && lookup(doc.uri);
     void revisions.recall(doc);
     ownBlueprint.tell();
-    void commands.executeCommand(
-      "setContext",
-      "spook.draftKind",
-      draft?.kind ?? "",
-    );
-    void commands.executeCommand(
-      "setContext",
-      "spook.newDraft",
-      !!draft?.isNew,
-    );
-    void commands.executeCommand(
-      "setContext",
-      "spook.newDebugDraft",
-      !!draft?.isNew &&
-        (draft.kind === "script" || draft.kind === "automation"),
-    );
-    // Breakpoint contributions use the global context, outside the editor.
-    void commands.executeCommand(
-      "setContext",
-      "spook.debugDocument",
-      doc?.uri.scheme === "spook" &&
-        !!draft &&
-        !draft.isNew &&
-        draft.kind !== "dashboard" &&
-        draft.kind !== "scene",
-    );
+    contextKeys.updateDraft(doc);
     if (draft && !draft.isNew && draft.home === connected?.home)
       void recent.record(draft.home, draft.ref);
   }
@@ -1305,7 +1127,7 @@ export function registerDocuments(
     window.onDidChangeTextEditorSelection(({ textEditor }) => {
       if (textEditor !== window.activeTextEditor) return;
       linked.updateTopics();
-      updateTemplateTopic();
+      contextKeys.updateTemplate();
     }),
     registerViewRename(projects, files, current),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
@@ -1323,30 +1145,15 @@ export function registerDocuments(
     tryNow,
     usedBy,
     macroTries,
-    registerNewLines(recognized, own),
-    lines,
-    registerAfterEnter(own, [
-      startsLines(recognized, own),
-      lines.help,
-      closesBlocks(resolveTemplate, own),
-    ]),
-    registerDashes(recognized, own),
-    registerRewrites(recognized),
-    registerAnchorEditing(recognized),
-    registerEntityFirst(resolveSource),
-    registerCardFirst(resolveSource),
-    registerTemplateHelp(resolveTemplate),
-    registerNamedTemplates(resolveTemplate),
-    registerTemplateBlocks(resolveTemplate),
-    registerTemplateComments(recognized),
-    registerYamlPaste(resolveSource, own),
-    registerStepWrapping(resolveSource, lookup, files.openNew),
-    registerRowEditing(resolveSource),
-    registerTriggerBranches(resolveSource),
-    registerStepReshaping(resolveSource),
-    registerCardWrapping(resolveSource),
-    registerScriptInputs(resolveSource),
-    registerNormalConditions(resolveSource),
+    ...registerWritingHelp({
+      own,
+      lines,
+      recognized,
+      resolveSource,
+      resolveTemplate,
+      lookup,
+      openNew: files.openNew,
+    }),
     names.disposable,
     registerDocumentation(),
     registerMenuNames(),
@@ -1376,11 +1183,11 @@ export function registerDocuments(
     },
     openCommand("localDrafts", recovery.pick),
     command("revertLocal", recovery.revertLocal),
-    openCommand("openDocument", open),
-    openCommand("openAutomation", () => open("automation")),
-    openCommand("openScript", () => open("script")),
-    openCommand("openScene", () => open("scene")),
-    openCommand("openDashboard", () => open("dashboard")),
+    openCommand("openDocument", choose),
+    openCommand("openAutomation", () => choose("automation")),
+    openCommand("openScript", () => choose("script")),
+    openCommand("openScene", () => choose("scene")),
+    openCommand("openDashboard", () => choose("dashboard")),
     command("findUses", async (_doc, draft) => {
       if (!connected || connected.home !== draft.home)
         throw new Error(t("Connect to the home that owns this draft first."));
@@ -1405,13 +1212,13 @@ export function registerDocuments(
       nameOf: (id) => entities.nameOf(id),
       open: recordings.open,
     }),
-    command("viewDashboard", dashboard("beside"), yamlDashboard("beside")),
-    command(
-      "openDashboardExternal",
-      dashboard("external"),
-      yamlDashboard("external"),
-    ),
-    command("copyDashboardLink", dashboard("copy"), yamlDashboard("copy")),
+    ...registerDashboardViews(command, {
+      api,
+      current,
+      lookup,
+      projects,
+      linked,
+    }),
     command("duplicateDocument", duplicate),
     command("compareDocument", compare),
     command("seeChange", sync.seeChange),
@@ -1424,6 +1231,10 @@ export function registerDocuments(
     command("reloadDocument", reload),
     writeCommand("restorePrevious", restorePrevious),
   );
+
+  // What follows the home is told in one of the four functions below. Something
+  // new that keeps anything about a home belongs in each one that fits.
+
   // Integrations add what they have one by one while a home starts. What was
   // read before the end of that is likely incomplete.
   function homeStarted(remote: Remote) {
@@ -1445,6 +1256,46 @@ export function registerDocuments(
     live.homeStarted();
   }
 
+  // Somebody signed out or chose another home. Nothing of this one may stay.
+  function leaveHome(home?: string) {
+    visit++;
+    clearMissing();
+    revisions.clear(home);
+    clearTemplates();
+    macroTries.clear();
+    scratchpad.goodbye();
+    summary.clear();
+    impact.clear();
+    clearBlueprintPreview();
+    sceneRoom.clear();
+    helpers.clear();
+    unanswered.clear();
+  }
+
+  // Something changed in the home, while it is connected.
+  function homeChanged(type: string, event: unknown) {
+    if (type === "service_registered" || type === "service_removed") {
+      yaml.refreshActions();
+      actions.refresh();
+      operations.servicesChanged();
+    }
+    if (type.endsWith("_registry_updated")) entities.registryChanged();
+    if (type === "entity_registry_updated") yaml.refreshVisible();
+    if (
+      type.startsWith("service_") ||
+      type === "automation_reloaded" ||
+      type === "lovelace_updated" ||
+      type === "entity_registry_updated"
+    )
+      usedBy.homeChanged();
+    targets.update(type, event);
+    if (type === "repairs_issue_registry_updated") ignores.changed(event);
+    if (type.endsWith("_registry_updated")) names.refresh();
+    drafts.incoming(type, event);
+    sync.refresh(type, event);
+  }
+
+  // A home connected, dropped out, or was left.
   function updateLiveHome(remote?: Remote, lost?: Away) {
     tellSidebar(lost);
     // Only the retry moved on. Everything on screen stepped back already.
@@ -1457,30 +1308,20 @@ export function registerDocuments(
     const previous = (connected ?? away)?.home;
     const next = (remote ?? lost)?.home;
     away = lost;
-    if (previous !== next) {
-      visit++;
-      clearMissing();
-      revisions.clear(previous);
-      clearTemplates();
-      macroTries.clear();
-      scratchpad.goodbye();
-      summary.clear();
-      impact.clear();
-      clearBlueprintPreview();
-      sceneRoom.clear();
-      helpers.clear();
-      unanswered.clear();
-    }
+    if (previous !== next) leaveHome(previous);
+
     clearPreviews();
     stopWatching?.();
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
+
     refreshDebugger();
     refreshTimeline();
     drafts.refresh();
     oldDraft.refresh();
     operations.changeHome(remote, lost);
+
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
@@ -1488,6 +1329,7 @@ export function registerDocuments(
       data && remote
         ? draftCatalog(data, remote.home, () => workspace.textDocuments, lookup)
         : undefined;
+
     differences.changeHome(previous === next);
     refreshExplorer();
     actions.connect(remote, data, lost);
@@ -1497,6 +1339,7 @@ export function registerDocuments(
     configurationFolders.update(remote, lost);
     diagnostics.update(remote, lost);
     entities.connect(remote, data, lost);
+
     // A home that dropped out keeps its panels. Signing out or choosing another
     // home clears them at once.
     updateSimulation(next);
@@ -1504,6 +1347,7 @@ export function registerDocuments(
     tryNow.changeHome(remote, next);
     scratchpad.changeHome();
     updateDashboardPreview(next);
+
     linked.changeHome(data);
     usedBy.changeHome(remote, next);
     recheckFiles?.();
@@ -1521,37 +1365,21 @@ export function registerDocuments(
     else targets.update();
     if (previous === next) names.refresh();
     else names.forget();
+
     stopWatching =
       remote &&
       data &&
       watchHome(remote.client, data, (type, event) => {
-        if (connected !== remote) return;
-        if (type === "service_registered" || type === "service_removed") {
-          yaml.refreshActions();
-          actions.refresh();
-          operations.servicesChanged();
-        }
-        if (type.endsWith("_registry_updated")) entities.registryChanged();
-        if (type === "entity_registry_updated") yaml.refreshVisible();
-        if (
-          type.startsWith("service_") ||
-          type === "automation_reloaded" ||
-          type === "lovelace_updated" ||
-          type === "entity_registry_updated"
-        )
-          usedBy.homeChanged();
-        targets.update(type, event);
-        if (type === "repairs_issue_registry_updated") ignores.changed(event);
-        if (type.endsWith("_registry_updated")) names.refresh();
-        drafts.incoming(type, event);
-        sync.refresh(type, event);
+        if (connected === remote) homeChanged(type, event);
       });
+
     live.changeHome(remote, !!lost);
     practice.homeChanged();
     yaml.changeHome(remote);
     unanswered.changeHome(remote);
     helpers.changeHome(remote);
   }
+
   return {
     updateLiveHome,
     depart,
@@ -1578,7 +1406,7 @@ export function registerDocuments(
         configuration: linked.activeConfiguration(),
         topics: [
           ...(draft ? [draft.kind] : linked.activeTopics().split(" ")),
-          ...(inlineTemplate ? ["template"] : []),
+          ...(contextKeys.inTemplate() ? ["template"] : []),
         ],
         unpublished:
           !!draft && (draft.isNew || draft.original !== doc.getText()),

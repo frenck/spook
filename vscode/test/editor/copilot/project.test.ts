@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   project,
   type ParsedFile,
-} from "../../src/editor/configuration/project.ts";
-import { projectSummary } from "../../src/editor/copilot-project.ts";
+} from "../../../src/editor/configuration/project.ts";
+import { projectSummary } from "../../../src/editor/copilot/project.ts";
 
 async function fixture(
   files: Record<string, string>,

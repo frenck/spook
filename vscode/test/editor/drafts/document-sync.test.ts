@@ -70,11 +70,13 @@ test("where a draft is saved follows the name of the home", (t) => {
   );
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    () => draft,
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: () => draft,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   sync.changeHome(connected(home));
   assert.equal(status.text, "$(cloud-upload) Save to My Home");
@@ -99,11 +101,13 @@ test("menus know whether the draft in the editor has a previous revision", (t) =
   const draft = { hasPrevious: false, kind: "automation" };
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    () => draft as Draft,
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: () => draft as Draft,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   const shown = () => {
     sync.display();
@@ -130,11 +134,13 @@ test("a new draft offers creation only on its own home, even after a local save"
   );
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    () => draft,
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: () => draft,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   sync.changeHome({ home: "https://other.example/" } as Remote);
   assert.equal(status.command, "spook.connect");
@@ -184,11 +190,13 @@ test("new drafts show the selected category before creation, even while disconne
   let active = draft("Hallway");
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    () => active,
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: () => active,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   sync.changeHome();
   assert.match(status.text, /Connect to save · Hallway/);
@@ -228,11 +236,13 @@ test("dirty managed drafts offer publishing only on their own home", () => {
   window.activeTextEditor = { document };
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    (uri) => (uri === document.uri ? draft : undefined),
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: (uri) => (uri === document.uri ? draft : undefined),
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   for (const remote of [
     undefined,
@@ -308,17 +318,19 @@ test("only current access failures offer recovery, preserving local edits", asyn
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
     {
-      open() {
-        return new Promise<typeof item>((resolve, reject) =>
-          pending.push({ resolve, reject }),
-        );
-      },
-    } as unknown as EditorAPI,
-    () => draft,
-    () => assert.fail("local text was overwritten"),
-    () => stopped++,
-    noChange,
-    () => updates++,
+      api: {
+        open() {
+          return new Promise<typeof item>((resolve, reject) =>
+            pending.push({ resolve, reject }),
+          );
+        },
+      } as unknown as EditorAPI,
+      lookup: () => draft,
+      changed: () => assert.fail("local text was overwritten"),
+      stopInspection: () => stopped++,
+      showChange: noChange,
+      conflictChanged: () => updates++,
+    },
   );
   function read() {
     sync.refresh("entity_registry_updated", {
@@ -390,11 +402,13 @@ test("offer the saved dashboard only while clean and connected to its own home",
   window.activeTextEditor = { document };
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    {} as EditorAPI,
-    () => draft,
-    () => {},
-    () => {},
-    noChange,
+    {
+      api: {} as EditorAPI,
+      lookup: () => draft,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+    },
   );
   function hidden() {
     assert.equal(status.visible, false);
@@ -478,13 +492,16 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
   const retired: unknown[] = [];
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    { open: async () => ({ ...item, revision: "v2" }) } as unknown as EditorAPI,
-    () => draft,
-    () => assert.fail("no text change"),
-    () => {},
-    noChange,
-    undefined,
-    (_uri, _draft, saved) => retired.push(saved),
+    {
+      api: {
+        open: async () => ({ ...item, revision: "v2" }),
+      } as unknown as EditorAPI,
+      lookup: () => draft,
+      changed: () => assert.fail("no text change"),
+      stopInspection: () => {},
+      showChange: noChange,
+      retirePrevious: (_uri, _draft, saved) => retired.push(saved),
+    },
   );
   sync.changeHome(connected(home));
   t.mock.timers.tick(250);
@@ -529,26 +546,24 @@ function shared(t: TestContext) {
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
     {
-      async open() {
-        if (error) throw error;
-        return { ...saved };
+      api: {
+        async open() {
+          if (error) throw error;
+          return { ...saved };
+        },
+      } as unknown as EditorAPI,
+      lookup: () => draft,
+      changed: () => {
+        // VS Code reads the new text of an editor without edits.
+        document.text = draft.fileText;
+        workspace.change({ document, contentChanges: [{}] });
       },
-    } as unknown as EditorAPI,
-    () => draft,
-    () => {
-      // VS Code reads the new text of an editor without edits.
-      document.text = draft.fileText;
-      workspace.change({ document, contentChanges: [{}] });
+      stopInspection: () => {},
+      showChange: async (_doc, _draft, { text }) => {
+        compared.push(text);
+      },
+      gone: (_draft, issue, justNow) => gone.push([issue, justNow]),
     },
-    () => {},
-    async (_doc, _draft, { text }) => {
-      compared.push(text);
-    },
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    (_draft, issue, justNow) => gone.push([issue, justNow]),
   );
   const remote = connected(home, ["scene.open", "scene.save"]);
   async function check() {
@@ -779,15 +794,15 @@ test("edits that the home has already are no longer a draft", async (t) => {
   const settled: Draft[] = [];
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    { open: async () => ({ ...saved }) } as unknown as EditorAPI,
-    () => draft,
-    () => assert.fail("the text is fine as it is"),
-    () => {},
-    noChange,
-    undefined,
-    undefined,
-    () => false,
-    async (_doc, item) => void settled.push(item),
+    {
+      api: { open: async () => ({ ...saved }) } as unknown as EditorAPI,
+      lookup: () => draft,
+      changed: () => assert.fail("the text is fine as it is"),
+      stopInspection: () => {},
+      showChange: noChange,
+      unconfirmed: () => false,
+      settled: async (_doc, item) => void settled.push(item),
+    },
   );
   await check();
   type("# Mine\nname: Film night\n");
@@ -819,23 +834,23 @@ test("a lost save is looked up once, before anything calls it a change", async (
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
     {
-      open: async () => {
-        reads++;
-        return {
-          key: "movie",
-          revision: "v2",
-          ownership: "managed",
-          config: { name: "Theirs" },
-        };
-      },
-    } as unknown as EditorAPI,
-    () => draft,
-    () => {},
-    () => {},
-    noChange,
-    undefined,
-    undefined,
-    () => lost,
+      api: {
+        open: async () => {
+          reads++;
+          return {
+            key: "movie",
+            revision: "v2",
+            ownership: "managed",
+            config: { name: "Theirs" },
+          };
+        },
+      } as unknown as EditorAPI,
+      lookup: () => draft,
+      changed: () => {},
+      stopInspection: () => {},
+      showChange: noChange,
+      unconfirmed: () => lost,
+    },
   );
   sync.display();
   assert.equal(status.text, "$(warning) Save unconfirmed");

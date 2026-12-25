@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { hex, mapping } from "../../protocol/values.ts";
 import { requireSpook } from "../too-old.ts";
 
 // What one message holds, in bytes of the file.
@@ -263,9 +263,7 @@ export async function searchFolder(
 
 export async function digest(bytes: Uint8Array) {
   const hash = await crypto.subtle.digest("SHA-256", bytes.slice());
-  return Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return hex(new Uint8Array(hash));
 }
 
 function fromBase64(data: string) {

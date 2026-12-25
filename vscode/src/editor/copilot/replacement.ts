@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { possibleCredential } from "./configuration/credentials.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 
 // Preserve indentation in fragments. Accept one complete Markdown fence only,
 // never a prose answer containing a code block or several alternatives.

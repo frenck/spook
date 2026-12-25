@@ -1,18 +1,12 @@
-import {
-  commands,
-  Range,
-  window,
-  workspace,
-  WorkspaceEdit,
-  type TextDocument,
-  type Uri,
-} from "vscode";
+import { commands, window, type TextDocument, type Uri } from "vscode";
 import { homeName } from "../../../connection/home-name.ts";
 import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { lineEndsLike } from "../../workspace/editor-text.ts";
 import { quotesLike } from "../../yaml/write.ts";
 import type { Draft, EditorAPI, ManagedDocument } from "../draft.ts";
+import { replaceText } from "../replace-text.ts";
 import { stage } from "../stage.ts";
 import type { HistoryItem } from "./versions.ts";
 
@@ -79,19 +73,6 @@ export function puttingBack({
     return choice === replace;
   }
 
-  async function write(doc: TextDocument, text: string) {
-    const before = doc.getText();
-    if (before === text) return;
-    const edit = new WorkspaceEdit();
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(0), doc.positionAt(before.length)),
-      text,
-    );
-    if (!(await workspace.applyEdit(edit)))
-      throw new Error(t("Could not put this version back."));
-  }
-
   async function replace(
     doc: TextDocument,
     draft: Draft,
@@ -113,14 +94,12 @@ export function puttingBack({
     if (!attached()) throw moved();
 
     const before = doc.getText();
-    const quoted = quotesLike(version, before);
-    const text = before.includes("\r\n")
-      ? quoted.replace(/\r?\n/g, "\r\n")
-      : quoted;
+    const text = lineEndsLike(quotesLike(version, before), before);
     if (!(await mayReplace(doc, draft, text))) return;
     if (!attached() || doc.getText() !== before) throw moved();
 
-    await write(doc, text);
+    if (before !== text && !(await replaceText(doc, text)))
+      throw new Error(t("Could not put this version back."));
     if (!attached() || doc.getText() !== text) throw moved();
     stopInspection(doc);
 

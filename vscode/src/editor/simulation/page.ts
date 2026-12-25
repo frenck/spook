@@ -1,12 +1,12 @@
-import { locale, t } from "../i18n.ts";
-import { styles } from "../pages/styles.ts";
-import { escape, htmlText } from "../webview-text.ts";
+import { locale, t } from "../../i18n.ts";
+import { styles } from "../../pages/styles.ts";
+import { escape, htmlText } from "../../webview-text.ts";
 import {
   projectScenario,
   maxScenarioSeconds,
   type ScenarioEvent,
   type ScenarioModel,
-} from "./copilot-behavior.ts";
+} from "./model.ts";
 
 export function simulationView(
   model: ScenarioModel,

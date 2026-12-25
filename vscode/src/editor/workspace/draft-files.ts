@@ -32,7 +32,9 @@ import {
   type Snapshot,
 } from "../drafts/draft.ts";
 
+import { savedTexts } from "./comparisons.ts";
 import { workspaceHome } from "./home-workspace.ts";
+import { unopenedFiles } from "./unopened.ts";
 import { quotesLike } from "../yaml/write.ts";
 import { workspaceFiles } from "./workspace-files.ts";
 import { documentFilename } from "./explorer-model.ts";
@@ -109,9 +111,44 @@ export function registerFiles(
     events.fire(changes);
   });
   const decorations = new EventEmitter<Uri>();
+
+  // Which draft is behind which address, and at which address a document is. A
+  // new item keeps the address it had before it was saved.
   const files = new Map<string, { draft: Draft; mtime: number }>();
+  const paths = new Map<string, Uri>();
+  // References can point at unopened tabs. Keep their addresses in memory
+  // and read the actual draft only when VS Code requests a file.
+  const addresses = new Map<string, TabAddress>();
+  // One read for everybody who asks for the same file at the same time.
+  const restoring = new Map<string, Promise<void>>();
+  const recovering = new Map<string, Promise<void>>();
+
+  // What Home Assistant is saving now.
+  const publishing = new Set<Draft>();
+  // What VS Code last wrote. Any other text in a draft came from an action.
+  const written = new WeakMap<Draft, string>();
+  // Drafts of text that VS Code brought back after a window reload, until it
+  // saves that. A read gives the saved version.
+  const recovered = new Map<Draft, ManagedDocument | undefined>();
+
+  // Documents that got their language.
   const initialized = new WeakSet<TextDocument>();
-  const comparisons = new Map<string, string>();
+  // Documents that showed the text of their draft. Any other unsaved text was
+  // brought back by VS Code after a window reload, without reading the file.
+  const settled = new WeakSet<TextDocument>();
+  // When somebody last typed in a document. Opening it, saving it, or getting
+  // a new version from Home Assistant is not an edit.
+  const typed = new WeakMap<TextDocument, number>();
+
+  const unopened = unopenedFiles((key, id) => {
+    files.delete(key);
+    if (paths.get(id)?.toString() === key) paths.delete(id);
+  });
+  const comparisons = savedTexts(
+    (uri) => openDocument(uri.toString())?.getText() ?? lookup(uri)?.fileText,
+  );
+
+  const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
   function file(uri: Uri) {
     const item = files.get(uri.toString());
     if (!item) throw FileSystemError.FileNotFound(uri);
@@ -136,7 +173,6 @@ export function registerFiles(
   }
   // Invalidate a late reply as soon as another tab starts reading the same
   // recovery copy, even if it uses a different URI or has already closed again.
-  const publishing = new Set<Draft>();
   function readRecovery(
     id: string,
     home: string,
@@ -218,9 +254,6 @@ export function registerFiles(
     decorations.fire(uri);
   }
 
-  // References can point at unopened tabs. Keep their addresses in memory
-  // and read the actual draft only when VS Code requests a file.
-  const addresses = new Map<string, TabAddress>();
   async function referenceUri(
     home: string,
     ref: DocumentRef,
@@ -255,32 +288,6 @@ export function registerFiles(
     }
     return uri;
   }
-  // VS Code reads the bytes before it tells us a document opened. A search
-  // preview or a filesystem consumer may never open a document at all.
-  const pending = new Map<
-    string,
-    { timer: ReturnType<typeof setTimeout>; id: string }
-  >();
-  function claim(key: string) {
-    clearTimeout(pending.get(key)?.timer);
-    pending.delete(key);
-  }
-  function awaitDocument(key: string, id: string) {
-    claim(key);
-    const timer = setTimeout(() => {
-      pending.delete(key);
-      if (
-        workspace.textDocuments.some(
-          (doc) => !doc.isClosed && doc.uri.toString() === key,
-        )
-      )
-        return;
-      files.delete(key);
-      if (paths.get(id)?.toString() === key) paths.delete(id);
-    }, 10_000);
-    pending.set(key, { timer, id });
-  }
-  const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
     const key = uri.toString();
     let address =
@@ -335,7 +342,7 @@ export function registerFiles(
     retirePrevious(uri, draft, saved);
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
-    awaitDocument(key, id);
+    unopened.add(key, id);
   }
 
   function openDocument(key: string) {
@@ -349,16 +356,6 @@ export function registerFiles(
     return doc?.isDirty ? doc : undefined;
   }
 
-  // Documents that showed the text of their draft. Any other unsaved text was
-  // brought back by VS Code after a window reload, without reading the file.
-  const settled = new WeakSet<TextDocument>();
-  // When somebody last typed in a document. Opening it, saving it, or getting
-  // a new version from Home Assistant is not an edit.
-  const typed = new WeakMap<TextDocument, number>();
-  // Drafts of such text, until VS Code saves it. A read gives the saved version.
-  const recovered = new Map<Draft, ManagedDocument | undefined>();
-  // What VS Code last wrote. Any other text in a draft came from an action.
-  const written = new WeakMap<Draft, string>();
   const shows = (doc: TextDocument, text: string) =>
     editorText(doc.getText()) === editorText(text);
 
@@ -407,7 +404,6 @@ export function registerFiles(
     opened(doc);
   }
 
-  const recovering = new Map<string, Promise<void>>();
   function recover(doc: TextDocument) {
     const key = doc.uri.toString();
     let task = recovering.get(key);
@@ -482,9 +478,7 @@ export function registerFiles(
     },
     async readFile(uri) {
       const { draft } = await resolveFile(uri);
-      const key = uri.toString();
-      const awaiting = pending.get(key);
-      if (awaiting) awaitDocument(key, awaiting.id);
+      unopened.readAgain(uri.toString());
       if (recovered.has(draft)) {
         const item = await draft.remote(api);
         if (recovered.has(draft)) recovered.set(draft, item);
@@ -496,7 +490,7 @@ export function registerFiles(
       if (unsavedDocument(uri.toString())) await load(uri);
       const item = file(uri);
       const { draft } = item;
-      claim(uri.toString());
+      unopened.opened(uri.toString());
       const before = {
         text: draft.text,
         edited: draft.edited,
@@ -535,8 +529,6 @@ export function registerFiles(
     delete: readonlyOperation,
     rename: readonlyOperation,
   };
-
-  const paths = new Map<string, Uri>();
 
   // One segment of the path. The authority says which document it is, so an
   // open one keeps the name its home had.
@@ -627,7 +619,7 @@ export function registerFiles(
   }
 
   function release(key: string) {
-    claim(key);
+    unopened.opened(key);
     const draft = files.get(key)?.draft;
     if (draft) recovered.delete(draft);
     files.delete(key);
@@ -823,7 +815,7 @@ export function registerFiles(
       const draft = new Draft(home, ref, item, saved);
       retirePrevious(uri, draft, saved);
       files.set(key, { draft, mtime: Date.now() });
-      awaitDocument(key, id);
+      unopened.add(key, id);
       // For one from long ago, the status bar says how old it is.
       if (saved && saved.text !== saved.base && !longAgo(saved.edited))
         void window.showInformationMessage(
@@ -836,32 +828,10 @@ export function registerFiles(
     return uri;
   }
 
-  function originalComparison(uri: Uri, text: string) {
-    const original = uri.with({
-      scheme: "spook-saved",
-      query: "original-" + crypto.randomUUID(),
-    });
-    comparisons.set(original.toString(), text);
-    return original;
-  }
-
-  // Without another text to put it next to, it goes next to the draft.
-  function comparison(uri: Uri, item: ManagedDocument, beside?: string) {
-    const saved = uri.with({ scheme: "spook-saved", query: item.revision });
-    const key = uri.toString();
-    const other =
-      beside ??
-      openDocument(key)?.getText() ??
-      files.get(key)?.draft.fileText ??
-      "";
-    comparisons.set(saved.toString(), quotesLike(render(item.config), other));
-    return saved;
-  }
-
   function opened(doc: TextDocument) {
     const { uri } = doc;
     if (uri.scheme !== "spook") return;
-    const draft = files.get(uri.toString())?.draft;
+    const draft = lookup(uri);
     if (!draft) {
       // Without a tab address there is nothing to restore. Saving says so.
       if (doc.isDirty) void recover(doc).catch(() => undefined);
@@ -877,7 +847,7 @@ export function registerFiles(
         undefined,
         () => undefined, // The editor may have closed in the meantime.
       );
-    claim(uri.toString());
+    unopened.opened(uri.toString());
     addresses.delete(uri.toString());
     if (settled.has(doc)) noteBase(uri, draft);
   }
@@ -918,7 +888,7 @@ export function registerFiles(
   function edited(doc: TextDocument, contentChanged: boolean) {
     const { uri } = doc;
     if (uri.scheme !== "spook") return;
-    const draft = files.get(uri.toString())?.draft;
+    const draft = lookup(uri);
     // The first key can arrive before VS Code calls the document unsaved.
     if (contentChanged) typed.set(doc, Date.now());
     if (!doc.isDirty) {
@@ -939,7 +909,7 @@ export function registerFiles(
   function saved(doc: TextDocument) {
     const { uri } = doc;
     if (uri.scheme !== "spook" || doc.isDirty) return;
-    const draft = files.get(uri.toString())?.draft;
+    const draft = lookup(uri);
     if (!draft || draft.fileText !== written.get(draft)) return;
     if (shows(doc, draft.fileText)) return;
 
@@ -955,8 +925,7 @@ export function registerFiles(
     mounted,
     {
       dispose() {
-        for (const { timer } of pending.values()) clearTimeout(timer);
-        pending.clear();
+        unopened.clear();
         addresses.clear();
       },
     },
@@ -970,7 +939,7 @@ export function registerFiles(
       onDidChangeFileDecorations: decorations.event,
       provideFileDecoration(uri) {
         if (uri.scheme !== "spook") return;
-        const draft = files.get(uri.toString())?.draft;
+        const draft = lookup(uri);
         if (draft?.snapshot) {
           return {
             badge: "M",
@@ -983,9 +952,7 @@ export function registerFiles(
     workspace.registerFileSystemProvider("spook", provider, {
       isCaseSensitive: true,
     }),
-    workspace.registerTextDocumentContentProvider("spook-saved", {
-      provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
-    }),
+    ...comparisons.subscriptions,
     workspace.onDidOpenTextDocument(opened),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) =>
       edited(document, contentChanges.length > 0),
@@ -994,14 +961,9 @@ export function registerFiles(
     workspace.onDidCloseTextDocument((doc) => {
       // Changing language mode reopens the same, still-live document.
       if (doc.isClosed === false) return;
-      const key = doc.uri.toString();
-      if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
-      if (doc.uri.scheme === "spook") {
-        release(key);
-      }
+      if (doc.uri.scheme === "spook") release(doc.uri.toString());
     }),
   );
-  const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
   // Tabs with unsaved typing can be back before this extension starts.
   for (const doc of workspace.textDocuments ?? []) if (doc.isDirty) opened(doc);
   return {
@@ -1019,7 +981,7 @@ export function registerFiles(
     dashboardCopies: storage.dashboardCopies,
     onDraftChange: decorations.event,
     reopenLocal,
-    originalComparison,
+    originalComparison: comparisons.originalComparison,
     attach,
     sourceUri,
     referenceUri,
@@ -1027,7 +989,7 @@ export function registerFiles(
     persist,
     trackSave,
     creationRejected,
-    comparison,
+    comparison: comparisons.comparison,
     lookup,
     mounted,
     changed,

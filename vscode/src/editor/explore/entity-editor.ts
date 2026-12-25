@@ -1,4 +1,4 @@
-import { chatEnabled, prepareQuestion } from "../copilot-chat.ts";
+import { chatEnabled, prepareQuestion } from "../copilot/chat.ts";
 import { t } from "../../i18n.ts";
 import { registeredScripts } from "../scripts/identities.ts";
 import { documentOwnership } from "../workspace/ownership.ts";

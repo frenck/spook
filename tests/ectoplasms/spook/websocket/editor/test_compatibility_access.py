@@ -8,7 +8,6 @@ import pytest
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     ADDRESSES,
-    AUTOMATION_CATEGORIES,
     DOCUMENT_CATEGORIES,
     CATEGORY_OPTIONS,
     DASHBOARD_ICON,
@@ -105,7 +104,6 @@ if TYPE_CHECKING:
         AUDIT,
         VALIDATE,
         ADDRESSES,
-        AUTOMATION_CATEGORIES,
         OPEN_AUTOMATION,
         CREATE_AUTOMATION,
         CREATE_SCRIPT,

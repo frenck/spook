@@ -1,27 +1,29 @@
-import { prepareReplacement } from "./copilot-replacement.ts";
-import { impact, projectHealth } from "./copilot-impact.ts";
-import { automationScenario, behaviorDiff } from "./copilot-behavior.ts";
-import { projectSummary } from "./copilot-project.ts";
+import { editorToolsEnabled } from "./chat.ts";
+import { prepareReplacement } from "./replacement.ts";
+import { impact, projectHealth } from "./impact.ts";
+import { automationScenario, behaviorDiff } from "./behavior.ts";
+import { projectSummary } from "./project.ts";
 import { isMap, isSeq, LineCounter } from "yaml";
 import * as vscode from "vscode";
-import type { Remote } from "../connection/session.ts";
-import { t } from "../i18n.ts";
-import { cleanupProblems } from "./cleanup/analysis.ts";
-import { flowContext } from "./configuration/package-scope.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { cleanupProblems } from "../cleanup/analysis.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   configurationYaml,
   documentSections,
-} from "./configuration/sections.ts";
-import type { ConfigurationSource } from "./configuration/workspace.ts";
-import type { Draft } from "./drafts/draft.ts";
-import { diagnostics } from "./yaml/diagnostics.ts";
+} from "../configuration/sections.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { diagnostics } from "../yaml/diagnostics.ts";
 
 import {
   draftDiff,
   selection,
   traceSummary,
   type Snapshot,
-} from "./copilot-summaries.ts";
+} from "./summaries.ts";
 
 type Editor = {
   stageProposal?: (input: unknown, source?: ConfigurationSource) => object;
@@ -54,18 +56,6 @@ const unavailable = {
   reason:
     "No eligible active Home Assistant YAML editor or context changed. No check performed.",
 };
-
-function enabled() {
-  return (
-    vscode.workspace.isTrusted &&
-    !vscode.workspace
-      .getConfiguration("chat")
-      .get("disableAIFeatures", false) &&
-    vscode.workspace
-      .getConfiguration("spook.ai")
-      .get<boolean>("editorTools", true)
-  );
-}
 
 // Whether a proposal with this in it cannot be applied. A draft that the parser
 // only warns about is one that Home Assistant cannot get either.
@@ -290,13 +280,13 @@ async function inspect(
   input: unknown,
 ) {
   const active = vscode.window.activeTextEditor;
-  if (!active || !enabled() || token.isCancellationRequested)
+  if (!active || !editorToolsEnabled() || token.isCancellationRequested)
     return unavailable;
   const { document: doc } = active;
   const { uri, version } = doc;
   if (
     doc.isClosed ||
-    /(?:^|\/)(?:secrets\.ya?ml$|\.storage\/)/i.test(uri.path) ||
+    isPrivateFile(uri) ||
     !/\.ya?ml$/i.test(uri.path) ||
     doc.getText().length > 1_000_000
   )
@@ -317,7 +307,7 @@ async function inspect(
   const draft = editor.lookup(uri);
   const source = uri.scheme === "spook" ? undefined : await editor.source(doc);
   if (
-    !enabled() ||
+    !editorToolsEnabled() ||
     token.isCancellationRequested ||
     vscode.window.activeTextEditor !== active ||
     active.document !== doc ||

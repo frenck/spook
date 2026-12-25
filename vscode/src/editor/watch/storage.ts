@@ -1,5 +1,5 @@
 import type { SecretStorage } from "vscode";
-import { mapping } from "../../protocol/values.ts";
+import { hex, mapping } from "../../protocol/values.ts";
 
 export type TemplatePin = {
   template: string;
@@ -22,12 +22,7 @@ const shared = new WeakMap<SecretStorage, Shared>();
 async function storageKey(home: string) {
   const bytes = new TextEncoder().encode(home);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return (
-    prefix +
-    Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("")
-  );
+  return prefix + hex(new Uint8Array(digest));
 }
 
 export function plainName(name: string) {

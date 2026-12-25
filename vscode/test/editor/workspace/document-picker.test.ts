@@ -182,45 +182,11 @@ test("targeted script and automation pickers skip dashboard source lookups", asy
   assert.deepEqual(lookups, []);
 });
 
-test("category names are searchable without changing IDs or loading metadata for scripts", async () => {
-  const { remote } = fixture([...all, "automation.categories"]);
+test("script and automation categories use a shared snapshot", async () => {
+  const { remote } = fixture([...all, "editor.categories"]);
   const request = remote.client.request;
   let requests = 0;
   remote.client.request = async <T>(type: string) => {
-    if (type !== "spook/editor/automation_categories") return request<T>(type);
-    requests++;
-    return [
-      {
-        entity_id: "automation.hall",
-        category_id: "abc",
-        name: "Evening lights",
-      },
-      { entity_id: "script.hall", category_id: "abc", name: "Wrong scope" },
-    ] as T;
-  };
-  const { items } = await documentChoices(remote);
-  assert.equal(
-    items.find((i) => i.id === "automation.hall")?.description,
-    "Automation · Evening lights · automation.hall · Off",
-  );
-  assert.equal(
-    items.find((i) => i.id === "script.hall")?.description,
-    "Script · script.hall · Running",
-  );
-  await documentChoices(remote, "script");
-  assert.equal(requests, 1);
-});
-
-test("script and automation categories use a shared snapshot when supported", async () => {
-  const { remote } = fixture([
-    ...all,
-    "editor.categories",
-    "automation.categories",
-  ]);
-  const request = remote.client.request;
-  let requests = 0;
-  remote.client.request = async <T>(type: string) => {
-    assert.notEqual(type, "spook/editor/automation_categories");
     if (type !== "spook/editor/document_categories") return request<T>(type);
     requests++;
     return [

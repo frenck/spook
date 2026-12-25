@@ -127,19 +127,17 @@ function open(
   } as Partial<EditorAPI> as EditorAPI;
   const sync = documentSync(
     { subscriptions: [] } as unknown as ExtensionContext,
-    api,
-    () => draft,
-    () => {
-      document.text = draft.fileText;
-      workspace.change({ document, contentChanges: [{}] });
+    {
+      api,
+      lookup: () => draft,
+      changed: () => {
+        document.text = draft.fileText;
+        workspace.change({ document, contentChanges: [{}] });
+      },
+      stopInspection: () => {},
+      showChange: async () => {},
+      gone: revisions.gone,
     },
-    () => {},
-    async () => {},
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    revisions.gone,
   );
   const remote = {
     home,

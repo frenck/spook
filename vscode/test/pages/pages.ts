@@ -4,7 +4,7 @@ import { problemPage } from "../../src/connection/details/problem-page.ts";
 import { connectionReport } from "../../src/connection/details/report.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
-import { simulationPage } from "../../src/editor/automation-simulation-page.ts";
+import { simulationPage } from "../../src/editor/simulation/page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
 import type { RepairStep } from "../../src/editor/diagnostics/repair-flow.ts";
@@ -102,7 +102,7 @@ export async function everyPage() {
       detailsPage(remote, report, true, "7.0.0", true),
     ],
     ["connection/details/problem-page.ts", problemPage("Spook 7.0.0")],
-    ["editor/automation-simulation-page.ts", simulationPage()],
+    ["editor/simulation/page.ts", simulationPage()],
     ["editor/dashboards/preview-page.ts", previewPage(webview)],
     [
       "editor/dashboards/preview-page.ts",

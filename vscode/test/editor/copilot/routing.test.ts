@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import manifest from "../../package.json" with { type: "json" };
+import manifest from "../../../package.json" with { type: "json" };
 
 const read = (file: string) =>
-  readFileSync(new URL("../../" + file, import.meta.url), "utf8");
+  readFileSync(new URL("../../../" + file, import.meta.url), "utf8");
 const guide = read("instructions/home-assistant.instructions.md");
 const skill = "../plugins/spook/skills/home-assistant/";
 const editor = new Set(
@@ -116,7 +116,7 @@ test("mixed trial bridge and scorer separate local and home health", async () =>
   const { createRequire } = await import("node:module");
   const { mixedCatalog, mixedTrials, scoreRoute } = createRequire(
     import.meta.url,
-  )("../activation/copilot/live.cjs").mixed;
+  )("../../activation/copilot/live.cjs").mixed;
   const localCalls: string[] = [];
   const fixture = mixedCatalog(
     manifest.contributes.languageModelTools,

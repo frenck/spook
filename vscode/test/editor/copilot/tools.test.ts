@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, LanguageModelTool } from "vscode";
-import { settings } from "../settings.ts";
-import manifest from "../../package.json" with { type: "json" };
+import { settings } from "../../settings.ts";
+import manifest from "../../../package.json" with { type: "json" };
 
 const api =
   "data:text/javascript," +
@@ -34,8 +34,10 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { registerEditorTools } = await import("../../src/editor/copilot.ts");
-const { project } = await import("../../src/editor/configuration/project.ts");
+const { registerEditorTools } =
+  await import("../../../src/editor/copilot/tools.ts");
+const { project } =
+  await import("../../../src/editor/configuration/project.ts");
 hooks.deregister();
 
 async function host(text: string, scheme = "file") {

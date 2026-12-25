@@ -1,5 +1,6 @@
 import type { TextDocumentContentChangeEvent } from "vscode";
-import type { AutomationRow, ScenarioModel } from "./copilot-behavior.ts";
+import type { AutomationRow } from "../automations/written-automations.ts";
+import type { ScenarioModel } from "./model.ts";
 
 type Change = Pick<
   TextDocumentContentChangeEvent,

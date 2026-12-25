@@ -1,12 +1,10 @@
 import { t } from "../../i18n.ts";
 import {
   commands,
-  Range,
   TabInputText,
   TabInputTextDiff,
   window,
   workspace,
-  WorkspaceEdit,
   type TextDocument,
 } from "vscode";
 import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
@@ -18,6 +16,7 @@ import type { DraftFiles } from "../workspace/draft-files.ts";
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import { parseDraft, type Draft } from "./draft.ts";
+import { replaceText } from "./replace-text.ts";
 import type { LocalDraft } from "./restore.ts";
 import { stage } from "./stage.ts";
 
@@ -275,13 +274,7 @@ export function draftRecovery(
         t("The draft changed. Review it again before reverting."),
       );
     if (action.id === "compare") return compareOriginal(doc, draft);
-    const edit = new WorkspaceEdit();
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-      text,
-    );
-    if (!(await workspace.applyEdit(edit)))
+    if (!(await replaceText(doc, text)))
       throw new Error(t("Could not restore the original text."));
     stopInspection(doc);
     if (

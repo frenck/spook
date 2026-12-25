@@ -369,95 +369,26 @@ function affectsDocuments(event: unknown, states: ExplorerStates) {
   });
 }
 
-export async function subscribeExplorerStates(
+export function subscribeExplorerStates(
   remote: Remote,
   active: () => boolean,
   refresh: () => void,
   patch: (states: ExplorerStates) => void,
 ) {
   let initial = true;
-  try {
-    return await remote.client.subscribe(
-      "subscribe_entities",
-      { include: { domains: ["automation", "script", "scene"] } },
-      (event) => {
-        if (!active()) return;
-        // Core sends a complete roster first. Opening the view already loads it.
-        if (initial) {
-          initial = false;
-          if (mapping(event) && mapping(event.a)) return;
-        }
-        const states = new Map() as ExplorerStates;
-        if (affectsDocuments(event, states)) refresh();
-        else if (states.size) patch(states);
-      },
-    );
-  } catch (error) {
-    // Older servers can reject the include filter as an invalid command format.
-    if (
-      !active() ||
-      !mapping(error) ||
-      (error.code !== "error" &&
-        error.code !== "invalid_format" &&
-        error.code !== "unknown_command")
-    )
-      return;
-    return remote.client.subscribe(
-      "subscribe_events",
-      { event_type: "state_changed" },
-      (event) => {
-        if (active() && affectsExplorer(event, patch)) refresh();
-      },
-    );
-  }
-}
-
-type State = {
-  state?: unknown;
-  attributes?: {
-    friendly_name?: unknown;
-    icon?: unknown;
-    current?: unknown;
-    last_triggered?: unknown;
-  };
-};
-export function affectsExplorer(
-  event: unknown,
-  patch?: (states: ExplorerStates) => void,
-) {
-  const data = (
-    event as {
-      data?: { entity_id?: unknown; old_state?: State; new_state?: State };
-    }
-  )?.data;
-  if (
-    typeof data?.entity_id !== "string" ||
-    !documentDomain.test(data.entity_id)
-  )
-    return false;
-  const { old_state: before, new_state: after } = data;
-  if (
-    !before ||
-    !after ||
-    before.attributes?.icon !== after.attributes?.icon ||
-    before.attributes?.friendly_name !== after.attributes?.friendly_name
-  )
-    return true;
-  if (
-    data.entity_id.startsWith("scene.") ||
-    (before.state === after.state &&
-      before.attributes?.current === after.attributes?.current &&
-      before.attributes?.last_triggered === after.attributes?.last_triggered)
-  )
-    return false;
-  if (!patch || typeof after.state !== "string") return true;
-  patch(
-    new Map([
-      [
-        data.entity_id,
-        { state: after.state, ...runsReported(after.attributes) },
-      ],
-    ]),
+  return remote.client.subscribe(
+    "subscribe_entities",
+    { include: { domains: ["automation", "script", "scene"] } },
+    (event) => {
+      if (!active()) return;
+      // Core sends a complete roster first. Opening the view already loads it.
+      if (initial) {
+        initial = false;
+        if (mapping(event) && mapping(event.a)) return;
+      }
+      const states = new Map() as ExplorerStates;
+      if (affectsDocuments(event, states)) refresh();
+      else if (states.size) patch(states);
+    },
   );
-  return false;
 }

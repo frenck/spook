@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import { wasState, type Away } from "../../connection/away.ts";
+import type { Away } from "../../connection/away.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
 import { groupByLabel } from "./labels/groups.ts";
@@ -9,9 +9,7 @@ import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
 import {
   commands,
   EventEmitter,
-  ThemeIcon,
   TreeItem,
-  TreeItemCollapsibleState,
   window,
   workspace,
   type ExtensionContext,
@@ -20,13 +18,22 @@ import {
 } from "vscode";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { DocumentKind, DocumentRef, Draft } from "../drafts/draft.ts";
+import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { documentIcons } from "./icons/document-icons.ts";
-import { categoryCommand, documentCategories } from "./document-categories.ts";
-import { canCreate } from "../drafts/create.ts";
-import { activityText, lastRunText } from "./activity.ts";
+import {
+  canReadCategories,
+  documentCategories,
+} from "./document-categories.ts";
+import { activityText } from "./activity.ts";
 import { rowPreview } from "./preview.ts";
+import {
+  emptyHint,
+  explorerRow,
+  type Node,
+  type Root,
+  type Shortcuts,
+} from "./explorer-rows.ts";
 import {
   affectsCategories,
   applyExplorerStates,
@@ -37,7 +44,6 @@ import {
   pinnedFiles,
   recentFiles,
   searchableStatus,
-  type ExplorerCategory,
   type ExplorerFile,
   type ExplorerFolder,
   type ExplorerStates,
@@ -52,248 +58,40 @@ async function loadCategories(remote: Remote) {
   return { assignments, folders: { automation, script } };
 }
 
-// Copies of rows that are also somewhere below.
-type Shortcuts = {
-  kind: "pinned" | "recent";
-  label: string;
-  remote: Remote;
-  children: ExplorerFile[];
-};
-// Says what to do about an empty folder.
-type Hint = {
-  kind: "hint";
-  scope: DocumentKind;
-  remote: Remote;
-  label: string;
-  icon: string;
-  command: string;
-};
-type Root = ExplorerFolder & { hint?: Hint | undefined };
-type Node = Shortcuts | Hint | ExplorerFile | Root | ExplorerCategory;
-
-function areShortcuts(node: Node): node is Shortcuts {
-  return "kind" in node && (node.kind === "pinned" || node.kind === "recent");
-}
-
-const folderIcons = {
-  automation: ["mdi:robot", "zap"],
-  script: ["mdi:script-text", "file-code"],
-  dashboard: ["mdi:view-dashboard", "dashboard"],
-  scene: ["mdi:palette", "symbol-color"],
-} as const;
-
-function openInstead(kind: DocumentKind) {
-  switch (kind) {
-    case "automation":
-      return [t("Your automations are in files."), "spook.openAutomation"];
-    case "script":
-      return [t("Your scripts are in files."), "spook.openScript"];
-    case "dashboard":
-      return [t("Your dashboards are in files."), "spook.openDashboard"];
-    case "scene":
-      // Scenes from files are in the folder itself.
-      return;
-  }
-}
-
-function makeFirst(kind: DocumentKind) {
-  switch (kind) {
-    case "automation":
-      return [t("Make your first automation"), "spook.newAutomation"];
-    case "script":
-      return [t("Make your first script"), "spook.newScript"];
-    case "dashboard":
-      return [t("Make your first dashboard"), "spook.newDashboard"];
-    case "scene":
-      return [t("Make your first scene"), "spook.newScene"];
-  }
-}
-
-// Only for a folder that was read, and that is really empty.
-function emptyHint(folder: ExplorerFolder): Hint | undefined {
-  const { kind: scope, remote } = folder;
-  if (folder.unavailable || folder.count) return;
-
-  const elsewhere = folder.inFiles ? openInstead(scope) : undefined;
-  const suggestion =
-    elsewhere ?? (canCreate(remote, scope) ? makeFirst(scope) : undefined);
-  if (!suggestion) return;
-
-  const [label, command] = suggestion;
-  const icon = elsewhere ? "go-to-file" : "add";
-  return { kind: "hint", scope, remote, label, icon, command };
-}
-
-async function treeItem(
-  node: Node,
-  generation: number,
-  filtered: boolean,
-  resolveIcon: ReturnType<typeof documentIcons>,
-  pinned: boolean,
-  shortcut: Shortcuts["kind"] | undefined,
-  byLabel: boolean,
-  away: Away | undefined,
-) {
-  if ("command" in node) {
-    const item = new TreeItem(node.label);
-    item.id = node.scope + "/hint";
-    item.iconPath = new ThemeIcon(node.icon);
-    item.command = { command: node.command, title: node.label };
-    return item;
-  }
-  if ("children" in node) {
-    const hint = "categories" in node ? node.hint : undefined;
-    const open = filtered || areShortcuts(node) || hint;
-    const item = new TreeItem(
-      node.label,
-      open
-        ? TreeItemCollapsibleState.Expanded
-        : TreeItemCollapsibleState.Collapsed,
-    );
-    if (areShortcuts(node)) {
-      item.id = node.kind;
-      item.iconPath = new ThemeIcon(
-        node.kind === "pinned" ? "pinned" : "history",
-      );
-      item.description = String(node.children.length);
-      return item;
-    }
-    item.iconPath = ThemeIcon.Folder;
-    if (node.kind === "category") {
-      item.contextValue = byLabel
-        ? "spook.labelFolder"
-        : `spook.${node.scope}CategoryFolder`;
-      if (byLabel) item.iconPath = new ThemeIcon("tag");
-      if (node.icon) item.iconPath = await resolveIcon(node.icon, "folder");
-      item.id =
-        (filtered ? "filtered/" : "") +
-        node.scope +
-        (byLabel
-          ? "-label/" + JSON.stringify(node.id)
-          : "-category/" + node.id);
-      item.description = String(node.children.length);
-      return item;
-    }
-    const [icon, fallback] = folderIcons[node.kind];
-    item.iconPath = await resolveIcon(icon, fallback);
-    item.id = (filtered ? "filtered/" : "") + node.kind;
-    if (
-      node.kind !== "scene" ||
-      node.remote.client.result.capabilities.includes("scene.create")
-    )
-      item.contextValue = `spook.${node.kind}Folder`;
-    item.description = node.unavailable
-      ? t("Unavailable · Refresh to retry")
-      : hint
-        ? undefined
-        : String(node.count);
-    return item;
-  }
-  const item = new TreeItem(node.label);
-  if (node.ref.kind === "scene") {
-    item.id = (shortcut ? shortcut + "/" : "") + "scene/" + node.ref.id;
-    item.description = node.inspect
-      ? t("Inspect only")
-      : node.sceneFile
-        ? t("YAML file")
-        : t("Managed");
-    if (!node.inspect && !node.sceneFile)
-      item.contextValue = pinned
-        ? "spook.sceneDocument.pinned"
-        : "spook.sceneDocument";
-    item.tooltip = node.label + "\n" + node.ref.id;
-    item.accessibilityInformation = {
-      label: t("{0}, scene, {1}", node.label, node.ref.id),
-    };
-    item.iconPath = await resolveIcon(node.icon, node.fallback);
-    item.command = {
-      command: "spook.openExplorerFile",
-      title: node.inspect ? t("Inspect Scene") : t("Open Scene"),
-      arguments: [generation, node.ref],
-    };
-    return item;
-  }
-  const { activity } = node;
-  const status = activity
-    ? activityText(node.remote, node.ref.kind, activity, !!away)
-    : node.status && wasState(node.status, !!away);
-  item.id =
-    (shortcut
-      ? shortcut + "/"
-      : node.labelGroup
-        ? "label/" + JSON.stringify(node.labelGroup) + "/"
-        : "") +
-    node.ref.kind +
-    "/" +
-    node.ref.id;
-  item.contextValue =
-    node.ref.kind === "dashboard"
-      ? "spook.dashboardDocument"
-      : "spook.document";
-  if (pinned) item.contextValue += ".pinned";
-  // Nobody can turn an automation on or off in a home that is away.
-  if (
-    node.ref.kind === "automation" &&
-    !away &&
-    (activity?.state === "on" || activity?.state === "off")
-  )
-    item.contextValue += "." + activity.state;
-  if (node.generated) item.contextValue = "spook.generatedDashboard";
-  item.description = node.generated ? t("Generated ↗") : status;
-  item.accessibilityInformation = {
-    label: [
-      node.label,
-      t(node.ref.kind),
-      status,
-      shortcut === "pinned"
-        ? t("Pinned shortcut")
-        : shortcut === "recent"
-          ? t("Recently opened")
-          : pinned && t("Pinned"),
-      !node.generated && node.filename,
-      node.labels?.length && t("Labels") + " · " + node.labels.join(", "),
-    ]
-      .filter(Boolean)
-      .join(", "),
-  };
-  item.tooltip = [
-    node.label,
-    node.ref.id,
-    !node.generated && node.filename,
-    node.status && wasState(node.status, !!away),
-    activity && lastRunText(node.remote, activity, !!away),
-    node.labels?.join(", "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  item.iconPath = await resolveIcon(node.icon, node.fallback);
-  item.command = {
-    command: "spook.openExplorerFile",
-    title: t("Open {0}", node.label),
-    arguments: [generation, node.ref],
-  };
-  return item;
-}
-
-export function registerExplorer(
-  context: ExtensionContext,
-  lookup: (uri: Uri) => Draft | undefined,
+type Options = {
+  lookup: (uri: Uri) => Draft | undefined;
+  // Which files are pinned, and which were open lately.
+  store: FilePins;
   open: (
     remote: Remote,
     ref: DocumentRef,
     preview: boolean,
-  ) => Promise<unknown>,
-  store: FilePins,
-  move?: Parameters<typeof categoryDrag>[1],
-  watchDocument?: (remote: Remote, id: string) => Promise<void>,
-  showGenerated?: (remote: Remote, id: string) => Promise<void>,
-  inspectScene?: (remote: Remote, id: string) => Promise<void>,
+  ) => Promise<unknown>;
+  // Puts a file in another category, after a drag.
+  move?: Parameters<typeof categoryDrag>[1];
+  watchDocument?: (remote: Remote, id: string) => Promise<void>;
+  showGenerated?: (remote: Remote, id: string) => Promise<void>;
+  inspectScene?: (remote: Remote, id: string) => Promise<void>;
   openSceneFile?: (
     remote: Remote,
     ref: DocumentRef,
     file: { key?: string },
     preview: boolean,
-  ) => Promise<void>,
+  ) => Promise<void>;
+};
+
+export function registerExplorer(
+  context: ExtensionContext,
+  {
+    lookup,
+    store,
+    open,
+    move,
+    watchDocument,
+    showGenerated,
+    inspectScene,
+    openSceneFile,
+  }: Options,
 ) {
   const change = new EventEmitter<Node[] | undefined>();
   // While the home is away, this is still the connection that filled the rows.
@@ -367,17 +165,14 @@ export function registerExplorer(
       async getTreeItem(node) {
         if (!belongs(node)) return new TreeItem(node.label);
         const expected = generation;
-        const shortcut = "ref" in node ? shortcutsOf(node)?.kind : undefined;
         if ("ref" in node) drawn.set(node, reading(node));
-        const item = await treeItem(
+        const item = await explorerRow(
           node,
-          expected,
-          !!filter,
-          resolveIcon,
-          "ref" in node && originals.has(node.ref),
-          shortcut,
-          byLabel,
-          away,
+          { generation, filtered: !!filter, byLabel, away, resolveIcon },
+          {
+            pinned: "ref" in node && originals.has(node.ref),
+            shortcut: "ref" in node ? shortcutsOf(node)?.kind : undefined,
+          },
         );
         return expected === generation ? item : new TreeItem(node.label);
       },
@@ -568,7 +363,7 @@ export function registerExplorer(
     const labels = remote.client.result.capabilities.includes(
       "editor.change_labels",
     );
-    const groups = categoryCommand(remote);
+    const groups = canReadCategories(remote);
     if (groups) events.push("category_registry_updated");
     if (labels) events.push("label_registry_updated");
     if (groups || labels) events.push("entity_registry_updated");

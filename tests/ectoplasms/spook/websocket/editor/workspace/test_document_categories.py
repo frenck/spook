@@ -9,7 +9,6 @@ import pytest
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    AUTOMATION_CATEGORIES,
     CHECK,
     DOCUMENT_CATEGORIES,
     ask,
@@ -49,7 +48,6 @@ async def test_document_categories(
     assign("scene", scene.entity_id)
     result = (await ask(client, DOCUMENT_CATEGORIES))["result"]
     assert sorted(result, key=lambda row: row["entity_id"]) == [automation, script]
-    assert (await ask(client, AUTOMATION_CATEGORIES))["result"] == [automation]
 
     entities.async_update_entity(
         "script.hall", categories={"script": automation["category_id"]}

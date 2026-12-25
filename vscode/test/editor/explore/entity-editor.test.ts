@@ -44,7 +44,7 @@ const hooks = registerHooks({
         !name.startsWith("../../connection/") &&
         name !== "../../i18n.ts" &&
         name !== "./targets/explain.ts" &&
-        name !== "../copilot-chat.ts" &&
+        name !== "../copilot/chat.ts" &&
         name !== "../too-old.ts" &&
         name !== "../targets/names/place.ts" &&
         name !== "../hover/attribute-link.ts" &&

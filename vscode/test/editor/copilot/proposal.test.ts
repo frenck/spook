@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
-import { project } from "../../src/editor/configuration/project.ts";
-import type { Texts } from "../../src/editor/summary/above.ts";
-import type { Staying } from "../../src/editor/yaml/review.ts";
+import { project } from "../../../src/editor/configuration/project.ts";
+import type { Texts } from "../../../src/editor/summary/above.ts";
+import type { Staying } from "../../../src/editor/yaml/review.ts";
 
 const api =
   "data:text/javascript," +
@@ -16,15 +16,15 @@ export function registerYamlReview(){return (...args)=>window.review(...args)}
 const { commands, env, window, workspace } = await import(api);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
-    return name === "vscode" || name === "./yaml/review.ts"
+    return name === "vscode" || name === "../yaml/review.ts"
       ? { shortCircuit: true, url: api }
       : next(name, ctx);
   },
 });
 const { proposalYaml } =
-  await import("../../src/editor/copilot-replacement.ts");
+  await import("../../../src/editor/copilot/replacement.ts");
 const { registerProposalReview } =
-  await import("../../src/editor/copilot-proposal.ts");
+  await import("../../../src/editor/copilot/proposal.ts");
 hooks.deregister();
 
 test("clipboard accepts a single YAML block, preserving indentation and secret references", () => {

@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { pageScript } from "./page-script.ts";
-import {
-  automationScenario,
-  readAutomations,
-  scenarioModel,
-} from "../../src/editor/copilot-behavior.ts";
+import { pageScript } from "../page-script.ts";
+import { readAutomations } from "../../../src/editor/automations/written-automations.ts";
+import { automationScenario } from "../../../src/editor/copilot/behavior.ts";
+import { scenarioModel } from "../../../src/editor/simulation/model.ts";
 import {
   followAutomation,
   sameMoment,
-} from "../../src/editor/automation-simulation-follow.ts";
+} from "../../../src/editor/simulation/follow.ts";
 import {
   simulationPage,
   simulationView,
-} from "../../src/editor/automation-simulation-page.ts";
+} from "../../../src/editor/simulation/page.ts";
 
 const yaml = `alias: 'Private </script><script>alert(1)</script>'
 mode: queued

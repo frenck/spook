@@ -1,5 +1,5 @@
-import { conventions, type Conventions } from "./configuration/conventions.ts";
-import type { Project } from "./configuration/project.ts";
+import { conventions, type Conventions } from "../configuration/conventions.ts";
+import type { Project } from "../configuration/project.ts";
 
 function combine(total: Conventions, file: Conventions) {
   total.automations += file.automations;

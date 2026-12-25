@@ -4,7 +4,6 @@ import { useDutch } from "../../dutch.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   affectsCategories,
-  affectsExplorer,
   subscribeExplorerStates,
   explorerFolders,
   filterExplorer,
@@ -90,31 +89,6 @@ test("mark an unavailable folder without hiding other results", async () => {
   assert.equal(folders[2].unavailable, true);
   assert.equal(folders[2].children.length, 0);
   assert.equal(folders[0].children.length, 2);
-});
-
-test("refresh only for relevant additions, removals, renames and state transitions", () => {
-  const before = { state: "on", attributes: { friendly_name: "Hall" } };
-  const changed = (entity_id: string, old_state: unknown, new_state: unknown) =>
-    affectsExplorer({ data: { entity_id, old_state, new_state } });
-  assert.ok(!changed("light.hall", before, null));
-  assert.ok(
-    !changed("automation.hall", before, { ...before, last_updated: "today" }),
-  );
-  assert.ok(changed("automation.hall", null, before));
-  assert.ok(
-    changed("automation.hall", before, {
-      ...before,
-      attributes: { ...before.attributes, icon: "mdi:lamp" },
-    }),
-  );
-  assert.ok(changed("script.hall", before, null));
-  assert.ok(changed("script.hall", before, { ...before, state: "off" }));
-  assert.ok(
-    changed("script.hall", before, {
-      ...before,
-      attributes: { friendly_name: "Home" },
-    }),
-  );
 });
 
 test("group only listed automations and scripts and preserve filenames, status and total counts", async () => {
@@ -360,41 +334,6 @@ test("filter document changes at the home and ignore initial and irrelevant pack
   active = false;
   receive({ r: ["automation.hall"] });
   assert.equal(count, 6);
-});
-
-test("only fall back to state events for unsupported filters on an active view", async () => {
-  for (const [active, code, expected] of [
-    [true, "error", 1],
-    [true, "unknown_command", 1],
-    [false, "error", 0],
-    [true, "unauthorized", 0],
-    [true, "disconnected", 0],
-  ] as const) {
-    let count = 0;
-    const remote = {
-      client: {
-        async subscribe(
-          type: string,
-          fields: unknown,
-          listener: (event: unknown) => void,
-        ) {
-          if (type === "subscribe_entities")
-            throw Object.assign(new Error(), { code });
-          assert.equal(type, "subscribe_events");
-          assert.deepEqual(fields, { event_type: "state_changed" });
-          listener({ data: { entity_id: "script.hall", new_state: null } });
-          return () => {};
-        },
-      },
-    } as unknown as Remote;
-    await subscribeExplorerStates(
-      remote,
-      () => active,
-      () => count++,
-      () => assert.fail(),
-    );
-    assert.equal(count, expected);
-  }
 });
 
 test("Dutch statuses are searchable without changing Explorer icons", async (context) => {

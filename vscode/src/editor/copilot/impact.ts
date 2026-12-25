@@ -1,6 +1,6 @@
-import type { ConfigurationSource } from "./configuration/workspace.ts";
-import type { Flow } from "./navigation/script-calls.ts";
-import { projectSummary } from "./copilot-project.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import type { Flow } from "../navigation/script-calls.ts";
+import { projectSummary } from "./project.ts";
 
 type Source = Pick<ConfigurationSource, "data" | "path">;
 

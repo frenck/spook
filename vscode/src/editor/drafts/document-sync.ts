@@ -37,24 +37,41 @@ type News = {
 const recent = 60_000;
 const nameLimit = 24;
 
-export function documentSync(
-  context: ExtensionContext,
-  api: EditorAPI,
-  lookup: (uri: Uri) => Draft | undefined,
-  changed: (uri: Uri) => void,
-  stopInspection: (doc: TextDocument) => void,
+type Options = {
+  api: EditorAPI;
+  lookup: (uri: Uri) => Draft | undefined;
+  // The file has another text now, so VS Code has to read it again.
+  changed: (uri: Uri) => void;
+  stopInspection: (doc: TextDocument) => void;
   showChange: (
     doc: TextDocument,
     draft: Draft,
     before: { revision: string; text?: string },
-  ) => Promise<void>,
-  conflictChanged?: () => void,
-  retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void,
+  ) => Promise<void>;
+  conflictChanged?: () => void;
+  retirePrevious?: (uri: Uri, draft: Draft, saved?: Snapshot) => void;
   // A lost save has its own look at the home, and that one comes first.
-  unconfirmed: (draft: Draft) => boolean = () => false,
-  settled?: (doc: TextDocument, draft: Draft) => Promise<void>,
+  unconfirmed?: (draft: Draft) => boolean;
+  // The home has what the draft has, so its local copy can go along.
+  settled?: (doc: TextDocument, draft: Draft) => Promise<void>;
   // The item was deleted elsewhere, or another one took its place.
-  gone?: (draft: Draft, issue: "gone" | "replaced", justNow: boolean) => void,
+  gone?: (draft: Draft, issue: "gone" | "replaced", justNow: boolean) => void;
+};
+
+export function documentSync(
+  context: ExtensionContext,
+  {
+    api,
+    lookup,
+    changed,
+    stopInspection,
+    showChange,
+    conflictChanged,
+    retirePrevious,
+    unconfirmed = () => false,
+    settled,
+    gone,
+  }: Options,
 ) {
   let remote: Remote | undefined;
   const queued = new Map<TextDocument, ReturnType<typeof setTimeout>>();

@@ -133,7 +133,6 @@ const steps = ["sign in", "renew sign-in", "connect"] as const;
 // The names a home uses for what its Spook can do.
 export const capabilityNames = [
   "action.schema",
-  "automation.categories",
   "automation.create",
   "automation.delete",
   "automation.open",

@@ -172,16 +172,14 @@ test("a rejected creation keeps newer edits staged in the reopened tab", async (
     },
   };
   // save() in save-editor.ts: persist is bound to the tab and its draft.
-  const saving = firstSave(
+  const saving = firstSave({
     draft,
-    remote as never,
-    first,
-    () => true,
-    () => files.persist(doc.uri, draft),
-    undefined,
-    undefined,
-    () => files.creationRejected(doc.uri, draft),
-  );
+    remote: remote as never,
+    submitted: first,
+    current: () => true,
+    persist: () => files.persist(doc.uri, draft),
+    rejected: () => files.creationRejected(doc.uri, draft),
+  });
   saving.catch(() => {});
   await new Promise((done) => setTimeout(done, 20));
 

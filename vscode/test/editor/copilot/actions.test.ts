@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import manifest from "../../package.json" with { type: "json" };
+import manifest from "../../../package.json" with { type: "json" };
 import type { ExtensionContext } from "vscode";
 
 const api =
@@ -20,7 +20,7 @@ const hooks = registerHooks({
   },
 });
 const { registerCopilotActions } =
-  await import("../../src/editor/copilot-actions.ts");
+  await import("../../../src/editor/copilot/actions.ts");
 hooks.deregister();
 
 function host(scheme = "file") {

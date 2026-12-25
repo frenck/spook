@@ -21,7 +21,7 @@ const stub =
     return { session, select:async(home,options)=>{session.again=options?.again;return session.current}, start:()=>{session.display=display;display(session.current)}, tryAgain:()=>session.tries++ };
   }
   export function registerMcp(){return {update:noop}}
-  export function registerDocuments(context,api){session.choose=api.choose;return {updateLiveHome:(remote,away)=>session.live.push([remote,away]),hasDrafts:async()=>false}}
+  export function registerDocuments(context,{home}){session.choose=home.choose;return {updateLiveHome:(remote,away)=>session.live.push([remote,away]),hasDrafts:async()=>false}}
   export function recentDocuments(){return {list:()=>[],pins:()=>[]}}
   export function documentChoices(remote,kind){
     return {items:session.items.filter(item=>!kind||item.documentKind===kind),missing:[]};

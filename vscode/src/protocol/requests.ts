@@ -28,7 +28,6 @@ export const otherRequests = new Set([
   "spook/editor/action_schema",
   "spook/editor/addresses",
   "spook/editor/audit",
-  "spook/editor/automation_categories",
   "spook/editor/find",
   "spook/editor/esphome_nodes",
   "spook/editor/files",

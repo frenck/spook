@@ -3,37 +3,37 @@
 from __future__ import annotations
 
 from itertools import chain
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, Final
 import unicodedata
 
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.helpers import category_registry as cr, entity_registry as er
 
-from ....base.websocket import AbstractSpookWebSocketCommand
 from ....icons.editor_icons import ICON_ID
 from ....writing import config_writing
 from ....writing.managed_editor import InvalidDraftError, NotEditableError
 from .documents import document_editor, document_entry
-from .session import editor_request
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
+_WITH_CATEGORIES: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN)
 _MAX_FOLDER_NAME: Final = 120
 
 # These hold emoji like a family together, and carry spelling in Persian.
 _JOINERS: Final = "\u200c\u200d"
 
 
-def _assignments(hass: HomeAssistant, scopes: tuple[str, ...]) -> list[dict[str, str]]:
+def document_categories(hass: HomeAssistant) -> list[dict[str, str]]:
     """Resolve assigned categories in one pass over the entity registry."""
     categories = cr.async_get(hass)
     result = []
     for entry in er.async_get(hass).entities.values():
-        if entry.domain not in scopes:
+        if entry.domain not in _WITH_CATEGORIES:
             continue
         if not (category_id := entry.categories.get(entry.domain)):
             continue
@@ -49,26 +49,6 @@ def _assignments(hass: HomeAssistant, scopes: tuple[str, ...]) -> list[dict[str,
                 }
             )
     return result
-
-
-# pylint: disable-next=too-few-public-methods
-class CategoriesCommand(AbstractSpookWebSocketCommand):
-    """List assigned categories for the requested document kinds."""
-
-    scopes: tuple[str, ...]
-    schema = {}
-
-    @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Return the current assignments for this home."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            connection.send_result(msg["id"], _assignments(hass, self.scopes))
 
 
 async def category_options(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:

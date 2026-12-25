@@ -8,6 +8,7 @@ export function hex(bytes: Uint8Array) {
   );
 }
 
+// What went wrong according to the home or the connection, when that is known.
 export function errorCode(error: unknown) {
   return error instanceof Error && "code" in error
     ? String(error.code)

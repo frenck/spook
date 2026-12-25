@@ -1,6 +1,7 @@
 import { t } from "../../i18n.ts";
 import { LineCounter, parseDocument } from "yaml";
-import { mapping } from "../../protocol/values.ts";
+import { hex, mapping } from "../../protocol/values.ts";
+import { lineEndsLike } from "../workspace/editor-text.ts";
 import { quotesLike, yamlText } from "../yaml/write.ts";
 import { sameContent } from "./merge-plan.ts";
 import type { Written } from "./written.ts";
@@ -106,9 +107,7 @@ export async function identity(home: string, kind: DocumentKind, key: string) {
   const parts = kind === "automation" ? [home, key] : [home, kind, key];
   const bytes = new TextEncoder().encode(JSON.stringify(parts));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return hex(new Uint8Array(digest));
 }
 
 type Revision = { text: string; revision: string };
@@ -354,10 +353,7 @@ export class Draft {
     if (item.key !== this.key)
       throw new Error(t("Cannot merge different documents."));
     const saved = quotesLike(render(item.config), text);
-    this.reset(
-      item,
-      text.includes("\r\n") ? saved.replace(/\r?\n/g, "\r\n") : saved,
-    );
+    this.reset(item, lineEndsLike(saved, text));
     this.text = text;
   }
 

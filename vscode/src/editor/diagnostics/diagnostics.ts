@@ -1,5 +1,5 @@
 import { repairFlow, type RepairStep } from "./repair-flow.ts";
-import { chatEnabled, prepareQuestion, stageChat } from "../copilot-chat.ts";
+import { chatEnabled, prepareQuestion, stageChat } from "../copilot/chat.ts";
 import { compareText, countText, locale, t } from "../../i18n.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import { ghostFolder } from "../../pages/ghost.ts";

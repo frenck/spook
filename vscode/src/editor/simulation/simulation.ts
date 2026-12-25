@@ -1,24 +1,19 @@
 import * as vscode from "vscode";
-import type { Remote } from "../connection/session.ts";
-import { t } from "../i18n.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import {
   maxScenarioSeconds,
-  readAutomations,
   rowScenario,
   type ScenarioEvent,
   type ScenarioModel,
-} from "./copilot-behavior.ts";
-import { flowContext } from "./configuration/package-scope.ts";
-import type { ConfigurationSource } from "./configuration/workspace.ts";
-import type { Draft } from "./drafts/draft.ts";
-import {
-  followAutomation,
-  sameMoment,
-} from "./automation-simulation-follow.ts";
-import {
-  simulationPage,
-  simulationView,
-} from "./automation-simulation-page.ts";
+} from "./model.ts";
+import { readAutomations } from "../automations/written-automations.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { followAutomation, sameMoment } from "./follow.ts";
+import { simulationPage, simulationView } from "./page.ts";
 
 type Editor = {
   current(): Remote | undefined;
@@ -38,11 +33,7 @@ export function registerAutomationSimulation(
     const { selection } = active;
     let doc = active.document;
     const { uri, version } = doc;
-    if (
-      doc.isClosed ||
-      !/\.ya?ml$/i.test(uri.path) ||
-      /(?:^|\/)(?:secrets\.ya?ml$|\.storage\/)/i.test(uri.path)
-    )
+    if (doc.isClosed || !/\.ya?ml$/i.test(uri.path) || isPrivateFile(uri))
       return;
     const draft = editor.lookup(uri);
     const home = editor.current();

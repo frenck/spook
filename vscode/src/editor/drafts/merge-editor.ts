@@ -2,17 +2,16 @@ import { t } from "../../i18n.ts";
 import { homeName } from "../../connection/home-name.ts";
 import {
   commands,
-  Range,
   TabInputTextDiff,
   window,
   workspace,
-  WorkspaceEdit,
   type ExtensionContext,
   type TextDocument,
   type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { reportError } from "../workspace/document-commands.ts";
+import { lineEndsLike } from "../workspace/editor-text.ts";
 import {
   parseDraft,
   render,
@@ -22,6 +21,7 @@ import {
 } from "./draft.ts";
 import { planMerge, sameContent } from "./merge-plan.ts";
 import { mergeYaml } from "./merge-yaml.ts";
+import { replaceText } from "./replace-text.ts";
 
 type Source = {
   doc: TextDocument;
@@ -100,7 +100,13 @@ async function propose(
   return mergeYaml(text, draft.kind, plan.resolve(choices));
 }
 
-type Publish = {
+type Options = {
+  api: EditorAPI;
+  current: () => Remote | undefined;
+  lookup: (uri: Uri) => Draft | undefined;
+  comparison: (uri: Uri, item: ManagedDocument, beside?: string) => Uri;
+  persist: (uri: Uri, draft: Draft) => Promise<void>;
+  stopInspection: (doc: TextDocument) => void;
   // Asks about comments and such that Home Assistant does not keep.
   confirm: (draft: Draft, text: string) => Promise<boolean>;
   save: (doc: TextDocument, draft: Draft, text: string) => Promise<void>;
@@ -108,13 +114,16 @@ type Publish = {
 
 export function registerMerge(
   context: ExtensionContext,
-  api: EditorAPI,
-  current: () => Remote | undefined,
-  lookup: (uri: Uri) => Draft | undefined,
-  comparison: (uri: Uri, item: ManagedDocument, beside?: string) => Uri,
-  persist: (uri: Uri, draft: Draft) => Promise<void>,
-  changed: (doc: TextDocument) => void,
-  publish: Publish,
+  {
+    api,
+    current,
+    lookup,
+    comparison,
+    persist,
+    stopInspection,
+    confirm,
+    save,
+  }: Options,
 ) {
   const reviews = new Map<string, Review>();
 
@@ -162,7 +171,7 @@ export function registerMerge(
     const { draft, doc, saved, text } = review;
     check(review);
     // What the draft has now is what gets lost, so ask before it is replaced.
-    if (saving && !(await publish.confirm(draft, doc.getText()))) return;
+    if (saving && !(await confirm(draft, doc.getText()))) return;
     check(review);
     const latest = await draft.remote(api);
     check(review);
@@ -178,14 +187,8 @@ export function registerMerge(
 
     let version = review.version;
     if (doc.getText() !== text) {
-      const edit = new WorkspaceEdit();
-      edit.replace(
-        doc.uri,
-        new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
-        text,
-      );
       if (
-        !(await workspace.applyEdit(edit)) ||
+        !(await replaceText(doc, text)) ||
         doc.isClosed ||
         doc.getText() !== text
       )
@@ -200,7 +203,7 @@ export function registerMerge(
       draft.reset(saved, text);
     else draft.rebase(saved, text);
     reviews.delete(key);
-    changed(doc);
+    stopInspection(doc);
     await persist(doc.uri, draft);
     if (!valid(review, version, saved.revision)) return;
     await closeReview(key);
@@ -208,7 +211,7 @@ export function registerMerge(
     await window.showTextDocument(doc, { preview: false });
     if (saving && draft.snapshot) {
       if (!valid(review, version, saved.revision)) throw outdated();
-      await publish.save(doc, draft, text);
+      await save(doc, draft, text);
       return;
     }
     window.setStatusBarMessage(
@@ -282,7 +285,7 @@ export function registerMerge(
     const text = doc.getText();
     if (!sameContent(parseDraft(text, draft.kind), saved.config)) return false;
     draft.reset(saved, text);
-    changed(doc);
+    stopInspection(doc);
     await persist(doc.uri, draft);
     window.setStatusBarMessage(t("Draft matches Home Assistant."), 4000);
     return true;
@@ -351,9 +354,7 @@ export function registerMerge(
     proposed: string,
   ) {
     const { doc, draft } = source;
-    const text = doc.getText().includes("\r\n")
-      ? proposed.replace(/\r?\n/g, "\r\n")
-      : proposed;
+    const text = lineEndsLike(proposed, doc.getText());
     const review = { ...source, saved, text };
     check(review);
     await window.showTextDocument(doc, { preview: false });

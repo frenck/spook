@@ -1,10 +1,18 @@
-import { commands, window, workspace } from "vscode";
-import { t } from "../i18n.ts";
+import * as vscode from "vscode";
+import { t } from "../../i18n.ts";
 
 export function chatEnabled() {
   return (
-    workspace.isTrusted &&
-    !workspace.getConfiguration("chat").get("disableAIFeatures", false)
+    vscode.workspace.isTrusted &&
+    !vscode.workspace.getConfiguration("chat").get("disableAIFeatures", false)
+  );
+}
+
+// The tools an assistant can use here have a setting of their own on top.
+export function editorToolsEnabled() {
+  return (
+    chatEnabled() &&
+    vscode.workspace.getConfiguration("spook.ai").get("editorTools", true)
   );
 }
 
@@ -27,12 +35,12 @@ export async function stageChat(query: string) {
   if (!chatEnabled()) return;
   try {
     // Always stage an editable draft. Never retry with the submit form.
-    await commands.executeCommand("workbench.action.chat.open", {
+    await vscode.commands.executeCommand("workbench.action.chat.open", {
       query,
       isPartialQuery: true,
     });
   } catch {
-    await window.showInputBox({
+    await vscode.window.showInputBox({
       title: t("Chat unavailable. Copy this question to your assistant."),
       value: query,
       valueSelection: [0, query.length],

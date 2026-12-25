@@ -17,7 +17,7 @@ const hooks = registerHooks({
   },
 });
 const { registerAutomationSimulation } =
-  await import("../../src/editor/automation-simulation.ts");
+  await import("../../../src/editor/simulation/simulation.ts");
 hooks.deregister();
 
 const home = { home: "https://one.example/" };

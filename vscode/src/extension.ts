@@ -264,18 +264,18 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     commands.registerCommand("spook.disconnect", () => disconnect()),
   );
   const { updateLiveHome, depart, hasDrafts, keepBoth, assistanceContext } =
-    registerDocuments(
-      context,
-      editorAPI(() => session.current, choose),
+    registerDocuments(context, {
+      home: editorAPI(() => session.current, choose),
       select,
       startup,
-      linked,
+      connectLinked: linked,
       recent,
       keeper,
-      host.registerHandoff,
-      sidebarWelcome(context, disconnected, welcome.show).visible,
-      host.inStudio,
-    );
+      handoff: host.registerHandoff,
+      welcomeVisible: sidebarWelcome(context, disconnected, welcome.show)
+        .visible,
+      inStudio: host.inStudio,
+    });
 
   // A drop is noted where its reason is known.
   function noteConnection(remote?: Remote, away?: Away) {

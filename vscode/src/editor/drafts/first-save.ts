@@ -1,3 +1,4 @@
+import { errorCode } from "../../protocol/values.ts";
 import { t } from "../../i18n.ts";
 import { SpookTooOld } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -63,30 +64,41 @@ const refusals = [
 ];
 // A dashboard is made first and read back after that. So for a dashboard these
 // two can also mean that it is there already.
-const entityRefusals = ["not_editable", "storage_error"];
+export const dashboardMayExist = ["not_editable", "storage_error"];
 
 function refused(kind: Draft["kind"], error: unknown) {
-  if (!(error instanceof Error) || !("code" in error)) return false;
-  const code = String(error.code);
+  const code = errorCode(error);
+  if (code === undefined) return false;
   return (
     refusals.includes(code) ||
-    (kind !== "dashboard" && entityRefusals.includes(code))
+    (kind !== "dashboard" && dashboardMayExist.includes(code))
   );
 }
 
+type FirstSave = {
+  draft: Draft;
+  remote: Remote;
+  submitted: string;
+  current: () => boolean;
+  persist: () => Promise<void>;
+  details?: () => Promise<DashboardDetails | undefined>;
+  beforeWrite?: (draft: Draft) => void;
+  // The tab can close and reopen while Home Assistant is busy.
+  rejected?: () => Promise<void>;
+};
+
 // Unlike a revision-checked save, retrying a create can make a second entity.
 // Record the attempt before sending it so a lost reply survives a reload.
-export async function firstSave(
-  draft: Draft,
-  remote: Remote,
-  submitted: string,
-  current: () => boolean,
-  persist: () => Promise<void>,
-  details?: () => Promise<DashboardDetails | undefined>,
-  beforeWrite?: (draft: Draft) => void,
-  // The tab can close and reopen while Home Assistant is busy.
+export async function firstSave({
+  draft,
+  remote,
+  submitted,
+  current,
+  persist,
+  details,
+  beforeWrite,
   rejected = persist,
-) {
+}: FirstSave) {
   if (!draft.isNew || remote.home !== draft.home)
     throw new Error(t("Connect to the home that owns this new draft."));
   if (draft.revision === "creating")

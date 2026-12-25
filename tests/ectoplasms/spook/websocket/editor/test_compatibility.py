@@ -86,7 +86,6 @@ async def test_compatibility(
             "editor.search",
             "editor.audit",
             "editor.validate",
-            "automation.categories",
             "automation.open",
             "automation.create",
             "automation.save",

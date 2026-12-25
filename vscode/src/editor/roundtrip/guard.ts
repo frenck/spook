@@ -1,4 +1,5 @@
 import type { Memento } from "vscode";
+import { hex } from "../../protocol/values.ts";
 import { identity, parseDraft, type Draft } from "../drafts/draft.ts";
 import { noteOffers, type NoteOffer } from "./notes.ts";
 import { reviewRoundTrip, summarize, type RoundTripReview } from "./review.ts";
@@ -105,7 +106,5 @@ export function roundTripGuard({ globalState, ask }: Options) {
 async function digest(fingerprint: string) {
   const bytes = new TextEncoder().encode(fingerprint);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash).slice(0, 12), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return hex(new Uint8Array(hash).slice(0, 12));
 }

@@ -444,7 +444,6 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "system_log/list",
     "repairs/list_issues",
     "explain_target",
-    "spook/editor/automation_categories",
     "spook/editor/document_categories",
     "frontend/get_icons",
     "device_automation/condition/list",

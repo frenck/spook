@@ -1,4 +1,4 @@
-import { chatEnabled, prepareQuestion, stageChat } from "./copilot-chat.ts";
+import { chatEnabled, prepareQuestion, stageChat } from "./chat.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -10,10 +10,11 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { t } from "../i18n.ts";
-import { yamlSelector } from "./completion/source.ts";
-import { possibleCredential } from "./configuration/credentials.ts";
-import type { Draft } from "./drafts/draft.ts";
+import { t } from "../../i18n.ts";
+import { yamlSelector } from "../completion/source.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
+import type { Draft } from "../drafts/draft.ts";
 
 type Editor = {
   configuration: () => boolean;
@@ -28,7 +29,7 @@ function eligible(doc: TextDocument, editor: Editor) {
     !chatEnabled() ||
     doc.isClosed ||
     window.activeTextEditor?.document !== doc ||
-    /(?:^|\/)(?:secrets\.ya?ml$|\.storage\/)/i.test(doc.uri.path)
+    isPrivateFile(doc.uri)
   )
     return false;
   const scheme = doc.uri.scheme;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { project } from "../../src/editor/configuration/project.ts";
-import { impact, projectHealth } from "../../src/editor/copilot-impact.ts";
+import { project } from "../../../src/editor/configuration/project.ts";
+import { impact, projectHealth } from "../../../src/editor/copilot/impact.ts";
 
 async function fixture() {
   const files: Record<string, string> = {

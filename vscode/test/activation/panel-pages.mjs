@@ -17,11 +17,11 @@ import {
   activityGroups,
   subscriptionGroups,
 } from "../../src/protocol/activity.ts";
-import { scenarioModel } from "../../src/editor/copilot-behavior.ts";
+import { scenarioModel } from "../../src/editor/simulation/model.ts";
 import {
   simulationPage,
   simulationView,
-} from "../../src/editor/automation-simulation-page.ts";
+} from "../../src/editor/simulation/page.ts";
 
 import { initializeGhosts } from "../../src/pages/ghost.ts";
 import { defaultStyles } from "./panel-themes.mjs";

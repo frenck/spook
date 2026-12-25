@@ -51,8 +51,14 @@ function setup(error?: string) {
     },
   } as unknown as Remote;
   const save = (current = () => true) =>
-    firstSave(draft, remote, text, current, async () => {
-      events.push("persist " + draft.revision);
+    firstSave({
+      draft,
+      remote,
+      submitted: text,
+      current,
+      persist: async () => {
+        events.push("persist " + draft.revision);
+      },
     });
   return { remote, draft, events, save };
 }
@@ -107,14 +113,14 @@ test("a dashboard can be there after an error that means no for the rest", async
       { key: "new:4", snapshot: { text: "views: []", revision: "" } },
     );
     await assert.rejects(
-      firstSave(
+      firstSave({
         draft,
         remote,
-        "views: []",
-        () => true,
-        async () => {},
-        async () => ({ name: "Hall", path: "dashboard-hall" }),
-      ),
+        submitted: "views: []",
+        current: () => true,
+        persist: async () => {},
+        details: async () => ({ name: "Hall", path: "dashboard-hall" }),
+      }),
       new RegExp(error),
     );
     assert.equal(draft.revision, revision, error);
@@ -180,13 +186,13 @@ test("ordinary creation preserves triggers and the chosen initial state without 
       }
       return { key: "42", revision: "saved" } as T;
     };
-    const created = await firstSave(
+    const created = await firstSave({
       draft,
       remote,
-      yaml,
-      () => true,
-      async () => {},
-    );
+      submitted: yaml,
+      current: () => true,
+      persist: async () => {},
+    });
     assert.equal(created?.ref.id, kind + ".hall");
     assert.deepEqual(calls, [
       "spook/editor/create_" + kind,
@@ -213,14 +219,14 @@ test("cancelled dashboard details and stale inputs leave no creation attempt", a
     current: () => boolean,
     details?: { name: string; path: string },
   ) =>
-    firstSave(
+    firstSave({
       draft,
       remote,
-      text,
+      submitted: text,
       current,
-      async () => {},
-      async () => details,
-    );
+      persist: async () => {},
+      details: async () => details,
+    });
   assert.equal(await save(() => true), undefined);
   const choice = { name: "Hall", path: "dashboard-hall" };
   await assert.rejects(
@@ -253,22 +259,21 @@ test("linked YAML changes during recovery storage clear the creation marker befo
   let dirty = false;
   let editDuringPersist = true;
   const save = () =>
-    firstSave(
+    firstSave({
       draft,
       remote,
-      text,
-      () => true,
-      async () => {
+      submitted: text,
+      current: () => true,
+      persist: async () => {
         events.push("persist " + draft.revision);
         await Promise.resolve();
         if (editDuringPersist) dirty = true;
       },
-      undefined,
-      (candidate) => {
+      beforeWrite: (candidate) => {
         assert.equal(candidate, draft);
         if (dirty) throw new Error("Save automations.yaml first");
       },
-    );
+    });
   await assert.rejects(save(), /Save automations.yaml first/);
   assert.deepEqual(draft.snapshot, { text, revision: "" });
   assert.deepEqual(events, ["blueprint/list", "persist creating", "persist "]);
@@ -296,15 +301,15 @@ test("first scene save requires a name and reopens the registered scene without 
     { key: "new:scene", snapshot: { text: yaml, revision: "" } },
   );
   const save = (submitted: string) =>
-    firstSave(
+    firstSave({
       draft,
       remote,
       submitted,
-      () => true,
-      async () => {
+      current: () => true,
+      persist: async () => {
         events.push("persist " + draft.revision);
       },
-    );
+    });
   await assert.rejects(save("name: '  '\nentities: {}"), /name/);
   assert.equal(events.length, 0);
   const config = { name: "Movie night", entities: { "light.hall": "off" } };

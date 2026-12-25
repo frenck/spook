@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { errorCode } from "../../protocol/values.ts";
 import { showFailure } from "../open-update.ts";
 import { commands, Uri, window, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
@@ -20,13 +21,12 @@ export async function reportError(
   doc?: TextDocument,
   command?: string,
 ) {
+  const code = errorCode(error);
   if (
     command === "saveDocument" &&
     doc &&
     !doc.isClosed &&
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "unauthorized"
+    code === "unauthorized"
   ) {
     void window.showErrorMessage(
       t(
@@ -37,8 +37,7 @@ export async function reportError(
   }
   if (
     error instanceof Error &&
-    "code" in error &&
-    error.code === "linked_file_dirty" &&
+    code === "linked_file_dirty" &&
     "review" in error &&
     typeof error.review === "function"
   ) {
@@ -56,7 +55,7 @@ export async function reportError(
     }
     return;
   }
-  if (error instanceof Error && "code" in error && error.code === "conflict") {
+  if (error instanceof Error && code === "conflict") {
     if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
     const compare = { title: t("Compare with Saved") };
     const choice = await window.showWarningMessage(
@@ -73,12 +72,7 @@ export async function reportError(
     }
     return;
   }
-  if (
-    command === "saveDocument" &&
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "uncertain_save"
-  ) {
+  if (command === "saveDocument" && code === "uncertain_save") {
     void window.showWarningMessage(
       t(
         "Home Assistant did not answer, so your changes may be saved already. Your draft is still here. Spook checks it when the home is back.",

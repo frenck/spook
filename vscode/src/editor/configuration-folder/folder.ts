@@ -22,6 +22,7 @@ import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { errorCode } from "../../protocol/values.ts";
 import {
   configurationScheme as scheme,
   type HomeWorkspace,
@@ -96,9 +97,6 @@ type Unanswered = {
 };
 
 export type ConfigurationFolder = ReturnType<typeof configurationFolder>;
-
-const code = (error: unknown) =>
-  error instanceof Error && "code" in error ? error.code : undefined;
 
 // The configuration folder of one home, as the files of VS Code. The home
 // decides about every path, each time again. Here is only what makes it quick,
@@ -556,7 +554,7 @@ export function configurationFolder(
     }
     if (done) return;
     // It can still be busy with something that takes long.
-    if (done === undefined || code(error) === "timeout") throw unknown();
+    if (done === undefined || errorCode(error) === "timeout") throw unknown();
     throw dropped();
   }
 
@@ -650,9 +648,9 @@ export function configurationFolder(
 
   // No answer is not a no. It can have been done.
   const lost = (error: unknown) =>
-    code(error) === "disconnected" ||
-    code(error) === "timeout" ||
-    (code(error) === "error" && !connected);
+    errorCode(error) === "disconnected" ||
+    errorCode(error) === "timeout" ||
+    (errorCode(error) === "error" && !connected);
 
   // The path is of a file that an editor saves.
   function refusedWrite(error: unknown, open?: string) {

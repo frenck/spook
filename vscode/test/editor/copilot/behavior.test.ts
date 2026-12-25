@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   behaviorDiff,
   automationScenario,
-} from "../../src/editor/copilot-behavior.ts";
+} from "../../../src/editor/copilot/behavior.ts";
 
 const yaml = `id: private_entry
 alias: Private window
