@@ -147,13 +147,12 @@ export function registerTraceViewer(
   const opening = new Map<string, number>();
   const snapshots = new Map<string, Snapshot>();
   const navigate = registerTraceNavigation(context, snapshots, reopen, matches);
-  function marker(icon: string, color?: string) {
+  const iconPath = (icon: string) =>
+    Uri.joinPath(context.extensionUri, "media", `${icon}.svg`);
+  function marker(icon: string, color?: string, lightIcon = icon) {
     return window.createTextEditorDecorationType({
-      gutterIconPath: Uri.joinPath(
-        context.extensionUri,
-        "media",
-        icon + ".svg",
-      ),
+      gutterIconPath: iconPath(icon),
+      light: { gutterIconPath: iconPath(lightIcon) },
       gutterIconSize: "contain",
       ...(color
         ? {
@@ -165,10 +164,18 @@ export function registerTraceViewer(
   }
   const createMarks = () => ({
     failed: marker("fail", "editorOverviewRuler.errorForeground"),
-    stopped: marker("trace-stop", "editorOverviewRuler.warningForeground"),
-    triggered: marker("trace-trigger", "editorOverviewRuler.infoForeground"),
+    stopped: marker(
+      "trace-stop",
+      "editorOverviewRuler.warningForeground",
+      "trace-stop-light",
+    ),
+    triggered: marker(
+      "trace-trigger",
+      "editorOverviewRuler.infoForeground",
+      "trace-trigger-light",
+    ),
     passed: marker("pass"),
-    recorded: marker("trace-step"),
+    recorded: marker("trace-step", undefined, "trace-step-light"),
   });
   // VS Code replaces every row of a decoration type together. Keep loop
   // visits separate so changing one never resends single-visit lines.
