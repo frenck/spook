@@ -316,20 +316,6 @@ test("asks again when the home does something else with the same version", async
 
 // Both say the same in short, and something else happens.
 test("asks again when it reads the same and does something else", async (t) => {
-  const arms = (mode: string) => {
-    const call = "alarm_control_panel.alarm_arm_" + mode;
-    const entity_id = "alarm_control_panel.house";
-    const answer = unlocks(entity_id);
-    return {
-      ...answer,
-      entities: { [entity_id]: { name: "House alarm" } },
-      run: {
-        ...answer.run,
-        steps: [{ ...answer.run.steps[0], call }],
-        doors: [{ ...answer.run.doors[0], action: call }],
-      },
-    };
-  };
   const named = (id: string) => ({
     ...unlocks(id),
     entities: { [id]: { name: "Front door" } },
@@ -354,12 +340,6 @@ test("asks again when it reads the same and does something else", async (t) => {
       [named("lock.front"), named("lock.rear")],
       "Unlocks Front door",
       "Calls lock.unlock for Front door (lock.rear)",
-    ],
-    [
-      "another way to arm",
-      [arms("home"), arms("away")],
-      "Arms House alarm",
-      "Calls alarm_control_panel.alarm_arm_away for House alarm (alarm_control_panel.house)",
     ],
     ["what is cut off", [lights("light.a"), lights("light.b")]],
   ] as const)

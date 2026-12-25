@@ -13,6 +13,8 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { mayCheck } from "./needed.ts";
+import type { Needed } from "./validation.ts";
 
 // VS Code also keeps documents around for previews and reference searches.
 // Only check tabs that the user actually has open.
@@ -37,14 +39,24 @@ function openDrafts(home: string, lookup: (uri: Uri) => Draft | undefined) {
   });
 }
 
+type Tab = ReturnType<typeof openDrafts>[number];
+
+export type Batch = {
+  cancelled: () => boolean;
+  // The integrations somebody said Home Assistant may set up for this draft.
+  approved?: string[];
+};
+
+type Checked = { count: number; truncated: boolean } | { needed: Needed[] };
+
 export function registerValidateOpen(
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
   check: (
     doc: TextDocument,
     draft: Draft,
-    cancelled: () => boolean,
-  ) => Promise<{ count: number; truncated: boolean } | undefined>,
+    batch: Batch,
+  ) => Promise<Checked | undefined>,
 ) {
   // A second batch would supersede the first batch's per-document checks.
   // A new connection can start immediately while the old one winds down.
@@ -81,16 +93,16 @@ export function registerValidateOpen(
       },
       async (progress, token) => {
         let count = 0;
+        let checked = 0;
         let skipped = 0;
         let truncated = false;
         const stopped = () =>
           token.isCancellationRequested || current() !== remote;
-        for (const { doc, draft, version } of tabs) {
-          if (stopped()) return;
-          progress.report({
-            message: draft.ref.id,
-            increment: 100 / tabs.length,
-          });
+
+        async function checkOne(
+          { doc, draft, version }: Tab,
+          approved?: string[],
+        ) {
           // A closed tab may leave its document cached by VS Code.
           const cancelled = () =>
             stopped() || !tabUris().has(doc.uri.toString());
@@ -102,21 +114,45 @@ export function registerValidateOpen(
             draft.busy
           ) {
             skipped++;
-            continue;
+            return;
           }
-          const result = await check(doc, draft, cancelled).catch(
+          const result = await check(doc, draft, { cancelled, approved }).catch(
             () => undefined,
           );
-          if (!result) {
+          // Asked once already. Its blueprint can need another one by now.
+          if (!result || ("needed" in result && approved)) {
             skipped++;
-            continue;
+            return;
           }
+          if ("needed" in result) return result.needed;
+
+          checked++;
           count += result.count;
           truncated ||= result.truncated;
         }
+
+        const asking: { tab: Tab; name: string; needed: Needed[] }[] = [];
+        for (const tab of tabs) {
+          if (stopped()) return;
+          const name = tab.draft.ref.id;
+          progress.report({ message: name, increment: 100 / tabs.length });
+          const needed = await checkOne(tab);
+          if (needed) asking.push({ tab, name, needed });
+        }
+
+        // One question for all of them, once the others are done.
+        if (!stopped() && asking.length && (await mayCheck(asking)))
+          for (const { tab, name, needed } of asking) {
+            if (stopped()) return;
+            progress.report({ message: name });
+            await checkOne(
+              tab,
+              needed.map(({ domain }) => domain),
+            );
+          }
         if (stopped()) return;
         const summary = [
-          t("{0} of {1} drafts checked", tabs.length - skipped, tabs.length),
+          t("{0} of {1} drafts checked", checked, tabs.length),
           t(
             pluralKey(
               count,

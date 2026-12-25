@@ -28,7 +28,12 @@ import {
   worthAnotherTry,
   type ConnectionProbe,
 } from "./diagnosis.ts";
-import { endsSignIn, saysGoodbye, type Away } from "./away.ts";
+import {
+  endsSignIn,
+  mayBeAnotherHome,
+  saysGoodbye,
+  type Away,
+} from "./away.ts";
 import {
   allowPlainHTTP,
   connectLinkedHome,
@@ -181,7 +186,8 @@ export function connectionController(
   display: Display,
   guard?: ConstructorParameters<typeof Session>[1],
   // Home Assistant revoked or refused a sign-in, so nobody signed out here.
-  signInEnded: (home: string) => void = () => {},
+  // It is not certain when another home may have done that.
+  signInEnded: (home: string, certain: boolean) => void = () => {},
 ) {
   const { desktop, pick, studio } = host;
   const signIn: ConnectionHost["signIn"] = (home, signal, stage, notice) =>
@@ -228,7 +234,7 @@ export function connectionController(
     if (disposed) return;
     if (remote) knowConnectedHome(remote);
     if (lost) note("lost", { reason: lost.reason });
-    if (lost && endsSignIn(lost.reason)) signInEnded(lost.remote.home);
+    if (lost && endsSignIn(lost.reason)) signInEnded(lost.remote.home, true);
     // Publish the reconnect target before the old debugger finishes detaching.
     if (remote && interactive && !interactive.signal.aborted)
       rememberHome(remote.home);
@@ -454,7 +460,7 @@ export function connectionController(
           async stopped(error, signal) {
             ended = { error };
             if (error && "code" in error && endsSignIn(error.code))
-              signInEnded(home);
+              signInEnded(home, !mayBeAnotherHome(error.code));
             if (error && worthTelling(error)) await report(error, signal);
           },
         },
@@ -685,7 +691,7 @@ export function connectionController(
         "code" in error &&
         endsSignIn(error.code)
       )
-        signInEnded(attempt.home);
+        signInEnded(attempt.home, !mayBeAnotherHome(error.code));
       const message =
         attempt && noAnswer(error)
           ? t(

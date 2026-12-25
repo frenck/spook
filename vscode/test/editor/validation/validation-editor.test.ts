@@ -57,6 +57,8 @@ const text = `actions:
     target: {entity_id: script.greet}
   - action: script.other`;
 
+type Payload = { check_devices?: string[] };
+
 function fixture(oldSyntax = true) {
   const draft = {
     home: "https://one.test",
@@ -91,6 +93,7 @@ function fixture(oldSyntax = true) {
   const published: Diagnostic[][] = [];
   const payloads: unknown[] = [];
   const issues: unknown[] = [];
+  const needed: { domain: string; name: string }[] = [];
   const remote = {
     home: draft.home,
     address: draft.home,
@@ -98,7 +101,9 @@ function fixture(oldSyntax = true) {
       result: { capabilities: ["editor.validate"] },
       async request(_type: string, payload: unknown) {
         payloads.push(payload);
-        return { issues, truncated: false };
+        return needed.length && !(payload as Payload).check_devices
+          ? { not_loaded: needed }
+          : { issues, truncated: false };
       },
     },
   } as unknown as Remote;
@@ -171,6 +176,7 @@ function fixture(oldSyntax = true) {
   );
   return {
     issues,
+    needed,
     greet,
     other,
     changed,
@@ -270,7 +276,6 @@ test("batch validation leaves an open secrets file and a draft with !secret out 
           { action: "script.other" },
         ],
       },
-      check_devices: true,
     },
   ]);
   assert.ok(
@@ -690,9 +695,10 @@ test("trusted automatic validation skips apparent credentials and resumes after 
   assert.equal(h.payloads.length, 1);
 });
 
-test("only a check somebody asked for lets the home install something", async (t) => {
+test("a check that comes by itself never asks, and lets the home install nothing", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const h = fixture();
+  h.needed.push({ domain: "hue", name: "Philips Hue" });
   const original = workspace.isTrusted;
   t.after(() => {
     workspace.isTrusted = original;
@@ -701,13 +707,64 @@ test("only a check somebody asked for lets the home install something", async (t
 
   workspace.edit({ document: h.doc, contentChanges: [{}] });
   t.mock.timers.tick(1000);
-  await h.manual();
-  await h.batch();
+  await new Promise((resolve) => setImmediate(resolve));
 
-  assert.deepEqual(
-    h.payloads.map(
-      (payload) => (payload as { check_devices?: boolean }).check_devices,
-    ),
-    [undefined, true, true],
-  );
+  assert.equal(h.payloads.length, 1);
+  assert.equal((h.payloads[0] as Payload).check_devices, undefined);
+  assert.deepEqual(h.messages, []);
+});
+
+test("asks before the home installs something to check a draft", async () => {
+  const h = fixture();
+  h.needed.push({ domain: "hue", name: "Philips Hue" });
+  const asked: { title: string; detail: string }[] = [];
+  let answer: string | undefined;
+  window.showWarningMessage = async (
+    title: string,
+    { detail }: { detail: string },
+  ) => {
+    asked.push({ title, detail });
+    return answer;
+  };
+  const approved = () =>
+    h.payloads.map((payload) => (payload as Payload).check_devices);
+
+  await h.manual();
+  assert.deepEqual(asked, [
+    {
+      title: "Let Home Assistant set up what automation.test needs?",
+      detail:
+        "Checking this can make Home Assistant set up or install something for Philips Hue.",
+    },
+  ]);
+  assert.deepEqual(approved(), [undefined]);
+  assert.deepEqual([h.published, h.messages], [[], []], "it did not pass");
+
+  answer = "Check Anyway";
+  await h.manual();
+  assert.deepEqual(approved(), [undefined, undefined, ["hue"]]);
+  assert.equal(h.published.length, 1);
+
+  // Nothing is remembered: the next check asks again.
+  await h.manual();
+  assert.equal(asked.length, 3);
+});
+
+test("a draft that changed while the question was open is not checked", async () => {
+  const h = fixture();
+  h.needed.push({ domain: "hue", name: "Philips Hue" });
+  window.showWarningMessage = async () => {
+    Object.assign(h.doc, { version: 2 });
+    return "Check Anyway";
+  };
+  await h.manual();
+  assert.equal(h.payloads.length, 1);
+});
+
+test("a rejected save never asks to install something for its explanation", async () => {
+  const h = fixture();
+  h.needed.push({ domain: "hue", name: "Philips Hue" });
+  await assert.rejects(h.rejected(), /set up or install/);
+  assert.equal(h.payloads.length, 1);
+  assert.deepEqual(h.messages, []);
 });

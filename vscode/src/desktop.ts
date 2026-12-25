@@ -108,6 +108,7 @@ export function activate(context: ExtensionContext) {
     probe: probeWebSocket,
     watchSaved,
     forgetVersions: (home) => forgetVersions(home),
+    hideVersions: (home) => hideVersions(home),
     open: async (place, token, signal) =>
       connectHome(
         place,
@@ -127,53 +128,59 @@ export function activate(context: ExtensionContext) {
     return entries;
   }
   const versions = keptVersions(context, inStudio);
-  const { disconnect, depart, forgetVersions, keepBoth, connect, current } =
-    register(context, {
-      desktop: true,
-      versions,
-      savedSignOut(remote) {
-        return signOutForRemote(deps, remote);
-      },
-      renameHome: (home) => renameSavedHome(deps, home),
-      tellSharedName: (home, others) => homes.tellSharedName(home, others),
-      socket: desktopSocket,
-      registerHandoff,
-      mcpProxy: inStudio ? undefined : desktopMcp,
-      registerTerminal: inStudio ? undefined : registerTerminal,
-      probe: probeWebSocket,
-      place: inStudio ? undefined : saved.place,
-      signIn: inStudio
-        ? async ({ home }, signal) => studioSignIn(homeURL(home), signal)
-        : saved.signIn,
-      recognise: inStudio ? undefined : saved.recognise,
-      connected: inStudio
-        ? undefined
-        : (remote, connected) =>
-            void offerJoin(remote, connected, {
-              context,
-              homes,
-              versions,
-              twin: saved.twin,
-              keepBoth: (from, into) => keepBoth(from, into),
-              prove: proveNow,
-              revoke: saved.revokeJoined,
-            }).catch(() => undefined),
-      discoverHomes: inStudio ? undefined : discover,
-      savedHomes,
-      pick: async () =>
-        pickHome(
-          await savedHomes(),
-          inStudio ? "studio" : "desktop",
-          inStudio ? undefined : discover,
-        ),
-      mayResume: saved.mayResume,
-      inStudio,
-      askAddress: (home) =>
-        manualAddress(home, inStudio ? "studio" : "desktop"),
-      refresh: saved.renew,
-      studio,
-      studioFlow: studioFlow(process.env, trusted),
-    });
+  const {
+    disconnect,
+    depart,
+    forgetVersions,
+    hideVersions,
+    keepBoth,
+    connect,
+    current,
+  } = register(context, {
+    desktop: true,
+    versions,
+    savedSignOut(remote) {
+      return signOutForRemote(deps, remote);
+    },
+    renameHome: (home) => renameSavedHome(deps, home),
+    tellSharedName: (home, others) => homes.tellSharedName(home, others),
+    socket: desktopSocket,
+    registerHandoff,
+    mcpProxy: inStudio ? undefined : desktopMcp,
+    registerTerminal: inStudio ? undefined : registerTerminal,
+    probe: probeWebSocket,
+    place: inStudio ? undefined : saved.place,
+    signIn: inStudio
+      ? async ({ home }, signal) => studioSignIn(homeURL(home), signal)
+      : saved.signIn,
+    recognise: inStudio ? undefined : saved.recognise,
+    connected: inStudio
+      ? undefined
+      : (remote, connected) =>
+          void offerJoin(remote, connected, {
+            context,
+            homes,
+            versions,
+            twin: saved.twin,
+            keepBoth: (from, into) => keepBoth(from, into),
+            prove: proveNow,
+            revoke: saved.revokeJoined,
+          }).catch(() => undefined),
+    discoverHomes: inStudio ? undefined : discover,
+    savedHomes,
+    pick: async () =>
+      pickHome(
+        await savedHomes(),
+        inStudio ? "studio" : "desktop",
+        inStudio ? undefined : discover,
+      ),
+    mayResume: saved.mayResume,
+    inStudio,
+    askAddress: (home) => manualAddress(home, inStudio ? "studio" : "desktop"),
+    refresh: saved.renew,
+    studio,
+    studioFlow: studioFlow(process.env, trusted),
+  });
   const deps: ConnectionDeps = {
     homes,
     ui: connectionUI,

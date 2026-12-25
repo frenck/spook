@@ -173,6 +173,101 @@ test("names a lock behind a group, and one it may reach", () => {
   );
 });
 
+test("says how an alarm is armed", () => {
+  const house = "alarm_control_panel.house";
+  const arms = (mode: string) => "alarm_control_panel.alarm_arm_" + mode;
+  const modes = ["away", "home", "night", "vacation", "custom_bypass"];
+  const answer = told(
+    {
+      steps: modes.map((mode, index) =>
+        call("action/" + index, arms(mode), [house]),
+      ),
+      doors: modes.map((mode, index) =>
+        door("action/" + index, arms(mode), house, { door: "alarm" }),
+      ),
+      may_reach: [
+        maybe("action/5", { action: arms("away"), entity_id: house }),
+      ],
+    },
+    { [house]: "House alarm" },
+  );
+
+  assert.deepEqual(ask(answer).split("\n"), [
+    "Arms House alarm (away)",
+    "Arms House alarm (home)",
+    "Arms House alarm (night)",
+    "Arms House alarm (vacation)",
+    "Arms House alarm (custom bypass)",
+    "May arm House alarm (away) (Spook cannot tell when)",
+  ]);
+});
+
+test("says how far a call opens something, when Spook knows", () => {
+  const garage = "cover.garage";
+  const set = "cover.set_cover_position";
+  const line = (position: unknown, more: Raw = {}) =>
+    ask(
+      told(
+        {
+          steps: [
+            {
+              ...call("action/0", set, [garage]),
+              data: { value: { position } },
+            },
+          ],
+          doors: [door("action/0", set, garage, { door: "garage" })],
+          ...more,
+        },
+        { [garage]: "Garage door" },
+      ),
+    );
+  assert.equal(line(30), "Sets Garage door to 30% open");
+  assert.equal(line("30"), "Sets Garage door to 30% open");
+  assert.equal(line(0), "Closes Garage door");
+  assert.equal(line(100), "Opens Garage door");
+  for (const unknown of [null, "{{ level }}", "", 130, true])
+    assert.equal(line(unknown), "Opens or closes Garage door");
+  // One that only shades is in the rest of the list.
+  assert.equal(line(30, { doors: [] }), "Sets Garage door to 30% open");
+  assert.equal(
+    line(30, {
+      doors: [],
+      may_reach: [maybe("action/0", { action: set, entity_id: garage })],
+    }).split("\n")[0],
+    "May open or close Garage door",
+  );
+});
+
+test("a round that opens something further has its own line", () => {
+  const garage = "cover.garage";
+  const set = "cover.set_cover_position";
+  const rounds = (more: Raw = {}) =>
+    ask(
+      told(
+        {
+          steps: [20, 60, 60].map((position, index) => ({
+            ...call("action/0/repeat/sequence/0", set, [garage]),
+            rounds: [index + 1],
+            data: { value: { position } },
+          })),
+          doors: [
+            door("action/0/repeat/sequence/0", set, garage, { rounds: [1] }),
+          ],
+          ...more,
+        },
+        { [garage]: "Garage door" },
+      ),
+    );
+  assert.equal(
+    rounds(),
+    "Sets Garage door to 20% open\nSets Garage door to 60% open, 2 times",
+  );
+  assert.match(
+    rounds({ limits: ["steps_cut"] }),
+    /^Opens or closes Garage door$/m,
+  );
+});
+
 test("says that it can be any lock when a template decides which", () => {
   const cannotTell = { how: "cannot_tell", at: "action/0", why: {} };
   const one = told({

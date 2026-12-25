@@ -1,5 +1,6 @@
-import { serverText, t } from "../../i18n.ts";
+import { listText, serverText, t } from "../../i18n.ts";
 import { requireSpook } from "../too-old.ts";
+import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { syntaxFixes } from "./modern-syntax.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -14,6 +15,24 @@ type Issue = {
 };
 export type Finding = Issue &
   ReturnType<ReturnType<typeof validationLocations>>;
+
+// An integration of a device in the draft, that Home Assistant does not use yet.
+export type Needed = { domain: string; name: string };
+
+// Home Assistant checked nothing: it would have to set these up for it.
+export class NotLoaded extends Error {
+  readonly needed: Needed[];
+
+  constructor(needed: Needed[]) {
+    super(
+      t(
+        "Checking this can make Home Assistant set up or install something for {0}.",
+        listText(needed.map(({ name }) => name)),
+      ),
+    );
+    this.needed = needed;
+  }
+}
 
 function invalid(): never {
   throw new Error(t("Spook returned an invalid draft validation result."));
@@ -44,7 +63,7 @@ export async function validateDraft(
   remote: Remote,
   draft: Pick<Draft, "home" | "kind" | "key" | "isNew">,
   text: string,
-  asked = false,
+  approved: string[] = [],
 ) {
   if (remote.home !== draft.home)
     throw new Error(t("Connect to the home that owns this draft first."));
@@ -53,13 +72,13 @@ export async function validateDraft(
   const { kind } = draft;
   const key = draft.isNew ? undefined : draft.key;
   const config = parseDraft(text, kind);
-  return validateConfig(remote, kind, key, text, config, asked);
+  return validateConfig(remote, kind, key, text, config, approved);
 }
 
 export function validateSection(
   remote: Remote,
   section: { kind: "automation" | "script"; text: string },
-  asked = false,
+  approved: string[] = [],
 ) {
   const { kind, text } = section;
   const config = parseMapping(text);
@@ -72,28 +91,40 @@ export function validateSection(
     key = String(config.id);
     delete config.id;
   }
-  return validateConfig(remote, kind, key, text, config, asked);
+  return validateConfig(remote, kind, key, text, config, approved);
+}
+
+function neededIn(raw: unknown): Needed[] {
+  if (!Array.isArray(raw) || !raw.length) invalid();
+  return raw.map((integration) => {
+    if (!mapping(integration)) invalid();
+    const { domain, name } = integration;
+    if (typeof domain !== "string" || typeof name !== "string") invalid();
+    return { domain, name: displayName(name, domain) };
+  });
 }
 
 // To check a device, Home Assistant can install what its integration needs.
-// Spook only lets it when somebody asked for the check.
+// Spook only lets it for the integrations somebody said yes to.
 async function validateConfig(
   remote: Remote,
   kind: Draft["kind"],
   key: string | undefined,
   text: string,
   config: Record<string, unknown>,
-  asked: boolean,
+  approved: string[],
 ) {
   requireSpook(remote, "editor.validate", "validate");
   const result = await remote.client.request<unknown>("spook/editor/validate", {
     kind,
     ...(key !== undefined && { key }),
     config,
-    ...(asked && { check_devices: true }),
+    ...(approved.length && { check_devices: approved }),
   });
+  if (!mapping(result)) invalid();
+  if (result.not_loaded !== undefined)
+    throw new NotLoaded(neededIn(result.not_loaded));
   if (
-    !mapping(result) ||
     !Array.isArray(result.issues) ||
     result.issues.length > 100 ||
     typeof result.truncated !== "boolean"

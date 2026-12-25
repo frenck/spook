@@ -1877,6 +1877,10 @@ Home Assistant’s editor validators. Dashboard validation checks the
 structure accepted by Spook’s storage editor. Custom card settings may
 still fail in the browser.
 
+To check a trigger, condition or action of a device, Home Assistant can have to
+install something for its integration first. Spook names the integration and
+asks before that happens. The automatic check never does it.
+
 For a linked local file or a remote file, place the cursor inside an
 automation or script and run the same command. Spook checks that item only.
 By default, an edit in the active file checks the edited item after a
@@ -1955,7 +1959,9 @@ name and associated fields change together.
 **Spook: Validate Open Drafts in Home Assistant** checks open tabs for the connected home
 one at a time. Running the command again during a check leaves the current
 batch running. Spook skips busy or changed drafts. Closing a tab, editing it
-or switching homes invalidates pending findings. In a trusted workspace, Spook automatically sends unsaved edits to the
+or switching homes invalidates pending findings. When Home Assistant has to
+install something to check some of them, Spook asks once, after it checked the
+others. In a trusted workspace, Spook automatically sends unsaved edits to the
 connected home for validation after a one-second pause. Turn off
 `spook.checks.askHome` to validate manually. Remote checks
 require the `editor.validate` capability and show up to 100 findings
@@ -3405,6 +3411,11 @@ keeps the two apart. The new one is saved as a home of its own. The old one
 keeps its drafts, earlier versions and pinned items, and has no address any
 more. Did it move? Give it the new one with **Addresses…** in **Manage Saved
 Homes…**. Did you set up your home again from scratch? Then forget the old one.
+
+A sign-in that is refused can come from your home, or from another one that has
+the address now. Until you sign in again, Spook hides the earlier versions of
+that home. Then it knows. Did your home end the sign-in? Spook deletes them. Is
+it another home? They stay with the old one.
 
 Only HTTPS stops a device in between that passes everything on to your real
 home, and reads along. The same goes for one that takes over the address right

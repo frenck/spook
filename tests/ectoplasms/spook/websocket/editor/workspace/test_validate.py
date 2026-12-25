@@ -189,7 +189,7 @@ async def test_nothing_is_installed_unasked(
     kind: str,
     config: dict[str, Any],
 ) -> None:
-    """A device of an integration that is not in use waits until somebody asks."""
+    """A device of an integration that is not in use waits for a yes to that one."""
     installed: list[str] = []
 
     async def would_install(
@@ -205,19 +205,20 @@ async def test_nothing_is_installed_unasked(
     await ask(client, CHECK)
     request = {**VALIDATE, "kind": kind, "config": config}
 
-    answer = await ask(client, request)
-    assert not answer["success"]
-    assert answer["error"]["code"] == "devices_not_loaded"
-    assert "Philips Hue" in answer["error"]["message"]
+    needed = {"not_loaded": [{"domain": "hue", "name": "Philips Hue"}]}
+    assert (await ask(client, request))["result"] == needed
+
+    # A yes to another integration says nothing about this one.
+    answer = await ask(client, {**request, "check_devices": ["zha"]})
+    assert answer["result"] == needed
     assert not installed
 
-    # Somebody who asks for the check gets it, as before.
-    answer = await ask(client, {**request, "check_devices": True})
+    answer = await ask(client, {**request, "check_devices": ["hue"]})
     assert answer["result"]["issues"]
     assert "hue" in installed
 
     # From then on Home Assistant has it, and there is nothing to ask.
-    assert (await ask(client, request))["success"]
+    assert "issues" in (await ask(client, request))["result"]
 
 
 async def test_nothing_to_install(

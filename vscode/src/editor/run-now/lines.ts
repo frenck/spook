@@ -13,8 +13,11 @@ import type {
 
 export type NameOf = (id: string) => string;
 
+// The position is there for a call that sets one, when Spook knows which.
+type VerbOf = (action: string, position?: number) => Verb;
+
 // How one question words things: the short way, or by the exact action and ID.
-export type Words = { nameOf: NameOf; verbOf: (action: string) => Verb };
+export type Words = { nameOf: NameOf; verbOf: VerbOf };
 
 // How many names go on one line, before the rest is a number.
 const named = 3;
@@ -33,9 +36,22 @@ const moves: Verb = [
   (name) => t("Opens or closes {0}", name),
   (name) => t("May open or close {0}", name),
 ];
-const arms: Verb = [
-  (name) => t("Arms {0}", name),
-  (name) => t("May arm {0}", name),
+
+// From 0, closed, to 100, fully open.
+function movesTo(position: number): Verb {
+  if (position === 0) return closes;
+  if (position === 100) return opens;
+
+  const share = new Intl.NumberFormat(locale, { style: "percent" }).format(
+    position / 100,
+  );
+  return [(name) => t("Sets {0} to {1} open", name, share), moves[1]];
+}
+
+// Away and at home are not the same thing for who is inside.
+const arms = (withMode: (line: string) => string): Verb => [
+  (name) => withMode(t("Arms {0}", name)),
+  (name) => withMode(t("May arm {0}", name)),
 ];
 const changes: Verb = [
   (name) => t("Changes {0}", name),
@@ -62,11 +78,11 @@ const verbs: Record<string, Verb> = {
     (name) => t("Unlocks {0}", name),
     (name) => t("May unlock {0}", name),
   ],
-  alarm_arm_away: arms,
-  alarm_arm_custom_bypass: arms,
-  alarm_arm_home: arms,
-  alarm_arm_night: arms,
-  alarm_arm_vacation: arms,
+  alarm_arm_away: arms((line) => t("{0} (away)", line)),
+  alarm_arm_custom_bypass: arms((line) => t("{0} (custom bypass)", line)),
+  alarm_arm_home: arms((line) => t("{0} (home)", line)),
+  alarm_arm_night: arms((line) => t("{0} (night)", line)),
+  alarm_arm_vacation: arms((line) => t("{0} (vacation)", line)),
   alarm_disarm: [
     (name) => t("Disarms {0}", name),
     (name) => t("May disarm {0}", name),
@@ -99,18 +115,41 @@ export function called(action: string): Verb {
   ];
 }
 
-export function verbOf(action: string): Verb {
+export function verbOf(action: string, position?: number): Verb {
+  if (position !== undefined) return movesTo(position);
+
   const service = action.slice(action.indexOf(".") + 1);
   if (Object.hasOwn(verbs, action)) return verbs[action];
   if (Object.hasOwn(verbs, service)) return verbs[service];
   return called(action);
 }
 
+const setsPosition = new Set([
+  "cover.set_cover_position",
+  "valve.set_valve_position",
+]);
+
+// The way Home Assistant reads it: a whole number, also from a text.
+function positionOf(step: Step | undefined) {
+  if (step?.kind !== "call_service" || !setsPosition.has(step.action ?? ""))
+    return;
+  const { data } = step;
+  if (!data || data.known === "nothing") return;
+
+  // What Spook does not know of it is null here.
+  const { position } = (data.value ?? {}) as { position?: unknown };
+  const isNumber =
+    typeof position === "number" ||
+    (typeof position === "string" && /^\s*\d+\s*$/.test(position));
+  const whole = isNumber ? Math.trunc(Number(position)) : -1;
+  return whole >= 0 && whole <= 100 ? whole : undefined;
+}
+
 // Only an action of its own says what happens to a door. A scene that is
 // turned on can lock it as well as unlock it.
-function doorVerb(action: string, id: string, words: Words) {
+function doorVerb(action: string, id: string, words: Words, position?: number) {
   const own = action.split(".")[0] === id.split(".")[0];
-  return own ? words.verbOf(action) : called(action);
+  return own ? words.verbOf(action, position) : called(action);
 }
 
 function duration(seconds: number) {
@@ -238,9 +277,9 @@ function through(line: string, group: string | undefined, nameOf: NameOf) {
   return group ? t("{0}, through {1}", line, nameOf(group)) : line;
 }
 
-function doorLine(door: DoorReached, words: Words) {
+function doorLine(door: DoorReached, words: Words, step?: Step) {
   const { nameOf } = words;
-  const [sure] = doorVerb(door.action, door.id, words);
+  const [sure] = doorVerb(door.action, door.id, words, positionOf(step));
   const line = through(sure(nameOf(door.id)), door.through, nameOf);
   return door.verdict.is === "already"
     ? t("{0} (it is like that already)", line)
@@ -260,23 +299,29 @@ export function doorLines(
     (limit) => limit === "steps_cut" || limit === "entities_cut",
   );
   for (const door of doors) {
-    const line = doorLine(door, words);
-    const key = JSON.stringify([door.at, line]);
-    const lines = found.get(key) ?? { line, steps: new Set() };
-    found.set(key, lines);
     const first = steps.findIndex(
       ({ path, rounds }) =>
         path === door.at && rounds?.join() === door.rounds?.join(),
     );
-    if (first === -1) continue;
-    lines.steps.add(first);
+    const reached = first === -1 ? undefined : reaches(steps[first], door);
 
-    const reached = reaches(steps[first], door);
-    if (cut || !reached) continue;
-    steps.forEach((step, index) => {
-      if (step.path === door.at && reaches(step, door) === reached)
-        lines.steps.add(index);
-    });
+    // Also in every other round that does the same, but maybe not as far.
+    const taken = new Set([first]);
+    if (!cut && reached)
+      steps.forEach((step, index) => {
+        if (step.path === door.at && reaches(step, door) === reached)
+          taken.add(index);
+      });
+
+    // A round that was too much to send can go to another position.
+    const isAll = !cut || !door.rounds;
+    for (const index of taken) {
+      const line = doorLine(door, words, isAll ? steps[index] : undefined);
+      const key = JSON.stringify([door.at, line]);
+      const lines = found.get(key) ?? { line, steps: new Set() };
+      found.set(key, lines);
+      if (index !== -1) lines.steps.add(index);
+    }
   }
   return [...found.values()].map(({ line, steps: taken }) => {
     const times = [...taken].sort((one, other) => one - other);
@@ -380,7 +425,7 @@ function callLine(step: Call, doors: Set<string>, { nameOf, verbOf }: Words) {
     const names = acts.slice(0, named).map(({ id }) => nameOf(id));
     const rest = acts.length - names.length;
     if (rest) names.push(countText(rest, "{0} more", "{0} more"));
-    return verbOf(action)[0](listText(names));
+    return verbOf(action, positionOf(step))[0](listText(names));
   }
   // It does something, and not to an entity.
   if (!entities.length && step.verdict?.is !== "already")

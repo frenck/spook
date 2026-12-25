@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
-import { validateDraft } from "../../../src/editor/validation/validation.ts";
+import {
+  NotLoaded,
+  validateDraft,
+} from "../../../src/editor/validation/validation.ts";
 import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 
 const draft = {
@@ -129,4 +132,21 @@ test("do not send drafts across homes, without capability or with broken YAML", 
   remote.client.result.capabilities = [];
   await assert.rejects(validateDraft(remote, draft, text), /newer Spook/);
   assert.equal(calls, 0);
+});
+
+test("a home that has to install something first is not a clean check", async () => {
+  await assert.rejects(
+    validateDraft(
+      home({ not_loaded: [{ domain: "hue", name: "Philips Hue" }] }),
+      draft,
+      text,
+    ),
+    (error) =>
+      error instanceof NotLoaded && error.needed[0].name === "Philips Hue",
+  );
+  for (const not_loaded of [[], "hue", [{ domain: "hue" }]])
+    await assert.rejects(
+      validateDraft(home({ not_loaded }), draft, text),
+      /invalid draft validation result/,
+    );
 });

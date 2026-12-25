@@ -53,6 +53,7 @@ type Deps = {
   probe: ConnectionProbe;
   watchSaved: (home: string, refreshToken: string) => SessionWatch;
   forgetVersions: (home: string) => Promise<void>;
+  hideVersions: (home: string) => Promise<void>;
   // A connection of its own, next to the one of this window.
   open: (
     place: Pick<Remote, "home" | "address">,
@@ -119,6 +120,7 @@ export function savedSignIn({
   probe,
   watchSaved,
   forgetVersions,
+  hideVersions,
   open,
 }: Deps) {
   // What somebody answered, and what the home said, for one attempt. Going on
@@ -382,11 +384,13 @@ export function savedSignIn({
     signal.throwIfAborted();
     notice?.hide();
     const access = await logIn(requested, address, signal, stage);
-    // Home Assistant ended the last sign-in, and there is no new one that can
-    // tell whether another home did that. So it ends here as well.
-    if (!access && saved && attemptOf(signal).refused)
-      if (await homes.forget(home, saved.refreshToken))
+    // Maybe another home refused the last sign-in, and there is no new one that
+    // can tell. So this home stays until there is, when it can be told apart.
+    if (!access && saved && attemptOf(signal).refused) {
+      if (saved.told) await hideVersions(home);
+      else if (await homes.forget(home, saved.refreshToken))
         await forgetVersions(home);
+    }
     return access;
   }
 

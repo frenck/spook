@@ -124,6 +124,7 @@ async function setup(
     probe: outdoors.probe,
     watchSaved: () => async () => ({ dispose() {} }),
     forgetVersions: async () => {},
+    hideVersions: async () => {},
     open: async (place) => outdoors.remote(place.home, place.address),
   });
   // Both were used before, so both said which home they are.

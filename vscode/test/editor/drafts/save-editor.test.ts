@@ -228,6 +228,8 @@ function fixture(
   } as unknown as Parameters<typeof draftEdits>[0]);
   return {
     save: () => edits.save(doc as unknown as TextDocument, draft),
+    saveMerged: () =>
+      edits.saveMerged(doc as unknown as TextDocument, draft, doc.getText()),
     // The message stays after the command is done, so wait for its answer.
     restore: async () => {
       await edits.restorePrevious(doc as unknown as TextDocument, draft);
@@ -316,6 +318,22 @@ test("Dutch Save Anyway publishes the reviewed automation once", async (context)
   await save();
   assert.deepEqual(calls, ["stage", "light.turn_on", "publish", "persist"]);
   assert.equal(draft.snapshot, undefined);
+});
+
+test("two changes together are asked about their fields, not their comments", async () => {
+  const no = fixture("script", false, commented);
+  const review = answers("Review");
+  await no.saveMerged();
+  assert.match(review[0].message, /fields the connected home rejects/);
+  assert.ok(no.calls.includes("reveal"));
+  assert.ok(!no.calls.includes("publish"));
+  assert.equal(no.draft.snapshot?.text, commented);
+
+  const yes = fixture("script", false, commented);
+  const anyway = answers("Save Anyway");
+  await yes.saveMerged();
+  assert.equal(anyway.length, 1);
+  assert.ok(yes.calls.includes("publish"));
 });
 
 test("a newer buffer cannot be approved by an earlier warning", async () => {

@@ -35,6 +35,12 @@ export function endsSignIn(reason: unknown) {
   return reason === "unauthorized" || reason === "auth_invalid";
 }
 
+// While connecting, that can also be another home that has the address now. An
+// open connection is always with the home itself.
+export function mayBeAnotherHome(reason: unknown) {
+  return reason === "auth_invalid";
+}
+
 export function awayState(away: Away, name = homeName(away)) {
   switch (away.state) {
     case "reconnecting":

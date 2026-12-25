@@ -477,7 +477,7 @@ export function registerDocuments(
     {
       confirm: (draft, text) => confirmLosses(draft, text),
       save: (doc, draft, text) =>
-        writing(draft.home, () => save(doc, draft, text, text)),
+        writing(draft.home, () => saveMerged(doc, draft, text)),
     },
   );
 
@@ -887,45 +887,52 @@ export function registerDocuments(
     },
   });
   const offline = offlineSaves(current, () => away, connectLinked);
-  const { save, compare, reload, restorePrevious, seeChange, confirmLosses } =
-    draftEdits({
-      landed,
-      combine: merge.combine,
-      unanswered(save) {
-        // An earlier save that did arrive says nothing about this one.
-        landing.clear();
-        return unanswered.sent(save);
-      },
-      kept: offline.kept,
-      keepPrevious: revisions.keepPrevious,
-      keepVersion: revisions.saved,
-      findVersion: revisions.find,
-      putBack,
-      dataFor,
-      globalState: context.globalState,
-      api,
-      files,
-      current,
-      refreshExplorer(scriptChanged) {
-        refreshTimeline();
-        usedBy.homeChanged();
-        if (scriptChanged) {
-          data?.invalidateActions();
-          validation.refreshScriptNotes();
-          yaml.refreshActions();
-          actions.refresh();
-        }
-        refreshExplorer();
-      },
-      adopted: activeDraftChanged,
-      stopInspection: inspection.changed,
-      paint: live.paint,
-      rejected: validation.rejected,
-      beforeWrite: competing.beforeWrite,
-      compareOriginal: recovery.compareOriginal,
-      summary: differences,
-      tryNow: tryCompared,
-    });
+  const {
+    save,
+    saveMerged,
+    compare,
+    reload,
+    restorePrevious,
+    seeChange,
+    confirmLosses,
+  } = draftEdits({
+    landed,
+    combine: merge.combine,
+    unanswered(save) {
+      // An earlier save that did arrive says nothing about this one.
+      landing.clear();
+      return unanswered.sent(save);
+    },
+    kept: offline.kept,
+    keepPrevious: revisions.keepPrevious,
+    keepVersion: revisions.saved,
+    findVersion: revisions.find,
+    putBack,
+    dataFor,
+    globalState: context.globalState,
+    api,
+    files,
+    current,
+    refreshExplorer(scriptChanged) {
+      refreshTimeline();
+      usedBy.homeChanged();
+      if (scriptChanged) {
+        data?.invalidateActions();
+        validation.refreshScriptNotes();
+        yaml.refreshActions();
+        actions.refresh();
+      }
+      refreshExplorer();
+    },
+    adopted: activeDraftChanged,
+    stopInspection: inspection.changed,
+    paint: live.paint,
+    rejected: validation.rejected,
+    beforeWrite: competing.beforeWrite,
+    compareOriginal: recovery.compareOriginal,
+    summary: differences,
+    tryNow: tryCompared,
+  });
   const navigation = draftRoutes(files);
   const inputEntity: ResolveInput = async (doc, position, source, valid) => {
     if (doc.uri.scheme === "spook") {

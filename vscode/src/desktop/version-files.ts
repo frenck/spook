@@ -29,7 +29,13 @@ export const historyKey = "spook.history";
 
 // Every home has a key and a folder of its own, both random. Without its key,
 // a folder is only noise. Homes, items and accounts are never in a file name.
-type Entry = { folder: string; key: string; account: string };
+type Entry = {
+  folder: string;
+  key: string;
+  account: string;
+  // Nobody gets to see these before this account signed in again.
+  hidden?: true;
+};
 type Entries = Record<string, Entry>;
 type Secrets = Pick<SecretStorage, "get" | "store" | "delete">;
 type Content = { item: HistoryItem; version: Version };
@@ -150,6 +156,7 @@ export function versionFiles(
   // Read it every time, as another window can sign out at any moment.
   async function entryOf(home: string) {
     const entry = (await read())[home];
+    if (entry?.hidden) return;
     const account = accounts.get(home);
     if (account === undefined || entry?.account === account) return entry;
   }
@@ -340,9 +347,14 @@ export function versionFiles(
       // From here on nobody sees what another account left, whatever happens
       // to the rest of this.
       accounts.set(home, account);
-      if ((await read())[home]?.account !== account)
+      const kept = (await read())[home];
+      if (kept?.account !== account || kept.hidden)
         await change((entries) => {
-          if (entries[home]?.account === account) return;
+          if (entries[home]?.account === account) {
+            delete entries[home].hidden;
+            return;
+          }
+
           const key = crypto.getRandomValues(new Uint8Array(32));
           entries[home] = {
             folder: randomUUID(),
@@ -404,6 +416,13 @@ export function versionFiles(
 
     forget,
 
+    async hide(home) {
+      if ((await read())[home])
+        await change((entries) => {
+          if (entries[home]) entries[home].hidden = true;
+        });
+    },
+
     async clear() {
       async function removeKeys() {
         // While this is off, every window comes here when it starts.
@@ -438,6 +457,10 @@ export function beside(
     async forget(home) {
       await memory.forget(home);
       await files.forget(home);
+    },
+    async hide(home) {
+      await memory.forget(home);
+      await files.hide?.(home);
     },
     crowded: files.crowded,
     adopt: files.adopt,

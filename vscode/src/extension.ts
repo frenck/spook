@@ -61,7 +61,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   initializeGhosts(Uri.joinPath(context.extensionUri, "media"));
   const keeper = versionKeeper(host.versions ?? memoryVersions());
   context.subscriptions.push(keeper);
-  // Every way a sign-in ends comes through here, whoever ended it.
+  // Every way a sign-in ends comes through these two, whoever ended it.
   async function forgetVersions(home: string) {
     try {
       await keeper.forget(home);
@@ -73,6 +73,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         ),
       );
     }
+  }
+  async function hideVersions(home: string) {
+    // Without the keychain there is nothing to read either.
+    await keeper.hide(home).catch(() => undefined);
   }
   const folder =
     workspaceHome(context, configurationScheme) ?? workspaceHome(context);
@@ -140,7 +144,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
           .filter(([, into]) => into === home)
           .map(([old]) => old),
     ),
-    (home) => void forgetVersions(home),
+    (home, certain) =>
+      void (certain ? forgetVersions(home) : hideVersions(home)),
   );
   const welcome = welcomePage(context, host, connect);
   const terminal = host.registerTerminal?.(
@@ -484,6 +489,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     disconnect,
     depart,
     forgetVersions,
+    hideVersions,
     keepBoth,
     connect,
     current: () => session.current,

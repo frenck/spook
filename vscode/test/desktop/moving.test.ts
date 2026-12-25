@@ -119,6 +119,7 @@ function setup(
     return true;
   };
   const versions: string[] = [];
+  const hidden: string[] = [];
   const screen = dialogs(window);
   commands.ran.length = 0;
 
@@ -128,6 +129,7 @@ function setup(
     probe: outdoors.probe,
     watchSaved: () => async () => ({ dispose() {} }),
     forgetVersions: async (home) => void versions.push(home),
+    hideVersions: async (home) => void hidden.push(home),
     open: async ({ home, address }) => outdoors.remote(home, address),
   });
   const sockets: ReturnType<typeof line>[] = [];
@@ -156,6 +158,8 @@ function setup(
     },
     undefined,
     (remote, away) => void shown.push({ remote, away }),
+    undefined,
+    (home, certain) => void (certain ? versions : hidden).push(home),
   );
   controller.start();
   async function wait(ms: number) {
@@ -169,6 +173,7 @@ function setup(
     ...screen,
     homes,
     versions,
+    hidden,
     wait,
     // With a browser in it, which takes real time. The clock waits for its page,
     // or the time to sign in is over before it is there.
@@ -450,6 +455,30 @@ test("a home that ended the sign-in itself stays one home, without its history",
   assert.equal(saved.home, outside);
   assert.notEqual(saved.refreshToken, token);
   assert.deepEqual(h.versions, [outside]);
+});
+
+test("a home that took over the address while this was away gets nothing of it", async (t) => {
+  const home = house({ id: first });
+  home.tokens.add(token);
+  const h = setup(
+    t,
+    { [outside]: home },
+    { home: outside, addresses: undefined, ...(await known(first, outside)) },
+  );
+  assert.equal((await h.select(outside))?.home, outside);
+
+  // The router gave the address to another one, and nobody is there to see it.
+  h.neighbours[outside] = house({ id: second });
+  h.drop();
+  await h.wait(5000);
+  assert.equal(h.current(), undefined);
+  assert.deepEqual([h.versions, h.hidden], [[], [outside]]);
+
+  // Signing in tells them apart. The old one keeps what it had.
+  const remote = await h.signInAgain(outside);
+  assert.notEqual(remote?.home, outside);
+  assert.equal((await h.homes.saved()).length, 2);
+  assert.deepEqual(h.versions, []);
 });
 
 test("a home that took over the address can be one that is here already", async (t) => {

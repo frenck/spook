@@ -84,6 +84,9 @@ type Options = {
   kept: (draft: Draft) => void;
 };
 
+// Text whose lost comments somebody said yes to, and maybe its fields as well.
+type Reviewed = { text: string; fields: boolean };
+
 function hasCode(error: unknown, code: string) {
   return error instanceof Error && "code" in error && error.code === code;
 }
@@ -412,14 +415,14 @@ export function draftEdits({
     save: (doc, draft) => save(doc, draft, doc.getText(), undefined, true),
   });
 
-  // Text that was reviewed and then only had its comments moved needs no
-  // second round of the same questions. `complete` says that what it calls was
-  // taken care of. A new item gives its key.
+  // Text that was reviewed needs no second round of the same questions, also
+  // when only its comments moved since then. `complete` says that what it calls
+  // was taken care of. A new item gives its key.
   async function save(
     doc: TextDocument,
     draft: Draft,
     expected?: string,
-    reviewed?: string,
+    reviewed?: Reviewed,
     complete = false,
   ): Promise<string | undefined> {
     if (expected !== undefined && expected !== doc.getText())
@@ -474,8 +477,9 @@ export function draftEdits({
           ),
         );
     }
+    const approved = reviewed?.text === submitted ? reviewed : undefined;
     if (
-      submitted !== reviewed &&
+      !approved?.fields &&
       draft.kind !== "scene" &&
       (data?.supportsSchemas || data?.supportsPlatforms)
     ) {
@@ -515,8 +519,7 @@ export function draftEdits({
         if (choice.id !== "save") return;
       }
     }
-    const answer =
-      submitted === reviewed || (await roundTrip.confirm(draft, submitted));
+    const answer = approved ? true : await roundTrip.confirm(draft, submitted);
     if (!answer) return;
     if (answer !== true) {
       check();
@@ -525,7 +528,8 @@ export function draftEdits({
         throw new Error(
           t("Could not keep the comments as notes. Nothing was saved."),
         );
-      return save(doc, draft, undefined, moved, complete);
+      const known = { text: moved, fields: true };
+      return save(doc, draft, undefined, known, complete);
     }
     if (draft.kind === "scene") {
       check();
@@ -543,7 +547,8 @@ export function draftEdits({
         // The text can have another ID in it by now, and nothing else.
         let arrived = false;
         try {
-          const key = await save(doc, draft, text, text, true);
+          const known = { text, fields: true };
+          const key = await save(doc, draft, text, known, true);
           arrived = lookup(doc.uri) !== draft || draft.original === text;
           return key;
         } finally {
@@ -778,8 +783,13 @@ export function draftEdits({
   return {
     compare,
     reload,
-    async save(...args: [TextDocument, Draft, string?, string?]) {
-      await save(...args);
+    async save(doc: TextDocument, draft: Draft, expected?: string) {
+      await save(doc, draft, expected);
+    },
+    // The merge asked about the comments. Nobody typed the text it made, so
+    // whether every field in it fits is still to be asked.
+    async saveMerged(doc: TextDocument, draft: Draft, text: string) {
+      await save(doc, draft, text, { text, fields: false });
     },
     restorePrevious,
     seeChange,

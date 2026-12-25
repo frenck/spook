@@ -58,7 +58,7 @@ function fixture() {
   registerValidateOpen(
     () => remote,
     (uri) => docs.find((doc) => doc.uri.toString() === uri.toString())?.draft,
-    (_, draft, cancelled) =>
+    (_, draft, { cancelled }) =>
       new Promise((resolve, reject) => {
         checks.push({
           home: draft.home,
@@ -125,3 +125,80 @@ for (const home of ["one", "two"]) {
     assert.equal(summaries.length, 1);
   });
 }
+
+test("one question for every draft that needs something installed", async () => {
+  for (const answer of ["Check Anyway", undefined]) {
+    const docs = ["hall", "attic", "porch"].map((id) => ({
+      uri: { toString: () => "spook://" + id },
+      version: 1,
+      draft: { home: "one", ref: { id: "script." + id } } as Draft,
+    }));
+    workspace.textDocuments = docs;
+    window.tabGroups = {
+      all: [
+        { tabs: docs.map(({ uri }) => ({ input: new TabInputText(uri) })) },
+      ],
+    };
+    window.withProgress = (_options: unknown, task: Function) =>
+      task({ report() {} }, { isCancellationRequested: false });
+    const said: string[] = [];
+    window.setStatusBarMessage = (message: string) => said.push(message);
+    const asked: string[] = [];
+    window.showWarningMessage = async (
+      title: string,
+      options?: { detail: string },
+    ) => {
+      asked.push(title + "\n" + options?.detail);
+      return answer;
+    };
+
+    const remote = {
+      home: "one",
+      address: "one",
+      client: { result: { capabilities: ["editor.validate"] } },
+    } as Remote;
+    const needs: Record<string, { domain: string; name: string }[]> = {
+      "script.hall": [{ domain: "hue", name: "Philips Hue" }],
+      "script.porch": [
+        { domain: "hue", name: "Philips Hue" },
+        { domain: "zha", name: "Zigbee" },
+      ],
+    };
+    const checks: [string, string[] | undefined][] = [];
+    registerValidateOpen(
+      () => remote,
+      (uri) => docs.find((doc) => doc.uri === uri)?.draft,
+      async (_, draft, { approved }) => {
+        checks.push([draft.ref.id, approved]);
+        const needed = needs[draft.ref.id];
+        return needed && !approved
+          ? { needed }
+          : { count: 0, truncated: false };
+      },
+    );
+    await commands["spook.validateOpen"]();
+
+    assert.deepEqual(asked, [
+      `Let Home Assistant set up what these drafts need?
+Checking this can make Home Assistant set up or install something for Philips Hue and Zigbee.
+
+script.hall: Philips Hue
+script.porch: Philips Hue and Zigbee`,
+    ]);
+    assert.deepEqual(checks, [
+      ["script.hall", undefined],
+      ["script.attic", undefined],
+      ["script.porch", undefined],
+      ...(answer
+        ? [
+            ["script.hall", ["hue"]],
+            ["script.porch", ["hue", "zha"]],
+          ]
+        : []),
+    ]);
+    assert.match(
+      said[0],
+      answer ? /^3 of 3 drafts checked/ : /^1 of 3 drafts checked/,
+    );
+  }
+});

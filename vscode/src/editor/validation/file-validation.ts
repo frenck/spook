@@ -9,6 +9,7 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import { flowPlaces } from "../configuration/quotes/places.ts";
@@ -20,6 +21,7 @@ import {
 } from "../configuration/sections.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { legacyKey } from "./modern-syntax.ts";
+import { checkAfterAsking } from "./needed.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { validateSection } from "./validation.ts";
 
@@ -28,6 +30,13 @@ type Source = {
   mistakes?: () => { start: number; end: number }[];
   current(): boolean;
 };
+
+function nameOf(doc: TextDocument, section: Section) {
+  const alias = sectionMapping(section)?.get("alias");
+  return typeof alias === "string" && alias.trim()
+    ? displayName(alias, alias)
+    : doc.uri.path.slice(doc.uri.path.lastIndexOf("/") + 1);
+}
 
 export function registerFileValidation(
   context: ExtensionContext,
@@ -113,10 +122,19 @@ export function registerFileValidation(
       const mistake = source
         ?.mistakes?.()
         .find(({ start }) => section.start <= start && start <= section.end);
-      const { findings, truncated } = mistake
+      const validate = (approved?: string[]) =>
+        validateSection(home, section, approved);
+      const checked = mistake
         ? { findings: [], truncated: false }
-        : await validateSection(home, section, explicit);
-      if (!request.current()) return;
+        : explicit
+          ? await checkAfterAsking(
+              nameOf(doc, section),
+              validate,
+              request.current,
+            )
+          : await validate();
+      if (!checked || !request.current()) return;
+      const { findings, truncated } = checked;
       const root = sectionMapping(section);
       const quotes = root ? problemsAt(flowPlaces(root, section.kind)) : [];
       // A word without its quotes has a message already, with a fix.

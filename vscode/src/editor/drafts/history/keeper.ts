@@ -308,6 +308,11 @@ export function versionKeeper(store: VersionStore) {
       if (account?.home === home) account = undefined;
       return run(() => store.forget(home));
     },
+    // A sign-in was refused, maybe by another home. The next one tells.
+    hide(home: string) {
+      if (account?.home === home) account = undefined;
+      return run(() => (store.hide ?? store.forget)(home));
+    },
     // Somebody signed out or chose another home. Versions in memory go then,
     // whoever has them on disk signs out with `forget`.
     leave(home?: string) {

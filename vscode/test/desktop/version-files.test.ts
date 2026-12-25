@@ -135,6 +135,38 @@ test("signing out deletes the history of that home and its key", async (t) => {
   assert.deepEqual(await kept(store), []);
 });
 
+test("hidden history is there again when the same account signs in", async (t) => {
+  const { window, files } = await computer(t);
+  const [store, elsewhere] = [window(), window()];
+  await store.signedIn(home, "lee");
+  await store.signedIn(other, "lee");
+  await store.add(item(), [version(1)]);
+  await store.add(item("hall", other), [version(2)]);
+
+  await store.hide!(home);
+  // Also after VS Code was closed, before anybody signed in.
+  for (const window of [store, elsewhere]) {
+    assert.deepEqual(await kept(window), []);
+    assert.deepEqual(await window.items(home), []);
+    assert.deepEqual(await kept(window, item("hall", other)), ["r2"]);
+  }
+  assert.equal(await store.add(item(), [version(3)]), false);
+  assert.equal((await files()).length, 2);
+
+  await elsewhere.signedIn(home, "lee");
+  assert.deepEqual(await kept(elsewhere), ["r1"]);
+
+  // Somebody else at that home gets nothing of it.
+  await store.hide!(home);
+  await store.signedIn(home, "sam");
+  assert.deepEqual(await kept(store), []);
+  assert.equal((await files()).length, 1);
+
+  await store.hide!(other);
+  await store.forget(other);
+  assert.deepEqual(await files(), []);
+});
+
 test("files that cannot be deleted cannot be read either, and go later", async (t) => {
   if (process.platform === "win32" || process.getuid?.() === 0)
     return t.skip("Needs a folder that refuses a deletion");

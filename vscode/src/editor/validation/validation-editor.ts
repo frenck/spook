@@ -23,9 +23,10 @@ import { scriptCallSites } from "../scripts/input-sites.ts";
 import { suggestions as localFixes } from "../cleanup/analysis.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
-import { registerValidateOpen } from "./validate-open.ts";
+import { registerValidateOpen, type Batch } from "./validate-open.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
-import { validateDraft } from "./validation.ts";
+import { checkAfterAsking } from "./needed.ts";
+import { NotLoaded, validateDraft } from "./validation.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 
 const severity = {
@@ -232,7 +233,7 @@ export function registerValidation(
     doc: TextDocument,
     draft: Draft,
     reason: Reason,
-    cancelled?: () => boolean,
+    batch?: Batch,
   ) {
     const remote = current();
     if (!remote || remote.home !== draft.home)
@@ -249,7 +250,7 @@ export function registerValidation(
     const token = {};
     requests.set(doc, token);
     const active = () =>
-      !cancelled?.() &&
+      !batch?.cancelled() &&
       requests.get(doc) === token &&
       !doc.isClosed &&
       version === doc.version &&
@@ -267,12 +268,14 @@ export function registerValidation(
         return;
       }
       if (mistake) throw new Error(mistake.message);
-      const { findings, fixes, truncated } = await validateDraft(
-        remote,
-        draft,
-        doc.getText(),
-        reason !== "edit",
-      );
+      const validate = (approved?: string[]) =>
+        validateDraft(remote, draft, doc.getText(), approved);
+      const checked =
+        reason === "manual"
+          ? await checkAfterAsking(draft.ref.id, validate, active)
+          : await validate(batch?.approved);
+      if (!checked) return;
+      const { findings, fixes, truncated } = checked;
       if (!active()) {
         if (reason === "rejected")
           throw new Error(t("The draft changed during validation."));
@@ -364,6 +367,9 @@ export function registerValidation(
         if (reason === "rejected") throw error;
         return;
       }
+      // All drafts are asked about together, after the others were checked.
+      if (reason === "batch" && error instanceof NotLoaded)
+        return { needed: error.needed };
       // The local YAML provider already publishes syntax errors in Problems.
       // They say nothing about the findings on the other lines.
       const local = localProblems(doc.getText(), draft.kind);
@@ -416,8 +422,8 @@ export function registerValidation(
 
   context.subscriptions.push(
     diagnostics,
-    registerValidateOpen(current, lookup, (doc, draft, cancelled) =>
-      check(doc, draft, "batch", cancelled),
+    registerValidateOpen(current, lookup, (doc, draft, batch) =>
+      check(doc, draft, "batch", batch),
     ),
     languages.registerCodeActionsProvider(
       { scheme: "spook" },

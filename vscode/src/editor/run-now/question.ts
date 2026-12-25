@@ -38,10 +38,10 @@ function naming({ entities }: Told, exact: boolean): NameOf {
 }
 
 // What a run does to what, by action and ID, also where the question is
-// shorter. Two locks can have the same name, and arming reads the same for home
-// and away. Not in it: a value that a call sets, like a brightness. That can
-// follow a sensor, and then there would be no end to asking. Except for a door:
-// how far it opens is what somebody said yes to.
+// shorter. Two locks can have the same name. Not in it: a value that a call
+// sets, like a brightness. That can follow a sensor, and then there would be no
+// end to asking. Except for a door: how far it opens is what somebody said yes
+// to.
 export function effects({ run }: Told): string {
   const steps = run.steps.flatMap((step): unknown[] => {
     if (step.disabled) return [];

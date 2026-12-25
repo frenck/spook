@@ -53,6 +53,7 @@ function setup(
     ),
   );
   const versions: string[] = [];
+  const hidden: string[] = [];
   const browsed: string[] = [];
   // The browser is another test. Here it only counts where somebody signs in.
   window.withProgress = async () => void browsed.push("browser");
@@ -63,6 +64,7 @@ function setup(
     probe: (address) => outdoors.probe(address),
     watchSaved: () => async () => ({ dispose() {} }),
     forgetVersions: async (home) => void versions.push(home),
+    hideVersions: async (home) => void hidden.push(home),
     open: async ({ home, address }) => outdoors.remote(home, address),
   });
 
@@ -73,6 +75,7 @@ function setup(
     outdoors,
     homes,
     versions,
+    hidden,
     browsed,
     signIn,
     // What the controller does for somebody who asks for a home.
@@ -232,7 +235,7 @@ test("a refused sign-in at one of more addresses forgets nothing", async (t) => 
   assert.ok(await h.entry());
   assert.deepEqual(h.versions, []);
 
-  // With one address, the home itself ended it.
+  // With one address, and nothing to tell another home by, it ends here.
   const single = setup(t, { [outside]: other }, [
     { home: outside, addresses: undefined },
   ]);
@@ -240,6 +243,21 @@ test("a refused sign-in at one of more addresses forgets nothing", async (t) => 
   assert.deepEqual(single.versions, [outside]);
   assert.equal(await single.homes.get(outside), undefined);
   assert.deepEqual(single.browsed, ["browser"]);
+});
+
+test("a refused sign-in without a new one stays until Spook can tell the home", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [outside]: home }, [
+    { home: outside, addresses: undefined },
+  ]);
+  await h.connect(outside);
+  assert.ok((await h.entry(outside)).told);
+
+  h.neighbours[outside] = house({ id: "2".repeat(32) });
+  assert.equal(await h.connect(outside), undefined);
+  assert.deepEqual(h.browsed, ["browser"]);
+  assert.deepEqual([h.versions, h.hidden], [[], [outside]]);
+  assert.equal((await h.entry(outside)).refreshToken, token);
 });
 
 test("an address that became another home never continues by itself", async (t) => {
