@@ -23,7 +23,7 @@ function fixture(
   reply: unknown,
   confirm = true,
   failUnpin = false,
-  beforeWrite?: (draft: Draft) => void,
+  beforeWrite: (draft: Draft) => void = () => {},
 ) {
   const item = {
     key: "hall",
@@ -32,7 +32,7 @@ function fixture(
     ownership: "managed",
   } as const;
   const draft = new Draft(home, { ...ref }, item);
-  const doc = fakeDocument(() => draft.text);
+  const doc = fakeDocument(() => draft.text, { uri: "spook:/hall" });
   const calls: unknown[] = [];
   const warnings: string[] = [];
   const removals: Removal[] = [];
@@ -150,6 +150,7 @@ test("rename prefills the saved name and refuses changes to the draft or connect
       async () => assert.fail("Unexpected review"),
       async () => assert.fail("Unexpected pin change"),
       () => assert.fail("Unexpected deletion"),
+      () => assert.fail("Unexpected write"),
     );
     const run = rename(doc as TextDocument, draft);
     if (change === "cancel") await run;

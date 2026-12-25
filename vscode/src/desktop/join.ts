@@ -10,7 +10,12 @@ import { clearHomePins } from "../editor/workspace/clear-pins.ts";
 import { joinFolders } from "../editor/workspace/home-workspace.ts";
 import { joinPins, pinsThatDoNotFit } from "../editor/workspace/join-pins.ts";
 import { countText, t } from "../i18n.ts";
-import { addressesOf, type Homes, type Saved } from "./homes.ts";
+import {
+  addressesOf,
+  type Homes,
+  type SavedHome,
+  sessionChangedText,
+} from "./homes.ts";
 import type { Session } from "./oauth.ts";
 import { askJoin } from "./questions.ts";
 import type { savedSignIn } from "./sign-in.ts";
@@ -24,11 +29,11 @@ type Deps = {
   keepBoth: (from: string, into: string) => Promise<boolean>;
   prove: (address: Address, session: Session) => Promise<void>;
   // At any address of the home that takes it, and at least where it is now.
-  revoke: (home: Saved, session: Session, now?: Address) => Promise<void>;
+  revoke: (home: SavedHome, session: Session, now?: Address) => Promise<void>;
 };
 
-// Two homes that are both saved here can turn out to be one. Nobody is stopped
-// for that, so it is a notification, once somebody is connected.
+// Two homes that are both saved here can turn out to be one. That is no reason
+// to stop the person, so it is a notification, once there is a connection.
 export async function offerJoin(
   remote: Remote,
   current: () => boolean,
@@ -64,7 +69,7 @@ export async function offerJoin(
 // it first, and only then does the other one go.
 async function joinHomes(
   remote: Remote,
-  other: Saved,
+  other: SavedHome,
   certain: boolean,
   deps: Deps,
 ) {
@@ -126,11 +131,8 @@ async function joinHomes(
     });
     return;
   }
-  const name = homeName(from);
   if (!(await homes.join(kept, other).catch(() => false))) {
-    void window.showWarningMessage(
-      t("The saved session for {0} changed. Choose the home again.", name),
-    );
+    void window.showWarningMessage(sessionChangedText(from));
     return;
   }
   await finishJoins(deps, address);
@@ -140,7 +142,7 @@ async function joinHomes(
 // The other home had these addresses, and from here on they get the sign-in of
 // the one that stays. Those that answer now show first that they know it. The
 // rest does that as soon as it answers.
-async function notThisHome(other: Saved, kept: Saved, { prove }: Deps) {
+async function notThisHome(other: SavedHome, kept: SavedHome, { prove }: Deps) {
   const looked = await Promise.allSettled(
     addressesOf(other).map((address) => prove(address, kept)),
   );

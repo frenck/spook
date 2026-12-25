@@ -111,17 +111,17 @@ export async function firstSave({
   const plan = await submission(remote, draft, submitted, details);
   if (!plan) return;
   const { name, config, path } = plan;
-  if (!current())
-    throw new Error(
-      t("The draft or connection changed. Save again to create it."),
-    );
-  draft.revision = "creating";
-  try {
-    await persist();
+  function requireCurrent() {
     if (!current())
       throw new Error(
         t("The draft or connection changed. Save again to create it."),
       );
+  }
+  requireCurrent();
+  draft.revision = "creating";
+  try {
+    await persist();
+    requireCurrent();
     beforeWrite?.(draft);
   } catch (error) {
     draft.revision = "";

@@ -17,6 +17,11 @@ type Action = (
 type Open = () => Promise<void>;
 type Target = Uri | ExplorerFile | undefined;
 
+const hasReview = (
+  error: Error,
+): error is Error & { review: () => Promise<void> } =>
+  "review" in error && typeof error.review === "function";
+
 export async function reportError(
   error: unknown,
   doc?: TextDocument,
@@ -39,8 +44,7 @@ export async function reportError(
   if (
     error instanceof Error &&
     code === "linked_file_dirty" &&
-    "review" in error &&
-    typeof error.review === "function"
+    hasReview(error)
   ) {
     const choice = await window.showWarningMessage(
       error.message,

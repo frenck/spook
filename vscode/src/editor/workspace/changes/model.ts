@@ -7,6 +7,7 @@ import {
   momentText,
   t,
 } from "../../../i18n.ts";
+import { kindNames, newKindNames } from "../../drafts/kinds.ts";
 import { type LocalDraft, newestFirst } from "../../drafts/restore.ts";
 import type { Answer } from "./answers.ts";
 import { blockedOriginal, type RevisionState } from "./revisions.ts";
@@ -38,19 +39,6 @@ export function draftHomeLabels(
   }
   return labels;
 }
-
-const newKinds = {
-  automation: "New automation",
-  script: "New script",
-  dashboard: "New dashboard",
-  scene: "New scene",
-};
-const kinds = {
-  automation: "Automation",
-  script: "Script",
-  dashboard: "Dashboard",
-  scene: "Scene",
-};
 
 const revisions = {
   changed: [
@@ -109,7 +97,7 @@ function child(
 ) {
   const { ref, creationPending, dirty } = entry;
   const fresh = entry.key.startsWith("new:");
-  const kind = t((fresh ? newKinds : kinds)[ref.kind]);
+  const kind = t((fresh ? newKindNames : kindNames)[ref.kind]);
   function caption(value?: string) {
     if (value === entry.key || value === entry.id) return;
     const name = displayName(value, "");
@@ -145,7 +133,9 @@ function child(
       t("Duplicate this draft to keep your edits in a new item."),
     asked,
     identifier,
-    age && t("Last edited: {0}", dateTimeText(entry.edited!)),
+    age &&
+      entry.edited !== undefined &&
+      t("Last edited: {0}", dateTimeText(entry.edited)),
     dirty
       ? t("This editor has unsaved changes.")
       : t("VS Code keeps this draft. It is not in Home Assistant yet."),
@@ -194,7 +184,7 @@ export function draftGroups(
   const labels = draftHomeLabels(found);
   return [...groups]
     .map(([home, children]) => {
-      const label = labels.get(home)!;
+      const label = labels.get(home) ?? home;
       children.sort(
         (a, b) =>
           newestFirst(a.entry, b.entry) ||

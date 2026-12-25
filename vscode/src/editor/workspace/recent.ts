@@ -1,12 +1,9 @@
 import type { Memento } from "vscode";
 
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
 import { writeDown } from "../../written.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
-
-const same = (left: DocumentRef, right: DocumentRef) =>
-  left.kind === right.kind && left.id === right.id;
+import { documentReference, sameReference } from "../drafts/kinds.ts";
 
 const limit = 10;
 export const pinLimit = 30;
@@ -15,18 +12,6 @@ export const pinLimit = 30;
 // Clearing a forgotten home's pins must follow any pending pin writes.
 type Storage = Pick<Memento, "get" | "update">;
 const writes = new WeakMap<Storage, Promise<void>>();
-
-function reference(value: unknown): DocumentRef | undefined {
-  if (!mapping(value)) return;
-  const { kind, id } = value;
-  if (typeof id !== "string") return;
-  if (kind === "dashboard" && /^[a-z0-9_-]+$/.test(id)) return { kind, id };
-  if (kind === "automation" && /^automation\.[a-z0-9_]+$/.test(id))
-    return { kind, id };
-  if (kind === "scene" && /^scene\.[a-z0-9_]+$/.test(id)) return { kind, id };
-  if (kind === "script" && /^script\.[a-z0-9_]+$/.test(id)) return { kind, id };
-  return;
-}
 
 export function recentDocuments({ globalState }: { globalState: Storage }) {
   const key = (home: string) => "spook.recentDocuments:" + home;
@@ -37,11 +22,8 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
     if (!Array.isArray(stored)) return [];
     const result: DocumentRef[] = [];
     for (const value of stored) {
-      const ref = reference(value);
-      if (
-        ref &&
-        !result.some((item) => item.kind === ref.kind && item.id === ref.id)
-      )
+      const ref = documentReference(value);
+      if (ref && !result.some((item) => sameReference(item, ref)))
         result.push(ref);
       if (result.length === maximum) break;
     }
@@ -54,6 +36,7 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
   // Report explicit pin failures to the caller without blocking later writes.
   function enqueue(change: () => PromiseLike<void>) {
     const result = (writes.get(globalState) ?? Promise.resolve()).then(change);
+    // The caller gets the error, not the next write in line.
     writes.set(
       globalState,
       result.catch(() => {}),
@@ -66,16 +49,14 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
     document: DocumentRef,
     pinned: boolean,
   ) {
-    const ref = reference(document);
+    const ref = documentReference(document);
     if (!ref)
       throw new Error(
         t("Choose a saved automation, script, scene or dashboard."),
       );
     return enqueue(async () => {
       const current = pins(home);
-      const others = current.filter(
-        (item) => item.kind !== ref.kind || item.id !== ref.id,
-      );
+      const others = current.filter((item) => !sameReference(item, ref));
       const alreadyPinned = others.length !== current.length;
       if (pinned === alreadyPinned) return;
       if (pinned && current.length >= pinLimit)
@@ -98,12 +79,10 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
 
   function record(home: string, document: DocumentRef) {
     // A caller may pass a richer object. Never persist its other fields.
-    const ref = reference(document);
+    const ref = documentReference(document);
     if (!ref) return Promise.resolve();
     return enqueue(async () => {
-      const others = list(home).filter(
-        (item) => item.kind !== ref.kind || item.id !== ref.id,
-      );
+      const others = list(home).filter((item) => !sameReference(item, ref));
       await globalState.update(key(home), [ref, ...others].slice(0, limit));
     }).catch(() => {
       // Remembering an item is optional. Opening its document has already succeeded.
@@ -115,7 +94,9 @@ export function recentDocuments({ globalState }: { globalState: Storage }) {
     const kept = read(into);
     return [
       ...kept,
-      ...read(from).filter((ref) => !kept.some((other) => same(ref, other))),
+      ...read(from).filter(
+        (ref) => !kept.some((other) => sameReference(ref, other)),
+      ),
     ];
   }
 

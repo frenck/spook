@@ -1,5 +1,5 @@
 import type { EditorClient } from "./client.ts";
-import { errorCode } from "./values.ts";
+import { errorCode, mapping } from "./values.ts";
 
 export type SetupIssue =
   "missing" | "unconfigured" | "inactive" | "disabled" | "outdated";
@@ -14,6 +14,16 @@ export class SetupRequired extends Error {
     this.issue = issue;
     this.starting = starting;
   }
+}
+
+type SpookEntry = { state: string; disabled_by?: unknown; source?: unknown };
+
+function isSpookEntry(entry: unknown): entry is SpookEntry {
+  return (
+    mapping(entry) &&
+    entry.domain === "spook" &&
+    typeof entry.state === "string"
+  );
 }
 
 // Only run after Home Assistant reports an unknown compatibility command.
@@ -35,12 +45,7 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   const entries = await request<unknown>("config_entries/get", {
     domain: "spook",
   });
-  if (
-    !Array.isArray(entries) ||
-    entries.some(
-      (entry) => entry?.domain !== "spook" || typeof entry.state !== "string",
-    )
-  )
+  if (!Array.isArray(entries) || !entries.every(isSpookEntry))
     return "invalid_response";
   if (!entries.length) throw new SetupRequired("unconfigured");
   // Home Assistant sets disabled_by before unloading a running entry and

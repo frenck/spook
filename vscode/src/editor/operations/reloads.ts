@@ -1,5 +1,7 @@
 import { compareText, listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { readableKey } from "../home/domain-names.ts";
+
 // What a home can reload, read from the services it advertises right now.
 // Nothing here is a fixed menu: a reload that the home does not offer (an
 // integration that is not installed, an older Home Assistant) is not listed.
@@ -15,7 +17,7 @@ const reloadGroups = [
   "Everything",
 ] as const;
 
-export type ReloadGroup = (typeof reloadGroups)[number];
+type ReloadGroup = (typeof reloadGroups)[number];
 
 export type ReloadTarget = {
   domain: string;
@@ -28,110 +30,70 @@ export type ReloadTarget = {
   broad: boolean;
 };
 
-type Known = Pick<ReloadTarget, "label" | "group" | "scope">;
+type KnownReload = {
+  label: string;
+  group: ReloadGroup;
+  scope: () => string;
+};
 
-const known = new Map<string, Known>([
-  [
-    "automation.reload",
-    {
-      label: "Automations",
-      group: "Automations and scripts",
-      get scope() {
-        return t(
-          "Added, changed and removed automations across all YAML files and the automation editor.",
-        );
-      },
-    },
-  ],
-  [
-    "script.reload",
-    {
-      label: "Scripts",
-      group: "Automations and scripts",
-      get scope() {
-        return t(
-          "Added, changed and removed scripts across all YAML files and the script editor.",
-        );
-      },
-    },
-  ],
-  [
-    "scene.reload",
-    {
-      label: "Scenes",
-      group: "Scenes",
-      get scope() {
-        return t(
-          "All YAML scenes. This also removes dynamically created scenes.",
-        );
-      },
-    },
-  ],
-  [
-    "template.reload",
-    {
-      label: "Template entities",
-      group: "Templates",
-      get scope() {
-        return t(
-          "Template sensors and other template entities defined in YAML.",
-        );
-      },
-    },
-  ],
-  [
-    "homeassistant.reload_custom_templates",
-    {
-      label: "Custom templates",
-      group: "Templates",
-      get scope() {
-        return t("Jinja macros from the custom_templates folder.");
-      },
-    },
-  ],
-  [
-    "frontend.reload_themes",
-    {
-      label: "Themes",
-      group: "Themes",
-      get scope() {
-        return t("Dashboard themes defined in YAML.");
-      },
-    },
-  ],
-  [
-    "homeassistant.reload_core_config",
-    {
-      label: "Core settings",
-      group: "Core",
-      get scope() {
-        return t(
-          "Core YAML settings, including customizations, units and allowlists. Integrations in packages have their own reloads.",
-        );
-      },
-    },
-  ],
-  [
-    "person.reload",
-    {
-      label: "People",
-      group: "Core",
-      get scope() {
-        return t("People defined in YAML.");
-      },
-    },
-  ],
-  [
-    "zone.reload",
-    {
-      label: "Zones",
-      group: "Core",
-      get scope() {
-        return t("Zones defined in YAML.");
-      },
-    },
-  ],
-]);
+const knownReloads: Record<string, KnownReload> = {
+  "automation.reload": {
+    label: "Automations",
+    group: "Automations and scripts",
+    scope: () =>
+      t(
+        "Added, changed and removed automations across all YAML files and the automation editor.",
+      ),
+  },
+  "script.reload": {
+    label: "Scripts",
+    group: "Automations and scripts",
+    scope: () =>
+      t(
+        "Added, changed and removed scripts across all YAML files and the script editor.",
+      ),
+  },
+  "scene.reload": {
+    label: "Scenes",
+    group: "Scenes",
+    scope: () =>
+      t("All YAML scenes. This also removes dynamically created scenes."),
+  },
+  "template.reload": {
+    label: "Template entities",
+    group: "Templates",
+    scope: () =>
+      t("Template sensors and other template entities defined in YAML."),
+  },
+  "homeassistant.reload_custom_templates": {
+    label: "Custom templates",
+    group: "Templates",
+    scope: () => t("Jinja macros from the custom_templates folder."),
+  },
+  "frontend.reload_themes": {
+    label: "Themes",
+    group: "Themes",
+    scope: () => t("Dashboard themes defined in YAML."),
+  },
+  "homeassistant.reload_core_config": {
+    label: "Core settings",
+    group: "Core",
+    scope: () =>
+      t(
+        "Core YAML settings, including customizations, units and allowlists. Integrations in packages have their own reloads.",
+      ),
+  },
+  "person.reload": {
+    label: "People",
+    group: "Core",
+    scope: () => t("People defined in YAML."),
+  },
+  "zone.reload": {
+    label: "Zones",
+    group: "Core",
+    scope: () => t("Zones defined in YAML."),
+  },
+};
 
 // Helpers are all alike: one reload per helper type, defined in YAML.
 const helpers: Record<string, string> = {
@@ -148,19 +110,17 @@ const helpers: Record<string, string> = {
 };
 
 for (const [domain, label] of Object.entries(helpers))
-  known.set(`${domain}.reload`, {
+  knownReloads[`${domain}.reload`] = {
     label,
     group: "Helpers",
-    get scope() {
-      return t("{0} defined in YAML.", t(label));
-    },
-  });
+    scope: () => t("{0} defined in YAML.", t(label)),
+  };
 
 export function serviceOf({ domain, service }: ReloadTarget) {
   return `${domain}.${service}` as const;
 }
 
-// Several reloads that somebody confirms at once.
+// Several reloads that the person confirms at once.
 export function together(targets: ReloadTarget[]): ReloadTarget {
   if (targets.length === 1) return targets[0];
   return {
@@ -186,11 +146,6 @@ export const reloadAll: ReloadTarget = {
   },
 };
 
-function titleCase(domain: string) {
-  const words = domain.replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 // A reload that asks for input cannot be started from a list.
 function needsInput(description: unknown) {
   if (!mapping(description) || !mapping(description.fields)) return false;
@@ -203,9 +158,17 @@ function target(domain: string, service: string): ReloadTarget | undefined {
   const name = `${domain}.${service}`;
   if (name === `${reloadAll.domain}.${reloadAll.service}`) return reloadAll;
 
-  const entry = known.get(name);
-  if (entry)
-    return { domain, service, broad: false, ...entry, label: t(entry.label) };
+  if (Object.hasOwn(knownReloads, name)) {
+    const { label, group, scope } = knownReloads[name];
+    return {
+      domain,
+      service,
+      broad: false,
+      label: t(label),
+      group,
+      scope: scope(),
+    };
+  }
 
   // Any other integration that offers the standard reload action.
   if (service !== "reload") return undefined;
@@ -213,7 +176,7 @@ function target(domain: string, service: string): ReloadTarget | undefined {
     domain,
     service,
     broad: false,
-    label: t("{0} integration", titleCase(domain)),
+    label: t("{0} integration", readableKey(domain)),
     group: "Integrations",
     scope: t("Runs the {0} integration’s reload action.", domain),
   };
@@ -266,20 +229,18 @@ export function groupReloads(
 ): { label: string; targets: ReloadTarget[]; suggested: boolean }[] {
   const relevant = new Set<string>(domains.map(reloadFor));
   const first = "For this YAML";
-  const groups = new Map<string, ReloadTarget[]>(
-    [first, ...reloadGroups].map((label) => [label, []]),
+  const groupOf = (target: ReloadTarget) =>
+    !target.broad && relevant.has(serviceOf(target)) ? first : target.group;
+
+  const services = targets.map(serviceOf);
+  const once = targets.filter(
+    (target, index) => services.indexOf(serviceOf(target)) === index,
   );
-  const seen = new Set<string>();
-  for (const target of targets) {
-    const name = target.domain + "." + target.service;
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const promote = !target.broad && relevant.has(name);
-    groups.get(promote ? first : target.group)!.push(target);
-  }
-  return Array.from(groups, ([label, targets]) => ({
-    label,
-    targets,
-    suggested: label === first,
-  })).filter((group) => group.targets.length);
+  return [first, ...reloadGroups]
+    .map((label) => ({
+      label,
+      targets: once.filter((target) => groupOf(target) === label),
+      suggested: label === first,
+    }))
+    .filter((group) => group.targets.length);
 }

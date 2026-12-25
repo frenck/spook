@@ -31,7 +31,7 @@ type Selection = NonNullable<Awaited<ReturnType<EditorAPI["choose"]>>>;
 type How = {
   // Only when it is still the item that was saved under this key.
   key?: string;
-  // Somebody can choose something else while the home answers.
+  // The person can choose something else while the home answers.
   valid?: () => boolean;
   // How to show it. Without showing it, it is only there to work on.
   reveal?: false | { preview: boolean };
@@ -39,8 +39,8 @@ type How = {
 
 const always = () => true;
 
-// Opens items of the home that is connected. When somebody signs out or goes to
-// another home in the meantime, nothing opens.
+// Opens items of the home that is connected. When the person signs out or goes
+// to another home in the meantime, nothing opens.
 export function documentOpening({
   api,
   files,

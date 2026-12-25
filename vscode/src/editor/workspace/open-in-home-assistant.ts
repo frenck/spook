@@ -11,8 +11,8 @@ import type { ExplorerFile } from "./explorer-model.ts";
 
 type SavedItem = { home: string; ref: DocumentRef; key: string };
 
-// What somebody selected that is saved in a home, and whether there is more of
-// it here than there.
+// What the person selected that is saved in a home, and whether there is more
+// of it here than there.
 export function savedItems(
   api: Pick<EditorAPI, "open">,
   { lookup, localChanges }: Pick<DraftFiles, "lookup" | "localChanges">,

@@ -59,6 +59,7 @@ export function workspaceFiles(
     index = undefined;
     clearTimeout(timer);
     if (!previous || remote?.home !== folder.home) return;
+    // Nothing waits for this. The next look at the folder asks again.
     timer = setTimeout(() => void catalog().catch(() => undefined), 250);
   }
 
@@ -198,24 +199,22 @@ export function workspaceFiles(
         const files = await catalog().catch(() => undefined);
         if (!files || token.isCancellationRequested) return [];
         const pattern = query.toLowerCase();
-        return files
-          .list("/")!
-          .flatMap((name) =>
-            (files.list("/" + name) ?? [])
-              .filter((filename) => filename.includes(pattern))
-              .map(
-                (filename) =>
-                  new SymbolInformation(
-                    filename,
-                    SymbolKind.File,
-                    name,
-                    new Location(
-                      Uri.joinPath(folder.root, name, filename),
-                      new Position(0, 0),
-                    ),
+        return (files.list("/") ?? []).flatMap((name) =>
+          (files.list("/" + name) ?? [])
+            .filter((filename) => filename.includes(pattern))
+            .map(
+              (filename) =>
+                new SymbolInformation(
+                  filename,
+                  SymbolKind.File,
+                  name,
+                  new Location(
+                    Uri.joinPath(folder.root, name, filename),
+                    new Position(0, 0),
                   ),
-              ),
-          );
+                ),
+            ),
+        );
       },
     });
   return {
@@ -233,3 +232,5 @@ export function workspaceFiles(
     },
   };
 }
+
+export type MountedFiles = ReturnType<typeof workspaceFiles>;

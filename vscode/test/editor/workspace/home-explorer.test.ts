@@ -83,6 +83,7 @@ function explorer(
       window.activeTextEditor = { document: ref.id };
     },
     store: recent,
+    async move() {},
     async watchDocument(remote, id) {
       watched.push({ remote, id });
     },

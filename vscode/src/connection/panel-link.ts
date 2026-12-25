@@ -9,7 +9,7 @@ const panelPath = "spook";
 
 type PanelItem = { kind: "entity" | "device"; id: string };
 
-// Where somebody switches a rule off, and where they said what to leave out.
+// Where the person switches a rule off, and where they said what to leave out.
 export type PanelPlace = { rule: string } | "skipped";
 
 export function panelLink(base: string, place: PanelPlace) {
@@ -34,7 +34,7 @@ export function xrayLink(base: string, { kind, id }: PanelItem) {
 }
 
 // Home Assistant only names the panels this user can open. Without an answer
-// nobody knows, and a link to a page that may not exist helps nobody.
+// Spook does not know, and a link to a page that may not exist is no help.
 export async function hasPanel(client: Pick<EditorClient, "request">) {
   const panels = await client.request("get_panels").catch(() => undefined);
   return mapping(panels) && mapping(panels[panelPath]);

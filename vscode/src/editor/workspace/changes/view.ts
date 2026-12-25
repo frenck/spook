@@ -16,7 +16,12 @@ import type { Remote } from "../../../connection/session.ts";
 import { setContext } from "../../../context-key.ts";
 import { countText, t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
-import { type Draft, type EditorAPI, identity } from "../../drafts/draft.ts";
+import {
+  type Draft,
+  type EditorAPI,
+  identity,
+  isDraftOf,
+} from "../../drafts/draft.ts";
 import { affectsDraft } from "../../drafts/incoming.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 import type { DraftFiles } from "../draft-files.ts";
@@ -38,9 +43,9 @@ export function registerLocalDrafts(
   current: () => Remote | undefined,
   api: Pick<EditorAPI, "open">,
   {
-    away = () => undefined,
-    keptInBrowser = false,
-  }: { away?: () => Away | undefined; keptInBrowser?: boolean } = {},
+    away,
+    keptInBrowser,
+  }: { away: () => Away | undefined; keptInBrowser: boolean },
 ) {
   const change = new EventEmitter<Row[] | undefined>();
   let generation = 0;
@@ -57,8 +62,8 @@ export function registerLocalDrafts(
   let rows = new Map<number, Row>();
   let next = 0;
   const handles = new WeakMap<Row, number>();
-  // The same draft keeps its handle. VS Code shows a new list a moment after
-  // it is made, and what somebody selects until then has to work as well.
+  // The same draft keeps its handle. VS Code shows a new list a moment after it
+  // is made, and what the person selects until then has to work as well.
   const known = new Map<string, number>();
   const preview = rowPreview();
   const view = window.createTreeView<Home | Row>("spook.localChanges", {
@@ -161,8 +166,8 @@ export function registerLocalDrafts(
     },
   );
   // After any message, VS Code hides the list while it opens for the first
-  // time, and the focus is lost. So wait until there is somebody to read it,
-  // and with drafts until they are in the list.
+  // time, and the focus is lost. So wait until the person can read it, and with
+  // drafts until they are in the list.
   function explain() {
     if (!view.visible) return;
     if (missing)
@@ -196,9 +201,9 @@ export function registerLocalDrafts(
       ]),
     ]);
 
-    // VS Code forgets all rows while it reads a new list, and what somebody
-    // selects in an open menu then does nothing. So the same drafts in the
-    // same order keep their rows, and only what they say changes.
+    // VS Code forgets all rows while it reads a new list, and what the person
+    // selects in an open menu then does nothing. So the same drafts in the same
+    // order keep their rows, and only what they say changes.
     if (order === layout) {
       const kept = groups.flatMap(({ children }) => children);
       fresh
@@ -231,8 +236,8 @@ export function registerLocalDrafts(
     );
     return { value, tooltip };
   }
-  // Ask about the drafts somebody can see, once for each connection. Nobody
-  // asked for this, so it has no progress, and a home that does not answer
+  // Ask about the drafts the person can see, once for each connection. They did
+  // not ask for this, so it has no progress, and a home that does not answer
   // leaves everything as it was.
   async function askQuietly() {
     const remote = current();
@@ -307,8 +312,8 @@ export function registerLocalDrafts(
     else cache = new Map();
     monitor.changed();
   }
-  // Reading all the others again asks the keychain for every item that somebody
-  // ever opened here.
+  // Reading all the others again asks the keychain for every item that the
+  // person ever opened here.
   async function closed(uri: Uri) {
     if (uri.scheme !== "spook") return;
     const draft = openDrafts.get(uri.toString());
@@ -327,7 +332,8 @@ export function registerLocalDrafts(
       | "resolveChanges"
       | "duplicateDocument",
   ) {
-    const row = selected && rows.get(handles.get(selected)!);
+    const handle = selected && handles.get(selected);
+    const row = handle === undefined ? undefined : rows.get(handle);
     if (!row) return;
     try {
       const { entry } = row;
@@ -349,10 +355,8 @@ export function registerLocalDrafts(
         return (
           (!remoteAction || current() === remote) &&
           !doc.isClosed &&
-          draft?.home === entry.home &&
-          draft.kind === entry.ref.kind &&
-          draft.key === entry.key &&
-          (doc.isDirty || !!draft.snapshot)
+          isDraftOf(draft, entry) &&
+          (doc.isDirty || !!draft?.snapshot)
         );
       };
       if (!valid()) return monitor.refresh();
@@ -388,7 +392,7 @@ export function registerLocalDrafts(
       collapsed.delete(element.home);
       void askQuietly();
     }),
-    // How long ago something was goes on while nobody is looking.
+    // How long ago something was goes on while the person is not looking.
     window.onDidChangeWindowState(({ focused }) => {
       if (focused && view.visible && found.length) show();
     }),
@@ -419,7 +423,8 @@ export function registerLocalDrafts(
       open(row, "revertLocal"),
     ),
   );
-  // The badge counts from the start, also when nobody opens this view.
+  // The badge counts from the start, also when the person never opens this
+  // view.
   monitor.refresh();
   return {
     refresh() {

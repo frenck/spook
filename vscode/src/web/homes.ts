@@ -18,11 +18,12 @@ export async function renameWebHome(sessions: WebSessions, home: string) {
   // Each sign-in gets a distinct lifetime, even at the same address.
   const session = sessions.signal(home);
   const entry = sessions.homes().find((item) => item.home === home);
-  const name = entry && (await askHomeName(entry));
+  if (!entry) return;
+  const name = await askHomeName(entry);
   if (name === undefined || sessions.signal(home) !== session) return;
 
-  sessions.rename(home, chosenName(name, entry!));
-  void window.showInformationMessage(renamedNotice(name, entry!));
+  sessions.rename(home, chosenName(name, entry));
+  void window.showInformationMessage(renamedNotice(name, entry));
 }
 
 export async function pickWebHome(sessions: WebSessions) {

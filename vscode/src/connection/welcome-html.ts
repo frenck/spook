@@ -6,7 +6,8 @@ import { pageHead } from "../pages/head.ts";
 import { escape, htmlText as local } from "../webview-text.ts";
 import type { Place } from "./address.ts";
 
-// One sentence for each place, so nobody looks for what does not work there.
+// One sentence for each place, so the person never looks for what does not work
+// there.
 function purpose(place: Place) {
   switch (place) {
     case "desktop":

@@ -42,7 +42,16 @@ const remote = {
   client: {
     result: { capabilities: ["script.open"] },
     request: async () => ({}),
-    activity: () => ({ count: 9, groups: [] }),
+    activity: () => ({
+      pending: 0,
+      subscriptions: 0,
+      count: 9,
+      p50: 12,
+      p95: 40,
+      failed: 0,
+      timeouts: 0,
+      groups: [],
+    }),
   },
 };
 
@@ -74,13 +83,11 @@ export async function localizedPages(language) {
       (bundle[key] ?? key).replace(/\{(\d+)\}/g, (_, index) => args[index]),
   });
   const pages = {
-    connection: detailsPage(
-      remote,
-      await connectionReport(remote),
-      true,
-      "1.0",
-      true,
-    ),
+    connection: detailsPage(remote, await connectionReport(remote), {
+      desktop: true,
+      extension: "1.0",
+      canSignOut: true,
+    }),
     repairForm: detailHtml(
       {
         type: "repair",
@@ -481,7 +488,11 @@ export async function fullPages(bundle) {
       ],
     },
     connection: {
-      html: detailsPage(busy, await connectionReport(busy), true, "7.0", true),
+      html: detailsPage(busy, await connectionReport(busy), {
+        desktop: true,
+        extension: "7.0",
+        canSignOut: true,
+      }),
       messages: [],
     },
     simulation: {

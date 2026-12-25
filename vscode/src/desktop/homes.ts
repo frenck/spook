@@ -1,12 +1,13 @@
 import type { SecretStorage } from "vscode";
 
 import type { Address, Home } from "../connection/home.ts";
-import { cleanName } from "../connection/home-name.ts";
+import { cleanName, homeName } from "../connection/home-name.ts";
+import { t } from "../i18n.ts";
 import { withHomeLock } from "./home-lock.ts";
 import type { Session } from "./oauth.ts";
 
 // What Spook in a home told about it over a connection of an administrator.
-export type Told = {
+export type HomeIdentity = {
   id: string;
   // Who signed in, as a fingerprint that is the same at every address.
   who: string;
@@ -15,41 +16,52 @@ export type Told = {
   address: Address;
 };
 
-export type Saved = Omit<Home, "only" | "except"> &
+export type SavedHome = Omit<Home, "only" | "except"> &
   Session & {
-    // Somebody allowed plain HTTP at these addresses for good. It lives with
+    // The person allowed plain HTTP at these addresses for good. It lives with
     // the sign-in, so signing out or forgetting the home forgets it too.
     allowsHTTP?: Address[];
-    // Somebody heard that this home shares its name with another one.
+    // The person heard that this home shares its name with another one.
     toldSharedName?: boolean;
-    told?: Told;
-    // Homes with the same ID that somebody wants to keep apart.
+    told?: HomeIdentity;
+    // Homes with the same ID that the person wants to keep apart.
     apart?: string[];
     // Homes that are part of this one from now on, until everything they had
     // on this device has moved here. Their sign-in still has to be revoked.
     joining?: Joining[];
   };
 
-export type Joining = { home: string } & Session;
+type Joining = { home: string } & Session;
+
+// A saved home with the sign-in it had a moment ago. Another window can have
+// signed in or out since, and then nothing here is about that home any more.
+type SignIn = Pick<SavedHome, "home" | "refreshToken">;
+
+function find(entries: SavedHome[], { home, refreshToken }: SignIn) {
+  return entries.find(
+    (entry) => entry.home === home && entry.refreshToken === refreshToken,
+  );
+}
 
 // A home that never got another address has its key for one. A home has none
 // when another home took over the only one it had.
 export function addressesOf({
   home,
   addresses,
-}: Pick<Saved, "home" | "addresses">) {
+}: Pick<SavedHome, "home" | "addresses">) {
   return addresses ?? [home as Address];
 }
 
-export function allowsHTTP({ allowsHTTP }: Saved, address: Address) {
+// An early build had one answer for the whole home, which is not enough.
+export function allowsHTTP({ allowsHTTP }: SavedHome, address: Address) {
   return Array.isArray(allowsHTTP) && allowsHTTP.includes(address);
 }
 
-const has = (saved: Saved, address: Address) =>
+const has = (saved: SavedHome, address: Address) =>
   addressesOf(saved).includes(address);
 
 function leaveOut(
-  entry: Saved,
+  entry: SavedHome,
   list: "allowsHTTP" | "unproven",
   address: Address,
 ) {
@@ -58,14 +70,14 @@ function leaveOut(
   else delete entry[list];
 }
 
-// What somebody allowed at an address goes with it.
-function takeOut(entry: Saved, address: Address) {
+// What the person allowed at an address goes with it.
+function takeOut(entry: SavedHome, address: Address) {
   entry.addresses = addressesOf(entry).filter((item) => item !== address);
   leaveOut(entry, "allowsHTTP", address);
   leaveOut(entry, "unproven", address);
 }
 
-function shown(saved: Saved): Home {
+function shown(saved: SavedHome): Home {
   const { home, name, chosenName } = saved;
   return { home, name, chosenName, addresses: addressesOf(saved) };
 }
@@ -79,21 +91,23 @@ export class Homes {
   constructor(secrets: Storage) {
     this.secrets = secrets;
   }
-  private async all(): Promise<Saved[]> {
+  private async all(): Promise<SavedHome[]> {
     const raw = await this.secrets.get(sessionKey);
     if (!raw) return [];
-    const data = JSON.parse(raw);
+    // Every change writes the whole list again. A home that is left out here
+    // because it looks wrong is gone, with a sign-in that is still to be revoked.
+    const data = JSON.parse(raw) as SavedHome | SavedHome[];
     // The first OAuth build stored a single session.
     return Array.isArray(data) ? data : [data];
   }
-  private async save(entries: Saved[]) {
+  private async save(entries: SavedHome[]) {
     if (entries.length)
       await this.secrets.store(sessionKey, JSON.stringify(entries));
     else await this.secrets.delete(sessionKey);
   }
   // Every home shares one secret. Serialize the entire read-modify-write
   // operation, including the session check made after a departure prompt.
-  private change<T>(apply: (entries: Saved[]) => Promise<T>) {
+  private change<T>(apply: (entries: SavedHome[]) => Promise<T>) {
     const result = writes.then(() =>
       withHomeLock(async () => apply(await this.all())),
     );
@@ -135,24 +149,24 @@ export class Homes {
     await writes;
     return (await this.all()).find((entry) => entry.home === home);
   }
-  // Somebody signed in to this home, through this address. What else is known
+  // The person signed in to this home, through this address. What else is known
   // about the home by now stays, also when that changed during the sign-in.
   update(
     home: string,
-    session: Omit<Saved, "home">,
+    session: Omit<SavedHome, "home">,
     address = home as Address,
   ) {
     return this.change(async (entries) => {
       const before = entries.find((entry) => entry.home === home);
       const others = entries.filter((entry) => entry !== before);
-      const entry: Saved = {
+      const entry: SavedHome = {
         ...(before ?? (address !== home && { addresses: [address] })),
         ...session,
         home,
       };
       const taken = others.some((item) => has(item, address));
-      // It was nobody's when somebody went to the browser. An address is of
-      // one home, so this new one cannot be saved any more.
+      // It was free when the person went to the browser. An address is of one
+      // home, so this new one cannot be saved any more.
       if (!before && taken)
         throw new Error("Another home has this address by now");
       if (!has(entry, address) && !taken)
@@ -166,14 +180,11 @@ export class Homes {
   // whether it had. Its place in the list stays the same.
   private edit(
     home: string,
-    expectedRefreshToken: string,
-    apply: (entry: Saved) => void | false,
+    refreshToken: string,
+    apply: (entry: SavedHome) => void | false,
   ) {
     return this.change(async (entries) => {
-      const entry = entries.find(
-        (item) =>
-          item.home === home && item.refreshToken === expectedRefreshToken,
-      );
+      const entry = find(entries, { home, refreshToken });
       if (!entry) return false;
       const before = JSON.stringify(entry);
       if (apply(entry) === false) return false;
@@ -190,7 +201,7 @@ export class Homes {
   }
 
   // What this home is, as heard over the connection that uses this sign-in.
-  recognise(home: string, refreshToken: string, told: Told) {
+  recognise(home: string, refreshToken: string, told: HomeIdentity) {
     return this.edit(home, refreshToken, (entry) => {
       entry.told = told;
       entry.proves = true;
@@ -204,7 +215,7 @@ export class Homes {
   }
 
   // These change one address in the list as it is by now. Another window can
-  // have changed the rest of it since somebody looked. They say whether the
+  // have changed the rest of it since the person looked. They say whether the
   // home still had this sign-in, and this could be done.
 
   // Until it proved once that it knows the sign-in, an address is not trusted
@@ -216,9 +227,7 @@ export class Homes {
     { proven = false, from }: { proven?: boolean; from?: string } = {},
   ) {
     return this.change(async (entries) => {
-      const entry = entries.find(
-        (item) => item.home === home && item.refreshToken === refreshToken,
-      );
+      const entry = find(entries, { home, refreshToken });
       const owner = entries.find(
         (item) => item !== entry && has(item, address),
       );
@@ -265,14 +274,11 @@ export class Homes {
     );
   }
 
-  // Another home answers at an address of this one, and somebody signed in to
+  // Another home answers at an address of this one, and the person signed in to
   // it. It is saved next to this one, which keeps everything but the address.
-  makeRoom(old: Pick<Saved, "home" | "refreshToken">, fresh: Saved) {
+  makeRoom(old: SignIn, fresh: SavedHome) {
     return this.change(async (entries) => {
-      const entry = entries.find(
-        (item) =>
-          item.home === old.home && item.refreshToken === old.refreshToken,
-      );
+      const entry = find(entries, old);
       if (!entry) return false;
       for (const address of addressesOf(fresh)) takeOut(entry, address);
       await this.save([fresh, ...entries]);
@@ -281,20 +287,12 @@ export class Homes {
   }
 
   // One home from here on, with the sign-in of the first. This one write
-  // decides it, for both sign-ins somebody was asked about. What the other one
-  // had moves after that, and `joining` is there until all of it did.
-  join(
-    into: Pick<Saved, "home" | "refreshToken">,
-    from: Pick<Saved, "home" | "refreshToken">,
-  ) {
+  // decides it, for both sign-ins the person was asked about. What the other
+  // one had moves after that, and `joining` is there until all of it did.
+  join(into: SignIn, from: SignIn) {
     return this.change(async (entries) => {
-      const [entry, other] = [into, from].map((asked) =>
-        entries.find(
-          (item) =>
-            item.home === asked.home &&
-            item.refreshToken === asked.refreshToken,
-        ),
-      );
+      const entry = find(entries, into);
+      const other = find(entries, from);
       if (!entry || !other || entry === other) return false;
 
       const more = addressesOf(other).filter((address) => !has(entry, address));
@@ -323,50 +321,33 @@ export class Homes {
   joined(home: string, from: string) {
     return this.change(async (entries) => {
       const entry = entries.find((item) => item.home === home);
-      const left = entry?.joining?.filter((item) => item.home !== from);
-      if (!entry?.joining || left!.length === entry.joining.length) return;
-      if (left!.length) entry.joining = left;
+      if (!entry?.joining) return;
+      const left = entry.joining.filter((item) => item.home !== from);
+      if (left.length === entry.joining.length) return;
+      if (left.length) entry.joining = left;
       else delete entry.joining;
       await this.save(entries);
     });
   }
 
-  // Keeps the session and its place in the list. Without a name, the home goes
-  // by its own again. Returns false when the home is not remembered.
-  rename(home: string, name?: string, expectedRefreshToken?: string) {
-    return this.change(async (entries) => {
-      const entry = entries.find((item) => item.home === home);
-      if (
-        !entry ||
-        (expectedRefreshToken !== undefined &&
-          entry.refreshToken !== expectedRefreshToken)
-      )
-        return false;
-
+  // Without a name, the home goes by its own again.
+  rename(home: string, name: string | undefined, refreshToken: string) {
+    return this.edit(home, refreshToken, (entry) => {
       const cleaned = cleanName(name);
       if (cleaned) entry.chosenName = cleaned;
       else delete entry.chosenName;
-
-      await this.save(entries);
-      return true;
     });
   }
 
   // The name of the home itself, for when it is not connected.
-  learn(home: string, name: string | undefined, expectedRefreshToken: string) {
-    return this.change(async (entries) => {
-      const entry = entries.find(
-        (item) =>
-          item.home === home && item.refreshToken === expectedRefreshToken,
-      );
+  learn(home: string, name: string | undefined, refreshToken: string) {
+    return this.edit(home, refreshToken, (entry) => {
       const cleaned = cleanName(name);
-      if (!entry || !cleaned || entry.name === cleaned) return;
-      entry.name = cleaned;
-      await this.save(entries);
+      if (cleaned) entry.name = cleaned;
     });
   }
 
-  // Whether nobody heard yet that this saved home shares its name.
+  // Whether the person still has to hear that this saved home shares its name.
   tellSharedName(home: string, others: string[]) {
     return this.change(async (entries) => {
       const entry = entries.find((item) => item.home === home);
@@ -381,17 +362,20 @@ export class Homes {
 
   // A new login can replace the selected session while a prompt is open.
   // Leave the replacement and its local state intact.
-  forget(home: string, expectedRefreshToken?: string) {
+  forget(home: string, refreshToken: string) {
     return this.change(async (entries) => {
-      const entry = entries.find((item) => item.home === home);
-      if (
-        !entry ||
-        (expectedRefreshToken !== undefined &&
-          entry.refreshToken !== expectedRefreshToken)
-      )
-        return;
+      const entry = find(entries, { home, refreshToken });
+      if (!entry) return;
       await this.save(entries.filter((item) => item !== entry));
       return entry;
     });
   }
+}
+
+// For when `Homes` could not change a home that had another sign-in by then.
+export function sessionChangedText(home: string) {
+  return t(
+    "The saved session for {0} changed. Choose the home again.",
+    homeName(home),
+  );
 }

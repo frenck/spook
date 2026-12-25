@@ -115,7 +115,9 @@ export function check(
     typeof minimum !== "string" ||
     !parseVersion(minimum) ||
     !Array.isArray(capabilities) ||
-    !capabilities.every((c) => typeof c === "string" && c.length > 0)
+    !capabilities.every(
+      (name): name is string => typeof name === "string" && name.length > 0,
+    )
   ) {
     return { reason: "invalid_response" };
   }

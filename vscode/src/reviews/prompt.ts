@@ -87,6 +87,7 @@ export function registerReview(
       )
         return;
       timer = setTimeout(() => {
+        // Asking for a review is never worth an error.
         void consider(document, ticket).catch(() => {});
       }, 30_000);
     }),

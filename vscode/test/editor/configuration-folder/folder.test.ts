@@ -1223,6 +1223,31 @@ test("a file that moves over unsaved text does not make that text its own", asyn
   assert.equal(server.text("b.yaml"), "a\n");
 });
 
+test("a renamed file is looked up again when the home comes back meanwhile", async () => {
+  const server = fakeHome({ "a.yaml": "a: 1\n" });
+  const view = openWindow(server);
+  const { provider, at, root } = view;
+  await provider.readDirectory(root);
+  await provider.rename(at("a.yaml"), at("b.yaml"), { overwrite: false });
+
+  view.disconnect("reconnecting");
+  server.put("b.yaml", "b: somebody else\n");
+  const looking = provider.stat(at("b.yaml"));
+  view.reconnect();
+  assert.equal((await looking).size, "b: somebody else\n".length);
+});
+
+test("a renamed file stays when the home goes away while Spook looks", async () => {
+  const view = openWindow(fakeHome({ "a.yaml": "a: 1\n" }));
+  const { provider, at, root } = view;
+  await provider.readDirectory(root);
+  await provider.rename(at("a.yaml"), at("b.yaml"), { overwrite: false });
+
+  const looking = provider.stat(at("b.yaml"));
+  view.disconnect("reconnecting");
+  assert.equal((await looking).size, "a: 1\n".length);
+});
+
 test("a delete that nothing announced leaves a file with unsaved changes", async (t) => {
   const refused =
     /a\.yaml has unsaved changes in an editor, so nothing was replaced or deleted/;

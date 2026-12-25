@@ -1,6 +1,7 @@
 import { type ExtensionContext, window } from "vscode";
 
 import type { DocumentRef } from "../editor/drafts/draft.ts";
+import { documentReference } from "../editor/drafts/kinds.ts";
 import { t } from "../i18n.ts";
 import { mapping } from "../protocol/values.ts";
 import type { Remote } from "./session.ts";
@@ -28,6 +29,9 @@ export type RegisterHandoff = (
   connection: HandoffConnection,
 ) => void | ((remote?: Remote) => void);
 
+const isStep = (part: unknown): part is string | number =>
+  typeof part === "string" || (Number.isSafeInteger(part) && Number(part) >= 0);
+
 // A place that makes no sense is no reason not to open the document.
 function savedPlace(value: unknown): SavedPlace | undefined {
   if (!mapping(value)) return;
@@ -38,11 +42,7 @@ function savedPlace(value: unknown): SavedPlace | undefined {
     text.length > 255 ||
     !Array.isArray(path) ||
     path.length > 64 ||
-    !path.every(
-      (part) =>
-        typeof part === "string" ||
-        (Number.isSafeInteger(part) && Number(part) >= 0),
-    )
+    !path.every(isStep)
   )
     return;
   return { path, text };
@@ -50,26 +50,17 @@ function savedPlace(value: unknown): SavedPlace | undefined {
 
 function destination(value: unknown) {
   if (!mapping(value)) return;
-  const { kind, id, key, place } = value;
+  const { key, place } = value;
+  const ref = documentReference(value);
   if (
-    typeof id !== "string" ||
+    !ref ||
+    ref.id.length > 255 ||
     typeof key !== "string" ||
     !key.trim() ||
     key.length > 255 ||
     /[\p{Cc}\p{Cf}]/u.test(key)
   )
     return;
-  if (kind === "dashboard") {
-    if (!/^[a-z0-9_-]{1,255}$/.test(id)) return;
-  } else if (kind === "automation" || kind === "script" || kind === "scene") {
-    if (
-      id.length > 255 ||
-      !id.startsWith(kind + ".") ||
-      !/^(automation|script|scene)\.[a-z0-9_]+$/.test(id)
-    )
-      return;
-  } else return;
-  const ref: DocumentRef = { kind, id };
   return { ref, key, place: savedPlace(place) };
 }
 

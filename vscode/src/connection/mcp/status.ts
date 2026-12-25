@@ -13,10 +13,10 @@ import { browserHome } from "../browser.ts";
 import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
-import type { Skipped } from "./endpoint.ts";
+import type { SkipReason } from "./endpoint.ts";
 
 export type McpStatus =
-  | Skipped
+  | SkipReason
   | "unsupported"
   | "untrusted"
   | "disabled"

@@ -126,8 +126,8 @@ function lookAtSteps({ kind, root }: Item, uses: Uses) {
 
     const action = actionName(step);
     const [domain, script] = action?.split(".") ?? [];
-    if (domain === "script" && !scriptActions.includes(script))
-      uses.targets.push({ kind: "entity", id: action!, by: "script.turn_on" });
+    if (action && domain === "script" && !scriptActions.includes(script))
+      uses.targets.push({ kind: "entity", id: action, by: "script.turn_on" });
 
     const names = ["action", "service", "service_template", "scene"];
     const aims = [
@@ -147,14 +147,15 @@ function lookAtSteps({ kind, root }: Item, uses: Uses) {
   }
 }
 
-// Nobody knows what a blueprint does with what it is given, so it can be what
-// any action does.
+// Spook does not know what a blueprint does with what it is given, so it can be
+// what any action does.
 export const anything = "homeassistant.turn_on";
 
 function lookAtBlueprint({ root }: Item, uses: Uses) {
   const instance = root.get("use_blueprint", true);
   if (!isMap(instance)) return;
-  uses.blueprints.push(String(instance.get("path") ?? ""));
+  const path = instance.get("path");
+  uses.blueprints.push(typeof path === "string" ? path : "");
 
   const input = instance.get("input", true);
   if (!isMap(input)) return;
@@ -185,7 +186,7 @@ function lookAtScene({ root }: Item, uses: Uses) {
   }
 }
 
-// A custom card owns its configuration, so nobody else knows what is in it.
+// A custom card owns its configuration, so only that card knows what is in it.
 function lookAtCards({ root }: Item, uses: Uses) {
   visit(root, {
     Map(_, map) {

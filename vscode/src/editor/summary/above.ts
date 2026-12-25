@@ -19,14 +19,19 @@ import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Inventory } from "../targets/target-health.ts";
 import { reportError } from "../workspace/document-commands.ts";
-import { type Known, needsHome, summaryOf, type Told } from "./lines.ts";
+import {
+  type KnownHome,
+  needsHome,
+  summaryOf,
+  type SummaryText,
+} from "./lines.ts";
 import { readVersion, type Shape, type Version } from "./version.ts";
 
 // How long to wait after the last key.
 const quiet = 500;
 
 // A difference that opens with its summary moves nothing. But a home that is
-// slow is no reason to keep somebody waiting.
+// slow is no reason to keep the person waiting.
 const patience = 1000;
 
 export type Texts = {
@@ -45,7 +50,7 @@ type Summary = Omit<Texts, "before" | "after"> & {
   before: string;
   was?: Version;
   after: string;
-  told?: Told;
+  told?: SummaryText;
   // One of the two has a mistake in its YAML. What is told is from before that.
   broken?: boolean;
   // What the home had the last time it was asked.
@@ -53,7 +58,7 @@ type Summary = Omit<Texts, "before" | "after"> & {
   turn: number;
 };
 
-type Shown = Summary &
+type SummaryThread = Summary &
   Pair & { thread?: CommentThread; timer?: ReturnType<typeof setTimeout> };
 
 const sameText = (a: string, b: string) =>
@@ -66,11 +71,11 @@ const sameUri = (a: Uri, b: Uri) => a.toString() === b.toString();
 // with the difference. An empty comment keeps the Comments panel closed, so the
 // lines are where the name of its author would be.
 export function registerSummary() {
-  const shown = new Set<Shown>();
+  const shown = new Set<SummaryThread>();
   let controller: CommentController | undefined;
   let visit = 0;
 
-  async function askHome(summary: Summary): Promise<Known> {
+  async function askHome(summary: Summary): Promise<KnownHome> {
     const { heard } = summary;
     const home = summary.home();
     if (!home) return heard ? { ...heard } : { why: "disconnected" };
@@ -129,7 +134,7 @@ export function registerSummary() {
     return elsewhere ? pair.original : pair.modified;
   }
 
-  function hide(one: Shown) {
+  function hide(one: SummaryThread) {
     one.thread?.dispose();
     one.thread = undefined;
   }
@@ -151,7 +156,7 @@ export function registerSummary() {
     return thread;
   }
 
-  function draw(one: Shown) {
+  function draw(one: SummaryThread) {
     const { told, broken } = one;
     if (!(told || broken) || !inFront().some((input) => isPair(input, one)))
       return hide(one);
@@ -180,11 +185,11 @@ export function registerSummary() {
     if (thread.contextValue !== context) thread.contextValue = context;
   }
 
-  async function refresh(one: Shown) {
+  async function refresh(one: SummaryThread) {
     if ((await work(one)) && shown.has(one)) draw(one);
   }
 
-  function forget(one: Shown) {
+  function forget(one: SummaryThread) {
     clearTimeout(one.timer);
     shown.delete(one);
     hide(one);
@@ -252,7 +257,10 @@ export function registerSummary() {
             sameUri(other.modified, modified)
           )
             forget(other);
-        const one: Shown = Object.assign(summary, { original, modified });
+        const one: SummaryThread = Object.assign(summary, {
+          original,
+          modified,
+        });
         shown.add(one);
 
         // It takes a moment to open, and people type on.
@@ -267,7 +275,7 @@ export function registerSummary() {
         void working.then(() => shown.has(one) && draw(one));
       };
     },
-    // The names of a home go with it. What somebody wrote stays.
+    // The names of a home go with it. What the person wrote stays.
     changeHome(sameVisit: boolean) {
       if (!sameVisit) visit++;
       for (const one of shown) {

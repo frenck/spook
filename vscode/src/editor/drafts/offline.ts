@@ -8,7 +8,7 @@ import { showFailure } from "../open-update.ts";
 import type { Draft } from "./draft.ts";
 
 // Saving without a connection is not a mistake. The draft is kept, and stays
-// one until somebody saves it again with the home there.
+// one until the person saves it again with the home there.
 export function offlineSaves(
   current: () => Remote | undefined,
   away: () => Away | undefined,

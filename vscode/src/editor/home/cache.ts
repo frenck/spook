@@ -1,6 +1,6 @@
 import { type InputField, inputFields } from "../validation/input-schema.ts";
 
-// The age of the states for what runs all the time while somebody types. That
+// The age of the states for what runs all the time while the person types. That
 // asks which entities there are and what they can do, which hardly changes. All
 // states of a large home are megabytes, so do not get them for every pause.
 export const whileTyping = 60_000;
@@ -28,6 +28,25 @@ export function cached<T>(load: () => Promise<T>, lifetime: number) {
   };
 }
 
+// One answer per key, for half a minute. The oldest key makes room.
+export function cachedByKey<T>() {
+  const answers = new Map<string, () => Promise<T>>();
+  return {
+    clear: () => answers.clear(),
+    delete: (key: string) => answers.delete(key),
+    get(key: string, load: () => Promise<T>) {
+      let answer = answers.get(key);
+      if (!answer) {
+        answer = cached(load, 30_000);
+        const [oldest] = answers.keys();
+        if (answers.size >= 128) answers.delete(oldest);
+        answers.set(key, answer);
+      }
+      return answer();
+    },
+  };
+}
+
 // Fields and platforms that are missing because a request failed. Most callers
 // make do with what is there. A check that wants to know the difference asks.
 export const unanswered = new WeakSet<ReadonlyMap<string, unknown>>();
@@ -42,21 +61,12 @@ export function nothingKnown() {
 export function schemaCache(
   request: (name: string) => Promise<{ schema: unknown }>,
 ) {
-  const entries = new Map<string, () => Promise<Map<string, InputField>>>();
+  const schemas = cachedByKey<Map<string, InputField>>();
   return {
-    clear: () => entries.clear(),
-    delete: (name: string) => entries.delete(name),
-    async get(name: string) {
-      let load = entries.get(name);
-      if (!load) {
-        load = cached(
-          async () => inputFields((await request(name))?.schema),
-          30_000,
-        );
-        if (entries.size >= 128) entries.delete(entries.keys().next().value!);
-        entries.set(name, load);
-      }
-      return load().catch(nothingKnown);
-    },
+    ...schemas,
+    get: (name: string) =>
+      schemas
+        .get(name, async () => inputFields((await request(name))?.schema))
+        .catch(nothingKnown),
   };
 }

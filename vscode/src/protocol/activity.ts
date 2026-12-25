@@ -1,17 +1,14 @@
-export type ActivitySnapshot = {
+// The median and the 95th percentile are in milliseconds.
+type Measurements = {
   count: number;
   p50: number;
   p95: number;
   failed: number;
   timeouts: number;
-  groups: {
-    label: string;
-    count: number;
-    p50?: number;
-    p95?: number;
-    failed?: number;
-    timeouts?: number;
-  }[];
+};
+
+export type ActivitySnapshot = Measurements & {
+  groups: (Measurements & { label: string })[];
 };
 
 export type Outcome = "success" | "failed" | "timeout" | "disconnected";
@@ -116,7 +113,7 @@ type Sample = {
   timeout: boolean;
 };
 
-function summarize(samples: Sample[]) {
+function summarize(samples: Sample[]): Measurements {
   const times = samples.map((sample) => sample.duration).sort((a, b) => a - b);
   // Nearest rank in milliseconds, rounded only for reporting.
   const percentile = (fraction: number) =>

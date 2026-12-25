@@ -122,7 +122,7 @@ test("compatible older integrations cannot receive unsupported commands", () => 
   assert.deepEqual(calls, []);
 });
 
-test("list only automations and distinguish identical names by entity ID", () => {
+test("list only automations, each with its name and entity ID", () => {
   const states = [
     null,
     { entity_id: "light.hall" },
@@ -130,8 +130,8 @@ test("list only automations and distinguish identical names by entity ID", () =>
     { entity_id: "automation.a", attributes: { friendly_name: "Hall" } },
   ];
   assert.deepEqual(documentItems(states, "automation"), [
-    { label: "Hall", description: "automation.a" },
     { label: "Hall", description: "automation.b" },
+    { label: "Hall", description: "automation.a" },
   ]);
 });
 

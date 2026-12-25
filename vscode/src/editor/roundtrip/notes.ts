@@ -33,8 +33,10 @@ type Comment = ManagedComment & { own: boolean };
 type Place = {
   key: "note" | "description";
   row: YAMLMap;
-  // The column of its keys, and where its first line starts.
+  // Where its first key starts, and the column of its keys.
+  start: number;
   indent: number;
+  // The column and the line its first line starts at, with a dash before it.
   column: number;
   line: number;
 };
@@ -133,7 +135,7 @@ export function keepAsNotes(text: string, offers: NoteOffer[]): Edit[] {
     if (place.key === "description") {
       // With the empty lines between the comments and what they are about.
       const start = lineStart(text, own[0].start);
-      const end = lineStart(text, keyStart(place.row.items[0])!);
+      const end = lineStart(text, place.start);
       edits.push({ start, end, text: "" });
       continue;
     }
@@ -179,6 +181,7 @@ function placeAt(text: string, row: YAMLMap, key: Place["key"]) {
   return {
     key,
     row,
+    start,
     indent: lead.length,
     column: dash < 0 ? lead.length : dash,
     line: lineNumber(text, start),
@@ -189,20 +192,22 @@ function placeAt(text: string, row: YAMLMap, key: Place["key"]) {
 function descriptionOffer(text: string, root: YAMLMap, comments: Comment[]) {
   const place = placeAt(text, root, "description");
   if (!place || root.anchor || root.tag) return;
-  const first = comments.filter(
-    ({ start }) => start < keyStart(root.items[0])!,
-  );
+  const first = comments.filter(({ start }) => start < place.start);
   if (!first.length || first.some(({ own }) => !own)) return;
 
   // A document marker or a directive ends what the comments are about.
-  const before = text.slice(0, keyStart(root.items[0]));
+  const before = text.slice(0, place.start);
   if (/^[^\s#]/m.test(before)) return;
 
-  const pair = pairOf(root, "description");
-  const value = pair?.value;
-  if (value && (!isScalar(value) || String(value.value ?? "").trim())) return;
+  const value = pairOf(root, "description")?.pair.value;
+  if (value && !(isScalar(value) && isBlank(value.value))) return;
   return { place, comments: first };
 }
+
+const isBlank = (value: unknown) =>
+  value === null ||
+  value === undefined ||
+  (typeof value === "string" && !value.trim());
 
 // Lines of comment below each other, with nothing between them.
 function ownBlocks(text: string, comments: Comment[]) {
@@ -211,7 +216,7 @@ function ownBlocks(text: string, comments: Comment[]) {
     if (!comment.own) continue;
     const block = blocks.at(-1);
     const above = block?.at(-1);
-    if (above && follows(text, above, comment)) block!.push(comment);
+    if (block && above && follows(text, above, comment)) block.push(comment);
     else blocks.push([comment]);
   }
   return blocks;
@@ -234,10 +239,9 @@ function placeOf(text: string, comment: Comment, places: Place[]) {
   const at = comment.start - (before.length - before.trimEnd().length) - 1;
   let found: Place | undefined;
   for (const place of places) {
-    const { range } = place.row;
-    const start = keyStart(place.row.items[0])!;
-    if (!range || at < start || at >= range[1]) continue;
-    if (!found || start >= keyStart(found.row.items[0])!) found = place;
+    const { start, row } = place;
+    if (!row.range || at < start || at >= row.range[1]) continue;
+    if (!found || start >= found.start) found = place;
   }
   return found;
 }
@@ -249,9 +253,10 @@ function hasRoom(
   comments: Comment[],
 ) {
   const { row, key } = offer.place;
-  const pair = pairOf(row, key);
-  if (!pair) return true;
+  const found = pairOf(row, key);
+  if (!found) return true;
 
+  const { pair, start } = found;
   const { value } = pair;
   if (isAlias(value) || !(value === null || isScalar(value))) return false;
   if (value?.anchor || value?.tag) return false;
@@ -260,7 +265,6 @@ function hasRoom(
 
   // More lines would push a comment behind the value onto the last of them.
   // So that one goes first.
-  const start = keyStart(pair)!;
   const until = lineEnd(text, valueEnd(text, pair));
   const behind = comments.filter(
     (comment) => comment.start > start && comment.start < until,
@@ -290,22 +294,22 @@ function plainText(comments: Comment[]) {
 }
 
 function writtenEdit(text: string, place: Place, written: string): Edit {
-  const { key, row, indent } = place;
-  const spelled = (value: string) =>
-    spelledPair(key, value, indent, text.includes("\r\n") ? "\r\n" : "\n");
+  const { key, row, indent, start } = place;
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const spelled = (value: string) => spelledPair(key, value, indent, eol);
 
-  const pair = pairOf(row, key);
-  if (pair) {
+  const found = pairOf(row, key);
+  if (found) {
+    const { pair } = found;
     const existing = isScalar(pair.value) ? pair.value.value : null;
     const before = typeof existing === "string" ? existing.trimEnd() : "";
     return {
-      start: keyStart(pair)!,
+      start: found.start,
       end: valueEnd(text, pair),
       text: spelled(before ? before + "\n" + written : written),
     };
   }
 
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
   let after: number | undefined;
   for (const item of row.items) {
     const end = valueEnd(text, item);
@@ -320,7 +324,6 @@ function writtenEdit(text: string, place: Place, written: string): Edit {
       text: eol + " ".repeat(indent) + spelled(written),
     };
 
-  const start = keyStart(row.items[0])!;
   return {
     start,
     end: start,
@@ -375,7 +378,11 @@ function usedKeys(root: YAMLMap) {
 }
 
 function pairOf(row: YAMLMap, key: string) {
-  return row.items.find((pair) => isScalar(pair.key) && pair.key.value === key);
+  for (const pair of row.items) {
+    const start = keyStart(pair);
+    if (start !== undefined && isScalar(pair.key) && pair.key.value === key)
+      return { pair, start };
+  }
 }
 
 function keyStart(pair: Pair | undefined) {
@@ -383,8 +390,8 @@ function keyStart(pair: Pair | undefined) {
 }
 
 function valueEnd(text: string, { key, value }: Pair) {
-  const start = isNode(key) ? key.range![0] : 0;
-  const colon = text.indexOf(":", isNode(key) ? key.range![1] : 0) + 1;
+  const [start, keyEnd] = (isNode(key) && key.range) || [0, 0];
+  const colon = text.indexOf(":", keyEnd) + 1;
   if (!isNode(value) || !value.range) return colon;
   const end = Math.max(colon, value.range[1]);
   return start + text.slice(start, end).trimEnd().length;

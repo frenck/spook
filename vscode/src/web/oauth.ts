@@ -1,5 +1,7 @@
 import type { Address } from "../connection/home.ts";
 import { t } from "../i18n.ts";
+import { timely } from "../pause.ts";
+import { readMapping } from "../protocol/values.ts";
 import { SignInProblem } from "./problem.ts";
 
 // Home Assistant sign-in with IndieAuth and PKCE (S256). Protocol only: this
@@ -22,8 +24,8 @@ function base64url(bytes: Uint8Array) {
 }
 
 // 32 random bytes: 43 characters, the shortest verifier PKCE allows.
-export function randomToken(crypto: Random, size = 32) {
-  return base64url(crypto.getRandomValues(new Uint8Array(size)));
+export function randomToken(crypto: Random) {
+  return base64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 export async function challengeFor(crypto: Random, verifier: string) {
@@ -35,35 +37,12 @@ export async function challengeFor(crypto: Random, verifier: string) {
   return base64url(new Uint8Array(digest));
 }
 
-export function authorizeUrl(
-  address: Address,
-  request: {
-    clientId: string;
-    redirectUri: string;
-    state: string;
-    challenge: string;
-  },
-) {
-  const url = new URL("auth/authorize", address);
-  url.search = new URLSearchParams({
-    response_type: "code",
-    client_id: request.clientId,
-    redirect_uri: request.redirectUri,
-    state: request.state,
-    code_challenge_method: "S256",
-    code_challenge: request.challenge,
-  }).toString();
-
-  return url.href;
-}
-
 async function post(
   address: Address,
   path: string,
   fields: Record<string, string>,
   { fetch: send = fetch, signal }: Options,
 ) {
-  const timeout = AbortSignal.timeout(15000);
   let response: Response;
   let body: string;
 
@@ -75,7 +54,7 @@ async function post(
       credentials: "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer",
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: timely(signal, 15_000),
     });
     body = await response.text();
   } catch {
@@ -90,16 +69,8 @@ async function post(
     );
   }
 
-  let data: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (parsed && typeof parsed === "object") {
-      data = parsed as Record<string, unknown>;
-    }
-  } catch {
-    // Not JSON, handled below like any other refusal.
-  }
-
+  // Without anything it can read, this counts as any other refusal.
+  const data = readMapping(body) ?? {};
   return { status: response.status, ok: response.ok, data };
 }
 
@@ -123,7 +94,7 @@ export async function exchangeCode(
     code: string;
     verifier: string;
   },
-  options: Options = {},
+  options: Options,
 ): Promise<Tokens> {
   const { status, ok, data } = await post(
     address,
@@ -158,7 +129,7 @@ export async function exchangeCode(
 export async function refreshAccessToken(
   address: Address,
   session: { clientId: string; refreshToken: string },
-  options: Options = {},
+  options: Options,
 ) {
   const { status, ok, data } = await post(
     address,

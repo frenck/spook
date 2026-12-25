@@ -143,8 +143,8 @@ export function createOperations(
     });
   }
 
-  // An answer that got lost counts as a reload that happened, so nobody is
-  // offered the same one again because of it.
+  // An answer that got lost counts as a reload that happened, so the person is
+  // not offered the same one again because of it.
   async function run(remote: Remote, target: ReloadTarget) {
     const finished = ui.reloading?.(target);
     try {
@@ -156,7 +156,7 @@ export function createOperations(
     }
   }
 
-  // The reloads for files that somebody saved, after one confirmation.
+  // The reloads for files that the person saved, after one confirmation.
   function reloadServices(services: string[]) {
     return operate("reload", async (remote) => {
       const offered = await reloadsOffered(remote);

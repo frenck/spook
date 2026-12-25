@@ -10,11 +10,11 @@ import {
 } from "./home.ts";
 
 // What a home is called. There is one rule, and every text uses it: the name,
-// with the address behind it as soon as two homes here have the same name.
-// The name is the one somebody chose for it in VS Code, or else its own.
+// with the address behind it as soon as two homes here have the same name. The
+// name is the one the person chose for it in VS Code, or else its own.
 
 // The homes that are signed in to on this device, and the one that connected
-// last. Those are the homes somebody can mix up.
+// last. Those are the homes a person can mix up.
 let saved: readonly Home[] = [];
 let connected: string | undefined;
 // Where that connection goes.
@@ -104,12 +104,12 @@ export function nameBesideAddress(home: string | Home) {
 
 const compared = (name: string) => name.normalize("NFKC").toLowerCase();
 
-// Only an address, until somebody connected to it or gave it a name.
+// Only an address, until the person connected to it or gave it a name.
 export function hasName(home: string) {
   return nameBesideAddress(home) !== homeAddress(home);
 }
 
-// The other homes here that somebody reads the same name for.
+// The other homes here that show the same name.
 export function sameNamed(home: string) {
   const name = compared(nameBesideAddress(home));
   return known().filter(
@@ -117,7 +117,7 @@ export function sameNamed(home: string) {
   );
 }
 
-// For what stops a home, and for whoever has to be sure which one it is.
+// For what stops a home, and for a person who has to be sure which one it is.
 export function homeNameAndAddress(home: string | Home, limit = Infinity) {
   const name = nameBesideAddress(home);
   const address = homeAddress(typeof home === "string" ? home : home.home);

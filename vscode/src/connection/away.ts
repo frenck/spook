@@ -11,7 +11,7 @@ export type Away = {
   // first connection has nothing from before.
   since?: number;
   state: "reconnecting" | "starting" | "unanswered" | "stopped";
-  // Somebody asked to try again, and that is happening now.
+  // The person asked to try again, and that is happening now.
   trying?: boolean;
 };
 

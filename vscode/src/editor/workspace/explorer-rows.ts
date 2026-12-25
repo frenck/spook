@@ -6,6 +6,7 @@ import { t } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
 import { canCreate } from "../drafts/create.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { kindCodicons } from "../drafts/kinds.ts";
 import { activityText, lastRunText } from "./activity.ts";
 import type {
   ExplorerCategory,
@@ -38,11 +39,11 @@ function areShortcuts(node: Node): node is Shortcuts {
 }
 
 const folderIcons = {
-  automation: ["mdi:robot", "zap"],
-  script: ["mdi:script-text", "file-code"],
-  dashboard: ["mdi:view-dashboard", "dashboard"],
-  scene: ["mdi:palette", "symbol-color"],
-} as const;
+  automation: "mdi:robot",
+  script: "mdi:script-text",
+  dashboard: "mdi:view-dashboard",
+  scene: "mdi:palette",
+};
 
 function openInstead(kind: DocumentKind) {
   switch (kind) {
@@ -167,8 +168,10 @@ async function rootRow(node: Root, { filtered, resolveIcon }: Look) {
       ? undefined
       : String(node.count);
 
-  const [icon, fallback] = folderIcons[node.kind];
-  item.iconPath = await resolveIcon(icon, fallback);
+  item.iconPath = await resolveIcon(
+    folderIcons[node.kind],
+    kindCodicons[node.kind],
+  );
   return item;
 }
 
@@ -268,7 +271,7 @@ function documentContext(
 
   const kind =
     ref.kind === "dashboard" ? "spook.dashboardDocument" : "spook.document";
-  // Nobody can turn an automation on or off in a home that is away.
+  // There is no way to turn an automation on or off in a home that is away.
   const canSwitch =
     ref.kind === "automation" &&
     !away &&

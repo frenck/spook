@@ -109,8 +109,8 @@ export function reloadDone(remote: Remote, target: ReloadTarget): Notice {
   };
 }
 
-// Whatever stops a home names it with its address, so nobody restarts another
-// one by mistake.
+// Whatever stops a home names it with its address, so the person does not
+// restart another one by mistake.
 export function restartConfirmation(
   remote: Remote,
   unsaved: number,

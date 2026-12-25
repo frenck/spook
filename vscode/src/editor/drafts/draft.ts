@@ -1,12 +1,17 @@
 import { LineCounter } from "yaml";
 
 import { t } from "../../i18n.ts";
-import { CodedError, errorCode, hex } from "../../protocol/values.ts";
+import {
+  CodedError,
+  errorCode,
+  mapping,
+  sha256,
+} from "../../protocol/values.ts";
 import { lineEndsLike } from "../workspace/editor-text.ts";
 import { parseYaml } from "../yaml/parse.ts";
 import { quotesLike, yamlText } from "../yaml/write.ts";
 import { sameContent } from "./merge-plan.ts";
-import type { Written } from "./written.ts";
+import type { Authorship } from "./written.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard" | "scene";
 
@@ -25,7 +30,7 @@ export type ManagedDocument = {
   revision: string;
   config: Record<string, unknown>;
   ownership: "managed";
-  written?: Written;
+  written?: Authorship;
 };
 export type EditorAPI = {
   choose(kind?: DocumentKind): Promise<
@@ -81,11 +86,10 @@ export function parseMapping(text: string): ManagedDocument["config"] {
       ),
     );
   }
-  const config = document.toJS({ maxAliasCount: 0 });
-  if (!config || typeof config !== "object" || Array.isArray(config))
-    throw new Error(t("The draft must be a YAML mapping."));
+  const config: unknown = document.toJS({ maxAliasCount: 0 });
+  if (!mapping(config)) throw new Error(t("The draft must be a YAML mapping."));
   // The WebSocket transport would silently turn non-finite numbers into null.
-  JSON.stringify(config, (_, value) => {
+  JSON.stringify(config, (_, value: unknown) => {
     if (
       typeof value === "number" &&
       (!Number.isFinite(value) ||
@@ -99,12 +103,10 @@ export function parseMapping(text: string): ManagedDocument["config"] {
   return config;
 }
 
-export async function identity(home: string, kind: DocumentKind, key: string) {
+export function identity(home: string, kind: DocumentKind, key: string) {
   // Keep the original automation keys so pending drafts survive upgrades.
   const parts = kind === "automation" ? [home, key] : [home, kind, key];
-  const bytes = new TextEncoder().encode(JSON.stringify(parts));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return hex(new Uint8Array(digest));
+  return sha256(JSON.stringify(parts));
 }
 
 type Revision = { text: string; revision: string };
@@ -116,8 +118,8 @@ export type Snapshot = Revision & {
   // The ID that another draft calls this new script by. Its name can change
   // before the first save, and then its ID does too.
   calledAs?: string;
-  // When somebody last changed the text. Not there when nobody knows: that is
-  // never the same as today.
+  // When the person last changed the text. Not there when that is not known:
+  // that is never the same as today.
   edited?: number;
 };
 
@@ -432,4 +434,11 @@ export class Draft {
     this.baseline = submitted;
     return result;
   }
+}
+
+export function isDraftOf(
+  draft: Draft | undefined,
+  { home, ref, key }: { home: string; ref: DocumentRef; key: string },
+) {
+  return draft?.home === home && draft.kind === ref.kind && draft.key === key;
 }

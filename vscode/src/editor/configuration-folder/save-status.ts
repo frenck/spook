@@ -92,7 +92,7 @@ export function remoteSaveStatus(
 }
 
 // In Studio Code Server the configuration folder is the home itself, connected
-// or not. An ordinary looking folder does not tell anybody that.
+// or not. An ordinary looking folder does not tell the person that.
 export function studioSaveStatus(context: Context) {
   const homes = new Set<string>();
   const refresh = saveStatus(

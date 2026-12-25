@@ -9,7 +9,7 @@ import { containers, reloadDomains } from "./reload-context.ts";
 import { reloadFor } from "./reloads.ts";
 
 // What makes Home Assistant read a part of a file. Unknown is an answer too:
-// then it is one of the two, and somebody has to choose.
+// then it is one of the two, and the person has to choose.
 export type Way = `${string}.${string}` | "restart" | "unknown";
 
 // One part of a saved file, and what it says. The text is only there to be
@@ -31,14 +31,14 @@ function parse(text: string) {
 
 // One saved version of a file. A long one takes a while to parse, so what looks
 // at it shares this.
-export type Saved = {
+export type ParsedFile = {
   text: string;
   root: unknown;
   // Where the YAML stops making sense, for Home Assistant as well.
   error?: number;
 };
 
-export function readSaved(text: string): Saved {
+export function readSaved(text: string): ParsedFile {
   const { contents, errors } = parse(text);
   return { text, root: contents, error: errors[0]?.pos[0] };
 }
@@ -175,12 +175,12 @@ export function readsFile(data: Project, path: string) {
 }
 
 // The parts of a file that Home Assistant only reads again when it is told to.
-// None for a dashboard, which it reads by itself, and for a file that nobody
-// includes. The YAML has to be valid.
+// None for a dashboard, which it reads by itself, and for a file that no other
+// file includes. The YAML has to be valid.
 export async function savedParts(
   data: Project,
   path: string,
-  { text: source, root }: Saved,
+  { text: source, root }: ParsedFile,
 ): Promise<Parts> {
   const parts: Parts = new Map();
   if (source.length > longest) return parts;
@@ -218,7 +218,7 @@ export function changedParts(before: Parts | undefined, after: Parts) {
   const ways = new Set<Way>();
   if (!before) {
     for (const { way } of after.values()) ways.add(way);
-    // One of these changed, and nobody knows which.
+    // One of these changed, and there is no telling which.
     return ways.size > 1 ? new Set<Way>(["unknown"]) : ways;
   }
   for (const key of new Set([...before.keys(), ...after.keys()])) {

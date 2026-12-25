@@ -1,9 +1,11 @@
 import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 import { documentItems } from "../drafts/api.ts";
 import { canCreate } from "../drafts/create.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
+import { kindCodicons, kindNames } from "../drafts/kinds.ts";
 import { SpookTooOld } from "../too-old.ts";
 import { type Activity, activityWord, runsReported } from "./activity.ts";
 import { documentCategories } from "./document-categories.ts";
@@ -15,12 +17,6 @@ import {
   type Ownership,
 } from "./ownership.ts";
 
-const names = {
-  automation: "Automation",
-  script: "Script",
-  dashboard: "Dashboard",
-  scene: "Scene",
-};
 function newLabel(kind: DocumentKind) {
   switch (kind) {
     case "automation":
@@ -33,12 +29,6 @@ function newLabel(kind: DocumentKind) {
       return t("New Dashboard…");
   }
 }
-const icons = {
-  automation: "zap",
-  script: "file-code",
-  dashboard: "dashboard",
-  scene: "symbol-color",
-};
 
 export type DocumentChoice = {
   label: string;
@@ -93,127 +83,147 @@ function sourceDetail(
     .join(" · ");
 }
 
+// The key an automation, a script or a scene has in YAML.
+export function yamlKey({ kind, ownership, traceKey }: CatalogDocument) {
+  if (kind === "script") return ownership?.scriptKey;
+  return kind === "scene" ? ownership?.sceneKey : traceKey;
+}
+
+// The rows Home Assistant answered with, or nothing when it did not.
+function answeredRows(result: PromiseSettledResult<unknown>) {
+  return result.status === "fulfilled" && Array.isArray(result.value)
+    ? mappings(result.value)
+    : undefined;
+}
+
+function answered<T>(result: PromiseSettledResult<T>) {
+  return result.status === "fulfilled" ? result.value : undefined;
+}
+
+type Row = Record<string, unknown>;
+
+function entityDocuments(
+  kind: DocumentKind,
+  rows: Row[],
+  owners: ReadonlyMap<string, Ownership> | undefined,
+): CatalogDocument[] {
+  const states = new Map(rows.map((row) => [row.entity_id, row]));
+  return documentItems(rows, kind).map(({ label, description: id }) => {
+    const { state, attributes } = states.get(id) ?? {};
+    const { icon, id: key } = mapping(attributes) ? attributes : {};
+    return {
+      kind,
+      id,
+      label,
+      ownership: owners?.get(id),
+      state: typeof state === "string" ? state : undefined,
+      runs: runsReported(attributes),
+      icon: documentIcon(kind, state, icon),
+      ...(typeof icon === "string" && { configuredIcon: icon }),
+      traceKey:
+        kind === "automation" && typeof key === "string" && key.trim()
+          ? key
+          : undefined,
+    };
+  });
+}
+
+function dashboardDocuments(
+  rows: Row[],
+  sourceOf: (path: string) => DashboardSource | undefined,
+): CatalogDocument[] {
+  const kind = "dashboard";
+  const inFiles = documentItems(rows, kind, "yaml").map(
+    ({ label, description: id }) =>
+      ({
+        kind,
+        id,
+        label,
+        state: undefined,
+        icon: documentIcon(kind, undefined),
+        ownership: { source: "file" },
+      }) as const,
+  );
+
+  const icons = new Map(
+    rows
+      .filter(({ mode }) => mode === "storage")
+      .map(({ url_path: path, icon }) => [path, icon]),
+  );
+  const stored = documentItems(rows, kind).map(
+    ({ label, description: id }): CatalogDocument => {
+      const icon = icons.get(id);
+      const dashboardSource = sourceOf(id);
+      const managed =
+        dashboardSource !== "generated" && dashboardSource !== "unverified";
+      return {
+        kind,
+        id,
+        label,
+        dashboardSource,
+        ownership: managed ? { source: "managed" } : undefined,
+        state: undefined,
+        icon: documentIcon(kind, undefined, icon),
+        ...(typeof icon === "string" && { configuredIcon: icon }),
+      };
+    },
+  );
+  return [...inFiles, ...stored];
+}
+
 export async function documentCatalog(
   remote: Remote,
   only?: DocumentKind,
   inspectScenes = false,
 ) {
   const { client } = remote;
-  const kinds = (Object.keys(names) as DocumentKind[]).filter(
+  const kinds = (Object.keys(kindNames) as DocumentKind[]).filter(
     (kind) => (!only || kind === only) && can({ client }, `${kind}.open`),
   );
   if (!kinds.length) throw new SpookTooOld(remote, "open");
+
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
   const verify = wantDashboards && can({ client }, "dashboard.sources");
-  const [states, dashboards, owners, sources] = await Promise.allSettled([
+  const answers = await Promise.allSettled([
     wantEntities ? client.request("get_states") : [],
     wantDashboards ? client.request("lovelace/dashboards/list") : [],
     wantEntities ? documentOwnership(remote) : new Map<string, Ownership>(),
     verify ? dashboardSources(remote) : undefined,
   ]);
+  const states = answeredRows(answers[0]);
+  const dashboards = answeredRows(answers[1]);
+  const owners = answered(answers[2]);
+  const sources = answered(answers[3]);
+
+  // An older Spook cannot open scenes. Looking at what they do still works.
   if (
     inspectScenes &&
     !only &&
     wantEntities &&
-    states.status === "fulfilled" &&
-    Array.isArray(states.value) &&
+    states &&
     !kinds.includes("scene")
   )
     kinds.push("scene");
+
   const documents: CatalogDocument[] = [];
   const missing: DocumentKind[] = [];
-  const values = new Map<
-    string,
-    { state?: unknown; icon?: unknown; traceKey?: unknown; runs?: Activity }
-  >();
-  if (states.status === "fulfilled" && Array.isArray(states.value))
-    for (const entry of states.value) {
-      if (
-        typeof entry?.entity_id === "string" &&
-        /^(automation|script|scene)\./.test(entry.entity_id)
-      )
-        values.set(entry.entity_id, {
-          state: entry.state,
-          icon: entry.attributes?.icon,
-          traceKey: entry.attributes?.id,
-          runs: runsReported(entry.attributes),
-        });
-    }
-  const dashboardIcons = new Map<string, unknown>();
-  if (dashboards.status === "fulfilled" && Array.isArray(dashboards.value))
-    for (const dashboard of dashboards.value) {
-      if (
-        typeof dashboard?.url_path === "string" &&
-        dashboard.mode === "storage"
-      )
-        dashboardIcons.set(dashboard.url_path, dashboard.icon);
-    }
   for (const kind of kinds) {
-    const source = kind === "dashboard" ? dashboards : states;
-    if (source.status === "rejected" || !Array.isArray(source.value)) {
-      missing.push(kind);
-      continue;
-    }
-    if (kind === "dashboard") {
-      for (const { label, description: id } of documentItems(
-        source.value,
-        kind,
-        "yaml",
-      )) {
-        documents.push({
-          kind,
-          id,
-          label,
-          state: undefined,
-          icon: documentIcon(kind, undefined, undefined),
-          ownership: { source: "file" },
-        });
-      }
-    }
-    for (const { label, description: id } of documentItems(
-      source.value,
-      kind,
-    )) {
-      const entry =
-        kind === "dashboard"
-          ? { icon: dashboardIcons.get(id) }
-          : values.get(id);
-      if (
-        kind === "scene" &&
-        !inspectScenes &&
-        (owners.status !== "fulfilled" || !owners.value.has(id))
-      )
-        continue;
-      const key = entry?.traceKey;
-      const dashboardSource =
-        kind === "dashboard" && verify
-          ? (sources.status === "fulfilled" && sources.value?.get(id)) ||
-            "unverified"
-          : undefined;
-      documents.push({
-        kind,
-        id,
-        label,
-        dashboardSource,
-        ownership:
-          kind === "dashboard"
-            ? dashboardSource === "generated" ||
-              dashboardSource === "unverified"
-              ? undefined
-              : { source: "managed" }
-            : owners.status === "fulfilled"
-              ? owners.value.get(id)
-              : undefined,
-        state: typeof entry?.state === "string" ? entry.state : undefined,
-        ...(entry && "runs" in entry && { runs: entry.runs }),
-        icon: documentIcon(kind, entry?.state, entry?.icon),
-        ...(typeof entry?.icon === "string" && { configuredIcon: entry.icon }),
-        traceKey:
-          kind === "automation" && typeof key === "string" && key.trim()
-            ? key
-            : undefined,
-      });
+    const rows = kind === "dashboard" ? dashboards : states;
+    if (!rows) missing.push(kind);
+    else if (kind === "dashboard")
+      documents.push(
+        ...dashboardDocuments(rows, (path) =>
+          verify ? (sources?.get(path) ?? "unverified") : undefined,
+        ),
+      );
+    else {
+      const found = entityDocuments(kind, rows, owners);
+      documents.push(
+        ...(kind === "scene" && !inspectScenes
+          ? found.filter(({ ownership }) => ownership)
+          : found),
+      );
     }
   }
   documents.sort(
@@ -242,20 +252,11 @@ export async function documentChoices(
   );
   const items: DocumentChoice[] = [];
   function add(doc: CatalogDocument, badge?: string) {
-    const {
-      kind,
-      id,
-      label,
-      state,
-      runs,
-      ownership,
-      traceKey,
-      dashboardSource,
-    } = doc;
+    const { kind, id, label, state, runs, ownership, dashboardSource } = doc;
     items.push({
-      label: `$(${icons[kind]}) ${label}`,
+      label: `$(${kindCodicons[kind]}) ${label}`,
       description: [
-        t(names[kind]),
+        t(kindNames[kind]),
         categories.get(id)?.name,
         id,
         // The same word as in the sidebar. Being on is nothing to tell.
@@ -266,17 +267,7 @@ export async function documentChoices(
         .join(" · "),
       ...(dashboardSource === "generated" && { generated: true as const }),
       detail: sourceDetail(remote, doc),
-      file:
-        ownership?.source === "file"
-          ? {
-              key:
-                kind === "script"
-                  ? ownership.scriptKey
-                  : kind === "scene"
-                    ? ownership.sceneKey
-                    : traceKey,
-            }
-          : undefined,
+      file: ownership?.source === "file" ? { key: yamlKey(doc) } : undefined,
       documentKind: kind,
       id,
     });

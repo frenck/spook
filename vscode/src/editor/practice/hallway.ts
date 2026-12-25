@@ -4,7 +4,7 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { render } from "../drafts/draft.ts";
 
-// A home that exists only in here, for somebody without one at hand. It has the
+// A home that exists only in here, for a person without one at hand. It has the
 // shape of a real connection, so the marks, the hover and the recorded run need
 // no code of their own. It is never the connected home: nothing lists it, and
 // its name is not an address.
@@ -208,7 +208,7 @@ export const practiceRemote: Remote = {
             friendly_name: name(),
             unit_of_measurement: unit,
           };
-          return [[id, { s: state, a: attributes }]];
+          return [[id, { s: state, a: attributes }] as const];
         });
         listener({ a: Object.fromEntries(known) });
       }

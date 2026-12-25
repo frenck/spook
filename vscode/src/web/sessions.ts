@@ -8,7 +8,7 @@ import { refreshAccessToken, revokeToken } from "./oauth.ts";
 import { SignInProblem } from "./problem.ts";
 
 type Names = Pick<Home, "name" | "chosenName"> & {
-  // Somebody heard that this home shares its name with another one.
+  // The person heard that this home shares its name with another one.
   toldSharedName?: boolean;
 };
 type Session = { clientId: string; refreshToken: string };
@@ -20,7 +20,7 @@ export class WebSessions {
     string,
     Session & { lifetime: AbortController }
   >();
-  // Until somebody signs out, also while a sign-in is renewed.
+  // Until the person signs out, also while a sign-in is renewed.
   private readonly names = new Map<string, Names>();
   private disposed = false;
 
@@ -44,7 +44,7 @@ export class WebSessions {
     return this.call(home, { chosenName });
   }
 
-  // Whether nobody heard yet that this saved home shares its name.
+  // Whether the person still has to hear that this saved home shares its name.
   tellSharedName(home: string, others: string[]) {
     if (!this.sessions.has(home) || this.names.get(home)?.toldSharedName)
       return false;
@@ -63,6 +63,7 @@ export class WebSessions {
   }
 
   discard(home: string, refreshToken: string) {
+    // A session that cannot be ended now expires in Home Assistant.
     if (this.sessions.get(home)?.refreshToken !== refreshToken)
       void revokeToken(homeURL(home), refreshToken).catch(() => undefined);
   }
@@ -160,6 +161,7 @@ export class WebSessions {
 
   dispose() {
     this.disposed = true;
+    // A session that cannot be ended now expires in Home Assistant.
     for (const home of this.sessions.keys())
       void this.signOut(home).catch(() => undefined);
   }

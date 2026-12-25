@@ -1,5 +1,6 @@
 import type { Address } from "../../connection/home.ts";
-import { mapping } from "../values.ts";
+import { timely } from "../../pause.ts";
+import { isFlowId, mapping } from "../values.ts";
 
 // Starts a setup, takes the next step in it, or without input ends it.
 export type FlowRequest = (
@@ -15,7 +16,7 @@ export function flowRequests(
 ): FlowRequest {
   const flows = new URL("api/config/config_entries/flow", base).href;
 
-  return async (flowId, input, signal) => {
+  return async (flowId, input, signal): Promise<unknown> => {
     const accessToken = token();
     if (!accessToken) throw Error();
 
@@ -41,11 +42,7 @@ export async function configure(
 ): Promise<"created" | "cancelled" | "manual"> {
   if (signal.aborted) return "cancelled";
   const post = (flowId: string | undefined, input: object) =>
-    request(
-      flowId,
-      input,
-      AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    );
+    request(flowId, input, timely(signal, 15_000));
 
   let pending: string | undefined;
   try {
@@ -53,8 +50,7 @@ export async function configure(
     if (
       !mapping(flow) ||
       flow.handler !== "spook" ||
-      typeof flow.flow_id !== "string" ||
-      !/^(?:[a-f0-9]{32}|[0-7][0-9A-HJKMNP-TV-Z]{25})$/.test(flow.flow_id) ||
+      !isFlowId(flow.flow_id) ||
       (flow.type !== "form" && flow.type !== "menu")
     )
       return "manual";

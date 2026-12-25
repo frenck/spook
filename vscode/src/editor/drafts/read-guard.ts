@@ -6,8 +6,8 @@ import type { Draft } from "./draft.ts";
 
 export type ReadGuard = ReturnType<typeof readGuards>;
 
-// Gives a check for after every wait. It fails once somebody typed, or when the
-// draft or the connection is not the same one any more.
+// Gives a check for after every wait. It fails once the person typed, or when
+// the draft or the connection is not the same one any more.
 export function readGuards(
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,

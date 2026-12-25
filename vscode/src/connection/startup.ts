@@ -8,10 +8,9 @@ import {
 } from "../editor/workspace/home-workspace.ts";
 import type { ConnectionHost } from "./controller.ts";
 import { studioHome } from "./home.ts";
+import { connectedHomeKey } from "./joined.ts";
 import { allowPlainHTTP, plainHome, resumable } from "./reconnect.ts";
 import type { Remote } from "./session.ts";
-
-const workspaceKey = "spook.connectedHome";
 
 type Connecting = Promise<Remote | undefined> | undefined;
 
@@ -24,7 +23,7 @@ export function startupHome(
   steps: {
     // There is a home already, or one on its way. Or the window is closing.
     busy(): boolean;
-    // Without anybody asking.
+    // By itself, without the person asking for it.
     goBack(home: string): Connecting;
     // Asks what it takes.
     connect(): Connecting;
@@ -48,7 +47,10 @@ export function startupHome(
     awaitingTrust = false;
     cancel();
     if (canRemember())
-      void context.workspaceState.update(workspaceKey, resumable(home) ?? "");
+      void context.workspaceState.update(
+        connectedHomeKey,
+        resumable(home) ?? "",
+      );
   }
 
   function restore(afterTrust = false) {
@@ -56,7 +58,7 @@ export function startupHome(
     // VS Code starts over when a second folder joins a window, and that new
     // window was never connected. The folder of a home still says which home.
     const saved =
-      context.workspaceState.get<string>(workspaceKey) ??
+      context.workspaceState.get<string>(connectedHomeKey) ??
       (folder ? undefined : mountedHome(context));
     const plain = plainHome(saved ?? folder?.home);
     if (!plain || !mayResume || (folder && folder.home !== plain)) {
@@ -64,7 +66,8 @@ export function startupHome(
       return;
     }
 
-    // Only the saved sign-in knows whether somebody allowed plain HTTP.
+    // Only the saved sign-in knows whether the person allowed plain HTTP.
+    // When that cannot be read, plain HTTP is not allowed.
     const check = mayResume(plain)
       .catch(() => false)
       .then((allows) => {
@@ -80,7 +83,7 @@ export function startupHome(
   function goTo(saved: string | undefined, afterTrust: boolean): Connecting {
     const home = resumable(saved ?? folder?.home);
     if (home && (!folder || folder.home === home)) return steps.goBack(home);
-    // Somebody who disconnected left an empty one, and that stays so.
+    // A person who disconnected left an empty one, and that stays so.
     if (saved !== undefined) return;
     // A LAN home needs explicit HTTP consent in this window.
     if (folder) return afterTrust ? undefined : steps.connect();

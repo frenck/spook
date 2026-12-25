@@ -1,5 +1,6 @@
 import { displayName } from "../../connection/home.ts";
 import { compareText, t } from "../../i18n.ts";
+import { mapping, readMapping } from "../../protocol/values.ts";
 import {
   draftTitle,
   maxTitleSourceLength,
@@ -9,6 +10,7 @@ import {
   Draft,
   type EditorAPI,
   identity,
+  type PendingCategory,
   type Snapshot,
 } from "./draft.ts";
 
@@ -22,7 +24,7 @@ export type TabAddress = {
   // What unsaved typing in this tab started from. VS Code brings back the
   // typing after a window reload, and never reads the file again.
   revision?: string;
-  // About when somebody last typed here, for the same reason.
+  // About when the person last typed here, for the same reason.
   edited?: number;
 };
 
@@ -67,7 +69,7 @@ export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   conflict?: boolean;
   accessIssue?: Draft["accessIssue"];
   revision?: string;
-  // Unknown when nobody kept it. That is not the same as today.
+  // Unknown when it was not kept. That is not the same as today.
   edited?: number;
 };
 
@@ -75,42 +77,52 @@ export function validTime(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
+function readRevision(value: unknown) {
+  if (!mapping(value)) return;
+  const { text, revision } = value;
+  if (typeof text === "string" && typeof revision === "string")
+    return { text, revision };
+}
+
+function readCategory(value: unknown): PendingCategory | undefined {
+  if (!mapping(value)) return;
+  const { id, name } = value;
+  if (
+    typeof id === "string" &&
+    /^[a-zA-Z0-9_-]+$/.test(id) &&
+    typeof name === "string" &&
+    name &&
+    name === displayName(name, "")
+  )
+    return { id, name };
+}
+
 export function readSnapshot(raw: string | undefined): Snapshot | undefined {
   if (raw === undefined) return;
-  try {
-    const value = JSON.parse(raw);
-    // Invalid optional metadata must not prevent recovery of the edited YAML.
-    const category = value?.pendingCategory;
-    const pendingCategory =
-      typeof category?.id === "string" &&
-      /^[a-zA-Z0-9_-]+$/.test(category.id) &&
-      category.name &&
-      category.name === displayName(category.name, "")
-        ? { id: category.id, name: category.name }
-        : undefined;
-    if (
-      typeof value?.text === "string" &&
-      typeof value.revision === "string" &&
-      (value.base === undefined || typeof value.base === "string") &&
-      (value.previous === undefined ||
-        (typeof value.previous?.text === "string" &&
-          typeof value.previous.revision === "string" &&
-          typeof value.base === "string"))
-    )
-      return {
-        text: value.text,
-        revision: value.revision,
-        base: value.base,
-        ...(value.previous && { previous: value.previous }),
-        ...(pendingCategory && { pendingCategory }),
-        ...(typeof value.calledAs === "string" &&
-          /^[a-z0-9_]+$/.test(value.calledAs) && { calledAs: value.calledAs }),
-        ...(validTime(value.edited) && { edited: value.edited }),
-      };
-  } catch {
-    // Parse errors may include fragments of the private YAML.
-  }
-  throw new Error(t("The local recovery copy could not be read."));
+  // What is wrong with it stays out of the error: that can have fragments of
+  // the private YAML in it.
+  const value = readMapping(raw);
+  const latest = readRevision(value);
+  const { base, calledAs, edited } = value ?? {};
+  const previous = readRevision(value?.previous);
+  if (
+    !latest ||
+    (base !== undefined && typeof base !== "string") ||
+    (value?.previous !== undefined && (!previous || base === undefined))
+  )
+    throw new Error(t("The local recovery copy could not be read."));
+
+  // Invalid optional metadata must not prevent recovery of the edited YAML.
+  const pendingCategory = readCategory(value?.pendingCategory);
+  return {
+    ...latest,
+    base,
+    ...(previous && { previous }),
+    ...(pendingCategory && { pendingCategory }),
+    ...(typeof calledAs === "string" &&
+      /^[a-z0-9_]+$/.test(calledAs) && { calledAs }),
+    ...(validTime(edited) && { edited }),
+  };
 }
 
 // Long enough to have forgotten what a draft was about.
@@ -118,7 +130,7 @@ export function longAgo(edited: number | undefined, now = Date.now()) {
   return edited !== undefined && now - edited >= 7 * 86_400_000;
 }
 
-// Newest first. A draft without a time comes last, because nobody knows.
+// Newest first. A draft without a time comes last, because its age is unknown.
 export function newestFirst(a: LocalDraft, b: LocalDraft) {
   return (b.edited ?? 0) - (a.edited ?? 0);
 }

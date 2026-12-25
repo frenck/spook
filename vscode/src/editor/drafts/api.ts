@@ -1,68 +1,52 @@
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { compareText, t } from "../../i18n.ts";
+import { t } from "../../i18n.ts";
 import type { Capability } from "../../protocol/capabilities.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
+import { readableKey } from "../home/domain-names.ts";
 import { requireSpook } from "../too-old.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
 
+// The dashboards or the entities of one kind, in the order of Home Assistant.
 export function documentItems(
   result: unknown,
   kind: DocumentKind,
   dashboardMode: "storage" | "yaml" = "storage",
 ) {
-  if (kind === "dashboard") {
-    if (!Array.isArray(result))
-      throw new Error(t("Home Assistant did not return its dashboards."));
-    return result
-      .flatMap((dashboard) => {
-        const path: unknown = dashboard?.url_path;
-        if (
-          dashboard?.mode !== dashboardMode ||
-          typeof path !== "string" ||
-          !/^[a-z0-9_-]+$/.test(path)
-        )
-          return [];
-        return [
-          { label: displayName(dashboard.title, path), description: path },
-        ];
-      })
-      .sort(byName);
-  }
+  if (kind === "dashboard") return dashboardItems(result, dashboardMode);
+
   if (!Array.isArray(result))
     throw new Error(t("Home Assistant did not return its states."));
-  return result
-    .flatMap((state) => {
-      const id: unknown = state?.entity_id;
-      if (
-        typeof id !== "string" ||
-        !id.startsWith(kind + ".") ||
-        !/^[a-z_]+\.[a-z0-9_]+$/.test(id)
-      )
-        return [];
-      const name = displayName(state.attributes?.friendly_name, id);
-      const key = id.slice(kind.length + 1);
-      const label =
-        kind === "scene" && (name === id || name === key)
-          ? key
-              .replaceAll("_", " ")
-              .trim()
-              .replace(/^./, (c) => c.toUpperCase()) || id
-          : name;
-      return [
-        {
-          label,
-          description: id,
-        },
-      ];
-    })
-    .sort(byName);
+  return mappings(result).flatMap(({ entity_id: id, attributes }) => {
+    if (
+      typeof id !== "string" ||
+      !id.startsWith(kind + ".") ||
+      !/^[a-z_]+\.[a-z0-9_]+$/.test(id)
+    )
+      return [];
+
+    const name = displayName(
+      mapping(attributes) ? attributes.friendly_name : undefined,
+      id,
+    );
+    const key = id.slice(kind.length + 1);
+    const unnamedScene = kind === "scene" && (name === id || name === key);
+    return [
+      { label: unnamedScene ? readableKey(key) || id : name, description: id },
+    ];
+  });
 }
 
-type Item = { label: string; description: string };
-function byName(a: Item, b: Item) {
-  return (
-    compareText(a.label, b.label) || compareText(a.description, b.description)
+function dashboardItems(result: unknown, wantedMode: "storage" | "yaml") {
+  if (!Array.isArray(result))
+    throw new Error(t("Home Assistant did not return its dashboards."));
+  return mappings(result).flatMap(({ mode, title, url_path: path }) =>
+    mode === wantedMode &&
+    typeof path === "string" &&
+    /^[a-z0-9_-]+$/.test(path)
+      ? [{ label: displayName(title, path), description: path }]
+      : [],
   );
 }
 

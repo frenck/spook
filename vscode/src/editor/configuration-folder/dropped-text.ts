@@ -36,8 +36,8 @@ export function droppedText() {
 }
 
 // Puts one letter in the place of itself. VS Code leaves out an edit that
-// changes nothing, but not one with a label. It also refuses the edit when
-// somebody typed in the meantime, and then the text is unsaved already.
+// changes nothing, but not one with a label. It also refuses the edit when the
+// person typed in the meantime, and then the text is unsaved already.
 async function touch(doc: TextDocument) {
   if (doc.isDirty) return;
   const { range, text } = firstLetter(doc);

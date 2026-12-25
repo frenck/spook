@@ -16,7 +16,7 @@ import { shorten } from "../../drafts/shorten.ts";
 import type { DraftFiles } from "../draft-files.ts";
 import { draftTitle } from "./title.ts";
 
-// Somebody who reopens a draft after weeks may not remember it. Say how old it
+// A person who reopens a draft after weeks may not remember it. Say how old it
 // is once, next to where a save would go, until they edit it or move on.
 export function oldDraftNotice(
   context: ExtensionContext,

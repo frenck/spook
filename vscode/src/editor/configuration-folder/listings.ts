@@ -1,5 +1,5 @@
 import { join } from "../configuration/paths.ts";
-import type { Entry, Listing } from "./protocol.ts";
+import type { Entry, FolderListing } from "./protocol.ts";
 
 export const parentOf = (path: string) =>
   path.slice(0, Math.max(0, path.lastIndexOf("/")));
@@ -9,13 +9,13 @@ export const isBelow = (path: string, folder: string) =>
 
 const systemNames = new Set([".HA_VERSION", ".ha_run.lock"]);
 
-// What Home Assistant keeps for itself, and nobody edits: its settings, its
+// What Home Assistant keeps for itself, and no person edits: its settings, its
 // database, its version and its lock. What is closed for another reason, like
-// a backup, is somebody's own.
+// a backup, belongs to the person.
 export const isSystemFile = (path: string, { closed }: Entry) =>
   closed === "settings" || closed === "database" || systemNames.has(path);
 
-type Known = {
+export type KnownFolder = {
   marker: string;
   entries: Map<string, Entry>;
   // More than the home lists.
@@ -28,7 +28,7 @@ export type Difference = {
   type: "created" | "changed" | "deleted";
 };
 
-// More than one request can ask about. The one nobody looked at for the
+// More than one request can ask about. The one that was not looked at for the
 // longest time makes room.
 const most = 200;
 
@@ -36,13 +36,13 @@ const most = 200;
 const kindOf = ({ folder, link }: Entry) =>
   (link ? "link to " : "") + (folder ? "folder" : "file");
 
-// What the home said is in its folders. Only the folders somebody or
-// something looked in, never the whole tree.
+// What the home said is in its folders. Only the folders that the person or VS
+// Code looked in, never the whole tree.
 export function folderListings() {
-  const known = new Map<string, Known>();
-  // What somebody got to see under each name, or "changed" when that was more
+  const known = new Map<string, KnownFolder>();
+  // What the Explorer showed under each name, or "changed" when that was more
   // than one kind of thing, and which version of it. Nothing in here makes room
-  // for something else: not knowing what somebody saw is no yes to deleting it.
+  // for something else: not knowing what it showed is no yes to deleting it.
   const seen = new Map<string, { kind: string; marker?: string }>();
 
   function forget(folder: string) {
@@ -59,7 +59,7 @@ export function folderListings() {
     }
   }
 
-  function* differences(folder: string, before: Known, now: Known) {
+  function* differences(folder: string, before: KnownFolder, now: KnownFolder) {
     for (const [name, entry] of before.entries) {
       const path = join(folder, name);
       const next = now.entries.get(name);
@@ -94,18 +94,17 @@ export function folderListings() {
     // Everything to ask about again, with what it was.
     all: () => [...known].map(([path, { marker }]) => ({ path, marker })),
 
-    has: (folder: string) => known.has(folder),
+    hasRoot: () => known.has(""),
 
     // Keeps what the home says, and tells what is different from before.
-    take(listing: Extract<Listing, { marker: string }>): Difference[] {
-      const { path, marker, entries, cut } = listing;
+    take({ path, marker, entries, cut }: FolderListing): Difference[] {
       const before = known.get(path);
       if (!entries) {
         if (before) before.at = Date.now();
         return [];
       }
 
-      const now: Known = {
+      const now: KnownFolder = {
         marker,
         entries: new Map(entries.map((entry) => [entry.name, entry])),
         cut: !!cut,
@@ -143,8 +142,9 @@ export function folderListings() {
       }
     },
 
-    // Whether this is what somebody saw there. After a no they are told, so the
-    // next time it is. Then any version will do: a log would never be the same.
+    // Whether this is what the person saw there. After a no they are told, so
+    // the next time it is. Then any version will do: a log would never be the
+    // same.
     saw(path: string, entry: Entry): "this" | "something else" | "nothing" {
       const before = seen.get(path);
       const kind = kindOf(entry);

@@ -322,7 +322,7 @@ export function registerMerge(
   // For a save that found another version in the home. Says whether it could
   // take care of that without a question.
   async function combine(doc: TextDocument, draft: Draft) {
-    // Somebody who went on in another tab should not be pulled out of it.
+    // A person who went on in another tab should not be pulled out of it.
     if (
       draft.original === undefined ||
       window.activeTextEditor?.document !== doc

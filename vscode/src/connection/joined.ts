@@ -5,23 +5,23 @@ import { writeDown } from "../written.ts";
 // Two homes that turned out to be one keep one key. Workspaces can still have
 // drafts and links under the other one, and find out here where those belong.
 const key = "spook.joinedHomes";
-const workspaceKey = "spook.connectedHome";
+// The home that a window of this workspace was connected to.
+export const connectedHomeKey = "spook.connectedHome";
 const linkPrefix = "spook.configurationHome:";
 
-export type Joined = Readonly<Record<string, string>>;
+export type JoinedHomes = Readonly<Record<string, string>>;
 type State = Pick<Memento, "get" | "update">;
 
-export function joinedHomes(state: Pick<Memento, "get">): Joined {
-  const joined = state.get<Joined>(key);
+export function joinedHomes(state: Pick<Memento, "get">): JoinedHomes {
+  const joined = state.get<JoinedHomes>(key);
   return joined && typeof joined === "object" ? joined : {};
 }
 
 export async function rememberJoined(state: State, from: string, into: string) {
-  await writeDown<Joined>(state, key, () => {
-    const joined = Object.entries(joinedHomes(state)).map(([old, home]) => [
-      old,
-      home === from ? into : home,
-    ]);
+  await writeDown<JoinedHomes>(state, key, () => {
+    const joined = Object.entries(joinedHomes(state)).map(
+      ([old, home]): [string, string] => [old, home === from ? into : home],
+    );
     return { ...Object.fromEntries(joined), [from]: into };
   });
 }
@@ -30,7 +30,7 @@ export async function rememberJoined(state: State, from: string, into: string) {
 export async function forgetJoined(state: State, home: string) {
   if (!Object.values(joinedHomes(state)).includes(home)) return;
 
-  await writeDown<Joined>(state, key, () => {
+  await writeDown<JoinedHomes>(state, key, () => {
     const joined = Object.entries(joinedHomes(state));
     return Object.fromEntries(joined.filter(([, into]) => into !== home));
   });
@@ -40,10 +40,10 @@ export async function forgetJoined(state: State, home: string) {
 // told right away, also while it is still writing that down.
 export function moveWorkspaceLinks(
   state: Pick<Memento, "get" | "update" | "keys">,
-  joined: Joined,
+  joined: JoinedHomes,
 ) {
   for (const name of state.keys()) {
-    if (name !== workspaceKey && !name.startsWith(linkPrefix)) continue;
+    if (name !== connectedHomeKey && !name.startsWith(linkPrefix)) continue;
     const home = state.get<string>(name);
     if (home && joined[home]) void state.update(name, joined[home]);
   }

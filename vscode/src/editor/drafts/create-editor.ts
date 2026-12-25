@@ -30,7 +30,7 @@ export function registerCreation(
   current: () => Remote | undefined,
   select: () => Promise<Remote | undefined>,
   openNew: DraftFiles["openNew"],
-  scene?: {
+  scene: {
     lookup: DraftFiles["lookup"];
     members: (node: unknown) => string[] | undefined;
   },
@@ -42,10 +42,7 @@ export function registerCreation(
     remote: Remote | undefined,
     category?: PendingCategory,
   ) {
-    const args = [home, kind, plan.text, plan.label] as const;
-    const doc = category
-      ? await openNew(...args, category)
-      : await openNew(...args);
+    const doc = await openNew(home, kind, plan.text, plan.label, category);
     if (current() !== remote) {
       void window.showInformationMessage(
         t("The new {0} is in Local Drafts for {1}.", t(kind), homeName(home)),
@@ -94,12 +91,12 @@ export function registerCreation(
             if ((node as ExplorerFolder).remote !== remote) return;
           } else if (node) {
             for (const item of selection?.includes(node) ? selection : [node]) {
-              const members = scene?.members(item);
+              const members = scene.members(item);
               if (!members) return;
               for (const id of members) ids.add(id);
             }
           }
-          const plan = await captureScene(remote, current, ids, scene?.lookup);
+          const plan = await captureScene(remote, current, ids, scene.lookup);
           if (plan && current() === remote)
             await open(remote.home, "scene", plan, remote);
         } catch (error) {

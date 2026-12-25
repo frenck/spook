@@ -14,7 +14,7 @@ import {
   type ConnectionDeps,
   manageHomes,
 } from "../../../src/desktop/connections/manage.ts";
-import { Homes, type Saved } from "../../../src/desktop/homes.ts";
+import { Homes, type SavedHome } from "../../../src/desktop/homes.ts";
 import { at, secretStorage } from "../street.ts";
 
 const local = at("http://192.168.1.10:8123/");
@@ -40,14 +40,14 @@ async function setup(
     meanwhile = async (_: Homes): Promise<unknown> => undefined,
   }: {
     actions?: AddressAction[];
-    saved?: Partial<Saved>;
+    saved?: Partial<SavedHome>;
     connected?: Address;
     reaches?: Address;
     typed?: Address;
     sure?: boolean;
     anyway?: boolean;
     prove?: () => Promise<void>;
-    others?: Saved[];
+    others?: SavedHome[];
     meanwhile?: (homes: Homes) => Promise<unknown>;
   } = {},
 ) {

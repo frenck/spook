@@ -6,41 +6,29 @@ import type { Remote } from "../../../connection/session.ts";
 import { compareText, t } from "../../../i18n.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import { showFailure } from "../../open-update.ts";
-import { requireSpook } from "../../too-old.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
-import { registryChangeError, registryTarget } from "../registry-change.ts";
-import { type Label, labelOptions, labelsConfirmed } from "./label-options.ts";
+import { changeRegistry, registryTarget } from "../registry-change.ts";
+import { type Label, labelOptions, sameLabels } from "./label-options.ts";
 
 type Expected = NonNullable<ReturnType<typeof labelOptions>>["expected"];
 
-async function applyLabels(
-  remote: Remote,
-  expected: Expected,
-  labels: Label[],
-) {
-  const unconfirmed = new Error(
-    t(
-      "Could not confirm the labels for {0} on {1}. Refresh Home before trying again.",
-      expected.entity_id,
-      homeName(remote),
-    ),
-  );
-  let result: unknown;
-  try {
-    result = await remote.client.request("spook/editor/change_labels", {
-      ...expected,
-      labels,
-    });
-  } catch (error) {
-    throw registryChangeError(
-      error,
-      t(
+function applyLabels(remote: Remote, expected: Expected, labels: Label[]) {
+  return changeRegistry(
+    remote,
+    "spook/editor/change_labels",
+    { ...expected, labels },
+    {
+      conflict: t(
         "The item or labels changed in Home Assistant. Refresh and choose again.",
       ),
-      unconfirmed,
-    );
-  }
-  if (!labelsConfirmed(result, expected.entity_id, labels)) throw unconfirmed;
+      unconfirmed: t(
+        "Could not confirm the labels for {0} on {1}. Refresh Home before trying again.",
+        expected.entity_id,
+        homeName(remote),
+      ),
+    },
+    (answer) => sameLabels(answer.labels, labels),
+  );
 }
 
 export function registerLabelChange(
@@ -49,16 +37,15 @@ export function registerLabelChange(
   lookup: (uri: Uri) => Draft | undefined,
 ) {
   async function change(source?: ExplorerFile | Uri) {
-    const remote = current();
-    if (!remote) {
-      void window.showInformationMessage(t("Connect to Home Assistant first."));
-      return;
-    }
-    requireSpook(remote, "editor.change_labels", "labels");
-    const target = registryTarget(source, remote, lookup);
+    const target = registryTarget(
+      source,
+      current(),
+      lookup,
+      "editor.change_labels",
+      "labels",
+    );
     if (!target) return;
-    const { node, uri, draft, ref } = target;
-    const id = ref.id;
+    const { remote, id, node, uri, draft } = target;
     const value = await remote.client.request("spook/editor/label_options", {
       entity_id: id,
     });

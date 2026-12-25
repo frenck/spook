@@ -12,7 +12,7 @@ const exceptions: Record<string, string[]> = {
   // These keep the name the home told, to have it when it is not connected.
   "src/desktop.ts": ["remote.name"],
   "src/web/sessions.ts": ["remote.name"],
-  "src/desktop/sign-in.ts": ["remote.name"],
+  "src/desktop/sign-in/recognition.ts": ["remote.name"],
   // What was saved, for the same rule.
   "src/desktop/connections/manage.ts": ["remote.name"],
 };

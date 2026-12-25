@@ -43,7 +43,7 @@ export async function shows(
 // Tells a save of an editor from any other write to its file. VS Code hands
 // over both the same way: only the text says that it came from the editor.
 export function editorSaves() {
-  // What an editor showed from when VS Code said that it saves. Somebody can
+  // What an editor showed from when VS Code said that it saves. The person can
   // be typing again before the write is here. Hashes, never the text.
   type Texts = Promise<string | undefined>[];
   const started = new Map<

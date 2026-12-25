@@ -6,19 +6,19 @@ import {
   type Door,
   doorOf,
   keyOf,
+  type Reach,
   reach,
-  type Reached,
   starts,
 } from "./reach.ts";
 import { type Use, type Uses, usesOf } from "./uses.ts";
 import { changesOf, type Version } from "./version.ts";
 
 // What is known of the home. Without an inventory, why there is none.
-export type Known =
+export type KnownHome =
   | { inventory: Inventory; since?: number }
   | { inventory?: undefined; why: "disconnected" | "unreadable" };
 
-export type Told = {
+export type SummaryText = {
   lines: string[];
   // Something in it is only right as long as the home stays away.
   waits?: boolean;
@@ -45,7 +45,7 @@ const kindNames: Record<Exclude<TargetKind, "entity">, () => string> = {
   label: () => t("label"),
 };
 
-// A name is what somebody else wrote. It stays on its line, in its direction.
+// A name is what a person wrote. It stays on its line, in its direction.
 function oneLine(name: string) {
   const letters = [
     ...name
@@ -74,7 +74,7 @@ function shortList(names: string[]) {
 }
 
 // Without a home there are only the IDs, and what those say of themselves.
-function withoutHome({ targets }: Uses): Reached {
+function withoutHome({ targets }: Uses): Reach {
   const uses = targets.filter(({ guessed, created }) => !guessed && !created);
   const entities = uses.filter(({ kind }) => kind === "entity");
   return {
@@ -87,7 +87,7 @@ function withoutHome({ targets }: Uses): Reached {
   };
 }
 
-function newNames(before: Reached, after: Reached, home?: Inventory) {
+function newNames(before: Reach, after: Reach, home?: Inventory) {
   const isNew = ({ kind, id }: Use) =>
     kind === "entity"
       ? !before.entities.has(id)
@@ -124,7 +124,7 @@ function added(before: string[], after: string[]) {
   return after.filter((one) => !known.has(one)).length;
 }
 
-function missingNames(before: Reached, after: Reached) {
+function missingNames(before: Reach, after: Reach) {
   const isNew = [...after.missing.values()].filter(
     (use) => !before.missing.has(keyOf(use)),
   );
@@ -136,8 +136,8 @@ function missingNames(before: Reached, after: Reached) {
 }
 
 function notChecked(
-  before: { uses: Uses; reached: Reached },
-  after: { uses: Uses; reached: Reached },
+  before: { uses: Uses; reached: Reach },
+  after: { uses: Uses; reached: Reach },
   home: Inventory | undefined,
 ) {
   const parts: string[] = [];
@@ -181,7 +181,11 @@ export function needsHome(before: Version, after: Version) {
   return usesOf(after).targets.some((use) => !known.has(how(use)));
 }
 
-export function summaryOf(before: Version, after: Version, home?: Known): Told {
+export function summaryOf(
+  before: Version,
+  after: Version,
+  home?: KnownHome,
+): SummaryText {
   const old = usesOf(before);
   const now = usesOf(after);
   const inventory = home?.inventory;

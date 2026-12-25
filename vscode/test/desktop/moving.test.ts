@@ -11,7 +11,7 @@ import type { Address, Home } from "../../src/connection/home.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
-import type { Saved } from "../../src/desktop/homes.ts";
+import type { SavedHome } from "../../src/desktop/homes.ts";
 import { fakeModule, fakeVscode } from "../fake-vscode.ts";
 import { turns as flush, waitFor } from "../wait-for.ts";
 import {
@@ -52,8 +52,8 @@ const token = "refresh-token";
 function setup(
   t: TestContext,
   neighbours: Parameters<typeof street>[1],
-  saved: Partial<Saved> = {},
-  others: Partial<Saved>[] = [],
+  saved: Partial<SavedHome> = {},
+  others: Partial<SavedHome>[] = [],
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   // Node makes a fingerprint on another thread, and this clock does not wait

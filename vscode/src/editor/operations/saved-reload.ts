@@ -16,19 +16,21 @@ import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { setContext } from "../../context-key.ts";
 import { listText, t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import { accessible } from "../accessibility.ts";
 import { projectPath } from "../configuration/paths.ts";
 import type { Project } from "../configuration/project.ts";
+import { nameOf } from "../configuration-folder/listings.ts";
 import { shorten } from "../drafts/shorten.ts";
 import { type ReloadTarget, serviceOf } from "./reloads.ts";
 import { type Need, needed, savedFiles } from "./saved-files.ts";
 import {
   isMacroFile,
   macroWay,
+  type ParsedFile,
   type Parts,
   readSaved,
   readsFile,
-  type Saved,
   savedParts,
   type Way,
 } from "./saved-parts.ts";
@@ -65,7 +67,7 @@ type Hearing = {
 // not about half a line.
 const pause = { save: 300, autoSave: 3_000 };
 const attempts = 5;
-// How long a home gets to stop after somebody asked it to restart.
+// How long a home gets to stop after the person asked it to restart.
 const stopping = 300_000;
 const namesShown = 2;
 
@@ -97,7 +99,8 @@ export function savedReload(
   let tries = 0;
 
   let owner: string | undefined;
-  // After a dropped connection nobody can tell what the home read meanwhile.
+  // After a dropped connection there is no telling what the home read
+  // meanwhile.
   let dropped = false;
   let need: Need | undefined;
   let busy = false;
@@ -145,10 +148,11 @@ export function savedReload(
     if (before === after) return;
 
     const key = doc.uri.toString();
+    const waiting = queue.get(key);
     queue.set(key, {
       uri: doc.uri,
       folder,
-      before: queue.has(key) ? queue.get(key)!.before : before,
+      before: waiting ? waiting.before : before,
       after,
     });
     tries = 0;
@@ -169,7 +173,7 @@ export function savedReload(
     } finally {
       settling = false;
     }
-    // Somebody who types on makes the configuration out of date all the time.
+    // A person who types on makes the configuration out of date all the time.
     if (queue.size && ++tries < attempts) schedule(pause.autoSave);
     else queue.clear();
     await update();
@@ -186,7 +190,7 @@ export function savedReload(
     const project = await home.project(folder);
     if (!project) return false;
     const { data } = project;
-    const parts = (version: Saved | undefined) =>
+    const parts = (version: ParsedFile | undefined) =>
       version && version.error === undefined
         ? savedParts(data, path, version)
         : undefined;
@@ -208,6 +212,7 @@ export function savedReload(
     return new Map([["", { way: macroWay, says: text }]]);
   }
 
+  // Without an answer, the person chooses between a reload and a restart.
   async function reloads(remote: Remote) {
     if (offered?.remote !== remote)
       offered = {
@@ -224,7 +229,7 @@ export function savedReload(
       targets = await reloads(remote);
       if (remote !== current()) return;
     }
-    // While somebody waited for this, more can have been saved or read.
+    // While the person waited for this, more can have been saved or read.
     need = needed(files.ways(), targets && new Set(targets.map(serviceOf)));
     show();
     listen();
@@ -266,7 +271,7 @@ export function savedReload(
     const message = (limit: number) =>
       t(
         "Saved, but Home Assistant cannot read {0}. It has a YAML error.",
-        shorten(uri.path.split("/").at(-1)!, limit),
+        shorten(nameOf(uri.path), limit),
       );
     display("$(error) " + message(40), [message(Infinity)], {
       title: t("Show the Error"),
@@ -311,9 +316,7 @@ export function savedReload(
   }
 
   function readableNames() {
-    return listText(
-      files.keys().map((key) => Uri.parse(key).path.split("/").at(-1)!),
-    );
+    return listText(files.keys().map((key) => nameOf(Uri.parse(key).path)));
   }
 
   async function act() {
@@ -361,7 +364,7 @@ export function savedReload(
     };
   }
 
-  // Somebody can also reload from Home Assistant itself. Only listen while
+  // The person can also reload from Home Assistant itself. Only listen while
   // there is something to hear about: every action of the home passes by here.
   function listen() {
     const remote = need || files.broken() ? current() : undefined;
@@ -387,9 +390,10 @@ export function savedReload(
 
   function heard(remote: Remote, event: unknown) {
     if (remote !== current() || own) return;
-    const { domain, service, service_data } =
-      (event as { data?: Record<string, unknown> })?.data ?? {};
-    const name = `${domain}.${service}`;
+    if (!mapping(event) || !mapping(event.data)) return;
+    const { domain, service, service_data } = event.data;
+    if (typeof domain !== "string" || typeof service !== "string") return;
+    const name = domain + "." + service;
     // Home Assistant can still refuse it, and keep running with what it has.
     if (name === "homeassistant.restart") {
       restartAsked = Date.now();

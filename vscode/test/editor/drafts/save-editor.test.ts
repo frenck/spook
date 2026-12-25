@@ -7,7 +7,7 @@ import {
   Draft,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
-import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
+import type { SavedVersion } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
 import type {
@@ -108,7 +108,7 @@ function fixture(
   let remote: { home: string; name?: string } | undefined = { home };
   let attached: Draft | undefined = draft;
   let signedIn = true;
-  const kept: { item: HistoryItem; save: Saved }[] = [];
+  const kept: { item: HistoryItem; save: SavedVersion }[] = [];
   type Edit = {
     range: { start?: { offset: number }; end: { offset: number } };
     text: string;
@@ -193,7 +193,7 @@ function fixture(
       options.findVersion(from, wanted),
     summary: { prepare: (texts: Texts) => options.summary.prepare(texts) },
     unanswered: (save: LostSave) => options.unanswered(save),
-    keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
+    keepVersion: (_doc: unknown, item: HistoryItem, save: SavedVersion) =>
       void kept.push({ item, save }),
     putBack: puttingBack({
       api: options.api,
@@ -692,7 +692,7 @@ for (const confirmed of [true, false]) {
       warnings.push(message);
     };
     const landed: Landed[] = [];
-    const kept: { item: HistoryItem; save: Saved }[] = [];
+    const kept: { item: HistoryItem; save: SavedVersion }[] = [];
     const expected = {
       entity_id,
       key: item.key,
@@ -759,7 +759,7 @@ for (const confirmed of [true, false]) {
         },
       },
       landed: (save: Landed) => landed.push(save),
-      keepVersion: (_doc: unknown, item: HistoryItem, save: Saved) =>
+      keepVersion: (_doc: unknown, item: HistoryItem, save: SavedVersion) =>
         void kept.push({ item, save }),
       refreshExplorer() {},
       adopted() {},

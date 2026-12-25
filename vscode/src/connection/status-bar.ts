@@ -12,7 +12,7 @@ import { homeName } from "./home-name.ts";
 import type { Remote } from "./session.ts";
 
 // The status bar is the one place that is always there, so it always says how
-// the connection is. Only somebody who asked sees something turn.
+// the connection is. Only a person who asked sees something turn.
 export function connectionStatus(
   folder: HomeWorkspace | undefined,
   version: string,

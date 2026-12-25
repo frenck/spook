@@ -100,7 +100,7 @@ test("a window whose home was joined elsewhere is told once, and can reload", as
   assert.deepEqual(aside, [[local, outside]]);
   assert.deepEqual(commands.ran, ["workbench.action.reloadWindow"]);
 
-  await homes.rename(outside, "Cabin");
+  await homes.rename(outside, "Cabin", "outside");
   t.mock.timers.tick(2000);
   await flush();
   assert.equal(h.asked.length, 1);
@@ -153,7 +153,7 @@ test("a slow first look at the saved homes never undoes a later rename", async (
   t.after(() => knowSavedHomes([]));
   const { secrets, globalState } = computer();
   const homes = new Homes(secrets);
-  await homes.rename(local, "Old");
+  await homes.rename(local, "Old", "local");
   const { get } = secrets;
   const slow: (() => void)[] = [];
   secrets.get = async (key) => {
@@ -172,7 +172,7 @@ test("a slow first look at the saved homes never undoes a later rename", async (
   const before = slow.splice(0);
   secrets.get = get;
 
-  await homes.rename(local, "New");
+  await homes.rename(local, "New", "local");
   await flush();
   assert.equal(homeName(local), "New");
   for (const answer of before) answer();

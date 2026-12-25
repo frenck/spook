@@ -8,9 +8,12 @@ import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
 import { showFailure } from "../open-update.ts";
-import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
-import { registryChangeError, registryTarget } from "./registry-change.ts";
+import {
+  changeRegistry,
+  registryEntry,
+  registryTarget,
+} from "./registry-change.ts";
 
 type Category = { id: string; name: string };
 type Choice = { label: string; category: Category | null };
@@ -26,24 +29,17 @@ function category(value: unknown): value is Category {
   );
 }
 
-function options(value: unknown, id: string) {
+function categoryOptions(value: unknown, id: string) {
+  const entry = registryEntry(value, id);
+  if (!entry || !mapping(value)) return;
+  const { current, categories } = value;
   if (
-    !mapping(value) ||
-    value.entity_id !== id ||
-    typeof value.key !== "string" ||
-    !value.key ||
-    typeof value.registry_id !== "string" ||
-    !value.registry_id ||
-    typeof value.revision !== "string" ||
-    !value.revision ||
-    !Array.isArray(value.categories) ||
-    !value.categories.every(category) ||
-    new Set(value.categories.map((item) => item.id)).size !==
-      value.categories.length ||
-    (value.current !== null && !category(value.current))
+    !Array.isArray(categories) ||
+    !categories.every(category) ||
+    new Set(categories.map((item) => item.id)).size !== categories.length ||
+    (current !== null && !category(current))
   )
     return;
-  const { key, registry_id, revision, current, categories } = value;
   if (
     current &&
     !categories.some(
@@ -51,7 +47,7 @@ function options(value: unknown, id: string) {
     )
   )
     return;
-  return { entity_id: id, key, registry_id, revision, current, categories };
+  return { expected: { ...entry, current }, categories };
 }
 
 // The home view shows a name without hidden characters. Compare it that way,
@@ -79,44 +75,32 @@ function choices(categories: Category[], current: Category | null) {
   return items;
 }
 
-async function applyCategory(
+function applyCategory(
   remote: Remote,
-  expected: Omit<NonNullable<ReturnType<typeof options>>, "categories">,
+  expected: NonNullable<ReturnType<typeof categoryOptions>>["expected"],
   selected: Category | null,
 ) {
-  const id = expected.entity_id;
-  const unconfirmed = new Error(
-    t(
-      "Could not confirm the category of {0} on {1}. Refresh Home before trying again.",
-      id,
-      homeName(remote),
-    ),
-  );
-  let result: unknown;
-  try {
-    result = await remote.client.request("spook/editor/change_category", {
-      ...expected,
-      category: selected,
-    });
-  } catch (error) {
-    throw registryChangeError(
-      error,
-      t(
+  return changeRegistry(
+    remote,
+    "spook/editor/change_category",
+    { ...expected, category: selected },
+    {
+      conflict: t(
         "The item or categories changed in Home Assistant. Refresh and choose again.",
       ),
-      unconfirmed,
-    );
-  }
-  if (
-    !mapping(result) ||
-    result.entity_id !== id ||
-    (selected
-      ? !category(result.category) ||
-        result.category.id !== selected.id ||
-        result.category.name !== selected.name
-      : result.category !== null)
-  )
-    throw unconfirmed;
+      unconfirmed: t(
+        "Could not confirm the category of {0} on {1}. Refresh Home before trying again.",
+        expected.entity_id,
+        homeName(remote),
+      ),
+    },
+    (answer) =>
+      selected
+        ? category(answer.category) &&
+          answer.category.id === selected.id &&
+          answer.category.name === selected.name
+        : answer.category === null,
+  );
 }
 
 // The document is already saved. A missing reply must never retry creation
@@ -143,15 +127,15 @@ export async function assignCreatedCategory(
     const value = await remote.client.request("spook/editor/category_options", {
       entity_id: id,
     });
-    const available = options(value, id);
+    const options = categoryOptions(value, id);
     if (
       !current() ||
-      !available ||
-      available.key !== key ||
-      available.revision !== revision
+      !options ||
+      options.expected.key !== key ||
+      options.expected.revision !== revision
     )
       return false;
-    const { categories, ...expected } = available;
+    const { expected, categories } = options;
     const selected = findFolder(categories, destination);
     if (!selected) return false;
     if (expected.current) return expected.current.id === selected.id;
@@ -171,16 +155,15 @@ export function registerCategoryChange(
     source?: ExplorerFile | Uri,
     destination?: Category | null,
   ) {
-    const remote = current();
-    if (!remote) {
-      void window.showInformationMessage(t("Connect to Home Assistant first."));
-      return;
-    }
-    requireSpook(remote, "editor.change_category", "category");
-    const target = registryTarget(source, remote, lookup);
+    const target = registryTarget(
+      source,
+      current(),
+      lookup,
+      "editor.change_category",
+      "category",
+    );
     if (!target) return;
-    const { node, uri, draft, ref } = target;
-    const id = ref.id;
+    const { remote, id, kind, node, uri, draft } = target;
     const here = () =>
       current() === remote &&
       (node
@@ -190,14 +173,14 @@ export function registerCategoryChange(
       entity_id: id,
     });
     if (!here()) return;
-    const available = options(value, id);
-    if (!available || !target.matches(available))
+    const options = categoryOptions(value, id);
+    if (!options || !target.matches(options.expected))
       throw new Error(
         t(
           "This item has changed. Refresh Home or reload the item before changing its category.",
         ),
       );
-    const { categories, ...expected } = available;
+    const { expected, categories } = options;
     const nameOf = (item: Category | null) =>
       item ? displayName(item.name, item.id) : t("No category");
     const home = homeName(remote);
@@ -206,11 +189,11 @@ export function registerCategoryChange(
     if (destination === undefined) {
       const items = choices(categories, expected.current);
       if (!items.length) {
-        const folder = ref.kind === "automation" ? "Automations" : "Scripts";
+        const folder = kind === "automation" ? "Automations" : "Scripts";
         void window.showInformationMessage(
           t(
             "No {0} categories exist on {1}. Right-click {2} in Home and choose New Folder.",
-            t(ref.kind),
+            t(kind),
             home,
             t(folder),
           ),

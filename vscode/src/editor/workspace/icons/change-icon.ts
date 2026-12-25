@@ -14,9 +14,12 @@ import type { Draft } from "../../drafts/draft.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
 import { showFailure } from "../../open-update.ts";
-import { requireSpook } from "../../too-old.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
-import { registryChangeError, registryTarget } from "../registry-change.ts";
+import {
+  changeRegistry,
+  registryEntry,
+  registryTarget,
+} from "../registry-change.ts";
 import { changeDashboardIcon, readDashboardIcon } from "./dashboard-icon.ts";
 
 export async function pickDashboardIcon(
@@ -64,56 +67,35 @@ export async function pickDashboardIcon(
 }
 
 function iconOptions(value: unknown, id: string) {
-  if (!mapping(value) || value.entity_id !== id) return;
-  const { key, registry_id, revision, current } = value;
-  if (
-    typeof key !== "string" ||
-    !key.trim() ||
-    typeof registry_id !== "string" ||
-    !registry_id.trim() ||
-    typeof revision !== "string" ||
-    !revision.trim() ||
-    (current !== null && (typeof current !== "string" || !current.trim()))
-  )
+  const entry = registryEntry(value, id);
+  if (!entry || !mapping(value)) return;
+  const { current } = value;
+  if (current !== null && (typeof current !== "string" || !current.trim()))
     return;
-  return { entity_id: id, key, registry_id, revision, current };
+  return { ...entry, current };
 }
 
-type Expected = NonNullable<ReturnType<typeof iconOptions>>;
-
-async function applyIcon(
+function applyIcon(
   remote: Remote,
-  expected: Expected,
+  expected: NonNullable<ReturnType<typeof iconOptions>>,
   icon: string | null,
 ) {
-  const unconfirmed = new Error(
-    t(
-      "Could not confirm the icon for {0} on {1}. Refresh Home before trying again.",
-      expected.entity_id,
-      homeName(remote),
-    ),
-  );
-  let result: unknown;
-  try {
-    result = await remote.client.request("spook/editor/change_icon", {
-      ...expected,
-      icon,
-    });
-  } catch (error) {
-    throw registryChangeError(
-      error,
-      t(
+  return changeRegistry(
+    remote,
+    "spook/editor/change_icon",
+    { ...expected, icon },
+    {
+      conflict: t(
         "The item or icon changed in Home Assistant. Refresh and choose again.",
       ),
-      unconfirmed,
-    );
-  }
-  if (
-    !mapping(result) ||
-    result.entity_id !== expected.entity_id ||
-    result.icon !== icon
-  )
-    throw unconfirmed;
+      unconfirmed: t(
+        "Could not confirm the icon for {0} on {1}. Refresh Home before trying again.",
+        expected.entity_id,
+        homeName(remote),
+      ),
+    },
+    (answer) => answer.icon === icon,
+  );
 }
 
 export function registerIconChange(
@@ -122,7 +104,7 @@ export function registerIconChange(
   lookup: (uri: Uri) => Draft | undefined,
   homeData: () => HomeData | undefined,
   changeDashboard: (source?: ExplorerFile | Uri) => Promise<void>,
-  refresh?: () => void,
+  refresh: () => void,
 ) {
   function isDashboard(source?: ExplorerFile | Uri) {
     if (source && "ref" in source) return source.ref.kind === "dashboard";
@@ -131,16 +113,15 @@ export function registerIconChange(
   }
 
   async function change(source?: ExplorerFile | Uri) {
-    const remote = current();
-    if (!remote) {
-      void window.showInformationMessage(t("Connect to Home Assistant first."));
-      return;
-    }
-    requireSpook(remote, "editor.change_icon", "icon");
-    const target = registryTarget(source, remote, lookup);
+    const target = registryTarget(
+      source,
+      current(),
+      lookup,
+      "editor.change_icon",
+      "icon",
+    );
     if (!target) return;
-    const { node, uri, draft, ref } = target;
-    const id = ref.id;
+    const { remote, id, node, uri, draft } = target;
     const value = await remote.client.request("spook/editor/icon_options", {
       entity_id: id,
     });
@@ -158,13 +139,9 @@ export function registerIconChange(
       current() === remote &&
       homeData() === data &&
       (node
-        ? node.ref.id === id &&
-          (!node.traceKey || node.traceKey === expected.key)
-        : !!uri &&
-          lookup(uri) === draft &&
-          draft?.ref.id === id &&
-          draft.key === expected.key &&
-          draft.revision === expected.revision);
+        ? node.ref.id === id
+        : !!uri && lookup(uri) === draft && draft?.ref.id === id) &&
+      target.matches(expected);
     if (!here()) return;
     const home = homeName(remote);
     const icon = await chooseDocumentIcon(
@@ -176,7 +153,7 @@ export function registerIconChange(
     if (icon === undefined || icon === expected.current || !here()) return;
     await applyIcon(remote, expected, icon);
     if (!here()) return;
-    refresh?.();
+    refresh();
     window.setStatusBarMessage(
       "$(check) " + t("Updated icon for {0}", id) + " · " + home,
       3500,

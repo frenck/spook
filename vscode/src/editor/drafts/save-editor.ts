@@ -1,4 +1,4 @@
-import { type Memento, Selection, type TextDocument, window } from "vscode";
+import { type Memento, type TextDocument, window } from "vscode";
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -11,23 +11,22 @@ import type { HomeData } from "../home/home-data.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import { keepNotes } from "../roundtrip/keep-notes.ts";
 import { keepAsNotes } from "../roundtrip/notes.ts";
-import { fieldProblems, schemasFor } from "../validation/input-problems.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { lineEndsLike } from "../workspace/editor-text.ts";
 import { applyEdits } from "../yaml/spans.ts";
-import { quotesLike } from "../yaml/write.ts";
 import { type ComparingOptions, draftComparisons } from "./comparing.ts";
-import { type Draft, parseDraft, render } from "./draft.ts";
+import { confirmFields } from "./confirm-fields.ts";
+import { type Draft, parseDraft } from "./draft.ts";
 import { editedSince } from "./edited-since.ts";
 import { dashboardMayExist, firstSave } from "./first-save.ts";
-import type { Saved } from "./history/keeper.ts";
+import type { SavedVersion } from "./history/keeper.ts";
 import type { HistoryItem } from "./history/versions.ts";
 import type { Landed } from "./landing.ts";
 import type { LostSave, SaveOutcome } from "./lost-save.ts";
 import { historyItem } from "./previous.ts";
 import { readGuards } from "./read-guard.ts";
-import { replaceText } from "./replace-text.ts";
+import { reloadDraft } from "./reload-draft.ts";
+import { SceneReloadWarning } from "./scene-reload.ts";
 import { stage } from "./stage.ts";
 import { savedTogether } from "./together.ts";
 
@@ -45,7 +44,11 @@ type Options = ComparingOptions & {
   >;
   keepPrevious?: (doc: TextDocument) => boolean;
   // Adds a save to the history. Nothing here waits for it.
-  keepVersion: (doc: TextDocument, item: HistoryItem, save: Saved) => void;
+  keepVersion: (
+    doc: TextDocument,
+    item: HistoryItem,
+    save: SavedVersion,
+  ) => void;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: (scriptChanged?: boolean) => void;
   adopted: () => void;
@@ -57,11 +60,11 @@ type Options = ComparingOptions & {
   combine: (doc: TextDocument, draft: Draft) => Promise<boolean>;
   // Looks in the home when a save got no answer, or waits until it is back.
   unanswered: (save: LostSave) => Promise<SaveOutcome | undefined>;
-  // Somebody saved without a connection. The draft is all there is to keep.
+  // The person saved without a connection. The draft is all there is to keep.
   kept: (draft: Draft) => void;
 };
 
-// Text whose lost comments somebody said yes to, and maybe its fields as well.
+// Text whose lost comments the person said yes to, and maybe its fields as well.
 type Reviewed = { text: string; fields: boolean };
 
 type SaveOptions = {
@@ -83,14 +86,12 @@ type Submission = {
   version: number;
   data: HomeData | undefined;
   valid: () => boolean;
-  // For after every wait. Fails when somebody typed, or when the draft or the
-  // connection changed.
+  // For after every wait. Fails when the text, the draft or the connection
+  // changed.
   check: () => void;
 };
 
-type Sent = Pick<Saved, "config" | "before">;
-
-const sceneReloadKey = "spook.scenes.reloadAcknowledged";
+type Sent = Pick<SavedVersion, "config" | "before">;
 
 export function draftEdits(options: Options) {
   const {
@@ -118,8 +119,7 @@ export function draftEdits(options: Options) {
     options,
     readGuard,
   );
-  // The same warning before every scene is one that nobody reads.
-  let sceneReloadKnown = false;
+  const sceneReload = new SceneReloadWarning(globalState);
   const roundTrip = roundTripGuard({
     globalState,
     async ask(review) {
@@ -138,85 +138,6 @@ export function draftEdits(options: Options) {
       return choice?.id;
     },
   });
-
-  async function reload(doc: TextDocument, draft: Draft) {
-    const check = readGuard(doc, draft);
-    const item = await draft.remote(api);
-    check();
-    const before = doc.getText();
-    const text = lineEndsLike(quotesLike(render(item.config), before), before);
-    const edited = doc.isDirty || !!draft.snapshot;
-
-    // A save drops comments and formatting that Home Assistant does not keep.
-    // The tab still has them, so leave it alone when there is nothing new.
-    if (!edited && item.revision === draft.revision) {
-      window.setStatusBarMessage(t("Draft matches Home Assistant."), 4000);
-      return;
-    }
-    // Only edits can get lost. Without them, reloading just reloads.
-    if (edited && before !== text) {
-      const choice = await window.showWarningMessage(
-        t(
-          "Replace the draft of {0} with the saved {1} from {2}?",
-          draft.ref.id,
-          t(draft.kind),
-          homeName(draft.home),
-        ),
-        { modal: true, detail: t("Local changes will be discarded.") },
-        t("Reload"),
-      );
-      if (!choice) return;
-      check();
-      const latest = await draft.remote(api);
-      check();
-      if (latest.revision !== item.revision)
-        throw new Error(t("Home Assistant changed again. Reload cancelled."));
-    }
-
-    let version = doc.version;
-    if (before !== text) {
-      if (!(await replaceText(doc, text)))
-        throw new Error(t("Could not replace the draft."));
-      version++;
-      check(version);
-      // The saved text is in the editor already, so nothing was cancelled.
-      if (doc.getText() !== text)
-        throw new Error(
-          t("The draft changed while it reloaded. Review it before saving."),
-        );
-    }
-    stopInspection(doc);
-    draft.reset(item, text);
-    await persist(doc.uri, draft);
-    check(version, item.revision);
-    if (doc.getText() !== text || !(await stage(doc)))
-      throw new Error(t("Could not confirm the reloaded draft."));
-  }
-
-  // Asked once per window, because every scene that is saved does the same.
-  async function confirmSceneReload(remote: Remote) {
-    if (sceneReloadKnown || globalState.get<boolean>(sceneReloadKey))
-      return true;
-
-    const choice = await window.showWarningMessage(
-      t("Save this scene to {0}?", homeName(remote)),
-      {
-        modal: true,
-        detail: t(
-          "Home Assistant reloads scenes after saving. This clears temporary scenes created with scene.create. Saving does not activate the scene.",
-        ),
-      },
-      { title: t("Save Scene"), id: "save" },
-      { title: t("Save and Don’t Ask Again"), id: "remember" },
-    );
-    if (!choice) return false;
-
-    sceneReloadKnown = true;
-    // Failing to remember only means asking again in the next window.
-    if (choice.id === "remember")
-      void globalState.update(sceneReloadKey, true).then(undefined, () => {});
-    return true;
-  }
 
   // Both of these found another version in the home than the draft started from.
   async function conflicting(doc: TextDocument, draft: Draft, error: unknown) {
@@ -292,53 +213,6 @@ export function draftEdits(options: Options) {
     return { doc, draft, remote, text, version, data, valid, check };
   }
 
-  // Says whether to go on. Somebody can also choose to look at the first field.
-  async function confirmFields({
-    doc,
-    draft,
-    text,
-    data,
-    valid,
-    check,
-  }: Submission) {
-    if (
-      draft.kind === "scene" ||
-      !(data?.supportsSchemas || data?.supportsPlatforms)
-    )
-      return true;
-
-    const fields = await fieldProblems(text, schemasFor(data), () => !valid());
-    check();
-    if (!fields.length) return true;
-
-    const lines = fields
-      .slice(0, 5)
-      .map(({ start, message }) =>
-        t("Line {0} · {1}", doc.positionAt(start).line + 1, message),
-      );
-    if (fields.length > lines.length)
-      lines.push(t("And {0} more.", fields.length - lines.length));
-    const choice = await window.showWarningMessage(
-      t("This draft contains fields the connected home rejects."),
-      { modal: true, detail: lines.join("\n") },
-      { title: t("Review"), id: "review" },
-      { title: t("Save Anyway"), id: "save" },
-    );
-    if (!choice) return false;
-    check();
-    if (choice.id !== "review") return choice.id === "save";
-
-    const editor = await window.showTextDocument(doc, { preview: false });
-    check();
-    const { start, end } = fields[0];
-    editor.selection = new Selection(
-      doc.positionAt(start),
-      doc.positionAt(end),
-    );
-    editor.revealRange(editor.selection);
-    return false;
-  }
-
   // Asks what there is to ask, and then sends it. A new item gives its key.
   async function save(
     doc: TextDocument,
@@ -369,7 +243,7 @@ export function draftEdits(options: Options) {
 
     if (draft.kind === "scene") {
       check();
-      if (!(await confirmSceneReload(remote))) return;
+      if (!(await sceneReload.confirm(remote))) return;
     }
     check();
 
@@ -404,7 +278,7 @@ export function draftEdits(options: Options) {
       arrived = lookup(doc.uri) !== draft || draft.original === text;
       return key;
     } finally {
-      // Then only the scripts are in the home, and somebody has to know.
+      // Then only the scripts are in the home, and the person has to know.
       if (!arrived)
         void window.showInformationMessage(together.inHomeNow(remote, scripts));
     }
@@ -584,7 +458,7 @@ export function draftEdits(options: Options) {
     }
   }
 
-  // Goes on where Spook can help. Any other error is for whoever saved.
+  // Goes on where Spook can help. Any other error is for the caller that saves.
   async function notPublished(
     { doc, draft, remote, text, version }: Submission,
     sent: Sent | undefined,
@@ -631,12 +505,13 @@ export function draftEdits(options: Options) {
 
   return {
     compare,
-    reload,
+    reload: (doc: TextDocument, draft: Draft) =>
+      reloadDraft(doc, draft, { api, readGuard, persist, stopInspection }),
     async save(doc: TextDocument, draft: Draft, expected?: string) {
       await save(doc, draft, { expected });
     },
-    // The merge asked about the comments. Nobody typed the text it made, so
-    // whether every field in it fits is still to be asked.
+    // The merge asked about the comments. It made the text itself, so whether
+    // every field in it fits is still to be asked.
     async saveMerged(doc: TextDocument, draft: Draft, text: string) {
       await save(doc, draft, {
         expected: text,

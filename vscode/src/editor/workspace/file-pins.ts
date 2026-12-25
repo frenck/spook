@@ -16,13 +16,17 @@ export type FilePins = Pick<
   "list" | "pins" | "setPinned"
 >;
 
+type PinsHost = {
+  store: FilePins;
+  current: () => Remote | undefined;
+  roots: () => ExplorerFolder[];
+  lookup: (uri: Uri) => Draft | undefined;
+  redraw: () => void;
+};
+
 export function registerFilePins(
   context: ExtensionContext,
-  store: FilePins,
-  current: () => Remote | undefined,
-  roots: () => ExplorerFolder[],
-  lookup: (uri: Uri) => Draft | undefined,
-  redraw: () => void,
+  { store, current, roots, lookup, redraw }: PinsHost,
 ) {
   async function change(remote: Remote, ref: DocumentRef, pinned: boolean) {
     if (remote !== current()) return;

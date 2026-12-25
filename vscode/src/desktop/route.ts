@@ -1,7 +1,7 @@
 import type { ConnectionProbe } from "../connection/diagnosis.ts";
 import { type Address, loopback } from "../connection/home.ts";
 import { CodedError } from "../protocol/values.ts";
-import { allowsHTTP, type Saved } from "./homes.ts";
+import { allowsHTTP, type SavedHome } from "./homes.ts";
 
 // A home that is near answers well before the next one gets its turn.
 const headStart = 250;
@@ -9,18 +9,18 @@ const headStart = 250;
 // before it, and not for one that is not there at all.
 const patience = 1000;
 
-// Where a saved sign-in may go without anybody asking for it. A home that can
-// prove who it is does that first, on every address without HTTPS.
-export function byItself(saved: Saved, address: Address) {
+// Where a saved sign-in may go without a question from the person. A home that
+// can prove who it is does that first, on every address without HTTPS.
+export function byItself(saved: SavedHome, address: Address) {
   const url = new URL(address);
   return (
     url.protocol === "https:" || loopback(url) || allowsHTTP(saved, address)
   );
 }
 
-// The addresses that answer, one after the other. Whoever takes the next one
-// had no use for the ones before it. It fails when nobody is there, or nobody
-// else.
+// The addresses that answer, one after the other. A caller that takes the next
+// one had no use for the ones before it. It fails when no address answers, or
+// no other one.
 export async function* inTurn(
   addresses: readonly Address[],
   probe: ConnectionProbe,

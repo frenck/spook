@@ -178,7 +178,7 @@ export function draftComparisons(
         (current()?.home === draft.home
           ? { revision: draft.revision }
           : undefined),
-      open: async () => doc,
+      open: () => Promise.resolve(doc),
     });
   }
 
@@ -202,7 +202,7 @@ export function draftComparisons(
       text: previous.text,
       name: "Previous",
       saved,
-      open: async () => doc,
+      open: () => Promise.resolve(doc),
     });
   }
 

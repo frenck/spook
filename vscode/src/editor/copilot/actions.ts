@@ -11,6 +11,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { manifestOf } from "../../manifest.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import { isPrivateFile } from "../configuration/private-file.ts";
@@ -203,17 +204,14 @@ export function registerCopilotActions(
           ? t("Line {0}", line)
           : t("Lines {0}–{1}", line, end);
     const refs = workspace.getConfiguration("spook.ai").get("editorTools", true)
-      ? context.extension.packageJSON.contributes.languageModelTools
-          .filter(
-            (tool: { name: string; toolReferenceName: string }) =>
-              editor.tools.has(tool.name) &&
-              picked.tools.includes(tool.toolReferenceName) &&
+      ? manifestOf(context)
+          .contributes.languageModelTools.filter(
+            ({ name, toolReferenceName }) =>
+              editor.tools.has(name) &&
+              picked.tools.includes(toolReferenceName) &&
               (yaml || scheme === "spook-trace"),
           )
-          .map(
-            (tool: { toolReferenceName: string }) =>
-              "#" + tool.toolReferenceName,
-          )
+          .map(({ toolReferenceName }) => "#" + toolReferenceName)
           .join(" ")
       : "";
     if (picked.propose) {
@@ -261,16 +259,15 @@ export function registerCopilotActions(
             CodeActionKind.QuickFix,
           );
           // Do not set diagnostics. VS Code would list this above direct fixes.
+          const issue: Issue = {
+            uri: doc.uri.toString(),
+            version: doc.version,
+            line: problem.range.start.line + 1,
+          };
           action.command = {
             command: "spook.explainProblem",
             title: action.title,
-            arguments: [
-              {
-                uri: doc.uri.toString(),
-                version: doc.version,
-                line: problem.range.start.line + 1,
-              },
-            ],
+            arguments: [issue],
           };
           if (
             !stagingEnabled() ||
@@ -284,7 +281,7 @@ export function registerCopilotActions(
           fix.command = {
             command: "spook.explainProblem",
             title: fix.title,
-            arguments: [{ ...action.command.arguments![0], propose: true }],
+            arguments: [{ ...issue, propose: true }],
           };
           return [action, fix];
         },

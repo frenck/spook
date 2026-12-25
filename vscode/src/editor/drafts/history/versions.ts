@@ -5,9 +5,9 @@ import type { Change } from "./changes.ts";
 export type HistoryItem = { home: string; ref: DocumentRef; key: string };
 
 // Where a version comes from:
-// - saved: somebody saved it here;
+// - saved: the person saved it here;
 // - before: Home Assistant had it before the first change kept here;
-// - outside: Home Assistant has it, or had it, and nobody saved it here;
+// - outside: Home Assistant has it, or had it, and it was not saved here;
 // - deleted: it was deleted here;
 // - gone, replaced: the last version that was read before Home Assistant could
 //   not open the item any more, or had another one in its place.
@@ -25,7 +25,7 @@ export type Version = {
   by?: Writer;
   // The time is when Spook found it. It changed at some time before that.
   found?: true;
-  // Something was there right before it that nobody read here.
+  // Something was there right before it that Spook did not read here.
   unseen?: true;
 };
 
@@ -34,7 +34,7 @@ export function ended({ origin }: Version) {
   return origin === "deleted" || origin === "gone" || origin === "replaced";
 }
 
-export type Kept = {
+export type StoredVersions = {
   // Newest first.
   versions: Version[];
   unreadable: number;
@@ -47,7 +47,7 @@ export type VersionStore = {
   signedIn(home: string, account: string): Promise<void>;
   // Says whether the versions are really there.
   add(item: HistoryItem, versions: Version[]): Promise<boolean>;
-  list(item: HistoryItem, limit?: number): Promise<Kept>;
+  list(item: HistoryItem, limit?: number): Promise<StoredVersions>;
   // Every item of a home that has versions, with its newest one.
   items(home: string): Promise<{ item: HistoryItem; newest: Version }[]>;
   drop(item: HistoryItem): Promise<void>;

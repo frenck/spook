@@ -4,7 +4,7 @@ import type { Reason } from "../log.ts";
 type Meaning = {
   // The home is down or still starting, so this can pass by itself.
   passes?: true;
-  // Trying again alone does not fix this, so somebody has to hear about it.
+  // Trying again alone does not fix this, so the person has to hear about it.
   tell?: true;
   // Signing in again does fix it.
   asksSignIn?: true;

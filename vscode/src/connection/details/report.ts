@@ -4,10 +4,6 @@ import { mapping } from "../../protocol/values.ts";
 import { displayName } from "../home.ts";
 import type { Remote } from "../session.ts";
 
-function measured(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
 // These rows also form the entire clipboard report. Only local group names
 // and aggregate measurements belong here.
 export function activityRows(
@@ -23,32 +19,27 @@ export function activityRows(
     category?: string;
     metric?: number;
   }[] = [];
-  if (measured(pending))
-    rows.push({
+  rows.push(
+    {
       key: "Pending requests",
       label: t("Pending requests"),
       description: String(pending),
-    });
-  if (measured(subscriptions))
-    rows.push({
+    },
+    {
       key: "Active subscriptions",
       label: t("Active subscriptions"),
       description: String(subscriptions),
-    });
+    },
+  );
   for (const group of activity.subscriptionGroups ?? []) {
-    if (
-      subscriptionGroups.includes(group.label) &&
-      Number.isSafeInteger(group.count) &&
-      group.count > 0
-    )
-      rows.push({
-        label: t("Active") + " · " + t(group.label),
-        group: "active",
-        category: t(group.label),
-        description: String(group.count),
-      });
+    if (!subscriptionGroups.includes(group.label)) continue;
+    rows.push({
+      label: t("Active") + " · " + t(group.label),
+      group: "active",
+      category: t(group.label),
+      description: String(group.count),
+    });
   }
-  if (!measured(count) || count > 100) return rows;
   rows.push({
     key: "Recent requests",
     label: t("Recent requests"),
@@ -56,55 +47,34 @@ export function activityRows(
     metric: count,
   });
   if (!count) return rows;
-  if (measured(p50) && measured(p95) && p50 <= p95)
-    rows.push({
+
+  rows.push(
+    {
       key: "Latency",
       label: t("Latency"),
       description: t("Median {0} ms · 95th percentile {1} ms", p50, p95),
-    });
-  if (
-    measured(failed) &&
-    measured(timeouts) &&
-    timeouts <= failed &&
-    failed <= count
-  )
-    rows.push({
+    },
+    {
       key: "Failures",
       label: t("Failures"),
       description: t("{0} total · {1} timed out", failed, timeouts),
       metric: failed,
-    });
+    },
+  );
   for (const group of activity.groups) {
-    const { label, count: size, p50, p95, failed, timeouts } = group;
-    if (
-      !activityGroups.includes(label) ||
-      !measured(size) ||
-      !size ||
-      size > count
-    )
-      continue;
-    const complete =
-      measured(p50) &&
-      measured(p95) &&
-      p50 <= p95 &&
-      measured(failed) &&
-      measured(timeouts) &&
-      timeouts <= failed &&
-      failed <= size;
+    if (!activityGroups.includes(group.label)) continue;
     rows.push({
-      label: t("Requests") + " · " + t(label),
+      label: t("Requests") + " · " + t(group.label),
       group: "requests",
-      category: t(label),
-      description: complete
-        ? t(
-            "{0} · median {1} ms · p95 {2} ms · {3} failed · {4} timed out",
-            countText(size, "{0} request", "{0} requests"),
-            p50,
-            p95,
-            failed,
-            timeouts,
-          )
-        : String(size),
+      category: t(group.label),
+      description: t(
+        "{0} · median {1} ms · p95 {2} ms · {3} failed · {4} timed out",
+        countText(group.count, "{0} request", "{0} requests"),
+        group.p50,
+        group.p95,
+        group.failed,
+        group.timeouts,
+      ),
     });
   }
   return rows;
@@ -259,6 +229,7 @@ export async function connectionReport({ client }: Remote) {
         };
       })
       .catch(() => undefined),
+    // Without an answer, the report says that it does not know who this is.
     client.request<unknown>("auth/current_user").catch(() => undefined),
   ]);
   return reportOf(config, user);

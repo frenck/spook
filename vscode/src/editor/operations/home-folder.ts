@@ -6,7 +6,7 @@ import type { Remote } from "../../connection/session.ts";
 // Where the Studio Code Server app has the configuration of its own home.
 export const studioPath = "/config";
 
-// That folder, when somebody has it open there and is at that home.
+// That folder, when the person has it open there and is at that home.
 export function studioFolder(remote: Remote | undefined, inStudio: boolean) {
   if (!inStudio || !workspace.isTrusted || remote?.home !== studioHome) return;
   return workspace.workspaceFolders?.find(

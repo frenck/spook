@@ -4,17 +4,19 @@ import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { mappings } from "../../protocol/values.ts";
 import { showFailure } from "../open-update.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
   type Draft,
   type EditorAPI,
   identity,
+  isDraftOf,
   type ManagedDocument,
   render,
 } from "./draft.ts";
 import { editedSince } from "./edited-since.ts";
-import type { Saved } from "./history/keeper.ts";
+import type { SavedVersion } from "./history/keeper.ts";
 import type { HistoryItem } from "./history/versions.ts";
 import { type Landed, savedName } from "./landing.ts";
 import { sameContent } from "./merge-plan.ts";
@@ -51,20 +53,19 @@ type Options = {
   away: () => Away | undefined;
   landed: (save: Landed) => void;
   keepPrevious?: (doc: TextDocument) => boolean;
-  keepVersion: (doc: TextDocument, item: HistoryItem, save: Saved) => void;
+  keepVersion: (
+    doc: TextDocument,
+    item: HistoryItem,
+    save: SavedVersion,
+  ) => void;
   // Something about these drafts changed, so whatever shows them is behind.
   settled: () => void;
 };
 
 const busyDelay = 250;
 
-const sameItem = (left: Draft, right: Draft) =>
-  left.home === right.home &&
-  left.kind === right.kind &&
-  left.key === right.key;
-
 // Looks once in the home what became of a save, and never sends it again. What
-// was sent stays in memory, until it is clear or somebody leaves the home.
+// was sent stays in memory, until it is clear or the person leaves the home.
 export function lostSaves({
   api,
   files,
@@ -83,7 +84,7 @@ export function lostSaves({
   function openTab(draft: Draft) {
     for (const doc of workspace.textDocuments) {
       const live = doc.isClosed ? undefined : files.lookup(doc.uri);
-      if (live && sameItem(live, draft)) return { doc, draft: live };
+      if (live && isDraftOf(live, draft)) return { doc, draft: live };
     }
   }
 
@@ -93,7 +94,7 @@ export function lostSaves({
     );
     if (!Array.isArray(list))
       throw new Error(t("Home Assistant did not return its dashboards."));
-    if (!list.some((dashboard) => dashboard?.url_path === path)) return;
+    if (!mappings(list).some(({ url_path }) => url_path === path)) return;
     return api.open(remote.home, { kind: "dashboard", id: path });
   }
 
@@ -294,7 +295,7 @@ export function lostSaves({
   async function sent(save: LostSave): Promise<SaveOutcome | undefined> {
     const { draft, remote } = save;
     for (const other of waiting)
-      if (sameItem(other.draft, draft)) waiting.delete(other);
+      if (isDraftOf(other.draft, draft)) waiting.delete(other);
 
     // Signing out can also be what cut it off. Then nothing stays behind.
     const { home } = current() ?? away() ?? {};
@@ -305,7 +306,7 @@ export function lostSaves({
     const outcome = await look(save, remote, "connected");
     if (outcome === undefined || !waiting.delete(save)) return outcome;
 
-    // Whoever saved it is still there, and goes on with both versions.
+    // The person who saved it is still there, and goes on with both versions.
     if (outcome !== "changed" || save.path !== undefined) tell(save, outcome);
     return outcome;
   }
@@ -317,7 +318,7 @@ export function lostSaves({
   }
 
   // Goes past everything that waits. There is one round at a time, and one
-  // timer for all the drafts that somebody was busy with.
+  // timer for all the drafts that the person was busy with.
   async function check(remote: Remote) {
     stop();
     const own = round;
@@ -331,7 +332,7 @@ export function lostSaves({
         busy = true;
         continue;
       }
-      // Somebody already went on from another version.
+      // The person already went on from another version.
       if (live.revision !== draft.revision) {
         waiting.delete(save);
         continue;
@@ -362,7 +363,7 @@ export function lostSaves({
       void check(remote);
     },
     unconfirmed: (draft: Draft) =>
-      [...waiting].some((save) => sameItem(save.draft, draft)),
+      [...waiting].some((save) => isDraftOf(save.draft, draft)),
     clear() {
       stop();
       waiting.clear();

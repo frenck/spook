@@ -29,7 +29,7 @@ import {
   keepFolder,
   mountedFolder,
 } from "../workspace/home-workspace.ts";
-import { type ConfigurationFolder, configurationFolder } from "./folder.ts";
+import { ConfigurationFolder } from "./folder.ts";
 import { nameOf } from "./listings.ts";
 import { closedReason } from "./reasons.ts";
 import { remoteSaveStatus } from "./save-status.ts";
@@ -61,7 +61,7 @@ export function registerConfigurationFolders(
     const key = place.root.toString();
     let folder = folders.get(key);
     if (!folder) {
-      folder = configurationFolder(context, place, {
+      folder = new ConfigurationFolder(context, place, {
         current,
         startup,
         events,
@@ -127,14 +127,15 @@ export function registerConfigurationFolders(
     const cut = folder?.cutAt(uri);
     if ((!why && !cut) || explained.has(uri.path)) return;
     explained.add(uri.path);
+    const name = nameOf(uri.path);
     void window.showInformationMessage(
-      why
-        ? nameOf(uri.path) + " · " + closedReason(why)
-        : t(
+      cut && !why
+        ? t(
             "{0} holds more than the Explorer shows here. These are the first {1}, by name.",
-            nameOf(uri.path),
-            new Intl.NumberFormat(locale).format(cut!),
-          ),
+            name,
+            new Intl.NumberFormat(locale).format(cut),
+          )
+        : name + " · " + closedReason(why),
     );
   }
 
@@ -195,6 +196,7 @@ export function registerConfigurationFolders(
     },
   });
   let settled = !startup;
+  // When Spook cannot connect, the notice below offers it.
   void startup?.()
     .catch(() => undefined)
     .then(() => {
@@ -210,7 +212,7 @@ export function registerConfigurationFolders(
       const waitsFor = folder?.waitsFor();
       if (!folder || !waitsFor) continue;
 
-      // Without a name of its own, it is the folder somebody sees.
+      // Without a name of its own, it is the folder the person sees.
       const { home } = folder;
       return { name: hasName(home) ? homeName(home) : name, home, waitsFor };
     }
@@ -228,9 +230,9 @@ export function registerConfigurationFolders(
       await connectLinked(folder.home);
   }
 
-  // The Explorer shows a name that somebody can change. Only one that came from
-  // Spook follows the home. The window of one folder has none: VS Code shows
-  // its address there, and that never changes.
+  // The Explorer shows a name that the person can change. Only one that came
+  // from Spook follows the home. The window of one folder has none: VS Code
+  // shows its address there, and that never changes.
   const toFollow = new Set<string>();
   function followNames() {
     if (!workspace.workspaceFile || !workspace.isTrusted) return;

@@ -25,9 +25,9 @@ export type Home = {
   home: string;
   name?: string;
   chosenName?: string;
-  // Where it is, in the order somebody chose. Texts show the first one.
+  // Where it is, in the order the person chose. Texts show the first one.
   addresses?: readonly Address[];
-  // Somebody asked for this address, so no other one is tried.
+  // The person asked for this address, so no other one is tried.
   only?: Address;
   // This one is about to go, so the home has to answer at another one.
   except?: Address;
@@ -47,8 +47,9 @@ export function loopback({ hostname }: URL) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 }
 
-// A name without a dot only resolves through the network somebody is on, so it
-// is as local as `.local` is. With a dot at the end it is a name on the internet.
+// A name without a dot only resolves through the network the person is on, so
+// it is as local as `.local` is. With a dot at the end it is a name on the
+// internet.
 export function plainLAN(url: URL) {
   return (
     url.protocol === "http:" &&
@@ -88,7 +89,7 @@ export function homeURL(address: string): Address {
       throw new IngressAddressError();
     if (!/%[0-7][\da-f]/i.test(path)) break;
     if (depth === 4) throw new Error(t("Invalid Home Assistant address"));
-    path = path.replace(/%([0-7][\da-f])/gi, (_, hex) =>
+    path = path.replace(/%([0-7][\da-f])/gi, (_, hex: string) =>
       String.fromCharCode(parseInt(hex, 16)),
     );
   }

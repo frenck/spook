@@ -37,7 +37,9 @@ export function compareNames(a: string, b: string) {
 export function t(message: string, ...args: (string | number)[]): string {
   if (translator) return translator.t(message, ...args);
   return args.length
-    ? message.replace(/\{(\d+)\}/g, (key, index) => String(args[index] ?? key))
+    ? message.replace(/\{(\d+)\}/g, (key, index: string) =>
+        String(args[Number(index)] ?? key),
+      )
     : message;
 }
 

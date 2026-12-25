@@ -2,7 +2,7 @@ import { window, workspace } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import { type ManagedDocument, parseDraft, render } from "../draft.ts";
-import { writerSince, type Written } from "../written.ts";
+import { type Authorship, writerSince } from "../written.ts";
 import { changesBetween, configName } from "./changes.ts";
 import {
   ended,
@@ -18,7 +18,7 @@ const setting = "drafts.undoSave";
 // the version from before that.
 const nearby = 10;
 
-export type Saved = {
+export type SavedVersion = {
   text: string;
   revision: string;
   config: ManagedDocument["config"];
@@ -27,17 +27,17 @@ export type Saved = {
 };
 
 // A version of Home Assistant that was read here.
-type Known = {
+type ReadVersion = {
   text: string;
   revision: string;
   config: ManagedDocument["config"];
-  written?: Written;
+  written?: Authorship;
 };
 
 type Elsewhere = {
   // What this window had. Without a text, it only knows which version it was.
   before: { revision: string; text?: string };
-  // Not there when nobody can tell whose version it is.
+  // Not there when there is no telling whose version it is.
   now?: ManagedDocument;
   // Home Assistant told about it when it happened.
   told: boolean;
@@ -88,7 +88,11 @@ export function versionKeeper(store: VersionStore) {
     }
   }
 
-  function document({ config, revision, written }: ManagedDocument): Known {
+  function document({
+    config,
+    revision,
+    written,
+  }: ManagedDocument): ReadVersion {
     return { text: render(config), revision, config, written };
   }
 
@@ -97,7 +101,7 @@ export function versionKeeper(store: VersionStore) {
   function missed(
     item: HistoryItem,
     newest: Version | undefined,
-    { text, revision, config, written }: Known,
+    { text, revision, config, written }: ReadVersion,
     at: number,
     // Another revision with the same content as the newest one.
     same?: string,
@@ -155,7 +159,7 @@ export function versionKeeper(store: VersionStore) {
       signIn();
     },
 
-    saved(item: HistoryItem, { text, revision, config, before }: Saved) {
+    saved(item: HistoryItem, { text, revision, config, before }: SavedVersion) {
       const at = Date.now();
       return run(async () => {
         if (!enabled()) return false;
@@ -314,12 +318,14 @@ export function versionKeeper(store: VersionStore) {
       if (account?.home === home) account = undefined;
       return run(() => (store.hide ?? store.forget)(home));
     },
-    // Somebody signed out or chose another home. Versions in memory go then,
-    // whoever has them on disk signs out with `forget`.
+    // The person signed out or chose another home. Versions in memory go then.
+    // The ones on disk go with `forget`.
     leave(home?: string) {
       if (account?.home === home) account = undefined;
       if (store.leave) void run(store.leave);
     },
-    dispose: () => settings.dispose(),
+    dispose() {
+      settings.dispose();
+    },
   };
 }

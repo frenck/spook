@@ -2,10 +2,10 @@ import { fingerprint } from "../connection/account.ts";
 import { type Address, homeURL } from "../connection/home.ts";
 import type { Remote } from "../connection/session.ts";
 import { can } from "../protocol/capabilities.ts";
-import type { Told } from "./homes.ts";
+import type { HomeIdentity } from "./homes.ts";
 
 export type Answer = {
-  told: Told;
+  told: HomeIdentity;
   // Whether it remembers the start that was asked about. Not there when it
   // could not tell.
   knows?: boolean;
@@ -52,6 +52,6 @@ export async function whoIs(
 }
 
 // Whether this is the home from last time, as far as it can tell itself.
-export function remembers({ told, knows }: Answer, before: Told) {
+export function remembers({ told, knows }: Answer, before: HomeIdentity) {
   return told.start === before.start || knows === true;
 }

@@ -1,6 +1,15 @@
 import { type Conventions, conventions } from "../configuration/conventions.ts";
 import type { Project } from "../configuration/project.ts";
 
+// What a file that is included this way adds to the file that includes it.
+const placements: Partial<Record<string, string>> = {
+  "!include_dir_named": "The filename supplies the mapping key.",
+  "!include_dir_list": "This file supplies one list item.",
+  "!include_dir_merge_list": "This file contributes a list.",
+  "!include_dir_merge_named":
+    "This file contributes a mapping. Check for duplicate keys across files.",
+};
+
 function combine(total: Conventions, file: Conventions) {
   total.automations += file.automations;
   total.scripts += file.scripts;
@@ -109,15 +118,7 @@ export function projectSummary({
   const shared = parents.length > 1;
   const placement = shared
     ? "Multiple include sites. Verify every owner before changing the file."
-    : tags[0] === "!include_dir_named"
-      ? "The filename supplies the mapping key."
-      : tags[0] === "!include_dir_list"
-        ? "This file supplies one list item."
-        : tags[0] === "!include_dir_merge_list"
-          ? "This file contributes a list."
-          : tags[0] === "!include_dir_merge_named"
-            ? "This file contributes a mapping. Check for duplicate keys across files."
-            : undefined;
+    : placements[tags[0]];
   return {
     scope:
       "Observed indexed YAML only. Counts describe observed patterns. Only statically resolved calls are counted. Verify candidates before reuse.",

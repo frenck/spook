@@ -14,6 +14,7 @@ import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import { followEntities } from "../home/entity-feed.ts";
 import { type DocumentRef, type Draft, parseDraft } from "./draft.ts";
+import { nameField } from "./kinds.ts";
 import { shorten } from "./shorten.ts";
 
 export type Landed = {
@@ -35,13 +36,7 @@ const shown = 10_000;
 
 export function savedName(ref: DocumentRef, submitted: string) {
   const config = parseDraft(submitted, ref.kind);
-  const name =
-    ref.kind === "dashboard"
-      ? config.title
-      : ref.kind === "scene"
-        ? config.name
-        : config.alias;
-  return displayName(name, ref.id);
+  return displayName(config[nameField(ref.kind)], ref.id);
 }
 
 // Says that a save is in the home, always in the same place: next to where
@@ -50,7 +45,7 @@ export function saveLanding(
   context: ExtensionContext,
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
-  changed: () => void = () => {},
+  changed: () => void,
 ) {
   const status = window.createStatusBarItem(
     "spook.saved",

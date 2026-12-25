@@ -5,7 +5,7 @@ import {
   type DocumentRef,
   identity,
 } from "../../../src/editor/drafts/draft.ts";
-import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
+import { RecoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
 import { searchFiles } from "../../../src/editor/search/home-search.ts";
 import { recoveredFiles } from "../../../src/editor/search/recovered.ts";
 import { fakeMemento } from "../../storage.ts";
@@ -13,10 +13,10 @@ import { fakeMemento } from "../../storage.ts";
 const home = "https://one.example/";
 const ref: DocumentRef = { kind: "automation", id: "automation.hall" };
 function storage() {
-  const values = new Map<string, unknown>();
+  const values = new Map<string, unknown>([["spook.draftNamespace", "here"]]);
   const snapshots = new Map<string, string>();
   const reads: string[] = [];
-  const store = recoveryStore({
+  const store = new RecoveryStore({
     workspaceState: fakeMemento(values),
     secrets: {
       async get(key) {
@@ -40,10 +40,10 @@ function storage() {
   ) {
     const id = await identity(source, document.kind, key);
     const address = { home: source, key, ref: document, uri };
-    values.set("spook.recovery." + id, address);
+    values.set("spook.recovery." + id, { ...address, scoped: true });
     await store.remember(id, address);
     snapshots.set(
-      "spook.draft." + id,
+      "spook.draft.here." + id,
       text === undefined
         ? "unreadable private data"
         : JSON.stringify({ text, base: "original", revision: "one" }),

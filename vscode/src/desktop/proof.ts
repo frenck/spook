@@ -78,7 +78,7 @@ export async function prove(
     credentials: "omit",
     signal,
   });
-  // Home Assistant is on its way out, or a proxy has nobody behind it.
+  // Home Assistant is on its way out, or a proxy has nothing behind it.
   if (response.status >= 500) {
     await response.body?.cancel();
     throw new CodedError("disconnected", t("Home Assistant unavailable"));

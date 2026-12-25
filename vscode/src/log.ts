@@ -2,9 +2,9 @@ import { activityGroups } from "./protocol/activity.ts";
 import { capabilityNames } from "./protocol/capabilities.ts";
 import { requestNames } from "./protocol/requests.ts";
 
-// What Spook writes down about itself, for somebody who has a problem and for
-// somebody who helps them. It is in English for everybody, as it ends up in a
-// report that others read.
+// What Spook writes down about itself, for the person who has a problem and for
+// whoever helps them. It is always in English, as it ends up in a report that
+// others read.
 //
 // Nothing private can get in, whatever a caller passes: a message is one of
 // the lines below, and each of its fields takes only a number, a version or a
@@ -212,9 +212,9 @@ export function line<Name extends EntryName>(
 // The output channel, or whatever stands in for it.
 type LogSink = Record<"info" | "warn", (text: string) => void>;
 
-type Kept = { time: string; text: string; same: string; repeats: number };
+type LogLine = { time: string; text: string; same: string; repeats: number };
 const keptLines = 40;
-const kept: Kept[] = [];
+const kept: LogLine[] = [];
 let sink: LogSink | undefined;
 
 export function note<Name extends EntryName>(
@@ -271,7 +271,7 @@ export function reasonOf(error: unknown): string {
   return "other";
 }
 
-// Signing in without a word can also mean that somebody closed the prompt, so
+// Signing in without a word can also mean that the person closed the prompt, so
 // only a connection is worth a line when it works.
 export async function timed<T>(
   step: (typeof steps)[number],

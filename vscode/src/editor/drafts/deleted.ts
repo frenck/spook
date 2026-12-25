@@ -57,7 +57,7 @@ export function deletedItems(
 
   return {
     openAsNew,
-    // Nobody waits for the answer. It can come much later.
+    // Nothing waits for the answer. It can come much later.
     offer(removal: Removal) {
       void offer(removal).catch((error) =>
         showFailure(error, t("Could not open this as a new draft.")),

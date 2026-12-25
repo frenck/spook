@@ -1,11 +1,11 @@
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
-import { cached } from "./cache.ts";
+import { cachedByKey } from "./cache.ts";
 
 export type ThingNote = {
   text: string;
-  // Nobody when that person is no longer a user of the home.
+  // Not there when that person is no longer a user of the home.
   writtenBy?: string;
   writtenAt?: Date;
   changedBy?: string;
@@ -50,23 +50,11 @@ function thingNotes(value: unknown): ThingNotes | undefined {
 // What people wrote down about a thing in the house. It stays in memory, and
 // goes with the connection it came from.
 export function noteReader(client: Pick<EditorClient, "request">) {
-  const known = new Map<string, () => Promise<ThingNotes | undefined>>();
-  return (kind: TargetKind, id: string) => {
-    const key = kind + ":" + id;
-    let load = known.get(key);
-    if (!load) {
-      load = cached(
-        async () =>
-          thingNotes(
-            await client.request("spook/editor/notes", {
-              things: [{ kind, id }],
-            }),
-          ),
-        30_000,
-      );
-      if (known.size >= 128) known.delete(known.keys().next().value!);
-      known.set(key, load);
-    }
-    return load();
-  };
+  const notes = cachedByKey<ThingNotes | undefined>();
+  return (kind: TargetKind, id: string) =>
+    notes.get(kind + ":" + id, async () =>
+      thingNotes(
+        await client.request("spook/editor/notes", { things: [{ kind, id }] }),
+      ),
+    );
 }

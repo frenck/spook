@@ -21,10 +21,10 @@ import { accessIssue, affectsDraft } from "./incoming.ts";
 import { shorten } from "./shorten.ts";
 import { writerSince } from "./written.ts";
 
-// A change that somebody else saved in a document that is open here.
+// A change that was saved elsewhere in a document that is open here.
 type News = {
   revision: string;
-  // What this tab had before, kept in memory only until somebody looked.
+  // What this tab had before, kept in memory only until the person looked.
   before?: string;
   // The revision of that version, also when its text is not known.
   from: string;
@@ -217,9 +217,15 @@ export function documentSync(
       else showConnect(draft);
 
       const category = displayName(draft.pendingCategory?.name, "");
-      if (category && draft.revision !== "creating") {
+      const { tooltip } = status;
+      if (
+        category &&
+        draft.revision !== "creating" &&
+        typeof tooltip === "string"
+      ) {
         status.text += " · " + shorten(category, nameLimit);
-        status.tooltip += " " + t("The selected category is “{0}”.", category);
+        status.tooltip =
+          tooltip + " " + t("The selected category is “{0}”.", category);
       }
     } else if (draft?.accessIssue && draft.home === remote?.home) {
       const replaced = draft.accessIssue === "replaced";
@@ -323,7 +329,8 @@ export function documentSync(
       if ("saved" in result) {
         if (result.saved.revision !== revision) stopInspection(doc);
         const { recovery, snapshot } = draft;
-        // Nobody looked at the last change yet? Then show both of them.
+        // The person did not look at the last change yet? Then show both of
+        // them.
         const unseen = unseenNews(draft, doc.isDirty);
         const before = unseen?.before ?? draft.original;
         const from = unseen?.from ?? revision;
@@ -342,8 +349,8 @@ export function documentSync(
             at: type ? Date.now() : undefined,
           });
         if (reloaded) changed(doc.uri);
-        // The home has these edits already, from a save without an answer
-        // or from somebody who made the same ones.
+        // The home has these edits already, from a save without an answer or
+        // from another person who made the same ones.
         if (snapshot && !draft.snapshot) {
           if (!doc.isDirty)
             window.setStatusBarMessage(

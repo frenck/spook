@@ -61,13 +61,19 @@ function sessionActivity(entries: ReturnType<typeof activityRows>) {
   </section>`;
 }
 
+type Surroundings = {
+  desktop: boolean;
+  // The version of the extension.
+  extension: string;
+  canSignOut: boolean;
+  // The button the person used last, which gets the focus again.
+  used?: string;
+};
+
 export function detailsPage(
   remote: Remote,
   report: Awaited<ReturnType<typeof connectionReport>>,
-  desktop: boolean,
-  extension: string,
-  canSignOut: boolean,
-  used = "",
+  { desktop, extension, canSignOut, used = "" }: Surroundings,
 ) {
   const nonce = crypto.randomUUID();
   const { client, home, address } = remote;
@@ -106,7 +112,7 @@ export function detailsPage(
       description: displayName(client.homeassistant, t("Unknown")),
     },
     { label: "Spook", description: displayName(result.version, t("Unknown")) },
-    { label: t("Extension"), description: String(extension) },
+    { label: t("Extension"), description: extension },
     { label: t("Protocol"), description: String(result.protocol) },
   ])}</section>
 </div>

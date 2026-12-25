@@ -44,12 +44,16 @@ export function welcomePage(
   let counting: Remote | undefined;
   let changed: (() => void) | undefined;
   context.subscriptions.push(
-    { dispose: () => current?.dispose() },
+    {
+      dispose() {
+        current?.dispose();
+      },
+    },
     onHomeNames(() => changed?.()),
   );
 
-  // The page is told in place, also when it is not the one that connected.
-  // One that is hidden stays hidden, and asks again when somebody looks.
+  // The page is told in place, also when it is not the one that connected. One
+  // that is hidden stays hidden, and asks again when the person looks.
   function update(connected?: Remote, lost?: Away) {
     remote = connected;
     away = lost;
@@ -161,7 +165,7 @@ export function welcomePage(
         return;
       }
 
-      // The list of homes stays as it is while somebody may be using it. Only
+      // The list of homes stays as it is while the person may be using it. Only
       // what a home in it is called can change.
       if (view === "start" && !again) {
         for (const [id, entry] of entries) row(id, entry);

@@ -5,7 +5,7 @@ import {
 } from "../automations/step-keys.ts";
 
 // The keys of an automation or script. After a # each of them is far more
-// likely to be something somebody switched off than the start of a sentence.
+// likely to be something a person switched off than the start of a sentence.
 const homeKeys = new Set([
   ...[...stepKeys, ...triggerKeys, ...conditionKeys],
   ...["id", "alias", "description", "mode", "max", "enabled", "metadata"],
@@ -39,9 +39,9 @@ function isId(word: string) {
   return idWords.test(word) && joined.test(word);
 }
 
-// Whether this reads as YAML or a template that somebody switched off, and not
-// as something somebody wrote for people. In doubt it is code: leaving a
-// remark alone is a small loss, making a note of a switched-off step is not.
+// Whether this reads as YAML or a template that a person switched off, and not
+// as something they wrote for people. In doubt it is code: leaving a remark
+// alone is a small loss, making a note of a switched-off step is not.
 export function looksLikeCode(comments: string[], ownKeys: Set<string>) {
   if (comments.some((comment) => toolComment.test(comment))) return true;
 
@@ -73,8 +73,8 @@ function codePair(key: string, value: string, ownKeys: Set<string>) {
   if (reminders.has(key.toLowerCase())) return false;
   if (homeKeys.has(key) || ownKeys.has(key)) return true;
 
-  // A name nobody knows, with one value behind it: "brightness: 50" more than
-  // it is "beware: Anna".
+  // A name Spook does not know, with one value behind it: "brightness: 50" more
+  // than it is "beware: Anna".
   return (
     /^[a-z][a-z0-9-]*$/.test(key) &&
     (!/\s/.test(value) || /^(["'[{|>!&*]|\d)/.test(value))

@@ -4,7 +4,11 @@ import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
 import { type Activity, activityWord, runsReported } from "./activity.ts";
 import type { DocumentCategories } from "./document-categories.ts";
-import { type CatalogDocument, documentCatalog } from "./document-picker.ts";
+import {
+  type CatalogDocument,
+  documentCatalog,
+  yamlKey,
+} from "./document-picker.ts";
 import { documentIcon } from "./icons/document-icon.ts";
 
 const folders = {
@@ -41,19 +45,11 @@ export function documentFilename({ kind, id }: DocumentRef) {
 }
 
 function fallbackIcon(kind: DocumentKind, state?: string) {
-  return kind === "scene"
-    ? "symbol-color"
-    : state === "unavailable"
-      ? "warning"
-      : kind === "dashboard"
-        ? "dashboard"
-        : kind === "automation"
-          ? state === "off"
-            ? "circle-slash"
-            : "zap"
-          : state === "on"
-            ? "play-circle"
-            : "file-code";
+  if (kind === "scene") return "symbol-color";
+  if (state === "unavailable") return "warning";
+  if (kind === "dashboard") return "dashboard";
+  if (kind === "automation") return state === "off" ? "circle-slash" : "zap";
+  return state === "on" ? "play-circle" : "file-code";
 }
 
 // What changed about automations and scripts. Only has what did.
@@ -78,7 +74,7 @@ export function applyExplorerStates(
   return changed;
 }
 
-// The word somebody can search for. How long ago it ran is gone in a minute.
+// The word to search for. How long ago it ran is gone in a minute.
 export function searchableStatus({ status, activity }: ExplorerFile) {
   return status ?? (activity?.ran === null ? t("Never ran") : undefined);
 }
@@ -90,22 +86,24 @@ export function explorerFiles(folders: readonly ExplorerFolder[]) {
   ]);
 }
 
-function file(
-  remote: Remote,
-  {
-    kind,
-    id,
-    label,
-    state,
-    runs,
-    icon,
-    configuredIcon,
-    traceKey,
-    ownership,
-    dashboardSource,
-  }: CatalogDocument,
-): ExplorerFile {
-  const activity = { state, ...runs };
+function statusOf({ kind, state, runs, dashboardSource }: CatalogDocument) {
+  switch (dashboardSource) {
+    case "generated":
+      return t("Generated · View in Home Assistant");
+    case "strategy":
+      return t("Stored strategy · Generated views");
+    case "unverified":
+      return t("Dashboard source unverified");
+    default:
+      return activityWord(kind, { state, ...runs });
+  }
+}
+
+function explorerFile(remote: Remote, doc: CatalogDocument): ExplorerFile {
+  const { kind, id, label, state, runs, ownership, dashboardSource } = doc;
+  const { icon, configuredIcon, traceKey } = doc;
+  const managed = ownership?.source === "managed";
+  const sceneFile = kind === "scene" && ownership?.source === "file";
   return {
     remote,
     ref: { kind, id },
@@ -115,31 +113,14 @@ function file(
     ...(configuredIcon && { configuredIcon }),
     fallback: fallbackIcon(kind, state),
     traceKey,
-    ...(ownership?.source === "managed" && {
-      savedKey:
-        kind === "scene"
-          ? ownership.sceneKey
-          : kind === "script"
-            ? ownership.scriptKey
-            : kind === "automation"
-              ? traceKey
-              : id,
-    }),
+    ...(managed && { savedKey: kind === "dashboard" ? id : yamlKey(doc) }),
     ...(kind === "scene" && !ownership && { inspect: true }),
-    ...(kind === "scene" &&
-      ownership?.source === "file" && {
-        sceneFile: { key: ownership.sceneKey },
-      }),
+    ...(sceneFile && { sceneFile: { key: ownership.sceneKey } }),
     ...(dashboardSource === "generated" && { generated: true }),
-    status:
-      dashboardSource === "generated"
-        ? t("Generated · View in Home Assistant")
-        : dashboardSource === "strategy"
-          ? t("Stored strategy · Generated views")
-          : dashboardSource === "unverified"
-            ? t("Dashboard source unverified")
-            : activityWord(kind, activity),
-    ...((kind === "automation" || kind === "script") && { activity }),
+    status: statusOf(doc),
+    ...((kind === "automation" || kind === "script") && {
+      activity: { state, ...runs },
+    }),
     labels: ownership?.labels,
   };
 }
@@ -198,7 +179,7 @@ export async function explorerFolders(
       (doc) => kind === "scene" || doc.ownership?.source !== "file",
     );
     for (const doc of files) {
-      const entry = file(remote, doc);
+      const entry = explorerFile(remote, doc);
       const category =
         kind !== "dashboard" && kind !== "scene" && categories?.get(doc.id);
       if (!category) {
@@ -224,16 +205,12 @@ export async function explorerFolders(
 }
 
 export function affectsCategories(type: string, event: unknown) {
-  const data = (
-    event as {
-      data?: { scope?: unknown; entity_id?: unknown; old_entity_id?: unknown };
-    }
-  )?.data;
+  const data = mapping(event) && mapping(event.data) ? event.data : {};
   if (type === "category_registry_updated")
-    return data?.scope === "automation" || data?.scope === "script";
+    return data.scope === "automation" || data.scope === "script";
   return (
     type === "entity_registry_updated" &&
-    [data?.entity_id, data?.old_entity_id].some(
+    [data.entity_id, data.old_entity_id].some(
       (id) => typeof id === "string" && /^(automation|script)\./.test(id),
     )
   );
@@ -386,7 +363,7 @@ export function subscribeExplorerStates(
         initial = false;
         if (mapping(event) && mapping(event.a)) return;
       }
-      const states = new Map() as ExplorerStates;
+      const states = new Map<string, Activity>();
       if (affectsDocuments(event, states)) refresh();
       else if (states.size) patch(states);
     },

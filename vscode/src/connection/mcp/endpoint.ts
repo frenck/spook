@@ -5,7 +5,7 @@ import { type Address, homeURL, IngressAddressError } from "../home.ts";
 // The first Home Assistant the documentation of Spook's MCP tools covers.
 export const mcpMinimum = "2026.12.1";
 
-export type Skipped =
+export type SkipReason =
   "address" | "synthetic" | "internal" | "insecure" | "outdated";
 
 // Hosts that only exist inside the Home Assistant container network. An
@@ -17,7 +17,7 @@ const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 export function mcpAddress(
   address: Address,
   homeassistant: string,
-): { url: string } | { skipped: Skipped } {
+): { url: string } | { skipped: SkipReason } {
   let base: URL;
   try {
     base = new URL(homeURL(address));

@@ -135,7 +135,11 @@ export async function everyPage() {
     ["connection/welcome-html.ts", welcomeHtml("nonce", "desktop", webview)],
     [
       "connection/details/page.ts",
-      detailsPage(remote, report, true, "7.0.0", true),
+      detailsPage(remote, report, {
+        desktop: true,
+        extension: "7.0.0",
+        canSignOut: true,
+      }),
     ],
     ["connection/details/problem-page.ts", problemPage("Spook 7.0.0")],
     ["editor/blueprints/make/page.ts", blueprintPage()],

@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { hex, mapping } from "../../protocol/values.ts";
+import { mapping, sha256 } from "../../protocol/values.ts";
 import { requireSpook } from "../too-old.ts";
 
 // What one message holds, in bytes of the file.
@@ -15,31 +15,36 @@ export type Entry = {
   changed: number;
   // Changes with the file. A folder has none.
   marker?: string;
-  // Why the home keeps it closed. Nobody gets to what is in it.
+  // Why the home keeps it closed. There is no way to what is in it.
   closed?: string;
   link?: boolean;
 };
 
-export type Listing =
-  | { path: string; marker: string; entries?: Entry[]; cut?: boolean }
-  | { path: string; refused: Refused };
+export type FolderListing = {
+  path: string;
+  marker: string;
+  // Not there when nothing changed.
+  entries?: Entry[];
+  // More than the home lists.
+  cut?: boolean;
+};
 
-export type Written = {
+export type WriteResult = {
   marker: string;
   changed: number;
   size: number;
   hash: string;
 };
 
-// What somebody saw in the place they write to.
-export type Expected =
-  { nothing: true } | { hash: string } | { marker: string };
+// What the person saw in the place they write to.
+export type ExpectedFile =
+  { nothing: true } | { hash: string } | { marker?: string };
 
 export type Change =
   | { make: true }
   | { rename: string }
   | { copy: string }
-  // What somebody saw there when they said yes.
+  // What the person saw there when they said yes.
   | {
       delete: { folder: boolean; link?: boolean; marker?: string };
       recursive: boolean;
@@ -57,7 +62,7 @@ export class Refused extends Error {
   }
 }
 
-const invalid = () =>
+export const invalidAnswer = () =>
   new Error(t("Home Assistant gave an answer Spook cannot read."));
 
 function refusal(result: Record<string, unknown>) {
@@ -78,7 +83,7 @@ async function ask(
     "spook/editor/folder_" + command,
     fields,
   );
-  if (!mapping(result)) throw invalid();
+  if (!mapping(result)) throw invalidAnswer();
   const refused = refusal(result);
   if (refused) throw refused;
   return result;
@@ -104,14 +109,14 @@ function isEntry(value: unknown): value is Entry {
 export async function listFolders(
   remote: Remote,
   folders: { path: string; marker?: string }[],
-): Promise<Listing[]> {
+): Promise<(FolderListing | { path: string; refused: Refused })[]> {
   const { folders: answers } = await ask(remote, "list", { folders });
   if (!Array.isArray(answers) || answers.length !== folders.length)
-    throw invalid();
+    throw invalidAnswer();
 
-  return answers.map((answer: unknown, index): Listing => {
+  return answers.map((answer: unknown, index) => {
     const { path } = folders[index];
-    if (!mapping(answer)) throw invalid();
+    if (!mapping(answer)) throw invalidAnswer();
     const refused = refusal(answer);
     if (refused) return { path, refused };
 
@@ -121,7 +126,7 @@ export async function listFolders(
       (entries !== undefined &&
         !(Array.isArray(entries) && entries.every(isEntry)))
     )
-      throw invalid();
+      throw invalidAnswer();
     return { path, marker, entries, cut: cut === true };
   });
 }
@@ -130,8 +135,17 @@ export async function listFolders(
 export async function lookAt(remote: Remote, path: string, hash = false) {
   const { entry } = await ask(remote, "look", { path, ...(hash && { hash }) });
   // The folder itself has no name.
-  if (!mapping(entry) || (path && !isEntry(entry))) throw invalid();
+  if (!mapping(entry) || (path && !isEntry(entry))) throw invalidAnswer();
   return entry as Entry & { hash?: string };
+}
+
+export async function thereAt(remote: Remote, path: string, hash = false) {
+  try {
+    return await lookAt(remote, path, hash);
+  } catch (error) {
+    if (error instanceof Refused && error.reason === "missing") return;
+    throw error;
+  }
 }
 
 export async function readPart(
@@ -150,7 +164,7 @@ export async function readPart(
     typeof result.size !== "number" ||
     typeof result.data !== "string"
   )
-    throw invalid();
+    throw invalidAnswer();
   return {
     marker: result.marker,
     size: result.size,
@@ -158,7 +172,21 @@ export async function readPart(
   };
 }
 
-function written(result: Record<string, unknown>): Written {
+export async function readWhole(remote: Remote, path: string) {
+  const first = await readPart(remote, path);
+  const bytes = new Uint8Array(first.size);
+  bytes.set(first.bytes);
+  let offset = first.bytes.length;
+  while (offset < first.size) {
+    const next = await readPart(remote, path, offset, first.marker);
+    if (!next.bytes.length) throw new Refused("changed");
+    bytes.set(next.bytes, offset);
+    offset += next.bytes.length;
+  }
+  return bytes;
+}
+
+function writeResult(result: Record<string, unknown>): WriteResult {
   const { marker, changed, size, hash } = result;
   if (
     typeof marker !== "string" ||
@@ -166,7 +194,7 @@ function written(result: Record<string, unknown>): Written {
     typeof size !== "number" ||
     typeof hash !== "string"
   )
-    throw invalid();
+    throw invalidAnswer();
   return { marker, changed, size, hash };
 }
 
@@ -174,9 +202,9 @@ export async function writeWhole(
   remote: Remote,
   path: string,
   bytes: Uint8Array,
-  expected: Expected,
+  expected: ExpectedFile,
 ) {
-  return written(
+  return writeResult(
     await ask(remote, "write", { path, data: toBase64(bytes), expected }),
   );
 }
@@ -187,7 +215,7 @@ export async function startUpload(remote: Remote, path: string, size: number) {
   const { upload } = await ask(remote, "upload", {
     step: { start: path, size },
   });
-  if (typeof upload !== "string") throw invalid();
+  if (typeof upload !== "string") throw invalidAnswer();
   return upload;
 }
 
@@ -205,9 +233,9 @@ export async function addPart(
 export async function finishUpload(
   remote: Remote,
   key: string,
-  expected: Expected,
+  expected: ExpectedFile,
 ) {
-  return written(
+  return writeResult(
     await ask(remote, "upload", { step: { finish: key, expected } }),
   );
 }
@@ -253,7 +281,7 @@ export async function searchFolder(
         [match.line, match.start, match.end].every(Number.isSafeInteger),
     )
   )
-    throw invalid();
+    throw invalidAnswer();
   return {
     matches: matches as FolderMatch[],
     cut: cut === true,
@@ -261,9 +289,8 @@ export async function searchFolder(
   };
 }
 
-export async function digest(bytes: Uint8Array) {
-  const hash = await crypto.subtle.digest("SHA-256", bytes.slice());
-  return hex(new Uint8Array(hash));
+export function digest(bytes: Uint8Array) {
+  return sha256(bytes.slice());
 }
 
 function fromBase64(data: string) {
@@ -271,7 +298,7 @@ function fromBase64(data: string) {
   try {
     text = atob(data);
   } catch {
-    throw invalid();
+    throw invalidAnswer();
   }
   const bytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);

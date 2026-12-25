@@ -15,6 +15,7 @@ async function terminalInfo(
   app: (typeof apps)[number],
   stopped?: string[],
 ) {
+  // Home Assistant gives an error for an app that is not installed.
   const info = await client
     .request("supervisor/ingress/info", { slug: app.slug })
     .catch(() => undefined);
@@ -44,15 +45,19 @@ function size({ columns, rows }: TerminalDimensions) {
   return { columns, rows };
 }
 
+type Terminal = {
+  dimensions: () => TerminalDimensions;
+  write: (data: string) => void;
+  ended: (failed: boolean) => void;
+};
+
 // Both apps run writable ttyd behind Supervisor authentication. Their shared
 // tmux session may already be running a command, so never inject startup text.
 export async function openShell(
   remote: Remote,
   app: App,
   signal: AbortSignal,
-  dimensions: () => TerminalDimensions,
-  write: (data: string) => void,
-  ended: (failed: boolean) => void,
+  { dimensions, write, ended }: Terminal,
 ) {
   const url = new URL(remote.address);
   const origin = url.origin;

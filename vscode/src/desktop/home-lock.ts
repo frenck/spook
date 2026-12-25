@@ -13,6 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { errorCode } from "../protocol/values.ts";
+
 // VS Code 1.100 cannot enumerate secrets or compare and swap. Publish a
 // non-empty directory atomically so another extension host sees its owner
 // even if this process exits during a keychain write.
@@ -24,14 +26,17 @@ const lock = join(tmpdir(), "spook-homes-" + (process.getuid?.() ?? "user"));
 const heartbeat = 1000;
 const patience = 200;
 
+const alreadyGone = (error: unknown) =>
+  ["ENOENT", "ENOTEMPTY", "EEXIST"].includes(errorCode(error) ?? "");
+
 async function release(directory: string, owner: string) {
-  await unlink(join(directory, owner)).catch((error) => {
-    // Somebody took it for a lock that was left behind.
-    if (error.code !== "ENOENT") throw error;
+  await unlink(join(directory, owner)).catch((error: unknown) => {
+    // Another window took it for a lock that was left behind.
+    if (errorCode(error) !== "ENOENT") throw error;
   });
-  await rmdir(directory).catch((error) => {
+  await rmdir(directory).catch((error: unknown) => {
     // Another waiter may already have replaced the empty directory.
-    if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code)) throw error;
+    if (!alreadyGone(error)) throw error;
   });
 }
 
@@ -42,11 +47,11 @@ function ended(owner: string) {
     process.kill(Number(match[1]), 0);
     return false;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ESRCH";
+    return errorCode(error) === "ESRCH";
   }
 }
 
-// Somebody else has the lock. Lets go of it when that one is gone.
+// Another window has the lock. Lets go of it when that one is gone.
 function lookout() {
   let last: string | undefined;
   let quiet = 0;
@@ -76,21 +81,21 @@ export async function withHomeLock<T>(change: () => Promise<T>) {
         directory = lock;
         break;
       } catch (error) {
-        const { code } = error as NodeJS.ErrnoException;
+        const code = errorCode(error) ?? "";
         if (
           attempt >= 300 ||
-          !["EEXIST", "ENOTEMPTY", "EPERM", "EACCES"].includes(code ?? "")
+          !["EEXIST", "ENOTEMPTY", "EPERM", "EACCES"].includes(code)
         )
           throw error;
-        await recover().catch((error) => {
-          if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code))
-            throw error;
+        await recover().catch((error: unknown) => {
+          if (!alreadyGone(error)) throw error;
         });
         await delay(50);
       }
     }
     beat = setInterval(() => {
       const now = new Date();
+      // A miss is no problem: the others wait for many of these.
       utimes(join(lock, owner), now, now).catch(() => undefined);
     }, heartbeat);
     beat.unref();

@@ -19,7 +19,7 @@ const { categoryDrag } =
 type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
 function fixture(
   kind: "script" | "automation" | "dashboard" = "automation",
-  enabled?: () => boolean,
+  enabled = () => true,
 ) {
   const remote = fakeRemote({
     home: "https://private.test",

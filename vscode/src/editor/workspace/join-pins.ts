@@ -7,7 +7,7 @@ import { recentDocuments } from "./recent.ts";
 
 type Storage = Pick<ExtensionContext, "globalState" | "secrets">;
 
-// What somebody chose for two homes, on the way to being one home. It says
+// What the person chose for two homes, on the way to being one home. It says
 // what does not fit, and nothing changes until all of it does.
 export async function pinsThatDoNotFit(
   { globalState, secrets }: Storage,

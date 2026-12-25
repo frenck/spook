@@ -6,11 +6,14 @@ import {
   workspace,
 } from "vscode";
 
+import { textTabs } from "../workspace/tabs.ts";
 import { type Draft, type ManagedDocument, parseDraft } from "./draft.ts";
 import { configName } from "./history/changes.ts";
-import type { Saved, VersionKeeper } from "./history/keeper.ts";
+import type { SavedVersion, VersionKeeper } from "./history/keeper.ts";
 import type { HistoryItem } from "./history/versions.ts";
 import type { Removal } from "./manage-editor.ts";
+
+const isOpen = (uri: Uri) => textTabs(uri).length > 0;
 
 export function historyItem({ home, ref, key }: Draft): HistoryItem {
   return { home, ref: { ...ref }, key };
@@ -29,18 +32,8 @@ export function previousRevisions(
   // What was told of a draft already. It is read again at every look at it.
   const told = new WeakMap<Draft, string>();
 
-  function open(uri: Uri) {
-    return window.tabGroups.all.some((group) =>
-      group.tabs.some(
-        ({ input }) =>
-          input instanceof TabInputText &&
-          input.uri.toString() === uri.toString(),
-      ),
-    );
-  }
-
   function keepPrevious(doc: TextDocument) {
-    return !doc.isClosed && keeper.enabled() && open(doc.uri);
+    return !doc.isClosed && keeper.enabled() && isOpen(doc.uri);
   }
 
   function clear() {
@@ -58,7 +51,7 @@ export function previousRevisions(
   // Whether versions of this tab can be kept, now or for as long as it is open.
   function keeps(uri: Uri, item: HistoryItem) {
     if (keeper.lasting) return true;
-    if (!open(uri)) return false;
+    if (!isOpen(uri)) return false;
     kept.set(uri.toString(), item);
     return true;
   }
@@ -97,7 +90,7 @@ export function previousRevisions(
       if (
         input instanceof TabInputText &&
         input.uri.scheme === "spook" &&
-        !open(input.uri)
+        !isOpen(input.uri)
       )
         closed(input.uri);
     }
@@ -106,8 +99,8 @@ export function previousRevisions(
   return {
     keepPrevious,
 
-    // Called after every save. It starts by itself, so nobody waits for it.
-    saved({ uri }: TextDocument, item: HistoryItem, save: Saved) {
+    // Called after every save. It starts by itself, so nothing waits for it.
+    saved({ uri }: TextDocument, item: HistoryItem, save: SavedVersion) {
       if (keeps(uri, item)) void keeper.saved(item, save);
     },
 
@@ -120,7 +113,7 @@ export function previousRevisions(
     // Home Assistant has another version than the one this draft knows.
     noticed(draft: Draft, now: ManagedDocument, justNow: boolean) {
       const { revision, original: text } = draft;
-      // Without a revision, nobody knows if anything changed.
+      // Without a revision, there is no telling if anything changed.
       if (draft.isNew || !revision || told.get(draft) === now.revision) return;
       if (!keepsDraft(draft)) return;
       told.set(draft, now.revision);
@@ -141,11 +134,11 @@ export function previousRevisions(
           config: now.config,
           before: { key: draft.key, revision, config, ownership: "managed" },
         });
-      // Or somebody came after it. Only what was read before is certain.
+      // Or another change came after it. Only what was read before is certain.
       else void keeper.changed(item, { before, told: justNow });
     },
 
-    // Somebody deleted it elsewhere, or put something else in its place.
+    // It was deleted elsewhere, or something else was put in its place.
     gone(draft: Draft, issue: "gone" | "replaced", justNow: boolean) {
       const { revision, original: text } = draft;
       if (draft.isNew || !revision || text === undefined) return;

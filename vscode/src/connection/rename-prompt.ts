@@ -35,6 +35,7 @@ export async function offerRename(
 ) {
   const others = sameNamed(home);
   if (!others.length || !host.renameHome) return;
+  // Without a place to write it down, this would come back each time.
   const first = await host.tellSharedName?.(home, others).catch(() => false);
   if (!first || !current()) return;
 

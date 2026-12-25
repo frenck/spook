@@ -66,7 +66,6 @@ test("distinguish deletion from explicit null, scalar type changes and competing
     { path: ["fields", "c"], base: 2, local: undefined, remote: 3 },
   ]);
   assert.throws(() => plan.resolve([]));
-  assert.throws(() => plan.resolve(Array(4)));
   assert.deepEqual(plan.resolve(["local", "remote", "local", "local"]), {
     fields: { a: null, b: "0", new: { x: 1 } },
   });

@@ -48,7 +48,9 @@ export async function desktopMcpProxy(
     }
     const chunks: Buffer[] = [];
     let size = 0;
-    for await (const chunk of req) {
+    // Without an encoding, Node gives the body in buffers.
+    const body: AsyncIterable<Buffer> = req;
+    for await (const chunk of body) {
       size += chunk.length;
       if (size > 4 * 1024 * 1024) {
         res.writeHead(413).end();

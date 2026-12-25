@@ -9,15 +9,16 @@ import {
 import { t } from "../i18n.ts";
 
 // What Spook asks when it cannot be sure which home answers. Every one of these
-// stops the connection until somebody chooses, and closing it changes nothing.
+// stops the connection until the person chooses, and closing it changes
+// nothing.
 
 async function ask<T extends string>(
   message: string,
   detail: string[],
-  buttons: Partial<Record<T, string>>,
+  buttons: Record<T, string>,
 ): Promise<T | undefined> {
   const items = (Object.keys(buttons) as T[]).map((answer) => ({
-    title: buttons[answer]!,
+    title: buttons[answer],
     answer,
   }));
   const choice = await window.showWarningMessage(
@@ -140,7 +141,8 @@ export function tellTwoRunning(home: string, address: string) {
   );
 }
 
-// Nobody chose this, so say what happened to the home that was there.
+// The person did not choose this, so say what happened to the home that was
+// there.
 export function tellMadeRoom(home: string, address: Address) {
   const manage = t("Manage Homes…");
   void window

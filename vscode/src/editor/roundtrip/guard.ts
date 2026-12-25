@@ -1,6 +1,6 @@
 import type { Memento } from "vscode";
 
-import { hex } from "../../protocol/values.ts";
+import { mapping, sha256 } from "../../protocol/values.ts";
 import { type Draft, identity, parseDraft } from "../drafts/draft.ts";
 import { type NoteOffer, noteOffers } from "./notes.ts";
 import { reviewRoundTrip, type RoundTripReview, summarize } from "./review.ts";
@@ -27,7 +27,7 @@ export function roundTripGuard({ globalState, ask }: Options) {
 
   function stored(): Record<string, string[]> {
     const value = globalState.get<unknown>(KEY);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    if (!mapping(value)) return {};
 
     return Object.fromEntries(
       Object.entries(value).filter(
@@ -105,7 +105,5 @@ export function roundTripGuard({ globalState, ask }: Options) {
 
 // Store hashes, not comment text: global state outlives the draft.
 async function digest(fingerprint: string) {
-  const bytes = new TextEncoder().encode(fingerprint);
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return hex(new Uint8Array(hash).slice(0, 12));
+  return (await sha256(fingerprint)).slice(0, 24);
 }

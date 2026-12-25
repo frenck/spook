@@ -22,11 +22,11 @@ import { stage } from "./stage.ts";
 type Host = {
   files: Pick<DraftFiles, "copies" | "lookup" | "reopenLocal">;
   current: () => Remote | undefined;
-  // Gives the key of a new script. Nothing when somebody said no to it.
+  // Gives the key of a new script. Nothing when the person said no to it.
   save: (doc: TextDocument, draft: Draft) => Promise<string | undefined>;
 };
 
-type Kept = {
+type DraftText = {
   key: string;
   name: string;
   text: string;
@@ -39,8 +39,8 @@ type Kept = {
   open: () => Promise<TextDocument>;
 };
 
-// A script with the ID that somebody else calls it by.
-type Called = Kept & { id: string };
+// A script with the ID that another draft calls it by.
+type CalledScript = DraftText & { id: string };
 
 // The call of a script that got another ID than it was called by.
 type NewId = { from: string; to: string };
@@ -55,14 +55,14 @@ function titled(text: string, { kind, id }: DocumentRef) {
 }
 
 export function savedTogether({ files, current, save }: Host) {
-  // The drafts of a home, open or not, with the text somebody sees of them.
+  // The drafts of a home, open or not, with the text the person sees of them.
   async function draftsOf(home: string, kinds: DocumentRef["kind"][]) {
-    const found = new Map<string, Kept>();
+    const found = new Map<string, DraftText>();
     function add(
       ref: DocumentRef,
       key: string,
       { text, base, calledAs, revision, edited = 0 }: Snapshot,
-      open: Kept["open"],
+      open: DraftText["open"],
     ) {
       found.set(ref.kind + " " + key, {
         key,
@@ -95,7 +95,7 @@ export function savedTogether({ files, current, save }: Host) {
           ref,
           key,
           { text, base: original, calledAs, revision, edited },
-          async () => doc,
+          () => Promise.resolve(doc),
         );
     }
     return [...found.values()];
@@ -105,7 +105,7 @@ export function savedTogether({ files, current, save }: Host) {
   // call that is nowhere.
   function planOf(
     { draft, text }: Caller,
-    scripts: Kept[],
+    scripts: DraftText[],
     known?: ReadonlySet<string>,
   ) {
     const inHome = (id: string) => known?.has("script." + id);
@@ -113,7 +113,7 @@ export function savedTogether({ files, current, save }: Host) {
       return (
         scripts.find((script) => script.calledAs === id) ??
         // Without that, only the name can tell. It never can for a script the
-        // home has, like the one that somebody made a copy of.
+        // home has, like the one that the person made a copy of.
         scripts.find(
           ({ calledAs, name }) =>
             !calledAs && inHome(id) === false && scriptId(name) === id,
@@ -121,7 +121,7 @@ export function savedTogether({ files, current, save }: Host) {
       );
     }
 
-    const chain: Called[] = [];
+    const chain: CalledScript[] = [];
     const nowhere = new Map<string, string[]>();
     const seen = new Set([draft.key]);
     function follow(name: string, text: string, original = "") {
@@ -169,7 +169,7 @@ export function savedTogether({ files, current, save }: Host) {
     );
   }
 
-  async function agreed(remote: Remote, name: string, chain: Kept[]) {
+  async function agreed(remote: Remote, name: string, chain: DraftText[]) {
     const names = chain.map((script) => script.name);
     const yes = chain.length > 1 ? t("Save All") : t("Save Both");
     return (
@@ -194,7 +194,7 @@ export function savedTogether({ files, current, save }: Host) {
   function inTheWay(
     remote: Remote,
     name: string,
-    chain: Kept[],
+    chain: DraftText[],
     known?: ReadonlySet<string>,
   ) {
     const home = homeName(remote);
@@ -241,6 +241,7 @@ export function savedTogether({ files, current, save }: Host) {
     if (!scripts.length && calls.every((id) => original.has(id))) return asIs;
 
     // A home that still starts does not have everything yet.
+    // Without the list, no call is said to go nowhere.
     const raw = remote.starting
       ? undefined
       : await remote.client.request("get_services").catch(() => undefined);
@@ -277,7 +278,8 @@ export function savedTogether({ files, current, save }: Host) {
         expected = withOtherId(expected, id, key);
       }
 
-      // Anything else that changed meanwhile is not what somebody said yes to.
+      // Anything else that changed meanwhile is not what the person said yes
+      // to.
       if (
         current() !== remote ||
         files.lookup(doc.uri) !== draft ||
@@ -299,7 +301,7 @@ export function savedTogether({ files, current, save }: Host) {
   async function saveFirst(
     remote: Remote,
     name: string,
-    script: Called,
+    script: CalledScript,
     saved: string[],
     newIds: NewId[],
   ) {
@@ -347,9 +349,9 @@ export function savedTogether({ files, current, save }: Host) {
     );
   }
 
-  // It can call a script that was saved just now under another ID, and somebody
-  // can have edited it since the question.
-  function checkUnchanged(script: Called, text: string, newIds: NewId[]) {
+  // It can call a script that was saved just now under another ID, and the
+  // person can have edited it since the question.
+  function checkUnchanged(script: CalledScript, text: string, newIds: NewId[]) {
     const now = callsIn(text);
     let expected = script.text;
     for (const { from, to } of newIds) {
@@ -394,9 +396,9 @@ export function savedTogether({ files, current, save }: Host) {
     if (left.length) void window.showWarningMessage(stillCalls(left, from, to));
   }
 
-  async function retarget(kept: Kept, from: string, to: string) {
+  async function retarget(kept: DraftText, from: string, to: string) {
     const doc = await kept.open();
-    // Somebody who is still typing decides when that is kept.
+    // A person who is still typing decides when that is kept.
     const typing = doc.isDirty;
     const edit = new WorkspaceEdit();
     for (const call of calledScripts(doc.getText()))

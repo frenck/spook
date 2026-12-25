@@ -1,5 +1,7 @@
 import { t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
+import { documentReference } from "../drafts/kinds.ts";
 import { documentFilename } from "./explorer-model.ts";
 
 const baseFolders = ["automations", "scripts", "dashboards"];
@@ -9,25 +11,14 @@ export function workspaceFolders(includeScenes: boolean) {
 }
 type WorkspaceFile = { ref: DocumentRef; key: string };
 
-function validReference({ kind, id }: DocumentRef) {
-  if (typeof id !== "string") return false;
-  switch (kind) {
-    case "automation":
-      return /^automation\.[a-z0-9_]+$/.test(id);
-    case "scene":
-      return /^scene\.[a-z0-9_]+$/.test(id);
-    case "script":
-      return /^script\.[a-z0-9_]+$/.test(id);
-    case "dashboard":
-      return /^[a-z0-9_-]+$/.test(id);
-    default:
-      return false;
-  }
+function validReference(value: unknown) {
+  const ref = documentReference(value);
+  if (!ref) throw new Error(t("Invalid Home Assistant item reference."));
+  return ref;
 }
 
-export function filePath(ref: DocumentRef): string {
-  if (!validReference(ref))
-    throw new Error(t("Invalid Home Assistant item reference."));
+export function filePath(value: DocumentRef) {
+  const ref = validReference(value);
   return `/${ref.kind}s/${documentFilename(ref)}`;
 }
 
@@ -41,7 +32,7 @@ export class WorkspaceIndex {
     if (!Array.isArray(raw))
       throw new Error(t("Home Assistant did not return a file list."));
     const folders = workspaceFolders(
-      includeScenes ?? raw.some((row) => row?.kind === "scene"),
+      includeScenes ?? raw.some((row) => mapping(row) && row.kind === "scene"),
     );
     this.directories.set("/", folders);
     for (const folder of folders) this.directories.set("/" + folder, []);
@@ -49,31 +40,32 @@ export class WorkspaceIndex {
     // A storage key is opaque. It identifies a draft, never a path segment.
     const identities = new Set<string>();
     for (const item of raw) {
-      const folder = `/${item?.kind}s`;
-      if (
-        typeof item?.unreadable === "string" &&
-        this.directories.has(folder)
-      ) {
-        this.unreadable.set(folder, item.unreadable);
+      const row = mapping(item) ? item : {};
+      const { kind, id, key, unreadable } = row;
+      const folder = `/${String(kind)}s`;
+      const names = this.directories.get(folder);
+      if (typeof unreadable === "string" && names) {
+        this.unreadable.set(folder, unreadable);
         continue;
       }
-      if (typeof item?.key !== "string" || !item.key.trim())
+
+      if (typeof key !== "string" || !key.trim())
         throw new Error(t("Missing Home Assistant item key."));
-      const { kind, id, key } = item;
-      const ref = { kind, id };
+      const ref = validReference(row);
       const path = filePath(ref);
-      if (kind === "scene" && includeScenes === false)
+      if (!names)
         throw new Error(t("Unexpected scene in the Home Assistant file list."));
       if (kind === "dashboard" && key !== id)
         throw new Error(t("Dashboard path and item key do not match."));
-      const identity = kind + ":" + key;
+
+      const identity = ref.kind + ":" + key;
       if (this.files.has(path) || identities.has(identity))
         throw new Error(t("Ambiguous Home Assistant file list."));
       identities.add(identity);
       this.files.set(path, { ref, key });
-      this.directories.get(`/${kind}s`)!.push(documentFilename(ref));
+      names.push(documentFilename(ref));
     }
-    for (const folder of folders) this.directories.get("/" + folder)!.sort();
+    for (const folder of folders) this.directories.get("/" + folder)?.sort();
   }
 
   // Keep what was listed before, so no open document looks deleted.
@@ -84,7 +76,8 @@ export class WorkspaceIndex {
       this.directories.set(folder, names.slice());
       for (const name of names) {
         const path = folder + "/" + name;
-        this.files.set(path, previous.files.get(path)!);
+        const file = previous.files.get(path);
+        if (file) this.files.set(path, file);
       }
     }
   }

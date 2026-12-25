@@ -3,7 +3,7 @@ import { CST, Lexer } from "yaml";
 import { t } from "../../i18n.ts";
 
 // Home Assistant receives a managed object as plain data and renders it again
-// when anyone opens it. Values survive that round trip; anything that is not
+// when a person opens it. Values survive that round trip; anything that is not
 // data does not. Quoting, block styles and indentation are not counted: they
 // change the spelling only, and warning about them would be pure noise.
 export type LossKind = "comment" | "anchor" | "directive";

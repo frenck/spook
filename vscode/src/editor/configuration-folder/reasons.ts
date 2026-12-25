@@ -1,9 +1,10 @@
 import { FileSystemError, type Uri } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { nameOf } from "./listings.ts";
 import type { Refused } from "./protocol.ts";
 
-// Why the home keeps something closed, for whoever looks at it.
+// Why the home keeps something closed, for the person looking at it.
 export function closedReason(why: string | undefined) {
   switch (why) {
     case "settings":
@@ -91,3 +92,28 @@ export function fileError(refused: Refused, home: string, uri: Uri) {
       return FileSystemError.NoPermissions(reasonText(refused, home));
   }
 }
+
+export const unsavedText = (path: string) =>
+  FileSystemError.NoPermissions(
+    t(
+      "{0} has unsaved changes in an editor, so nothing was replaced or deleted. Save or revert those first, and try again.",
+      nameOf(path),
+    ),
+  );
+
+export const changedMeanwhile = (home: string) =>
+  FileSystemError.NoPermissions(
+    t(
+      "This file changed on {0} after you opened it, so nothing was written.",
+      home,
+    ),
+  );
+
+export const notSeen = (path: string, home: string) =>
+  FileSystemError.NoPermissions(
+    t(
+      "Spook cannot tell whether you have seen what {0} is now on {1}, so nothing was deleted. Look at it and try again.",
+      path,
+      home,
+    ),
+  );

@@ -16,10 +16,10 @@ export async function captureScene(
   remote: Remote,
   current: () => Remote | undefined,
   preselected: Set<string>,
-  lookup?: DraftFiles["lookup"],
+  lookup: DraftFiles["lookup"],
 ) {
   const editor = window.activeTextEditor;
-  const draft = editor && lookup?.(editor.document.uri);
+  const draft = editor && lookup(editor.document.uri);
   const target =
     draft?.kind === "scene" && draft.home === remote.home ? editor : undefined;
   const version = target?.document.version;
@@ -61,7 +61,7 @@ export async function captureScene(
     if (state) captured.set(id, state);
     else missing.push(id);
   }
-  // What somebody started from can hold more than the list offers.
+  // What the person started from can hold more than the list offers.
   const offered = new Set(choices.map(({ id }) => id));
   const notOffered = [...preselected].filter((id) => !offered.has(id));
   const left = leftOut([...notOffered, ...missing], roomNow(latest));
@@ -86,7 +86,7 @@ export async function captureScene(
         doc.isClosed ||
         doc.version !== version ||
         window.activeTextEditor !== target ||
-        lookup?.(doc.uri) !== draft
+        lookup(doc.uri) !== draft
       )
         throw new Error(t("The scene changed during capture. Try again."));
       const text = doc.getText();

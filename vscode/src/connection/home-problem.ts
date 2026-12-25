@@ -9,7 +9,7 @@ type ProblemCode =
   | "other_home"
   // It has the ID of this home, and does not remember the last connection.
   | "unsure_home"
-  // Only somebody who asks for it can connect to this home from here.
+  // Only a person who asks for it can connect to this home from here.
   | "by_hand";
 
 // Its message is one of ours, so it can be shown as it is.
@@ -21,7 +21,7 @@ export class HomeProblem extends Error {
   }
 }
 
-// Somebody chose to go on with another home, or another address of this one.
+// The person chose to go on with another home, or another address of this one.
 export class GoOnWith extends Error {
   readonly home: Home;
   constructor(home: Home) {

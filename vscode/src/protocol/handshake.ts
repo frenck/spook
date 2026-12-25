@@ -1,5 +1,6 @@
 import { t } from "../i18n.ts";
 import { check, type Contract, request } from "./compatibility.ts";
+import { readMapping } from "./values.ts";
 
 export class AuthenticationError extends Error {
   readonly code = "auth_invalid";
@@ -33,13 +34,7 @@ export async function negotiate(
         socket.onerror = socket.onclose = fail;
         socket.onmessage = ({ data }) => {
           if (signal?.aborted) return;
-          let message;
-          try {
-            message = JSON.parse(data);
-          } catch {
-            reject(new InvalidHandshake());
-            return;
-          }
+          const message = readMapping(String(data));
           if (!message) return reject(new InvalidHandshake());
           try {
             if (!sent && message.type === "auth_required") {

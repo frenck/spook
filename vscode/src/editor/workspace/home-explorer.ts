@@ -1,255 +1,89 @@
-import {
-  commands,
-  EventEmitter,
-  type ExtensionContext,
-  TreeItem,
-  type TreeViewOptions,
-  type Uri,
-  window,
-  workspace,
-} from "vscode";
+import { type ExtensionContext, window } from "vscode";
 
 import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
-import { can } from "../../protocol/capabilities.ts";
-import { listenTo } from "../../protocol/events.ts";
-import { messageOf } from "../../protocol/values.ts";
-import { sidebarVoice, tellAway } from "../away-notice.ts";
-import type { DocumentRef, Draft } from "../drafts/draft.ts";
-import { focusedTreeItem } from "../focused-tree-item.ts";
+import { sidebarVoice } from "../away-notice.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { activityText } from "./activity.ts";
 import { categoryDrag } from "./categories/drag.ts";
-import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
+import { registerNewFolder } from "./categories/folders.ts";
 import {
-  canReadCategories,
-  documentCategories,
-} from "./document-categories.ts";
-import {
-  affectsCategories,
-  applyExplorerStates,
-  type ExplorerFile,
-  explorerFiles,
-  type ExplorerFolder,
-  explorerFolders,
-  type ExplorerStates,
-  filterExplorer,
-  pinnedFiles,
-  recentFiles,
-  searchableStatus,
-  subscribeExplorerStates,
-} from "./explorer-model.ts";
-import {
-  emptyHint,
-  explorerRow,
-  type Node,
-  type Root,
-  type Shortcuts,
-} from "./explorer-rows.ts";
+  type ExplorerActions,
+  registerExplorerCommands,
+} from "./explorer-commands.ts";
+import type { ExplorerFolder } from "./explorer-model.ts";
+import type { Node } from "./explorer-rows.ts";
 import { type FilePins, registerFilePins } from "./file-pins.ts";
-import { documentIcons } from "./icons/document-icons.ts";
-import { groupByLabel } from "./labels/groups.ts";
-import { rowPreview } from "./preview.ts";
+import { HomeCatalog } from "./home-catalog.ts";
+import { HomeTree } from "./home-tree.ts";
 
-async function loadCategories(remote: Remote) {
-  const [assignments, automation, script] = await Promise.all([
-    documentCategories(remote),
-    categoryFolders(remote, "automation").catch(() => []),
-    categoryFolders(remote, "script").catch(() => []),
-  ]);
-  return { assignments, folders: { automation, script } };
-}
-
-type Options = {
-  lookup: (uri: Uri) => Draft | undefined;
+type Options = ExplorerActions & {
   // Which files are pinned, and which were open lately.
   store: FilePins;
-  open: (
-    remote: Remote,
-    ref: DocumentRef,
-    preview: boolean,
-  ) => Promise<unknown>;
   // Puts a file in another category, after a drag.
-  move?: Parameters<typeof categoryDrag>[1];
-  watchDocument?: (remote: Remote, id: string) => Promise<void>;
-  showGenerated?: (remote: Remote, id: string) => Promise<void>;
-  inspectScene?: (remote: Remote, id: string) => Promise<void>;
-  openSceneFile?: (
-    remote: Remote,
-    ref: DocumentRef,
-    file: { key?: string },
-    preview: boolean,
-  ) => Promise<void>;
+  move: Parameters<typeof categoryDrag>[1];
 };
 
+// The files of a home in the sidebar: what the home has, how that is shown,
+// and what can be done with it.
 export function registerExplorer(
   context: ExtensionContext,
-  {
-    lookup,
-    store,
-    open,
-    move,
-    watchDocument,
-    showGenerated,
-    inspectScene,
-    openSceneFile,
-  }: Options,
+  { store, move, ...actions }: Options,
 ) {
-  const change = new EventEmitter<Node[] | undefined>();
-  // While the home is away, this is still the connection that filled the rows.
-  let current: Remote | undefined;
-  let away: Away | undefined;
-  let paths: HomeData["icons"];
-  let resolveIcon = documentIcons(undefined);
-  let generation = 0;
-  let cached: ExplorerFolder[] = [];
-  let roots: Root[] = [];
-  let pinned: Shortcuts | undefined;
-  let recent: Shortcuts | undefined;
-  // Kept from when somebody last looked. Following every document that opens
-  // would move the rows under the mouse.
-  let recentRefs: DocumentRef[] = [];
-  let recentHome: string | undefined;
-  let originals = new Set<DocumentRef>();
-  let byLabel = false;
-  let filter = "";
-  // What the rows on the screen say, to only draw the ones that changed.
-  const drawn = new WeakMap<ExplorerFile, string>();
-  const preview = rowPreview();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let stopWatching: (() => void) | undefined;
-  let revision = 0;
-  let categories: ReturnType<typeof loadCategories> | undefined;
-
-  const options: TreeViewOptions<Node> = {
-    dragAndDropController: move
-      ? categoryDrag(
-          () => roots,
-          move,
-          () => !byLabel,
-        )
-      : undefined,
-    treeDataProvider: {
-      onDidChangeTreeData: change.event,
-      getChildren(node) {
-        if (!node)
-          return [
-            ...(pinned ? [pinned] : []),
-            ...(recent ? [recent] : []),
-            ...roots,
-          ];
-        if (!belongs(node) || !("children" in node)) return [];
-        if (!("categories" in node)) return node.children;
-        return [
-          ...(node.hint ? [node.hint] : []),
-          ...node.categories,
-          ...node.children,
-        ];
-      },
-      getParent(node) {
-        if (!belongs(node)) return;
-        if ("ref" in node) {
-          const shortcuts = shortcutsOf(node);
-          if (shortcuts) return shortcuts;
-          const root = roots.find((folder) => folder.kind === node.ref.kind);
-          return (
-            root?.categories.find((group) => group.children.includes(node)) ??
-            root
-          );
-        }
-
-        if (node.kind === "category")
-          return roots.find((folder) => folder.categories.includes(node));
-        if (node.kind === "hint")
-          return roots.find((folder) => folder.hint === node);
-        return;
-      },
-      async getTreeItem(node) {
-        if (!belongs(node)) return new TreeItem(node.label);
-        const expected = generation;
-        if ("ref" in node) drawn.set(node, reading(node));
-        const item = await explorerRow(
-          node,
-          { generation, filtered: !!filter, byLabel, away, resolveIcon },
-          {
-            pinned: "ref" in node && originals.has(node.ref),
-            shortcut: "ref" in node ? shortcutsOf(node)?.kind : undefined,
-          },
-        );
-        return expected === generation ? item : new TreeItem(node.label);
-      },
+  const { lookup } = actions;
+  const tree = new HomeTree(store);
+  const catalog = new HomeCatalog({
+    read: (folders) =>
+      show(
+        folders ?? [],
+        folders ? undefined : t("Could not load this home. Refresh to retry."),
+      ),
+    moved(states) {
+      if (tree.patch(states)) draw();
+      else tree.drawChanged();
     },
-  };
+  });
+  let minute: ReturnType<typeof setInterval> | undefined;
 
-  // Rows stay usable while a new connection to the same home loads fresh ones.
-  function belongs(node: Node) {
-    return !!current && node.remote.home === current.home;
+  const view = window.createTreeView<Node>("spook.home", {
+    treeDataProvider: tree,
+    dragAndDropController: categoryDrag(
+      () => tree.roots,
+      move,
+      () => !tree.byLabel,
+    ),
+  });
+  const voice = sidebarVoice(view, 0, () => tree.roots.length > 0);
+
+  function draw(filter = tree.filter) {
+    tree.draw(filter);
+    view.description = tree.remote
+      ? [tree.byLabel && t("Labels"), filter].filter(Boolean).join(" · ") ||
+        undefined
+      : undefined;
+    if (tree.folders.length)
+      voice.say(
+        tree.roots.length
+          ? undefined
+          : t("No matching items. Change or clear the filter."),
+      );
   }
 
-  function shortcutsOf(file: ExplorerFile) {
-    return [pinned, recent].find((group) => group?.children.includes(file));
-  }
-
-  // Everything about a row that changes while somebody looks at it.
-  function reading({ remote, ref, activity }: ExplorerFile) {
-    return activity
-      ? activity.state + " " + activityText(remote, ref.kind, activity)
-      : "";
-  }
-
-  // Pins, recent files and label groups are copies of the rows in the folders.
-  function allFiles() {
-    return new Set([
-      ...explorerFiles(cached),
-      ...explorerFiles(roots),
-      ...(pinned?.children ?? []),
-      ...(recent?.children ?? []),
-    ]);
-  }
-
-  function drawChanged() {
-    const changed = [...allFiles()].filter(
-      (file) => drawn.has(file) && drawn.get(file) !== reading(file),
-    );
-    if (changed.length) change.fire(changed);
-  }
-
-  const view = window.createTreeView("spook.home", options);
-  const voice = sidebarVoice(view, 0, () => roots.length > 0);
-  function focusDocuments() {
-    return commands.executeCommand("spook.home.focus");
-  }
-  function message(value: string | undefined) {
-    voice.say(value);
+  function show(folders: ExplorerFolder[], problem?: string, filter?: string) {
+    tree.folders = folders;
+    voice.say(problem);
+    draw(filter);
   }
 
   function revealActive() {
-    if (!view.visible) return;
     const uri = window.activeTextEditor?.document.uri;
-    if (!uri || !current) return;
+    if (!view.visible || !uri || !tree.remote) return;
     const draft = lookup(uri);
-    if (!draft || draft.home !== current.home) return;
-    const folder = roots.find((node) => node.kind === draft.kind);
-    if (!folder) return;
-    const matches = (child: ExplorerFile) => child.ref.id === draft.ref.id;
-    // Keep the occurrence the user opened, including a shortcut.
-    const [selected] = view.selection;
-    let file =
-      selected &&
-      "ref" in selected &&
-      selected.ref.kind === draft.kind &&
-      matches(selected) &&
-      (shortcutsOf(selected) ||
-        folder.categories.some((group) => group.children.includes(selected)))
-        ? selected
-        : folder.children.find(matches);
-    for (const category of folder.categories) {
-      if (file) break;
-      file = category.children.find(matches);
-    }
+    if (!draft || draft.home !== tree.remote.home) return;
+
+    // Keep the occurrence the person opened, including a shortcut.
+    const file = tree.rowOf(draft.ref, view.selection[0]);
     // The tree may disappear while VS Code is expanding a parent.
     if (file)
       void view
@@ -257,427 +91,88 @@ export function registerExplorer(
         .then(undefined, () => {});
   }
 
-  function redraw(query = filter) {
-    if (filter !== query) {
-      filter = query;
-      void setContext("spook.explorerFiltered", !!filter);
-    }
-    // A drag is scoped to a root. Do not revive an earlier root when
-    // switching back to categories or clearing a filter.
-
-    roots = filterExplorer(cached, filter).map((root) => ({ ...root }));
-    const matches = current ? pinnedFiles(roots, store.pins(current.home)) : [];
-    const opened = filter ? [] : recentFiles(roots, recentRefs, matches);
-    originals = new Set(matches.map((file) => file.ref));
-    if (byLabel) roots = groupByLabel(roots);
-    if (!filter)
-      roots = roots.map((root) => ({ ...root, hint: emptyHint(root) }));
-    pinned =
-      current && matches.length
-        ? {
-            kind: "pinned",
-            label: t("Pinned"),
-            remote: current,
-            children: matches.map((file) => ({ ...file })),
-          }
-        : undefined;
-    recent =
-      current && opened.length
-        ? {
-            kind: "recent",
-            label: t("Recently opened"),
-            remote: current,
-            children: opened.map((file) => ({ ...file })),
-          }
-        : undefined;
-    const description = current
-      ? [byLabel && t("Labels"), filter].filter(Boolean).join(" · ") ||
-        undefined
-      : undefined;
-    view.description = description;
-    if (cached.length)
-      message(
-        roots.length
-          ? undefined
-          : t("No matching items. Change or clear the filter."),
-      );
-    change.fire(undefined);
-  }
-
-  // A state packet may arrive after get_states but before the other catalog
-  // requests resolve. Replay it onto that result before displaying it.
-  let pendingStates: ExplorerStates | undefined;
-  function patchStates(states: ExplorerStates) {
-    if (pendingStates)
-      for (const [id, news] of states)
-        pendingStates.set(id, { ...pendingStates.get(id), ...news });
-    const words = () => explorerFiles(cached).map(searchableStatus).join("\n");
-    const before = filter && words();
-    applyExplorerStates(allFiles(), states);
-    // A filter also looks at the status, so other rows may match now.
-    if (filter && words() !== before) redraw();
-    else drawChanged();
-  }
-
-  async function refresh() {
-    clearTimeout(timer);
-    const remote = current;
-    const pending = ++revision;
-    if (!remote || away || !view.visible) return;
-    pendingStates = new Map();
-    try {
-      categories ??= loadCategories(remote);
-
-      const folders = await explorerFolders(
-        remote,
-        categories.then((c) => c.assignments),
-        undefined,
-        categories.then((c) => c.folders),
-        true,
-      );
-      if (revision !== pending) return;
-      if (pendingStates.size)
-        applyExplorerStates(explorerFiles(folders), pendingStates);
-      cached = folders;
-
-      message(undefined);
-    } catch {
-      if (revision !== pending) return;
-      cached = [];
-
-      message(t("Could not load this home. Refresh to retry."));
-    }
-    pendingStates = undefined;
-    redraw();
-  }
-
   function watch(remote: Remote) {
-    let stopped = false;
-    const active = () => !stopped && remote === current && view.visible;
-    function schedule() {
-      clearTimeout(timer);
-      timer = setTimeout(() => void refresh(), 400);
-    }
-    const events = ["lovelace_updated"];
-    if (can(remote, "dashboard.sources")) events.push("panels_updated");
-    const labels = can(remote, "editor.change_labels");
-    const groups = canReadCategories(remote);
-    if (groups) events.push("category_registry_updated");
-    if (labels) events.push("label_registry_updated");
-    if (groups || labels) events.push("entity_registry_updated");
-    const stopListening = listenTo(remote.client, events, (type, event) => {
-      if (!active()) return;
-      const ofCategories =
-        type === "category_registry_updated" ||
-        type === "entity_registry_updated";
-      if (ofCategories) {
-        if (!affectsCategories(type, event)) return;
-        categories = undefined;
-      }
-      revision++;
-      schedule();
-    });
-    const states = subscribeExplorerStates(
-      remote,
-      active,
-      schedule,
-      patchStates,
-    ).catch(() => undefined);
+    tree.lookAtRecent(remote.home);
+    catalog.watch(remote);
     // How long ago something ran changes without any news from the home.
-    const minute = setInterval(drawChanged, 60_000);
-    return () => {
-      stopped = true;
-      clearInterval(minute);
-      stopListening();
-      void states.then((stop) => stop?.());
-    };
+    minute ??= setInterval(() => tree.drawChanged(), 60_000);
   }
 
   function stop() {
-    stopWatching?.();
-    stopWatching = undefined;
-    categories = undefined;
-    pendingStates = undefined;
-    clearTimeout(timer);
-    revision++;
+    catalog.stop();
+    clearInterval(minute);
+    minute = undefined;
   }
 
-  function entitle() {
-    view.title = current ? homeName(current) : t("Home");
+  function nameView() {
+    view.title = tree.remote ? homeName(tree.remote) : t("Home");
   }
 
   function update(remote?: Remote, icons?: HomeData["icons"], lost?: Away) {
-    if (lost && current?.home === lost.home) {
-      away = lost;
+    if (lost && tree.remote?.home === lost.home) {
+      tree.away = lost;
       stop();
       // Only the text of the states changes. The rows stay where they are.
-      change.fire(undefined);
+      tree.redraw();
       return;
     }
 
-    const returned = !!remote && remote.home === current?.home;
-    away = undefined;
-    if (paths !== icons) {
-      paths = icons;
-      resolveIcon = documentIcons(paths);
-    }
-    if (remote !== current || !view.visible) {
+    const returned = !!remote && remote.home === tree.remote?.home;
+    tree.away = undefined;
+    tree.useIcons(icons);
+    if (remote !== tree.remote || !view.visible) {
       stop();
-      if (!returned) byLabelOff();
-      current = remote;
-      entitle();
+      if (!returned) tree.groupByLabel(false);
+      tree.remote = remote;
+      nameView();
       // After a reconnect, the rows wait for the fresh ones to take over.
       if (!returned || !view.visible) {
-        generation++;
-        cached = [];
-        message(undefined);
-        redraw(returned ? filter : "");
+        tree.generation++;
+        show([], undefined, returned ? tree.filter : "");
       }
     }
-    if (remote && view.visible) {
-      if (recentHome !== remote.home) takeRecent(remote);
-      stopWatching ??= watch(remote);
-      void refresh();
-    }
+    if (remote && view.visible) watch(remote);
   }
 
-  function takeRecent({ home }: Remote) {
-    recentHome = home;
-    recentRefs = store.list(home);
-  }
-
-  function byLabelOff() {
-    if (!byLabel) return;
-    byLabel = false;
-    void setContext("spook.labelGroups", false);
-  }
-
-  function contains(file: ExplorerFile) {
-    return (
-      file.remote === current &&
-      (!!shortcutsOf(file) ||
-        roots.some(
-          (folder) =>
-            folder.children.includes(file) ||
-            folder.categories.some((category) =>
-              category.children.includes(file),
-            ),
-        ))
-    );
-  }
-
-  // An open file is right here. Anything else has to come from the home.
-  async function openWhileAway(
-    home: string,
-    ref: DocumentRef,
-    away: Away,
-    preview: boolean,
-  ) {
-    const doc = workspace.textDocuments.find((open) => {
-      const draft = lookup(open.uri);
-      return (
-        draft?.home === home &&
-        draft.ref.kind === ref.kind &&
-        draft.ref.id === ref.id
-      );
-    });
-    if (doc) await window.showTextDocument(doc, { preview });
-    else await tellAway(away);
-  }
-
-  async function openFile(ref: DocumentRef, preview: boolean) {
-    if (!current) return;
-    if (away) return openWhileAway(current.home, ref, away, preview);
-    if (
-      ref.kind === "dashboard" &&
-      roots.some((root) =>
-        root.children.some((file) => file.ref === ref && file.generated),
-      )
-    )
-      return showGenerated?.(current, ref.id);
-    if (ref.kind === "scene") {
-      const scene = roots
-        .find((root) => root.kind === "scene")
-        ?.children.find((item) => item.ref.id === ref.id);
-      if (!scene) return;
-      if (scene.inspect) return inspectScene?.(current, ref.id);
-      if (scene.sceneFile)
-        return openSceneFile?.(current, ref, scene.sceneFile, preview);
-    }
-    await open(current, ref, preview);
-  }
-
-  registerFilePins(
-    context,
+  registerFilePins(context, {
     store,
-    () => current,
-    () => cached,
+    current: () => tree.remote,
+    roots: () => tree.folders,
     lookup,
-    redraw,
-  );
+    redraw: draw,
+  });
   registerNewFolder(
     context,
-    () => current,
+    () => tree.remote,
     () => {
-      categories = undefined;
-      redraw("");
-      void refresh();
+      draw("");
+      void catalog.reload();
     },
   );
+  registerExplorerCommands(context, actions, {
+    view,
+    tree,
+    catalog,
+    draw,
+    revealActive,
+  });
 
   context.subscriptions.push(
     view,
     voice,
-    onHomeNames(entitle),
-    change,
+    onHomeNames(nameView),
+    tree,
     window.onDidChangeActiveTextEditor(revealActive),
     view.onDidChangeVisibility(() => {
-      if (!view.visible) recentHome = undefined;
-      if (current && !away && view.visible !== !!stopWatching)
-        update(current, paths);
-    }),
-    commands.registerCommand(
-      "spook.openExplorerFile",
-      async (expected: number, ref: DocumentRef) => {
-        if (expected !== generation || !current) return;
-        try {
-          await preview([current.home, ref.kind, ref.id].join(" "), (preview) =>
-            openFile(ref, preview),
-          );
-        } catch (error) {
-          void window.showErrorMessage(
-            messageOf(error, t("Could not open this document.")),
-          );
-        }
-      },
-    ),
-    commands.registerCommand(
-      "spook.renameExplorerDocument",
-      async (target?: Node) => {
-        // Keyboard shortcuts have no command argument. Never fall back to
-        // the active editor when the tree selection has disappeared.
-        const node = target ?? (await focusedTreeItem(view));
-        if (
-          !workspace.isTrusted ||
-          !view.visible ||
-          !current ||
-          node?.remote !== current
-        )
-          return;
-        if ("ref" in node) {
-          if (
-            !contains(node) ||
-            node.inspect ||
-            node.sceneFile ||
-            node.generated
-          )
-            return;
-          await commands.executeCommand("spook.renameDocument", node);
-        } else if (
-          node.kind === "category" &&
-          !byLabel &&
-          roots.some((root) => root.categories.includes(node))
-        ) {
-          await commands.executeCommand("spook.renameCategoryFolder", node);
-        }
-      },
-    ),
-    commands.registerCommand(
-      "spook.watchDocument",
-      async (file?: ExplorerFile) => {
-        const remote = current;
-        if (!remote || !watchDocument) return;
-        let ref: DocumentRef;
-        if (file) {
-          if (!contains(file)) return;
-          ref = file.ref;
-        } else {
-          const doc = window.activeTextEditor?.document;
-          const draft = doc && lookup(doc.uri);
-          if (!draft || draft.home !== remote.home || draft.isNew) return;
-          ref = draft.ref;
-        }
-        if (
-          (ref.kind !== "automation" && ref.kind !== "script") ||
-          !ref.id.startsWith(ref.kind + ".")
-        )
-          return;
-        try {
-          await watchDocument(remote, ref.id);
-        } catch (error) {
-          if (current === remote)
-            void window.showErrorMessage(
-              messageOf(error, t("Could not add this entity to Watch.")),
-            );
-        }
-      },
-    ),
-    commands.registerCommand("spook.groupHomeFiles", async () => {
-      if (!view.visible) await focusDocuments();
-      const remote = current;
-      if (!remote) return;
-      const expected = generation;
-      const choice = await window.showQuickPick(
-        [
-          {
-            label: t("Categories"),
-            description: byLabel ? undefined : t("Current"),
-            detail: t(
-              "One folder per category. Drag files to change their category.",
-            ),
-            labels: false,
-          },
-          {
-            label: t("Labels"),
-            description: byLabel ? t("Current") : undefined,
-            detail: t(
-              "Show each file under every matching label. Files without labels stay at the top level.",
-            ),
-            labels: true,
-          },
-        ],
-        { title: t("Group Automations and Scripts") },
-      );
-      if (
-        !choice ||
-        current !== remote ||
-        expected !== generation ||
-        choice.labels === byLabel
-      )
-        return;
-      byLabel = choice.labels;
-      generation++;
-      void setContext("spook.labelGroups", byLabel);
-      redraw();
-      revealActive();
-    }),
-    commands.registerCommand("spook.filterExplorer", async () => {
-      if (!view.visible) await focusDocuments();
-      if (!current) return;
-      const expected = generation;
-      const query = await window.showInputBox({
-        title: t("Filter Home"),
-        placeHolder: t("Name, ID, filename, status, category or label"),
-        value: filter,
-        validateInput: (text) =>
-          text.length > 200 ? t("Use a shorter filter.") : undefined,
-      });
-      if (query !== undefined && expected === generation && current)
-        redraw(query.trim());
-    }),
-    commands.registerCommand("spook.clearExplorerFilter", () => redraw("")),
-    commands.registerCommand("spook.refreshExplorer", () => {
-      if (away) return commands.executeCommand("spook.tryAgain");
-      categories = undefined;
-      if (current) takeRecent(current);
-      return refresh();
+      if (!view.visible) tree.lookAway();
+      const { remote, away } = tree;
+      if (remote && !away && view.visible !== catalog.watching)
+        update(remote, tree.iconPaths);
     }),
     {
       dispose() {
-        revision++;
-        current = undefined;
-        clearTimeout(timer);
-        stopWatching?.();
+        stop();
+        tree.remote = undefined;
       },
     },
   );

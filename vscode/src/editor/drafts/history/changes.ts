@@ -1,6 +1,7 @@
 import { countText, t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { DocumentKind, ManagedDocument } from "../draft.ts";
+import { nameField } from "../kinds.ts";
 import { editsBetween } from "../merge-plan.ts";
 
 export type Config = ManagedDocument["config"];
@@ -15,7 +16,7 @@ type Counts = {
 };
 
 // A key at the top of the document, and what happened to its parts. Without a
-// count, it changed and nobody can tell how much.
+// count, it changed and there is no telling how much.
 export type Change = { key: string } & Counts;
 
 const shownKeys = 4;
@@ -28,9 +29,9 @@ function same(before: unknown, after: unknown, key = "value") {
 }
 
 // Home Assistant takes one trigger, condition or action without a list too.
-function parts(value: unknown) {
+function parts(value: unknown): unknown[] | undefined {
   if (value === undefined || value === null) return [];
-  if (Array.isArray(value)) return value;
+  if (Array.isArray(value)) return Array.from<unknown>(value);
   return mapping(value) ? [value] : undefined;
 }
 
@@ -48,13 +49,15 @@ function gaps(before: unknown[], after: unknown[]) {
         ? longest[i + 1][j + 1] + 1
         : Math.max(longest[i + 1][j], longest[i][j + 1]);
 
-  const found = [{ before: [] as unknown[], after: [] as unknown[] }];
+  type Gap = { before: unknown[]; after: unknown[] };
+  let gap: Gap = { before: [], after: [] };
+  const found = [gap];
   let i = 0;
   let j = 0;
   while (i < before.length || j < after.length) {
-    const gap = found.at(-1)!;
     if (i < before.length && j < after.length && equal[i][j]) {
-      found.push({ before: [], after: [] });
+      gap = { before: [], after: [] };
+      found.push(gap);
       i++;
       j++;
     } else if (
@@ -96,8 +99,8 @@ function takeChanged(gap: { before: unknown[]; after: unknown[] }) {
   return changed.size;
 }
 
-// Only counts what is certain. Where one part became two others, nobody can
-// tell which part became which.
+// Only counts what is certain. Where one part became two others, there is no
+// telling which part became which.
 function countParts(before: unknown[], after: unknown[]): Counts | undefined {
   let start = 0;
   const short = Math.min(before.length, after.length);
@@ -207,8 +210,8 @@ export function changesBetween(before: Config, after: Config): Change[] {
     });
 }
 
-// The name of a key is what somebody wrote. Only what looks like a name of
-// Home Assistant is told, so a sentence never reads as one of ours.
+// The name of a key is what a person wrote. Only what looks like a name of Home
+// Assistant is told, so a sentence never reads as one of ours.
 const isName = (key: string) => /^[a-z][a-z0-9_]{0,30}$/.test(key);
 
 export function changesText(changes: Change[]) {
@@ -244,9 +247,6 @@ export function changesText(changes: Change[]) {
 
 // What the item calls itself, to find it back after it was deleted.
 export function configName(config: Config, kind: DocumentKind) {
-  const name =
-    config[
-      kind === "dashboard" ? "title" : kind === "scene" ? "name" : "alias"
-    ];
+  const name = config[nameField(kind)];
   return typeof name === "string" && name.trim() ? name.trim() : undefined;
 }

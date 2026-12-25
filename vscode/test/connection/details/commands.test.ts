@@ -219,8 +219,22 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
         failed: 2,
         timeouts: 1,
       },
-      { label: "Home data", count: 4 },
-      { label: "private command", count: 1 },
+      {
+        label: "Home data",
+        count: 4,
+        p50: 21,
+        p95: 90,
+        failed: 0,
+        timeouts: 0,
+      },
+      {
+        label: "private command",
+        count: 1,
+        p50: 9,
+        p95: 9,
+        failed: 0,
+        timeouts: 0,
+      },
     ],
     secret: "private detail",
   };
@@ -244,7 +258,7 @@ test("copy refreshes the session metrics and keeps only fixed group names", asyn
     "Latency · Median 21 ms · 95th percentile 148 ms",
     "Failures · 2 total · 1 timed out",
     "Requests · Documents · 6 requests · median 17 ms · p95 148 ms · 2 failed · 1 timed out",
-    "Requests · Home data · 4",
+    "Requests · Home data · 4 requests · median 21 ms · p95 90 ms · 0 failed · 0 timed out",
   ];
   const copied: string[] = [];
   env.clipboard.writeText = (text: string) => copied.push(text);

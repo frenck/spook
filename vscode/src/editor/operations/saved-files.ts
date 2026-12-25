@@ -1,16 +1,21 @@
-import { changedParts, type Parts, type Way } from "./saved-parts.ts";
+import {
+  changedParts,
+  type Part,
+  type Parts,
+  type Way,
+} from "./saved-parts.ts";
 
 type SavedFile = {
-  // What Home Assistant read, as far as somebody can tell from here: the file
-  // before the first save that it was not told about. Not there when nobody saw
-  // that version, or when it had an error.
+  // What Home Assistant read, as far as Spook can tell from here: the file
+  // before the first save that it was not told about. Not there when Spook did
+  // not see that version, or when it had an error.
   read: Parts | undefined;
   saved: Parts;
   broken: boolean;
 };
 
 // Without the version from before, there is no telling what is left after a
-// reload of a part. Somebody who chose one from the list knows what it was for.
+// reload of a part. A person who chose one from the list knows what it was for.
 function readAll(saved: Parts, covers: (way: Way) => boolean) {
   return (
     covers("unknown") || [...saved.values()].every(({ way }) => covers(way))
@@ -27,7 +32,7 @@ export function savedFiles() {
   const waits = ({ read, saved, broken }: SavedFile) =>
     broken || changedParts(read, saved).size > 0;
 
-  // Somebody can go back to what was read while a reload takes the version in
+  // The person can go back to what was read while a reload takes the version in
   // between. So a file stays until the reload is done with it.
   function forgetRead() {
     for (const [key, file] of files)
@@ -42,15 +47,15 @@ export function savedFiles() {
       const read = known ? known.read : before;
       files.set(key, {
         read,
-        saved: after ?? known?.saved ?? read ?? new Map(),
+        saved: after ?? known?.saved ?? read ?? new Map<string, Part>(),
         broken: !after,
       });
       forgetRead();
     },
 
-    // A reload reads the files as they are when it starts. Edits that somebody
-    // saves while it runs may be too late for it. An error in one of them stops
-    // Home Assistant from reading the rest.
+    // A reload reads the files as they are when it starts. Edits that the
+    // person saves while it runs may be too late for it. An error in one of
+    // them stops Home Assistant from reading the rest.
     reading(covers: (way: Way) => boolean) {
       if ([...files.values()].some(({ broken }) => broken)) return () => {};
       const start = new Map(
@@ -58,7 +63,7 @@ export function savedFiles() {
       );
       running.add(start);
       return (done = true) => {
-        // Somebody dismissed all of it, or left this home.
+        // The person dismissed all of it, or left this home.
         if (!running.delete(start)) return;
         if (!done) return forgetRead();
         for (const [key, saved] of start) {
@@ -95,7 +100,7 @@ export function savedFiles() {
 
 export type Need =
   | { kind: "reload"; services: string[] }
-  // Spook does not know which of the two, so somebody has to choose.
+  // Spook does not know which of the two, so the person has to choose.
   | { kind: "either" }
   | { kind: "restart" };
 

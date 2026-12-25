@@ -28,9 +28,9 @@ type LinkedSource = (
   document: TextDocument,
 ) => Promise<ConfigurationSource | undefined>;
 
-async function suggestion(source?: LinkedSource) {
+async function suggestion(source: LinkedSource) {
   const editor = window.activeTextEditor;
-  if (!editor || !source) return;
+  if (!editor) return;
   const doc = editor.document;
   const offset = doc.offsetAt(editor.selection.active);
   const linked = await source(doc);
@@ -116,10 +116,10 @@ const interaction: Omit<Interaction, "notify" | "pickReload"> = {
 export function registerOperations(
   context: ExtensionContext,
   current: () => Remote | undefined,
-  showDiagnostics?: (remote: Remote) => Promise<void>,
-  source?: LinkedSource,
-  away?: () => Away | undefined,
-  home: HomeFiles = { folder: () => undefined, project: async () => undefined },
+  showDiagnostics: (remote: Remote) => Promise<void>,
+  source: LinkedSource,
+  away: () => Away | undefined,
+  home: HomeFiles,
 ) {
   const saved = savedReload(context, current, home, {
     reload: (services) => operations.reloadServices(services),
@@ -133,6 +133,7 @@ export function registerOperations(
       reloading: saved.reloading,
       restarting: saved.restarting,
       async pickReload(remote, targets) {
+        // A suggestion only changes the order of the list.
         const context = await suggestion(source).catch(() => undefined);
         if (remote !== current()) return;
         const choice = await window.showQuickPick(
@@ -149,8 +150,7 @@ export function registerOperations(
       },
 
       async notify(notice, remote) {
-        if (!remote || !showDiagnostics || current() !== remote)
-          return notify(notice);
+        if (!remote || current() !== remote) return notify(notice);
         const action = t("Show Repairs and Logs");
         const choice = await window.showErrorMessage(notice.message, action);
         if (!choice || current() !== remote) return;

@@ -80,13 +80,13 @@ type Pairs = { pairs: [Config, Config][]; before: Config[]; after: Config[] };
 function samePairs(before: Config[], after: Config[]): Pairs {
   const pairs: [Config, Config][] = [];
   for (const key of ["id", "alias"]) {
-    const only = (list: Config[], name: unknown) =>
-      list.filter((item) => item[key] === name).length === 1;
+    const called = (list: Config[], name: unknown) =>
+      list.filter((item) => item[key] === name);
     for (const item of [...before]) {
       const name = item[key];
       if (typeof name !== "string" && typeof name !== "number") continue;
-      if (!only(before, name) || !only(after, name)) continue;
-      const other = after.find((one) => one[key] === name)!;
+      const [other, ...more] = called(after, name);
+      if (!other || more.length || called(before, name).length > 1) continue;
       pairs.push([item, other]);
       before = before.filter((one) => one !== item);
       after = after.filter((one) => one !== other);

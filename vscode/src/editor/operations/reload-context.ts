@@ -84,6 +84,7 @@ export async function reloadDomains(
     if (!area || !containers.has(area)) return [];
     path = parent.path;
     offset = parent.link.start;
+    // Without the text there is nothing to suggest.
     text = await data.readSource(path).catch(() => undefined);
     // A changed parent can now have an unrelated key at the old offset.
     if (

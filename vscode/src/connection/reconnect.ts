@@ -30,7 +30,7 @@ export function resumable(address?: string) {
   if (home && (!plainLAN(new URL(home)) || allowed.has(home))) return home;
 }
 
-// A home that can only connect by itself when somebody allowed it.
+// A home that can only connect by itself when the person allowed it.
 export function plainHome(address?: string) {
   const home = savedAddress(address);
   if (home && plainLAN(new URL(home))) return home;
@@ -111,7 +111,7 @@ export class Reconnect {
     this.opened = undefined;
   }
 
-  // Somebody is looking, so skip the pause. A home that did not answer for
+  // The person is looking, so skip the pause. A home that did not answer for
   // hours may be back, so start with short pauses again. One that keeps
   // dropping keeps its long pauses, or every look would start a new storm.
   tryNow(rest = 0) {

@@ -3,15 +3,15 @@ import { homeName } from "../../connection/home-name.ts";
 import { chosenName, renamedNotice } from "../../connection/rename.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import type { Homes, Saved } from "../homes.ts";
+import { type Homes, type SavedHome, sessionChangedText } from "../homes.ts";
 import type { Session } from "../oauth.ts";
 import { watchedLogin } from "../session-watch.ts";
 import { type AddressUI, manageAddresses } from "./addresses.ts";
 
-// What somebody can do with a home, and it is not the same:
+// What the person can do with a home, and it is not the same:
 // - sign out: revoke the session in Home Assistant, then forget it here;
 // - forget: drop it from this device only, the session stays valid in
-//   Home Assistant until someone revokes it there;
+//   Home Assistant until the person revokes it there;
 // - rename: keep everything, change what Spook calls it on this device;
 // - addresses: keep everything, change where Spook looks for it.
 // None of them touch drafts, those live under their own keys.
@@ -37,7 +37,7 @@ export type ConnectionDeps = {
     | "moveAddress"
   >;
   ui: ConnectionUI;
-  revoke(saved: Saved): Promise<void>;
+  revoke(saved: SavedHome): Promise<void>;
   confirmNetwork(home: string): Promise<boolean>;
   depart(
     home: string,
@@ -54,7 +54,7 @@ export type ConnectionDeps = {
   connect(home: Home): Promise<Remote | undefined>;
   // Where the home itself says that it can be reached.
   suggestions(home: string): Address[];
-  // Fails when this is not the home of the sign-in, or nobody answers.
+  // Fails when this is not the home of the sign-in, or nothing answers.
   prove(address: Address, session: Session): Promise<void>;
 };
 
@@ -73,7 +73,7 @@ async function choose(deps: ConnectionDeps, title: string) {
   return list.find(({ entry }) => entry.home === selected?.home);
 }
 
-// The home can be gone again by the time somebody answers.
+// The home can be gone again by the time the person answers.
 export async function renameSavedHome(deps: ConnectionDeps, home: string) {
   const choice = (await deps.homes.choices()).find(
     ({ entry }) => entry.home === home,
@@ -99,15 +99,10 @@ export async function renameHome(deps: ConnectionDeps, choice?: Choice) {
 }
 
 export function sessionChanged(deps: ConnectionDeps, home: string) {
-  deps.ui.warn(
-    t(
-      "The saved session for {0} changed. Choose the home again.",
-      homeName(home),
-    ),
-  );
+  deps.ui.warn(sessionChangedText(home));
 }
 
-async function removeHome(deps: ConnectionDeps, saved: Saved) {
+async function removeHome(deps: ConnectionDeps, saved: SavedHome) {
   const { home } = saved;
   const name = homeName(saved);
   const forgotten = await deps.homes.forget(home, saved.refreshToken);

@@ -11,7 +11,7 @@ import {
   render,
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
-import type { Written } from "../../../../src/editor/drafts/written.ts";
+import type { Authorship } from "../../../../src/editor/drafts/written.ts";
 import { fakeDocument } from "../../../document.ts";
 import { fakeVscode } from "../../../fake-vscode.ts";
 import { fakeRemote } from "../../../home.ts";
@@ -141,7 +141,7 @@ function open(
   function store(
     next: ManagedDocument["config"],
     revision: string,
-    written?: Written,
+    written?: Authorship,
   ) {
     saved = { ...saved, config: next, revision, written };
   }
@@ -174,7 +174,7 @@ function open(
     async change(
       next: ManagedDocument["config"],
       revision: string,
-      written?: Written,
+      written?: Authorship,
     ) {
       store(next, revision, written);
       await event();

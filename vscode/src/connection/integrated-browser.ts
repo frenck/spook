@@ -1,7 +1,7 @@
 import { commands, window, workspace } from "vscode";
 
 import { t } from "../i18n.ts";
-import { hex } from "../protocol/values.ts";
+import { hex, sha256 } from "../protocol/values.ts";
 import { browserHome } from "./browser.ts";
 import { type Destination, entityLink } from "./entity-link.ts";
 import { studioHome } from "./home.ts";
@@ -42,15 +42,10 @@ async function browserAddress(
   if (remote.home === studioHome || pathname !== "/") return destination;
   try {
     const proof = hex(crypto.getRandomValues(new Uint8Array(32)));
-    const digest = hex(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(proof)),
-      ),
-    );
     if (
       (await remote.client.request("spook/editor/browser", {
         origin,
-        digest,
+        digest: await sha256(proof),
       })) === true
     )
       return new URL(

@@ -100,7 +100,7 @@ async function addAddress(
     );
     return;
   }
-  // Nothing goes to an address before somebody said that it is their home.
+  // Nothing goes to an address before the person said that it is their home.
   if (!(await ui.confirmAddress(choice.entry, address))) return;
   const session = await choice.current();
   if (!session) return sessionChanged(deps, choice.entry.home);
@@ -144,8 +144,8 @@ async function removeAddress(
   }
 
   // When this window uses it, the home first has to be there at another one.
-  // Until then the address stays: with only one left, nobody would notice that
-  // a copy of the home answers there.
+  // Until then the address stays: with only one left, the person would not
+  // notice that a copy of the home answers there.
   const remote = deps.current();
   const used = remote?.home === home && remote.address === address;
   if (used) {

@@ -9,7 +9,7 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 
 import { joinedHomes } from "../../src/connection/joined.ts";
-import { Homes, type Saved } from "../../src/desktop/homes.ts";
+import { Homes, type SavedHome } from "../../src/desktop/homes.ts";
 import { versionFiles } from "../../src/desktop/version-files.ts";
 import type { VersionStore } from "../../src/editor/drafts/history/versions.ts";
 import { templatePins } from "../../src/editor/watch/storage.ts";
@@ -86,7 +86,7 @@ async function setup(
       allowsHTTP: [local],
       chosenName: "Cabin",
     },
-  ] satisfies Partial<Saved>[]);
+  ] satisfies Partial<SavedHome>[]);
   const homes = new Homes(secrets);
 
   const values = new Map<string, unknown>();
@@ -367,7 +367,7 @@ test("keeping them apart is asked once", async (t) => {
 
 test("a home that is the only one here is not asked who it is", async (t) => {
   const h = await setup(t);
-  await h.homes.forget(local);
+  await h.homes.forget(local, "local-token");
   h.calls.length = 0;
   await h.offer();
   assert.deepEqual(h.calls, []);

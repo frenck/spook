@@ -16,7 +16,7 @@ function kindText(kind: DocumentKind, count: number) {
   }
 }
 
-// What somebody can open in this home, as the pickers list it. Only what was
+// What the person can open in this home, as the pickers list it. Only what was
 // found is told: a kind that could not be read looks the same as an empty one.
 export async function homeContents(remote: Remote) {
   const { documents } = await documentCatalog(remote);

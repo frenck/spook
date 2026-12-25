@@ -4,7 +4,7 @@ import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { Capability } from "../../protocol/capabilities.ts";
-import { CodedError } from "../../protocol/values.ts";
+import { CodedError, mappings } from "../../protocol/values.ts";
 import { requireSpook } from "../too-old.ts";
 import { lineStart } from "../yaml/lines.ts";
 import { parseYaml } from "../yaml/parse.ts";
@@ -14,13 +14,10 @@ import {
   type ManagedDocument,
   parseDraft,
 } from "./draft.ts";
+import { nameField } from "./kinds.ts";
 
 // Change only the root alias so a rename preserves comments and nested aliases.
-export function renameAlias(
-  text: string,
-  name: string,
-  field: "name" | "alias" = "alias",
-) {
+export function renameAlias(text: string, name: string, field = "alias") {
   const root = parseYaml(text).contents;
   if (!isMap(root))
     throw new Error(t("Expected an automation, script or scene."));
@@ -87,22 +84,23 @@ export async function savedName(api: EditorAPI, remote: Remote, draft: Draft) {
       "conflict",
       t("This item changed in Home Assistant. Reload it before continuing."),
     );
-  if (draft.kind === "scene")
-    return typeof saved.config.name === "string"
-      ? saved.config.name
-      : draft.ref.id;
-  if (draft.kind !== "dashboard")
-    return typeof saved.config.alias === "string"
-      ? saved.config.alias
-      : draft.ref.id;
+  // The configuration of a dashboard can have another title than its list has.
+  const named =
+    draft.kind === "dashboard"
+      ? await storedDashboard(remote, draft.key)
+      : saved.config;
+  const name = named[nameField(draft.kind)];
+  return typeof name === "string" ? name : draft.ref.id;
+}
+
+// The title and the icon of a dashboard are only in the list of them.
+export async function storedDashboard(remote: Remote, key: string) {
   const list = await remote.client.request<unknown>("lovelace/dashboards/list");
-  const match =
-    Array.isArray(list) &&
-    list.find(
-      (item) => item?.url_path === draft.key && item.mode === "storage",
-    );
-  if (!match) throw new Error(t("Dashboard no longer available."));
-  return typeof match.title === "string" ? match.title : draft.ref.id;
+  const found = mappings(list).find(
+    (item) => item.url_path === key && item.mode === "storage",
+  );
+  if (!found) throw new Error(t("Dashboard no longer available."));
+  return found;
 }
 
 export async function renameDashboard(

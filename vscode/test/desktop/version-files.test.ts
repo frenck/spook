@@ -134,6 +134,19 @@ test("signing out deletes the history of that home and its key", async (t) => {
   assert.deepEqual(await kept(store), []);
 });
 
+test("signing out deletes a history that lost its account too", async (t) => {
+  const { window, files, values } = await computer(t);
+  const store = window();
+  await store.signedIn(home, "lee");
+  await store.add(item(), [version(1)]);
+  const { account: _, ...entry } = JSON.parse(values.get(historyKey)!)[home];
+  values.set(historyKey, JSON.stringify({ [home]: entry }));
+
+  await store.forget(home);
+  assert.deepEqual(await files(), []);
+  assert.equal(values.has(historyKey), false);
+});
+
 test("hidden history is there again when the same account signs in", async (t) => {
   const { window, files } = await computer(t);
   const [store, elsewhere] = [window(), window()];

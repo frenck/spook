@@ -4,7 +4,7 @@ import test from "node:test";
 import { changesText } from "../../../src/editor/drafts/history/changes.ts";
 import { entityCatalog } from "../../../src/editor/home/entities.ts";
 import {
-  type Known,
+  type KnownHome,
   needsHome,
   summaryOf,
 } from "../../../src/editor/summary/lines.ts";
@@ -59,7 +59,7 @@ const on = (target: string, action = "light.turn_on") =>
 function lines(
   before: string,
   after: string,
-  known: Known | undefined = { inventory: inventory() },
+  known: KnownHome | undefined = { inventory: inventory() },
   shape = automation,
 ) {
   const [was, is] = [readVersion(before, shape), readVersion(after, shape)];

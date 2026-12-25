@@ -14,11 +14,10 @@ import {
   plainLAN,
 } from "../connection/home.ts";
 import { manualToken } from "../connection/manual-token.ts";
-import { parseCallback } from "../connection/oauth-callback.ts";
+import { authorizeUrl, parseCallback } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
 import { callbackFor } from "./callback.ts";
 import {
-  authorizeUrl,
   challengeFor,
   exchangeCode,
   randomToken,
@@ -239,7 +238,7 @@ export function registerWebSignIn(context: ExtensionContext) {
       try {
         login = await inBrowser(home, controller);
       } catch (error) {
-        const reason = controller.signal.reason ?? error;
+        const reason: unknown = controller.signal.reason ?? error;
         if (reason instanceof Cancelled || !current()) return;
         const token = await manualToken(
           home,

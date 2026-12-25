@@ -156,8 +156,8 @@ export function mountedHome(context: ExtensionContext) {
   }
 }
 
-// Where the configuration folder of a home is for VS Code. The name is all
-// somebody sees of it, so it says the address when two homes share a name. It
+// Where the configuration folder of a home is for VS Code. The name is all the
+// person sees of it, so it says the address when two homes share a name. It
 // stays the same as long as the folder is open, whatever the home is called.
 export function configurationRoot(context: ExtensionContext, remote: Remote) {
   const mounted = mountedFolder(context, remote.home);

@@ -4,11 +4,12 @@ import { createServer } from "node:http";
 
 import { networkMayPass } from "../connection/diagnosis.ts";
 import type { Address } from "../connection/home.ts";
-import { parseCallback } from "../connection/oauth-callback.ts";
+import { authorizeUrl, parseCallback } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
+import { timely } from "../pause.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
-import { CodedError } from "../protocol/values.ts";
-import { addressesOf, type Homes, type Saved } from "./homes.ts";
+import { CodedError, mapping } from "../protocol/values.ts";
+import { addressesOf, type Homes, type SavedHome } from "./homes.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { prove } from "./proof.ts";
 
@@ -21,7 +22,9 @@ export type Session = {
   unproven?: Address[];
 };
 
-async function post(
+const requestTime = 15_000;
+
+function post(
   address: Address,
   path: string,
   fields: Record<string, string>,
@@ -31,18 +34,13 @@ async function post(
     method: "POST",
     body: new URLSearchParams(fields),
     redirect: "error",
-    signal: timely(signal),
+    signal: timely(signal, requestTime),
   });
 }
 
-const timely = (signal?: AbortSignal) =>
-  signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-    : AbortSignal.timeout(15000);
-
 // The one door a saved sign-in leaves through. HTTPS says that this is the
-// address somebody meant, and not that it is their home. So an address that is
-// new has to prove that once, whatever it uses.
+// address the person meant, and not that it is their home. So an address that
+// is new has to prove that once, whatever it uses.
 async function mayHave(
   address: Address,
   { refreshToken, proves, unproven }: Session,
@@ -52,7 +50,7 @@ async function mayHave(
     unproven?.includes(address) ||
     (proves && new URL(address).protocol === "http:")
   )
-    await prove(address, refreshToken, timely(signal));
+    await prove(address, refreshToken, timely(signal, requestTime));
 }
 
 async function exchange(
@@ -63,7 +61,8 @@ async function exchange(
   const response = await post(address, "auth/token", fields, signal);
   if (response.status >= 500)
     throw new CodedError("disconnected", t("Home Assistant unavailable"));
-  const data = await response.json();
+  const answer: unknown = await response.json();
+  const data = mapping(answer) ? answer : {};
   if (response.status === 400 && data.error === "invalid_grant") return;
   if (
     !response.ok ||
@@ -73,9 +72,9 @@ async function exchange(
     throw new Error(t("Token exchange failed"));
   }
   return {
-    accessToken: data.access_token as string,
-    lifetime: data.expires_in as unknown,
-    refreshToken: data.refresh_token as unknown,
+    accessToken: data.access_token,
+    lifetime: data.expires_in,
+    refreshToken: data.refresh_token,
   };
 }
 
@@ -96,14 +95,13 @@ async function refreshGrant(
       signal,
     );
   }
-  const tokens = await ask().catch((error: unknown) => {
+  return ask().catch((error: unknown) => {
     if (error instanceof TypeError && networkMayPass(error.cause))
       throw new CodedError("disconnected", t("Home Assistant unavailable"), {
         cause: error.cause,
       });
     throw error;
   });
-  return tokens;
 }
 
 export async function refresh(
@@ -141,7 +139,7 @@ export async function mcpGrant(
 // sign-in or this address is not of the home any more.
 export async function refreshSaved(
   homes: Pick<Homes, "get">,
-  { home, refreshToken }: Pick<Saved, "home" | "refreshToken">,
+  { home, refreshToken }: Pick<SavedHome, "home" | "refreshToken">,
   address: Address,
   signal: AbortSignal,
 ) {
@@ -180,7 +178,6 @@ export async function authorize(
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
-  const login = new URL("auth/authorize", address);
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const server = createServer();
@@ -193,14 +190,12 @@ export async function authorize(
     const host = "127.0.0.1:" + listening.port;
     const clientId = "http://" + host + "/";
     const redirect = clientId + "callback";
-    login.search = new URLSearchParams({
-      response_type: "code",
-      client_id: clientId,
-      redirect_uri: redirect,
+    const login = authorizeUrl(address, {
+      clientId,
+      redirectUri: redirect,
       state,
-      code_challenge_method: "S256",
-      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    }).toString();
+      challenge: createHash("sha256").update(verifier).digest("base64url"),
+    });
 
     const code = await new Promise<string>((resolve, reject) => {
       signal.throwIfAborted();
@@ -239,7 +234,7 @@ export async function authorize(
         }
         answer("signedIn", () => resolve(result.code));
       });
-      open(login.href).then((ok) => {
+      open(login).then((ok) => {
         if (!ok) reject(new Error(t("Browser did not open")));
       }, reject);
     });

@@ -24,6 +24,8 @@ const { commands, window } = fakeVscode({
 const { registerOperations } =
   await import("../../../src/editor/operations/operations.ts");
 
+const noFiles = { folder: () => undefined, project: async () => undefined };
+
 async function check(code: string, mode = "accept") {
   const { remote } = recordingHome(() => {
     throw Object.assign(new Error("private server detail"), { code });
@@ -45,13 +47,14 @@ async function check(code: string, mode = "accept") {
   registerOperations(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => current,
-    mode === "unsupported"
-      ? undefined
-      : async (target) => {
-          assert.equal(target, remote);
-          opened++;
-          if (mode === "failed") throw new Error("private refresh detail");
-        },
+    async (target) => {
+      assert.equal(target, remote);
+      opened++;
+      if (mode === "failed") throw new Error("private refresh detail");
+    },
+    async () => undefined,
+    () => undefined,
+    noFiles,
   );
   await run();
   assert.ok(messages.length);
@@ -67,7 +70,6 @@ test("a failed server configuration check offers diagnostics only for the same s
     if (mode === "failed") assert.equal(messages.length, 2);
   }
   assert.equal((await check("invalid_config")).opened, 1);
-  assert.deepEqual((await check("error", "unsupported")).buttons, []);
 });
 
 test("permissions and connection failures never offer repairs", async () => {
@@ -126,7 +128,7 @@ test("linked YAML suggests the matching service and guards it through confirmati
     registerOperations(
       { subscriptions: [] } as unknown as ExtensionContext,
       () => remote,
-      undefined,
+      async () => {},
       async () =>
         mode === "unrelated"
           ? undefined
@@ -139,6 +141,8 @@ test("linked YAML suggests the matching service and guards it through confirmati
                 parents: () => [],
               },
             } as unknown as import("../../../src/editor/configuration/workspace.ts").ConfigurationSource),
+      () => undefined,
+      noFiles,
     );
     await run();
     const stale = mode === "unlink" || mode === "move";

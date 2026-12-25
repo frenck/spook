@@ -1,4 +1,6 @@
 import { type Address, studioHome } from "../connection/home.ts";
+import { timely } from "../pause.ts";
+import { isFlowId } from "./values.ts";
 
 type Grant = { accessToken: string; invalidate(): void };
 export type RepairRequest = (
@@ -11,15 +13,14 @@ export function repairRequests(
   address: Address,
   grant: (signal: AbortSignal) => Promise<Grant | undefined>,
 ): RepairRequest {
-  return async (flowId, input, abort) => {
+  return async (flowId, input, abort): Promise<unknown> => {
     if (
       address === studioHome ||
-      (flowId !== undefined &&
-        !/^(?:[a-f0-9]{32}|[0-7][0-9A-HJKMNP-TV-Z]{25})$/.test(flowId)) ||
+      (flowId !== undefined && !isFlowId(flowId)) ||
       (!flowId && !input)
     )
       throw Error();
-    const signal = AbortSignal.any([abort, AbortSignal.timeout(15000)]);
+    const signal = timely(abort, 15_000);
     const auth = await grant(signal);
     if (!auth || signal.aborted) throw Error();
     const url = new URL(

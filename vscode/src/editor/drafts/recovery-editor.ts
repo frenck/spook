@@ -1,11 +1,4 @@
-import {
-  commands,
-  TabInputText,
-  TabInputTextDiff,
-  type TextDocument,
-  window,
-  workspace,
-} from "vscode";
+import { commands, type TextDocument, window, workspace } from "vscode";
 
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
@@ -14,9 +7,10 @@ import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { fromTheTop } from "../summary/top.ts";
 import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
-import { nameField } from "../workspace/changes/title.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { type Draft, parseDraft } from "./draft.ts";
+import { tabsShowing } from "../workspace/tabs.ts";
+import { type Draft, isDraftOf, parseDraft } from "./draft.ts";
+import { nameField } from "./kinds.ts";
 import { replaceText } from "./replace-text.ts";
 import type { LocalDraft } from "./restore.ts";
 import { stage } from "./stage.ts";
@@ -27,14 +21,9 @@ function draftLabel(entry: LocalDraft, files: DraftFiles) {
   const fallback = t("New {0}", t(entry.ref.kind));
   const name =
     entry.ref.id === entry.key ? fallback : displayName(entry.ref.id, fallback);
-  const doc = workspace.textDocuments.find(({ uri }) => {
-    const draft = files.lookup(uri);
-    return (
-      draft?.home === entry.home &&
-      draft.kind === entry.ref.kind &&
-      draft.key === entry.key
-    );
-  });
+  const doc = workspace.textDocuments.find(({ uri }) =>
+    isDraftOf(files.lookup(uri), entry),
+  );
   if (!doc) return name;
   try {
     return displayName(
@@ -77,7 +66,7 @@ export function draftRecovery(
     const selected = await window.showQuickPick(
       [...found, ...missing].map((entry) => ({
         label: draftLabel(entry, files),
-        description: labels.get(entry.home)!,
+        description: labels.get(entry.home) ?? entry.home,
         detail: [
           entry.key.startsWith("new:")
             ? t("New {0}", t(entry.ref.kind))
@@ -221,15 +210,7 @@ export function draftRecovery(
       )
         return;
       const staged = draft.text;
-      const uri = doc.uri.toString();
-      const tabs = window.tabGroups.all
-        .flatMap((group) => group.tabs)
-        .filter(
-          ({ input }) =>
-            (input instanceof TabInputText && input.uri.toString() === uri) ||
-            (input instanceof TabInputTextDiff &&
-              input.modified.toString() === uri),
-        );
+      const tabs = tabsShowing(doc.uri);
       if (!tabs.length || !(await window.tabGroups.close(tabs, true))) return;
 
       // Closing the final tab can evict the file, or another editor can

@@ -2,7 +2,7 @@ import { ProgressLocation, window } from "vscode";
 
 import { t } from "../i18n.ts";
 
-// Most homes answer before anybody wonders whether something happens.
+// Most homes answer before the person wonders whether something happens.
 const patience = 400;
 
 export type ConnectingNotice = { show(): void; hide(): void };

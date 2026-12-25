@@ -11,7 +11,7 @@ import {
   type EditorAPI,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
-import type { Written } from "../../../src/editor/drafts/written.ts";
+import type { Authorship } from "../../../src/editor/drafts/written.ts";
 import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { fakeRemote } from "../../home.ts";
@@ -560,7 +560,7 @@ function shared(t: TestContext) {
     t.mock.timers.tick(250);
     await setImmediate();
   }
-  async function store(name: string, revision: string, written?: Written) {
+  async function store(name: string, revision: string, written?: Authorship) {
     saved.config = { name };
     saved.revision = revision;
     saved.written = written;

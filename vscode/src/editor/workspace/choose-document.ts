@@ -5,6 +5,7 @@ import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { newCommand } from "../drafts/create-editor.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { kindNames } from "../drafts/kinds.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { documentChoices, noneFound } from "./document-picker.ts";
 import type { recentDocuments } from "./recent.ts";
@@ -12,9 +13,9 @@ import type { recentDocuments } from "./recent.ts";
 // Newer hosts keep the prompt visible while filtering. Older hosts ignore it,
 // so keep the title and search placeholder self-contained.
 function pickerTexts(kind: DocumentKind | undefined, remote: Remote) {
-  const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Item";
+  const name = kind ? kindNames[kind] : "Item";
   return {
-    title: `${t("Open {0}", t(title))} · ${homeName(remote)}`,
+    title: `${t("Open {0}", t(name))} · ${homeName(remote)}`,
     prompt: t(
       "Managed drafts stay local until you choose Save to Home Assistant (Ctrl+S or ⌘S). Linked YAML saves to the workspace.",
     ),

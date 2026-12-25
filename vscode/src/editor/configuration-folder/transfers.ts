@@ -10,18 +10,18 @@ import { countText, listText, locale, t } from "../../i18n.ts";
 import { nameOf } from "./listings.ts";
 import {
   addPart,
-  type Expected,
+  type ExpectedFile,
   finishUpload,
   part,
   startUpload,
   stopUpload,
+  type WriteResult,
   writeWhole,
-  type Written,
 } from "./protocol.ts";
 
 // The home does a few things at a time. Leave room for reading beside it.
 const atATime = 3;
-// Most of what somebody drops is there before anyone can read about it.
+// Most of what a person drops is there before they can read about it.
 const patience = 1_000;
 // VS Code sends the files of one drop one after the other.
 const between = 1_500;
@@ -31,12 +31,20 @@ const together = 300;
 
 type File = { name: string; size: number; sent: number };
 
+// What goes on around a file that goes in parts.
+type PartsProgress = {
+  signal?: AbortSignal;
+  sent?: (bytes: number) => void;
+  // Throws when the file is not meant to arrive anymore.
+  ready?: () => void;
+};
+
 const megabytes = (bytes: number) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
     bytes / (1024 * 1024),
   );
 
-// Everything that is on its way to one home, as one thing somebody can follow
+// Everything that is on its way to one home, as one thing the person can follow
 // and stop. VS Code itself shows that something is copied, but not how far a
 // file is, and its cancel does not reach a file it already handed over.
 export function transfers(home: () => string) {
@@ -134,8 +142,8 @@ export function transfers(home: () => string) {
       }, between);
     }
 
-    // What somebody said about files that are there already. One answer can be
-    // for the rest of the set.
+    // What the person said about files that are there already. One answer can
+    // be for the rest of the set.
     let waiting = 0;
     let standing: boolean | undefined;
     let asked: Promise<boolean> | undefined;
@@ -210,10 +218,8 @@ export function transfers(home: () => string) {
     remote: Remote,
     path: string,
     bytes: Uint8Array,
-    expected: Expected,
-    signal: AbortSignal | undefined,
-    sent: (bytes: number) => void,
-    ready: () => void,
+    expected: ExpectedFile,
+    { signal, sent, ready }: PartsProgress = {},
   ) {
     const key = await startUpload(remote, path, bytes.length);
     try {
@@ -221,11 +227,11 @@ export function transfers(home: () => string) {
         if (signal?.aborted) throw new CancellationError();
         const next = bytes.subarray(offset, offset + part);
         await addPart(remote, key, offset, next);
-        sent(next.length);
+        sent?.(next.length);
       }
       if (signal?.aborted) throw new CancellationError();
-      // Somebody can have typed in the file while all of this was on its way.
-      ready();
+      // The person can have typed in the file while all of this was on its way.
+      ready?.();
     } catch (error) {
       // The home also throws it away by itself when the connection drops.
       void stopUpload(remote, key).catch(() => undefined);
@@ -235,28 +241,20 @@ export function transfers(home: () => string) {
   }
 
   return {
-    // VS Code on the web does not look in a folder that nobody opened yet. It
-    // would write over the files in it without a question.
+    // VS Code on the web does not look in a folder that the person did not open
+    // yet. It would write over the files in it without a question.
     mayReplace: (path: string) => (batch ??= start()).mayReplace(path),
 
-    // A save of somebody who is typing. It waits for nothing.
+    // A save of a person who is typing. It waits for nothing.
     async save(
       remote: Remote,
       path: string,
       bytes: Uint8Array,
-      expected: Expected,
-    ): Promise<Written> {
+      expected: ExpectedFile,
+    ): Promise<WriteResult> {
       return bytes.length <= part
         ? writeWhole(remote, path, bytes, expected)
-        : inParts(
-            remote,
-            path,
-            bytes,
-            expected,
-            undefined,
-            () => undefined,
-            () => undefined,
-          );
+        : inParts(remote, path, bytes, expected);
     },
 
     // Its turn can take a while. `ready` says whether it is still meant.
@@ -264,9 +262,9 @@ export function transfers(home: () => string) {
       remote: Remote,
       path: string,
       bytes: Uint8Array,
-      expected: Expected,
+      expected: ExpectedFile,
       ready: () => void,
-    ): Promise<Written> {
+    ): Promise<WriteResult> {
       batch ??= start();
       const mine = batch;
       const file: File = {
@@ -282,20 +280,16 @@ export function transfers(home: () => string) {
         if (mine.signal.aborted) throw new CancellationError();
         ready();
         const sent = (count: number) => mine.sent(file, count);
-        let written: Written;
+        let written: WriteResult;
         if (bytes.length <= part) {
           written = await writeWhole(remote, path, bytes, expected);
           sent(bytes.length);
         } else
-          written = await inParts(
-            remote,
-            path,
-            bytes,
-            expected,
-            mine.signal,
+          written = await inParts(remote, path, bytes, expected, {
+            signal: mine.signal,
             sent,
             ready,
-          );
+          });
         ok = true;
         return written;
       } finally {

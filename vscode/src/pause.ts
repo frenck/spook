@@ -14,3 +14,9 @@ export function pause(ms: number, signal: AbortSignal) {
     if (signal.aborted) end();
   });
 }
+
+// Ends when it is no longer needed, or when it takes too long.
+export function timely(signal: AbortSignal | undefined, ms: number) {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}

@@ -73,6 +73,7 @@ function fixture() {
     (uri) => (uri === dashboardUri ? dashboard : draft),
     () => data,
     async (source) => void dashboards.push(source),
+    () => {},
   );
   return {
     run,

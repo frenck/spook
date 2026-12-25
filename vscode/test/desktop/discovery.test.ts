@@ -108,9 +108,9 @@ test("migrate an existing session, isolate same-name homes, and sign out indepen
   ]);
   assert.equal((await homes.get(second))?.refreshToken, "secret2");
   assert.equal(await homes.get("https://one.example/other/"), undefined);
-  await homes.forget(second);
+  await homes.forget(second, "secret2");
   assert.deepEqual(await homes.get(first.home), first);
   assert.equal(await homes.get(second), undefined);
-  await homes.forget(first.home);
+  await homes.forget(first.home, first.refreshToken);
   assert.equal(value, undefined);
 });

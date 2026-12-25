@@ -11,7 +11,7 @@ import type {
   EditorAPI,
   ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
-import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
+import type { SavedVersion } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
 import { fakeRemote } from "../../home.ts";
@@ -98,7 +98,7 @@ async function setup(kind: DocumentKind = "script") {
   };
   const files = registerFiles(context, api);
   const landed: Landed[] = [];
-  const history: { item: HistoryItem; save: Saved }[] = [];
+  const history: { item: HistoryItem; save: SavedVersion }[] = [];
   let refreshed = 0;
   const lost = lostSaves({
     api,

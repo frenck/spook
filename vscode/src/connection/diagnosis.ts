@@ -66,7 +66,7 @@ const silent = new Set([
   "UND_ERR_CONNECT_TIMEOUT",
 ]);
 
-// Somebody was there, and the line broke. Home Assistant that stops does this.
+// The home was there, and the line broke. Home Assistant that stops does this.
 const broken = new Set([
   "ECONNRESET",
   "UND_ERR_HEADERS_TIMEOUT",
@@ -76,7 +76,7 @@ const broken = new Set([
 const hasCode = (error: Error, codes: Set<string>) =>
   "code" in error && codes.has(String(error.code));
 
-// Nobody there, as far as this machine can tell.
+// Nothing answers there, as far as this machine can tell.
 export function noAnswer(error: unknown) {
   return eitherCause(
     error,
@@ -106,7 +106,7 @@ export function worthAnotherTry(error: unknown) {
   );
 }
 
-// Look whether somebody answers before a browser opens on a page that never
+// Look whether anything answers before a browser opens on a page that never
 // loads. An answer or a failure that says nothing certain is no reason to stop.
 export async function lookForHome(
   address: Address,

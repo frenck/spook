@@ -2,15 +2,11 @@ import { isMap, isScalar } from "yaml";
 
 import { displayName } from "../../../connection/home.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { nameField } from "../../drafts/kinds.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 import { isPlain } from "../../yaml/plain.ts";
 
 export const maxTitleSourceLength = 256_000;
-
-export function nameField(kind: DocumentKind) {
-  if (kind === "dashboard") return "title";
-  return kind === "scene" ? "name" : "alias";
-}
 
 // Recovery lists can contain many unsaved documents. A missing title must
 // never expose another field, a parser error, or a preview of the YAML.

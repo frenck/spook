@@ -18,7 +18,7 @@ const covers: Record<string, Door> = {
   gate: "gate",
 };
 
-// What somebody wants to read about first. The integration tells them apart in
+// What a person wants to read about first. The integration tells them apart in
 // the same way, in dry_run/doors.py. A cover that says nothing of itself can be
 // any of them, the others shade or damp.
 export function doorOf(id: string, entity?: Pick<Entity, "deviceClass">) {
@@ -50,7 +50,7 @@ const startedBy: Record<string, string[]> = {
 export const starts = (id: string, by: string | undefined) =>
   !!by && !!startedBy[id.split(".")[0]]?.includes(by);
 
-export type Reached = {
+export type Reach = {
   // Every entity it gets to, with what it goes through when it is not named.
   entities: Map<string, Use | undefined>;
   // What is written, under the ID it has in this home.
@@ -63,8 +63,8 @@ export type Reached = {
 export const keyOf = ({ kind, id }: Pick<Use, "kind" | "id">) =>
   `${kind} ${id}`;
 
-export function reach(uses: Use[], { registry, states }: Inventory): Reached {
-  const result: Reached = {
+export function reach(uses: Use[], { registry, states }: Inventory): Reach {
+  const result: Reach = {
     entities: new Map(),
     named: new Map(),
     missing: new Map(),

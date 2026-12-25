@@ -3,6 +3,7 @@ import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { CodedError, mapping } from "../../../protocol/values.ts";
 import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
+import { storedDashboard } from "../../drafts/manage.ts";
 import { requireSpook } from "../../too-old.ts";
 
 function requireDashboard(remote: Remote, draft: Draft) {
@@ -49,11 +50,7 @@ export async function readDashboardIcon(
 ): Promise<string | undefined> {
   requireDashboard(remote, draft);
   const { key, revision } = draft;
-  const list = await remote.client.request<unknown>("lovelace/dashboards/list");
-  const match =
-    Array.isArray(list) &&
-    list.find((item) => item?.url_path === key && item.mode === "storage");
-  if (!match) throw new Error(t("Dashboard no longer available."));
+  const { icon } = await storedDashboard(remote, key);
 
   // The list has no revision. Check the stored dashboard after reading its icon.
   const saved = await remote.client.request<unknown>(
@@ -69,9 +66,7 @@ export async function readDashboardIcon(
     saved.revision !== revision
   )
     throw conflict();
-  return typeof match.icon === "string" && match.icon.trim()
-    ? match.icon
-    : undefined;
+  return typeof icon === "string" && icon.trim() ? icon : undefined;
 }
 
 export async function changeDashboardIcon(
@@ -93,7 +88,7 @@ export async function changeDashboardIcon(
     throw new Error(
       t("Check the dashboard icon in Home Assistant before trying again."),
     );
-  // The icon is there. What somebody typed in the meantime goes on from this
+  // The icon is there. What the person typed in the meantime goes on from this
   // revision, because the rest of the dashboard is still the same.
   if (draft.revision === saved.revision) return;
   if (draft.revision !== revision) throw conflict();

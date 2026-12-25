@@ -203,17 +203,14 @@ export function registerTerminal(
           if (!valid() || controller.signal.aborted) return close();
           sessions.add(close);
           if (initial) dimensions = initial;
-          void openShell(
-            remote,
-            app,
-            controller.signal,
-            () => dimensions,
-            (text) => {
+          void openShell(remote, app, controller.signal, {
+            dimensions: () => dimensions,
+            write(text) {
               if (valid()) output.fire(text);
               else close();
             },
-            close,
-          ).then(
+            ended: close,
+          }).then(
             (link) => {
               shell = link;
             },

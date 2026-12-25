@@ -68,8 +68,9 @@ export function registerPractice(
 ) {
   const changes = new EventEmitter<FileChangeEvent[]>();
   const lensesChanged = new EventEmitter<void>();
-  // Only in memory, and only for as long as its tab is open. Made when somebody
-  // reads it: it needs the YAML library, and most starts of VS Code do not.
+  // Only in memory, and only for as long as its tab is open. Made when the
+  // person reads it: it needs the YAML library, and most starts of VS Code do
+  // not.
   let content: Uint8Array | undefined;
   const read = () => (content ??= encoder.encode(practiceText()));
   let modified = Date.now();
@@ -165,7 +166,8 @@ export function registerPractice(
     return openRun(practiceRemote, { ...hallway, run });
   }
 
-  // The same choices as above the first line, for whoever switched those off.
+  // The same choices as above the first line, for a person who switched those
+  // off.
   async function menu() {
     const next = connected()
       ? { label: t("Open Automation…"), command: "spook.openAutomation" }

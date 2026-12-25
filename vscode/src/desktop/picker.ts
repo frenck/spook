@@ -24,7 +24,7 @@ export function homeItem(entry: Home) {
   };
 }
 
-// Without a way to look around, only the homes somebody signed in to and an
+// Without a way to look around, only the homes the person signed in to and an
 // address are offered.
 export async function pickHome(
   saved: Home[],

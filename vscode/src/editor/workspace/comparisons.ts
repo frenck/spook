@@ -3,7 +3,7 @@ import { type Uri, workspace } from "vscode";
 import { type ManagedDocument, render } from "../drafts/draft.ts";
 import { quotesLike } from "../yaml/write.ts";
 
-// The read-only side of a difference, for as long as somebody has it open.
+// The read-only side of a difference, for as long as the person has it open.
 export function savedTexts(draftText: (uri: Uri) => string | undefined) {
   const texts = new Map<string, string>();
 
@@ -33,7 +33,7 @@ export function savedTexts(draftText: (uri: Uri) => string | undefined) {
       }),
       workspace.onDidCloseTextDocument((doc) => {
         // Changing language mode reopens the same, still-live document.
-        if (doc.isClosed !== false && doc.uri.scheme === "spook-saved")
+        if (doc.isClosed && doc.uri.scheme === "spook-saved")
           texts.delete(doc.uri.toString());
       }),
     ],

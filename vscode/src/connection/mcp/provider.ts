@@ -117,7 +117,7 @@ export function registerMcp(
     return workspace.getConfiguration(setting).get<boolean>("enabled", true);
   }
 
-  // Look in the places we can read for a server somebody added by hand.
+  // Look in the places Spook can read for a server the person added by hand.
   async function configured(endpoint: string) {
     const texts = [
       JSON.stringify({
@@ -189,6 +189,8 @@ export function registerMcp(
       loaded !== false &&
       proxy.ready(remote);
     if (!active()) return [];
+    // Without the proxy there is no server to offer.
+    // The next question tries again.
     const pending = (launch ??= proxy
       .start(remote, signal, active)
       .catch(() => undefined));

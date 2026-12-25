@@ -10,7 +10,7 @@ import {
 } from "./home.ts";
 
 // Where the extension runs decides which addresses it can reach. Only the
-// desktop may use plain HTTP, and only on the network somebody is on.
+// desktop may use plain HTTP, and only on the network the person is on.
 export type Place = "desktop" | "web" | "studio";
 
 const info = 1 satisfies InputBoxValidationSeverity.Info;
@@ -45,7 +45,7 @@ function withScheme(input: string) {
   return "https://" + input;
 }
 
-// What somebody typed or pasted, as addresses that can be a home. A page of
+// What the person typed or pasted, as addresses that can be a home. A page of
 // Home Assistant gives the home it is on first, and then the whole path, as a
 // home can live below one. Every form goes through the guards of `homeURL`.
 export function homeAddresses(input: string): Address[] {

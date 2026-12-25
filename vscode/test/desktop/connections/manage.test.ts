@@ -108,7 +108,7 @@ test("rename keeps the session connected", async () => {
 for (const name of ["", " \n ", "Home"])
   test(`the name ${JSON.stringify(name)} goes back to the one of the home`, async () => {
     const { deps, homes, log } = await setup({ name });
-    await homes.rename(address, "Beach house");
+    await homes.rename(address, "Beach house", session.refreshToken);
     await renameHome(deps);
     assert.equal((await homes.get(address))?.chosenName, undefined);
     assert.deepEqual(log, [
@@ -126,7 +126,7 @@ test("a rename from a message is about that home only", async () => {
   assert.equal((await homes.get(address))?.chosenName, undefined);
 
   log.length = 0;
-  await homes.forget(cabin);
+  await homes.forget(cabin, session.refreshToken);
   await renameSavedHome(deps, cabin);
   assert.match(log[0], /session .*changed/);
 });
@@ -199,7 +199,7 @@ test("forget needs confirmation", async () => {
 
 test("nothing remembered says so", async () => {
   const { deps, homes, log } = await setup();
-  await homes.forget(address);
+  await homes.forget(address, session.refreshToken);
   await manageHomes(deps);
   assert.match(log[0], /No Home Assistant homes are remembered/);
 });

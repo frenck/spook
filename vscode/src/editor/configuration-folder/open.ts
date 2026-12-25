@@ -21,7 +21,7 @@ import {
 import { listFolders, Refused } from "./protocol.ts";
 import { fileError } from "./reasons.ts";
 
-// Only a page of Spook itself can go without anybody missing it.
+// Only a page of Spook itself can go without the person missing it.
 function occupied() {
   return window.tabGroups.all.some((group) =>
     group.tabs.some(
@@ -31,7 +31,7 @@ function occupied() {
 }
 
 // Adds the configuration folder of the connected home to the Explorer. Only
-// ever because somebody asked.
+// ever because the person asked.
 export async function openConfigurationFolder(
   context: ExtensionContext,
   remote: Remote,

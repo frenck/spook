@@ -32,15 +32,24 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
     home: "https://example.test/",
     capabilities: ["script.open"],
     request: async () => ({}),
-    client: { activity: () => ({ count: 9, groups: [] }) },
+    client: {
+      activity: () => ({
+        pending: 0,
+        subscriptions: 0,
+        count: 9,
+        p50: 12,
+        p95: 40,
+        failed: 0,
+        timeouts: 0,
+        groups: [],
+      }),
+    },
   });
-  const details = detailsPage(
-    remote,
-    await connectionReport(remote),
-    true,
-    "1.0",
-    true,
-  );
+  const details = detailsPage(remote, await connectionReport(remote), {
+    desktop: true,
+    extension: "1.0",
+    canSignOut: true,
+  });
   for (const html of [welcome, details]) {
     assert.match(html, /lang="ja"/);
     assert.ok(html.includes("&quot;&gt;&lt;script&gt;injected&lt;/script&gt;"));

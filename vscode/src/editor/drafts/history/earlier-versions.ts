@@ -17,7 +17,12 @@ import { takingItsTime } from "../../taking-its-time.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import type { ExplorerFile } from "../../workspace/explorer-model.ts";
 import type { DeletedItems } from "../deleted.ts";
-import type { DocumentRef, EditorAPI, ManagedDocument } from "../draft.ts";
+import {
+  type DocumentRef,
+  type EditorAPI,
+  isDraftOf,
+  type ManagedDocument,
+} from "../draft.ts";
 import { accessIssue } from "../incoming.ts";
 import { historyItem } from "../previous.ts";
 import { changesText } from "./changes.ts";
@@ -149,16 +154,10 @@ export function earlierVersions({
 }: Options) {
   const { lookup } = files;
 
-  function openTab({ home, ref, key }: HistoryItem) {
-    return workspace.textDocuments.find((doc) => {
-      const draft = lookup(doc.uri);
-      return (
-        !doc.isClosed &&
-        draft?.home === home &&
-        draft.kind === ref.kind &&
-        draft.key === key
-      );
-    });
+  function openTab(item: HistoryItem) {
+    return workspace.textDocuments.find(
+      (doc) => !doc.isClosed && isDraftOf(lookup(doc.uri), item),
+    );
   }
 
   // From a menu, the sidebar or the editor in front.

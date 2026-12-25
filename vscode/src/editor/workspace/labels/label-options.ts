@@ -1,4 +1,5 @@
 import { mapping } from "../../../protocol/values.ts";
+import { registryEntry } from "../registry-change.ts";
 
 export type Label = { id: string; name: string };
 
@@ -23,31 +24,21 @@ function labels(value: unknown): Label[] | undefined {
 }
 
 export function labelOptions(value: unknown, id: string) {
-  if (!mapping(value) || value.entity_id !== id) return;
-  const { key, registry_id, revision } = value;
-  if (
-    typeof key !== "string" ||
-    !key ||
-    typeof registry_id !== "string" ||
-    !registry_id ||
-    typeof revision !== "string" ||
-    !revision
-  )
-    return;
+  const entry = registryEntry(value, id);
+  if (!entry || !mapping(value)) return;
   const current = labels(value.current);
   const available = labels(value.labels);
   if (!current || !available) return;
   const names = new Map(available.map((label) => [label.id, label.name]));
   if (current.some((label) => names.get(label.id) !== label.name)) return;
   return {
-    expected: { entity_id: id, key, registry_id, revision, current },
+    expected: { ...entry, current },
     available,
   };
 }
 
-export function labelsConfirmed(value: unknown, id: string, selected: Label[]) {
-  if (!mapping(value) || value.entity_id !== id) return false;
-  const actual = labels(value.labels);
+export function sameLabels(value: unknown, selected: Label[]) {
+  const actual = labels(value);
   if (!actual || actual.length !== selected.length) return false;
   const names = new Map(actual.map((label) => [label.id, label.name]));
   return selected.every((label) => names.get(label.id) === label.name);

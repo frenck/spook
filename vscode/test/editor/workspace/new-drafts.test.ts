@@ -246,6 +246,27 @@ test("a created item never goes over a draft that it has already", async () => {
   assert.deepEqual(texts.sort(), [mine, edited].sort());
 });
 
+test("a created item never goes over a draft of it that cannot be read", async () => {
+  const { files, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  await write(doc.uri, edited);
+  workspace.close(doc);
+
+  const uri = await files.attach(home, ref, item);
+  const other = await workspace.openTextDocument(uri);
+  await write(uri, submitted.replace("Hall", "Attic"));
+  workspace.close(other);
+  const id = await identity(home, ref.kind, item.key);
+  const kept = [...secrets.keys()].find((key) => key.endsWith(id))!;
+  secrets.set(kept, "damaged");
+
+  await files.adopt(doc.uri, pending, submitted, ref, item);
+  assert.equal(secrets.get(kept), "damaged");
+  const [entry] = (await files.localChanges()).found;
+  assert.equal((await files.reopenLocal(entry)).getText(), edited);
+});
+
 test("text that could not be kept is not what the file says", async () => {
   const { files, reload, secrets } = fixture();
   const doc = await files.openNew(home, "automation", submitted);

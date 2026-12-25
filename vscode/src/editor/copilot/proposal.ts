@@ -9,6 +9,7 @@ import type { ConfigurationSource } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
+import type { Shape } from "../summary/version.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import { registerYamlReview } from "../yaml/review.ts";
 import { editorToolsEnabled } from "./chat.ts";
@@ -110,7 +111,13 @@ export function registerProposalReview(
     const before = doc.getText();
     const sameEditor = snapshot(active);
     const source = draft ? undefined : await editor.source(doc);
-    if (!draft && !source) return warn(unsupported);
+    const shape: Shape | undefined = draft
+      ? { kind: draft.kind }
+      : source && {
+          context: flowContext(source),
+          dashboard: source.data.area(source.path) === "dashboard",
+        };
+    if (!shape) return warn(unsupported);
     const current = () => sameEditor() && (!source || source.current());
     // A staged proposal waits for ten minutes. A review that is open does not.
     const focused = () =>
@@ -183,12 +190,7 @@ export function registerProposalReview(
     const show = await editor.summary.prepare({
       before,
       after: next,
-      shape: source
-        ? {
-            context: flowContext(source),
-            dashboard: source.data.area(source.path) === "dashboard",
-          }
-        : { kind: draft!.kind },
+      shape,
       home: () => editor.homeOf(doc),
       tryNow: canTry
         ? async () => {

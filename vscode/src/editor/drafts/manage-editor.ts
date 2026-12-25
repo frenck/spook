@@ -1,17 +1,13 @@
-import {
-  TabInputText,
-  type TextDocument,
-  window,
-  workspace,
-  WorkspaceEdit,
-} from "vscode";
+import { type TextDocument, window, workspace, WorkspaceEdit } from "vscode";
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { deletionImpact, type SearchResults } from "../search/home-search.ts";
+import { textTabs } from "../workspace/tabs.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import type { DocumentRef, Draft, EditorAPI } from "./draft.ts";
+import { nameField } from "./kinds.ts";
 import {
   deleteDocument,
   renameAlias,
@@ -42,7 +38,7 @@ export function documentManagement(
   unpin: (home: string, ref: DocumentRef) => Promise<void>,
   // Hears what was deleted, so it can come back as a draft.
   deleted: (removal: Removal) => void,
-  beforeWrite?: (draft: Draft) => void,
+  beforeWrite: (draft: Draft) => void,
 ) {
   async function prepare(
     doc: TextDocument,
@@ -98,11 +94,7 @@ export function documentManagement(
       return;
     }
     const before = doc.getText();
-    const edit = renameAlias(
-      before,
-      title,
-      draft.kind === "scene" ? "name" : "alias",
-    );
+    const edit = renameAlias(before, title, nameField(draft.kind));
     const changes = new WorkspaceEdit();
     changes.replace(doc.uri, rangeOf(doc, edit), edit.text);
     if (!(await workspace.applyEdit(changes)))
@@ -146,7 +138,7 @@ export function documentManagement(
     check();
     const ref = { ...draft.ref };
     const { text } = draft;
-    beforeWrite?.(draft);
+    beforeWrite(draft);
     const result = await deleteDocument(remote, draft);
     if (result?.deleted !== true)
       throw new Error(
@@ -173,13 +165,7 @@ export function documentManagement(
       );
       return;
     }
-    const tabs = window.tabGroups.all
-      .flatMap((group) => group.tabs)
-      .filter(
-        (tab) =>
-          tab.input instanceof TabInputText &&
-          tab.input.uri.toString() === doc.uri.toString(),
-      );
+    const tabs = textTabs(doc.uri);
     if (tabs.length) await window.tabGroups.close(tabs, true);
   }
   return { rename, remove };

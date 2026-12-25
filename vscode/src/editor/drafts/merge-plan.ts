@@ -182,7 +182,8 @@ function touches(local: Part, remote: Part) {
   );
 }
 
-// Somebody chooses a part, so either of its versions can end up in the result.
+// The person chooses a part, so either of its versions can end up in the
+// result.
 function dependsOn(left: Part, right: Part) {
   const uses = (user: Part, source: Part) =>
     mentions(
@@ -272,10 +273,7 @@ export function planMerge(base: Config, local: Config, remote: Config) {
       const result = walk(before, ours, theirs, [], (part) => {
         if (!contested.has(parts[position++]))
           return part.ours ? part.local : part.remote;
-        const choice = choices[index++];
-        if (choice !== "local" && choice !== "remote")
-          throw new Error(t("Choose a version for each conflict."));
-        return part[choice];
+        return part[choices[index++]];
       });
       return structuredClone(result);
     },

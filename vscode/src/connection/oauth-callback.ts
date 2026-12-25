@@ -1,3 +1,28 @@
+import type { Address } from "./home.ts";
+
+// The page of Home Assistant that asks for the sign-in, with PKCE (S256).
+export function authorizeUrl(
+  address: Address,
+  request: {
+    clientId: string;
+    redirectUri: string;
+    state: string;
+    challenge: string;
+  },
+) {
+  const url = new URL("auth/authorize", address);
+  url.search = new URLSearchParams({
+    response_type: "code",
+    client_id: request.clientId,
+    redirect_uri: request.redirectUri,
+    state: request.state,
+    code_challenge_method: "S256",
+    code_challenge: request.challenge,
+  }).toString();
+
+  return url.href;
+}
+
 function sameText(a: string, b: string) {
   if (a.length !== b.length) return false;
 

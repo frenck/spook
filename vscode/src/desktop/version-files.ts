@@ -22,6 +22,7 @@ import {
   versionLimit,
   type VersionStore,
 } from "../editor/drafts/history/versions.ts";
+import { errorCode, mapping, readMapping } from "../protocol/values.ts";
 import { withHomeLock } from "./home-lock.ts";
 
 const compress = promisify(gzip);
@@ -35,7 +36,7 @@ type Entry = {
   folder: string;
   key: string;
   account: string;
-  // Nobody gets to see these before this account signed in again.
+  // These stay out of sight until this account signed in again.
   hidden?: true;
 };
 type Entries = Record<string, Entry>;
@@ -51,8 +52,12 @@ const unfinishedName = /^new-(\d{13})-[\da-f-]{36}$/;
 // A window that writes a file for this long has crashed.
 const unfinished = 60 * 60 * 1000;
 
+// Only Spook has the key to write one, so a look at its outline is enough.
+const isContent = (value: unknown): value is Content =>
+  mapping(value) && mapping(value.item) && mapping(value.version);
+
 function missing(error: unknown) {
-  return (error as NodeJS.ErrnoException).code === "ENOENT";
+  return errorCode(error) === "ENOENT";
 }
 
 async function names(folder: string) {
@@ -135,13 +140,9 @@ export function versionFiles(
 
   async function read(): Promise<Entries> {
     const saved = await secrets.get(historyKey);
-    if (!saved) return {};
-    try {
-      return JSON.parse(saved);
-    } catch {
-      // Nothing can be read without its keys. Start over.
-      return {};
-    }
+    // Without its key, no version can be read. Start over. An entry that looks
+    // wrong stays: `forget` needs it to find the files.
+    return ((saved && readMapping(saved)) || {}) as Entries;
   }
 
   // All homes share one secret, and so do all windows.
@@ -196,7 +197,7 @@ export function versionFiles(
       text,
     );
 
-    // Nobody ever sees half a file, also not after a crash.
+    // No window ever sees half a file, also not after a crash.
     const path = join(root, entry.folder, folder);
     const partial = join(path, `new-${Date.now()}-${randomUUID()}`);
     try {
@@ -205,6 +206,7 @@ export function versionFiles(
       });
       await rename(partial, join(path, name));
     } catch (error) {
+      // What stays behind goes with a later save.
       await rm(partial, { force: true }).catch(() => undefined);
       throw error;
     }
@@ -223,7 +225,9 @@ export function versionFiles(
       key,
       data.subarray(nonceSize),
     );
-    return JSON.parse((await decompress(text)).toString());
+    const content = readMapping((await decompress(text)).toString());
+    if (!isContent(content)) throw new Error("This is no version");
+    return content;
   }
 
   async function newest(entry: Entry, folder: string, limit: number) {
@@ -258,18 +262,20 @@ export function versionFiles(
   }
 
   // Moves one file at a time, so nothing ever counts twice and pushes out the
-  // versions of another home. A copy keeps the ID of its file: whoever starts
-  // this again after a crash writes the same file, and not one more.
+  // versions of another home. A copy keeps the ID of its file: the window that
+  // starts this again after a crash writes the same file, and not one more.
   async function move(old: Entry, kept: Entry, into: string) {
     const [oldKey, key] = await Promise.all([fileKey(old), fileKey(kept)]);
     for (const folder of await names(join(root, old.folder)))
       for (const { name } of await versionsIn(join(root, old.folder, folder))) {
-        const content = await open(old, folder, oldKey, name).catch((error) => {
-          // A damaged file could not be shown before either. One the disk does
-          // not give now can still be fine.
-          if (error.syscall && !missing(error)) throw error;
-          return undefined;
-        });
+        const content = await open(old, folder, oldKey, name).catch(
+          (error: unknown) => {
+            // A damaged file could not be shown before either. One the disk does
+            // not give now can still be fine.
+            if (mapping(error) && error.syscall && !missing(error)) throw error;
+            return undefined;
+          },
+        );
         if (!content) continue;
 
         const item = { ...content.item, home: into };
@@ -346,8 +352,8 @@ export function versionFiles(
     },
 
     async signedIn(home, account) {
-      // From here on nobody sees what another account left, whatever happens
-      // to the rest of this.
+      // From here on this account does not see what another one left, whatever
+      // happens to the rest of this.
       accounts.set(home, account);
       const kept = (await read())[home];
       if (kept?.account !== account || kept.hidden)
@@ -383,6 +389,7 @@ export function versionFiles(
         await remove(entry.folder);
         return false;
       }
+      // The version is there. A later save cleans up what this one could not.
       await trim()
         .then(() => removeUnfinished(path))
         .catch(() => undefined);
@@ -402,13 +409,12 @@ export function versionFiles(
 
     async items(home) {
       const entry = await entryOf(home);
+      if (!entry) return [];
       const items = [];
-      for (const folder of entry ? await names(join(root, entry.folder)) : []) {
-        const {
-          found: [content],
-        } = await newest(entry!, folder, 1);
-        if (content)
-          items.push({ item: content.item, newest: content.version });
+      for (const folder of await names(join(root, entry.folder))) {
+        const { found } = await newest(entry, folder, 1);
+        for (const { item, version } of found)
+          items.push({ item, newest: version });
       }
       return items;
     },

@@ -9,7 +9,7 @@ import { whereIs } from "./home-name.ts";
 import { asksSignIn, needsTelling } from "./reasons.ts";
 import { offerSetup } from "./setup.ts";
 
-// Spook is not there yet. Only somebody who asked for the home hears about it.
+// Spook is not there yet. Only a person who asked for the home hears about it.
 export function notInstalled(error: unknown) {
   return (
     error instanceof SetupRequired &&
@@ -25,8 +25,9 @@ export function worthTelling(error: Error) {
     : needsTelling(errorCode(error));
 }
 
-// Why a home did not come back by itself. Nobody asked for it, so nothing waits
-// for an answer, and it says nothing once this is no longer how it is.
+// Why a home did not come back by itself. The person did not ask for it, so
+// nothing waits for an answer, and it says nothing once this is no longer how
+// it is.
 export async function tellNotBack(
   error: Error,
   home: string,
@@ -53,7 +54,7 @@ export async function tellNotBack(
   });
 }
 
-// Why the home that somebody asked for did not connect. Without a way to ask
+// Why the home that the person asked for did not connect. Without a way to ask
 // for another address, trying the same again is all there is.
 export async function offerAnotherTry(
   message: string,

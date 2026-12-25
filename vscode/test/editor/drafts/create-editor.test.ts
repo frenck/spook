@@ -23,10 +23,13 @@ const home = "https://example.test/";
 function fixture(
   connected = true,
   categories = false,
-  scene?: Parameters<typeof registerCreation>[4],
+  scene: Parameters<typeof registerCreation>[4] = {
+    lookup: () => undefined,
+    members: () => undefined,
+  },
 ) {
   window.activeTextEditor = undefined;
-  const destinations: unknown[][] = [];
+  const destinations: unknown[] = [];
   const effects: string[] = [];
   const drafts: Draft[] = [];
   const messages: string[] = [];
@@ -75,7 +78,7 @@ function fixture(
       selections++;
       return remote;
     },
-    async (home, kind, text, label, ...destination) => {
+    async (home, kind, text, label, destination) => {
       destinations.push(destination);
       assert.ok(label);
       drafts.push(
@@ -113,7 +116,7 @@ test("new commands open the YAML draft with the editable name selected and no pr
   ] as const) {
     const { run, drafts, opened, effects, destinations } = fixture();
     await run(command);
-    assert.deepEqual(destinations, [[]]);
+    assert.deepEqual(destinations, [undefined]);
     assert.deepEqual(effects, []);
     assert.equal(drafts.length, 1);
     const [draft] = drafts;
@@ -224,8 +227,8 @@ test("blank and blueprint drafts carry the selected category without writing to 
     await h.run(command + "FromBlueprint", folder);
     assert.deepEqual(h.effects, ["blueprint/list", "picker"]);
     assert.deepEqual(h.destinations, [
-      [{ id: "hall", name: "Hallway" }],
-      [{ id: "hall", name: "Hallway" }],
+      { id: "hall", name: "Hallway" },
+      { id: "hall", name: "Hallway" },
     ]);
     assert.equal(h.opened.length, 2);
     assert.match(h.drafts[1].text, /use_blueprint:/);

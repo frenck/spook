@@ -7,22 +7,10 @@ import { parseYaml } from "../yaml/parse.ts";
 import { applyEdits, type Edit } from "../yaml/spans.ts";
 import { newConfig } from "./create.ts";
 import { type DocumentKind, parseDraft, render } from "./draft.ts";
+import { nameField, newKindNames } from "./kinds.ts";
 import { editsBetween } from "./merge-plan.ts";
 
 type Starter = { text: string; start: number; end: number; label: string };
-
-function newLabel(kind: DocumentKind) {
-  switch (kind) {
-    case "automation":
-      return t("New automation");
-    case "script":
-      return t("New script");
-    case "scene":
-      return t("New scene");
-    case "dashboard":
-      return t("New dashboard");
-  }
-}
 
 function copyLabel(name: string, kind: DocumentKind) {
   const base = displayName(name, "")
@@ -30,7 +18,7 @@ function copyLabel(name: string, kind: DocumentKind) {
     .replace(/\s+/g, " ")
     .replace(/^\.+/, "")
     .trim();
-  return (base || newLabel(kind)) + " " + t("copy");
+  return (base || t(newKindNames[kind])) + " " + t("copy");
 }
 
 function unsafe() {
@@ -93,7 +81,7 @@ export function starter(
   source?: { text: string; name: string },
 ): Starter {
   if (!source) {
-    const label = newLabel(kind);
+    const label = t(newKindNames[kind]);
     const config = newConfig(kind, label);
     const text = render(config);
     const title = kind === "dashboard" ? "Home" : label;
@@ -107,7 +95,7 @@ export function starter(
     return { text, start: 0, end: 0, label: copyLabel(source.name, kind) };
 
   const root = mapping(text);
-  const field = kind === "scene" ? "name" : "alias";
+  const field = nameField(kind);
   const oldName =
     typeof original[field] === "string" ? original[field] : source.name;
   const suffix = " " + t("copy");

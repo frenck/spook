@@ -31,10 +31,10 @@ export function memoryVersions(limits: Limits = memoryLimits): VersionStore {
         // A character takes two bytes at most.
         size: version.text.length * 2,
         version,
+        versions,
       })),
     ).flat();
-    for (const { item, version } of overLimit(entries, limits)) {
-      const { versions } = items.get(item)!;
+    for (const { item, version, versions } of overLimit(entries, limits)) {
       versions.splice(versions.indexOf(version), 1);
       if (!versions.length) items.delete(item);
     }

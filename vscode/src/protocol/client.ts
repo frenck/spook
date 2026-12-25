@@ -33,7 +33,7 @@ import {
   type SetupHandler,
   SetupRequired,
 } from "./setup.ts";
-import { CodedError } from "./values.ts";
+import { CodedError, mapping, readMapping } from "./values.ts";
 
 type Listener = (event: unknown) => void;
 
@@ -105,8 +105,8 @@ function requestError(type: string, fallback: string) {
   return editorError(saveCommands.has(type) ? "uncertain_save" : fallback);
 }
 
-// Without an answer to one of these, nobody knows what the home has now. A
-// slow answer to anything else is only about that request.
+// Without an answer to one of these, Spook does not know what the home has now.
+// A slow answer to anything else is only about that request.
 function mustAnswer(type: string) {
   return (
     openCommands.has(type) ||
@@ -117,6 +117,7 @@ function mustAnswer(type: string) {
 }
 
 type Pending = {
+  id: number;
   type: string;
   finish(outcome: Outcome, reason?: string): void;
   resolve(value: unknown): void;
@@ -124,8 +125,8 @@ type Pending = {
   timer: ReturnType<typeof setTimeout>;
 };
 
-// The log has what went wrong, and what somebody had to wait for. A lost
-// connection has its own line, not one for everything that was still open.
+// The log has what went wrong, and what took long. A lost connection has its own
+// line, not one for everything that was still open.
 const slow = 5_000;
 function noteRequest(
   type: string,
@@ -164,13 +165,15 @@ export async function connectEditor(
     version,
     contract,
     signal,
-  ).catch((error) => {
+  ).catch((error: unknown) => {
     socket.close();
     if (error instanceof InvalidHandshake)
       throw editorError("invalid_response");
     if (error instanceof AuthenticationError) throw error;
     throw editorError(
-      error?.name === "TimeoutError" ? "timeout" : "disconnected",
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timeout"
+        : "disconnected",
     );
   });
   if (result.reason !== null && result.reason !== "unknown_command") {
@@ -185,7 +188,7 @@ export async function connectEditor(
   let closed = false;
   let nextId = 2; // The compatibility request used the first ID.
   const pending = new Map<number, Pending>();
-  const listeners = new Map<number, { listener: Listener; group: string }>();
+  const listeners = new Map<number, { hear: Listener; group: string }>();
   const stats = activity();
   let heartbeat: ReturnType<typeof setTimeout> | undefined;
   let lastReceived = Date.now();
@@ -238,15 +241,15 @@ export async function connectEditor(
 
   socket.onerror = socket.onclose = () => close();
   socket.onmessage = ({ data }) => {
-    let message;
-    try {
-      message = JSON.parse(data);
-    } catch {
+    const message = readMapping(String(data));
+    if (!message) {
       close("invalid_response");
       return;
     }
-    if (message?.type === "pong") {
-      if (pingId === undefined || message.id !== pingId) return;
+    const { type } = message;
+    const id = typeof message.id === "number" ? message.id : undefined;
+    if (type === "pong") {
+      if (pingId === undefined || id !== pingId) return;
       pingId = undefined;
       clearTimeout(heartbeat);
       scheduleProbe(idleInterval);
@@ -254,11 +257,11 @@ export async function connectEditor(
       return;
     }
     lastReceived = Date.now();
-    if (message?.type === "event") {
+    if (type === "event") {
       // Home Assistant may emit before the acknowledgement or after disposal.
-      const listener = listeners.get(message.id)?.listener;
+      const listener = id === undefined ? undefined : listeners.get(id);
       try {
-        listener?.(message.event);
+        listener?.hear(message.event);
       } catch (error) {
         // The socket of an older VS Code stops reading when this gets there.
         queueMicrotask(() => {
@@ -267,44 +270,53 @@ export async function connectEditor(
       }
       return;
     }
-    const entry = pending.get(message?.id);
-    if (
-      !entry &&
-      message?.type === "result" &&
-      Number.isSafeInteger(message.id) &&
-      message.id >= 2 &&
-      message.id < nextId
-    ) {
-      // A late reply to a subscription or request that timed out.
+    const entry = id === undefined ? undefined : pending.get(id);
+    if (entry && type === "result") {
+      answer(entry, message);
       return;
     }
+    // A late reply to a subscription or request that timed out.
     if (
-      !entry ||
-      message.type !== "result" ||
-      typeof message.success !== "boolean" ||
-      (message.success
-        ? !validResult(entry.type, message.result)
-        : typeof message.error?.code !== "string")
-    ) {
-      close("invalid_response", entry);
+      type === "result" &&
+      id !== undefined &&
+      Number.isSafeInteger(id) &&
+      id >= 2 &&
+      id < nextId
+    )
       return;
-    }
-    pending.delete(message.id);
+
+    close("invalid_response", entry);
+  };
+
+  function answer(entry: Pending, message: Record<string, unknown>) {
+    const { success, result: value, error } = message;
+    const code = mapping(error) ? error.code : undefined;
+    if (success === true && validResult(entry.type, value)) {
+      finish(entry, "success");
+      entry.resolve(value);
+    } else if (success === false && typeof code === "string") {
+      finish(entry, "failed", code);
+      refuse(entry, code);
+    } else close("invalid_response", entry);
+  }
+
+  function finish(entry: Pending, outcome: Outcome, reason?: string) {
+    pending.delete(entry.id);
     clearTimeout(entry.timer);
-    entry.finish(message.success ? "success" : "failed", message.error?.code);
-    if (message.success) {
-      entry.resolve(message.result);
-      return;
-    }
-    const error = editorError(message.error.code);
+    entry.finish(outcome, reason);
+  }
+
+  function refuse(entry: Pending, code: string) {
+    const error = editorError(code);
     if (createCommands.has(entry.type) && error.code === "conflict")
       entry.reject(editorError("create_conflict"));
     else if (error.code === "error" || error.code === "not_found")
       entry.reject(requestError(entry.type, error.code));
     else entry.reject(error);
+
     // Core may deny a single event stream. A protected editor subscription
     // losing permission invalidates the negotiated session just like a write.
-    const subscription = listeners.delete(message.id);
+    const subscription = listeners.delete(entry.id);
     if (
       (subscription && !entry.type.startsWith("spook/editor/")) ||
       entry.type === "unsubscribe_events"
@@ -312,11 +324,11 @@ export async function connectEditor(
       return;
     if (error.code === "negotiation_required" || error.code === "unauthorized")
       close(error.code);
-  };
+  }
 
   function unsubscribe(subscription: number) {
     if (!listeners.delete(subscription)) return;
-    // The local listener is gone even if the server already removed it.
+    // Nothing listens here anymore, also when Home Assistant refuses this.
     void request("unsubscribe_events", { subscription }).catch(() => {});
   }
 
@@ -346,6 +358,7 @@ export async function connectEditor(
       const started = performance.now();
       const count = stats.start(type);
       pending.set(id, {
+        id,
         type,
         finish(outcome, reason) {
           count(outcome);
@@ -374,7 +387,7 @@ export async function connectEditor(
   ) {
     if (closed) throw editorError("disconnected");
     const id = nextId++;
-    listeners.set(id, { listener, group: subscriptionGroup(type) });
+    listeners.set(id, { hear: listener, group: subscriptionGroup(type) });
     await send(id, type, fields);
     return () => unsubscribe(id);
   }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { Address } from "../../src/connection/home.ts";
-import { Homes } from "../../src/desktop/homes.ts";
+import { allowsHTTP, Homes, sessionKey } from "../../src/desktop/homes.ts";
 import { fakeSecrets } from "../storage.ts";
 
 function storage(initial: Record<string, string> = {}) {
@@ -22,7 +22,11 @@ test("rename keeps the session and its place", async () => {
   await homes.update("https://kitchen.example/", kitchen);
 
   assert.equal(
-    await homes.rename("https://garage.example/", " Workshop "),
+    await homes.rename(
+      "https://garage.example/",
+      " Workshop ",
+      garage.refreshToken,
+    ),
     true,
   );
   assert.deepEqual(await homes.list(), [
@@ -44,11 +48,17 @@ test("rename keeps the session and its place", async () => {
     "garage-token",
   );
 
-  assert.equal(await homes.rename("https://garage.example/", ""), true);
+  assert.equal(
+    await homes.rename("https://garage.example/", "", garage.refreshToken),
+    true,
+  );
   const garageHome = await homes.get("https://garage.example/");
   assert.equal(garageHome?.name, "Garage");
   assert.equal(garageHome?.chosenName, undefined);
-  assert.equal(await homes.rename("https://missing.example/", "Nope"), false);
+  assert.equal(
+    await homes.rename("https://missing.example/", "Nope", garage.refreshToken),
+    false,
+  );
 });
 
 test("forget removes one session and leaves drafts alone", async () => {
@@ -57,15 +67,21 @@ test("forget removes one session and leaves drafts alone", async () => {
   await homes.update("https://garage.example/", garage);
   await homes.update("https://kitchen.example/", kitchen);
 
-  const forgotten = await homes.forget("https://kitchen.example/");
+  const forgotten = await homes.forget(
+    "https://kitchen.example/",
+    kitchen.refreshToken,
+  );
   assert.equal(forgotten?.refreshToken, "kitchen-token");
   assert.deepEqual(
     (await homes.list()).map((entry) => entry.home),
     ["https://garage.example/"],
   );
-  assert.equal(await homes.forget("https://kitchen.example/"), undefined);
+  assert.equal(
+    await homes.forget("https://kitchen.example/", kitchen.refreshToken),
+    undefined,
+  );
 
-  await homes.forget("https://garage.example/");
+  await homes.forget("https://garage.example/", garage.refreshToken);
   assert.equal(secrets.values.has("spook.session"), false);
   assert.equal(secrets.values.get("spook.draft.abc"), "{}");
 });
@@ -79,7 +95,7 @@ test("concurrent changes to different homes keep all updates in order", async ()
   await Promise.all([
     first.update(a, kitchen),
     second.update(b, garage),
-    first.rename(a, "Kitchen"),
+    first.rename(a, "Kitchen", kitchen.refreshToken),
     second.forget(b, garage.refreshToken),
   ]);
   assert.deepEqual(await first.list(), [
@@ -94,16 +110,35 @@ test("the plain HTTP choice lives and dies with the sign-in", async () => {
   await homes.allowHTTP(home, "another-token", home);
   assert.equal((await homes.get(home))?.allowsHTTP, undefined);
   await homes.allowHTTP(home, kitchen.refreshToken, home);
-  await homes.rename(home, "Kitchen");
+  await homes.rename(home, "Kitchen", kitchen.refreshToken);
   assert.deepEqual((await homes.get(home))?.allowsHTTP, [home]);
   // Pickers only need to know what a home is called.
   assert.deepEqual(await homes.list(), [
     { home, name: undefined, chosenName: "Kitchen", addresses: [home] },
   ]);
 
-  await homes.forget(home);
+  await homes.forget(home, kitchen.refreshToken);
   await homes.update(home, kitchen);
   assert.equal((await homes.get(home))?.allowsHTTP, undefined);
+});
+
+test("an old yes for a whole home is not one for its address", async () => {
+  const home = "http://homeassistant.local:8123/" as Address;
+  const saved = [{ home, ...kitchen, allowsHTTP: true }];
+  const homes = new Homes(storage({ [sessionKey]: JSON.stringify(saved) }));
+  const entry = await homes.get(home);
+  assert.ok(entry);
+  assert.equal(allowsHTTP(entry, home), false);
+});
+
+test("a damaged home keeps the sign-in that is still to be revoked", async () => {
+  const home = "https://kitchen.example/";
+  const joining = [{ home: "https://garage.example/", ...garage }];
+  const homes = new Homes(
+    storage({ [sessionKey]: JSON.stringify([{ home, joining }]) }),
+  );
+  await homes.update("https://attic.example/", kitchen);
+  assert.deepEqual((await homes.get(home))?.joining, joining);
 });
 
 test("conditional forget checks the token after a queued replacement", async () => {
@@ -161,7 +196,7 @@ test("picker choices use one read and track the chosen session independently of 
     chosenName: undefined,
     addresses: [a],
   });
-  await homes.rename(b, "Workshop");
+  await homes.rename(b, "Workshop", garage.refreshToken);
   await homes.update(a, { ...kitchen, refreshToken: "new" });
   assert.equal((await first.current())?.chosenName, "Workshop");
   assert.equal(await second.current(), undefined);
@@ -174,7 +209,7 @@ test("the name of the home itself is kept next to the chosen one", async () => {
   const homes = new Homes(secrets);
   const home = "https://kitchen.example/";
   await homes.update(home, kitchen);
-  await homes.rename(home, "Cabin");
+  await homes.rename(home, "Cabin", kitchen.refreshToken);
   await homes.learn(home, "Old login", "another-token");
   assert.equal((await homes.get(home))?.name, undefined);
 
@@ -311,7 +346,7 @@ test("a new sign-in keeps what changed while somebody was in the browser", async
   const homes = new Homes(storage());
   await homes.update(near, { ...kitchen, addresses: [near, far] });
   await homes.addAddress(near, kitchen.refreshToken, third);
-  await homes.rename(near, "Cabin");
+  await homes.rename(near, "Cabin", kitchen.refreshToken);
   await homes.update(near, { ...garage, name: "Home" }, far);
   const saved = await homes.get(near);
   assert.deepEqual(saved, {

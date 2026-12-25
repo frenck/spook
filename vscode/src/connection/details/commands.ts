@@ -7,6 +7,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { manifestOf } from "../../manifest.ts";
 import { type Away, awayState } from "../away.ts";
 import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import { studioHome } from "../home.ts";
@@ -42,7 +43,10 @@ export function registerConnectionDetails(
       active.report ??= reportOf();
       return render();
     }
-    if (remote?.home !== active.remote.home) return active.panel.dispose();
+    if (remote?.home !== active.remote.home) {
+      active.panel.dispose();
+      return;
+    }
     active.remote = remote;
     void load();
   }
@@ -56,11 +60,13 @@ export function registerConnectionDetails(
       away
         ? { ...report, latency: undefined, status: awayState(away) }
         : report,
-      desktop,
-      context.extension.packageJSON.version,
-      // Signing out from here needs the session this page was made for.
-      !!signOut && !away,
-      used,
+      {
+        desktop,
+        extension: manifestOf(context).version,
+        // Signing out from here needs the session this page was made for.
+        canSignOut: !!signOut && !away,
+        used,
+      },
     );
   }
 

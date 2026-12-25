@@ -85,7 +85,7 @@ export function draftDeparture(
     try {
       await write();
     } finally {
-      const remaining = writes.get(home)! - 1;
+      const remaining = (writes.get(home) ?? 1) - 1;
       if (remaining) writes.set(home, remaining);
       else writes.delete(home);
     }

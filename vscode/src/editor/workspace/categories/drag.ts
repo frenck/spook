@@ -33,7 +33,7 @@ function parent(root: ExplorerFolder, file: ExplorerFile) {
 export function categoryDrag(
   roots: () => ExplorerFolder[],
   move: (file: ExplorerFile, destination: Destination) => Promise<void>,
-  enabled: () => boolean = () => true,
+  enabled: () => boolean,
 ): TreeDragAndDropController<Node> {
   // A cancelled drag must not keep an old tree or its connection alive.
   let pending:

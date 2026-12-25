@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
 import { GoOnWith } from "../../src/connection/home-problem.ts";
-import type { Joined } from "../../src/connection/joined.ts";
+import type { JoinedHomes } from "../../src/connection/joined.ts";
 import type { Remote } from "../../src/connection/session.ts";
-import { Homes, type Saved } from "../../src/desktop/homes.ts";
+import { Homes, type SavedHome } from "../../src/desktop/homes.ts";
 import { fakeVscode } from "../fake-vscode.ts";
 import {
   at,
@@ -29,8 +29,8 @@ const token = "refresh-token";
 function setup(
   t: TestContext,
   neighbours: Parameters<typeof street>[1],
-  saved: Partial<Saved>[] = [{}],
-  joined: Joined = {},
+  saved: Partial<SavedHome>[] = [{}],
+  joined: JoinedHomes = {},
 ) {
   const outdoors = street(t, neighbours);
   const homes = new Homes(

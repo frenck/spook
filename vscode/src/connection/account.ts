@@ -2,16 +2,12 @@ import type { Memento } from "vscode";
 
 import { t } from "../i18n.ts";
 import { editorError } from "../protocol/client.ts";
-import { CodedError, hex } from "../protocol/values.ts";
+import { CodedError, sha256 } from "../protocol/values.ts";
 import { displayName } from "./home.ts";
 import type { Remote } from "./session.ts";
 
-export async function fingerprint(...parts: string[]) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(JSON.stringify(parts)),
-  );
-  return hex(new Uint8Array(digest));
+export function fingerprint(...parts: string[]) {
+  return sha256(JSON.stringify(parts));
 }
 
 export function accountGuard(
@@ -28,7 +24,7 @@ export function accountGuard(
     active: (home: string) => boolean;
     confirm: (home: string, name: string, legacy: boolean) => Promise<boolean>;
     switched?: (home: string) => void;
-    // Whoever signed in, also when this workspace keeps another account.
+    // Which account signed in, also when this workspace keeps another one.
     signedIn?: (home: string, account: string) => void;
     // What this home was called here before it was joined with another one.
     former?: (home: string) => string[];
@@ -103,6 +99,7 @@ export function accountGuard(
       if (!current()) await state.update(key, previous);
       else if (!legacy) switched?.(home);
     });
+    // The caller gets the error, not the next one in line.
     pending = change.catch(() => {});
     await change;
   };

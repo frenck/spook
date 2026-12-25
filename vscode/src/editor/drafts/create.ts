@@ -21,7 +21,7 @@ export function dashboardPath(name: string) {
   return slug.includes("-") ? slug : "dashboard-" + slug;
 }
 
-// How long somebody waits for a suggestion, before the next question comes
+// How long the person waits for a suggestion, before the next question comes
 // without the help of their home.
 const suggestsWithin = 3000;
 

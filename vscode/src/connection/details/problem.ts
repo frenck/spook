@@ -32,6 +32,11 @@ const systems: Record<string, string> = {
   linux: "Linux",
 };
 
+function place() {
+  if (env.remoteName) return remotes[env.remoteName];
+  return env.appHost === "desktop" ? "desktop" : "browser";
+}
+
 // The log checks each of these against its own list, so a name it does not
 // know, like that of a remote machine, never gets any further.
 export function whereItRuns(extension: string, studio: boolean): Surroundings {
@@ -41,13 +46,7 @@ export function whereItRuns(extension: string, studio: boolean): Surroundings {
     extension,
     editor,
     app: env.appName,
-    place: studio
-      ? "Studio Code Server"
-      : env.remoteName
-        ? remotes[env.remoteName]
-        : env.appHost === "desktop"
-          ? "desktop"
-          : "browser",
+    place: studio ? "Studio Code Server" : place(),
     system: platform && systems[platform],
   };
 }
@@ -130,7 +129,11 @@ export function registerProblemReport(
   }
 
   context.subscriptions.push(
-    { dispose: () => active?.panel.dispose() },
+    {
+      dispose() {
+        active?.panel.dispose();
+      },
+    },
     commands.registerCommand("spook.reportProblem", show),
   );
 }

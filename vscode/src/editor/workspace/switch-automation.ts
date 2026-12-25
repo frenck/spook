@@ -49,7 +49,7 @@ function confirmed(remote: Remote, id: string, state: string) {
   });
 }
 
-// Asks once. Nobody knows what a second try would do to the home.
+// Asks once. There is no telling what a second try would do to the home.
 async function turn(remote: Remote, id: string, on: boolean) {
   const unsure = () =>
     void window.showWarningMessage(
