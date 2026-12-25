@@ -28,7 +28,7 @@ function source(text: string, id?: string) {
         return;
     }
   }
-  if (!isWrittenOut(doc, { orMerged: true })) return;
+  if (!isWrittenOut(doc)) return;
   return { doc, views, ...index };
 }
 

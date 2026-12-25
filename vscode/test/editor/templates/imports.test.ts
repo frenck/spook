@@ -86,6 +86,41 @@ test("a loop only takes a name for as long as it lasts", () => {
   });
 });
 
+test("every name of a loop, a set or a macro hides an imported macro", () => {
+  const start = "{% from 'lib.jinja' import temp %}";
+  const target = { path: "lib.jinja", macro: "temp" };
+  for (const block of [
+    "{% for room, temp in xs %}{{ temp }}{% endfor %}",
+    "{% for (room, temp) in xs %}{{ temp }}{% endfor %}",
+    "{% macro show(room, temp=20) %}{{ temp }}{% endmacro %}",
+  ]) {
+    assert.equal(
+      resolve(start + block.replace("{{ temp", "{{ te|mp")),
+      undefined,
+    );
+    assert.deepEqual(resolve(start + block + "{{ te|mp(3) }}"), target);
+  }
+  assert.equal(
+    resolve(start + "{% set room, temp = xs %}{{ te|mp }}"),
+    undefined,
+  );
+
+  // These only use it.
+  for (const use of [
+    "{% for room in temp(3) %}{{ te|mp(4) }}{% endfor %}",
+    "{% macro show(room=temp(3)) %}{{ te|mp(4) }}{% endmacro %}",
+    "{% set room = temp(3) %}{{ te|mp(4) }}",
+  ])
+    assert.deepEqual(resolve(start + use), target, use);
+});
+
+test("a macro inside another one cannot be imported", () => {
+  const text =
+    "{% macro a() %}{% endmacro %}{% macro b() %}{% macro a() %}{% endmacro %}{% macro c() %}{% endmacro %}{% endmacro %}";
+  assert.equal(macroOffset(text, "a"), text.indexOf("a() %}"));
+  assert.equal(macroOffset(text, "c"), undefined);
+});
+
 test("of two macros with one name the last one counts", () => {
   const text =
     "{% macro a() %}1{% endmacro %}{% macro a() %}2{% endmacro %}{% macro b() %}{% endmacro %}";

@@ -1,6 +1,6 @@
 import { mapping } from "../../../protocol/values.ts";
 import { actionName } from "../../automations/automation-rows.ts";
-import { entityDomains } from "../../dashboards/dashboard-position.ts";
+import { domainsOfCard } from "../../dashboards/dashboard-position.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -66,7 +66,7 @@ function needOf(
   const { kind, row } = place;
   if (!row) return;
   if (kind === "card") {
-    const domain = entityDomains.get(String(row.get("type")));
+    const domain = domainsOfCard.get(String(row.get("type")));
     return domain && inField(place, "entity", ref)
       ? domains(domain)
       : undefined;

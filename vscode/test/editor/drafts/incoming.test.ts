@@ -151,16 +151,6 @@ test("registry changes match current and previous entity IDs, not storage keys",
   );
 });
 
-test("only disappearance of the draft entity merits a read on state changes", () => {
-  const draft = open();
-  const changed = (entity_id: string, new_state: unknown) =>
-    affectsDraft("state_changed", { data: { entity_id, new_state } }, draft);
-  assert.ok(changed(draft.ref.id, null));
-  assert.equal(changed("script.other", null), false);
-  assert.equal(changed(draft.ref.id, undefined), false);
-  assert.equal(changed(draft.ref.id, { state: "off" }), false);
-});
-
 test("only explicit document access errors signal replacement or lost access", () => {
   const issue = (code: string) =>
     accessIssue(Object.assign(new Error(), { code }));

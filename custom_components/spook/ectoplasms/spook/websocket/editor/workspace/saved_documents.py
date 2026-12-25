@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
+from homeassistant.exceptions import Unauthorized
+
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ....editor.handoff import saved_documents
 
@@ -34,4 +36,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         What has no saved document is not in the answer.
         """
         documents = await saved_documents(hass, msg["ids"])
+        # Somebody can lose their rights while Spook reads the files.
+        if not connection.user.is_admin:
+            raise Unauthorized
         connection.send_result(msg["id"], {"documents": documents})

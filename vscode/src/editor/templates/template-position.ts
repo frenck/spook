@@ -29,7 +29,7 @@ export type TemplatePosition = {
 
 // Scan template delimiters in the scalar alone. Track the original offsets
 // because one Jinja quote may take two characters in the YAML source.
-function decodeScalar(text: string, node: Scalar, cursor?: number) {
+export function decodeScalar(text: string, node: Scalar, cursor?: number) {
   if (node.tag === "!secret" || node.tag === "!input") return;
   let [start, end] = node.range!;
   const single = node.type === "QUOTE_SINGLE";

@@ -94,6 +94,7 @@ function fixture(oldSyntax = true) {
   const payloads: unknown[] = [];
   const issues: unknown[] = [];
   const needed: { domain: string; name: string }[] = [];
+  let fails = false;
   const remote = {
     home: draft.home,
     address: draft.home,
@@ -101,6 +102,7 @@ function fixture(oldSyntax = true) {
       result: { capabilities: ["editor.validate"] },
       async request(_type: string, payload: unknown) {
         payloads.push(payload);
+        if (fails) throw new Error("Connection lost");
         return needed.length && !(payload as Payload).check_devices
           ? { not_loaded: needed }
           : { issues, truncated: false };
@@ -121,8 +123,9 @@ function fixture(oldSyntax = true) {
       };
     },
   };
+  let deleted = 0;
   languages.createDiagnosticCollection = () => ({
-    delete() {},
+    delete: () => deleted++,
     set(_uri: unknown, items: Diagnostic[]) {
       published.push(items);
     },
@@ -189,6 +192,8 @@ function fixture(oldSyntax = true) {
     published,
     messages,
     payloads,
+    deleted: () => deleted,
+    fail: () => (fails = true),
   };
 }
 
@@ -712,6 +717,36 @@ test("a check that comes by itself never asks, and lets the home install nothing
   assert.equal(h.payloads.length, 1);
   assert.equal((h.payloads[0] as Payload).check_devices, undefined);
   assert.deepEqual(h.messages, []);
+});
+
+test("a check that fails while somebody types leaves the findings where they are", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = fixture();
+  const original = workspace.isTrusted;
+  t.after(() => {
+    workspace.isTrusted = original;
+  });
+  workspace.isTrusted = true;
+  h.doc.getText = () => "triggers: []\nactions: []\n";
+  h.issues.push({
+    severity: "error",
+    code: "invalid_config",
+    path: ["actions"],
+    message: "Invalid action",
+  });
+  await h.manual();
+  h.fail();
+
+  workspace.edit({ document: h.doc, contentChanges: [{}] });
+  t.mock.timers.tick(1000);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.payloads.length, 2);
+  assert.equal(h.deleted(), 0);
+
+  // Who asks for a check gets an error, and no old answer next to it.
+  await assert.rejects(h.manual(), /Connection lost/);
+  assert.equal(h.payloads.length, 3);
+  assert.equal(h.deleted(), 1);
 });
 
 test("asks before the home installs something to check a draft", async () => {

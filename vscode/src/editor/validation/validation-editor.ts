@@ -415,11 +415,14 @@ export function registerValidation(
       if (reason === "batch" && error instanceof NotLoaded)
         return { needed: error.needed };
 
+      // No answer says nothing about the findings that are there. The next
+      // change asks again.
+      if (reason === "edit") return;
+
       // The local YAML provider already publishes syntax errors in Problems.
       // They say nothing about the findings on the other lines.
       const local = localProblems(doc.getText(), draft.kind);
       if (!local.length) diagnostics.delete(doc.uri);
-      if (reason === "edit") return;
 
       showEveryProblem(doc.uri);
       if (reason === "rejected" || !local.length) throw error;

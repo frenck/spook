@@ -138,6 +138,18 @@ test("reject edits through YAML aliases, escaped paths and templated suffixes", 
   }
 });
 
+test("leave a dashboard alone when a merge can hold one of its links", () => {
+  const text = `views:
+  - path: old
+    cards:
+      - type: button
+        <<: {tap_action: {action: navigate, navigation_path: /main/old}}
+`;
+  assert.equal(viewNameAt(text, "main", text.indexOf("old")), undefined);
+  assert.throws(() => renameView(text, "main", text.indexOf("old"), "new"));
+  assert.throws(() => renameLinks(text, "/main/old", "/main/new"));
+});
+
 test("rename an encoded link while keeping the declaration literal and the URL suffix intact", () => {
   const links = `views:
   - subview: true

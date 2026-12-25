@@ -182,10 +182,13 @@ export function registerFileValidation(
         5000,
       );
     } catch (error) {
-      if (!request.current()) return;
+      // No answer says nothing about the findings that are there. The next
+      // change asks again.
+      if (!explicit || !request.current()) return;
+
       if (own) show(doc, own, []);
       else forget(doc);
-      if (explicit) throw error;
+      throw error;
     }
   }
 

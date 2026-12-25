@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
+from homeassistant.auth.const import GROUP_ID_READ_ONLY
 from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
 
 from custom_components.spook.writing.config_writing import ConfigStorageError
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
 
     from pytest_homeassistant.typing import WebSocketGenerator
 
+    from homeassistant.auth.models import User
     from homeassistant.core import HomeAssistant
 
 pytestmark = pytest.mark.usefixtures("editor_home")
@@ -99,6 +101,25 @@ async def test_access(
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     response = await ask(client, {**ASK, "ids": ["automation.hallway"]})
+
+    assert response["error"]["code"] == "unauthorized"
+
+
+async def test_rights_lost_meanwhile(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_admin_user: User
+) -> None:
+    """Somebody who stops being an administrator during the look hears nothing."""
+    client = await hass_ws_client(hass)
+    files = ManagedEditor.async_files
+
+    async def read(self: ManagedEditor, hass: HomeAssistant) -> dict:
+        await hass.auth.async_update_user(
+            hass_admin_user, group_ids=[GROUP_ID_READ_ONLY]
+        )
+        return await files(self, hass)
+
+    with patch.object(ManagedEditor, "async_files", read):
+        response = await ask(client, {**ASK, "ids": ["automation.hallway"]})
 
     assert response["error"]["code"] == "unauthorized"
 

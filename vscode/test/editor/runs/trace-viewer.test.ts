@@ -259,6 +259,25 @@ test("inspecting a visit drops pending variable changes on step or connection ch
   assert.equal(calls, 2);
 });
 
+test("inspecting a visit of a run that is gone says so", async () => {
+  const remote = {
+    home: "home",
+    address: "home",
+    client: {
+      async request() {
+        throw new Error("The trace could not be found");
+      },
+    },
+  } as unknown as import("../../../src/connection/session.ts").Remote;
+  const h = await viewer(
+    [{ time: 0, path: "sequence/0", failed: false, outcome: "Recorded" }],
+    () => remote,
+  );
+  await commands["spook.traceVariables"]();
+  assert.equal(h.messages.length, 1);
+  assert.match(h.messages[0], /may have removed it from history/);
+});
+
 for (const change of ["none", "editor", "close", "connection"]) {
   test("compare runs while choosing another run · " + change, async () => {
     let remote = {

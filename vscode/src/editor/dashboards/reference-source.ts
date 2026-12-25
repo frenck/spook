@@ -27,8 +27,8 @@ export function referenceSource(text: string, doc = parseDashboard(text)) {
 
 // Whether everything stands where it counts. An alias, a tag, an anchor or a
 // merge with << brings something in from another place, or takes it there.
-// Renaming a view and moving a card take a merge that is written out right
-// there, so they pass `orMerged`.
+// A card can move with a merge that is written out right there, so that passes
+// `orMerged`.
 export function isWrittenOut(doc: Document, { orMerged = false } = {}) {
   let isWritten = true;
   visit(doc, (_, node) => {

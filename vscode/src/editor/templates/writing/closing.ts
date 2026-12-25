@@ -8,13 +8,19 @@ const closed = new Set(["if", "for", "macro", "call", "filter", "set"]);
 
 const opens = (tag: BlockTag) => closed.has(tag.name) && !setsAtOnce(tag);
 
-// The start of a block, on a line that begins with it and ends with a tag.
+// The start of a block, on a line that begins with it and ends with a tag. Not
+// when another block is still open there too: that one would need closing first.
 function opening(line: string) {
   const last = [...everyTag(line)].at(-1);
   if (last?.kind !== "statement" || !last.finished || last.end < line.length)
     return;
-  const [first] = statements(line);
-  if (first?.start === 0 && opens(first)) return first;
+
+  const open: BlockTag[] = [];
+  for (const tag of statements(line)) {
+    if (opens(tag)) open.push(tag);
+    else if (tag.name === "end" + open.at(-1)?.name) open.pop();
+  }
+  if (open.length === 1 && open[0].start === 0) return open[0];
 }
 
 // A line with nothing but the start of a block.

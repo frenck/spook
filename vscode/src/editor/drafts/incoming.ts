@@ -23,12 +23,6 @@ export function affectsDraft(
         (data?.entity_id === draft.ref.id ||
           data?.old_entity_id === draft.ref.id)
       );
-    case "state_changed":
-      return (
-        draft.kind !== "dashboard" &&
-        data?.entity_id === draft.ref.id &&
-        data.new_state === null
-      );
     case "automation_reloaded":
       return draft.kind === "automation";
     case "scene_reloaded":

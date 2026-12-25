@@ -79,7 +79,8 @@ function entityPeers(ids: unknown, offset: number) {
   );
 }
 
-export const entityDomains = new Map<string, string | string[]>([
+// Which entities a card takes in its `entity`.
+export const domainsOfCard = new Map<string, string | string[]>([
   ["alert", ["alarm_control_panel", "binary_sensor", "cover", "lock"]],
   ["humidifier", "humidifier"],
   ["plant-status", "plant"],
@@ -136,7 +137,7 @@ function dashboardContext(
           ...(existing.length && { existing }),
         };
     }
-    const domain = entityDomains.get(type);
+    const domain = domainsOfCard.get(type);
     if (domain) {
       const field = card.get("entity", true);
       if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))

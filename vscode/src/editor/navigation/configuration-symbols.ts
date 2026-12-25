@@ -13,11 +13,14 @@ import {
   isSeq,
   parseDocument,
   type Node,
+  type Scalar,
 } from "yaml";
 
 import { parsedSections, sectionMapping } from "../configuration/sections.ts";
 import { referenceRoles, rolesInMap } from "../search/reference-roles.ts";
 import { entityTokens } from "../search/search-matches.ts";
+import { tags } from "../templates/tags.ts";
+import { decodeScalar } from "../templates/template-position.ts";
 import { collectScriptLinks } from "./script-links.ts";
 
 const entityFields = new Set([
@@ -234,30 +237,23 @@ export function configurationIndex(
 
 type EntityLink = { id: string; start: number; template?: boolean };
 
-// Keep raw offsets through block strings and escaped YAML quotes. A missing
-// delimiter ends the scan rather than repeatedly searching the same suffix.
-function* templateEntities(raw: string, base: number): Generator<EntityLink> {
-  const opening = /\{[#{%]/g;
-  let match;
-  while ((match = opening.exec(raw))) {
-    const start = opening.lastIndex;
-    const tag = match[0][1];
-    const end = raw.indexOf(tag === "{" ? "}}" : tag + "}", start);
-    if (end < 0) return;
-    opening.lastIndex = end + 2;
-    if (tag === "#") continue;
-    const source = raw.slice(start, end);
-    for (const { id, offset } of entityTokens(source)) {
-      const quote = source[offset - 1];
+function* templateEntities(text: string, node: Scalar): Generator<EntityLink> {
+  const template = decodeScalar(text, node);
+  if (!template) return;
+
+  const { source, offsets } = template;
+  for (const { start, end } of tags(source)) {
+    const tag = source.slice(start, end);
+    for (const { id, offset } of entityTokens(tag)) {
+      const quote = tag[offset - 1];
       const tail = offset + id.length;
-      const escaped = source[tail] === "\\";
       const quoted =
         (quote === "'" || quote === '"') &&
-        source[tail + Number(escaped)] === quote &&
-        !/^[\\'"]*\s*[~+]/.test(source.slice(tail)) &&
-        !/[~+]\s*[\\'"]*$/.test(source.slice(Math.max(0, offset - 16), offset));
-      if (quoted || source.startsWith("states.", offset - 7))
-        yield { id, start: base + start + offset };
+        tag[tail] === quote &&
+        !/^.\s*[~+]/.test(tag.slice(tail)) &&
+        !/[~+]\s*.$/.test(tag.slice(Math.max(0, offset - 16), offset));
+      if (quoted || tag.startsWith("states.", offset - 7))
+        yield { id, start: offsets[start + offset] };
     }
   }
 }
@@ -288,7 +284,7 @@ function collectEntities(
       const raw = text.slice(start, end);
       if (!raw.includes(".")) return;
       if (key !== "key" && /\{[\{%]/.test(raw)) {
-        for (const ref of templateEntities(raw, start))
+        for (const ref of templateEntities(text, node))
           entities.push({ ...ref, template: true });
         return;
       }

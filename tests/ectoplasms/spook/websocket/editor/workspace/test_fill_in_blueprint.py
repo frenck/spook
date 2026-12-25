@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 
+from homeassistant.auth.const import GROUP_ID_READ_ONLY
+
+from custom_components.spook.ectoplasms.spook.editor.blueprints import BlueprintError
+from custom_components.spook.ectoplasms.spook.websocket.editor.workspace import (
+    fill_in_blueprint,
+)
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
     FILL_IN_BLUEPRINT,
@@ -16,6 +23,7 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
+    from homeassistant.auth.models import User
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -164,3 +172,20 @@ async def test_as_the_home_runs_it(
     after = await _fill_in(client, "motion.yaml", {"who": "me"})
 
     assert after["result"] == before["result"]
+
+
+async def test_rights_lost_meanwhile(
+    client: MockHAClientWebSocket, hass_admin_user: User
+) -> None:
+    """What is wrong with a blueprint is for administrators too."""
+
+    async def fail(hass: HomeAssistant, *_: Any) -> None:
+        await hass.auth.async_update_user(
+            hass_admin_user, group_ids=[GROUP_ID_READ_ONLY]
+        )
+        raise BlueprintError
+
+    with patch.object(fill_in_blueprint, "async_fill_in", fail):
+        result = await _fill_in(client, "motion.yaml", {})
+
+    assert result["error"]["code"] == "unauthorized"

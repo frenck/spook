@@ -202,6 +202,14 @@ export function registerTraceViewer(
     if (remote === current(s.home) && onScreen(editor, s)) return { value };
   }
 
+  function tellGone() {
+    void window.showInformationMessage(
+      t(
+        "Could not load this run. Home Assistant may have removed it from history.",
+      ),
+    );
+  }
+
   async function tellError(editor: TextEditor, s: Snapshot, index?: number) {
     const selected = s.steps[index ?? s.index];
     const step = selected?.failed ? selected : fatalStep(s.steps);
@@ -211,12 +219,7 @@ export function registerTraceViewer(
       t("Connect to the original home to see the full error."),
     );
     if (!read) return;
-    if (!read.value)
-      return void window.showInformationMessage(
-        t(
-          "Could not load this run. Home Assistant may have removed it from history.",
-        ),
-      );
+    if (!read.value) return tellGone();
     const error = fullError(read.value, step);
     if (error) return showFullError(error);
     void window.showInformationMessage(
@@ -236,6 +239,7 @@ export function registerTraceViewer(
       t("Connect to the original home to inspect recorded variables."),
     );
     if (!read || s.steps[s.index] !== step) return;
+    if (!read.value) return tellGone();
     const changes = stepChanges(read.value, s, step);
     if (!changes)
       return window.showInformationMessage(

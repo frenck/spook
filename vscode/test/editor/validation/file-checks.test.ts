@@ -206,13 +206,17 @@ test("an automation that cannot be checked keeps the findings in the others", as
   assert.deepEqual(h.lines(), [3]);
 });
 
-test("a check that fails keeps the findings in the other automations", async (t) => {
+test("a check that fails while somebody types keeps every finding", async (t) => {
   const h = setup(t);
   await h.edit("Hall", "Hallway");
   await h.edit("Kitchen", "Cellar");
   h.fail();
   await h.edit("Cellar", "Kitchen");
-  assert.deepEqual(h.lines(), [3]);
+  assert.deepEqual(h.lines(), [3, 7]);
+
+  // Who asks for a check gets an error, and no old answer next to it.
+  await assert.rejects(h.byHand(), /Connection lost/);
+  assert.deepEqual(h.lines(), [7]);
 });
 
 test("a file that is no longer linked has no findings", async (t) => {

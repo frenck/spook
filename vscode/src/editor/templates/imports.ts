@@ -1,3 +1,4 @@
+import { bracketed, macroDefinitions } from "./macros/definitions.ts";
 import { identifier, tags, type Word } from "./tags.ts";
 import { scalarAt } from "./template-position.ts";
 
@@ -45,6 +46,15 @@ export function importIn(words: Word[]) {
   return { path, file, names };
 }
 
+// The names that a loop or a set gives a meaning of its own.
+function boundNames([statement, ...words]: Word[]) {
+  const ends = statement.value === "for" ? ["in"] : ["=", "|"];
+  const end = words.findIndex(({ value }) => ends.includes(value));
+  return words
+    .slice(0, end < 0 ? words.length : end)
+    .filter(({ value }) => identifier.test(value));
+}
+
 export function importedTemplate(
   text: string,
   offset: number,
@@ -75,11 +85,19 @@ export function importedTemplate(
       continue;
     }
 
-    // The names of a loop are gone after it.
-    if (statement === "for") outside.push(new Map(names));
-    if (statement === "endfor") names = outside.pop() ?? names;
-    if (statement && ["set", "for", "macro"].includes(statement) && name)
-      names.delete(name.value);
+    // The names of a loop, and those between the brackets of a macro, are gone
+    // after it.
+    if (statement === "macro" && name) names.delete(name.value);
+    if (statement === "for" || statement === "macro")
+      outside.push(new Map(names));
+    if (statement === "endfor" || statement === "endmacro")
+      names = outside.pop() ?? names;
+
+    if (statement === "for" || statement === "set")
+      for (const { value } of boundNames(words)) names.delete(value);
+    if (statement === "macro")
+      for (const [parameter] of bracketed(words, 2)?.parts ?? [])
+        names.delete(parameter.value);
 
     const i = words.findIndex(
       (word) => identifier.test(word.value) && selected(word),
@@ -103,17 +121,6 @@ export function importedTemplate(
   }
 }
 
-// Of two macros with one name the last one counts.
 export function macroOffset(text: string, name: string) {
-  let found: number | undefined;
-  for (const { kind, words } of tags(text)) {
-    if (
-      kind === "statement" &&
-      words[0]?.value === "macro" &&
-      words[1]?.value === name &&
-      words[2]?.value === "("
-    )
-      found = words[1].start;
-  }
-  return found;
+  return macroDefinitions(text).find((macro) => macro.name === name)?.start;
 }

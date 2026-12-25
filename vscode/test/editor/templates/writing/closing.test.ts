@@ -71,9 +71,18 @@ test("a block that is closed already is left alone", async () => {
     "x: >\n  {% if a %}¦\n    {% for b in c %}{% endfor %}\n  {% endif %}\n",
     "x: >\n  {% set a = 1 %}¦\n",
     "x: >\n  {% else %}¦\n",
+    "x: >\n  {% if a %}{% for b in c %}¦\n",
+    "x: >\n  {% if a %}{% endif %}{% for b in c %}¦\n",
     "x: |\n  {% raw %}\n  {% if a %}¦\n  {% endraw %}\n",
   ])
     assert.ok(!(await enter(text)).includes("¦"), text);
+});
+
+test("one block that is still open on a line is closed", async () => {
+  assert.equal(
+    await enter("x: >\n  {% if a %}{% for b in c %}{% endfor %}¦\n"),
+    "x: >\n  {% if a %}{% for b in c %}{% endfor %}\n    ¦\n  {% endif %}\n",
+  );
 });
 
 test("a new block inside another one gets its own closing tag", async () => {

@@ -91,6 +91,31 @@ test("omit secrets, aliases, comments, literal service calls, and dynamic templa
   );
 });
 
+test("a template ends at its own braces, not at some in a text or a dictionary", async () => {
+  const count = async (stop: string) => {
+    const home = await workspace({
+      "configuration.yaml":
+        "script:\n  test:\n    sequence:\n      - stop: " + stop,
+    }).load();
+    return home.entityReferences("light.desk").length;
+  };
+  assert.equal(await count(`"{{ ['}}', states('light.desk')] }}"`), 1);
+  assert.equal(await count(`'{{ [''}}'', states(''light.desk'')] }}'`), 1);
+  assert.equal(
+    await count(String.raw`"{{ [\"}}\", states(\"light.desk\")] }}"`),
+    1,
+  );
+  assert.equal(
+    await count(`"{{ [{'a': {'b': 1}}, states('light.desk')] }}"`),
+    1,
+  );
+  assert.equal(await count(`"{{ states('light.desk' ~ '}}') }}"`), 0);
+  assert.equal(
+    await count(`"{% raw %}{{ states('light.desk') }}{% endraw %}"`),
+    0,
+  );
+});
+
 test("script calls are handled once by the script reference provider", async () => {
   const text =
     "script:\n  child:\n    sequence: []\n  parent:\n    sequence:\n      - action: script.child";
