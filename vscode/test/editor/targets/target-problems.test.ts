@@ -1,43 +1,44 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { Diagnostic, ExtensionContext, TextDocument } from "vscode";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { Range as SharedRange } from "../../vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={registerCommand(){}}, Disposable={from(){}};
-export const languages={
-  registerCodeActionsProvider(){}, registerHoverProvider(){},
-  onDidChangeDiagnostics(fn){this.changed=fn},
-};
-export const window={onDidChangeTextEditorSelection(){},onDidChangeActiveTextEditor(){},onDidChangeWindowState(){},onDidChangeVisibleTextEditors(){}};
-export const workspace={
-  isTrusted:true,
-  getConfiguration:()=>({get:(_,fallback)=>fallback}),
-  getWorkspaceFolder:()=>({uri:{scheme:"file"}}),
-  onDidSaveTextDocument(){},onDidChangeConfiguration(){},onDidOpenTextDocument(){},onDidChangeTextDocument(){},
-  onDidCloseTextDocument(fn){this.close=fn}
-};
-export const DiagnosticSeverity={Warning:1}, CodeActionKind={QuickFix:"quickfix"},CodeActionTriggerKind={Automatic:2};
-export const Uri={},FileType={},FileSystemError=class{},ColorThemeKind={},env={},MarkdownString=class{};
-export class Range {
-  constructor(start,end){Object.assign(this,{start,end})}
-  contains(other){return this.start<=other.start && other.end<=this.end}
+const nothing = () => {};
+class Range extends SharedRange {
+  contains(other: Range) {
+    return this.start <= other.start && other.end <= this.end;
+  }
 }
-export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
-export class Hover {}
-export class WorkspaceEdit {}
-export class CodeAction {}
-`);
-const { languages, window, workspace, Range } = await import(api);
-const hooks = registerHooks({
-  resolve(id, ctx, next) {
-    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+const { commands, languages, window, workspace } = fakeVscode({ Range });
+commands.registerCommand = nothing;
+Object.assign(languages, {
+  registerCodeActionsProvider: nothing,
+  registerHoverProvider: nothing,
+  onDidChangeDiagnostics(listener: unknown) {
+    languages.changed = listener;
+  },
+});
+Object.assign(window, {
+  onDidChangeTextEditorSelection: nothing,
+  onDidChangeActiveTextEditor: nothing,
+  onDidChangeWindowState: nothing,
+  onDidChangeVisibleTextEditors: nothing,
+});
+Object.assign(workspace, {
+  isTrusted: true,
+  getConfiguration: () => ({ get: (_: string, fallback: unknown) => fallback }),
+  getWorkspaceFolder: () => ({ uri: { scheme: "file" } }),
+  onDidSaveTextDocument: nothing,
+  onDidChangeConfiguration: nothing,
+  onDidOpenTextDocument: nothing,
+  onDidChangeTextDocument: nothing,
+  onDidCloseTextDocument(listener: unknown) {
+    workspace.close = listener;
   },
 });
 const { missingIn } =
@@ -46,7 +47,6 @@ const { leaveIgnored, weighProblems } =
   await import("../../../src/editor/validation/calm/calm-problems.ts");
 const { registerTargetProblems } =
   await import("../../../src/editor/targets/target-problems.ts");
-hooks.deregister();
 
 const script = `sequence:
   - variables:

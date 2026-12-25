@@ -40,7 +40,7 @@ export async function checkSmartYaml(page) {
           all
             .map((line) => ({
               top: line.getBoundingClientRect().top,
-              text: line.textContent.replaceAll(" ", " ").trimEnd(),
+              text: line.textContent.replaceAll("\u00a0", " ").trimEnd(),
             }))
             .sort((a, b) => a.top - b.top),
         );

@@ -34,6 +34,8 @@ const stub =
     };
   };
   export const registerTerminal = {}, desktopSocket = {}, registerHandoff = {}, desktopMcp = {},
+    // No home answers. Really looking for one takes seconds, on a real network.
+    probeWebSocket = async () => { throw new Error("nobody there"); },
     clearHomePins = async () => {}, CancellationTokenSource = {};
 `);
 const { commands, connectionUI, env, shared, window } = await import(stub);
@@ -49,6 +51,7 @@ const hooks = registerHooks({
       "./desktop/handoff/receiver.ts",
       "./desktop/mcp-proxy.ts",
       "./desktop/connections/ui.ts",
+      "./desktop/diagnosis.ts",
       "./editor/workspace/clear-pins.ts",
     ].includes(name)
       ? { url: stub, shortCircuit: true }

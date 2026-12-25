@@ -272,11 +272,11 @@ test("Dutch category edits translate prompts and feedback but preserve the reque
 });
 
 test("a folder with a joined emoji can be renamed, restyled and deleted", async () => {
-  const saved = "\u{1f9d1}‍\u{1f373} Cook‮";
+  const saved = "\u{1f9d1}\u200d\u{1f373} Cook\u202e";
   const cook = { ...category, name: saved };
   const label = "\u{1f9d1}\u{1f373} Cook";
   for (const [command, change, value, reply] of [
-    [rename, "rename", "\u{1f9d1}‍\u{1f373} Chef", {}],
+    [rename, "rename", "\u{1f9d1}\u200d\u{1f373} Chef", {}],
     [icon, "icon", "mdi:home", { icon: "mdi:home" }],
     [remove, "delete", null, { deleted: true }],
   ] as const) {
@@ -311,7 +311,7 @@ test("a folder with a joined emoji can be renamed, restyled and deleted", async 
 
 test("renaming starts from the saved name when it is a valid one", async () => {
   const h = fixture();
-  const name = "\u{1f9d1}‍\u{1f373} Cook";
+  const name = "\u{1f9d1}\u200d\u{1f373} Cook";
   h.folder.label = "\u{1f9d1}\u{1f373} Cook";
   h.responses[list] = [{ ...category, name }];
   window.showInputBox = (options: InputBoxOptions) => options.value;

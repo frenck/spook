@@ -1,45 +1,21 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext, TreeItem } from "vscode";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window={}, commands={}, workspace={}, languages={}, env={}, ColorThemeKind={}, TreeItemCollapsibleState={};
-  export class Uri {}
-  export class ThemeIcon {}
-  export class DocumentDropEdit {}
-  export class DataTransferItem {}
-  export class TreeItem { constructor(label){ this.label=label } }
-  export class MarkdownString {
-    appendText(){ return this }
-    appendMarkdown(){ return this }
-  }
-  export class EventEmitter {
-    event = listener => { this.listener=listener };
-    fire(value){this.listener?.(value)}
-    dispose(){}
-  }
-`);
-const { window, commands, workspace, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, ctx, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, ctx);
-  },
+const { window, commands, workspace, Uri } = fakeVscode({
+  DataTransferItem: class {},
+  DocumentDropEdit: class {},
 });
 const { registerWatch } = await import("../../../src/editor/watch/watch.ts");
 const { clearHomePins } =
   await import("../../../src/editor/workspace/clear-pins.ts");
 const { entityTree } =
   await import("../../../src/editor/explore/tree/entity-tree.ts");
-hooks.deregister();
 
 function selection(start: number, end = start) {
   return {

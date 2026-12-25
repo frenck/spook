@@ -1,51 +1,33 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export class Diagnostic {constructor(range,message){this.range=range;this.message=message}}
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class Location {}
- export class Position {}
- export class Uri {}
- export class FileSystemError {}
- export class WorkspaceEdit {}
- export class CodeAction {}
- export const CodeActionTriggerKind = {Invoke:1,Automatic:2};
- export const CodeActionKind = {QuickFix:"quickfix"}, FileType={}, DiagnosticSeverity={Warning:1};
- export const issues=Object.assign(new Map(),{dispose(){}});
- const disposable={dispose(){}};
- export const languages={
-   createDiagnosticCollection:()=>issues,
-   registerCodeActionsProvider:()=>disposable
- };
- export const workspace={
-   isTrusted:true,
-   getWorkspaceFolder:()=>({uri:{scheme:"file"}}),
-   onDidChangeTextDocument(fn){this.change=fn;return disposable},
-   onDidOpenTextDocument(fn){this.open=fn;return disposable},
-   onDidSaveTextDocument:()=>disposable,
-   onDidCloseTextDocument(fn){this.close=fn;return disposable}
- };
- export const window={
-   onDidChangeTextEditorSelection:()=>disposable,
-   onDidChangeActiveTextEditor:()=>disposable,
-   onDidChangeVisibleTextEditors(fn){this.visible=fn;return disposable}
- };
-`);
-const { workspace, window, issues } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+const issues = Object.assign(new Map(), { dispose() {} });
+const { languages, window, workspace } = fakeVscode();
+const hear = (events: any, name: string) => (listener: unknown) => {
+  events[name] = listener;
+  return { dispose() {} };
+};
+const ignore = () => ({ dispose() {} });
+Object.assign(languages, {
+  createDiagnosticCollection: () => issues,
+  registerCodeActionsProvider: ignore,
+});
+Object.assign(workspace, {
+  isTrusted: true,
+  getWorkspaceFolder: () => ({ uri: { scheme: "file" } }),
+  onDidChangeTextDocument: hear(workspace, "change"),
+  onDidOpenTextDocument: hear(workspace, "open"),
+  onDidSaveTextDocument: ignore,
+  onDidCloseTextDocument: hear(workspace, "close"),
+});
+Object.assign(window, {
+  onDidChangeTextEditorSelection: ignore,
+  onDidChangeActiveTextEditor: ignore,
+  onDidChangeVisibleTextEditors: hear(window, "visible"),
 });
 const { registerNavigationChecks } =
   await import("../../../src/editor/dashboards/navigation-checks.ts");
-hooks.deregister();
 
 const entry =
   "views: [{cards: [{type: area, area: hall, navigation_path: /rooms/hal}]}]";

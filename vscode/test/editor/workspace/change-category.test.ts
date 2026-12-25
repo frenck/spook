@@ -402,7 +402,7 @@ test("a category with a joined emoji does not block changing categories", async 
 });
 
 test("the cleaned name of the home view still finds the saved folder", async () => {
-  const cook = { id: "cook", name: "\u{1f9d1}‍\u{1f373} Cook" };
+  const cook = { id: "cook", name: "\u{1f9d1}\u200d\u{1f373} Cook" };
   const shown = { id: "cook", name: "\u{1f9d1}\u{1f373} Cook" };
   const { remote, responses, calls } = fixture();
   responses.options = { ...available, categories: [cook] };

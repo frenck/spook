@@ -8,6 +8,7 @@ import { homeName, knowSavedHomes } from "../../src/connection/home-name.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { at, dialogs } from "./street.ts";
+import { turns as flush } from "../wait-for.ts";
 
 // The real desktop entry of a window, up to where it hands over its host.
 const stub =
@@ -87,10 +88,6 @@ function computer() {
     },
   };
 }
-
-const flush = async () => {
-  for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r));
-};
 
 function open(t: TestContext, connected?: string) {
   t.mock.timers.enable({ apis: ["setTimeout"] });

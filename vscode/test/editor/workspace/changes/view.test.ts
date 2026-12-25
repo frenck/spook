@@ -400,7 +400,8 @@ test("an explicit revision check never prevents duplicating an existing draft", 
   }
 });
 
-test("rows somebody can see are asked about once, without progress or focus", async () => {
+test("rows somebody can see are asked about once, without progress or focus", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { view, house, shown, calls, command, drafts } = await host(
     {},
     undefined,
@@ -424,14 +425,16 @@ test("rows somebody can see are asked about once, without progress or focus", as
   drafts.incoming("service_registered", {
     data: { domain: "script", service: "other" },
   });
-  await new Promise((done) => setTimeout(done, 250));
+  t.mock.timers.tick(250);
+  await tick();
   assert.equal(house.asked, 1);
 
   house.revision = "one";
   drafts.incoming("service_registered", {
     data: { domain: "script", service: "private-key" },
   });
-  await new Promise((done) => setTimeout(done, 250));
+  t.mock.timers.tick(250);
+  await tick();
   assert.equal(house.asked, 2);
   assert.match(shown().description, /^Original unchanged/);
 });

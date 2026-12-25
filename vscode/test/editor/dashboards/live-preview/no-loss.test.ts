@@ -254,9 +254,9 @@ test("a value is written the way Home Assistant reads it", () => {
     'views: []\ntitle: !!str "13"\n',
   );
   for (const [title, written] of [
-    ["x y", '"x\\u2028y"'],
+    ["x\u2028y", '"x\\u2028y"'],
     ["x\u0085y", '"x\\u0085y"'],
-    ["x﻿y \n", '"x\\ufeffy\\u2029\\n"'],
+    ["x\ufeffy\u2029\n", '"x\\ufeffy\\u2029\\n"'],
     ["x\u007f", '"x\\u007f"'],
   ])
     assert.equal(

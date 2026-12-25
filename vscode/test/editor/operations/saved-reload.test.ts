@@ -7,6 +7,7 @@ import {
   project,
 } from "../../../src/editor/configuration/project.ts";
 import { fakeRemote, services, type Call } from "./fixtures.ts";
+import { turns as flush } from "../../wait-for.ts";
 
 const stub =
   "data:text/javascript," +
@@ -55,11 +56,6 @@ hooks.deregister();
 const manual = 1;
 const afterDelay = 2;
 const folder = { uri: Uri.parse("spook-config://home/config") };
-
-async function flush() {
-  for (let i = 0; i < 20; i++)
-    await new Promise((resolve) => setImmediate(resolve));
-}
 
 function fixture(
   t: TestContext,

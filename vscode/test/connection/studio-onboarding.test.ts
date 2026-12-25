@@ -12,6 +12,7 @@ import {
   marketplace,
   version,
 } from "../protocol/onboarding/catalog.ts";
+import { turns as flush } from "../wait-for.ts";
 
 const api =
   "data:text/javascript," +
@@ -45,10 +46,6 @@ const contract = {
 const app = { HASS_SERVER: "http://supervisor/core", HASS_TOKEN: "app-only" };
 const flows = "http://supervisor/core/api/config/config_entries/flow";
 const flow = { handler: "spook", flow_id: "a".repeat(32) };
-const flush = async () => {
-  for (let turn = 0; turn < 20; turn++)
-    await new Promise((resolve) => setImmediate(resolve));
-};
 
 type Question = { message: string; detail: string; buttons: string[] };
 type Answer = (question: Question) => string | undefined | Promise<undefined>;

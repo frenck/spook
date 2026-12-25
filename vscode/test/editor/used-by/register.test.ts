@@ -1,122 +1,109 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import {
+  EventEmitter,
+  FileSystemError,
+  Range,
+  TextDocumentSaveReason,
+  Uri,
+} from "../../vscode.ts";
+import { turns } from "../../wait-for.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export class EventEmitter {
-    listeners = new Set();
-    event = (listener) => {
-      this.listeners.add(listener);
-      return { dispose: () => this.listeners.delete(listener) };
+const events = {
+  open: new EventEmitter(),
+  change: new EventEmitter(),
+  willSave: new EventEmitter(),
+  save: new EventEmitter(),
+  close: new EventEmitter(),
+  visible: new EventEmitter(),
+  other: new EventEmitter(),
+};
+const published = new Map<string, any[]>();
+const provider: { item?: any } = {};
+const registered = new Map<string, any>();
+const pickers: any[] = [];
+const executed: string[] = [];
+const settings: Record<string, unknown> = { askHome: true };
+const nothing = { dispose() {} };
+
+const commands = {
+  registerCommand(name: string, run: () => unknown) {
+    registered.set(name, run);
+    return nothing;
+  },
+  executeCommand: async (name: string) => void executed.push(name),
+};
+const languages = {
+  createDiagnosticCollection: () => ({
+    set: (uri: Uri, items: any[]) => published.set(uri.toString(), items),
+    delete: (uri: Uri) => published.delete(uri.toString()),
+    clear: () => published.clear(),
+    ...nothing,
+  }),
+  registerCodeLensProvider(_: unknown, item: unknown) {
+    provider.item = item;
+    return nothing;
+  },
+};
+const workspace: any = {
+  isTrusted: true,
+  textDocuments: [],
+  workspaceFolders: [],
+  fs: {},
+  getConfiguration: () => ({ get: (name: string) => settings[name] }),
+  getWorkspaceFolder: (uri: Uri) =>
+    workspace.workspaceFolders.find((folder: { uri: Uri }) =>
+      uri.path.startsWith(folder.uri.path + "/"),
+    ),
+  createFileSystemWatcher: () => ({
+    onDidCreate: events.other.event,
+    onDidChange: events.other.event,
+    onDidDelete: events.other.event,
+    ...nothing,
+  }),
+  onDidOpenTextDocument: events.open.event,
+  onDidChangeTextDocument: events.change.event,
+  onWillSaveTextDocument: events.willSave.event,
+  onDidSaveTextDocument: events.save.event,
+  onDidCloseTextDocument: events.close.event,
+  onDidChangeConfiguration: events.other.event,
+};
+const window = {
+  visibleTextEditors: [] as object[],
+  onDidChangeVisibleTextEditors: events.visible.event,
+  onDidChangeTextEditorSelection: events.other.event,
+  onDidChangeActiveTextEditor: events.other.event,
+  createQuickPick() {
+    const accept = new EventEmitter();
+    const hide = new EventEmitter();
+    const picker = {
+      items: [] as { label: string }[],
+      activeItems: [] as unknown[],
+      busy: false,
+      onDidAccept: accept.event,
+      onDidHide: hide.event,
+      show() {},
+      hide: () => hide.fire(undefined),
+      ...nothing,
+      choose(label: string) {
+        picker.activeItems = [
+          picker.items.find((item) => item.label.includes(label)),
+        ];
+        accept.fire(undefined);
+      },
     };
-    fire(value) { for (const listener of [...this.listeners]) listener(value); }
-    dispose() { this.listeners.clear(); }
-  }
-  export class Range {
-    constructor(startLine, startCharacter, endLine, endCharacter) {
-      const both = typeof startLine === "object";
-      this.start = both ? startLine : { line: startLine, character: startCharacter };
-      this.end = both ? startCharacter : { line: endLine, character: endCharacter };
-    }
-  }
-  export class CodeLens { constructor(range, command) { Object.assign(this, { range, command }); } }
-  export class Diagnostic { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } }
-  export const DiagnosticSeverity = { Error: 0, Warning: 1, Information: 2 };
-  export const QuickPickItemKind = { Separator: -1 };
-  export const TextDocumentSaveReason = { Manual: 1, AfterDelay: 2 };
-  export const FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {
-    constructor(code) { super(code); this.code = code; }
-  }
-  export class Uri {
-    static parse(text) {
-      const [, scheme, path] = /^([^:]+):(.*)$/.exec(text);
-      return new Uri(scheme, path);
-    }
-    static joinPath({ scheme, path }, ...names) {
-      return new Uri(scheme, [path, ...names].join("/"));
-    }
-    query = ""; fragment = ""; authority = "";
-    constructor(scheme, path) { this.scheme = scheme; this.path = path; }
-    toString() { return this.scheme + ":" + this.path; }
-  }
-  export const events = {
-    open: new EventEmitter(), change: new EventEmitter(), willSave: new EventEmitter(),
-    save: new EventEmitter(), close: new EventEmitter(), visible: new EventEmitter(),
-    other: new EventEmitter(),
-  };
-  export const published = new Map();
-  export const provider = {};
-  export const registered = new Map();
-  export const pickers = [];
-  export const executed = [];
-  export const settings = { askHome: true };
-  export const commands = {
-    registerCommand(name, run) { registered.set(name, run); return { dispose() {} }; },
-    executeCommand: async (name) => { executed.push(name); },
-  };
-  export const languages = {
-    createDiagnosticCollection: () => ({
-      set: (uri, items) => published.set(uri.toString(), items),
-      delete: (uri) => published.delete(uri.toString()),
-      clear: () => published.clear(),
-      dispose() {},
-    }),
-    registerCodeLensProvider(selector, item) { provider.item = item; return { dispose() {} }; },
-  };
-  export const workspace = {
-    isTrusted: true, textDocuments: [], workspaceFolders: [], fs: {},
-    getConfiguration: () => ({ get: (name) => settings[name] }),
-    getWorkspaceFolder: (uri) =>
-      workspace.workspaceFolders.find((folder) => uri.path.startsWith(folder.uri.path + "/")),
-    createFileSystemWatcher: () => ({
-      onDidCreate: events.other.event, onDidChange: events.other.event,
-      onDidDelete: events.other.event, dispose() {},
-    }),
-    onDidOpenTextDocument: events.open.event,
-    onDidChangeTextDocument: events.change.event,
-    onWillSaveTextDocument: events.willSave.event,
-    onDidSaveTextDocument: events.save.event,
-    onDidCloseTextDocument: events.close.event,
-    onDidChangeConfiguration: events.other.event,
-  };
-  export const window = {
-    visibleTextEditors: [],
-    onDidChangeVisibleTextEditors: events.visible.event,
-    onDidChangeTextEditorSelection: events.other.event,
-    onDidChangeActiveTextEditor: events.other.event,
-    createQuickPick() {
-      const accept = new EventEmitter(), hide = new EventEmitter();
-      const picker = {
-        items: [], activeItems: [], busy: false,
-        onDidAccept: accept.event, onDidHide: hide.event,
-        show() {}, hide: () => hide.fire(), dispose() {},
-        choose(label) {
-          picker.activeItems = [picker.items.find((item) => item.label.includes(label))];
-          accept.fire();
-        },
-      };
-      pickers.push(picker);
-      return picker;
-    },
-  };
-`);
-const host = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
+    pickers.push(picker);
+    return picker;
+  },
+};
+fakeVscode({ commands, languages, window, workspace });
 const { registerUsedBy } =
   await import("../../../src/editor/used-by/register.ts");
 const { configurationProjects } =
   await import("../../../src/editor/configuration/workspace.ts");
-hooks.deregister();
-
-const { workspace, window, events, published, provider, Uri } = host;
 
 function documentAt(address: string, text: string) {
   const at = (offset: number) => {
@@ -135,7 +122,7 @@ function documentAt(address: string, text: string) {
     edit(old: string, next: string) {
       const start = text.indexOf(old);
       assert.ok(start >= 0, old);
-      const range = new host.Range(at(start), at(start + old.length));
+      const range = new Range(at(start), at(start + old.length));
       text = text.slice(0, start) + next + text.slice(start + old.length);
       doc.version++;
       events.change.fire({
@@ -149,7 +136,7 @@ function documentAt(address: string, text: string) {
     },
     // Something else wrote the file while nobody was editing it.
     reload(next: string) {
-      const range = new host.Range(at(0), at(text.length));
+      const range = new Range(at(0), at(text.length));
       text = next;
       doc.version++;
       events.change.fire({
@@ -166,7 +153,7 @@ function documentAt(address: string, text: string) {
   workspace.textDocuments.push(doc);
   window.visibleTextEditors.push({ document: doc });
   events.open.fire(doc);
-  events.visible.fire();
+  events.visible.fire(undefined);
   return doc;
 }
 
@@ -191,8 +178,8 @@ function setUp(
   context.mock.timers.enable({ apis: ["setTimeout"] });
   workspace.textDocuments.length = window.visibleTextEditors.length = 0;
   published.clear();
-  host.pickers.length = host.executed.length = 0;
-  host.settings.askHome = true;
+  pickers.length = executed.length = 0;
+  settings.askHome = true;
   const folder = { name: "config", uri: Uri.parse(scheme + ":/config") };
   workspace.workspaceFolders = Object.keys(files).length ? [folder] : [];
   const pathOf = ({ path }: { path: string }) =>
@@ -200,7 +187,7 @@ function setUp(
   Object.assign(workspace.fs, {
     async readFile(uri: { path: string }) {
       const text = files[pathOf(uri)];
-      if (text === undefined) throw new host.FileSystemError("FileNotFound");
+      if (text === undefined) throw FileSystemError.FileNotFound();
       return new TextEncoder().encode(text);
     },
     stat: async (uri: { path: string }) => ({
@@ -216,7 +203,7 @@ function setUp(
           const [name, child] = file.slice(prefix.length).split("/");
           names.set(name, child ? 2 : 1);
         }
-      if (!names.size) throw new host.FileSystemError("FileNotFound");
+      if (!names.size) throw FileSystemError.FileNotFound();
       return [...names];
     },
   });
@@ -244,7 +231,7 @@ function setUp(
   // What the rest of the editor does with a change in a file.
   const listener = events.change.event(({ document }: { document: Doc }) => {
     if (document.uri.scheme === scheme)
-      projects.edit(folder as never, document.uri);
+      projects.edit(folder as never, document.uri as never);
   });
   context.after(() => listener.dispose());
 
@@ -290,8 +277,7 @@ function setUp(
     async settle(wait = 2500) {
       for (let turn = 0; turn < 6; turn++) {
         context.mock.timers.tick(turn ? 0 : wait);
-        for (let step = 0; step < 60; step++)
-          await new Promise((resolve) => setImmediate(resolve));
+        await turns();
       }
     },
     script(text: string) {
@@ -437,9 +423,9 @@ test("select the line to see them by name, and to go to one", async (context) =>
   doc.edit("room", "area");
   await settle();
   const [{ command }] = await provider.item.provideCodeLenses(doc);
-  const selecting = host.registered.get(command.command)(...command.arguments);
+  const selecting = registered.get(command.command)(...command.arguments);
   await settle();
-  const [picker] = host.pickers;
+  const [picker] = pickers;
   assert.equal(picker.title, "Called by 1 automation · 1 no longer fits");
   assert.equal(picker.busy, false);
   const labels = picker.items.map(({ label }: { label: string }) => label);
@@ -462,12 +448,12 @@ test("a list of one home closes when another one comes", async (context) => {
   const doc = open(script);
   await settle();
   const [{ command }] = await provider.item.provideCodeLenses(doc);
-  const selecting = host.registered.get(command.command)(...command.arguments);
+  const selecting = registered.get(command.command)(...command.arguments);
   await settle();
 
   house.items = [];
   connect("other");
-  host.pickers[0].choose("Evening");
+  pickers[0].choose("Evening");
   await settle();
   await selecting;
   assert.deepEqual(house.opened, []);
@@ -482,9 +468,9 @@ test("a check that goes wrong leaves the list as it was", async (context) => {
   drafts.get = () => {
     throw new Error("Cannot be read now");
   };
-  const selecting = host.registered.get(command.command)(...command.arguments);
+  const selecting = registered.get(command.command)(...command.arguments);
   await settle();
-  const [picker] = host.pickers;
+  const [picker] = pickers;
   assert.equal(picker.busy, false);
   assert.match(picker.items[0].label, /Evening/);
   picker.hide();
@@ -522,7 +508,7 @@ test("a linked file counts the home too, unless somebody said not to ask", async
   await settle();
   assert.deepEqual(await lines(doc), both);
   connect();
-  host.settings.askHome = false;
+  settings.askHome = false;
   usedBy.refresh();
   await settle();
   assert.deepEqual(
@@ -560,10 +546,10 @@ test("a save after every pause keeps the warning, a save by somebody ends it", a
   await settle();
   assert.match((await lines(doc))[1], /1 no longer fits/);
   assert.equal(messages(doc).length, 1);
-  doc.save(host.TextDocumentSaveReason.AfterDelay);
+  doc.save(TextDocumentSaveReason.AfterDelay);
   await settle();
   assert.match((await lines(doc))[1], /1 no longer fits/);
-  doc.save(host.TextDocumentSaveReason.Manual);
+  doc.save(TextDocumentSaveReason.Manual);
   await settle();
   assert.doesNotMatch((await lines(doc))[1], /no longer fits/);
   assert.deepEqual(messages(doc), []);

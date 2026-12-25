@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import type {
   CodeLens,
@@ -10,68 +9,8 @@ import type {
 } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import { initializeTranslations } from "../../../src/i18n.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {
-    registered: {}, executed: [], context: {},
-    registerCommand(name, run) { this.registered[name] = run },
-    async executeCommand(name, ...rest) {
-      if (name === "setContext") this.context[rest[0]] = rest[1];
-      else this.executed.push(name);
-    },
-  };
-  export const languages = {
-    set: [],
-    registerCodeLensProvider(selector, provider) { this.lenses = provider },
-    async setTextDocumentLanguage(doc, id) { this.set.push(id) },
-  };
-  export const window = {
-    tabGroups: { all: [{ tabs: [] }], onDidChangeTabs(fn) { window.tabs = fn } },
-    messages: [],
-    createStatusBarItem() {
-      return this.status = {
-        visible: false,
-        show() { this.visible = true },
-        hide() { this.visible = false },
-      };
-    },
-    onDidChangeActiveTextEditor(fn) { this.activated = fn },
-    showInformationMessage(text) { this.messages.push(text) },
-  };
-  export const workspace = {
-    registerFileSystemProvider(scheme, provider) { this.files = provider },
-    onDidOpenTextDocument(fn) { this.opened = fn },
-    onWillSaveTextDocument(fn) { this.saving = fn },
-  };
-  export class CodeLens { constructor(range, command) { this.command = command } }
-  export class Disposable {}
-  export class EventEmitter {
-    fired = [];
-    event = () => {};
-    fire(value) { this.fired.push(value) }
-  }
-  export const FileChangeType = { Changed: 1 }, FileType = { File: 1 };
-  export const StatusBarAlignment = {};
-  export const TextDocumentSaveReason = { Manual: 1, AfterDelay: 2 };
-  export const FileSystemError = {
-    FileNotFound: () => new Error("not found"),
-    NoPermissions: () => new Error("no permissions"),
-  };
-  export class Range {}
-  export class Selection { constructor(start) { this.start = start } }
-  export class TabInputText { constructor(uri) { this.uri = uri } }
-  export class TabInputTextDiff {
-    constructor(original, modified) { this.modified = modified }
-  }
-  export const Uri = {
-    from: (parts) => ({
-      ...parts,
-      toString: () => parts.scheme + ":" + parts.path,
-    }),
-  };
-`);
 const {
   commands,
   languages,
@@ -79,19 +18,54 @@ const {
   TabInputTextDiff,
   window,
   workspace,
-} = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
+} = fakeVscode();
+const hear = (events: any, name: string) => (listener: unknown) => {
+  events[name] = listener;
+};
+Object.assign(commands, {
+  registered: {},
+  registerCommand(name: string, run: unknown) {
+    commands.registered[name] = run;
   },
+  async executeCommand(name: string, key: string, value: unknown) {
+    if (name === "setContext") commands.context[key] = value;
+    else commands.executed.push(name);
+  },
+});
+Object.assign(languages, {
+  registerCodeLensProvider(_: unknown, provider: unknown) {
+    languages.lenses = provider;
+  },
+  async setTextDocumentLanguage(_: unknown, id: string) {
+    languages.set.push(id);
+  },
+});
+Object.assign(window, {
+  tabGroups: { onDidChangeTabs: hear(window, "tabs") },
+  createStatusBarItem: () =>
+    (window.status = {
+      visible: false,
+      show() {
+        this.visible = true;
+      },
+      hide() {
+        this.visible = false;
+      },
+    }),
+  onDidChangeActiveTextEditor: hear(window, "activated"),
+  showInformationMessage: (text: string) => window.messages.push(text),
+});
+Object.assign(workspace, {
+  registerFileSystemProvider(_: string, provider: unknown) {
+    workspace.files = provider;
+  },
+  onDidOpenTextDocument: hear(workspace, "opened"),
+  onWillSaveTextDocument: hear(workspace, "saving"),
 });
 const { allPass, practiceUri, registerPractice } =
   await import("../../../src/editor/practice/practice.ts");
 const { practiceText } =
   await import("../../../src/editor/practice/hallway.ts");
-hooks.deregister();
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -207,11 +181,14 @@ test("there is one practice document, and nothing else to make or remove", () =>
   const { uri } = host();
   const other = { ...uri, path: "/other.yaml" };
   const { files } = workspace;
-  assert.throws(() => files.readFile(other), /not found/);
-  assert.throws(() => files.writeFile(other, new Uint8Array()), /not found/);
-  assert.throws(() => files.delete(uri), /no permissions/);
-  assert.throws(() => files.rename(uri, other), /no permissions/);
-  assert.throws(() => files.createDirectory(other), /no permissions/);
+  assert.throws(() => files.readFile(other), { code: "FileNotFound" });
+  assert.throws(() => files.writeFile(other, new Uint8Array()), {
+    code: "FileNotFound",
+  });
+  const refused = { code: "NoPermissions" };
+  assert.throws(() => files.delete(uri), refused);
+  assert.throws(() => files.rename(uri, other), refused);
+  assert.throws(() => files.createDirectory(other), refused);
 });
 
 test("saving says that nothing was saved, and Auto Save says nothing", () => {

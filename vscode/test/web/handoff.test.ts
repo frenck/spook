@@ -4,6 +4,7 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../src/connection/session.ts";
 import type { DocumentRef } from "../../src/editor/drafts/draft.ts";
+import { turns as settle } from "../wait-for.ts";
 
 // A stand-in for the editor. Every status bar item and message the web
 // handoff touches lands in `editor`, so a test sees what the user would.
@@ -212,14 +213,6 @@ function describe(value: unknown): string {
     return JSON.stringify(value);
   } catch {
     return String(value);
-  }
-}
-
-// Waits until whatever the handoff started has settled, including work it
-// did not return.
-async function settle() {
-  for (let round = 0; round < 10; round++) {
-    await new Promise((done) => setImmediate(done));
   }
 }
 

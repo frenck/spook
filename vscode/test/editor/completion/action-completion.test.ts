@@ -3,29 +3,24 @@ import type { Address } from "../../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={}, env={}, window={}, workspace={}, Uri={}, ColorThemeKind={},
-    CompletionItemKind={}, Location={}, Position={}, SignatureInformation={},
-    SignatureHelp={}, ParameterInformation={}, Disposable={from(){}};
-  export const languages = {
-    registerCompletionItemProvider(_, provider){this.completion ??= provider},
-    registerHoverProvider(_, provider){this.hover=provider},
-    registerSignatureHelpProvider(){}
-  };
-  export class Range {constructor(start,end){this.start=start;this.end=end}}
-  export class SnippetString {constructor(value){this.value=value}}
-  export class CompletionItem {constructor(label){this.label=label}}
-  export class Hover {constructor(contents,range){this.contents=contents;this.range=range}}
-  export class MarkdownString {
-    constructor(value){this.value=value}
-    appendText(text){this.value+=text;return this}
-    appendMarkdown(text){return this.appendText(text)}
-  }
-`);
-const { languages } = await import(stub);
+const languages: any = {
+  registerCompletionItemProvider(_: unknown, provider: unknown) {
+    this.completion ??= provider;
+  },
+  registerHoverProvider(_: unknown, provider: unknown) {
+    this.hover = provider;
+  },
+  registerSignatureHelpProvider() {},
+};
+fakeVscode({
+  languages,
+  ParameterInformation: {},
+  SignatureHelp: {},
+  SignatureInformation: {},
+});
+
 const yaml = new URL(import.meta.resolve("yaml"));
 const countedYaml =
   "data:text/javascript," +
@@ -40,12 +35,10 @@ const countedYaml =
 `);
 const counter = await import(countedYaml);
 const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    if (name === "yaml") return { url: countedYaml, shortCircuit: true };
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
-  },
+  resolve: (name, context, next) =>
+    name === "yaml"
+      ? { url: countedYaml, shortCircuit: true }
+      : next(name, context),
 });
 const { registerActionCompletion } =
   await import("../../../src/editor/completion/action-completion.ts");

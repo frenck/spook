@@ -62,10 +62,10 @@ test("do not preview credentials embedded in camera paths and stream URLs", () =
 
 test("display keeps joiners that shape text, strips bidi overrides and zero-width spaces, and keeps icons literal", () => {
   // ZWNJ in Persian and ZWJ in emoji sequences change how text renders, so they stay.
-  assert.equal(display("می‌خواهم"), "می‌خواهم");
-  assert.equal(display("👨‍👩"), "👨‍👩");
+  assert.equal(display("می\u200cخواهم"), "می\u200cخواهم");
+  assert.equal(display("👨\u200d👩"), "👨\u200d👩");
   // Right-to-left override and zero-width space can disguise text, so they go.
-  assert.equal(display("‮evil​"), "evil");
+  assert.equal(display("\u202eevil\u200b"), "evil");
   // A home-supplied "$(" must not become a VS Code icon in a Quick Pick label.
   assert.equal(display("$(warning) on"), "＄(warning) on");
 });

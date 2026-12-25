@@ -161,7 +161,7 @@ test("only plain names, and templates that fit and have no secrets", () => {
     "",
     "   ",
     "line\nbreak",
-    "name‮",
+    "name\u202e",
     "$(key)",
     "x".repeat(65),
   ])

@@ -1,97 +1,70 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { turns } from "../../wait-for.ts";
+import { Range as SharedRange } from "../../vscode.ts";
 
 // The checks reach many modules, and each of them loads something from VS Code.
+class Unused {}
 const unused = [
   ..."CallHierarchyIncomingCall CallHierarchyItem".split(" "),
-  ..."CallHierarchyOutgoingCall CodeAction CodeActionKind".split(" "),
-  ..."CodeActionTriggerKind CodeLens Color ColorInformation".split(" "),
-  ..."ColorPresentation ColorThemeKind CompletionItem".split(" "),
-  ..."CompletionItemKind DocumentHighlight DocumentHighlightKind".split(" "),
-  ..."DocumentLink DocumentSymbol env extensions FileChangeType".split(" "),
-  ..."ProgressLocation QuickPickItemKind RelativePattern".split(" "),
-  ..."Selection SelectionRange SemanticTokensBuilder".split(" "),
-  ..."SemanticTokensLegend SnippetString SnippetTextEdit".split(" "),
-  ..."SymbolInformation SymbolKind TabInputText TabInputTextDiff".split(" "),
-  ..."TextEdit TextEditorRevealType UIKind WorkspaceEdit".split(" "),
-];
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  const idle = () => ({dispose() {}});
-  const quiet = (own) => new Proxy(own, {get: (all, name) => all[name] ?? idle});
-  export const DiagnosticSeverity = {Error: 0, Warning: 1, Information: 2, Hint: 3};
-  export const DiagnosticTag = {Unnecessary: 1};
-  export const FileType = {File: 1, Directory: 2};
-  export class FileSystemError extends Error {}
-  export class Disposable {
-    constructor(dispose) {this.dispose = dispose}
-    static from() {return idle()}
+  ..."CallHierarchyOutgoingCall Color ColorInformation".split(" "),
+  ..."ColorPresentation DocumentHighlight DocumentHighlightKind".split(" "),
+  ..."DocumentLink DocumentSymbol extensions RelativePattern".split(" "),
+  ..."SelectionRange SemanticTokensBuilder SemanticTokensLegend".split(" "),
+  ..."SnippetTextEdit TextEdit".split(" "),
+].map((name) => [name, Unused]);
+
+const idle = () => ({ dispose() {} });
+// Everything the checks register, and nobody looks at.
+const quiet = (own: Record<string, unknown>): any =>
+  new Proxy(own, { get: (all, name: string) => all[name] ?? idle });
+const published = new Map<string, any[]>();
+const hovers: any[] = [];
+
+class Range extends SharedRange {
+  contains({ line, character }: { line: number; character: number }) {
+    return (
+      this.start.line === line &&
+      this.start.character <= character &&
+      character <= this.end.character
+    );
   }
-  export class Position {
-    constructor(line, character) {Object.assign(this, {line, character})}
-  }
-  export class Range {
-    constructor(...ends) {
-      const [start, end] = ends.length === 4
-        ? [new Position(ends[0], ends[1]), new Position(ends[2], ends[3])]
-        : ends;
-      Object.assign(this, {start, end});
-    }
-    contains({line, character}) {
-      return this.start.line === line && this.start.character <= character &&
-        character <= this.end.character;
-    }
-  }
-  export class Location {
-    constructor(uri, range) {Object.assign(this, {uri, range})}
-  }
-  export class Diagnostic {
-    constructor(range, message, severity) {
-      Object.assign(this, {range, message, severity});
-    }
-  }
-  export class MarkdownString {
-    constructor(value = "") {this.value = value}
-    appendMarkdown(text) {this.value += text; return this}
-    appendText(text) {this.value += text; return this}
-  }
-  export class Hover {
-    constructor(contents, range) {Object.assign(this, {contents, range})}
-  }
-  export class Uri {
-    constructor(path) {Object.assign(this, {scheme: "file", authority: "", query: "", fragment: "", path})}
-    static parse(text) {return text}
-    static joinPath(uri, ...parts) {return new Uri([uri.path, ...parts].join("/"))}
-    toString() {return "file://" + this.path}
-  }
-  export const published = new Map(), hovers = [];
-  export const languages = quiet({
-    createDiagnosticCollection: (name) => ({
-      set(uri, issues) {published.set(name, issues)},
-      delete() {published.delete(name)}, clear() {}, dispose() {},
+}
+const { workspace, Position, Uri } = fakeVscode({
+  ...Object.fromEntries(unused),
+  Range,
+  commands: quiet({}),
+  languages: quiet({
+    createDiagnosticCollection: (name: string) => ({
+      set: (_: unknown, issues: any[]) => published.set(name, issues),
+      delete: () => published.delete(name),
+      clear() {},
+      dispose() {},
     }),
     getDiagnostics: () => [],
-    registerHoverProvider(_, provider) {hovers.push(provider); return idle()},
-  });
-  export const commands = quiet({});
-  export const window = quiet({visibleTextEditors: [], tabGroups: quiet({all: []})});
-  export const workspace = quiet({isTrusted: true, textDocuments: [], createFileSystemWatcher: () => quiet({})});
-  ${unused.map((name) => `export class ${name} {static from() {}}`).join("\n")}
-`);
-const { hovers, published, workspace, Position, Uri } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+    registerHoverProvider(_: unknown, provider: unknown) {
+      hovers.push(provider);
+      return idle();
+    },
+  }),
+  window: quiet({ visibleTextEditors: [], tabGroups: quiet({ all: [] }) }),
+  workspace: quiet({
+    isTrusted: true,
+    textDocuments: [],
+    createFileSystemWatcher: () => quiet({}),
+  }),
 });
 const { registerConfiguration } =
   await import("../../../src/editor/configuration/configuration-editor.ts");
-hooks.deregister();
 
 type Options = Parameters<typeof registerConfiguration>[2];
 
-const folder = { uri: new Uri("/config"), name: "config", index: 0 };
+const folder = {
+  uri: Uri.from({ scheme: "file", path: "/config" }),
+  name: "config",
+  index: 0,
+};
 workspace.workspaceFolders = [folder];
 workspace.getWorkspaceFolder = () => folder;
 workspace.getConfiguration = () => ({
@@ -146,7 +119,7 @@ function editor(files: Record<string, string>, open: string, home?: object) {
     } as unknown as Options,
   );
   async function settled() {
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await turns();
     return (published.get("spook.includes") ?? []).map(
       ({ range, severity, code, message, source }: any) => {
         assert.equal(source, "Spook");

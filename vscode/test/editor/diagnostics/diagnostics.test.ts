@@ -1,52 +1,27 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 import type { ExtensionContext, TreeItem } from "vscode";
 import titles from "../../../package.nls.json" with { type: "json" };
 import type { Remote } from "../../../src/connection/session.ts";
 import { useDutch } from "../../dutch.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 import { issues, logs, translations } from "./fixtures.ts";
+import { Uri } from "../../vscode.ts";
+import { turns } from "../../wait-for.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const window = {}, commands = {}, env = {}, workspace = {};
-  export const ViewColumn = { Active: -1 };
-  export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
-  export class ThemeIcon { constructor(id, color) { this.id = id; this.color = color } }
-  export class ThemeColor { constructor(id) { this.id = id } }
-  export class TreeItem {
-    constructor(label, collapsibleState) {
-      this.label = label;
-      this.collapsibleState = collapsibleState ?? 0;
-    }
-  }
-  export class EventEmitter {
-    event = (listener) => { this.listener = listener };
-    fire(value) { this.listener?.(value) }
-    dispose() {}
-  }
-  export const Uri = {
-    from: ({ scheme, authority = "", path = "" }) => ({
-      scheme,
-      authority,
-      path,
-      toString: () => scheme + "://" + authority + path,
+const vscode = fakeVscode({
+  // An address of the web stays exactly as it was given.
+  Uri: {
+    from: Uri.from,
+    parse: (address: string) => ({
+      scheme: address.split(":")[0],
+      href: address,
+      toString: () => address,
     }),
-    parse: (value) => ({ scheme: value.split(":")[0], href: value, toString: () => value }),
-  };
-`);
-const vscode = await import(api);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
   },
 });
 const { registerDiagnostics } =
   await import("../../../src/editor/diagnostics/diagnostics.ts");
-hooks.deregister();
 
 type Node = object;
 type Provider = {
@@ -286,10 +261,7 @@ function host(
     roots: () => provider.getChildren(),
     describe: (node: Node) => provider.getTreeItem(node),
     rows: (node: Node) => provider.getChildren(node),
-    async settle() {
-      for (let index = 0; index < 8; index++)
-        await new Promise((resolve) => setImmediate(resolve));
-    },
+    settle: () => turns(),
   };
 }
 

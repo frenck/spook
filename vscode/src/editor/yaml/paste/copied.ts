@@ -17,7 +17,7 @@ export function copiedYaml(clipboard: string): Copied | undefined {
     .replace(/^\s*```.*\n/, "")
     .replace(/\n```\s*$/, "")
     // Web pages indent with spaces that YAML does not know.
-    .replace(/^[  ]+/gm, (space) => " ".repeat(space.length))
+    .replace(/^[ \u00a0]+/gm, (space) => " ".repeat(space.length))
     .trimEnd()
     .split("\n");
   while (lines.length && !lines[0].trim()) lines.shift();

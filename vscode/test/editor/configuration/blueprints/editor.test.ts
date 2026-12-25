@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
@@ -12,52 +11,43 @@ import {
   requiredInputs,
   resolveBlueprint,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+import {
+  Range as SharedRange,
+  SnippetString as SharedSnippet,
+} from "../../../vscode.ts";
 
-// A small VS Code host for the real local providers. Positions are offsets.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const CompletionItemKind={}, Disposable={}, FileType={}, FileSystemError={}, Diagnostic={}, DiagnosticSeverity={}, CodeActionKind={QuickFix:{}}, SnippetTextEdit={insert:(position,snippet)=>({position,snippet})};
-export class SnippetString {
-  constructor(value = "") { this.value=value }
-  appendText(text){this.value+=text;return this}
-  appendTabstop(){this.value+="<tab>";return this}
+// The real local providers. Positions are offsets.
+class Range extends SharedRange {
+  isEqual(other: Range) {
+    return this.start === other.start && this.end === other.end;
+  }
 }
-export const CodeActionTriggerKind={Invoke:1,Automatic:2};
-export class CodeAction { constructor(title,kind){Object.assign(this,{title,kind})} }
-export class WorkspaceEdit extends Map {
-  insert(uri,position,newText,metadata){this.replace(uri,new Range(position,position),newText,metadata)}
-  replace(uri,range,newText,metadata){this.set(uri,[...(this.get(uri)??[]),{range,newText,metadata}])}
+type Edit = { range: Range; newText: string; metadata: unknown };
+class WorkspaceEdit extends Map<unknown, Edit[]> {
+  insert(uri: unknown, at: number, newText: string, metadata: unknown) {
+    this.replace(uri, new Range(at, at), newText, metadata);
+  }
+  replace(uri: unknown, range: Range, newText: string, metadata: unknown) {
+    this.set(uri, [...(this.get(uri) ?? []), { range, newText, metadata }]);
+  }
 }
-export const ColorThemeKind={},window={},commands={},env={},languages = {}, workspace = {}, Uri = {joinPath: (_, ...parts) => parts.join("/")};
-export class CompletionItem { constructor(label) {this.label=label} }
-export class Position { constructor(line,character){Object.assign(this,{line,character})} }
-export class Location { constructor(uri,range){Object.assign(this,{uri,range})} }
-export class Range {
-  constructor(start,end) {Object.assign(this,{start,end})}
-  isEqual(other){return this.start===other.start && this.end===other.end}
+class SnippetString extends SharedSnippet {
+  appendTabstop() {
+    return this.appendText("<tab>");
+  }
 }
-export class MarkdownString {
-  constructor(value){this.value=value}
-  appendText(text){this.value+=text;return this}
-  appendMarkdown(text){return this.appendText(text)}
-}
-export class Hover { constructor(contents, range){Object.assign(this,{contents,range})} }
-`);
-const { languages, workspace, Range, CodeActionTriggerKind } = await import(
-  api
-);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(name, context);
+const { languages, workspace, CodeActionTriggerKind } = fakeVscode({
+  Range,
+  SnippetString,
+  WorkspaceEdit,
+  SnippetTextEdit: {
+    insert: (position: number, snippet: unknown) => ({ position, snippet }),
   },
+  Uri: { joinPath: (_: unknown, ...parts: string[]) => parts.join("/") },
 });
 const { registerBlueprints } =
-  await import("../../../../src/editor/configuration/blueprints/editor.ts").finally(
-    () => hooks.deregister(),
-  );
+  await import("../../../../src/editor/configuration/blueprints/editor.ts");
 
 const path = "homeassistant/inverted_binary_sensor.yaml";
 const definition = "blueprints/template/" + path;
@@ -756,7 +746,7 @@ test("selector quick fixes replace only a current Spook diagnostic on a blueprin
     issue = diagnostic,
     file = definition,
     content = text,
-    triggerKind = CodeActionTriggerKind.Invoke,
+    triggerKind: number = CodeActionTriggerKind.Invoke,
   ) {
     return (
       (await providers.CodeActions.provideCodeActions(

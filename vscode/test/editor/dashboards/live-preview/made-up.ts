@@ -362,7 +362,7 @@ export function madeUpStep(random: Random, config: any): Step | undefined {
     "One\nTwo\n",
     "Three\n\nFour",
     "\n",
-    "a b",
+    "a\u2028b",
     "x\u0085",
     " space ",
     "#",

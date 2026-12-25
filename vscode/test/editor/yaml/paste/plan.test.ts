@@ -37,7 +37,7 @@ for (const [name, cursor, clipboard] of [
   [
     "with hard spaces",
     "  ¦",
-    light.replace(/^ +/gm, (s) => " ".repeat(s.length)),
+    light.replace(/^ +/gm, (s) => "\u00a0".repeat(s.length)),
   ],
   ["Windows newlines", "  ¦", light.replaceAll("\n", "\r\n")],
 ])

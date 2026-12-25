@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { waitFor } from "../../wait-for.ts";
+import { turns as quiet, waitFor } from "../../wait-for.ts";
 import { bytes, fakeHome, part, sha } from "./home.ts";
 import { mock, openWindow, overwrite, settle } from "./vscode.ts";
 
@@ -343,12 +343,6 @@ test("a lost answer is looked up, and the save is never sent again", async () =>
   await view.save(doc);
   assert.equal(server.text("a.yaml"), "a: 3\n");
 });
-
-const turn = () => new Promise((resolve) => setImmediate(resolve));
-
-async function quiet() {
-  for (let i = 0; i < 20; i++) await turn();
-}
 
 // A save that arrives or not, on a home that does not come back in time.
 async function lostForLong(t: any, way: "before" | "after") {
@@ -792,8 +786,7 @@ test("a browser that sends files over others gets a question first", async (t) =
     const pass = async (time: number) => {
       for (const step of [0, time, 0]) {
         t.mock.timers.tick(step);
-        for (let i = 0; i < 10; i++)
-          await new Promise((resolve) => setImmediate(resolve));
+        await quiet();
       }
     };
 

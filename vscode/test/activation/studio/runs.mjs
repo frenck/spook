@@ -100,12 +100,24 @@ export async function checkRuns(page, home) {
 }
 
 async function checkTimeline(page) {
-  await runCommand(page, "Focus on Timeline View");
-  await page
+  const run = page
     .locator(".sidebar .monaco-list-row:visible")
     .filter({ hasText: "Finished" })
-    .first()
-    .click();
+    .first();
+
+  // Something else can take the focus while the view opens, and then the view is
+  // not there. Ask for it again, with more patience every time.
+  for (const timeout of [3000, 6000, undefined]) {
+    await runCommand(page, "Focus on Timeline View");
+    try {
+      await run.waitFor({ timeout });
+      break;
+    } catch (error) {
+      if (!timeout || error.name !== "TimeoutError") throw error;
+    }
+  }
+  await run.click();
+
   await page
     .locator(".statusbar-item:visible")
     .filter({ hasText: /Finished.*\d+\/\d+/ })

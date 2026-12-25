@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { SketchReason } from "../../../src/editor/dashboards/preview.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
@@ -207,7 +206,8 @@ test("signing out clears a preview at once, also when the home was offline", asy
   local.panel.dispose();
 });
 
-test("preview follows unsaved edits, scopes the feed to known IDs, and stops on hide and close", async () => {
+test("preview follows unsaved edits, scopes the feed to known IDs, and stops on hide and close", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const subscriptions: string[][] = [];
   let stops = 0;
   const remote = {
@@ -261,26 +261,27 @@ test("preview follows unsaved edits, scopes the feed to known IDs, and stops on 
   );
   sketch.show(window.activeTextEditor);
   window.receive("ready");
-  await delay(1);
+  await settle();
   assert.deepEqual(subscriptions, [["sensor.lux"]]);
   assert.equal(messages.at(-1)?.values.length, 1);
   text = text.replace("Draft", "Edited");
   workspace.change({ document: doc, contentChanges: [{}] });
-  await delay(300);
+  t.mock.timers.tick(250);
+  await settle();
   assert.equal(messages.filter((m) => m.model).at(-1)?.model?.title, "Edited");
   assert.equal(subscriptions.length, 1);
   window.receive(1);
-  await delay(1);
+  await settle();
   assert.equal(stops, 1);
   assert.equal(subscriptions.length, 1);
   window.receive(0);
-  await delay(1);
+  await settle();
   panel.visible = false;
   window.visibility();
   assert.equal(stops, 2);
   panel.visible = true;
   window.visibility();
-  await delay(1);
+  await settle();
   panel.dispose();
   assert.equal(stops, 3);
 });

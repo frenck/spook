@@ -13,3 +13,11 @@ export async function waitFor(what: string, came: () => unknown) {
     await new Promise((resolve) => later(resolve, 1));
   }
 }
+
+// Lets everything that answers at once go by, however many steps it takes. Only
+// for seeing that nothing happens, or where nothing shows that it is done. What
+// needs real time, like a hash or a file, can take longer than any number.
+export async function turns() {
+  for (let turn = 0; turn < 20; turn++)
+    await new Promise((resolve) => setImmediate(resolve));
+}

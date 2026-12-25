@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import type {
   CodeAction,
   Diagnostic,
   ExtensionContext,
+  Range as EditorRange,
   TextDocument,
 } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
@@ -12,42 +12,21 @@ import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 import { suggestions } from "../../../src/editor/cleanup/analysis.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { Range as SharedRange } from "../../vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands={}, languages={}, window={}, workspace={};
-  export const Uri={parse: value => new URL(value)};
-  export const CodeActionKind={}, ProgressLocation={};
-  export class CodeAction {constructor(title){this.title=title}}
-  export class WorkspaceEdit {
-    changes=[];
-    replace(uri,range,text,metadata){this.changes.push({range,text,metadata})}
+class Range extends SharedRange {
+  intersection(other: Range) {
+    return this.start <= other.end && this.end >= other.start;
   }
-  export const DiagnosticSeverity={Error:0,Warning:1,Information:2};
-  export class Diagnostic {constructor(range,message,severity){Object.assign(this,{range,message,severity})}}
-  export class Range {
-    constructor(start,end){Object.assign(this,{start,end})}
-    intersection(other){return this.start<=other.end && this.end>=other.start}
-  }
-  export class Selection extends Range {}
-  export class TabInputText {constructor(uri){this.uri=uri}}
-  export class TabInputTextDiff {}
-`);
-const { commands, languages, window, workspace, TabInputText, Range } =
-  await import(api);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, ctx);
-  },
+}
+const { commands, languages, window, workspace, TabInputText } = fakeVscode({
+  Range,
 });
 const { registerValidation, syntaxActions } =
   await import("../../../src/editor/validation/validation-editor.ts");
 const { configurationSyntaxIssues } =
   await import("../../../src/editor/validation/configuration-syntax.ts");
-hooks.deregister();
 
 const text = `actions:
   - action: "script.greet"
@@ -476,14 +455,17 @@ function cleanupDocument(text: string) {
   } as unknown as TextDocument;
 }
 
+const cursor = (offset: number) =>
+  new Range(offset, offset) as unknown as EditorRange;
+
 function labels(action: CodeAction, review: boolean) {
   return (
     action.edit as unknown as {
-      changes: {
+      edits: {
         metadata: { label: string; needsConfirmation: boolean };
       }[];
     }
-  ).changes.map(({ metadata }) => {
+  ).edits.map(({ metadata }) => {
     assert.equal(metadata.needsConfirmation, review);
     return metadata.label;
   });
@@ -501,12 +483,7 @@ action:
   const fixes = suggestions(doc, "automation");
   for (const scope of ["draft", "file"] as const) {
     const select = (word: string) =>
-      syntaxActions(
-        doc,
-        new Range(text.indexOf(word), text.indexOf(word)),
-        fixes,
-        scope,
-      );
+      syntaxActions(doc, cursor(text.indexOf(word)), fixes, scope);
     assert.deepEqual(select("device"), []);
     const actions = select("platform");
     assert.equal(actions.length, 3);
@@ -534,7 +511,7 @@ action:
 test("fixes name the Spook problem they solve, so VS Code lists them first", () => {
   const text = "trigger:\n  - platform: time\n";
   const doc = cleanupDocument(text);
-  const at = new Range(text.indexOf("platform"), text.indexOf("platform"));
+  const at = cursor(text.indexOf("platform"));
   const problem = (source: string, touches: boolean) =>
     ({ source, range: { intersection: () => touches || undefined } }) as never;
   const own = problem("Spook", true);
@@ -566,7 +543,7 @@ test("one dashboard migration previews all coordinated replacements", () => {
   });
   const actions = syntaxActions(
     cleanupDocument(text),
-    new Range(0, 0),
+    cursor(0),
     [
       {
         title: "Use modern dashboard action syntax",

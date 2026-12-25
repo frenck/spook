@@ -13,7 +13,7 @@ test("hover includes the full sign, integer and fractional parts of a plain YAML
     "-.5",
     "1.",
   ]) {
-    const prefix = "alias: 🌡️\r\ndata:\r\n  temperature: ";
+    const prefix = "alias: 🌡\ufe0f\r\ndata:\r\n  temperature: ";
     const text = prefix + literal + "  # indoor\r\n";
     const start = prefix.length;
     const end = start + literal.length;

@@ -1,35 +1,14 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const commands = {}, env = {}, window = {}, workspace = {}, languages = {};
-  export const ProgressLocation = {}, QuickPickItemKind = {Separator: -1};
-  export const ColorThemeKind = {};
-  export class Range {}
-  export class Uri {}
-  export class MarkdownString {}
-  export class ThemeIcon {}
-  export class EventEmitter {}
-  export class Disposable {}
-`);
-const { commands, window } = await import(api);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: api, shortCircuit: true }
-      : next(name, context);
-  },
-});
+const { commands, window } = fakeVscode();
 const { registerAudit } =
   await import("../../../src/editor/targets/audit-editor.ts");
-hooks.deregister();
 
 type Pick = { label: string; ignored?: boolean; finding?: unknown };
 

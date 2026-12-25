@@ -177,6 +177,6 @@ test("a name is used once", async () => {
   const others = await store.list();
   assert.match(nameProblem(" Kitchen ", others) ?? "", /already/);
   assert.match(nameProblem(" ", others) ?? "", /plain name/);
-  assert.match(nameProblem("a‮b", others) ?? "", /plain name/);
+  assert.match(nameProblem("a\u202eb", others) ?? "", /plain name/);
   assert.equal(nameProblem("Living/room 照明", others), undefined);
 });

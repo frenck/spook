@@ -1,42 +1,38 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={registerCommand:(name,fn)=>commands[name]=fn};
- export const window={activeColorTheme:{kind:2}};
- export const ColorThemeKind={Dark:2,HighContrast:3};
- export const CodeAction=class{},CodeActionTriggerKind={Automatic:2},CodeActionKind={QuickFix:"quickfix"};
- export const languages={
-   registerCodeActionsProvider:(_,provider)=>languages.fixes=provider,
-   registerDocumentLinkProvider:(_,provider)=>languages.links=provider,
-   registerHoverProvider:(_,provider)=>languages.hover=provider,
- };
- export const Uri={parse:value=>value};
- export const Disposable={from(){}};
- export const workspace={},FileType={},FileSystemError=class{};
- export class Range {constructor(start,end){Object.assign(this,{start,end})}}
- export class DocumentLink {constructor(range,target){Object.assign(this,{range,target})}}
- export class MarkdownString {
-   constructor(value=""){this.value=value}
-   appendText(value){this.value+=value;return this}
-   appendMarkdown(value){return this.appendText(value)}
- }
- export class Hover {constructor(contents,range){Object.assign(this,{contents,range})}}
-`);
-const { commands, languages, window } = await import(api);
-const hooks = registerHooks({
-  resolve(id, ctx, next) {
-    return id === "vscode" ? { url: api, shortCircuit: true } : next(id, ctx);
+const { commands, languages, window } = fakeVscode({
+  Uri: { parse: (value: string) => value },
+  DocumentLink: class {
+    range;
+    target;
+
+    constructor(range: unknown, target: unknown) {
+      this.range = range;
+      this.target = target;
+    }
+  },
+});
+commands.registerCommand = (name: string, run: unknown) => {
+  commands[name] = run;
+};
+window.activeColorTheme = { kind: 2 };
+Object.assign(languages, {
+  registerCodeActionsProvider(_: unknown, provider: unknown) {
+    languages.fixes = provider;
+  },
+  registerDocumentLinkProvider(_: unknown, provider: unknown) {
+    languages.links = provider;
+  },
+  registerHoverProvider(_: unknown, provider: unknown) {
+    languages.hover = provider;
   },
 });
 const { registerIconLinks } =
   await import("../../../src/editor/icons/icon-links.ts");
-hooks.deregister();
 
 function host() {
   const text = "icon: mdi:home\nicon_on: 'mdi:message-text' # leave me";

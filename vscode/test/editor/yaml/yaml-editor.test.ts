@@ -1,57 +1,53 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import type { TextDocument } from "vscode";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { turns } from "../../wait-for.ts";
 
-// The checks reach many modules, and each of them loads something from VS Code.
-const unused = [
-  ..."CodeAction CodeActionKind CodeActionTriggerKind Color".split(" "),
-  ..."ColorInformation ColorPresentation ColorThemeKind".split(" "),
-  ..."CompletionItem CompletionItemKind CompletionList".split(" "),
-  ..."Disposable DocumentSymbol FileSystemError FileType Hover".split(" "),
-  ..."Location MarkdownString ProgressLocation Selection".split(" "),
-  ..."SelectionRange SemanticTokensBuilder SemanticTokensLegend".split(" "),
-  ..."SnippetString SnippetTextEdit SymbolKind TabInputText".split(" "),
-  ..."TabInputTextDiff TextEdit Uri WorkspaceEdit env".split(" "),
-];
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  const idle = () => ({dispose() {}});
-  const quiet = (own) => new Proxy(own, {get: (all, name) => all[name] ?? idle});
-  export const DiagnosticSeverity = {Error: 0, Warning: 1, Information: 2};
-  export class Range {constructor(start, end) {this.start = start; this.end = end}}
-  export class Diagnostic {
-    constructor(range, message, severity) {
-      Object.assign(this, {range, message, severity});
-    }
-  }
-  export const published = new Map(), history = [];
-  export const languages = quiet({
-    createDiagnosticCollection: (name) => ({
-      set(uri, issues) {
+const published = new Map<string, any[]>();
+// How many warnings there were, each time they were shown.
+const history: number[] = [];
+
+// Has everything there is to register, and does nothing with it.
+const quiet = (own: Record<string, any>) =>
+  new Proxy(own, {
+    get: (all, name: string) => all[name] ?? (() => ({ dispose() {} })),
+  });
+class Unused {}
+const workspace = quiet({ textDocuments: [] });
+fakeVscode({
+  commands: quiet({}),
+  languages: quiet({
+    createDiagnosticCollection: (name: string) => ({
+      set(_: unknown, issues: unknown[]) {
         published.set(name, issues);
         if (name === "spook") history.push(issues.length);
       },
-      delete() {}, clear() {}, dispose() {},
+      delete() {},
+      clear() {},
+      dispose() {},
     }),
-  });
-  export const commands = quiet({});
-  export const window = quiet({visibleTextEditors: [], tabGroups: quiet({all: []})});
-  export const workspace = quiet({textDocuments: []});
-  ${unused.map((name) => `export class ${name} {static from() {}}`).join("\n")}
-`);
-const { history, published, workspace } = await import(api);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: api, shortCircuit: true } : next(name, context),
+  }),
+  window: quiet({ visibleTextEditors: [], tabGroups: quiet({ all: [] }) }),
+  workspace,
+
+  // Loaded with the checks, and nothing here is about them.
+  Color: Unused,
+  ColorInformation: Unused,
+  ColorPresentation: Unused,
+  CompletionList: Unused,
+  DocumentSymbol: Unused,
+  SelectionRange: Unused,
+  SemanticTokensBuilder: Unused,
+  SemanticTokensLegend: Unused,
+  SnippetTextEdit: Unused,
+  TextEdit: Unused,
 });
 const { missingIn } =
   await import("../../../src/editor/targets/ignore/missing.ts");
 const { registerYamlEditor } =
   await import("../../../src/editor/yaml/yaml-editor.ts");
-hooks.deregister();
 
 test("with the check of names and fields off, values are not checked either", async () => {
   const text = `sequence:
@@ -104,7 +100,7 @@ test("with the check of names and fields off, values are not checked either", as
   async function messages() {
     published.clear();
     open(doc);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await turns();
     return [...published.values()].flat().map(({ message }) => message);
   }
 
@@ -169,7 +165,7 @@ actions:
   );
   published.clear();
   open(doc);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await turns();
   const said = [...published.values()]
     .flat()
     .map((item) => [item.code, missingIn(item)])
@@ -231,7 +227,7 @@ test("a request that fails leaves the warnings that were there", async () => {
   async function codes() {
     published.clear();
     open(doc as unknown as TextDocument);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await turns();
     return [...published.values()].flat().map(({ code }) => code);
   }
   const both = ["input.value", "action.unknown"];

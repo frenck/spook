@@ -8,6 +8,7 @@ import {
   targetReferences,
 } from "../../../../src/editor/targets/target-references.ts";
 import { templateEntityReferences } from "../../../../src/editor/targets/template-references.ts";
+import { turns } from "../../../wait-for.ts";
 
 const api =
   "data:text/javascript," +
@@ -117,10 +118,7 @@ export function missingHost(
   let queue: Move[] = [];
 
   // Everything here answers at once, so a few turns are enough.
-  async function settled() {
-    for (let turn = 0; turn < 30; turn++)
-      await new Promise((resolve) => setImmediate(resolve));
-  }
+  const settled = () => turns();
 
   window.activeTextEditor = { document: doc, viewColumn: 1 };
   workspace.openTextDocument = async () => doc;

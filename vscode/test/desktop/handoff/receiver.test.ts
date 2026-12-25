@@ -8,6 +8,7 @@ import type {
 } from "../../../src/connection/handoff.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { DocumentRef } from "../../../src/editor/drafts/draft.ts";
+import { turns as settle } from "../../wait-for.ts";
 
 // A stand-in for the editor. Every call the receiver makes to "vscode" lands
 // in `editor`, so a test sees each prompt, message and handler it touched.
@@ -218,12 +219,6 @@ async function deliver(value: unknown) {
   assert.ok(editor.handler, "the receiver registers a URI handler");
   await editor.handler.handleUri(value);
   await settle();
-}
-
-async function settle() {
-  for (let round = 0; round < 10; round++) {
-    await new Promise((done) => setImmediate(done));
-  }
 }
 
 function assertNothingLeaked(

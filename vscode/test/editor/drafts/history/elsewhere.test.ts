@@ -12,6 +12,7 @@ import {
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import type { Written } from "../../../../src/editor/drafts/written.ts";
+import { turns } from "../../../wait-for.ts";
 
 const stub =
   "data:text/javascript," +
@@ -156,8 +157,7 @@ function open(
 
   async function wait() {
     t.mock.timers.tick(1000);
-    for (let round = 0; round < 5; round++)
-      await new Promise<void>((resolve) => setImmediate(resolve));
+    await turns();
   }
 
   // Home Assistant tells that something happened to this item.

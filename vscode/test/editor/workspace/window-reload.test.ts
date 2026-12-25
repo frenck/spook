@@ -2,173 +2,23 @@
 // TextFileEditorModel.doResolve returns after resolveFromBackup, so the file
 // system provider never sees a readFile for that tab. It only gets stat.
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { noSummary } from "../summary/none.ts";
-import { waitFor } from "../../wait-for.ts";
-import type { ExtensionContext, Uri } from "vscode";
+import type { Uri } from "vscode";
+import { render } from "../../../src/editor/drafts/draft.ts";
 import {
-  render,
-  type EditorAPI,
-  type ManagedDocument,
-} from "../../../src/editor/drafts/draft.ts";
+  draftHouse,
+  home,
+  openTab,
+  Uri as MockUri,
+  window,
+  workspace,
+} from "../drafts/draft-window.ts";
+import { waitFor } from "../../wait-for.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={executeCommand(){}},languages={registerWorkspaceSymbolProvider(){},async setTextDocumentLanguage(doc){return doc}},
-  FileType={File:1},FileChangeType={Changed:1,Created:2,Deleted:3},
-  FileSystemError={FileNotFound:()=>new Error("FileNotFound"),Unavailable:message=>new Error(message)},
-  Location={},Position={},SymbolInformation={},SymbolKind={};
-export class Disposable {}
-export class Range {}
-export class Selection {}
-export class WorkspaceEdit {}
-export class TabInputText {}
-export class EventEmitter {fire(){}}
-export class Uri {
-  static from(fields){return Object.assign(new Uri(),fields)}
-  static joinPath(root,...path){return Uri.from({...root,path:[root.path,...path].join("/")})}
-  with(fields){return Uri.from({...this,...fields})}
-  toString(){return this.scheme+"://"+this.authority+this.path+(this.query?"?"+this.query:"")}
-}
-export const window={registerFileDecorationProvider(){},
-  showWarningMessage(message){this.messages.push(message)},
-  async showInformationMessage(message){this.messages.push(message)},
-  setStatusBarMessage(message){this.messages.push(message)},messages:[]};
-export const workspace={
-  registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
-  registerTextDocumentContentProvider(scheme,provider){this.comparisons=provider},
-  onDidOpenTextDocument(listener){this.opened=listener},
-  onDidSaveTextDocument(listener){this.saved=listener},
-  onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
-  document(uri,text,isDirty){
-    const provider=()=>this.provider;
-    const clean=text;
-    const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty,getText:()=>text,
-      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc,contentChanges:[{}]})},
-      dirty:()=>{doc.isDirty=true;this.typed({document:doc,contentChanges:[]})},
-      back:()=>{text=clean;doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]})},
-      // Revert File reads the file while the document is still unsaved.
-      revert:async()=>{text=new TextDecoder().decode(await provider().readFile(uri));doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]})},
-      async save(){
-        // FileService.validateWriteFile: a newer file of the same size passes.
-        const stat=await provider().stat(uri);
-        if(this.meta&&this.meta.mtime<stat.mtime&&this.meta.size!==stat.size) return false;
-        await provider().writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
-        this.isDirty=false;return true},
-      // TextFileEditorModel calls a version it saved before clean, also while
-      // it is still writing a newer one.
-      undoDuringSave:async()=>{
-        const saving=provider().writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
-        text=clean;doc.version++;doc.isDirty=false;this.typed({document:doc,contentChanges:[{}]});
-        await saving;
-        this.saved(doc)}};
-    this.textDocuments.push(doc);
-    this.opened(doc);
-    return doc;
-  },
-  async openTextDocument(uri){
-    const live=this.textDocuments.find(doc=>doc.uri.toString()===uri.toString());
-    if(live) return live;
-    return this.document(uri,new TextDecoder().decode(await this.provider.readFile(uri)),false);
-  },
-};
-`);
-const { window, workspace, Uri: MockUri } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
-const { registerFiles } =
-  await import("../../../src/editor/workspace/draft-files.ts");
-const { draftEdits } =
-  await import("../../../src/editor/drafts/save-editor.ts");
-hooks.deregister();
-
-const home = "https://house.example/";
 const ref = { kind: "automation", id: "automation.hall" } as const;
 const night = { kind: "script", id: "script.night" } as const;
 
-function setup() {
-  const state = new Map<string, unknown>();
-  const secrets = new Map<string, string>();
-  const memento = {
-    keys: () => [...state.keys()],
-    get: (key: string) => state.get(key),
-    async update(key: string, value: unknown) {
-      if (value === undefined) state.delete(key);
-      else state.set(key, value);
-    },
-  };
-  const context = {
-    subscriptions: [],
-    globalState: {
-      ...memento,
-      get: (key: string, fallback?: unknown) => state.get(key) ?? fallback,
-    },
-    workspaceState: memento,
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => void secrets.set(key, value),
-      delete: async (key: string) => void secrets.delete(key),
-    },
-  } as unknown as ExtensionContext;
-  let saved: ManagedDocument = {
-    key: "42",
-    revision: "r1",
-    ownership: "managed",
-    config: { alias: "Hall", triggers: [{ trigger: "time", at: "07:00:00" }] },
-  };
-  const api: EditorAPI = {
-    choose: async () => undefined,
-    open: async () => saved,
-    async save(_home, _kind, _key, revision, config) {
-      if (revision !== saved.revision)
-        throw Object.assign(new Error("conflict"), { code: "conflict" });
-      saved = { ...saved, revision: revision + "+", config };
-      return { revision: saved.revision, loaded: true, load_error: null };
-    },
-  };
-  const remote = { home, client: { result: { capabilities: [] } } };
-  // One extension host lifetime: the same storage, fresh in-memory state.
-  const start = () => {
-    const files = registerFiles(context, api);
-    const { save } = draftEdits({
-      globalState: memento as never,
-      api,
-      files,
-      current: () => remote as never,
-      stopInspection() {},
-      refreshExplorer() {},
-      adopted() {},
-      paint() {},
-      rejected: async () => {},
-      summary: noSummary,
-      tryNow: async () => {},
-      compareOriginal: async () => {},
-      landed() {},
-      keepVersion() {},
-      putBack: { review: async () => {}, offerBefore() {} },
-      findVersion: async () => undefined,
-      combine: async () => false,
-      unanswered: async () => undefined,
-      kept() {},
-    });
-    return { files, save };
-  };
-  return {
-    start,
-    state,
-    api,
-    remoteEdit(config: ManagedDocument["config"]) {
-      saved = { ...saved, revision: "r2", config };
-    },
-    saved: () => saved,
-  };
-}
-
-type Files = ReturnType<ReturnType<typeof setup>["start"]>["files"];
+type Files = ReturnType<ReturnType<typeof draftHouse>["start"]>["files"];
 
 // Everything that goes to storage waits in one line, and so does this question.
 const stored = (files: Files) => files.localChanges();
@@ -177,7 +27,7 @@ const stored = (files: Files) => files.localChanges();
 const recovered = (files: Files, uri: Uri) =>
   waitFor("the draft of the typing", () => files.lookup(uri));
 
-async function typedThenReloaded(home_: ReturnType<typeof setup>) {
+async function typedThenReloaded(home_: ReturnType<typeof draftHouse>) {
   const first = home_.start();
   const uri: Uri = await first.files.attach(home, ref, home_.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -193,11 +43,11 @@ async function typedThenReloaded(home_: ReturnType<typeof setup>) {
 }
 
 test("unsaved typing in a managed draft can still be saved after a window reload", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
 
   const { files } = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(files, uri);
   assert.equal(files.lookup(uri)?.revision, "r1");
   assert.ok(await doc.save());
@@ -206,12 +56,12 @@ test("unsaved typing in a managed draft can still be saved after a window reload
 
 test("an open tab with typing goes along when its home was joined with another one", async () => {
   const kept = "https://kept.example/";
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   house.state.set("spook.joinedHomes", { [home]: kept });
 
   const { files } = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(files, uri);
   assert.equal(files.lookup(uri)?.home, kept);
   assert.equal(files.lookup(uri)?.revision, "r1");
@@ -230,7 +80,7 @@ test("an open tab with typing goes along when its home was joined with another o
 
 test("the same item typed in for both homes stays apart when they are joined", async () => {
   const kept = "https://kept.example/";
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const docs = [];
   for (const [from, name] of [
@@ -274,7 +124,7 @@ test("the same item typed in for both homes stays apart when they are joined", a
 
 test("typing that cannot be kept is told, and stays in its tab", async () => {
   const kept = "https://kept.example/";
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const docs = [];
   for (const from of [home, kept]) {
@@ -290,7 +140,7 @@ test("typing that cannot be kept is told, and stays in its tab", async () => {
 });
 
 test("opening it again from Home Assistant keeps the typing and the tab", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const uri = await files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -309,10 +159,10 @@ test("opening it again from Home Assistant keeps the typing and the tab", async 
 });
 
 test("saving right after the reload waits for the draft", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   assert.ok(await doc.save());
 });
 
@@ -324,14 +174,14 @@ for (const [label, at] of [
     "reopening the item from the sidebar must not hide a remote change, " +
       label,
     async () => {
-      const house = setup();
+      const house = draftHouse();
       const { uri, backup, meta } = await typedThenReloaded(house);
 
       // Somebody moves the trigger in the Home Assistant UI meanwhile.
       house.remoteEdit({ alias: "Hall", triggers: [{ trigger: "time", at }] });
 
       const { files, save } = house.start();
-      const doc = workspace.document(uri, backup, true);
+      const doc = openTab(uri, backup, true);
       doc.meta = meta;
 
       // openReference in documents.ts: api.open, attach, openRegistered.
@@ -359,7 +209,7 @@ for (const [label, at] of [
   );
 
 test("an undo while Auto Save is writing also undoes the local draft", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const uri: Uri = await files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -384,7 +234,7 @@ test("an undo while Auto Save is writing also undoes the local draft", async () 
 });
 
 test("saving leaves a draft alone that an action has changed", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const uri: Uri = await files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -398,14 +248,14 @@ test("saving leaves a draft alone that an action has changed", async () => {
 const moved = { trigger: "time", at: "08:00:00" };
 
 test("a search that reads the file first does not decide what the typing started from", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   house.remoteEdit({ alias: "Hall", triggers: [moved] });
 
   const { files: first } = house.start();
   await workspace.provider.readFile(uri);
   const read = first.lookup(uri);
-  workspace.document(uri, backup, false).dirty();
+  openTab(uri, backup, false).dirty();
   await waitFor(
     "the draft of the typing, instead of what was read",
     () => first.lookup(uri) !== read,
@@ -414,7 +264,7 @@ test("a search that reads the file first does not decide what the typing started
 
   // The second reload trusts what the first one stored.
   const { files, save } = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(files, uri);
   assert.equal(files.lookup(uri)?.revision, "r1");
   await assert.rejects(() => save(doc, files.lookup(uri)!), /changed/);
@@ -422,10 +272,10 @@ test("a search that reads the file first does not decide what the typing started
 });
 
 test("a restored tab that turns unsaved after it opened gets its draft", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   const { files } = house.start();
-  const doc = workspace.document(uri, backup, false);
+  const doc = openTab(uri, backup, false);
   assert.equal(files.lookup(uri), undefined);
   doc.dirty();
   await recovered(files, uri);
@@ -433,11 +283,11 @@ test("a restored tab that turns unsaved after it opened gets its draft", async (
 });
 
 test("Revert File after a reload brings back what Home Assistant has", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   house.remoteEdit({ alias: "Hall", triggers: [moved] });
   const { files, save } = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(files, uri);
   await doc.revert();
   assert.equal(doc.getText(), render(house.saved().config));
@@ -450,19 +300,17 @@ test("Revert File after a reload brings back what Home Assistant has", async () 
 });
 
 test("Don't Save after a reload leaves no local draft", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   const { files } = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(files, uri);
-  doc.isClosed = true;
-  workspace.textDocuments = [];
-  workspace.closed(doc);
+  doc.close();
   assert.equal(await files.hasDrafts(home), false);
 });
 
 test("typing while Home Assistant saves is no conflict after a reload", async () => {
-  const house = setup();
+  const house = draftHouse();
   const { files, save } = house.start();
   const uri = await files.attach(home, ref, house.saved());
   const doc: any = await workspace.openTextDocument(uri);
@@ -478,7 +326,7 @@ test("typing while Home Assistant saves is no conflict after a reload", async ()
   await stored(files);
 
   const next = house.start();
-  const restored = workspace.document(uri, doc.getText(), true);
+  const restored = openTab(uri, doc.getText(), true);
   await recovered(next.files, uri);
   await next.save(restored, next.files.lookup(uri)!);
   assert.equal(house.saved().config.alias, "Two");
@@ -486,7 +334,7 @@ test("typing while Home Assistant saves is no conflict after a reload", async ()
 
 // A home opened as a folder, where the filename is the entity ID.
 function mountedHome(t: { after(fn: () => void): void }) {
-  const house = setup();
+  const house = draftHouse();
   const root = MockUri.from({
     scheme: "spook",
     authority: "house",
@@ -534,7 +382,7 @@ test("an unreadable automations.yaml does not lose the address of an open tab", 
 
   const next = house.start();
   await list(next.files, listed("42"));
-  const restored = workspace.document(uri, doc.getText(), true);
+  const restored = openTab(uri, doc.getText(), true);
   await recovered(next.files, uri);
   assert.equal(next.files.lookup(uri)?.revision, "r1");
   assert.ok(await restored.save());
@@ -558,9 +406,7 @@ for (const gone of [false, true])
       await stored(files);
       await list(files, listed("43"));
       doc.isDirty = false;
-      doc.isClosed = true;
-      workspace.textDocuments = [];
-      workspace.closed(doc);
+      doc.close();
 
       await workspace.provider.readFile(uri);
       assert.equal(files.lookup(uri)?.key, "43");
@@ -570,14 +416,16 @@ for (const gone of [false, true])
 const monday = Date.parse("2026-12-07T09:00:00");
 const hour = 3_600_000;
 
-async function editTimes(files: ReturnType<ReturnType<typeof setup>["start"]>) {
+async function editTimes(
+  files: ReturnType<ReturnType<typeof draftHouse>["start"]>,
+) {
   const { found } = await files.files.localChanges(new Map());
   return found.map(({ edited }) => edited);
 }
 
 test("only typing changes when a draft was edited", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: monday });
-  const house = setup();
+  const house = draftHouse();
   const first = house.start();
   const uri: Uri = await first.files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -606,12 +454,12 @@ test("only typing changes when a draft was edited", async (t) => {
 
 test("typing that comes back after a window reload keeps its time", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: monday });
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
 
   t.mock.timers.setTime(monday + 24 * hour);
   const second = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(second.files, uri);
   assert.deepEqual(await editTimes(second), [monday]);
   assert.ok(await doc.save());
@@ -620,7 +468,7 @@ test("typing that comes back after a window reload keeps its time", async (t) =>
 
 test("typing that comes back without a time has no time", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: monday });
-  const house = setup();
+  const house = draftHouse();
   const { uri, backup } = await typedThenReloaded(house);
   for (const [key, value] of house.state)
     if (value && typeof value === "object" && "edited" in value) {
@@ -629,7 +477,7 @@ test("typing that comes back without a time has no time", async (t) => {
     }
 
   const second = house.start();
-  const doc = workspace.document(uri, backup, true);
+  const doc = openTab(uri, backup, true);
   await recovered(second.files, uri);
   assert.deepEqual(await editTimes(second), [undefined]);
   assert.ok(await doc.save());
@@ -638,7 +486,7 @@ test("typing that comes back without a time has no time", async (t) => {
 
 test("a new version from Home Assistant is not an edit", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: monday });
-  const house = setup();
+  const house = draftHouse();
   const { files } = house.start();
   const uri: Uri = await files.attach(home, ref, house.saved());
   const doc = await workspace.openTextDocument(uri);
@@ -651,7 +499,7 @@ test("a new version from Home Assistant is not an edit", async (t) => {
 });
 
 test("only what somebody changed is a difference with a draft from before", async () => {
-  const house = setup();
+  const house = draftHouse();
   const trigger = { trigger: "state", entity_id: "light.hall", to: "on" };
   house.remoteEdit({ alias: "Hall", triggers: [trigger] });
   const { files } = house.start();
@@ -672,14 +520,14 @@ test("only what somebody changed is a difference with a draft from before", asyn
 });
 
 test("undoing the typing in a draft from before leaves nothing changed", async () => {
-  const house = setup();
+  const house = draftHouse();
   const trigger = { trigger: "state", entity_id: "light.hall", to: "on" };
   house.remoteEdit({ alias: "Hall", triggers: [trigger] });
   const { uri, backup } = await typedThenReloaded(house);
   const before = render(house.saved().config).replace('"on"', "on");
 
   const { files } = house.start();
-  const doc = workspace.document(uri, before, false);
+  const doc = openTab(uri, before, false);
   doc.type(backup);
   await recovered(files, uri);
   await workspace.provider.readFile(uri);

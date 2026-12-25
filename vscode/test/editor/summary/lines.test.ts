@@ -319,9 +319,9 @@ test("a name stays whole and on its line, in any script", () => {
   );
   const [, tricked] = lines(
     ...change,
-    home("Lamp\nNot checked: nothing ‮gnihton"),
+    home("Lamp\nNot checked: nothing \u202egnihton"),
   );
-  assert.doesNotMatch(tricked, /[\n‮]/);
+  assert.doesNotMatch(tricked, /[\n\u202e]/);
   assert.match(lines(...change, home("鍵".repeat(500)))[1], /鍵… \(lock\)$/);
 });
 

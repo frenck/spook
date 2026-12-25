@@ -1,73 +1,53 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext, Uri } from "vscode";
+import type { Uri } from "vscode";
 import {
   identity,
   render,
   type EditorAPI,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
+import { home, languages, storage, workspace } from "../drafts/draft-window.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={},languages={
-  async setTextDocumentLanguage(doc, languageId) {
-    workspace.closed(doc);
-    doc.languageId=languageId;
-    workspace.opened(doc);
-    return doc;
-  }
-},FileType={File:1},FileChangeType={Changed:1},
-  FileSystemError={FileNotFound:()=>new Error("Missing file"),Unavailable:message=>new Error(message)},
-  Location={},Position={},SymbolInformation={},SymbolKind={};
-export class Disposable {}
-export class EventEmitter {fire(){}}
-export class Uri {
-  static from(fields){return Object.assign(new Uri(),fields)}
-  static parse(text){
-    const {groups}=/^(?<scheme>[^:]*):[/][/](?<authority>[^/]*)(?<path>.*)$/.exec(text);
-    return Uri.from(groups);
-  }
-  toString(){return this.scheme+"://"+this.authority+this.path}
-}
-export const window={registerFileDecorationProvider(){},showWarningMessage(){}};
-export const workspace={
-  registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
-  registerTextDocumentContentProvider(){},
-  onDidOpenTextDocument(listener){this.opened=listener},
-  onDidSaveTextDocument(){},
-  onDidChangeTextDocument(listener){this.typed=listener},onDidCloseTextDocument(listener){this.closed=listener},
-  async openTextDocument(uri){
-    const text=new TextDecoder().decode(await this.provider.readFile(uri));
-    const document={uri,languageId:"yaml",isClosed:false,isDirty:false,getText:()=>text};
-    this.textDocuments.push(document);
-    this.opened(document);
-    return document;
-  },
-  close(doc){
-    doc.isClosed=true;
-    this.textDocuments=this.textDocuments.filter(item=>item!==doc);
-    this.closed(doc);
-  },
-};
-`);
-const { workspace, languages } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, context, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, context);
-  },
-});
 const { knowConnectedHome } =
   await import("../../../src/connection/home-name.ts");
 const { registerFiles } =
   await import("../../../src/editor/workspace/draft-files.ts");
-hooks.deregister();
 
-const home = "https://house.example/";
+type Doc = { uri: Uri; languageId: string; isClosed: boolean };
+
+// VS Code opens a file as YAML first. Giving it another language closes it, and
+// opens it again.
+Object.assign(workspace, {
+  async openTextDocument(uri: Uri) {
+    const bytes = await workspace.provider.readFile(uri);
+    const text = new TextDecoder().decode(bytes);
+    const doc = {
+      uri,
+      languageId: "yaml",
+      isClosed: false,
+      isDirty: false,
+      getText: () => text,
+    };
+    workspace.textDocuments.push(doc);
+    workspace.opened(doc);
+    return doc;
+  },
+  close(doc: Doc) {
+    doc.isClosed = true;
+    workspace.textDocuments = workspace.textDocuments.filter(
+      (item: Doc) => item !== doc,
+    );
+    workspace.closed(doc);
+  },
+});
+languages.setTextDocumentLanguage = async (doc: Doc, languageId: string) => {
+  workspace.closed(doc);
+  doc.languageId = languageId;
+  workspace.opened(doc);
+  return doc;
+};
+
 const ref = { kind: "automation", id: "automation.hall" } as const;
 const item: ManagedDocument = {
   key: "42",
@@ -83,31 +63,7 @@ const submitted = "# local comment\n" + render(item.config);
 const edited = submitted.replace("Hall", "Evening");
 
 function fixture() {
-  const state = new Map<string, unknown>();
-  const secrets = new Map<string, string>();
-  const context = {
-    subscriptions: [],
-    workspaceState: {
-      keys: () => [...state.keys()],
-      get: (key: string) => state.get(key),
-      async update(key: string, value: unknown) {
-        if (value === undefined) state.delete(key);
-        else state.set(key, value);
-      },
-    },
-    globalState: { get: () => undefined },
-    secrets: {
-      async get(key: string) {
-        return secrets.get(key);
-      },
-      async store(key: string, value: string) {
-        secrets.set(key, value);
-      },
-      async delete(key: string) {
-        secrets.delete(key);
-      },
-    },
-  } as unknown as ExtensionContext;
+  const { context, state, secrets } = storage();
   const calls: unknown[] = [];
   const api: EditorAPI = {
     async choose() {
@@ -587,7 +543,9 @@ test("large reference searches evict old detached addresses without fetching YAM
       { kind: "automation", id: "automation.test_" + i },
       "test_" + i,
     );
-  await assert.rejects(workspace.provider.stat(first), /Missing file/);
+  await assert.rejects(workspace.provider.stat(first), {
+    code: "FileNotFound",
+  });
   assert.equal((await workspace.provider.stat(last)).type, 1);
   assert.deepEqual(calls, []);
 });

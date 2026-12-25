@@ -90,7 +90,7 @@ async function iconCard(value: Value, bound: Bindings) {
       );
   }
   if (choices.length)
-    card.appendMarkdown("\n\nReplace with  \n" + choices.join("   "));
+    card.appendMarkdown("\n\nReplace with  \n" + choices.join(" \u00a0 "));
   card.appendMarkdown(`\n\n$(search) [Search icons…](${search})`);
   return card;
 }

@@ -5,6 +5,7 @@ import type { ExtensionContext } from "vscode";
 import type { Away } from "../../src/connection/away.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
+import { turns as flush } from "../wait-for.ts";
 
 const api =
   "data:text/javascript," +
@@ -30,9 +31,6 @@ const contract = {
   homeassistant_min: "2026.12.1",
 };
 const home = "https://one.example/";
-const flush = async () => {
-  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
-};
 
 function host(
   t: TestContext,

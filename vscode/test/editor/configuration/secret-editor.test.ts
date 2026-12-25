@@ -1,58 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { inspect } from "node:util";
 import test from "node:test";
 import type { TextDocument, WorkspaceFolder } from "vscode";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
 
-// Stub only the VS Code classes the secret helpers build. Each stub keeps the
-// value it was given, so the assertions see what an editor would render.
-const api =
-  "data:text/javascript," +
-  encodeURIComponent(`
-  export const FileType = { File: 1, Directory: 2 };
-  export class FileSystemError extends Error {}
-  export const Uri = { joinPath: (uri, name) => uri.path + "/" + name };
-  export class Range {
-    constructor(start, end) { this.start = start; this.end = end }
-  }
-  export class Hover {
-    constructor(contents, range) { this.contents = contents; this.range = range }
-  }
-  export class MarkdownString {
-    constructor(value = "", isTrusted = false) { this.value = value; this.isTrusted = isTrusted }
-    appendText(text) { this.value += text; return this }
-    appendMarkdown(text) { this.value += text; return this }
-  }
-  export class CompletionItem {
-    constructor(label, kind) { this.label = label; this.kind = kind }
-  }
-  export class Diagnostic {
-    constructor(range, message, severity) { this.range = range; this.message = message; this.severity = severity }
-  }
-  export class CodeAction {
-    constructor(title, kind) { this.title = title; this.kind = kind }
-  }
-  export const CompletionItemKind = { Reference: 18 };
-  export const DiagnosticSeverity = { Information: 2, Warning: 1 };
-  export const CodeActionKind = { QuickFix: "quickfix" };
-  export const commands = {};
-  export const languages = {};
-  export const window = {};
-  export const workspace = {};
-`);
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return specifier === "vscode"
-      ? { shortCircuit: true, url: api }
-      : next(specifier, context);
-  },
-});
+fakeVscode();
 const { secretCatalog } =
   await import("../../../src/editor/configuration/secrets.ts");
 const { secretDiagnostics, secretHover, secretSuggestions } =
   await import("../../../src/editor/configuration/secret-editor.ts");
-hooks.deregister();
 
 const sentinel = "sentinel-secret-value";
 const configuration = "packages/hall/lights.yaml";

@@ -2,10 +2,7 @@
 // drafts and the save are the real ones. Only VS Code and the home are not.
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
-import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
-import { noSummary } from "../summary/none.ts";
-import type { ExtensionContext } from "vscode";
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type {
@@ -16,73 +13,34 @@ import type {
 import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
 import type { Landed } from "../../../src/editor/drafts/landing.ts";
+import { turns } from "../../wait-for.ts";
+import {
+  commands,
+  home,
+  saving,
+  storage,
+  window,
+  workspace,
+} from "./draft-window.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
-export const commands={executeCommand(...args){this.run.push(args)},run:[]},
-  languages={async setTextDocumentLanguage(doc){return doc}},
-  StatusBarAlignment={},ProgressLocation={},env={},Location={},Position={},SymbolInformation={},SymbolKind={},
-  FileType={File:1},FileChangeType={Changed:1},
-  FileSystemError={FileNotFound:()=>new Error("FileNotFound"),Unavailable:message=>new Error(message)};
-export class Disposable {}
-export class TabInputText {}
-export class Range {}
-export class Selection {}
-export class WorkspaceEdit {}
-export class EventEmitter {fire(){}}
-export class Uri {
-  static from(fields){return Object.assign(new Uri(),fields)}
-  toString(){return this.scheme+"://"+this.authority+this.path}
-}
-export const window={registerFileDecorationProvider(){},
-  async showWarningMessage(text,...actions){
-    this.warnings.push({text,actions:actions.map(({title})=>title)});
-    return this.choose?actions[0]:undefined},
-  showErrorMessage(text){this.warnings.push({text})},
-  setStatusBarMessage(){},showInformationMessage(){},
-  async showTextDocument(doc){this.shown.push(doc)},
-  warnings:[],shown:[]};
-export const workspace={
-  registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
-  registerTextDocumentContentProvider(){},
-  onDidOpenTextDocument(listener){this.opened=listener},
-  onDidSaveTextDocument(){},
-  onDidChangeTextDocument(listener){this.typed=listener},
-  onDidCloseTextDocument(listener){this.closed=listener},
-  async openTextDocument(uri){
-    const live=this.textDocuments.find(doc=>doc.uri.toString()===uri.toString());
-    if(live) return live;
-    let text=new TextDecoder().decode(await this.provider.readFile(uri));
-    const doc={uri,languageId:"spook-yaml",version:1,isClosed:false,isDirty:false,getText:()=>text,
-      type:(next)=>{text=next;doc.version++;doc.isDirty=true;this.typed({document:doc,contentChanges:[{text:next}]})},
-      close:()=>{doc.isClosed=true;this.textDocuments.splice(this.textDocuments.indexOf(doc),1);this.closed(doc)},
-      save:async()=>{
-        await this.provider.writeFile(uri,new TextEncoder().encode(text),{create:true,overwrite:true});
-        doc.isDirty=false;return true}};
-    this.textDocuments.push(doc);
-    this.opened(doc);
-    return doc;
-  },
-};
-`);
-const { commands, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve: (name, context, next) =>
-    name === "vscode" ? { url: stub, shortCircuit: true } : next(name, context),
-});
-const { registerFiles } =
-  await import("../../../src/editor/workspace/draft-files.ts");
 const { lostSaves } = await import("../../../src/editor/drafts/lost-save.ts");
 const { Draft } = await import("../../../src/editor/drafts/draft.ts");
-const { draftEdits } =
-  await import("../../../src/editor/drafts/save-editor.ts");
-hooks.deregister();
+const { registerFiles } =
+  await import("../../../src/editor/workspace/draft-files.ts");
 
-const home = "https://house.example/";
+commands.executeCommand = (...args: unknown[]) => commands.run.push(args);
+Object.assign(window, {
+  async showWarningMessage(text: string, ...actions: { title: string }[]) {
+    window.warnings.push({ text, actions: actions.map(({ title }) => title) });
+    return window.choose ? actions[0] : undefined;
+  },
+  showErrorMessage: (text: string) => window.warnings.push({ text }),
+  showTextDocument: async (doc: unknown) => window.shown.push(doc),
+});
+
 // Node makes a hash on another thread, and on a busy machine that takes longer
 // than any wait here. Most of these tests see that nothing happens, so there is
-// nothing to wait for either. At once, everything is done when a timer ends.
+// nothing to wait for either. At once, everything is done after a few turns.
 mock.method(
   crypto.subtle,
   "digest",
@@ -90,42 +48,21 @@ mock.method(
     Uint8Array.from(hash("sha256", data, "buffer")).buffer,
 );
 
-const settle = () => new Promise((done) => setTimeout(done, 20));
-// Looking at what is saved can take longer than that on a busy machine.
 async function looked(
   start: () => void,
   find: () => { busy: boolean } | undefined,
 ) {
   const wasBusy = find()?.busy;
   start();
-  await settle();
-  while (!wasBusy && find()?.busy) await settle();
+  await turns();
+  while (!wasBusy && find()?.busy) await turns();
 }
 const edited = "alias: Hallway\nsequence: []\n";
 
 type Reply = "stored" | "not stored";
 
 async function setup(kind: DocumentKind = "script") {
-  const state = new Map<string, unknown>();
-  const secrets = new Map<string, string>();
-  const memento = {
-    keys: () => [...state.keys()],
-    get: (key: string) => state.get(key),
-    async update(key: string, value: unknown) {
-      if (value === undefined) state.delete(key);
-      else state.set(key, value);
-    },
-  };
-  const context = {
-    subscriptions: [],
-    globalState: memento,
-    workspaceState: memento,
-    secrets: {
-      get: async (key: string) => secrets.get(key),
-      store: async (key: string, value: string) => void secrets.set(key, value),
-      delete: async (key: string) => void secrets.delete(key),
-    },
-  } as unknown as ExtensionContext;
+  const { context } = storage();
   window.warnings = [];
   window.shown = [];
   window.choose = false;
@@ -177,26 +114,14 @@ async function setup(kind: DocumentKind = "script") {
     keepVersion: (_, item, save) => history.push({ item, save }),
     settled: () => refreshed++,
   });
-  const { save } = draftEdits({
-    globalState: memento as never,
+  const save = saving({
+    globalState: context.globalState,
     api,
     files,
     current: () => remote,
-    stopInspection() {},
-    refreshExplorer() {},
-    adopted() {},
-    paint() {},
-    rejected: async () => {},
-    summary: noSummary,
-    tryNow: async () => {},
-    compareOriginal: async () => {},
     landed: (save) => landed.push(save),
     keepVersion: () => assert.fail("This home never answers a save"),
-    putBack: { review: async () => {}, offerBefore() {} },
-    findVersion: async () => undefined,
-    combine: async () => false,
     unanswered: lost.sent,
-    kept() {},
   });
 
   const ref = { kind, id: kind + ".hall" };
@@ -505,10 +430,6 @@ test("one timer waits for all the drafts that somebody is busy with", async (t) 
   await house.drop("stored");
   const [doc] = workspace.textDocuments;
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const quiet = async () => {
-    for (let i = 0; i < 20; i++)
-      await new Promise((resolve) => setImmediate(resolve));
-  };
 
   let remote: Remote | undefined;
   const reads: string[] = [];
@@ -557,16 +478,16 @@ test("one timer waits for all the drafts that somebody is busy with", async (t) 
   const goesBy = async () => {
     timers.mock.resetCalls();
     t.mock.timers.tick(250);
-    await quiet();
-    while (freed.some(({ busy }) => busy)) await quiet();
-    await quiet();
+    await turns();
+    while (freed.some(({ busy }) => busy)) await turns();
+    await turns();
     return timers.mock.callCount();
   };
   remote = here;
   // Starting and connecting can both ask for the same look.
   lost.changeHome(here);
   lost.changeHome(here);
-  await quiet();
+  await turns();
   for (let i = 0; i < 5; i++) assert.equal(await goesBy(), 1);
   assert.deepEqual(reads, []);
 

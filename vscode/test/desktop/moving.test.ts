@@ -7,7 +7,7 @@ import type { ExtensionContext } from "vscode";
 import type { Away } from "../../src/connection/away.ts";
 import type { Address, Home } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
-import { waitFor } from "../wait-for.ts";
+import { turns as flush, waitFor } from "../wait-for.ts";
 import { fingerprint } from "../../src/connection/account.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
@@ -55,10 +55,6 @@ hooks.deregister();
 const local = at("http://192.168.1.10:8123/");
 const outside = at("https://home.example/");
 const token = "refresh-token";
-
-const flush = async () => {
-  for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r));
-};
 
 function setup(
   t: TestContext,

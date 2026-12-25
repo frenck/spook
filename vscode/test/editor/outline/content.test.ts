@@ -224,7 +224,7 @@ test("a section covers its own range and a fallback covers nothing", () => {
 });
 
 test("dashboard roles point to their own labels in a linked file", () => {
-  const prefix = "# 🌤️\r\n";
+  const prefix = "# 🌤\ufe0f\r\n";
   const text = `views:
   - title: Upstairs
     subview: true

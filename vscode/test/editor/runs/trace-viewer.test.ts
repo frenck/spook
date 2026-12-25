@@ -1,56 +1,69 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import type { ExtensionContext } from "vscode";
+import type { CodeLensProvider, ExtensionContext } from "vscode";
 import type {
   RecordedVisit,
   Step,
 } from "../../../src/editor/runs/trace-data.ts";
 import type { Recording } from "../../../src/editor/runs/recording.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+import { MarkdownString } from "../../vscode.ts";
 
-const stub =
-  "data:text/javascript," +
-  encodeURIComponent(`
- export const commands={registerCommand(id,handler){this[id]=handler}};
- export const languages={registerDefinitionProvider(){},registerCodeLensProvider(_,provider){this.lenses=provider.provideCodeLenses}};
- export const window={
-   createStatusBarItem(){return this.status={show(){},hide(){}}},
-   createTextEditorDecorationType(options){return options},
-   onDidChangeActiveTextEditor(){},
- };
- export const workspace={
-   textDocuments:[],
-   registerTextDocumentContentProvider(){},
-   onDidCloseTextDocument(fn){this.close=fn},
-   openTextDocument(uri){
-     return {uri,positionAt:line=>({line}),lineAt:line=>({range:{start:{line}}})};
-   },
- };
- export const OverviewRulerLane={Left:1};
- export const Uri={joinPath:(_,dir,name)=>dir+"/"+name,from:parts=>({...parts,toString:()=>parts.authority})};
- export const env={clipboard:{async writeText(text){env.copied=text}}},ColorThemeKind={},StatusBarAlignment={},TextEditorRevealType={};
- export class EventEmitter {fire(){languages.refreshes=(languages.refreshes??0)+1} event=()=>{}}
- export class Range {constructor(start,end){this.start=start;this.end=end}}
- export class Selection extends Range {}
- export class ThemeColor {}
- export class Location {}
- export class CodeLens {constructor(range,command){this.range=range;this.command=command}}
- export class MarkdownString {
-   value="";appendText(text){this.value+=text;return this}
-   appendMarkdown(){return this}
- }
-`);
-const { commands, env, languages, window, workspace } = await import(stub);
-const hooks = registerHooks({
-  resolve(name, ctx, next) {
-    return name === "vscode"
-      ? { url: stub, shortCircuit: true }
-      : next(name, ctx);
+const { commands, env, languages, window, workspace } = fakeVscode({
+  OverviewRulerLane: { Left: 1 },
+  Uri: {
+    joinPath: (_: unknown, folder: string, name: string) => folder + "/" + name,
+    from: (parts: { authority: string }) => ({
+      ...parts,
+      toString: () => parts.authority,
+    }),
+  },
+  EventEmitter: class {
+    event = () => {};
+    fire() {
+      languages.refreshes = (languages.refreshes ?? 0) + 1;
+    }
+  },
+  // Only what is said, without the marks around it.
+  MarkdownString: class extends MarkdownString {
+    appendMarkdown() {
+      return this;
+    }
   },
 });
+commands.registerCommand = (id: string, run: unknown) => {
+  commands[id] = run;
+};
+Object.assign(languages, {
+  registerDefinitionProvider() {},
+  registerCodeLensProvider(_: unknown, provider: CodeLensProvider) {
+    languages.lenses = provider.provideCodeLenses;
+  },
+});
+Object.assign(window, {
+  createStatusBarItem: () => (window.status = { show() {}, hide() {} }),
+  createTextEditorDecorationType: (options: unknown) => options,
+  onDidChangeActiveTextEditor() {},
+});
+Object.assign(workspace, {
+  textDocuments: [],
+  registerTextDocumentContentProvider() {},
+  onDidCloseTextDocument(listener: unknown) {
+    workspace.close = listener;
+  },
+  openTextDocument: (uri: unknown) => ({
+    uri,
+    positionAt: (line: number) => ({ line }),
+    lineAt: (line: number) => ({ range: { start: { line } } }),
+  }),
+});
+env.clipboard = {
+  writeText: async (text: string) => {
+    env.copied = text;
+  },
+};
 const { registerTraceViewer } =
   await import("../../../src/editor/runs/trace-viewer.ts");
-hooks.deregister();
 
 // What a lens says of the whole run has tests of its own.
 const stepLenses = (doc: unknown): import("vscode").CodeLens[] =>

@@ -135,5 +135,5 @@ test("the name of a home is safe to show and to put in an address", () => {
   assert.equal(workspaceLabel("  Canal  House  "), "Canal House");
   assert.equal(workspaceLabel("Étage / Süd"), "Étage Süd");
   assert.equal(workspaceLabel("://@#?"), "Home Assistant");
-  assert.equal(workspaceLabel("$(alert) Home‮"), "alert Home");
+  assert.equal(workspaceLabel("$(alert) Home\u202e"), "alert Home");
 });

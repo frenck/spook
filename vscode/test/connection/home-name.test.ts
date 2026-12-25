@@ -119,7 +119,7 @@ test("a forgotten home takes its name along, also when it was connected", () => 
 });
 
 test("names somebody reads as the same are the same", () => {
-  for (const name of ["HOME", "Ｈｏｍｅ", " Home ", "Ho​me", "Home\n"]) {
+  for (const name of ["HOME", "Ｈｏｍｅ", " Home ", "Ho\u200bme", "Home\n"]) {
     knowSavedHomes([saved.first, { home: second, name }]);
     assert.deepEqual(sameNamed(first), [second], JSON.stringify(name));
   }
@@ -159,7 +159,7 @@ test("a home without a name next to one that is called like its address", () => 
 test("a name is text from outside, and stays text", () => {
   for (const [name, clean] of [
     ["  Lake\r\nHouse\t2 ", "Lake House 2"],
-    ["‮emoH⁦", "emoH"],
+    ["\u202eemoH\u2066", "emoH"],
     ["a\u0000b\u009bc", "abc"],
     ["   \n ", ""],
     [undefined, ""],
@@ -171,7 +171,7 @@ test("a name is text from outside, and stays text", () => {
   for (const name of [
     "$(trash)",
     "$$((trash)",
-    "$​(trash)",
+    "$\u200b(trash)",
     "$$$(((x)",
     "$$(( x",
   ]) {
@@ -186,7 +186,7 @@ test("a name is text from outside, and stays text", () => {
   }
 
   // Without anything to read, it is not a name.
-  knowSavedHomes([{ home: first, name: "​‮", chosenName: "\n" }]);
+  knowSavedHomes([{ home: first, name: "\u200b\u202e", chosenName: "\n" }]);
   assert.equal(homeName(first), "first.example");
 });
 

@@ -5,6 +5,7 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext, MessageItem, Uri } from "vscode";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { turns as flush } from "../wait-for.ts";
 
 const api =
   "data:text/javascript," +
@@ -31,10 +32,6 @@ const contract = {
 };
 const home = "http://homeassistant.local:8123/";
 const gone = Object.assign(new Error("private"), { code: "EHOSTUNREACH" });
-
-const flush = async () => {
-  for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r));
-};
 
 function socket(missing = false) {
   const s: any = {
