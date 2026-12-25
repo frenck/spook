@@ -129,7 +129,7 @@ export function conditionRewrite(
     )
   )
     return;
-  // Rewriting the row would lose what someone noted in it.
+  // Rewriting the row would lose the comments in it.
   if (hasComment(lines)) return;
 
   const conditions = normalConditions(template.value);

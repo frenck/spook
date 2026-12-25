@@ -128,7 +128,8 @@ export function registerAudit(
       const title = (...parts: unknown[]) =>
         [...new Set([...parts, ...partial])].filter(Boolean).join(" · ");
       const show = t("Show Ignored");
-      // Behind a full list nobody looked, so then there is no number to tell.
+      // Behind a full list Spook did not look, so then there is no number to
+      // tell.
       const leftAlone =
         ignored.length &&
         (limited

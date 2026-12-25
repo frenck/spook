@@ -48,7 +48,8 @@ export function registerSceneRoom(
     return draft?.kind === "scene" ? draft : undefined;
   }
 
-  // The states of this moment, or nothing when somebody left in between.
+  // The states of this moment, or nothing when the connection changed in
+  // between.
   async function states(draft: Draft) {
     const remote = current();
     if (remote?.home !== draft.home)

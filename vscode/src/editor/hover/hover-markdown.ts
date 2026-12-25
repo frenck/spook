@@ -1,16 +1,9 @@
-import {
-  ColorThemeKind,
-  commands,
-  env,
-  MarkdownString,
-  Uri,
-  window,
-  workspace,
-} from "vscode";
+import { commands, env, MarkdownString, Uri, window, workspace } from "vscode";
 
 import { locale, t } from "../../i18n.ts";
 import { documentationUrl } from "../home/documentation.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { isDark } from "../icons/dark-theme.ts";
 import { iconImage } from "../icons/icon-drawings.ts";
 import { attributeHandle } from "./attribute-link.ts";
 import { cardIcon, compact, type HoverCard } from "./hover-card.ts";
@@ -18,12 +11,7 @@ import { cardIcon, compact, type HoverCard } from "./hover-card.ts";
 export async function cardImage(data: HomeData, name?: string, size = 16) {
   if (!name || !data.icons) return;
   const paths = await data.icons([name]).catch(() => undefined);
-  const theme = window.activeColorTheme.kind;
-  return iconImage(
-    paths?.get(name),
-    theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast,
-    size,
-  );
+  return iconImage(paths?.get(name), isDark(), size);
 }
 
 export async function hoverImage(data: HomeData, card: HoverCard, id: string) {
@@ -147,6 +135,14 @@ function entityLinks(home: HomeData, handle: string, question?: string) {
   return [row];
 }
 
+function documentationLabel(path: string) {
+  if (path === "spook") return t("Spook documentation");
+  if (path.startsWith("/actions/")) return t("Action documentation");
+  return path.startsWith("/integrations/")
+    ? t("Integration documentation")
+    : t("Home Assistant documentation");
+}
+
 // Keep home-provided text separate from the only trusted part of the hover.
 export function hoverContents(
   card: HoverCard,
@@ -171,16 +167,8 @@ export function hoverContents(
   if (!path || !documentationUrl(path))
     return links.length ? [body, ...links] : body;
   const args = encodeURIComponent(JSON.stringify([path]));
-  const label =
-    path === "spook"
-      ? t("Spook documentation")
-      : path.startsWith("/actions/")
-        ? t("Action documentation")
-        : path.startsWith("/integrations/")
-          ? t("Integration documentation")
-          : t("Home Assistant documentation");
   const link = new MarkdownString("$(book) [", true)
-    .appendText(label)
+    .appendText(documentationLabel(path))
     .appendMarkdown(`](command:${openDocs}?${args})`);
   link.isTrusted = { enabledCommands: [openDocs] };
   return [body, ...links, link];

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Rendered } from "../../../../src/editor/templates/answer.ts";
+import type { RenderOutcome } from "../../../../src/editor/templates/answer.ts";
 import { macroDefinitions } from "../../../../src/editor/templates/macros/definitions.ts";
 import {
   asked,
@@ -27,7 +27,7 @@ function call(source: string, given: Values) {
   return lines.at(-2);
 }
 
-function told(source: string, output: Rendered, given = values({})) {
+function told(source: string, output: RenderOutcome, given = values({})) {
   const [macro] = macroDefinitions(source);
   return tryText({
     home: "Home",

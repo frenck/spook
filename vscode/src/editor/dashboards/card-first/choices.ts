@@ -92,16 +92,18 @@ async function roomChoices(
     const others = words.filter((word) => !own.includes(word));
     if (others.length === words.length) continue;
 
-    const shown = (registry.members("area", area.id) ?? []).filter((id) => {
+    const shown = (registry.members("area", area.id) ?? []).flatMap((id) => {
+      const state = states.get(id);
       const target = registry.lookup("entity", id);
-      return states.has(id) && !target?.disabled && !target?.hidden;
+      return state && !target?.disabled && !target?.hidden
+        ? [{ id, name: state.name ?? id }]
+        : [];
     });
     const groups = roomDomains.flatMap((domain) => {
       const ids = shown
-        .filter((id) => id.startsWith(domain + "."))
-        .sort((a, b) =>
-          compareText(states.get(a)!.name ?? a, states.get(b)!.name ?? b),
-        );
+        .filter(({ id }) => id.startsWith(domain + "."))
+        .sort((a, b) => compareText(a.name, b.name))
+        .map(({ id }) => id);
       return ids.length ? [{ domain, ids }] : [];
     });
 

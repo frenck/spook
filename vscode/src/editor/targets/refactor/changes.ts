@@ -37,20 +37,24 @@ function draftName(file: SearchFile) {
 export async function managedFiles(
   remote: Remote,
   id: string,
-  openFiles: (home: string) => SearchFile[],
-  referenceUri: DraftFiles["referenceUri"],
-  current: () => boolean,
-  cancelled: () => boolean,
+  sources: {
+    openFiles: (home: string) => SearchFile[];
+    files: Pick<DraftFiles, "referenceUri">;
+  },
+  { current, cancelled }: Record<"current" | "cancelled", () => boolean>,
 ) {
   const saved = await savedFiles(remote, id);
   const files: Candidate[] = [];
-  if (current() && !cancelled()) {
-    for (const file of overlayFiles(saved.files, openFiles(remote.home))) {
-      if (!current() || cancelled()) break;
+  if (!cancelled()) {
+    for (const file of overlayFiles(
+      saved.files,
+      sources.openFiles(remote.home),
+    )) {
+      if (cancelled()) break;
       if (!file.text.includes(id)) continue;
       const name = draftName(file);
       files.push({
-        uri: await referenceUri(remote.home, file.ref, file.key),
+        uri: await sources.files.referenceUri(remote.home, file.ref, file.key),
         label: name || documentFilename(file.ref),
         description: t(file.ref.kind) + " · " + file.ref.id,
         managed: file,

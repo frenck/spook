@@ -1,7 +1,8 @@
 import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../../i18n.ts";
-import { optionItem } from "../../completion/completion-items.ts";
+import { optionText } from "../../completion/completion-items.ts";
+import { suggestValues } from "../../completion/required-command.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stateSuggestions } from "../../home/state-suggestions.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
@@ -35,8 +36,7 @@ export async function visibilityItems(
         const item = new CompletionItem(value, CompletionItemKind.Value);
         item.detail = detail ? entity.id + " · " + detail : entity.id;
         item.range = range;
-        item.insertText =
-          space + optionItem({ value }, slot.quote).insertText + close;
+        item.insertText = space + optionText({ value }, slot.quote) + close;
         return item;
       });
   }
@@ -90,10 +90,7 @@ export async function visibilityItems(
           "weekdays",
         ].includes(name)
       )
-        item.command = {
-          command: "editor.action.triggerSuggest",
-          title: t("Suggest values"),
-        };
+        item.command = suggestValues();
       return item;
     });
 }

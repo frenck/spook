@@ -50,7 +50,7 @@ export function visibilityPosition(
   if (!prefix) return;
   const [, field, q, left] = prefix;
   const quote = q as Position["quote"];
-  const right = /^[\w.-]*/.exec(after)![0];
+  const right = after.slice(0, after.search(/[^\w.-]|$/));
   const closed = quote && after[right.length] === quote;
   const rest = after.slice(right.length + (closed ? 1 : 0));
   const colon = !field && /^ *:/.test(rest);

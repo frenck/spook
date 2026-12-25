@@ -1,10 +1,13 @@
-import { mapping } from "../../protocol/values.ts";
-import { inputSuggestions } from "../completion/action-fields.ts";
-import { optionItem } from "../completion/completion-items.ts";
+import {
+  inputSuggestions,
+  platformInputFields,
+} from "../completion/action-fields.ts";
+import { fieldKey, optionText } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { operationCard } from "../hover/input-cards.ts";
 import type { TargetSlot } from "../target-insertion/target-slot.ts";
+import { targetField } from "./action-model.ts";
 
 export async function platformFields(
   data: HomeData,
@@ -12,15 +15,9 @@ export async function platformFields(
   id: string,
   meta: Record<string, unknown> | undefined,
 ) {
-  const metadata = new Map<string, Record<string, unknown>>();
-  if (mapping(meta?.fields))
-    for (const [key, field] of Object.entries(meta.fields))
-      if (/^[a-z_][a-z0-9_]*$/.test(key) && mapping(field))
-        metadata.set(key, field);
-
   const modern = id.includes(".");
   return inputSuggestions(
-    metadata,
+    platformInputFields(meta),
     modern ? [] : scope === "trigger" ? ["trigger", "platform"] : ["condition"],
     await data.platforms.schema(scope, id),
   );
@@ -35,12 +32,7 @@ export async function platformDetails(
   if (!meta) return;
 
   const fields = await platformFields(data, scope, id, meta);
-  const target =
-    id.includes(".") && mapping(meta.target)
-      ? "device" in meta.target && !("entity" in meta.target)
-        ? "device_id"
-        : "entity_id"
-      : undefined;
+  const target = id.includes(".") ? targetField(meta.target) : undefined;
   return {
     scope,
     id,
@@ -69,8 +61,7 @@ export function platformInputs(
   const modern = id.includes(".");
   if (modern && required.length) lines.push("options:");
   for (const field of required) {
-    const key = optionItem({ value: field.id }, "").insertText;
-    lines.push((modern ? "  " : "") + key + ": $" + ++index);
+    lines.push((modern ? "  " : "") + fieldKey(field.id) + ": $" + ++index);
   }
   return lines;
 }
@@ -81,10 +72,7 @@ export function platformSnippet(
   targetValue?: string,
 ) {
   const lines = [
-    "- " +
-      details.scope +
-      ": " +
-      optionItem({ value: details.id }, "").insertText,
+    "- " + details.scope + ": " + optionText({ value: details.id }, ""),
     ...platformInputs(details, targetValue).map((line) => "  " + line),
   ];
   return prefix + lines.join("\n" + indent);

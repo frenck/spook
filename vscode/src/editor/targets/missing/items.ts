@@ -28,8 +28,8 @@ export function itemKey({ kind, id }: Pick<MissingItem, "kind" | "id">) {
   return kind + ":" + id;
 }
 
-// What somebody chooses for a device or a place helps to find the entities
-// that belong to it, so entities are asked last.
+// The replacement of a device or a place helps to find the entities that belong
+// to it, so entities are asked last.
 const order: TargetKind[] = ["device", "area", "floor", "label", "entity"];
 
 // A change inside an anchor reaches every alias of it, so that stays as it is.

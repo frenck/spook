@@ -21,7 +21,8 @@ export type Suggestion = {
   replaceQuotes?: boolean;
 };
 
-function optionText(option: Option, quote: string) {
+// How YAML writes a value, inside the quotes that are there already.
+export function optionText(option: Option, quote: string) {
   const { value } = option;
   if (option.type) return value;
   if (quote === "'") return value.replaceAll("'", "''");

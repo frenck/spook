@@ -146,17 +146,13 @@ export function cardAt(text: string, offset: number) {
   operations.push("copy");
 
   function edit(operation: Exclude<Operation, "copy">) {
-    if (!operations.includes(operation)) return;
     const duplicate = operation === "duplicate";
-    const left = operation === "up" ? previous! : block;
-    const right = operation === "down" ? next! : block;
-    const gap = duplicate
-      ? list.flow
-        ? ", "
-        : text.includes("\r\n")
-          ? "\r\n"
-          : "\n"
-      : text.slice(left.end, right.start);
+    const left = operation === "up" ? previous : block;
+    const right = operation === "down" ? next : block;
+    if (!operations.includes(operation) || !left || !right) return;
+    const newline = text.includes("\r\n") ? "\r\n" : "\n";
+    const between = list.flow ? ", " : newline;
+    const gap = duplicate ? between : text.slice(left.end, right.start);
     const replacement = right.raw + gap + left.raw;
     const result =
       text.slice(0, left.start) + replacement + text.slice(right.end);
@@ -170,7 +166,7 @@ export function cardAt(text: string, offset: number) {
       list.items[index] = original[other];
       list.items[other] = card;
     }
-    const expected = doc.toJS({ maxAliasCount: 0 });
+    const expected: unknown = doc.toJS({ maxAliasCount: 0 });
     list.items = original;
     if (!matchesDashboardYaml(result, expected)) return;
     const cursor =

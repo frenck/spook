@@ -117,11 +117,9 @@ export function catalogDragAndDrop(
           if (!current()) return;
 
           const plan = await planInsertion(
-            data,
-            node,
-            doc,
-            offset,
             resolve,
+            { doc, offset },
+            { data, node },
             current,
           );
           if (!plan) return;

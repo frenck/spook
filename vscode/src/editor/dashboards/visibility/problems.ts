@@ -1,7 +1,7 @@
 import { isAlias, isNode, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
-import { typo } from "../../validation/input-schema.ts";
+import { onlyTypo } from "../../validation/input-schema.ts";
 import { literal, type Problem } from "../dashboard-problem.ts";
 import { referenceSource } from "../reference-source.ts";
 import { conditionFields, conditionTypes } from "./catalog.ts";
@@ -15,11 +15,8 @@ function correction(
 ): Problem | undefined {
   const { start, end, value } = token;
   if (Object.hasOwn(choices, value)) return;
-  const matches = Object.keys(choices).filter((name) =>
-    typo(value.toLowerCase(), name),
-  );
-  if (matches.length !== 1) return;
-  const replacement = matches[0];
+  const replacement = onlyTypo(value, Object.keys(choices));
+  if (!replacement) return;
   return {
     start,
     end,

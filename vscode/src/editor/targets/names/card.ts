@@ -3,7 +3,7 @@ import { MarkdownString } from "vscode";
 import { type Away, awayNotice } from "../../../connection/away.ts";
 import { compareNames, countText, t } from "../../../i18n.ts";
 import { compact } from "../../hover/hover-card.ts";
-import { countWords, type Reached } from "../reach/words.ts";
+import { countWords, type ReachedEntities } from "../reach/words.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { Target, TargetKind } from "../target-registry.ts";
 import type { TargetPlace } from "./place.ts";
@@ -17,7 +17,7 @@ const shown = 10;
 // The entities behind a number, for a hover over it or over the ID it is about.
 export function reachedCard(
   { kind, id }: TargetReference,
-  reached: Reached,
+  reached: ReachedEntities,
   registry: Registry,
   away?: Away,
   // Where the full list is about, when there is one to open.

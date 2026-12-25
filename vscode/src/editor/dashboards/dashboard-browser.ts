@@ -5,6 +5,7 @@ import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { Draft, EditorAPI } from "../drafts/draft.ts";
 import { dashboardLink } from "./dashboard-link.ts";
+import { isDashboardId } from "./dashboard-path.ts";
 
 export async function showDashboard(
   doc: TextDocument,
@@ -81,7 +82,7 @@ export async function showGeneratedDashboard(
   id: string,
   current: () => Remote | undefined,
 ) {
-  if (current() !== remote || !/^[a-z0-9_-]+$/.test(id)) return;
+  if (current() !== remote || !isDashboardId(id)) return;
   const open = t("View in Home Assistant");
   const answer = await window.showInformationMessage(
     t(

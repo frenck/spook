@@ -1,6 +1,6 @@
 import { isScalar } from "yaml";
 
-import { optionItem } from "../../completion/completion-items.ts";
+import { optionText } from "../../completion/completion-items.ts";
 import { typedCards } from "../card-field-position.ts";
 import { coreLists, coreOptions } from "./core.ts";
 import { displayOptions } from "./display.ts";
@@ -35,9 +35,7 @@ export function cardOptionPosition(text: string, offset: number) {
     .map((choice) => {
       const bool = typeof choice === "boolean";
       const label = String(choice);
-      const insertText = bool
-        ? label
-        : optionItem({ value: label }, quote).insertText;
+      const insertText = bool ? label : optionText({ value: label }, quote);
       return {
         label,
         start: start - (bool ? quote.length : 0),

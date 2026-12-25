@@ -3,16 +3,15 @@ import test from "node:test";
 
 import { parse } from "yaml";
 
-import {
-  actionSlot,
-  actionSnippet,
-} from "../../../src/editor/actions/action-insertion.ts";
+import { actionSnippet } from "../../../src/editor/actions/action-insertion.ts";
 import {
   actionDetails,
   actionGroups,
 } from "../../../src/editor/actions/action-model.ts";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { targetSlot } from "../../../src/editor/target-insertion/target-slot.ts";
 
 function host() {
   const calls: string[] = [];
@@ -62,6 +61,11 @@ function host() {
     ["action.schema"],
   );
   return { data, calls };
+}
+
+function actionSlot(source: CompletionSource, offset: number) {
+  const slot = targetSlot(source, offset);
+  return slot?.kind === "action" ? slot : undefined;
 }
 
 function slot(

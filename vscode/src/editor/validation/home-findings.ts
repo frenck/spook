@@ -1,7 +1,7 @@
-import type { Range } from "vscode";
 import {
   Diagnostic,
   DiagnosticSeverity,
+  type Range,
   Selection,
   type TextDocument,
   window,
@@ -41,7 +41,7 @@ export function firstProblem(items: Diagnostic[]): Diagnostic | undefined {
   );
 }
 
-// Only when somebody is still looking at it.
+// Only when it is still on the screen.
 export function goTo(doc: TextDocument, range: Range) {
   const editor = window.activeTextEditor;
   if (editor?.document !== doc) return;

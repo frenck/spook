@@ -4,6 +4,7 @@ import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { requireSpook } from "../../too-old.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { isDashboardId, isSearchablePath } from "../dashboard-path.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 import { savedLinks } from "../saved-links.ts";
 
@@ -20,11 +21,7 @@ export async function managedLinks(
   current: () => boolean,
 ): Promise<TextDocument[]> {
   requireSpook(remote, "editor.search", "dashboardLinks");
-  if (
-    [...path].length > 200 ||
-    !/^\/[a-z0-9_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)?$/u.test(path) ||
-    path.endsWith("/hass-unused-entities")
-  )
+  if (!isSearchablePath(path))
     throw new Error(t("This dashboard path cannot be checked safely."));
 
   const { home } = remote;
@@ -84,7 +81,7 @@ export async function managedLinks(
   const candidates = new Map(saved.files.map(({ key, text }) => [key, text]));
   function overlay(id: string, text: string | undefined) {
     if (id === destination) return;
-    if (text === undefined || !/^[a-z0-9_-]+$/.test(id))
+    if (text === undefined || !isDashboardId(id))
       throw new Error(t("Could not read a local dashboard draft."));
     const index = dashboardIndex(text, id);
     if (

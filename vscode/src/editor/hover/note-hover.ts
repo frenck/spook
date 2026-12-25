@@ -119,7 +119,7 @@ export function aliasPlace(
   return span && { kind: "entity", id: draft.ref.id, ...span, own: true };
 }
 
-// Where the alias of all of it is, when that is what somebody is on.
+// Where the alias of all of it is, when the cursor is on that.
 export function aliasSpan(root: unknown, offset: number) {
   if (!isMap(root)) return;
   const pair = root.items.find(

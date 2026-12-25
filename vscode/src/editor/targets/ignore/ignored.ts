@@ -96,9 +96,9 @@ export function readAnswers(raw: unknown) {
   return answers;
 }
 
-// What a rule that is off or an item that is left out would have found, nobody
-// knows. Then it has to be saved at least: what somebody only just wrote, no
-// rule has looked at.
+// The home does not say what a rule that is off, or an item that is left out,
+// would have found. Then it has to be saved at least: at what was only just
+// written, no rule has looked.
 export function verdict(
   answer: Answer | undefined,
   { finds, id }: Missing,

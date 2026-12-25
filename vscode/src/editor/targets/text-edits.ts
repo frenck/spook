@@ -1,5 +1,5 @@
 // How often a text names this, and not something longer with this in it. What
-// can be part of a longer name is up to whoever asks.
+// can be part of a longer name is up to the caller.
 export function mentions(text: string, id: string, partOfName: RegExp) {
   let count = 0;
   for (

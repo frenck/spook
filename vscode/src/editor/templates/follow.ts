@@ -6,7 +6,7 @@ export const slow = 1000;
 export const rest = 60_000;
 
 // What one template comes out to, from now on. One that takes long stops after
-// its first result: whoever asked decides when it runs again.
+// its first result: the caller decides when it runs again.
 export function followTemplate(
   client: Pick<EditorClient, "subscribe">,
   template: string,

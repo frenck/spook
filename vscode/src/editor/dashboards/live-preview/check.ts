@@ -9,18 +9,18 @@ import {
 } from "yaml";
 
 import type { Span } from "../../yaml/spans.ts";
-import { same } from "./plan.ts";
+import { same } from "./compare.ts";
 import { Refusal } from "./refusal.ts";
-import type { Shown } from "./shown.ts";
+import type { ShownDashboard } from "./shown.ts";
 
-type Found = { what: string; at: number };
+type InventoryItem = { what: string; at: number };
 
 // The tags of Home Assistant, in case one ends up as plain text.
 const lostTag = /^!(?:include(?:_dir_\w+)?|secret|env_var|input)(?:\s|$)/;
 
 // The comments in a piece of YAML. What looks like one in a text is none.
-export function commentsIn(text: string): Found[] {
-  const found: Found[] = [];
+export function commentsIn(text: string): InventoryItem[] {
+  const found: InventoryItem[] = [];
   function look(token: unknown) {
     if (Array.isArray(token)) return token.forEach(look);
     if (!token || typeof token !== "object") return;
@@ -34,11 +34,11 @@ export function commentsIn(text: string): Found[] {
 }
 
 // Everything in the YAML that the page does not know of, or not as what it is.
-function inventory(text: string, { doc, meaning }: Shown) {
+function inventory(text: string, { doc, meaning }: ShownDashboard) {
   const comments = commentsIn(text);
-  const tags: Found[] = [];
-  const anchors: Found[] = [];
-  const aliases: Found[] = [];
+  const tags: InventoryItem[] = [];
+  const anchors: InventoryItem[] = [];
+  const aliases: InventoryItem[] = [];
   // Text that only looks like a tag, and what Spook puts on the page itself.
   const odd: string[] = [];
   // What Home Assistant does not take. It wants every name once, and before
@@ -97,24 +97,25 @@ function holds(all: readonly string[], wanted: readonly string[]) {
   return true;
 }
 
-type Checked = {
+type ChangeToCheck = {
   before: string;
   after: string;
-  read: (text: string) => Shown;
+  read: (text: string) => ShownDashboard;
   // What the page asked for. Not known when the text is newer than the page.
   config?: unknown;
   // What went on purpose, with everything in it.
   gone: readonly Span[];
-  // Values that somebody replaced. A comment in there was not theirs to lose.
+  // Values that the page replaced. A comment in there can go only when it is a
+  // part of the value.
   replaced: readonly Span[];
 };
 
 // The last look at a change, at the very text that ends up in the document.
 // Whatever went wrong before this, here it stops: no change is better than one
 // that loses something.
-export function checkChange(change: Checked) {
+export function checkChange(change: ChangeToCheck) {
   const { before, after, read, config, gone, replaced } = change;
-  let shown: Shown;
+  let shown: ShownDashboard;
   try {
     shown = read(after);
   } catch {
@@ -123,9 +124,9 @@ export function checkChange(change: Checked) {
   const old = inventory(before, read(before));
   const now = inventory(after, shown);
 
-  const left = (found: Found[], ...ranges: (readonly Span[])[]) =>
+  const left = (found: InventoryItem[], ...ranges: (readonly Span[])[]) =>
     found.filter(({ at }) => !isIn(ranges.flat(), at)).map(({ what }) => what);
-  const all = (found: Found[]) => found.map(({ what }) => what);
+  const all = (found: InventoryItem[]) => found.map(({ what }) => what);
 
   if (
     !holds(old.wrong, now.wrong) ||

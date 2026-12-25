@@ -1,16 +1,11 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  type Position,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind } from "vscode";
 
-import { t } from "../../i18n.ts";
+import type { HoverCard } from "../hover/hover-card.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
-import { rangeOf } from "../yaml/ranges.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Suggestion } from "./completion-items.ts";
-import { completeInputs } from "./required-command.ts";
-import type { CompletionSource } from "./source.ts";
+import type { SourceRequest } from "./request.ts";
+import { completeInputs, suggestValues } from "./required-command.ts";
 
 const kinds = {
   action: CompletionItemKind.Function,
@@ -19,15 +14,17 @@ const kinds = {
   option: CompletionItemKind.EnumMember,
 };
 
-// The card of an entity is only made for the item somebody looks at.
-export const cards = new WeakMap<
-  CompletionItem,
-  () => ReturnType<typeof cardMarkdown>
->();
+const cards = new WeakMap<CompletionItem, () => HoverCard>();
+
+// Making a card costs time, so that waits until the person typing looks at the
+// item.
+export function attachCard(item: CompletionItem, card: () => HoverCard) {
+  cards.set(item, card);
+}
 
 export function showCard(item: CompletionItem) {
   const card = cards.get(item);
-  if (card) item.documentation = card();
+  if (card) item.documentation = cardMarkdown(card());
   return item;
 }
 
@@ -42,25 +39,22 @@ function titleOf(suggestion: Suggestion) {
 // the suggestions start on a line of their own below it.
 export function renderSuggestions(
   suggestions: Suggestion[],
-  doc: TextDocument,
-  cursor: Position,
-  { text, start }: CompletionSource,
-  span: { start: number; end: number },
+  { doc, position, source, range: rangeIn }: SourceRequest,
+  span: Span,
   indent?: string,
 ) {
-  const range = rangeOf(doc, span, start);
+  const range = rangeIn(span);
 
   // Nothing comes after the key yet, so its mapping can start below it.
   const opens = () =>
-    !text.slice(span.start, span.end).includes(":") &&
-    !doc.lineAt(cursor).text.slice(range.end.character).trim();
+    !source.text.slice(span.start, span.end).includes(":") &&
+    !doc.lineAt(position).text.slice(range.end.character).trim();
 
   return suggestions.map((suggestion) => {
     const { kind, label, entityPreview } = suggestion;
     const item = new CompletionItem(titleOf(suggestion), kinds[kind]);
     item.filterText = suggestion.filterText;
-    if (entityPreview)
-      cards.set(item, () => cardMarkdown(entityPreview.card()));
+    if (entityPreview) attachCard(item, () => entityPreview.card());
     else {
       item.detail = suggestion.detail;
       item.documentation = suggestion.description;
@@ -68,7 +62,7 @@ export function renderSuggestions(
 
     item.insertText = suggestion.insertText ?? label;
     item.range = suggestion.replaceQuotes
-      ? rangeOf(doc, { start: span.start - 1, end: span.end + 1 }, start)
+      ? rangeIn({ start: span.start - 1, end: span.end + 1 })
       : range;
     if (indent !== undefined) {
       item.keepWhitespace = true;
@@ -77,17 +71,12 @@ export function renderSuggestions(
     if (suggestion.required || ("exclude" in span && label === "entity_id"))
       item.sortText = "!" + label;
 
-    let { suggestValues } = suggestion;
+    if (suggestion.suggestValues) item.command = suggestValues();
     if (suggestion.opensMapping && opens()) {
       item.keepWhitespace = true;
       item.insertText = label + ":\n" + " ".repeat(range.start.character + 2);
-      suggestValues = true;
+      item.command = suggestValues();
     }
-    if (suggestValues)
-      item.command = {
-        command: "editor.action.triggerSuggest",
-        title: t("Suggest values"),
-      };
     if (kind === "action") item.command = completeInputs();
     return item;
   });

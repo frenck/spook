@@ -10,7 +10,10 @@ export function attributeHandle(home: HomeData, id: string) {
   if (!entries) return;
   const handle = crypto.randomUUID();
   entries.set(handle, id);
-  if (entries.size > 32) entries.delete(entries.keys().next().value!);
+  if (entries.size > 32) {
+    const [oldest] = entries.keys();
+    entries.delete(oldest);
+  }
   return handle;
 }
 

@@ -1,16 +1,12 @@
 import {
-  CodeAction,
   CodeActionKind,
   commands,
-  Diagnostic,
-  DiagnosticSeverity,
   type ExtensionContext,
   languages,
   type TextDocument,
   type Uri,
   window,
   workspace,
-  WorkspaceEdit,
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
@@ -23,77 +19,21 @@ import { possibleCredential } from "../configuration/credentials.ts";
 import { configurationYaml, type Section } from "../configuration/sections.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { tellTooOld } from "../open-update.ts";
-import { sayMissing } from "../targets/ignore/missing.ts";
-import {
-  calmProblems,
-  showEveryProblem,
-} from "../validation/calm/calm-problems.ts";
-import { rangeOf } from "../yaml/ranges.ts";
-import { validatedStateEdit } from "./state-edit.ts";
+import { showEveryProblem } from "../validation/calm/calm-problems.ts";
 import { checkTemplates } from "./template-check.ts";
-
-const severity = {
-  error: DiagnosticSeverity.Error,
-  warning: DiagnosticSeverity.Warning,
-  info: DiagnosticSeverity.Information,
-};
+import {
+  type Finding,
+  type Scope,
+  TemplateFindings,
+} from "./template-findings.ts";
 
 type LinkedSource = { sections: Section[]; current(): boolean };
-type Scope = { kind: Draft["kind"]; text: string; start: number };
-type Finding = Awaited<ReturnType<typeof checkTemplates>>[number] & {
-  scope: Scope;
-};
+type ResolveSource = (doc: TextDocument) => Promise<LinkedSource | undefined>;
 
 // The home gets no more requests than this for one file.
 const maxSections = 24;
 
-// The findings as problems, and which of them a Quick Fix can change.
-function problemsOf(doc: TextDocument, findings: Finding[]) {
-  const candidates = new Map<Diagnostic, Finding>();
-  const items = findings.map((finding) => {
-    const { message, renamed, severity: level } = finding;
-    const item = new Diagnostic(
-      rangeOf(doc, finding),
-      message,
-      severity[level],
-    );
-    item.source = "Spook templates";
-    if (finding.missing) sayMissing(item, finding.missing);
-    if (renamed) item.code = "template.renamed";
-    if (finding.stateFix) {
-      item.code = "template.state";
-      candidates.set(item, finding);
-    }
-    return item;
-  });
-  return { items, candidates };
-}
-
-// Local checks may arrive first or last, or be disabled independently.
-// Keep the diagnostic with the Quick Fix only at the identical span.
-function withoutLocal(
-  doc: TextDocument,
-  items: Diagnostic[],
-  findings: Finding[],
-) {
-  const local = new Set<string>();
-  for (const { source, code, range } of languages.getDiagnostics(doc.uri)) {
-    if (
-      source !== "Spook" ||
-      (code !== "action.unknown" && code !== "target.missing")
-    )
-      continue;
-    local.add(
-      [code, doc.offsetAt(range.start), doc.offsetAt(range.end)].join(":"),
-    );
-  }
-  return items.filter((_, index) => {
-    const { localCode, start, end } = findings[index];
-    return !localCode || !local.has([localCode, start, end].join(":"));
-  });
-}
-
-// For somebody who asked for the check.
+// For the person who asked for the check.
 function tellOutcome(scopes: number, findings: number) {
   if (scopes > maxSections)
     void window.showWarningMessage(
@@ -112,40 +52,65 @@ function tellOutcome(scopes: number, findings: number) {
     );
 }
 
-export function registerTemplateChecks(
-  context: ExtensionContext,
-  lookup: (uri: Uri) => Draft | undefined,
-  resolve?: (doc: TextDocument) => Promise<LinkedSource | undefined>,
-) {
-  const issues = calmProblems("spook-templates");
-  const reconcile = new Map<string, () => void>();
-  const pending = new Map<TextDocument, ReturnType<typeof setTimeout>>();
-  let fixes = new WeakMap<
+const isVisible = (doc: TextDocument) =>
+  window.visibleTextEditors.some((editor) => editor.document === doc);
+
+// Asks the home about the templates of a file, a moment after the last change.
+class TemplateChecks {
+  private readonly findings: TemplateFindings;
+  private readonly pending = new Map<
     TextDocument,
-    {
-      draft?: Draft;
-      current: () => boolean;
-      candidates: Map<Diagnostic, Finding>;
-    }
+    ReturnType<typeof setTimeout>
   >();
-  const requests = new WeakMap<TextDocument, object>();
-  let remote: Remote | undefined;
-  let generation = 0;
+  private readonly requests = new WeakMap<TextDocument, object>();
+  private readonly lookup: (uri: Uri) => Draft | undefined;
+  private readonly resolve?: ResolveSource;
+  private remote?: Remote;
+  private generation = 0;
 
-  const file = (doc: TextDocument) =>
-    !!resolve && doc.uri.scheme !== "spook" && /\.ya?ml$/i.test(doc.uri.path);
-  const visible = (doc: TextDocument) =>
-    window.visibleTextEditors.some((editor) => editor.document === doc);
+  constructor(
+    findings: TemplateFindings,
+    lookup: (uri: Uri) => Draft | undefined,
+    resolve?: ResolveSource,
+  ) {
+    this.findings = findings;
+    this.lookup = lookup;
+    this.resolve = resolve;
+  }
 
-  async function check(doc: TextDocument, explicit: boolean) {
-    const home = remote;
-    const draft = lookup(doc.uri);
+  connect(remote?: Remote) {
+    this.remote = remote;
+    this.refresh();
+  }
+
+  // A draft, or a file in a folder that is linked to a home.
+  covers(doc: TextDocument) {
+    return !!this.lookup(doc.uri) || this.isLinkedFile(doc);
+  }
+
+  isLinkedFile(doc: TextDocument) {
+    return (
+      !!this.resolve &&
+      doc.uri.scheme !== "spook" &&
+      /\.ya?ml$/i.test(doc.uri.path)
+    );
+  }
+
+  // The person asked for it, and hears how it went.
+  async checkNow(doc: TextDocument) {
+    this.cancel(doc);
+    await this.check(doc, true);
+  }
+
+  private async check(doc: TextDocument, explicit: boolean) {
+    const home = this.remote;
+    const draft = this.lookup(doc.uri);
     if (
       !workspace.isTrusted ||
       !home ||
-      (draft ? draft.home !== home.home : !file(doc))
+      (draft ? draft.home !== home.home : !this.isLinkedFile(doc))
     ) {
-      issues.delete(doc.uri);
+      this.findings.hide(doc);
       if (explicit)
         void window.showWarningMessage(
           t("Connect to the home that owns this draft to check templates."),
@@ -161,32 +126,32 @@ export function registerTemplateChecks(
     if (!explicit && configurationYaml(doc).errors.length) return;
 
     const version = doc.version;
-    const epoch = generation;
+    const epoch = this.generation;
     const request = {};
-    requests.set(doc, request);
+    this.requests.set(doc, request);
     let source: LinkedSource | undefined;
     const current = () =>
       workspace.isTrusted &&
       (!source || source.current()) &&
-      epoch === generation &&
+      epoch === this.generation &&
       !doc.isClosed &&
       version === doc.version &&
-      lookup(doc.uri) === draft &&
-      remote === home;
-    const latest = () => requests.get(doc) === request && current();
+      this.lookup(doc.uri) === draft &&
+      this.remote === home;
+    const latest = () => this.requests.get(doc) === request && current();
 
     try {
       let scopes: Scope[];
       if (draft) {
         const text = doc.getText();
         if (!explicit && possibleCredential(text))
-          return issues.delete(doc.uri);
+          return this.findings.hide(doc);
         scopes = [{ kind: draft.kind, text, start: 0 }];
       } else {
-        source = await resolve?.(doc);
+        source = await this.resolve?.(doc);
         if (!latest()) return;
         if (!source) {
-          issues.delete(doc.uri);
+          this.findings.hide(doc);
           if (explicit)
             void window.showWarningMessage(
               t("Connect to the linked home to check templates."),
@@ -205,13 +170,17 @@ export function registerTemplateChecks(
 
       // Never send the containing configuration file. Stop between sections if
       // the file, connection or folder link changed.
-      const findings: Finding[] = [];
+      const found: Finding[] = [];
       for (const scope of scopes.slice(0, maxSections)) {
-        if (!latest() || (!draft && !explicit && !visible(doc))) return;
-        const found = await checkTemplates(home.client, scope.text, scope.kind);
+        if (!latest() || (!draft && !explicit && !isVisible(doc))) return;
+        const answer = await checkTemplates(
+          home.client,
+          scope.text,
+          scope.kind,
+        );
         if (!latest()) return;
-        for (const finding of found) {
-          findings.push({
+        for (const finding of answer) {
+          found.push({
             ...finding,
             scope,
             start: scope.start + finding.start,
@@ -220,39 +189,14 @@ export function registerTemplateChecks(
         }
       }
 
-      const { items, candidates } = problemsOf(doc, findings);
-      // A retry supersedes pending requests immediately, but the previous
-      // findings stay current until a successful check replaces them.
-      const published = () =>
-        current() && fixes.get(doc)?.candidates === candidates;
-      fixes.set(doc, { draft, current: published, candidates });
-
-      const key = doc.uri.toString();
-      reconcile.delete(key);
-      if (findings.some((finding) => finding.localCode)) {
-        let shown: Diagnostic[] | undefined;
-        function publish() {
-          if (!published()) return;
-          const visible = withoutLocal(doc, items, findings);
-          if (
-            shown?.length === visible.length &&
-            shown.every((item, i) => visible[i] === item)
-          )
-            return;
-          shown = visible;
-          issues.set(doc.uri, visible);
-        }
-        reconcile.set(key, publish);
-        publish();
-      } else issues.set(doc.uri, items);
-
+      this.findings.show(doc, found, { draft, current });
       if (explicit) {
         showEveryProblem(doc.uri);
-        tellOutcome(scopes.length, findings.length);
+        tellOutcome(scopes.length, found.length);
       }
     } catch (error) {
       // An answer about an earlier text cannot stand in for this one.
-      if (latest() && !fixes.has(doc)) issues.delete(doc.uri);
+      if (latest() && !this.findings.has(doc)) this.findings.hide(doc);
       if (latest() && explicit)
         void window.showErrorMessage(
           messageOf(error, t("Could not check templates.")),
@@ -260,172 +204,124 @@ export function registerTemplateChecks(
     }
   }
 
-  function cancel(doc: TextDocument) {
-    clearTimeout(pending.get(doc));
-    pending.delete(doc);
+  private cancel(doc: TextDocument) {
+    clearTimeout(this.pending.get(doc));
+    this.pending.delete(doc);
   }
+
   // Says whether a check is coming.
-  function schedule(doc: TextDocument) {
-    cancel(doc);
+  schedule(doc: TextDocument) {
+    this.cancel(doc);
     if (
       !workspace.isTrusted ||
-      !remote ||
-      (file(doc) && !visible(doc)) ||
+      !this.remote ||
+      (this.isLinkedFile(doc) && !isVisible(doc)) ||
       !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
       return false;
-    pending.set(
+    this.pending.set(
       doc,
       setTimeout(() => {
-        pending.delete(doc);
-        void check(doc, false);
+        this.pending.delete(doc);
+        void this.check(doc, false);
       }, 750),
     );
     return true;
   }
-  function reset() {
-    generation++;
-    fixes = new WeakMap();
-    reconcile.clear();
-    issues.clear();
-    for (const doc of pending.keys()) cancel(doc);
-  }
-  function refresh() {
-    reset();
+
+  refresh() {
+    this.generation++;
+    this.findings.clear();
+    for (const doc of this.pending.keys()) this.cancel(doc);
     for (const doc of workspace.textDocuments)
-      if (lookup(doc.uri) || file(doc)) schedule(doc);
+      if (this.covers(doc)) this.schedule(doc);
   }
-  function outdate(doc: TextDocument) {
-    cancel(doc);
-    requests.delete(doc);
-    reconcile.delete(doc.uri.toString());
-    fixes.delete(doc);
+
+  private outdate(doc: TextDocument) {
+    this.cancel(doc);
+    this.requests.delete(doc);
+    this.findings.outdate(doc);
   }
-  function forget(doc: TextDocument) {
-    outdate(doc);
-    issues.delete(doc.uri);
+
+  forget(doc: TextDocument) {
+    this.outdate(doc);
+    this.findings.hide(doc);
   }
+
   // Without a new check, nothing would ever correct the old findings.
-  function recheck(doc: TextDocument) {
-    outdate(doc);
-    if (!schedule(doc)) issues.delete(doc.uri);
+  recheck(doc: TextDocument) {
+    this.outdate(doc);
+    if (!this.schedule(doc)) this.findings.hide(doc);
   }
-  function refreshFiles() {
-    if (!resolve) return;
+
+  refreshFiles() {
+    if (!this.resolve) return;
     for (const doc of workspace.textDocuments) {
-      if (!file(doc)) continue;
-      const previous = fixes.get(doc);
-      if (previous?.current()) continue;
-      if (previous) recheck(doc);
-      else schedule(doc);
+      if (!this.isLinkedFile(doc)) continue;
+      if (this.findings.isCurrent(doc)) continue;
+      if (this.findings.has(doc)) this.recheck(doc);
+      else this.schedule(doc);
     }
   }
+
+  dispose() {
+    this.generation++;
+    for (const doc of this.pending.keys()) this.cancel(doc);
+  }
+}
+
+export function registerTemplateChecks(
+  context: ExtensionContext,
+  lookup: (uri: Uri) => Draft | undefined,
+  resolve?: ResolveSource,
+) {
+  const findings = new TemplateFindings();
+  const checks = new TemplateChecks(findings, lookup, resolve);
+  const refreshFiles = () => checks.refreshFiles();
+
   if (resolve)
     context.subscriptions.push(
       window.onDidChangeVisibleTextEditors(refreshFiles),
     );
   context.subscriptions.push(
-    issues,
-    languages.onDidChangeDiagnostics(({ uris }) => {
-      if (reconcile.size)
-        for (const uri of uris) reconcile.get(uri.toString())?.();
-    }),
+    findings,
+    languages.onDidChangeDiagnostics(({ uris }) => findings.localChanged(uris)),
     languages.registerCodeActionsProvider(
       yamlSelector,
       {
         provideCodeActions(doc, range, context, token) {
-          const source = fixes.get(doc);
           if (
-            !source?.candidates.size ||
-            !source.current() ||
-            source.draft?.busy ||
-            source.draft?.accessIssue ||
             token.isCancellationRequested ||
             (context.only && !context.only.contains(CodeActionKind.QuickFix))
           )
             return;
-          for (const [issue, finding] of source.candidates) {
-            if (
-              !issue.range.intersection(range) ||
-              !context.diagnostics.some(
-                (item) =>
-                  item.source === issue.source &&
-                  item.code === issue.code &&
-                  item.message === issue.message &&
-                  item.range.isEqual(issue.range),
-              )
-            )
-              continue;
-            const { scope } = finding;
-            const edit = validatedStateEdit(scope.text, scope.kind, {
-              ...finding,
-              start: finding.start - scope.start,
-              end: finding.end - scope.start,
-            });
-            if (!edit || !finding.stateFix) return;
-            const { state } = finding.stateFix;
-            return [false, true].map((review) => {
-              const fix = new CodeAction(
-                review
-                  ? t("Review “{0}” → “{1}”…", state, edit.text)
-                  : t("Change “{0}” to “{1}”", state, edit.text),
-                CodeActionKind.QuickFix,
-              );
-              fix.diagnostics = [issue];
-              fix.edit = new WorkspaceEdit();
-              fix.edit.replace(
-                doc.uri,
-                issue.range,
-                edit.text,
-                review
-                  ? {
-                      label: `${state} → ${edit.text}`,
-                      needsConfirmation: true,
-                    }
-                  : undefined,
-              );
-              return fix;
-            });
-          }
-          return;
+          return findings.fixes(doc, range, context);
         },
       },
       { providedCodeActionKinds: [CodeActionKind.QuickFix] },
     ),
     commands.registerCommand("spook.checkTemplates", async () => {
       const doc = window.activeTextEditor?.document;
-      if (!doc || (!lookup(doc.uri) && !file(doc))) return;
-      cancel(doc);
-      await check(doc, true);
+      if (doc && checks.covers(doc)) await checks.checkNow(doc);
     }),
     workspace.onDidOpenTextDocument((doc) => {
-      if (lookup(doc.uri) || file(doc)) schedule(doc);
+      if (checks.covers(doc)) checks.schedule(doc);
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (!contentChanges.length || (!lookup(document.uri) && !file(document)))
-        return;
-      recheck(document);
+      if (contentChanges.length && checks.covers(document))
+        checks.recheck(document);
     }),
     workspace.onDidCloseTextDocument((doc) => {
-      if (doc.uri.scheme === "spook" || file(doc)) forget(doc);
+      if (doc.uri.scheme === "spook" || checks.isLinkedFile(doc))
+        checks.forget(doc);
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("spook.checks.askHome")) refresh();
+      if (event.affectsConfiguration("spook.checks.askHome")) checks.refresh();
     }),
-    workspace.onDidGrantWorkspaceTrust(refresh),
-    {
-      dispose: () => {
-        generation++;
-        reconcile.clear();
-        for (const doc of pending.keys()) cancel(doc);
-      },
-    },
+    workspace.onDidGrantWorkspaceTrust(() => checks.refresh()),
+    checks,
   );
-  return Object.assign(
-    (next?: Remote) => {
-      remote = next;
-      refresh();
-    },
-    { refreshFiles },
-  );
+  return Object.assign((remote?: Remote) => checks.connect(remote), {
+    refreshFiles,
+  });
 }

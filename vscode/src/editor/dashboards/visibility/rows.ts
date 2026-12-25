@@ -21,7 +21,7 @@ export function* visibilityRows(
     }
   }
 
-  for (const card of dashboardCards(root, true)) {
+  for (const card of dashboardCards(root)) {
     if (!safe.has(card)) continue;
     yield* conditions(card.get("visibility", true));
     if (card.get("type") === "conditional")

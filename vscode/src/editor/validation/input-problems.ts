@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import { fieldKey, optionItem } from "../completion/completion-items.ts";
+import { fieldKey, optionText } from "../completion/completion-items.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { YamlDocument } from "../yaml/parse.ts";
@@ -13,10 +13,10 @@ import {
   typo,
 } from "./input-schema.ts";
 import {
-  type Group,
+  InputGroups,
   type Key,
   literalInputs,
-  type Mode,
+  type Search,
   type Source,
 } from "./input-sites.ts";
 import { requiredFields } from "./required-fields.ts";
@@ -46,7 +46,7 @@ export function fieldProblems(
   schema: Schema,
   cancelled: () => boolean,
 ) {
-  return checkInputs(text, schema, cancelled, "keys");
+  return checkInputs(text, schema, cancelled, { mode: "keys" });
 }
 
 export function inputProblems(
@@ -56,7 +56,7 @@ export function inputProblems(
   offset?: number,
   tree?: YamlDocument,
 ) {
-  return checkInputs(text, schema, cancelled, "all", offset, tree);
+  return checkInputs(text, schema, cancelled, { mode: "all", offset, tree });
 }
 
 export function configurationInputProblems(
@@ -65,23 +65,20 @@ export function configurationInputProblems(
   cancelled: () => boolean,
   offset?: number,
 ) {
-  return checkInputs(sections, schema, cancelled, "all", offset);
+  return checkInputs(sections, schema, cancelled, { mode: "all", offset });
 }
 
 async function checkInputs(
   source: string | ValidationSection[],
   schema: Schema,
   cancelled: () => boolean,
-  mode: Mode,
-  offset?: number,
-  tree?: YamlDocument,
+  { tree, ...search }: Search & { tree?: YamlDocument },
 ): Promise<Problem[]> {
   if (cancelled()) return [];
   // Share the lookup budget across the entire file, not each list item.
-  const pending = new Map<string, Group>();
-  const counts = { action: 0, trigger: 0, condition: 0 };
-  if (typeof source === "string")
-    literalInputs(source, pending, counts, mode, offset, tree);
+  const found = new InputGroups();
+  const { offset } = search;
+  if (typeof source === "string") literalInputs(source, found, search, tree);
   else
     for (const section of source) {
       if (
@@ -89,9 +86,9 @@ async function checkInputs(
         (offset < section.start || offset > section.end)
       )
         continue;
-      literalInputs(section, pending, counts, mode, offset);
+      literalInputs(section, found, search);
     }
-  const groups = [...pending.values()];
+  const groups = found.all();
   const problems: Problem[] = [];
   for (let i = 0; i < groups.length; i += batchSize) {
     const batch = groups.slice(i, i + batchSize);
@@ -147,10 +144,7 @@ async function checkInputs(
           const choices = enumCorrections(input, value);
           if (!choices.length) continue;
           const replacements = choices.map(
-            (choice) =>
-              quote +
-              (optionItem({ value: choice }, quote).insertText ?? choice) +
-              quote,
+            (choice) => quote + optionText({ value: choice }, quote) + quote,
           );
           problems.push({
             start,

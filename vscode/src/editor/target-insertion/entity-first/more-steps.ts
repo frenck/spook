@@ -9,13 +9,13 @@ import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";
-import { type Named, namedEntities } from "./named.ts";
+import { namedEntities, type NamedEntity } from "./named.ts";
 import { plainText } from "./rows.ts";
 import {
   operationsOf,
-  type Spoken,
   type SpokenChoice,
   spokenChoices,
+  type SpokenQuery,
   spokenWords,
   stepSnippet,
 } from "./steps.ts";
@@ -28,7 +28,7 @@ const placeLimit = 4;
 function yamlValues({ values }: Setting) {
   const written: Record<string, string> = {};
   for (const [field, value] of Object.entries(values))
-    // Only an option is text from someone's home. The rest is ready to use.
+    // Only an option is text from the home. The rest is ready to use.
     written[field] = /^(?:option|source|hvac_mode|preset_mode)$/.test(field)
       ? plainText(value)
       : value;
@@ -48,8 +48,8 @@ function accepts(
 // "hallway 50%", "thermostat 21": an entity and the value it should get.
 async function valueChoices(
   data: HomeData,
-  named: Named[],
-  { slot }: Spoken,
+  named: NamedEntity[],
+  { slot }: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   const { services } = await data.actions();
 
@@ -140,7 +140,7 @@ async function places(data: HomeData, words: string[]): Promise<Place[]> {
         name,
         field: kind + "_id",
         value: plainText(place.id),
-        members: members(registry?.members?.(kind, place.id) ?? []),
+        members: members(registry?.members(kind, place.id) ?? []),
         others,
       });
     }
@@ -153,7 +153,7 @@ async function places(data: HomeData, words: string[]): Promise<Place[]> {
 async function placeChoices(
   data: HomeData,
   words: string[],
-  { slot }: Spoken,
+  { slot }: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   const [{ services }, found, titles] = await Promise.all([
     data.actions(),
@@ -226,8 +226,8 @@ const running = new Set(["run", "start", "call", "script"]);
 async function scriptChoices(
   data: HomeData,
   words: string[],
-  named: Named[],
-  { slot }: Spoken,
+  named: NamedEntity[],
+  { slot }: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   const about = words.filter((word) => !running.has(word));
   if (!about.length) return [];
@@ -267,7 +267,7 @@ const telling = new Set(["notify", "send", "message", "tell"]);
 async function notifyChoices(
   data: HomeData,
   words: string[],
-  { slot }: Spoken,
+  { slot }: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   if (!telling.has(words[0])) return [];
   const about = words.filter((word) => !telling.has(word) && word !== "to");
@@ -297,7 +297,7 @@ async function notifyChoices(
   });
 }
 
-// Whether someone typed the whole name, and not just a part of it.
+// Whether the whole name was typed, and not just a part of it.
 function saidWhole(name: string, words: string[]) {
   return fold(name)
     .split(/\s+/)
@@ -307,7 +307,7 @@ function saidWhole(name: string, words: string[]) {
 // Every step the words can be about, what was named most precisely first.
 export async function stepChoices(
   data: HomeData,
-  spoken: Spoken,
+  spoken: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   const words = spokenWords(spoken.query);
   if (!words) return [];

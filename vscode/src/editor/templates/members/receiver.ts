@@ -39,9 +39,10 @@ export function receiver(before: string) {
 // Only completed Jinja statements in this YAML scalar affect later expressions.
 export class Bindings {
   private readonly scopes = [new Map<string, string>()];
+
   statement(raw: string, separators: number[]) {
     const code = raw.replace(/^[-+]|[-+]$/g, "").trim();
-    const current = this.scopes.at(-1)!;
+    const current = this.scopes[this.scopes.length - 1];
     const assignment = /^set\s+(\w[\w,\s]*)=/.exec(code);
     if (assignment) {
       for (const name of assignment[1].split(","))
@@ -78,6 +79,7 @@ export class Bindings {
     )
       this.scopes.pop();
   }
+
   names() {
     const result = new Map<string, string>();
     for (const scope of this.scopes)

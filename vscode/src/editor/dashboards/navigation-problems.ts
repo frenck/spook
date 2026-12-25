@@ -6,12 +6,12 @@ import { parseYaml } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
 import type { Span } from "../yaml/spans.ts";
 import { textRange } from "../yaml/text-range.ts";
+import { isDashboardId, unusedEntities } from "./dashboard-path.ts";
+import type { Problem } from "./dashboard-problem.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
 
-type NavigationProblem = Span & {
+type NavigationProblem = Problem & {
   code: "dashboard.missing_view" | "dashboard.duplicate_path";
-  message: string;
-  replacement?: string;
 };
 
 const layouts = new Set(["masonry", "panel", "sidebar", "sections"]);
@@ -20,7 +20,7 @@ const layouts = new Set(["masonry", "panel", "sidebar", "sections"]);
 // zeros, hexadecimal and exponent notation can all refer to an index.
 function named(slug: string) {
   return (
-    slug !== "hass-unused-entities" &&
+    slug !== unusedEntities &&
     slug !== "default_view" &&
     Number.isNaN(Number(slug))
   );
@@ -86,7 +86,7 @@ export function navigationProblems(
   lookup?: (id: string) => string | ReturnType<typeof viewDeclarations>,
   parsed = parseYaml(text),
 ): NavigationProblem[] {
-  if (!/^[a-z0-9_-]+$/.test(id)) return [];
+  if (!isDashboardId(id)) return [];
   const own = viewDeclarations(text, parsed);
   if (!own) return [];
   const problems: NavigationProblem[] = [];

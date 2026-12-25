@@ -12,8 +12,8 @@ import { cleanupProblems, suggestions } from "../cleanup/analysis.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import { rangeOf } from "../yaml/ranges.ts";
+import { syntaxActions } from "./syntax-actions.ts";
 import { syntaxCode } from "./syntax-code.ts";
-import { syntaxActions } from "./validation-editor.ts";
 
 export function configurationSyntaxIssues(
   doc: TextDocument,

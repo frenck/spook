@@ -1,20 +1,13 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
-import { typo } from "../../validation/input-schema.ts";
+import { onlyTypo } from "../../validation/input-schema.ts";
 import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
 import { isPlain } from "../../yaml/plain.ts";
 import { textRange } from "../../yaml/text-range.ts";
 import { dashboardActions } from "../dashboard-position.ts";
+import type { Problem } from "../dashboard-problem.ts";
 import { gestureAction, gestureActions } from "./catalog.ts";
-
-type GestureProblem = {
-  start: number;
-  end: number;
-  code: string;
-  message: string;
-  replacement?: string;
-};
 
 function missing(row: YAMLMap, key: string) {
   const value = row.get(key, true);
@@ -40,15 +33,15 @@ function required(row: YAMLMap, action: string) {
 export function gestureProblems(
   text: string,
   parsed?: YamlDocument,
-): GestureProblem[] {
+): Problem[] {
   if (!text.includes("_action")) return [];
   const doc = parsed ?? parseYaml(text);
   const root = doc.contents;
   if (!isMap(root) || doc.errors.length || doc.warnings.length) return [];
   if (!isPlain(doc)) return [];
 
-  const problems: GestureProblem[] = [];
-  for (const row of dashboardActions(root, true)) {
+  const problems: Problem[] = [];
+  for (const row of dashboardActions(root)) {
     const node = row.get("action", true);
     if (
       !isScalar(node) ||
@@ -60,10 +53,10 @@ export function gestureProblems(
     const range = textRange(text, node);
     if (!range) continue;
     if (!gestureAction(action)) {
-      const matches = gestureActions.filter(({ key }) =>
-        typo(action.toLowerCase(), key),
+      const replacement = onlyTypo(
+        action,
+        gestureActions.map(({ key }) => key),
       );
-      const replacement = matches.length === 1 ? matches[0].key : undefined;
       problems.push({
         ...range,
         code: "dashboard.unknown_action",

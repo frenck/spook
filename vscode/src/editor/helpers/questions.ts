@@ -7,10 +7,10 @@ type Helper = { name: string } & Record<string, unknown>;
 
 type Ask = (id: string) => Promise<Record<string, unknown> | undefined>;
 
-const nameOnly: Ask = async () => ({});
+const nameOnly: Ask = () => Promise.resolve({});
 
-// What a kind needs besides its name. The other settings have a default in
-// Home Assistant, and somebody can change those there.
+// What a kind needs besides its name. The other settings have a default in Home
+// Assistant, and can be changed there.
 const needs = new Map<string, Ask>([
   ["counter", nameOnly],
   ["input_boolean", nameOnly],
@@ -48,7 +48,7 @@ function nameFrom(id: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-// What somebody would not expect of a helper that was only just made.
+// What is easy to miss about a helper that was only just made.
 export function startsWith(id: string) {
   const domain = domainOf(id);
   if (domain === "schedule")
@@ -133,7 +133,8 @@ async function askMoment(id: string) {
   return picked && { has_date: picked.has_date, has_time: picked.has_time };
 }
 
-// Only what this kind cannot do without. Undefined when somebody stops.
+// Only what this kind cannot do without. Undefined when the questions are
+// closed.
 export async function askHelper(id: string): Promise<Helper | undefined> {
   const name = await window.showInputBox({
     title: id,

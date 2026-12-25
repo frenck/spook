@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { stateChoices } from "../../../src/editor/home/entities.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import {
   activeParameter,
-  argumentValues,
   functionCatalog,
   keywords,
   signature,
@@ -62,13 +62,11 @@ test("metadata is fetched only for a compatible connection and shared between re
   assert.equal(one, two);
   assert.equal(requests, 1);
 });
-test("entity argument choices reflect actual attribute keys and available modes", () => {
+test("entity argument choices reflect available modes", () => {
   const entity = {
     id: "select.room",
     state: "Day",
     options: ["Night", "Day"],
-    attributeNames: ["friendly_name", "options"],
   };
-  assert.deepEqual(argumentValues(entity, "state_attr"), entity.attributeNames);
-  assert.deepEqual(argumentValues(entity, "is_state"), ["Day", "Night"]);
+  assert.deepEqual(stateChoices(entity), ["Day", "Night"]);
 });

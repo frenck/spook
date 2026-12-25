@@ -1,5 +1,4 @@
 import { mapping } from "../../protocol/values.ts";
-import { type Entity, stateChoices } from "../home/entities.ts";
 
 type Parameter = {
   name: string;
@@ -101,11 +100,4 @@ export function keywords(fn: Callable, call: Arguments) {
         (p.kind === "both" && index >= call.index - call.used.length)) &&
       !call.used.includes(p.name),
   );
-}
-
-export function argumentValues(entity: Entity, name: string) {
-  if (name === "state_attr" || name === "is_state_attr")
-    return entity.attributeNames ?? [];
-  if (name !== "is_state") return [];
-  return stateChoices(entity);
 }

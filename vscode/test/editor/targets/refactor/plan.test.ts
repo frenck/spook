@@ -30,14 +30,12 @@ script:
       end: text.indexOf(ref.id) + 9,
       text: "light.new",
       line: 3,
-      column: 20,
     },
     {
       start: text.lastIndexOf("light.old\r"),
       end: text.lastIndexOf("light.old\r") + 9,
       text: "light.new",
       line: 12,
-      column: 19,
     },
   ]);
 });

@@ -790,7 +790,7 @@ test("only a person can ignore something, never an AI", async (t) => {
     )
       knows.push(file.replaceAll("\\", "/"));
   assert.deepEqual(knows.sort(), [
-    "editor/targets/ignore/ignore-editor.ts",
+    "editor/targets/ignore/change-ignored.ts",
     "protocol/requests.ts",
   ]);
 });

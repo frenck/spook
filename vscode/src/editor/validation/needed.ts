@@ -1,13 +1,13 @@
 import { window } from "vscode";
 
 import { listText, t } from "../../i18n.ts";
-import { type Needed, NotLoaded } from "./validation.ts";
+import { type NeededIntegration, NotLoaded } from "./validation.ts";
 
 // What a draft or a section needs, by what it is called.
-type Asking = { name: string; needed: Needed[] };
+type Asking = { name: string; needed: NeededIntegration[] };
 
 // To check a device, Home Assistant can install what its integration needs.
-// That is somebody else's decision, also when it is only to look.
+// That is up to the person asking for the check, also when it is only to look.
 export async function mayCheck(asking: Asking[]) {
   const integrations = new Set(
     asking.flatMap(({ needed }) => needed.map(({ name }) => name)),

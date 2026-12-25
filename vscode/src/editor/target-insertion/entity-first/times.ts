@@ -113,12 +113,11 @@ function condition(text: string): string[] | undefined {
       "condition: sun",
       ...limits.map(([key, value]) => `${key}: ${value}`),
     ];
-  const clocks = limits.map(([key, value]) => [key, time(value)] as const);
-  if (clocks.every(([, value]) => value))
-    return [
-      "condition: time",
-      ...clocks.map(([key, value]) => key + ": " + quote(value!)),
-    ];
+  const clocks = limits.flatMap(([key, value]) => {
+    const clock = time(value);
+    return clock ? [key + ": " + quote(clock)] : [];
+  });
+  if (clocks.length === limits.length) return ["condition: time", ...clocks];
 }
 
 function step(text: string): string[] | undefined {
@@ -140,7 +139,7 @@ export function spokenTime(
   if (lines) return { label: text, lines };
 }
 
-// Examples to pick from, and to finish what someone started typing.
+// Examples to pick from, and to finish what is being typed.
 const phrases: Record<TargetSlot["kind"], string[]> = {
   trigger: [
     ...["sunset", "every 15m", "at 7:00", "sunrise", "every hour"],

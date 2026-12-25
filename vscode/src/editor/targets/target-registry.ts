@@ -1,5 +1,6 @@
 import { compareText } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { type ReachOptions, targetReach } from "./target-reach.ts";
 
 export type TargetKind = "entity" | "device" | "area" | "floor" | "label";
 export type Target = {
@@ -11,7 +12,7 @@ export type Target = {
   search: string;
   disabled?: boolean;
   hidden?: boolean;
-  // A setting or a diagnostic of a device, not what somebody uses it for.
+  // A setting or a diagnostic of a device, not what the device is there for.
   secondary?: boolean;
   integrations?: string[];
   manufacturer?: string;
@@ -19,7 +20,7 @@ export type Target = {
   modelId?: string;
 };
 
-type Entry = {
+export type Entry = {
   target: Target;
   aliases: string[];
   labels: string[];
@@ -90,32 +91,20 @@ function entries(value: unknown, kind?: TargetKind) {
   return result;
 }
 
-type Registry = Omit<
-  ReturnType<typeof buildRegistry>,
-  "entityLocation" | "members" | "reach" | "contextFields" | "renamedEntity"
-> & {
-  entityLocation?(
-    id: string,
-  ): { device?: string; area?: string; floor?: string } | undefined;
-  renamedEntity?(id: string): string | undefined;
-  contextFields?(entityId: string): string[];
-  members?(kind: TargetKind, id: string): string[] | undefined;
-  reach?(
-    kind: TargetKind,
-    id: string,
-    include?: Included,
-  ): string[] | undefined;
-};
+export type Registry = ReturnType<typeof targetRegistry>;
 
-// What Home Assistant leaves out of an area, a floor, a label or a device,
-// unless somebody asks for it.
-type Included = { hidden?: boolean; secondary?: boolean };
-
-export function targetRegistry(raw: unknown): Registry {
-  return buildRegistry(raw);
+// The entities in a device, an area, a floor or a label that are not disabled.
+export function enabledMembers(
+  registry: Pick<Registry, "members" | "lookup">,
+  kind: TargetKind,
+  id: string,
+) {
+  return (registry.members(kind, id) ?? []).filter(
+    (member) => !registry.lookup("entity", member)?.disabled,
+  );
 }
 
-function buildRegistry(raw: unknown) {
+export function targetRegistry(raw: unknown) {
   const source = mapping(raw) ? raw : {};
   const registry = {
     entity: entries(source.entities, "entity"),
@@ -177,82 +166,7 @@ function buildRegistry(raw: unknown) {
     }
   }
 
-  // Who belongs where, the way Home Assistant looks it up for a target. Most
-  // documents never ask, so nothing is sorted before somebody does.
-  let sorted: ReturnType<typeof sort> | undefined;
-  function sort() {
-    const under = new Map<string, Entry[]>();
-    const add = (key: string, entry: Entry) => {
-      const list = under.get(key);
-      if (list) list.push(entry);
-      else under.set(key, [entry]);
-    };
-    for (const [kind, group] of Object.entries(registry))
-      for (const entry of group.values()) {
-        for (const parent of ["device", "area", "floor", "parent"] as const)
-          if (entry[parent]) add(`${kind} ${parent} ${entry[parent]}`, entry);
-        for (const label of entry.labels) add(`${kind} label ${label}`, entry);
-      }
-    return (
-      kind: TargetKind,
-      by: "device" | "area" | "floor" | "parent" | "label",
-      id: string,
-    ) => under.get(`${kind} ${by} ${id}`) ?? [];
-  }
-
-  function reached(
-    kind: TargetKind,
-    id: string,
-    { hidden, secondary }: Included,
-  ) {
-    const under = (sorted ??= sort());
-    const found = new Set<string>();
-    const seen = ({ target }: Entry) =>
-      !target.disabled && (hidden || !target.hidden);
-    function take(entries: Entry[]) {
-      for (const entry of entries)
-        if (seen(entry) && (secondary || !entry.target.secondary))
-          found.add(entry.target.id);
-    }
-
-    function device(id: string) {
-      take(under("entity", "device", id));
-      // A device that is part of another one comes along, wherever it is.
-      for (const { target } of under("device", "parent", id))
-        take(under("entity", "device", target.id));
-    }
-
-    // An entity with an area of its own is not where its device is.
-    function area(id: string) {
-      take(under("entity", "area", id));
-      for (const { target } of under("device", "area", id))
-        take(under("entity", "device", target.id).filter(({ area }) => !area));
-    }
-
-    switch (kind) {
-      case "device":
-        device(id);
-        break;
-      case "area":
-        area(id);
-        break;
-      case "floor":
-        for (const { target } of under("area", "floor", id)) area(target.id);
-        break;
-      case "label":
-        // Somebody who labels a setting means that setting.
-        for (const entry of under("entity", "label", id))
-          if (seen(entry)) found.add(entry.target.id);
-        for (const { target } of under("device", "label", id))
-          device(target.id);
-        for (const { target } of under("area", "label", id)) area(target.id);
-        break;
-      case "entity":
-        break;
-    }
-    return [...found];
-  }
-
+  const reached = targetReach(registry);
   const complete = [
     [source.entities, registry.entity.size],
     [source.devices, registry.device.size],
@@ -290,7 +204,7 @@ function buildRegistry(raw: unknown) {
     },
     // What a target gets to in this home: one of its parts, before it is known
     // what the step can use of it.
-    reach(kind: TargetKind, id: string, include: Included = {}) {
+    reach(kind: TargetKind, id: string, include: ReachOptions = {}) {
       if (complete && kind !== "entity" && registry[kind].has(id))
         return reached(kind, id, include);
     },

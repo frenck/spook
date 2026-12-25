@@ -20,6 +20,17 @@ export const labels = {
   action: "Action",
 };
 
+export function sectionName(scope: Kind) {
+  switch (scope) {
+    case "trigger":
+      return t("Triggers");
+    case "condition":
+      return t("Conditions");
+    case "action":
+      return t("Actions");
+  }
+}
+
 export function unavailableEntry(scope: Kind) {
   switch (scope) {
     case "trigger":
@@ -67,11 +78,6 @@ async function section(
 }
 
 export async function catalog(data: HomeData, filter: string) {
-  const plurals = {
-    trigger: t("Triggers"),
-    condition: t("Conditions"),
-    action: t("Actions"),
-  };
   const scopes: Kind[] = ["trigger", "condition", "action"];
   const results = await Promise.allSettled(
     scopes.map((scope) => section(data, scope, filter)),
@@ -79,7 +85,8 @@ export async function catalog(data: HomeData, filter: string) {
   const sections: Section[] = [];
   const unavailable: string[] = [];
   results.forEach((result, index) => {
-    if (result.status === "rejected") unavailable.push(plurals[scopes[index]]);
+    if (result.status === "rejected")
+      unavailable.push(sectionName(scopes[index]));
     else if (result.value.count) sections.push(result.value);
   });
   return { sections, unavailable };

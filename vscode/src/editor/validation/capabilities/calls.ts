@@ -11,6 +11,7 @@ import {
 } from "../../configuration/sections.ts";
 import { parseTargetDocument } from "../../explore/targets/target-explanation.ts";
 import type { Span } from "../../yaml/spans.ts";
+import { quoteOf } from "../quote.ts";
 
 type Value = Span & { text: string; quote: string; number?: number };
 export type Call = {
@@ -30,12 +31,7 @@ function literal(section: ValidationSection, node: unknown): Value | undefined {
     return;
   const [start, end] = node.range;
   const text = node.value;
-  const quote =
-    node.type === "QUOTE_SINGLE"
-      ? "'"
-      : node.type === "QUOTE_DOUBLE"
-        ? '"'
-        : "";
+  const quote = quoteOf(node);
   if (section.text.slice(start, end) !== quote + text + quote) return;
   // Home Assistant reads plain scalars like on, 12:30 and dates as non-strings.
   if (

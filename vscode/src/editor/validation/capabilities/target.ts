@@ -1,8 +1,7 @@
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { domainName } from "../../home/domain-names.ts";
-import type { Entity } from "../../home/entities.ts";
-import { entityDomains } from "../../home/entities.ts";
+import { type Entity, entityDomains } from "../../home/entities.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import type { Target } from "../../targets/target-registry.ts";
 

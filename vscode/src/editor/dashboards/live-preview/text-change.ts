@@ -1,27 +1,29 @@
-import type { Span } from "../../yaml/spans.ts";
-import type { Edit } from "../../yaml/spans.ts";
-import { applyEdits } from "../../yaml/spans.ts";
+import { applyEdits, type Edit, type Span } from "../../yaml/spans.ts";
 import { checkChange } from "./check.ts";
+import { canonical } from "./compare.ts";
+import { nameOf } from "./part-reader.ts";
 import { placesIn } from "./places.ts";
-import { canonical } from "./plan.ts";
-import { nameOf, type Shown } from "./shown.ts";
+import type { ShownDashboard } from "./shown.ts";
 import { sourcesIn } from "./sources.ts";
 import { atEnd, wholeOf, withItsBreaks, withoutSign } from "./whole-text.ts";
 import { type TextChange, writeChange } from "./writer.ts";
 
 // A dashboard as it was before. A card that comes back gets its own YAML back.
-export type Older = {
+export type EarlierVersion = {
   text: string;
   // Of everything that moves around as a whole. Reading the YAML again takes
   // long, so that is only for a version that has what came back.
   names: ReadonlySet<string>;
-  again: () => Shown;
+  again: () => ShownDashboard;
 };
 
 // Looks for the text of a card in the versions of before.
-function sourcesBefore(older: readonly Older[], read: (text: string) => Shown) {
-  const known = new Map<Older, ReturnType<typeof sourcesIn>>();
-  function sourcesOf(old: Older) {
+function sourcesBefore(
+  older: readonly EarlierVersion[],
+  read: (text: string) => ShownDashboard,
+) {
+  const known = new Map<EarlierVersion, ReturnType<typeof sourcesIn>>();
+  function sourcesOf(old: EarlierVersion) {
     let sources = known.get(old);
     if (!sources) {
       const { whole, shown } = wholeOf(old.text, read, old.again());
@@ -44,9 +46,9 @@ function sourcesBefore(older: readonly Older[], read: (text: string) => Shown) {
 // Throws a Refusal when that cannot be done without losing something.
 export function changeText(
   text: string,
-  read: (text: string) => Shown,
+  read: (text: string) => ShownDashboard,
   next: unknown,
-  older: readonly Older[] = [],
+  older: readonly EarlierVersion[] = [],
 ): TextChange {
   const { plain, whole, shown, sign } = wholeOf(text, read);
   const made = writeChange(whole, shown, next, sourcesBefore(older, read));

@@ -37,7 +37,7 @@ footer button {flex:1 0 auto}
 .expanded [role=option] img {width:34px;height:34px}
 @media(min-width:560px) {
   .expanded header,.expanded footer {padding:18px 24px;gap:12px}
-  #app.expanded>section {padding-inline:24px 12px}
+  private app.expanded>section {padding-inline:24px 12px}
   .expanded header {grid-template-columns:minmax(0,1fr) min(30%,220px)}
   .expanded footer {grid-template-columns:58px minmax(0,1fr) auto}
   .expanded footer>div:first-child {grid-row:1}

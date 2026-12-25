@@ -20,6 +20,7 @@ export async function callProblems(
       s.kind !== "dashboard" && /\{[{%]/.test(s.text) && s.text.includes("("),
   );
   if (!candidates.length || cancelled()) return [];
+  // Without the list of functions there is nothing to hold a call against.
   const entries = await data.functions().catch(() => []);
   if (!entries.length || cancelled()) return [];
   const catalog = new Map(entries.map((fn) => [fn.kind + ":" + fn.name, fn]));

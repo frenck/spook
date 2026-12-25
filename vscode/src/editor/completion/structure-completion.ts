@@ -1,18 +1,12 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  SnippetString,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind, SnippetString } from "vscode";
 
 import { t } from "../../i18n.ts";
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { selectorCard } from "../configuration/blueprints/selector-items.ts";
 import { offersValues } from "../configuration/blueprints/selector-values.ts";
-import type { DocumentKind } from "../drafts/draft.ts";
-import type { HomeData } from "../home/home-data.ts";
 import { fieldHelp, fieldKeys, noteHelp } from "../hover/structure-hover.ts";
-import { rangeOf } from "../yaml/ranges.ts";
+import type { DraftRequest } from "./request.ts";
+import { suggestValues } from "./required-command.ts";
 import { structureCatalog, structureSuggestions } from "./structure.ts";
 import { structurePosition } from "./structure-position.ts";
 
@@ -38,21 +32,19 @@ function offlineFields() {
   return offlineCatalog;
 }
 
-export async function structureItems(
-  doc: TextDocument,
-  text: string,
-  start: number,
-  offset: number,
-  kind: DocumentKind,
-  data?: HomeData,
-) {
-  const position = structurePosition(text, offset, kind);
+export async function structureItems({
+  source,
+  offset,
+  kind,
+  range: rangeIn,
+}: DraftRequest) {
+  const position = structurePosition(source.text, offset, kind);
   if (!position) return;
-  const range = rangeOf(doc, position, start);
+  const range = rangeIn(position);
   const field = position.section === "field";
   const selector =
     position.section === "selector" || position.section === "settings";
-  const live = await data?.structure().catch(() => undefined);
+  const live = await source.data?.structure().catch(() => undefined);
   const catalog = live ?? (field || selector ? offlineFields() : undefined);
   const help = selector ? selectorHelp(position.selector) : [];
   return structureSuggestions(catalog, kind, position).map(
@@ -86,10 +78,7 @@ export async function structureItems(
             (field &&
               ["required", "advanced", "example", "default"].includes(key))))
       )
-        item.command = {
-          command: "editor.action.triggerSuggest",
-          title: t("Suggest values"),
-        };
+        item.command = suggestValues();
       return item;
     },
   );

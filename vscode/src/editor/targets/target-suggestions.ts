@@ -21,9 +21,12 @@ import {
 import { countWords } from "./reach/words.ts";
 import { deviceAdvisory, type Inventory } from "./target-health.ts";
 import { type TargetContext, targetFields } from "./target-position.ts";
-import type { Target, TargetKind } from "./target-registry.ts";
-
-type Registry = Inventory["registry"];
+import {
+  enabledMembers,
+  type Registry,
+  type Target,
+  type TargetKind,
+} from "./target-registry.ts";
 
 function registryItem(target: Target, quote: string): Suggestion {
   const { id, name, detail, search, disabled } = target;
@@ -48,9 +51,7 @@ function useless(
   selector: unknown,
   states?: Inventory["states"],
 ) {
-  const members = (registry.members?.(kind, id) ?? []).filter(
-    (member) => !registry.lookup("entity", member)?.disabled,
-  );
+  const members = enabledMembers(registry, kind, id);
   return (
     !!members.length &&
     members.every(
@@ -64,13 +65,19 @@ function useless(
   );
 }
 
+type GroupQuery = {
+  kind: TargetKind;
+  quote: string;
+  // What the step takes.
+  selector: unknown;
+  filter?: StepFilter;
+  // Only this one, for the card about it.
+  hover?: string;
+};
+
 async function groupItems(
   data: HomeData,
-  kind: TargetKind,
-  quote: string,
-  selector: unknown,
-  filter: StepFilter | undefined,
-  hover?: string,
+  { kind, quote, selector, filter, hover }: GroupQuery,
 ) {
   const registry = await data.targets();
   if (!registry) return [];
@@ -103,7 +110,7 @@ async function groupItems(
     }
     if (!hover && filter) {
       if (useless(registry, kind, group.id, selector, states)) continue;
-      const members = registry.reach?.(kind, group.id, filter);
+      const members = registry.reach(kind, group.id, filter);
       const reached = members && used(members, filter, registry, states);
       if (reached)
         item.detail = [item.detail, countWords(reached)]
@@ -171,7 +178,7 @@ export async function targetItems(
 ): Promise<Suggestion[]> {
   if (kind !== "entity") {
     const filter = selector ? selectorFilter(selector) : undefined;
-    return groupItems(data, kind, quote, selector, filter, hover);
+    return groupItems(data, { kind, quote, selector, filter, hover });
   }
   const [registry, states] = await Promise.all([
     data.targets(),
@@ -193,7 +200,7 @@ export async function targetItems(
       continue;
     const name = state.name ?? target?.name;
     const { reading, measurement } = targetReading(state, target?.disabled);
-    const place = registry?.entityLocation?.(state.id);
+    const place = registry?.entityLocation(state.id);
     const displayName = name && name !== state.id ? name : undefined;
     const context = locationLabel(place?.area, displayName, place?.floor);
     const search = target?.search ?? state.id;
@@ -300,7 +307,7 @@ export async function targetSuggestions(
     return items;
   }
   const kind = context.field.slice(0, -3) as TargetKind;
-  // Somebody who leaves things out can have a reason for each of them.
+  // There can be a reason for each target that is left out.
   const filter =
     scope === "dashboard" || context.exclude
       ? undefined
@@ -308,7 +315,13 @@ export async function targetSuggestions(
   const items =
     kind === "entity"
       ? await targetItems(data, kind, quote, meta?.target, hover)
-      : await groupItems(data, kind, quote, meta?.target, filter, hover);
+      : await groupItems(data, {
+          kind,
+          quote,
+          selector: meta?.target,
+          filter,
+          hover,
+        });
   return hover || !existing.length
     ? items
     : items.filter((item) => !existing.includes(item.label));

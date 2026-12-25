@@ -33,7 +33,11 @@ function remove(
         end,
         value: " []" + gap[1].trimEnd(),
       };
-    return { start, end, value: block.raw.match(/^ */)![0] + "  []" };
+    return {
+      start,
+      end,
+      value: " ".repeat(block.raw.search(/[^ ]|$/)) + "  []",
+    };
   }
   if (text.startsWith(eol, end))
     return { start, end: end + eol.length, value: "" };
@@ -43,18 +47,18 @@ function remove(
 
 function append(text: string, owner: YAMLMap, source: Source, eol: string) {
   const cards = owner.get("cards", true);
-  const { block, list } = source;
-  const inline = list.flow
-    ? block.raw
-    : source.card.flow &&
-        block.raw.trim() === "- " + text.slice(block.key, source.card.range![1])
-      ? text.slice(block.key, source.card.range![1])
-      : undefined;
+  const { block, card, list } = source;
+  if (!owner.range || !card.range) return;
+  const written = text.slice(block.key, card.range[1]);
+  const isInline = card.flow && block.raw.trim() === "- " + written;
+  const inline = list.flow ? block.raw : isInline ? written : undefined;
   if (owner.flow || (isSeq(cards) && cards.flow && cards.items.length)) {
     if (!inline) return;
     const container = isSeq(cards) ? cards : owner;
-    const end = container.range![1] - 1;
-    const prefix = text.slice(container.range![0] + 1, end).trim();
+    if (!container.range) return;
+    const [from, to] = container.range;
+    const end = to - 1;
+    const prefix = text.slice(from + 1, end).trim();
     if (prefix.includes("\n") || prefix.endsWith(",")) return;
     const lead = (prefix ? ", " : "") + (container === owner ? "cards: [" : "");
     return {
@@ -68,9 +72,9 @@ function append(text: string, owner: YAMLMap, source: Source, eol: string) {
   let start: number, end: number, indent: number, prefix: string;
   if (isSeq(cards) && cards.items.length) {
     const last = span(text, cards, cards.items.length - 1);
-    if (!last) return;
+    if (!last || !cards.range) return;
     start = end = last.end;
-    indent = column(text, cards.range![0]);
+    indent = column(text, cards.range[0]);
     prefix = eol;
   } else if (cards) {
     const key = owner.items.find(
@@ -101,14 +105,14 @@ function append(text: string, owner: YAMLMap, source: Source, eol: string) {
       indent = column(text, key.range[0]) + 2;
     }
   } else {
-    const [from, to] = owner.range!;
+    const [from, to] = owner.range;
     start = end = from + text.slice(from, to).trimEnd().length;
     indent = column(text, from) + 2;
     prefix = eol + " ".repeat(indent - 2) + "cards:" + eol;
   }
   const pad = " ".repeat(indent);
   const raw = list.flow ? "- " + block.raw : block.raw;
-  const strip = raw.match(/^ */)![0].length;
+  const strip = raw.search(/[^ ]|$/);
   const value = raw
     .split("\n")
     .map((row) => (row.trim() ? pad + row.slice(strip) : row))

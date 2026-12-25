@@ -8,7 +8,7 @@ const indentOf = (line: string) => line.search(/\S/);
 
 // The column that every line of the block below a header has to pass.
 function parentColumn(line: string) {
-  const dashes = /^ *(?:- +)*/.exec(line)![0];
+  const [dashes] = /^ *(?:- +)*/.exec(line) ?? [""];
   return /[|>]/.test(line[dashes.length])
     ? dashes.lastIndexOf("-")
     : dashes.length;
@@ -71,11 +71,11 @@ export function toggleComment(source: string, from: number, to: number) {
     tags.some((tag) => tag.start === start && tag.end === end);
   if (pieces.every(isComment))
     return pieces.flatMap(({ start, end, text }): Edit[] => {
-      const open = /^\{#[-+]? ?/.exec(text)![0].length;
-      const close = / ?[-+]?#\}$/.exec(text.slice(open))![0].length;
+      const [open] = /^\{#[-+]? ?/.exec(text) ?? [""];
+      const [close] = / ?[-+]?#\}$/.exec(text.slice(open.length)) ?? [""];
       return [
-        { start, end: start + open, text: "" },
-        { start: end - close, end, text: "" },
+        { start, end: start + open.length, text: "" },
+        { start: end - close.length, end, text: "" },
       ];
     });
 

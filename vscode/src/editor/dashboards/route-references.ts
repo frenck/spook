@@ -17,7 +17,7 @@ import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { projectLocation } from "../configuration/project-location.ts";
 import { type EditorAPI, render } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { openDashboards } from "./dashboard-navigation.ts";
+import { openDashboards, sameDashboards } from "./dashboard-navigation.ts";
 import { dashboardIndex, type Route } from "./dashboard-routes.ts";
 import { savedLinks } from "./saved-links.ts";
 
@@ -257,12 +257,7 @@ export function registerDraftLinks(
           if (!valid()) return;
           collect(file, index, uri, coordinates(text));
         }
-        const latest = openDashboards(home, lookup);
-        if (
-          !valid() ||
-          latest.size !== docs.size ||
-          [...docs].some(([file, item]) => latest.get(file) !== item)
-        )
+        if (!valid() || !sameDashboards(docs, openDashboards(home, lookup)))
           return;
         if (partial)
           void window.showWarningMessage(

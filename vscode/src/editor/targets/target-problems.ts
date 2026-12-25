@@ -13,22 +13,21 @@ import {
 import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
-import {
-  cachedAnalysis,
-  configurationYaml,
-} from "../configuration/sections.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import { folderOf } from "../configuration/workspace.ts";
-import type { DocumentKind, Draft } from "../drafts/draft.ts";
+import type { Draft } from "../drafts/draft.ts";
 import type { OfferHelper } from "../helpers/create.ts";
 import { whileTyping } from "../home/cache.ts";
 import type { HomeData } from "../home/home-data.ts";
+import type { HoverCard } from "../hover/hover-card.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
+  type CalmProblems,
   calmProblems,
   sortedProblems,
 } from "../validation/calm/calm-problems.ts";
 import { rangeOf } from "../yaml/ranges.ts";
-import { missingIn, sayMissing } from "./ignore/missing.ts";
+import { sayMissing } from "./ignore/missing.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
 import {
   EntityRenames,
@@ -36,50 +35,69 @@ import {
   type TargetIssue,
   targetIssues,
 } from "./target-health.ts";
-import {
-  configurationTargets,
-  type TargetReference,
-  targetReferences,
-} from "./target-references.ts";
-import {
-  configurationTemplates,
-  templateEntityReferences,
-} from "./template-references.ts";
+import type { TargetReference } from "./target-references.ts";
+import { targetSources } from "./target-source.ts";
 
-// Every hover, check and light bulb on the same text asks for these.
-const targetsIn = cachedAnalysis((doc, kind) =>
-  targetReferences(doc.getText(), kind as DocumentKind),
-);
-const templatesIn = cachedAnalysis((doc, kind) =>
-  kind === "automation" || kind === "script"
-    ? templateEntityReferences(doc.getText(), kind)
-    : [],
-);
-
-export function registerTargetProblems(
-  context: ExtensionContext,
-  lookup: (uri: Uri) => Draft | undefined,
-  dataFor: (doc: TextDocument) => HomeData | undefined,
-  linked: ReturnType<typeof registerLinkedEditor>["resolve"],
-  offerHelper?: OfferHelper,
+function warningFor(
+  doc: TextDocument,
+  { ref, message, status, renamedTo }: TargetIssue,
 ) {
-  const problems = calmProblems("spook.targets");
-  // The connection is gone. Nobody can look again, so what is there stays.
-  let away = false;
-  let renames = new EntityRenames();
-  const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
-  const requests = new WeakMap<TextDocument, object>();
-  const issues = new WeakMap<TextDocument, TargetIssue[]>();
+  const item = new Diagnostic(
+    rangeOf(doc, ref),
+    message,
+    DiagnosticSeverity.Warning,
+  );
+  item.source = "Spook";
+  item.code = renamedTo ? "target.renamed" : "target." + status;
+  // The panel never has what is only disabled.
+  return status === "missing"
+    ? sayMissing(item, { finds: ref.kind, id: ref.id })
+    : item;
+}
 
-  const templateWarnings = new Map<
+function missingCard({ ref, message, renamedTo }: TargetIssue): HoverCard {
+  const { kind, id: title } = ref;
+  return renamedTo
+    ? {
+        kind,
+        title,
+        value: t("Renamed to {0}", renamedTo),
+        description: message,
+      }
+    : {
+        kind,
+        title,
+        value: t("Not found on this home"),
+        description: t(
+          "Use Quick Fix to choose a replacement from the connected home.",
+        ),
+      };
+}
+
+// A managed template check may arrive after local diagnostics. Keep its
+// dated rename message and restore the local warning when checks clear.
+class TemplateWarnings {
+  private readonly problems: CalmProblems;
+  private readonly entries = new Map<
     string,
     { items: Diagnostic[]; shown: Diagnostic[] }
   >();
 
-  // A managed template check may arrive after local diagnostics. Keep its
-  // dated rename message and restore the local warning when checks clear.
-  function publish(uri: Uri) {
-    const entry = templateWarnings.get(uri.toString());
+  constructor(problems: CalmProblems) {
+    this.problems = problems;
+  }
+
+  show(uri: Uri, items: Diagnostic[]) {
+    this.entries.set(uri.toString(), { items, shown: [] });
+    this.publish(uri);
+  }
+
+  forget(uri: Uri) {
+    this.entries.delete(uri.toString());
+  }
+
+  publish(uri: Uri) {
+    const entry = this.entries.get(uri.toString());
     if (!entry) return;
     const checks = languages
       .getDiagnostics(uri)
@@ -98,8 +116,27 @@ export function registerTargetProblems(
     )
       return;
     entry.shown = shown;
-    problems.set(uri, shown);
+    this.problems.set(uri, shown);
   }
+}
+
+export function registerTargetProblems(
+  context: ExtensionContext,
+  lookup: (uri: Uri) => Draft | undefined,
+  dataFor: (doc: TextDocument) => HomeData | undefined,
+  linked: ReturnType<typeof registerLinkedEditor>["resolve"],
+  offerHelper?: OfferHelper,
+) {
+  const problems = calmProblems("spook.targets");
+  // The connection is gone. Without a home to ask again, what is there stays.
+  let away = false;
+  let renames = new EntityRenames();
+  const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
+  const requests = new WeakMap<TextDocument, object>();
+  const issues = new WeakMap<TextDocument, TargetIssue[]>();
+  const resolve = targetSources(lookup, dataFor, linked);
+  const warnings = new TemplateWarnings(problems);
+
   function cancel(doc: TextDocument) {
     clearTimeout(timers.get(doc));
     timers.delete(doc);
@@ -109,71 +146,8 @@ export function registerTargetProblems(
   }
   function clear(doc: TextDocument) {
     cancel(doc);
-    templateWarnings.delete(doc.uri.toString());
+    warnings.forget(doc.uri);
     problems.delete(doc.uri);
-  }
-  // A file can hold many automations. What still has a warning in one of them
-  // is not called ignored.
-  function isIgnored(
-    uri: Uri,
-    { kind, id }: Pick<TargetReference, "kind" | "id">,
-  ) {
-    const about = (item: Diagnostic) => {
-      const missing = missingIn(item);
-      return missing?.finds === kind && missing.id === id;
-    };
-    const { shown, quiet } = sortedProblems(uri);
-    return quiet.some(about) && !shown.some(about);
-  }
-  // Not everybody who asks needs the references, and finding them reads all of
-  // the text.
-  async function resolve(doc: TextDocument) {
-    const ignored = (ref: Pick<TargetReference, "kind" | "id">) =>
-      isIgnored(doc.uri, ref);
-    if (doc.uri.scheme !== "spook") {
-      const source = await linked(doc);
-      if (!source?.data.supportsTargets || !source.current()) return;
-      return {
-        data: source.data,
-        ignored,
-        current: source.current,
-        kind: source.dashboard
-          ? ("dashboard" as const)
-          : { domain: source.domain },
-        sections: source.sections,
-        get templates() {
-          return source.dashboard
-            ? []
-            : configurationTemplates(source.sections);
-        },
-        get refs() {
-          return source.dashboard
-            ? targetsIn(doc, "dashboard")
-            : configurationTargets(source.sections);
-        },
-      };
-    }
-    const draft = lookup(doc.uri);
-    const data = dataFor(doc);
-    if (!draft || doc.isClosed || !data?.supportsTargets) return;
-    const version = doc.version;
-    return {
-      data,
-      ignored,
-      kind: draft.kind,
-      get templates() {
-        return templatesIn(doc, draft.kind);
-      },
-      get refs() {
-        return targetsIn(doc, draft.kind);
-      },
-      busy: () => draft.busy || !!draft.accessIssue,
-      current: () =>
-        !doc.isClosed &&
-        version === doc.version &&
-        dataFor(doc) === data &&
-        lookup(doc.uri) === draft,
-    };
   }
   async function check(doc: TextDocument) {
     const request = {};
@@ -205,24 +179,11 @@ export function registerTargetProblems(
     if (!seen) return;
     const { found, templates } = seen;
     issues.set(doc, found);
-    const items = found.map(({ ref, message, status, renamedTo }) => {
-      const item = new Diagnostic(
-        rangeOf(doc, ref),
-        message,
-        DiagnosticSeverity.Warning,
-      );
-      item.source = "Spook";
-      item.code = renamedTo ? "target.renamed" : "target." + status;
-      // The panel never has what is only disabled.
-      return status === "missing"
-        ? sayMissing(item, { finds: ref.kind, id: ref.id })
-        : item;
-    });
+    const items = found.map((issue) => warningFor(doc, issue));
     if (templates.length && doc.uri.scheme === "spook") {
-      templateWarnings.set(doc.uri.toString(), { items, shown: [] });
-      publish(doc.uri);
+      warnings.show(doc.uri, items);
     } else {
-      templateWarnings.delete(doc.uri.toString());
+      warnings.forget(doc.uri);
       problems.set(doc.uri, items);
     }
   }
@@ -261,7 +222,7 @@ export function registerTargetProblems(
     problems,
     registerTargetFixes(resolve, () => renames, offerHelper),
     languages.onDidChangeDiagnostics(({ uris }) => {
-      if (templateWarnings.size) for (const uri of uris) publish(uri);
+      for (const uri of uris) warnings.publish(uri);
     }),
     languages.registerHoverProvider(yamlSelector, {
       provideHover(doc, position) {
@@ -280,21 +241,9 @@ export function registerTargetProblems(
           )
         )
           return;
-        const { ref } = issue;
         return new Hover(
-          cardMarkdown({
-            kind: ref.kind,
-            title: ref.id,
-            value: issue.renamedTo
-              ? t("Renamed to {0}", issue.renamedTo)
-              : t("Not found on this home"),
-            description: issue.renamedTo
-              ? issue.message
-              : t(
-                  "Use Quick Fix to choose a replacement from the connected home.",
-                ),
-          }),
-          rangeOf(doc, ref),
+          cardMarkdown(missingCard(issue)),
+          rangeOf(doc, issue.ref),
         );
       },
     }),

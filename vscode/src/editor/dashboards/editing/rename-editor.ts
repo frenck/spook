@@ -15,6 +15,7 @@ import { yamlSelector } from "../../completion/source.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
+import { indexedDashboardId } from "../dashboard-navigation.ts";
 import { localLinks } from "./local-links.ts";
 import { managedLinks } from "./managed-links.ts";
 import { renameLinks, renameView, viewNameAt } from "./rename.ts";
@@ -63,12 +64,7 @@ export function registerViewRename(
     if (local && local.data.area(local.path) !== "dashboard") return;
     const id =
       draft?.ref.id ??
-      local?.data
-        .dashboardRoutes()
-        .find(
-          (row) => row.file === local.path && row.start === 0 && row.end === 0,
-        )
-        ?.path.slice(1);
+      (local && indexedDashboardId(local.data.dashboardRoutes(), local.path));
     if (!id) return;
     const valid = () =>
       workspace.isTrusted &&
@@ -82,6 +78,10 @@ export function registerViewRename(
     const field = viewNameAt(origin.text, id, offset);
     if (!field) return;
     const path = "/" + id + "/" + field.name;
+    const links = local
+      ? () => localLinks(local, path, valid)
+      : remote && (() => managedLinks(remote, path, files, valid));
+    if (!links) return;
     return {
       origin,
       id,
@@ -90,10 +90,7 @@ export function registerViewRename(
       path,
       valid,
       local,
-      links: () =>
-        local
-          ? localLinks(local, path, valid)
-          : managedLinks(remote!, path, files, valid),
+      links,
     };
   }
   return languages.registerRenameProvider(yamlSelector, {

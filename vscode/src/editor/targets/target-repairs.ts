@@ -1,5 +1,5 @@
 import { compareText, t } from "../../i18n.ts";
-import { optionItem } from "../completion/completion-items.ts";
+import { optionText } from "../completion/completion-items.ts";
 import { documentSections } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import { templateFlows } from "../configuration/template-flows.ts";
@@ -29,8 +29,8 @@ function likenessOf(one: Set<string>, other: Set<string>) {
   return (2 * common) / (one.size + other.size);
 }
 
-// Whether one ID is likely what somebody meant with the other: almost the same
-// name in the same domain, or the same name in another one.
+// Whether one ID was likely meant with the other: almost the same name in the
+// same domain, or the same name in another one.
 export function resembles(id: string, other: string) {
   const [domain, name] = id.split(".");
   const [otherDomain, otherName] = other.split(".");
@@ -127,7 +127,7 @@ export function repairEdits(
   kind: TargetDocument,
   refs: TargetReference[],
   replacement: string,
-  // Every target in this text, for whoever has read it already.
+  // Every target in this text, for a caller that has read it already.
   scanned = typeof kind === "string"
     ? targetReferences(text, kind)
     : linkedTargets(text, kind),
@@ -165,13 +165,9 @@ export function repairEdits(
   return edits;
 }
 
-// Keep the quotes somebody wrote, and add them where YAML needs them.
+// Keeps the quotes that are there, and adds them where YAML needs them.
 export function replacementText(text: string, start: number, id: string) {
-  const quote = text[start - 1];
-  return (
-    optionItem({ value: id }, quote === "'" || quote === '"' ? quote : "")
-      .insertText ?? JSON.stringify(id)
-  );
+  return optionText({ value: id }, text[start - 1]);
 }
 
 export function checkReplaceable(text: string, kind: TargetDocument) {

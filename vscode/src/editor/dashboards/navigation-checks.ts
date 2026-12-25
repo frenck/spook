@@ -16,7 +16,7 @@ import { calmProblems } from "../validation/calm/calm-problems.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import { cardProblems } from "./card-problems.ts";
-import { openDashboards } from "./dashboard-navigation.ts";
+import { indexedDashboardId, openDashboards } from "./dashboard-navigation.ts";
 import { energyKeyProblems } from "./energy-keys.ts";
 import { gestureProblems } from "./gestures/problems.ts";
 import { registerNavigationFixes } from "./navigation-fixes.ts";
@@ -45,12 +45,8 @@ export function registerNavigationChecks(
       return navigation.delete(doc.uri);
     const id =
       draft?.ref.id ??
-      source?.data
-        .dashboardRoutes()
-        .find(
-          (row) => row.file === source.path && row.start === 0 && row.end === 0,
-        )
-        ?.path.slice(1);
+      (source &&
+        indexedDashboardId(source.data.dashboardRoutes(), source.path));
     if (!draft && !source) return navigation.delete(doc.uri);
 
     // Nothing can be said about the cards while a line is unfinished.

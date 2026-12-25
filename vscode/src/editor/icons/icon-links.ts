@@ -2,7 +2,6 @@ import {
   CodeAction,
   CodeActionKind,
   CodeActionTriggerKind,
-  ColorThemeKind,
   commands,
   Disposable,
   Hover,
@@ -17,6 +16,7 @@ import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { rangeOf } from "../yaml/ranges.ts";
+import { isDark } from "./dark-theme.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { pickIcon } from "./icon-picker.ts";
 import { iconValues } from "./icon-position.ts";
@@ -63,9 +63,7 @@ async function iconCard(value: Value, bound: Bindings) {
   const paths = await data
     .icons?.([value.name, ...variants.map((v) => v.id)])
     .catch(() => undefined);
-  const theme = window.activeColorTheme.kind;
-  const dark =
-    theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
+  const dark = isDark();
   const image = iconImage(paths?.get(value.name), dark, 36);
   if (!data.iconCatalog)
     return image ? iconTooltip(value.name, image) : undefined;

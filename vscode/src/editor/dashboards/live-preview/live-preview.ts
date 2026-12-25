@@ -13,17 +13,19 @@ import { browserHome } from "../../../connection/browser.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { can } from "../../../protocol/capabilities.ts";
-import { mapping, messageOf } from "../../../protocol/values.ts";
+import { mappings, messageOf } from "../../../protocol/values.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { tooOldMessage } from "../../too-old.ts";
 import { dashboardSketch, type SketchReason } from "../preview.ts";
-import { type End, isFile, isTooLarge, previewSession } from "./session.ts";
-import { readShown, type Trusted, trustIn } from "./shown.ts";
+import type { End } from "./page-link.ts";
+import type { Trust } from "./part-reader.ts";
+import { isFile, isTooLarge, PreviewSession } from "./session.ts";
+import { readShown, trustIn } from "./shown.ts";
 
 const browser = "workbench.action.browser.open";
 const capability = "editor.preview_dashboard";
 
-type Open = ReturnType<typeof previewSession> & { tab?: Tab };
+type OpenPreview = PreviewSession & { tab?: Tab };
 
 export function registerDashboardPreview(
   context: ExtensionContext,
@@ -32,9 +34,9 @@ export function registerDashboardPreview(
   savedText: (doc: TextDocument) => string | undefined,
 ) {
   const sketch = dashboardSketch(context, current, resolve);
-  const open = new Map<string, Open>();
+  const open = new Map<string, OpenPreview>();
 
-  function closeTab({ tab }: Open) {
+  function closeTab({ tab }: OpenPreview) {
     const isThere = window.tabGroups.all.some((group) =>
       group.tabs.some((each) => each === tab),
     );
@@ -85,6 +87,7 @@ export function registerDashboardPreview(
   async function preview(editor: TextEditor, isOutside = false) {
     const doc = editor.document;
     const remote = current();
+    // Without an answer there is still the sketch, only not why it is one.
     const answer = await reasonFor(
       remote,
       doc,
@@ -140,7 +143,7 @@ export function registerDashboardPreview(
   async function trustedFor(
     doc: TextDocument,
     remote: Remote,
-  ): Promise<() => Trusted> {
+  ): Promise<() => Trust> {
     if (isFile(doc)) {
       const trusted = trustIn(await loaded(remote));
       return () => trusted;
@@ -156,13 +159,14 @@ export function registerDashboardPreview(
   }
 
   // The dashboards that Home Assistant reads from YAML. JSON is YAML as well.
+  // One that gives no answer is not trusted, so more has to wait for a yes.
   async function loaded({ client }: Remote): Promise<string[]> {
     const list = await client
       .request<unknown>("lovelace/dashboards/list")
       .catch(() => []);
-    const paths = (Array.isArray(list) ? list : [])
-      .filter((one) => mapping(one) && one.mode === "yaml")
-      .map((one) => one.url_path as unknown);
+    const paths = mappings(list)
+      .filter(({ mode }) => mode === "yaml")
+      .map(({ url_path }) => url_path);
     const configs = await Promise.all(
       [null, ...paths].map((url_path) =>
         client
@@ -196,7 +200,7 @@ export function registerDashboardPreview(
     }
 
     const id = crypto.randomUUID().replaceAll("-", "");
-    const session: Open = previewSession({
+    const session: OpenPreview = new PreviewSession({
       id,
       editor,
       trusted,
@@ -214,7 +218,7 @@ export function registerDashboardPreview(
     }
   }
 
-  function ended(session: Open, editor: TextEditor, why?: End) {
+  function ended(session: OpenPreview, editor: TextEditor, why?: End) {
     if (open.get(session.uri) === session) open.delete(session.uri);
     // Nothing of a home stays after signing out.
     if (why === "home") closeTab(session);

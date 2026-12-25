@@ -7,6 +7,7 @@ import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, type Match } from "../entity-filter.ts";
 import type { Inventory } from "../target-health.ts";
 import type { TargetReference } from "../target-references.ts";
+import { enabledMembers } from "../target-registry.ts";
 import type { MissingItem } from "./items.ts";
 import { inField, type Place, placeOf } from "./uses.ts";
 
@@ -131,9 +132,7 @@ function groupFits(
   id: string,
 ): Match {
   const { registry } = inventory;
-  const members = (registry.members?.(kind, id) ?? []).filter(
-    (member) => !registry.lookup("entity", member)?.disabled,
-  );
+  const members = enabledMembers(registry, kind, id);
   if ("integration" in need) {
     const { integration } = need;
     const own = registry.lookup(kind, id)?.integrations?.includes(integration);

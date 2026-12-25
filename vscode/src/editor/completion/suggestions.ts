@@ -137,14 +137,12 @@ export async function describe(
   if (context.kind === "field" || context.kind === "option") {
     const { draftScripts, services } = await data.actions();
     const key = context.kind === "field" ? id : context.field;
-    const fields = await targetMetadata(
-      data,
-      services,
-      context.action,
+    const fields = await targetMetadata(data, services, {
+      action: context.action,
       source,
-      context.kind === "field",
-      key,
-    );
+      key: context.kind === "field",
+      field: key,
+    });
     const metadata = fields.get(key);
     if (context.kind === "option") {
       const kind = selectorKind(metadata?.selector);
@@ -235,13 +233,11 @@ export async function suggestions(
   ]);
   const services = catalog?.services;
   if (context.kind === "field") {
-    const metadata = await targetMetadata(
-      data,
-      services,
-      context.action,
-      context.existing.includes("value") ? undefined : source,
-      true,
-    );
+    const metadata = await targetMetadata(data, services, {
+      action: context.action,
+      source: context.existing.includes("value") ? undefined : source,
+      key: true,
+    });
     const fields = fieldSuggestions(
       services,
       context.action,

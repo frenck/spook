@@ -26,10 +26,9 @@ export function keyPosition<Slot extends { map: YAMLMap }>(
   const match = /(?:^ *(?:- +)?|[{,] *)(["']?)([\w-]*)$/.exec(before);
   if (!match) return;
   const [, quote, left] = match;
-  const right = /^[\w-]*/.exec(text.slice(offset))![0];
-  const word = left + right;
   const start = offset - left.length;
-  const end = offset + right.length;
+  const end = offset + text.slice(offset).search(/[^\w-]|$/);
+  const word = text.slice(start, end);
   if (quote && text[end] !== quote) return;
   const tail = text.slice(end + quote.length);
   const colon = /^ *:/.test(tail);

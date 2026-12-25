@@ -6,7 +6,7 @@ import { parse } from "yaml";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { scriptIdentities } from "../../../../src/editor/scripts/identities.ts";
 import { stepChoices } from "../../../../src/editor/target-insertion/entity-first/more-steps.ts";
-import type { Spoken } from "../../../../src/editor/target-insertion/entity-first/steps.ts";
+import type { SpokenQuery } from "../../../../src/editor/target-insertion/entity-first/steps.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 
 const target = (domain: string) => ({ entity: [{ domain: [domain] }] });
@@ -111,7 +111,7 @@ const data = {
 const slot = { start: 0, end: 0, prefix: "", indent: "", kind: "action" };
 
 async function steps(query: string) {
-  return (await stepChoices(data, { query, slot } as Spoken)).map(
+  return (await stepChoices(data, { query, slot } as SpokenQuery)).map(
     ({ snippet }) => parse(snippet)[0],
   );
 }
@@ -277,7 +277,7 @@ test("a script that got another ID still runs by its own action", async () => {
         ),
     }) as unknown as HomeData;
   const run = async (home: HomeData) =>
-    (await stepChoices(home, { query: "run movie night", slot } as Spoken))
+    (await stepChoices(home, { query: "run movie night", slot } as SpokenQuery))
       .filter(({ operation }) => operation === "Run")
       .map(({ entity, snippet }) => [entity, parse(snippet)[0]]);
 
@@ -312,7 +312,7 @@ test("the names are looked up once for all kinds of steps", async () => {
       return states;
     },
   } as unknown as HomeData;
-  await stepChoices(counted, { query: "sofa 50%", slot } as Spoken);
+  await stepChoices(counted, { query: "sofa 50%", slot } as SpokenQuery);
   // Once for the names, and once for what is in a room.
   assert.equal(reads, 2);
 });

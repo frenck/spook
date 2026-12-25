@@ -3,7 +3,7 @@ import type { EditorClient } from "../../protocol/client.ts";
 import {
   answerOf,
   listenerRows,
-  type Rendered,
+  type RenderOutcome,
   renderRequest,
 } from "./answer.ts";
 
@@ -15,7 +15,7 @@ export function renderOnce(
   timeout = 8000,
   signal?: AbortSignal,
   variables?: Record<string, unknown>,
-): Promise<Rendered> {
+): Promise<RenderOutcome> {
   return new Promise((resolve) => {
     let stop: (() => void | Promise<void>) | undefined;
     let done = false;
@@ -32,7 +32,7 @@ export function renderOnce(
         // A disconnected client may already have removed the subscription.
       }
     }
-    function finish(output: Rendered) {
+    function finish(output: RenderOutcome) {
       if (done) return;
       done = true;
       clearTimeout(timer);
@@ -69,18 +69,17 @@ export function renderOnce(
   });
 }
 
+function typeLabel(value: unknown) {
+  if (Array.isArray(value)) return t("List");
+  if (typeof value === "object") return t("Mapping");
+  return typeof value === "boolean" ? t("Boolean") : t("Number");
+}
+
 function resultText(value: unknown) {
   if (value === "") return t("Empty string") + '\n\n""';
   if (value === null) return t("No value") + "\n\nnull";
   if (typeof value === "string") return t("Text") + "\n\n" + value;
-  const label = Array.isArray(value)
-    ? t("List")
-    : typeof value === "object"
-      ? t("Mapping")
-      : typeof value === "boolean"
-        ? t("Boolean")
-        : t("Number");
-  return label + "\n\n" + JSON.stringify(value, null, 2);
+  return typeLabel(value) + "\n\n" + JSON.stringify(value, null, 2);
 }
 
 // An ID can be longer than the message has room for.
@@ -88,7 +87,7 @@ function shortened(name: string) {
   return name.length > 64 ? name.slice(0, 63) + "…" : name;
 }
 
-export function renderedText(output: Rendered) {
+export function renderedText(output: RenderOutcome) {
   if ("error" in output) return t("Template error") + "\n\n" + output.error;
 
   const text = resultText(output.result);

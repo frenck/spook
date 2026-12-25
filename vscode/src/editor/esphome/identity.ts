@@ -41,6 +41,8 @@ function substitute(name: string, substitutions: unknown): string | undefined {
   return result + name.slice(offset);
 }
 
+export const nodeNamePattern = /^[a-z0-9](?:[a-z0-9-]{0,29}[a-z0-9])?$/;
+
 /** Return a node name only when this file alone establishes its identity. */
 export function nodeName(text: string): string | undefined {
   try {
@@ -64,9 +66,7 @@ export function nodeName(text: string): string | undefined {
     const name = literal(config.get("name", true));
     if (!name) return undefined;
     const resolved = substitute(name, root.get("substitutions", true));
-    return resolved && /^[a-z0-9](?:[a-z0-9-]{0,29}[a-z0-9])?$/.test(resolved)
-      ? resolved
-      : undefined;
+    return resolved && nodeNamePattern.test(resolved) ? resolved : undefined;
   } catch {
     // Incomplete or excessively nested YAML can fail while editing.
     return undefined;

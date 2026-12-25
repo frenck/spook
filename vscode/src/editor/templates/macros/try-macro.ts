@@ -1,9 +1,9 @@
 import { countText, t } from "../../../i18n.ts";
-import type { Rendered } from "../answer.ts";
+import type { RenderOutcome } from "../answer.ts";
 import { identifier, tags } from "../tags.ts";
 import { bracketed, type Macro, macroDefinitions } from "./definitions.ts";
 
-// What somebody gives a macro, each as an expression. Left out is the default.
+// The values for a macro, each as an expression. Left out is the default.
 export type Values = {
   arguments: Map<string, string>;
   positions?: string;
@@ -55,8 +55,8 @@ export function severalValues(text: string, named: boolean) {
 
 const known = new Set(["true", "false", "none", "True", "False", "None"]);
 
-// Somebody who types hall means a text. Without quotes that is a variable, and
-// there are none here.
+// Typing hall means a text. Without quotes that is a variable, and there are
+// none here.
 export function forgotQuotes(text: string, source: string) {
   const word = text.trim();
   return (
@@ -102,7 +102,10 @@ export function tryTemplate(
   );
 }
 
-function printed(output: Rendered, mark: string): { value: unknown } | void {
+function printed(
+  output: RenderOutcome,
+  mark: string,
+): { value: unknown } | void {
   if (!("result" in output) || typeof output.result !== "string") return;
   const start = output.result.lastIndexOf(mark);
   if (start < 0) return;
@@ -171,14 +174,14 @@ function resultText(value: unknown) {
   return [size, value];
 }
 
-// What somebody reads about one try.
+// The words about one try.
 export function tryText(options: {
   home: string;
   source: string;
   file: string;
   macro: Macro;
   values: Values;
-  output: Rendered;
+  output: RenderOutcome;
   mark: string;
 }) {
   const { home, source, file, macro, values, output, mark } = options;

@@ -113,8 +113,8 @@ window.addEventListener("message",({data})=>{
   }
   if(data.model){
     for(const card of model.cards)draw(cards,card);
-    // Focus and scroll only once the cards are back: an empty page has no
-    // room to stay where somebody was. A hidden page starts over.
+    // Focus and scroll only once the cards are back: an empty page has no room
+    // to stay at the same place. A hidden page starts over.
     if(restoreFocus)nav.children[model.index]?.focus({preventScroll:true});
     window.scrollTo(0,shown?scroll:api.getState()?.scroll??0);
     shown=true;

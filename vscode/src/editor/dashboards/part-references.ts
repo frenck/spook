@@ -6,6 +6,7 @@ import { dashboardParts, partAt } from "./dashboard-parts.ts";
 import { partEntities } from "./part-entities.ts";
 import { partLinks } from "./part-links.ts";
 import { referenceSource } from "./reference-source.ts";
+import { withoutIcons } from "./without-icons.ts";
 
 const kinds = {
   entity: ["symbol-field", "Entity"],
@@ -19,7 +20,7 @@ const kinds = {
 };
 
 function plain(text: string) {
-  return text.replace(/[\p{Cc}\p{Cf}]/gu, " ").replaceAll("$(", "\\$(");
+  return withoutIcons(text.replace(/[\p{Cc}\p{Cf}]/gu, " "));
 }
 
 export async function chooseReference(

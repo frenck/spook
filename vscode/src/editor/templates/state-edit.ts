@@ -1,8 +1,8 @@
-import { isAlias, isMap, isPair, isScalar, visit } from "yaml";
+import { isAlias, isMap, isScalar, visit } from "yaml";
 
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
-import { isNote } from "../targets/template-references.ts";
+import { isProse } from "../targets/template-references.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
 import { parseYaml } from "../yaml/parse.ts";
 import { scanCalls } from "./calls/scan.ts";
@@ -135,14 +135,7 @@ export function validatedStateEdit(
         (markdown && !markdown.has(node))
       )
         return;
-      const parent = path.at(-1);
-      if (
-        isPair(parent) &&
-        isScalar(parent.key) &&
-        (["alias", "description"].includes(String(parent.key.value)) ||
-          isNote(path))
-      )
-        return;
+      if (isProse(path)) return;
       const at = scalarOffsets(text, node, node.value)?.indexOf(start);
       if (at === undefined || at < 0) return;
       valid = matches(node.value, at, fix, scope);

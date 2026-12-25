@@ -1,10 +1,8 @@
 import {
   commands,
   type Disposable,
-  EventEmitter,
   type TextDocument,
   Uri,
-  ViewColumn,
   window,
   workspace,
 } from "vscode";
@@ -19,13 +17,13 @@ import { pickEntity } from "../../explore/entity-picker.ts";
 import type { Leaf } from "../../explore/tree/inventory.ts";
 import { showFailure } from "../../open-update.ts";
 import { renderOnce } from "../render.ts";
+import { ResultTabs } from "../result-tabs.ts";
 import { isJinjaFile } from "../source.ts";
 import { readsToTheEnd } from "../tags.ts";
 import { askValues } from "./ask-values.ts";
 import { type Macro, macroDefinitions } from "./definitions.ts";
 import { tryTemplate, tryText } from "./try-macro.ts";
 
-const scheme = "spook-macro";
 export const tryMacroCommand = "spook.tryMacro";
 export const tryMacroTitle = () => t("Try This Macro…");
 
@@ -36,8 +34,8 @@ type Options = {
   entities(): Promise<Iterable<Leaf>>;
 };
 
-// The one somebody selected, or else the one the cursor is in or below.
-async function chosen(doc: TextDocument, name?: string) {
+// The one that was selected, or else the one the cursor is in or below.
+function chosen(doc: TextDocument, name?: string) {
   const macros = macroDefinitions(doc.getText());
   if (name !== undefined) return macros.find((macro) => macro.name === name);
   const editor = window.activeTextEditor;
@@ -54,30 +52,13 @@ export function registerTryMacro(options: Options): Disposable & {
   clear(): void;
 } {
   const { current, away, resolve, entities } = options;
-  const results = new Map<string, string>();
-  const changed = new EventEmitter<Uri>();
+  const results = new ResultTabs("spook-macro");
   let pending: AbortController | undefined;
 
   function clear() {
     pending?.abort();
     pending = undefined;
-    const shown = [...results.keys()];
     results.clear();
-    for (const key of shown) changed.fire(Uri.parse(key));
-  }
-
-  async function show(name: string, text: string) {
-    const uri = Uri.from({
-      scheme,
-      authority: crypto.randomUUID(),
-      path: "/" + name + ".txt",
-    });
-    results.set(uri.toString(), text);
-    await window.showTextDocument(uri, {
-      viewColumn: ViewColumn.Beside,
-      preview: true,
-      preserveFocus: true,
-    });
   }
 
   // The home can go away during the questions. An answer would never come.
@@ -114,7 +95,7 @@ export function registerTryMacro(options: Options): Disposable & {
   async function attempt(doc: TextDocument, name?: string) {
     pending?.abort();
     const request = (pending = new AbortController());
-    const macro = await chosen(doc, name);
+    const macro = chosen(doc, name);
     if (!macro) {
       void window.showInformationMessage(t("There is no macro here to try."));
       return;
@@ -168,7 +149,7 @@ export function registerTryMacro(options: Options): Disposable & {
     );
     if (request.signal.aborted || !workspace.isTrusted || lost(remote)) return;
     const file = doc.uri.path.split("/").at(-1) ?? "";
-    await show(
+    await results.show(
       name,
       tryText({
         home: homeName(remote),
@@ -182,36 +163,27 @@ export function registerTryMacro(options: Options): Disposable & {
     );
   }
 
-  const listeners = [
-    changed,
-    workspace.registerTextDocumentContentProvider(scheme, {
-      onDidChange: changed.event,
-      provideTextDocumentContent: (uri) => results.get(uri.toString()) ?? "",
-    }),
-    workspace.onDidCloseTextDocument(({ uri }) => {
-      results.delete(uri.toString());
-    }),
-    commands.registerCommand(
-      tryMacroCommand,
-      async (uri?: Uri, name?: unknown) => {
-        const doc =
-          uri instanceof Uri
-            ? await workspace.openTextDocument(uri)
-            : window.activeTextEditor?.document;
-        if (!doc || !isJinjaFile(doc.uri.path)) return;
-        try {
-          await attempt(doc, typeof name === "string" ? name : undefined);
-        } catch (error) {
-          showFailure(error, t("Could not try this macro."));
-        }
-      },
-    ),
-  ];
+  const command = commands.registerCommand(
+    tryMacroCommand,
+    async (uri?: Uri, name?: unknown) => {
+      const doc =
+        uri instanceof Uri
+          ? await workspace.openTextDocument(uri)
+          : window.activeTextEditor?.document;
+      if (!doc || !isJinjaFile(doc.uri.path)) return;
+      try {
+        await attempt(doc, typeof name === "string" ? name : undefined);
+      } catch (error) {
+        showFailure(error, t("Could not try this macro."));
+      }
+    },
+  );
   return {
     clear,
     dispose() {
       clear();
-      for (const listener of listeners) listener.dispose();
+      results.dispose();
+      command.dispose();
     },
   };
 }

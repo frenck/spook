@@ -8,13 +8,13 @@ import {
 } from "yaml";
 
 import { parseYaml } from "../yaml/parse.ts";
+import { isDashboardId, unusedEntities } from "./dashboard-path.ts";
 import { linkPlaces } from "./dashboard-position.ts";
 import { opaque } from "./layout.ts";
 
 type Link = { path: string; encoded?: string; start: number; end: number };
 export type Route = Link & { title: string; fallback?: boolean };
 
-const dashboard = /^[a-z0-9_-]+$/;
 const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
 function draft(text: string, parsed = parseYaml(text)) {
@@ -28,13 +28,19 @@ function draft(text: string, parsed = parseYaml(text)) {
     return contents;
 }
 
-type ViewRoute = { route: Route; view: YAMLMap; start: number; named: boolean };
+type ViewRoute = {
+  route: Route;
+  view: YAMLMap;
+  start: number;
+  end: number;
+  named: boolean;
+};
 
 function viewRoutes(
   root: YAMLMap | undefined,
   dashboardId?: string,
 ): ViewRoute[] {
-  if (dashboardId !== undefined && !dashboard.test(dashboardId)) return [];
+  if (dashboardId !== undefined && !isDashboardId(dashboardId)) return [];
   const views = root?.get("views", true);
   if (!isSeq(views)) return [];
   const routes = new Map<string, ViewRoute | undefined>();
@@ -47,7 +53,7 @@ function viewRoutes(
     const name = isScalar(named) ? named.value : undefined;
     if (name != null && typeof name !== "string") continue;
     const slug = name || String(index);
-    if (!segment.test(slug) || slug === "hass-unused-entities") continue;
+    if (!segment.test(slug) || slug === unusedEntities) continue;
 
     // Home Assistant matches a segment against both a path and a view
     // index. Avoid jumping to either view on a collision.
@@ -71,9 +77,11 @@ function viewRoutes(
         ? label.value.trim()
         : "";
     const key = view.items[0]?.key;
-    const selection = name ? named : title ? label : isScalar(key) ? key : view;
+    const heading = title ? label : isScalar(key) ? key : view;
+    const selection = name ? named : heading;
     if (!isScalar(selection) && !isMap(selection)) continue;
-    const [start, end] = selection.range!;
+    if (!selection.range || !view.range) continue;
+    const [start, end] = selection.range;
     // A block mapping's range starts after its sequence marker.
     const dash = tokens?.items[index]?.start.find(
       (token) => token.type === "seq-item-ind",
@@ -87,7 +95,8 @@ function viewRoutes(
         ...(!name && !title && { fallback: true }),
       },
       view,
-      start: dash ? dash.offset - dash.indent : view.range![0],
+      start: dash ? dash.offset - dash.indent : view.range[0],
+      end: view.range[1],
       named: Boolean(name),
     });
   }
@@ -112,13 +121,11 @@ function viewAt(text: string, offset: number, dashboardId: string) {
     )
   )
     return;
-  return viewRoutes(root, dashboardId).find(({ start, view }) => {
-    const end = view.range![1];
-    return (
+  return viewRoutes(root, dashboardId).find(
+    ({ start, end }) =>
       start <= offset &&
-      (offset < end || (offset === end && text[end - 1] !== "\n"))
-    );
-  });
+      (offset < end || (offset === end && text[end - 1] !== "\n")),
+  );
 }
 
 // File dashboards have no verified saved version to compare indexes against.
@@ -156,11 +163,6 @@ export function savedViewPath(
   return path;
 }
 
-export function dashboardLinks(text: string): Link[] {
-  const root = draft(text);
-  return root ? navigationLinks(root) : [];
-}
-
 // A file can keep its views while configuration.yaml changes its URL.
 export function dashboardIndex(
   text: string,
@@ -192,7 +194,7 @@ export function dashboardLinkAt(
 export function navigationPath(value: string) {
   const raw = value.split(/[?#]/, 1)[0].replace(/\/$/, "");
   const [base, id, view, rest] = raw.split("/");
-  if (base || !dashboard.test(id ?? "") || rest !== undefined) return;
+  if (base || !isDashboardId(id ?? "") || rest !== undefined) return;
   if (view === undefined) return { path: raw };
   let name: string;
   try {

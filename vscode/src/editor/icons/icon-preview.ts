@@ -1,5 +1,4 @@
 import {
-  ColorThemeKind,
   type DecorationOptions,
   type ExtensionContext,
   MarkdownString,
@@ -13,6 +12,7 @@ import type { ResolveSource } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { folderOf } from "../configuration/workspace.ts";
 import { rangeOf } from "../yaml/ranges.ts";
+import { isDark } from "./dark-theme.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { iconReferences } from "./icon-position.ts";
 
@@ -44,7 +44,7 @@ export function registerIconPreview(
       if (editor.document === doc) editor.setDecorations(icons, decorations);
   }
 
-  // The icons somebody is looking at, also when a file is open twice.
+  // The icons on the screen, also when a file is open twice.
   function inView(doc: TextDocument) {
     const views = window.visibleTextEditors
       .filter((editor) => editor.document === doc)
@@ -83,9 +83,7 @@ export function registerIconPreview(
           .catch(() => undefined)
       : undefined;
     if (requests.get(doc) !== request || !source.current()) return;
-    const theme = window.activeColorTheme.kind;
-    const dark =
-      theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
+    const dark = isDark();
     const decorations: DecorationOptions[] = [];
     for (const { name, start, end } of refs) {
       const image = iconImage(paths?.get(name), dark);

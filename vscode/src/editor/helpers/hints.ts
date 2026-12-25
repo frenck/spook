@@ -31,7 +31,12 @@ type Scope = {
   text: string;
   start: number;
 };
-type Found = { from: number; to: number; helper: string; sources: string[] };
+type HelperHint = {
+  from: number;
+  to: number;
+  helper: string;
+  sources: string[];
+};
 
 // As many parts of one file as the other checks of templates ask about.
 const limit = 24;
@@ -57,7 +62,7 @@ function words(helper: string, sources: string[]) {
 }
 
 // The blocks of a template entity are neither an automation nor a script. Only
-// what somebody wrote out in this file goes along.
+// what is written out in this file goes along.
 function templateScopes(doc: TextDocument, area?: string): Scope[] {
   const text = doc.getText();
   return templateBlocks(doc, area).flatMap(({ range }) => {
@@ -184,7 +189,7 @@ export function registerHelperHints(
 
     const items: Diagnostic[] = [];
     for (const { kind, text, start } of scopesOf(doc, draft, source)) {
-      const { hints: found } = await at.client.request<{ hints: Found[] }>(
+      const { hints: found } = await at.client.request<{ hints: HelperHint[] }>(
         "spook/editor/helper_hints",
         { kind, text },
       );
@@ -219,7 +224,7 @@ export function registerHelperHints(
       doc,
       setTimeout(() => {
         pending.delete(doc);
-        // Advice that does not come is nothing to bother anybody with.
+        // Advice that does not come is nothing to show an error for.
         void check(doc).catch(() => undefined);
       }, 750),
     );
@@ -264,7 +269,7 @@ export function registerHelperHints(
     // forgets everything about this one.
     changeHome(next: Remote | undefined, address: string | undefined) {
       // An answer from before keeps its connection in memory, also for a
-      // document nobody looks at.
+      // document that is not on the screen.
       if (next !== remote) checked = new WeakMap();
       remote = next;
       if (address !== home) {

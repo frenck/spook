@@ -10,6 +10,7 @@ import {
 
 import { setContext } from "../../../context-key.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
+import { column } from "../../yaml/spans.ts";
 import { textBlock, toggleComment } from "./comment.ts";
 
 // The cursor moves a lot more often than the text changes.
@@ -75,8 +76,8 @@ export function registerTemplateComments(
           .slice(0, line - first)
           .reduce((sum, row) => sum + row.length + 1, 0);
       const position = (at: number) => {
-        const before = text.slice(0, at).split("\n");
-        return new Position(first + before.length - 1, before.at(-1)!.length);
+        const above = text.slice(0, at).split("\n").length - 1;
+        return new Position(first + above, column(text, at));
       };
       for (const edit of toggleComment(text, offset(from), offset(last))) {
         const start = position(edit.start);

@@ -10,6 +10,7 @@ import {
 } from "vscode";
 
 import { t } from "../../../i18n.ts";
+import { suggestValues } from "../../completion/required-command.ts";
 import {
   type ResolveSource,
   selectedSpan,
@@ -81,10 +82,7 @@ export function registerCardWrapping(resolve: ResolveSource) {
           edit.keepWhitespace = true;
           action.edit = new WorkspaceEdit();
           action.edit.set(doc.uri, [edit]);
-          action.command = {
-            command: "editor.action.triggerSuggest",
-            title: t("Suggest values"),
-          };
+          action.command = suggestValues();
           result.push(action);
         }
         return result;

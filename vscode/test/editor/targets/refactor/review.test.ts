@@ -14,12 +14,12 @@ const files = [
   {
     label: "Lights",
     description: "Script",
-    changes: [{ line: 0, column: 0 }],
+    changes: [{ line: 0 }],
   },
   {
     label: "Lights",
     description: "Automation",
-    changes: [1, 1, 6].map((line, column) => ({ line, column })),
+    changes: [1, 1, 6].map((line) => ({ line })),
   },
 ];
 
@@ -50,7 +50,11 @@ class Picker {
   }
 }
 
-const args = [files, "light.old", "light.new", "Home", 2] as const;
+const args = [
+  files,
+  { from: "light.old", to: "light.new", home: "Home", skipped: 2 },
+] as const;
+const always = () => true;
 
 test("preview a different file and return with the selection and filter intact", async () => {
   const first = new Picker();
@@ -74,10 +78,14 @@ test("preview a different file and return with the selection and filter intact",
     assert.deepEqual(second.selectedItems, [second.items[0]]);
     second.accept();
   };
-  const result = await reviewChanges(...args, async (file) => {
-    assert.ok(first.disposed);
-    assert.equal(file, files[1]);
-  });
+  const result = await reviewChanges(
+    ...args,
+    async (file) => {
+      assert.ok(first.disposed);
+      assert.equal(file, files[1]);
+    },
+    always,
+  );
   assert.deepEqual(result, [files[0]]);
   assert.ok(second.disposed);
 });
@@ -105,10 +113,14 @@ test("Enter previews the focused file, restores focus and filter, then accepts o
     second.accept();
   };
   const previews: typeof files = [];
-  const result = await reviewChanges(...args, async (file) => {
-    assert.ok(first.disposed);
-    previews.push(file);
-  });
+  const result = await reviewChanges(
+    ...args,
+    async (file) => {
+      assert.ok(first.disposed);
+      previews.push(file);
+    },
+    always,
+  );
   assert.deepEqual(previews, [files[1]]);
   assert.deepEqual(result, [files[0]]);
   assert.ok(second.disposed);

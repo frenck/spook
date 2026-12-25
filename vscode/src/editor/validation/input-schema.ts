@@ -42,14 +42,16 @@ function alternatives(branches: InputField[]): InputField {
   const field: InputField = { required: branches.every((b) => b.required) };
   if (branches.every((b) => b.type && b.type === branches[0].type))
     field.type = branches[0].type;
-  if (branches.every((b) => b.minimum !== undefined))
-    field.minimum = Math.min(...branches.map((b) => b.minimum!));
-  if (branches.every((b) => b.maximum !== undefined))
-    field.maximum = Math.max(...branches.map((b) => b.maximum!));
+  const minimums = branches.flatMap((b) => b.minimum ?? []);
+  if (minimums.length === branches.length)
+    field.minimum = Math.min(...minimums);
+  const maximums = branches.flatMap((b) => b.maximum ?? []);
+  if (maximums.length === branches.length)
+    field.maximum = Math.max(...maximums);
   if (field.minimum !== undefined || field.maximum !== undefined)
     field.uncertainBounds = true;
   if (branches.every((b) => b.enum))
-    field.enum = [...new Set(branches.flatMap((b) => b.enum!))];
+    field.enum = [...new Set(branches.flatMap((b) => b.enum ?? []))];
   return field;
 }
 
@@ -129,6 +131,11 @@ export function excludedFields(
   return excluded;
 }
 
+const isPair = (value: unknown): value is [string, string] =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  value.every((name) => typeof name === "string");
+
 // Probatio excludes each pair with not(anyOf(required, ...)). Additional
 // constraints inside the negation could make the exclusion conditional.
 function exclusivePairs(allOf: unknown, fields: InputFields) {
@@ -144,7 +151,7 @@ function exclusivePairs(allOf: unknown, fields: InputFields) {
     for (const choice of choices) {
       if (!mapping(choice) || Object.keys(choice).length !== 1) continue;
       const { required } = choice;
-      if (!Array.isArray(required) || required.length !== 2) continue;
+      if (!isPair(required)) continue;
       const [a, b] = required;
       if (a === b || !fields.has(a) || !fields.has(b)) continue;
       const key = a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -290,6 +297,13 @@ export function typo(value: string, candidate: string) {
       value[index + 1] === candidate[index] &&
       value.slice(index + 2) === candidate.slice(index + 2))
   );
+}
+
+// The choice that a value is a typing mistake away from. With two of them, there
+// is no telling which one was meant.
+export function onlyTypo(value: string, choices: readonly string[]) {
+  const matches = choices.filter((choice) => typo(value.toLowerCase(), choice));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 // Home Assistant may coerce other literals or accept a wider form at runtime.

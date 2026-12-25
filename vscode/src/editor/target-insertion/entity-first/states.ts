@@ -5,19 +5,17 @@ import { clockTime } from "../../yaml/line-end/values.ts";
 import { fold } from "../target-blocks.ts";
 import { namedEntities } from "./named.ts";
 
+// A state, with its translation.
+type OneState = { numeric?: false; value: string; label?: string };
+// An open range has no number yet.
+export type Limits = { above?: string; below?: string };
+
 export type SpokenState = {
   entity: string;
   name: string;
-  // A state, with its translation, or a numeric range. An open range has no
-  // number yet.
-  value?: string;
-  label?: string;
-  above?: string;
-  below?: string;
-  numeric?: boolean;
   // How long, written the way Home Assistant reads it.
   duration?: string;
-};
+} & (OneState | ({ numeric: true } & Limits));
 
 const entityLimit = 12;
 const stateLimit = 3;
@@ -56,7 +54,8 @@ const unfinished =
 
 const decimal = (value: string) => value.replace(",", ".");
 
-type Parts = Pick<SpokenState, "above" | "below" | "duration"> & {
+type Parts = Limits & {
+  duration?: string;
   text: string;
   compares?: boolean;
 };

@@ -13,20 +13,20 @@ import { noteCode } from "../../roundtrip/losses.ts";
 import { type Change, movedRange, sameRange } from "./moved-range.ts";
 import { writtenLines } from "./written-lines.ts";
 
-// How long nobody types before an unfinished line counts as finished.
+// How long without typing before an unfinished line counts as finished.
 const pause = 2000;
 
 type Page = {
   uri: Uri;
   shown: Diagnostic[];
-  // What is left of that without what somebody ignored.
+  // What is left of that without what is ignored in the home.
   published: Diagnostic[];
-  // The latest answer, while part of it waits for somebody to finish a line.
+  // The latest answer, while part of it waits for a line to be finished.
   latest?: Diagnostic[];
 };
 
 // What a comment loses, or that there is a helper for it, is only worth saying
-// once somebody is done with it. A moment without typing, or a save on the way,
+// once the cursor has left it. A moment without typing, or a save on the way,
 // does not tell that.
 const untilLeft = new Set<unknown>([noteCode, helperCode]);
 
@@ -43,8 +43,8 @@ const collections = new Set<{
   sorted(uri: Uri): { shown: Diagnostic[]; quiet: Diagnostic[] };
 }>();
 
-// The lines somebody is writing. There is one cursor to follow, so all
-// collections share this.
+// The lines the person typing is working on. There is one cursor to follow, so
+// all collections share this.
 let writing:
   | {
       key: string;
@@ -58,7 +58,7 @@ function settle(key: string) {
   for (const collection of collections) collection.settle(key);
 }
 
-// Nobody types for a moment. The cursor is still on the line.
+// No typing for a moment. The cursor is still on the line.
 function rest() {
   if (!writing) return;
   clearTimeout(writing.timer);
@@ -130,11 +130,11 @@ function unfollow() {
   listeners = [];
 }
 
-// Whether somebody ignored this for the whole home. Without an answer yet, it
-// stays the way it is.
-type Ignored = (uri: Uri, item: Diagnostic) => boolean | undefined;
-let ignored: Ignored | undefined;
-export function leaveIgnored(next?: Ignored) {
+// Whether this is ignored in the home. Without an answer yet, it stays the way
+// it is.
+type IsIgnored = (uri: Uri, item: Diagnostic) => boolean | undefined;
+let ignored: IsIgnored | undefined;
+export function leaveIgnored(next?: IsIgnored) {
   ignored = next;
 }
 
@@ -152,8 +152,8 @@ export function sortedProblems(uri: Uri) {
   };
 }
 
-// Somebody asked for a check. Everything Spook knows about this document shows
-// at once, also what the other checks still kept back.
+// For a check that was asked for. Everything Spook knows about this document
+// shows at once, also what the other checks still kept back.
 export function showEveryProblem(uri: Uri) {
   if (writing?.key === uri.toString()) finish();
 }
@@ -167,9 +167,9 @@ function same(a: Diagnostic, b: Diagnostic) {
   );
 }
 
-// A diagnostic collection that leaves a line alone while somebody writes it.
-// Every check of Spook publishes through one, so Problems, the squiggle and
-// the message at the end of the line always tell the same.
+// A diagnostic collection that leaves a line alone while it is being typed.
+// Every check of Spook publishes through one, so Problems, the squiggle and the
+// message at the end of the line always tell the same.
 export function calmProblems(name: string) {
   const collection = languages.createDiagnosticCollection(name);
   const pages = new Map<string, Page>();
@@ -227,7 +227,7 @@ export function calmProblems(name: string) {
         ...shown.filter((item) => !known.some((now) => same(now, item))),
       );
 
-    // Every key somebody types ends up here, mostly with nothing new to say.
+    // Every key that is typed ends up here, mostly with nothing new to say.
     const unchanged =
       known.length === shown.length &&
       known.every((item, index) => item === shown[index]);

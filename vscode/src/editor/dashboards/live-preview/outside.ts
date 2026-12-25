@@ -1,7 +1,7 @@
 import { mapping, mappings } from "../../../protocol/values.ts";
 
 // A text in a dashboard that makes a card do more than show it.
-export type Found = {
+export type OutsideAccess = {
   text: string;
   // The text and the option it is in. What is fine for one option of one type
   // of card says nothing about another.
@@ -101,15 +101,17 @@ const signOf = (number: number) =>
 // The text the way a browser can end up reading it.
 function* readings(text: string) {
   const read = text
-    .replace(/&#x([0-9a-f]{1,8});?/gi, (_, hex) => signOf(parseInt(hex, 16)))
-    .replace(/&#(\d{1,8});?/g, (_, number) => signOf(Number(number)))
+    .replace(/&#x([0-9a-f]{1,8});?/gi, (_, hex: string) =>
+      signOf(parseInt(hex, 16)),
+    )
+    .replace(/&#(\d{1,8});?/g, (_, number: string) => signOf(Number(number)))
     .replace(
       /&([a-z]{2,8});/gi,
-      (all, name) => signs[name.toLowerCase()] ?? all,
+      (all, name: string) => signs[name.toLowerCase()] ?? all,
     )
-    .replace(/%([0-9a-f]{2})/gi, (_, hex) => signOf(parseInt(hex, 16)));
+    .replace(/%([0-9a-f]{2})/gi, (_, hex: string) => signOf(parseInt(hex, 16)));
   // In a style, a backslash and a number is a sign as well.
-  const styled = read.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex) =>
+  const styled = read.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex: string) =>
     signOf(parseInt(hex, 16)),
   );
   for (const each of new Set([read, styled]))
@@ -147,7 +149,7 @@ const isCodeOption = ({ owner, option, custom }: Place) =>
   );
 
 const isLink = ({ owner, option }: Place) =>
-  onlyAfterTap.has(option.at(-1)!) ||
+  onlyAfterTap.has(option.at(-1) ?? "") ||
   (owner === "weblink" && option[0] === "url");
 
 const canMakeAddress = (text: string) => /\{[{%]|<[a-z]/i.test(text);
@@ -155,7 +157,7 @@ const canMakeAddress = (text: string) => /\{[{%]|<[a-z]/i.test(text);
 const pathOf = ({ around, owner, option }: Place) =>
   `${around}${owner}.${option.join(".")}`;
 
-function* walk(value: unknown, place: Place): Generator<Found> {
+function* walk(value: unknown, place: Place): Generator<OutsideAccess> {
   const { custom } = place;
   const looksWrong = (text: string) =>
     (custom && code.test(text)) || (!isLink(place) && loads(text, custom));
@@ -196,7 +198,7 @@ export const outsideTexts = (
   value: unknown,
   owner = "",
   option?: string,
-): Generator<Found> =>
+): Generator<OutsideAccess> =>
   walk(value, {
     owner,
     around: "",
@@ -235,7 +237,7 @@ function* cards(list: Record<string, unknown>) {
   yield* outsideTexts(list.badges);
 }
 
-function* sections(list: Record<string, unknown>): Generator<Found> {
+function* sections(list: Record<string, unknown>): Generator<OutsideAccess> {
   for (const section of mappings(list.sections)) {
     yield* options(section, "section", ["cards", "sections"]);
     yield* cards(section);

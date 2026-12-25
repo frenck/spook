@@ -1,6 +1,7 @@
 import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../../i18n.ts";
+import { suggestValues } from "../../completion/required-command.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { gestureActions, gestureFields } from "./catalog.ts";
 import { gesturePosition } from "./position.ts";
@@ -43,10 +44,7 @@ export function gestureItems(
         "entity",
       ].includes(key)
     )
-      item.command = {
-        command: "editor.action.triggerSuggest",
-        title: t("Suggest values"),
-      };
+      item.command = suggestValues();
     return item;
   });
 }

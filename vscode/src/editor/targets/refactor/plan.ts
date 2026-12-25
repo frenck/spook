@@ -10,7 +10,8 @@ import {
 
 import { placeholders } from "../../configuration/tags.ts";
 import { parseYaml } from "../../yaml/parse.ts";
-import { scanTargets, type TargetReference } from "../target-references.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { type TargetReference, targetsInTree } from "../target-references.ts";
 import {
   linkedTargets,
   repairEdits,
@@ -18,13 +19,7 @@ import {
 } from "../target-repairs.ts";
 
 export type Input = { text: string; kind: TargetDocument };
-export type Change = {
-  start: number;
-  end: number;
-  text: string;
-  line: number;
-  column: number;
-};
+export type Change = Edit & { line: number };
 
 // An empty plan means no references. An unsafe file must be reported separately.
 export function planChanges(
@@ -40,7 +35,7 @@ export function planChanges(
   if (doc.errors.length || doc.warnings.length) return;
   const refs =
     typeof kind === "string"
-      ? scanTargets(text, kind)
+      ? targetsInTree(text, kind, doc)
       : linkedTargets(text, kind);
   if (!refs) return;
   const matches = refs.filter(
@@ -89,11 +84,12 @@ export function planChanges(
   if (unsafe) return;
   if (!matches.length) return [];
   try {
-    return repairEdits(text, kind, matches, replacement, refs).map((edit) => {
-      const { line, col } = lineCounter.linePos(edit.start);
-      return { ...edit, line: line - 1, column: col - 1 };
-    });
+    return repairEdits(text, kind, matches, replacement, refs).map((edit) => ({
+      ...edit,
+      line: lineCounter.linePos(edit.start).line - 1,
+    }));
   } catch {
+    // It cannot be written safely, so this one is for the person to change.
     return undefined;
   }
 }

@@ -31,7 +31,7 @@ export async function cardAttributes(
   if (slot.type === "tile") {
     for (const name of cardChoices(slot.type, slot.field) ?? [])
       options.delete(String(name));
-    for (const name of registry?.contextFields?.(slot.entity) ?? [])
+    for (const name of registry?.contextFields(slot.entity) ?? [])
       options.set(name, "Registry field");
   }
   if (!hover) for (const name of slot.existing) options.delete(name);

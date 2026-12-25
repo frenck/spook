@@ -342,7 +342,7 @@ export function noteHelp() {
   return t(note[1]);
 }
 
-export const fieldKeys = Object.keys(slots.field!);
+export const fieldKeys = Object.keys(slots.field ?? {});
 export function fieldHelp(key: string) {
   const description = lookup(slots.field, key)?.[1];
   return description && t(description);

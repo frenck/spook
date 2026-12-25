@@ -18,13 +18,10 @@ type InsertionPlan =
 // Nothing here calls an action. An undefined plan means something moved on
 // while waiting, and the caller stays silent.
 export async function planInsertion(
-  data: HomeData,
-  node: Entry,
-  doc: TextDocument,
-  offset: number,
   resolve: ResolveSource,
+  { doc, offset }: { doc: TextDocument; offset: number },
+  { data, node, details }: { data: HomeData; node: Entry; details?: Details },
   current: () => boolean,
-  details?: Details,
 ): Promise<InsertionPlan | undefined> {
   const source = await resolve(doc, offset);
   if (!current()) return;

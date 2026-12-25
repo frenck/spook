@@ -8,7 +8,8 @@ import {
   sectionYaml,
   type ValidationSection,
 } from "../configuration/sections.ts";
-import { typo } from "./input-schema.ts";
+import { textRange } from "../yaml/text-range.ts";
+import { onlyTypo } from "./input-schema.ts";
 
 export const classicDurationUnits = [
   "days",
@@ -85,40 +86,27 @@ function problems(text: string, map: YAMLMap): Problem[] {
   for (const { key, value } of map.items) {
     if (
       !isScalar(key) ||
-      !key.range ||
       typeof key.value !== "string" ||
       !isScalar(value) ||
       value.anchor ||
       value.tag ||
       value.value === null ||
-      /\{[{%#]|\[\[/.test(String(value.value))
+      (typeof value.value === "string" && /\{[{%#]|\[\[/.test(value.value))
     )
       return [];
     const unit = key.value;
     if (classicDurationUnits.includes(unit)) continue;
-    const quote =
-      key.type === "QUOTE_SINGLE" || key.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = key.range[0] + quote;
-    const end = key.range[1] - quote;
-    if (
-      !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(unit) ||
-      text.slice(start, end) !== unit
-    )
-      continue;
+    const range = textRange(text, key);
+    if (!range || !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(unit)) continue;
     const problem: Problem = {
-      start,
-      end,
+      ...range,
       message: t(
         "Unknown duration unit. Use days, hours, minutes, seconds or milliseconds.",
       ),
     };
-    const lower = unit.toLowerCase();
-    const matches = classicDurationUnits.filter((candidate) =>
-      typo(lower, candidate),
-    );
     const next =
-      abbreviations.get(lower) ??
-      (matches.length === 1 ? matches[0] : undefined);
+      abbreviations.get(unit.toLowerCase()) ??
+      onlyTypo(unit, classicDurationUnits);
     if (next && !map.has(next)) {
       const previous = proposed.get(next);
       if (previous) delete previous.replacement;

@@ -1,5 +1,4 @@
-import type { Range } from "vscode";
-import { Hover, languages, type Position, type TextDocument } from "vscode";
+import { Hover, languages, type TextDocument } from "vscode";
 
 import { selectorHover } from "../configuration/blueprints/selector-items.ts";
 import { configurationYaml } from "../configuration/sections.ts";
@@ -17,9 +16,9 @@ import { directScript } from "../scripts/identities.ts";
 import { localInputHover } from "../scripts/local-hover.ts";
 import { templateHover } from "../templates/template-hover.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
-import { rangeOf } from "../yaml/ranges.ts";
 import { fieldOwner } from "./field-owner.ts";
 import type { ReferencePosition } from "./reference-position.ts";
+import { requestAt, type SourceRequest } from "./request.ts";
 import {
   type CompletionSource,
   type ResolveSource,
@@ -27,16 +26,7 @@ import {
 } from "./source.ts";
 import { describe } from "./suggestions.ts";
 
-type Request = {
-  doc: TextDocument;
-  position: Position;
-  source: CompletionSource;
-  // From the start of the text of the source.
-  offset: number;
-  tree?: YamlDocument;
-  range(span: { start: number; end: number }): Range;
-  stale(): boolean;
-};
+type Request = SourceRequest & { tree?: YamlDocument };
 
 async function templatePart({ source, offset, tree, range, stale }: Request) {
   const { text, data } = source;
@@ -113,10 +103,22 @@ async function reference(request: Request, positionFor: ReferencePosition) {
   if (data) return knownReference(request, data, span);
 }
 
+type KnownSpan = Exclude<Span, { kind: "navigation" | "theme" }>;
+
+function cardKind(span: KnownSpan) {
+  if (span.kind === "platform") return span.scope;
+  return span.kind === "registry" ? span.target : span.kind;
+}
+
+function fieldName(span: KnownSpan, id: string) {
+  if (span.kind === "field") return id;
+  if (span.kind === "option") return span.field;
+}
+
 async function knownReference(
   { doc, position, source, offset, tree, range: rangeOf, stale }: Request,
   data: HomeData,
-  span: Exclude<Span, { kind: "navigation" | "theme" }>,
+  span: KnownSpan,
 ) {
   const { text } = source;
   const scalar =
@@ -134,25 +136,11 @@ async function knownReference(
     offset: span.start,
   }).catch(() => undefined);
   if (!entry || stale()) return;
-  const card = referenceCard(
-    span.kind === "platform"
-      ? span.scope
-      : span.kind === "registry"
-        ? span.target
-        : span.kind,
-    id,
-    entry,
-  );
+  const card = referenceCard(cardKind(span), id, entry);
 
   // An input is explained on the page of the action or platform it belongs to.
   const input = card.kind === "field" || card.kind === "option";
-  const field = !input
-    ? undefined
-    : span.kind === "field"
-      ? id
-      : span.kind === "option"
-        ? span.field
-        : undefined;
+  const field = input ? fieldName(span, id) : undefined;
   const action =
     span.kind === "action"
       ? id
@@ -220,24 +208,12 @@ export function registerActionHover(
 
   return languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
-      const cursor = doc.offsetAt(position);
-      const source = await resolve(doc, cursor);
-      if (!source) return;
-      const { start } = source;
-      const stale = () => token.isCancellationRequested || !source.current();
-      if (stale()) return;
-      const request: Request = {
-        doc,
-        position,
-        source,
-        offset: cursor - start,
-        tree: treeOf(doc, source),
-        range: (span) => rangeOf(doc, span, start),
-        stale,
-      };
+      const found = await requestAt(resolve, doc, position, token);
+      if (!found) return;
+      const request = { ...found, tree: treeOf(doc, found.source) };
       for (const explain of explanations) {
         const hover = await explain(request);
-        if (stale()) return;
+        if (request.stale()) return;
         if (hover) return hover;
       }
     },

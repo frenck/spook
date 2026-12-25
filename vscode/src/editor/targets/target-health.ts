@@ -16,7 +16,7 @@ export type TargetIssue = {
 export function deviceAdvisory({ registry, states }: Inventory, id: string) {
   if (!registry.complete || registry.lookup("device", id)?.disabled) return;
   let enabled = 0;
-  for (const member of registry.members?.("device", id) ?? []) {
+  for (const member of registry.members("device", id) ?? []) {
     const entity = registry.lookup("entity", member);
     if (!entity) return;
     if (entity.disabled) continue;
@@ -41,7 +41,7 @@ export function targetIssues(
       if (ref.created) continue;
       const renamed =
         kind === "entity" &&
-        (registry.renamedEntity?.(id) ?? observed?.lookup(ref));
+        (registry.renamedEntity(id) ?? observed?.lookup(ref));
       const destination = renamed && registry.lookup("entity", renamed);
       if (destination) {
         issues.push({

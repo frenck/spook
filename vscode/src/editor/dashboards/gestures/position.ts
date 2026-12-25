@@ -27,7 +27,7 @@ export function gesturePosition(
     );
   if (!prefix) return;
   const [, field, quote, left] = prefix;
-  const right = /^[\w-]*/.exec(after)![0];
+  const right = after.slice(0, after.search(/[^\w-]|$/));
   const start = offset - left.length;
   const end = offset + right.length;
   const word = left + right;
@@ -50,7 +50,7 @@ export function gesturePosition(
     text.slice(end + (closed ? 1 : 0));
   const { contents } = parseYaml(source);
   if (!isMap(contents)) return;
-  for (const gesture of dashboardActions(contents, true)) {
+  for (const gesture of dashboardActions(contents)) {
     if (gesture.tag || gesture.has("<<")) continue;
     for (const { key, value } of gesture.items) {
       if (!isScalar(key) || key.tag || (field && key.value !== "action"))

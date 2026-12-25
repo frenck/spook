@@ -3,11 +3,13 @@ import test from "node:test";
 
 import {
   configuredViewPath,
+  dashboardIndex,
   dashboardLinkAt,
-  dashboardLinks,
   dashboardRoutes,
   savedViewPath,
 } from "../../../src/editor/dashboards/dashboard-routes.ts";
+
+const dashboardLinks = (text: string) => dashboardIndex(text)?.links ?? [];
 
 test("route declarations use explicit paths and original view indexes", () => {
   const source = `views:

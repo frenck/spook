@@ -1,8 +1,11 @@
 import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../i18n.ts";
-import { optionItem } from "../completion/completion-items.ts";
-import { completeInputs } from "../completion/required-command.ts";
+import { optionText } from "../completion/completion-items.ts";
+import {
+  completeInputs,
+  suggestValues,
+} from "../completion/required-command.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import { cardFieldPosition } from "./card-field-position.ts";
@@ -33,7 +36,7 @@ export async function cardItems(
     item.documentation = t("{0} of {1}.", t(kind), slot.entity);
     item.range = range;
     item.insertText =
-      slot.prefix + optionItem({ value }, slot.quote).insertText + slot.suffix;
+      slot.prefix + optionText({ value }, slot.quote) + slot.suffix;
     return item;
   });
   return slot.type === "weather-forecast" ? live : [...(items ?? []), ...live];
@@ -73,8 +76,7 @@ function staticItems(
       const item = new CompletionItem(value, CompletionItemKind.Value);
       item.detail = t("Energy collection");
       item.range = range;
-      item.insertText =
-        (key.prefix ?? "") + optionItem({ value }, key.quote).insertText;
+      item.insertText = (key.prefix ?? "") + optionText({ value }, key.quote);
       return item;
     });
   }
@@ -138,10 +140,7 @@ function fieldItems(
             "icon",
           ].includes(name))
       )
-        item.command = {
-          command: "editor.action.triggerSuggest",
-          title: t("Suggest values"),
-        };
+        item.command = suggestValues();
       return item;
     });
 }

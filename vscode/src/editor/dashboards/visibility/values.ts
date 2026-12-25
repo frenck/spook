@@ -1,7 +1,7 @@
 import { isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
-import { typo } from "../../validation/input-schema.ts";
+import { onlyTypo } from "../../validation/input-schema.ts";
 import { literal, type Problem } from "../dashboard-problem.ts";
 import { visibilityChoices } from "./catalog.ts";
 
@@ -32,15 +32,11 @@ export function valueProblems(row: YAMLMap, text: string): Problem[] {
   for (const item of values) {
     if (!item || choices.includes(item.value)) continue;
     const { start, end, value } = item;
-    const matches = choices.filter((choice) =>
-      typo(value.toLowerCase(), choice),
-    );
+    const nearby = onlyTypo(value, choices);
     // A hidden or dynamic sibling might already specify the suggested day.
     const replacement =
-      matches.length === 1 &&
-      !present.has(undefined) &&
-      !present.has(matches[0])
-        ? matches[0]
+      nearby && !present.has(undefined) && !present.has(nearby)
+        ? nearby
         : undefined;
     result.push({
       start,

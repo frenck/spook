@@ -2,9 +2,9 @@ import type { TextEditor } from "vscode";
 
 import { type Change, sizeOf } from "./moved-range.ts";
 
-// The lines somebody is writing after this edit: where the text around a
+// The lines that are being typed after this edit: where the text around a
 // cursor ended up. An edit away from every cursor, like a fix or a formatter,
-// is nobody writing. The lines written before it only move along.
+// is no typing. The lines written before it only move along.
 export function writtenLines(
   editor: Pick<TextEditor, "selections">,
   changes: readonly Change[],

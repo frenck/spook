@@ -52,7 +52,8 @@ export function durationPosition(
   const doc = parseYaml(text.slice(0, start) + "__unit__: " + text.slice(end), {
     customTags: placeholders,
   });
-  // The checks leave a blueprint alone. Whoever writes one can use the help.
+  // The checks leave a blueprint alone. The person writing one can use the
+  // help.
   const root = flowRoot(doc, kind);
   if (
     !root ||

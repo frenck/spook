@@ -5,7 +5,7 @@ import { dashboardActions } from "./dashboard-position.ts";
 // Only resolve literal service calls in Home Assistant's gesture slots.
 export function* dashboardCalls(root: YAMLMap) {
   if (root.has("strategy")) return;
-  for (const row of dashboardActions(root, true)) {
+  for (const row of dashboardActions(root)) {
     const gesture = row.get("action", true);
     if (!isScalar(gesture) || gesture.tag) continue;
     const legacy = gesture.value === "call-service";

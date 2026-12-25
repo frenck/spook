@@ -74,14 +74,14 @@ export function partEntities(
     if (safe.has(view)) read("entity", view.get("badges", true));
   }
   cardTargets(root, safe, read);
-  for (const card of dashboardCards(root, true)) {
+  for (const card of dashboardCards(root)) {
     if (!safe.has(card)) continue;
     for (const key of ["entity", "entities", "badges"])
       read("entity", card.get(key, true));
     if (card.get("type") !== "markdown") ids(card);
     if (card.get("type") === "area") read("area", card.get("area", true));
   }
-  for (const row of dashboardActions(root, true)) {
+  for (const row of dashboardActions(root)) {
     if (safe.has(row) && row.get("action") === "more-info")
       read("entity", row.get("entity", true));
   }

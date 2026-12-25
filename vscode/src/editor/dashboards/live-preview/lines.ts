@@ -72,7 +72,7 @@ export function scalarLines(value: unknown, before?: unknown): string[] {
   const field = isMap(document.contents) && document.contents.items[0];
   if (field && typeof value === "string") {
     const scalar = new Scalar(value);
-    // Quotes stay the quotes somebody uses, and a block stays a block.
+    // Quotes stay the quotes of the value before it, and a block stays a block.
     if (isScalar(before) && before.type !== "PLAIN" && before.type)
       scalar.type = before.type;
     field.value = scalar;

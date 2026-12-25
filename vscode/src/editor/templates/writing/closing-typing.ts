@@ -36,7 +36,7 @@ export function closesBlocks(
 
       // Keep what was typed on the new line in the meantime.
       const next = doc.lineAt(line + 1);
-      const indent = /^ */.exec(text)![0];
+      const indent = text.slice(0, text.search(/[^ ]|$/));
       return {
         help: "closingTag",
         edits: [],

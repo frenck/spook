@@ -61,7 +61,7 @@ function spokenValues(words: string[]): Value[][] {
     result = result.flatMap((values) =>
       found.map((value) => [...values, value]),
     );
-    // Nobody names this many values. It is not about values at all.
+    // This many values is not about values at all.
     if (result.length > 200) return [];
   }
   return result.filter((values) => values.length);
@@ -95,16 +95,17 @@ function lightSetting(
   values: Value[],
   modes: string[] | undefined,
 ): Setting | undefined {
-  const fields = values.map((value) => lightField(value, modes));
   const data: Record<string, string> = {};
-  for (const field of fields) {
+  const labels: string[] = [];
+  for (const value of values) {
+    const field = lightField(value, modes);
     if (!field || Object.hasOwn(data, field[0])) return;
     data[field[0]] = field[1];
+    labels.push(field[2]);
   }
   // Home Assistant accepts one of the two.
   if (data.color_name && data.color_temp_kelvin) return;
-  const label = fields.map((field) => field![2]).join(" · ");
-  return { action: "light.turn_on", values: data, label };
+  return { action: "light.turn_on", values: data, label: labels.join(" · ") };
 }
 
 const percentages: Record<string, [action: string, field: string]> = {

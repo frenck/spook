@@ -80,8 +80,8 @@ function commentsAbove(text: string, list: unknown, indent: number) {
   return above.slice(from).map((line) => " ".repeat(indent) + line.trimStart());
 }
 
-// The cards of a stack on their own, in the place of that stack. Not when
-// something that somebody wrote would go with it.
+// The cards of a stack on their own, in the place of that stack. Not when a
+// comment or a setting would go with it.
 export function unwrapCards(text: string, found: Cards) {
   const { rows, indent, single, start, end } = found;
   const [card] = rows;

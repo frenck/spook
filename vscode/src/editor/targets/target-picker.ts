@@ -5,7 +5,7 @@ import { type Inventory, replacements } from "./target-health.ts";
 import type { TargetReference } from "./target-references.ts";
 import { type Hints, repairOptions } from "./target-repairs.ts";
 
-// What fits comes first. None of these is the answer until somebody says so.
+// What fits comes first. None of these is the answer until it is selected.
 export function replacementItems(
   inventory: Inventory,
   ref: Pick<TargetReference, "kind" | "id">,

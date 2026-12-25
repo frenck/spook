@@ -57,10 +57,10 @@ export async function findFirmware(
     for (const folder of folders) {
       if (!eligible(folder)) continue;
       const pending = [{ uri: Uri.joinPath(folder.uri, "esphome"), depth: 0 }];
-      while (pending.length) {
+      for (let next; (next = pending.pop());) {
         check(current);
         if (--directories < 0) return { problem: "incomplete" };
-        const { uri, depth } = pending.pop()!;
+        const { uri, depth } = next;
         let stat;
         try {
           stat = await workspace.fs.stat(uri);
@@ -138,6 +138,7 @@ export async function firmwareName(folder: WorkspaceFolder, uri: Uri) {
     }
     return await readName(directory, () => true);
   } catch {
+    // A file that cannot be read belongs to no device.
     return;
   }
 }

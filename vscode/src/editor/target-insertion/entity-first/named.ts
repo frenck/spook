@@ -5,7 +5,7 @@ import type { HomeData } from "../../home/home-data.ts";
 import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";
 
-export type Named = {
+export type NamedEntity = {
   state: Entity;
   target?: Target;
   // The words that are not about the entity, but about what to do with it.
@@ -26,13 +26,13 @@ function searchText(state: Entity, target?: Target) {
 export async function namedEntities(
   data: Pick<HomeData, "entities" | "targets">,
   words: string[],
-): Promise<Named[]> {
+): Promise<NamedEntity[]> {
   const [states, registry] = await Promise.all([
     data.entities(whileTyping),
     data.targets().catch(() => undefined),
   ]);
 
-  const found: (Named & { rank: number })[] = [];
+  const found: (NamedEntity & { rank: number })[] = [];
   for (const state of states) {
     const target = registry?.lookup("entity", state.id);
     if (target?.disabled) continue;
@@ -40,7 +40,7 @@ export async function namedEntities(
     const others = words.filter((word) => !text.includes(word));
     if (others.length === words.length) continue;
 
-    // The name someone typed goes before an entity in the same room.
+    // The name that was typed goes before an entity in the same room.
     const name = fold(state.name ?? state.id);
     const about = words.filter((word) => text.includes(word));
     const rank = name.startsWith(about.join(" "))

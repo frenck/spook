@@ -16,6 +16,7 @@ import { tellAway } from "../away-notice.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Target } from "../targets/target-registry.ts";
 import { resembles } from "../targets/target-repairs.ts";
+import { Tickets } from "../targets/tickets.ts";
 import { requireSpook } from "../too-old.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { askHelper, isHelper, possibleId, startsWith } from "./questions.ts";
@@ -24,7 +25,7 @@ type Host = {
   current: () => Remote | undefined;
   away: () => Away | undefined;
   data: () => HomeData | undefined;
-  // Gives a check that fails once somebody signs out or chooses another home.
+  // Gives a check that fails after signing out or choosing another home.
   sameVisit: () => () => boolean;
 };
 
@@ -41,34 +42,25 @@ const noAnswer = new Set<unknown>([
 ]);
 
 // Makes the helper that a draft or a file already names. This writes to the
-// home right away, so it only does what somebody just agreed to.
+// home right away, so it only does what the dialog just asked about.
 export function registerHelperCreation(
   context: ExtensionContext,
   { current, away, data, sameVisit }: Host,
 ) {
-  // A command can be called by anything that runs in VS Code, an AI included.
-  // This one only does what a light bulb offered, by a ticket that nobody can
-  // make up.
-  const offers = new Map<string, string>();
+  const offers = new Tickets<string>();
   // What was asked of the home without an answer to say what became of it.
   const unanswered = new Set<string>();
 
   const offer: OfferHelper = (id, existing) => {
     if (!isHelper(id) || !workspace.isTrusted || !current()) return;
-    const ticket = crypto.randomUUID();
-    offers.set(ticket, id);
-    for (const old of offers.keys())
-      if (offers.size > 50) offers.delete(old);
-      else break;
-
     const title = t("Create This Helper…");
     const action = new CodeAction(title, CodeActionKind.QuickFix);
     action.command = {
       title,
       command: "spook.createThisHelper",
-      arguments: [ticket],
+      arguments: [offers.give(id)],
     };
-    // A name that is almost the same is more likely what somebody meant.
+    // A name that is almost the same is more likely a typing mistake.
     return { action, first: !existing.some((item) => resembles(id, item.id)) };
   };
 
@@ -200,7 +192,7 @@ export function registerHelperCreation(
     commands.registerCommand(
       "spook.createThisHelper",
       async (ticket: unknown) => {
-        const id = typeof ticket === "string" && offers.get(ticket);
+        const id = offers.offerOf(ticket);
         if (!id) return;
         try {
           await create(id);

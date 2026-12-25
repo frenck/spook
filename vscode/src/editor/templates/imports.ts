@@ -107,12 +107,7 @@ export function importedTemplate(
     const value = words[i].value;
     if (words[i - 1]?.value === ".") {
       const owner = names.get(words[i - 2]?.value);
-      if (
-        owner &&
-        !owner.macro &&
-        words[i - 3]?.value !== "." &&
-        identifier.test(value)
-      )
+      if (owner && !owner.macro && words[i - 3]?.value !== ".")
         return { path: owner.path, macro: value };
       return;
     }

@@ -10,8 +10,9 @@ import {
 import { inTarget, type TargetContext } from "../targets/target-position.ts";
 import { lineStart } from "../yaml/lines.ts";
 import type { YamlDocument } from "../yaml/parse.ts";
+import { insideQuotes } from "../yaml/text-range.ts";
 import { cardSlots } from "./card-position.ts";
-import { dashboardCards, opaque } from "./layout.ts";
+import { dashboardCards, gestureKeys, opaque } from "./layout.ts";
 import { pictureFields } from "./picture-fields.ts";
 import { referenceSource, safeMaps } from "./reference-source.ts";
 import { visibilityRows } from "./visibility/rows.ts";
@@ -21,20 +22,11 @@ type DashboardContext =
   | TargetContext
   | { kind: "registry"; target: "area" | "device" | "floor" | "label" };
 
-const gestures = [
-  "tap_action",
-  "hold_action",
-  "double_tap_action",
-  "icon_tap_action",
-  "icon_hold_action",
-  "icon_double_tap_action",
-];
-
-export function* dashboardActions(root: YAMLMap, builtIn = false) {
-  for (const card of dashboardCards(root, builtIn)) {
-    for (const key of gestures) {
+export function* dashboardActions(root: YAMLMap) {
+  for (const card of dashboardCards(root)) {
+    for (const key of gestureKeys) {
       const action = card.get(key, true);
-      if (isMap(action) && !opaque(action, builtIn)) yield action;
+      if (isMap(action) && !opaque(action)) yield action;
     }
   }
 }
@@ -55,6 +47,11 @@ function tapContext(action: YAMLMap, offset: number) {
   );
 }
 
+// Without an anchor or a tag, which can make it more than this one value.
+function literalAt(node: unknown, offset: number) {
+  return isScalar(node) && !node.tag && !node.anchor && at(node, offset);
+}
+
 function scalarList(value: unknown, offset: number) {
   return (
     isSeq(value) &&
@@ -65,12 +62,7 @@ function scalarList(value: unknown, offset: number) {
 function entityPeers(ids: unknown, offset: number) {
   if (isSeq(ids) && (ids.anchor || ids.tag)) return;
   const entries = isSeq(ids) ? ids.items : [ids];
-  if (
-    !entries.some(
-      (id) => isScalar(id) && !id.anchor && !id.tag && at(id, offset),
-    )
-  )
-    return;
+  if (!entries.some((id) => literalAt(id, offset))) return;
   return entries.flatMap((id) =>
     isScalar(id) &&
     !id.tag &&
@@ -142,14 +134,12 @@ function dashboardContext(
     }
     const domain = domainsOfCard.get(type);
     if (domain) {
-      const field = card.get("entity", true);
-      if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))
+      if (literalAt(card.get("entity", true), offset))
         return { kind: "entity", domain };
     }
     if (type === "picture" || type.startsWith("picture-")) {
       for (const key of pictureFields(type)) {
-        const field = card.get(key, true);
-        if (isScalar(field) && !field.tag && !field.anchor && at(field, offset))
+        if (literalAt(card.get(key, true), offset))
           return {
             kind: "entity",
             domain: key === "camera_image" ? "camera" : ["image", "person"],
@@ -166,14 +156,10 @@ function dashboardContext(
     if (existing)
       return { kind: "entity", ...(existing.length && { existing }) };
   }
-  for (const card of dashboardCards(root, true)) {
+  for (const card of dashboardCards(root)) {
     if (!safe.has(card)) continue;
-    const entity = card.get("entity", true);
     if (
-      (isScalar(entity) &&
-        !entity.tag &&
-        !entity.anchor &&
-        at(entity, offset)) ||
+      literalAt(card.get("entity", true), offset) ||
       scalarList(card.get("entities", true), offset) ||
       scalarList(card.get("badges", true), offset)
     )
@@ -184,7 +170,7 @@ function dashboardContext(
       if (at(card.get(target + "_id", true), offset))
         return { kind: "registry", target };
   }
-  for (const action of dashboardActions(root, true)) {
+  for (const action of dashboardActions(root)) {
     if (!safe.has(action)) continue;
     if (!action.range || offset < action.range[0] || offset >= action.range[1])
       continue;
@@ -216,14 +202,7 @@ function dashboardContext(
       if (row.has("entity") && row.has("entity_id")) continue;
       if (type === "numeric_state") {
         for (const key of ["above", "below"]) {
-          const limit = row.get(key, true);
-          if (
-            !isScalar(limit) ||
-            limit.tag ||
-            limit.anchor ||
-            !at(limit, offset)
-          )
-            continue;
+          if (!literalAt(row.get(key, true), offset)) continue;
           // positionAt substitutes a probe. Check the original spelling so
           // literal thresholds such as 12.5 never become entity hovers.
           if (
@@ -235,15 +214,20 @@ function dashboardContext(
         }
       }
       const entity = row.get(row.has("entity") ? "entity" : "entity_id", true);
-      if (
-        isScalar(entity) &&
-        !entity.tag &&
-        !entity.anchor &&
-        at(entity, offset)
-      )
-        return { kind: "entity" };
+      if (literalAt(entity, offset)) return { kind: "entity" };
     }
   }
+}
+
+// Where a literal value on one spot is, without its quotes.
+function literalRange(node: unknown) {
+  if (
+    isScalar(node) &&
+    !node.tag &&
+    !node.anchor &&
+    !node.type?.startsWith("BLOCK_")
+  )
+    return insideQuotes(node);
 }
 
 // A theme can contain spaces, emoji and escaped quotes. Keep the range
@@ -260,23 +244,14 @@ function themeCursor(text: string, cursor: number) {
   const { root, safe } = source;
   for (const row of [
     ...rows(root.get("views", true)),
-    ...dashboardCards(root, true),
+    ...dashboardCards(root),
   ]) {
     if (!safe.has(row)) continue;
     const node = row.get("theme", true);
-    if (
-      !isScalar(node) ||
-      !node.range ||
-      node.tag ||
-      node.anchor ||
-      node.type?.startsWith("BLOCK_")
-    )
-      continue;
-    const quote =
-      node.type === "QUOTE_SINGLE" || node.type === "QUOTE_DOUBLE" ? 1 : 0;
-    const start = node.range[0] + quote;
-    const end = node.range[1] - quote;
-    if (!quote && start === end) continue;
+    const range = literalRange(node);
+    if (!isScalar(node) || !range) continue;
+    const { start, end } = range;
+    if (node.type === "PLAIN" && start === end) continue;
     if (start > cursor || cursor > end) continue;
     if (blank && start === cursor && node.value === "probe")
       return { kind: "theme" as const, start, end: start };
@@ -299,10 +274,10 @@ export function* linkPlaces(root: YAMLMap): Generator<[YAMLMap, string]> {
     if (!opaque(view) && view.get("subview") === true)
       yield [view, "back_path"];
   // Older area cards use a direct path until a tap action overrides it.
-  for (const card of dashboardCards(root, true))
+  for (const card of dashboardCards(root))
     if (card.get("type") === "area" && !card.get("tap_action"))
       yield [card, "navigation_path"];
-  for (const row of dashboardActions(root, true))
+  for (const row of dashboardActions(root))
     if (row.get("action") === "navigate") yield [row, "navigation_path"];
 }
 
@@ -328,24 +303,16 @@ function navigationCursor(text: string, cursor: number, before: string) {
   );
   if (!source) return;
   for (const node of navigationSlots(source.root, source.safe)) {
-    if (
-      !isScalar(node) ||
-      !node.range ||
-      node.tag ||
-      node.anchor ||
-      node.type?.startsWith("BLOCK_")
-    )
-      continue;
-    const padding = node.type === "PLAIN" ? 0 : 1;
-    const start = node.range[0] + padding;
-    const end = node.range[1] - padding;
+    const range = literalRange(node);
+    if (!isScalar(node) || !range) continue;
+    const { start, end } = range;
     if (cursor < start || cursor > end) continue;
     if (blank && start === cursor && node.value === "probe")
       return { kind: "navigation" as const, start, end: start };
     const value = text.slice(start, end);
     if (
       /[\r\n]|\{[{%#]|\[\[|^\/\/|^[a-z][a-z0-9+.-]*:/i.test(value) ||
-      (padding && node.value !== value)
+      (node.type !== "PLAIN" && node.value !== value)
     )
       return;
     const path = value.split(/[?#]/, 1)[0];

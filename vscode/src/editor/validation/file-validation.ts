@@ -124,8 +124,8 @@ export function registerFileValidation(
 
       const section = own && checkSections(doc, [own])[0];
       if (!section) {
-        // A line somebody has not finished can make the file unreadable. That
-        // says nothing about the findings on the other lines.
+        // A line that is not finished can make the file unreadable. That says
+        // nothing about the findings on the other lines.
         if (!configurationYaml(doc).errors.length) {
           if (own) show(doc, own, []);
           else forget(doc);

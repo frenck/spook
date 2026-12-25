@@ -75,7 +75,10 @@ export function iconPaths(
         expires: Date.now() + drawingLifetime(id, drawing),
       });
     }
-    while (cache.size > 512) cache.delete(cache.keys().next().value!);
+    while (cache.size > 512) {
+      const [oldest] = cache.keys();
+      cache.delete(oldest);
+    }
     return paths;
   }
 

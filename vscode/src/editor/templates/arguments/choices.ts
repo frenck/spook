@@ -4,6 +4,7 @@ import {
   triggerGroups,
   triggerSummary,
 } from "../../automations/trigger-groups.ts";
+import type { Suggestion } from "../../completion/completion-items.ts";
 import { attributeOptions } from "../../completion/entity-options.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -13,7 +14,6 @@ import type { TargetKind } from "../../targets/target-registry.ts";
 import { targetItems } from "../../targets/target-suggestions.ts";
 import { variablesAt } from "../../variables/variable-scope.ts";
 import { comparisonTriggers } from "../members/trigger.ts";
-import { argumentValues } from "../template-functions.ts";
 import type { TemplatePosition } from "../template-position.ts";
 import { attributeChoices } from "./attributes.ts";
 import { argumentText } from "./escape.ts";
@@ -21,7 +21,7 @@ import { targetKinds } from "./targets.ts";
 
 type Call = NonNullable<TemplatePosition["call"]>;
 type Choice = {
-  entityPreview?: import("../../completion/completion-items.ts").Suggestion["entityPreview"];
+  entityPreview?: Suggestion["entityPreview"];
   value: string;
   detail: string;
   displayName?: string;
@@ -96,7 +96,7 @@ async function byName(data: HomeData, kind: TargetKind) {
           },
     );
   }
-  return [...unique.values()].filter((item): item is Choice => !!item);
+  return [...unique.values()].filter((item) => item !== undefined);
 }
 
 async function choices(
@@ -152,7 +152,7 @@ async function choices(
           detail: entity.id + " · " + detail,
         }),
       );
-    return argumentValues(entity, name).map((value) => ({
+    return (entity.attributeNames ?? []).map((value) => ({
       value,
       detail: firstArgument,
     }));

@@ -1,17 +1,15 @@
 import { visit } from "yaml";
 
-import type { Span } from "../../yaml/spans.ts";
-import type { Edit } from "../../yaml/spans.ts";
-import { applyEdits } from "../../yaml/spans.ts";
-import type { Shown } from "./shown.ts";
+import { applyEdits, type Edit, type Span } from "../../yaml/spans.ts";
+import type { ShownDashboard } from "./shown.ts";
 
 // The text the way the rest works with it: with lines that end in one way, and
 // all of them end. A text of more lines that ended there without a line break
 // would get one from that. The sign in front of it then has to say it has none.
 export function wholeOf(
   text: string,
-  read: (text: string) => Shown,
-  known?: Shown,
+  read: (text: string) => ShownDashboard,
+  known?: ShownDashboard,
 ) {
   const plain = text.replaceAll("\r\n", "\n");
   const own = (plain === text && known) || read(plain);
@@ -20,7 +18,7 @@ export function wholeOf(
   const whole = plain + "\n";
   const shown = read(whole);
   const { doc, meaning } = own;
-  if (meaning(doc.contents!) === shown.meaning(shown.doc.contents!))
+  if (meaning(doc.contents) === shown.meaning(shown.doc.contents))
     return { plain, whole, shown };
 
   let sign: Edit | undefined;

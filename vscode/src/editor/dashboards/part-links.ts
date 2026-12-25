@@ -1,5 +1,6 @@
 import { isMap, isScalar, isSeq } from "yaml";
 
+import { insideQuotes } from "../yaml/text-range.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
 import { navigationSlots } from "./dashboard-position.ts";
 import { navigationPath } from "./dashboard-routes.ts";
@@ -28,18 +29,17 @@ export function partLinks(
       !isScalar(node) ||
       node.tag ||
       node.anchor ||
-      !node.range ||
-      typeof node.value !== "string"
+      typeof node.value !== "string" ||
+      !["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(node.type ?? "")
     )
       return;
-    if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(node.type ?? ""))
-      return;
-    const padding = node.type === "PLAIN" ? 0 : 1;
-    const start = node.range[0] + padding;
-    const raw = text.slice(start, node.range[1] - padding);
+    const range = insideQuotes(node);
+    if (!range) return;
+    const { start } = range;
+    let { end } = range;
+    const raw = text.slice(start, end);
     if (/[\r\n]/.test(raw)) return;
-    let value = node.value;
-    let end = start + raw.length;
+    let { value } = node;
     if (kind === "navigation") {
       value = value.split(/[?#]/, 1)[0].replace(/\/$/, "");
       const original = value;
@@ -64,7 +64,7 @@ export function partLinks(
     if (!isMap(view) || !safe.has(view) || opaque(view)) continue;
     add("theme", view.get("theme", true));
   }
-  for (const card of dashboardCards(root, true))
+  for (const card of dashboardCards(root))
     if (safe.has(card)) add("theme", card.get("theme", true));
   for (const node of navigationSlots(root, safe)) add("navigation", node);
   for (const { row, node } of dashboardCalls(root))

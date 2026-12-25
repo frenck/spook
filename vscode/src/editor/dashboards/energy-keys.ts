@@ -48,7 +48,7 @@ export function energyKeyPosition(text: string, offset: number) {
   if (!match) return;
   const [, gap, quote, left] = match;
   const start = offset - left.length;
-  const end = offset + /^[\w.-]*/.exec(text.slice(offset))![0].length;
+  const end = offset + text.slice(offset).search(/[^\w.-]|$/);
   if (quote && text[end] !== quote) return;
   if (!gap && (quote || start !== end)) return;
   const tail = text.slice(end + quote.length);

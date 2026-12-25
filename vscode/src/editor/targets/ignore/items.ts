@@ -7,9 +7,9 @@ import { definitionAt } from "../../runs/debug/counterpart.ts";
 import { draftTitle } from "../../workspace/changes/title.ts";
 import type { Item } from "./ignored.ts";
 
-export type Named = Item & { name: () => string };
+export type NamedItem = Item & { name: () => string };
 
-export function draftItem(draft: Draft): Named | undefined {
+export function draftItem(draft: Draft): NamedItem | undefined {
   const { kind, key, ref } = draft;
   // What the home does not have yet, no rule has looked at.
   if (kind === "scene" || draft.isNew) return;
@@ -21,13 +21,13 @@ type Host = {
   linked: ReturnType<typeof registerLinkedEditor>["resolve"];
 };
 
-// Which item of the home each place in a linked file is about. Only what has
-// an ID that nothing else in the folder has, in a folder that was read whole.
-// Of anything else nobody knows for sure, and then its lines stay.
+// Which item of the home each place in a linked file is about. Only what has an
+// ID that nothing else in the folder has, in a folder that was read whole. Of
+// anything else there is no telling, and then its lines stay.
 export async function fileItems(
   { projects, linked }: Host,
   doc: TextDocument,
-): Promise<((offset: number) => Named | undefined) | undefined> {
+): Promise<((offset: number) => NamedItem | undefined) | undefined> {
   const source = await linked(doc);
   const project = source && (await projects.get(doc));
   if (!project || !source.current() || !project.current()) return;

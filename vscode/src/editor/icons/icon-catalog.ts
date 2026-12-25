@@ -51,27 +51,24 @@ export function iconChoices(icons: IconChoice[], query: string, limit = 100) {
   const legacy = aliases.has(prefix);
   const needle = query.slice(colon + 1).toLowerCase();
   const words = needle.split(/[\s-]+/u);
+  // The best match first. Below zero is none.
+  function rankOf(name: string, keywords: string[]) {
+    if (name === needle) return 0;
+    if (name.startsWith(needle)) return 1;
+    if (name.includes(needle)) return 2;
+    const hasAll = words.every(
+      (term) =>
+        name.includes(term) ||
+        keywords.some((word) => word.toLowerCase().includes(term)),
+    );
+    return hasAll ? 3 : -1;
+  }
+
   const buckets: IconChoice[][] = [[], [], [], []];
   for (const icon of icons) {
     const [set, name] = icon.id.split(":");
     if (prefix && set !== (legacy ? "mdi" : prefix)) continue;
-    const lower = name.toLowerCase();
-    const rank =
-      lower === needle
-        ? 0
-        : lower.startsWith(needle)
-          ? 1
-          : lower.includes(needle)
-            ? 2
-            : words.every(
-                  (term) =>
-                    lower.includes(term) ||
-                    icon.keywords.some((word) =>
-                      word.toLowerCase().includes(term),
-                    ),
-                )
-              ? 3
-              : -1;
+    const rank = rankOf(name.toLowerCase(), icon.keywords);
     if (rank < 0 || buckets[rank].length >= limit) continue;
     buckets[rank].push(legacy ? { ...icon, id: prefix + ":" + name } : icon);
   }

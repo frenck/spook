@@ -1,6 +1,7 @@
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
+import { nodeNamePattern } from "./identity.ts";
 
 export async function devices(remote: Remote) {
   const result = await remote.client
@@ -13,7 +14,7 @@ export async function devices(remote: Remote) {
     if (
       !validLinkId("device", id) ||
       typeof name !== "string" ||
-      !/^[a-z0-9](?:[a-z0-9-]{0,29}[a-z0-9])?$/.test(name) ||
+      !nodeNamePattern.test(name) ||
       names.has(name)
     )
       return;

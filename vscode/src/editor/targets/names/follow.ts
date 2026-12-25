@@ -4,8 +4,8 @@ type Change = { rangeOffset: number; rangeLength: number; text: string };
 
 const partOfId = /[\p{L}\p{M}\p{N}_-]/u;
 
-// Where these are after somebody typed. An ID that is no longer there as it was
-// is another one, and nobody looked that one up yet.
+// Where these are after typing. An ID that is no longer there as it was is
+// another one, and the home did not look that one up yet.
 export function followed(
   references: TargetReference[],
   changes: readonly Change[],

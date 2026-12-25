@@ -17,6 +17,7 @@ import {
   partAt,
 } from "./dashboard-parts.ts";
 import { chooseReference } from "./part-references.ts";
+import { withoutIcons } from "./without-icons.ts";
 
 const icons = {
   view: "layout",
@@ -29,15 +30,14 @@ function choice(part: DashboardPart, doc: TextDocument) {
   const line = doc.positionAt(part.start).line + 1;
   return {
     part,
-    label: `$(${icons[part.kind]}) ${part.name.replaceAll("$(", "\\$(")}`,
+    label: `$(${icons[part.kind]}) ${withoutIcons(part.name)}`,
     description: [
-      (part.detail || t(part.kind)).replaceAll("$(", "\\$("),
+      withoutIcons(part.detail || t(part.kind)),
       t("Line {0}", line),
     ].join(" · "),
-    detail: [part.breadcrumb, part.search]
-      .filter(Boolean)
-      .join(" · ")
-      .replaceAll("$(", "\\$("),
+    detail: withoutIcons(
+      [part.breadcrumb, part.search].filter(Boolean).join(" · "),
+    ),
   };
 }
 

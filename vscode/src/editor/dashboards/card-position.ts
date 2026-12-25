@@ -52,11 +52,10 @@ export function cardPosition(text: string, offset: number) {
   if (!match) return;
   const [, gap, quote, left] = match;
   if (!gap && quote) return;
-  const right = /^[\w:.-]*/.exec(text.slice(offset))![0];
-  const word = left + right;
-  if (word && !/^(?:custom:)?[\w.-]*$/.test(word)) return;
   const start = offset - left.length;
-  const end = offset + right.length;
+  const end = offset + text.slice(offset).search(/[^\w:.-]|$/);
+  const word = text.slice(start, end);
+  if (word && !/^(?:custom:)?[\w.-]*$/.test(word)) return;
   const closed = quote && text[end] === quote;
   const tail = text.slice(end + (closed ? 1 : 0));
   if (!/^(?: *(?:[,}]|\r?\n|$)| +#)/.test(tail)) return;

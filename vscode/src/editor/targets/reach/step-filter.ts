@@ -5,7 +5,7 @@ import { type Entity, entityDomains } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, type Match } from "../entity-filter.ts";
 import type { TargetStep } from "../target-references.ts";
-import type { Target } from "../target-registry.ts";
+import type { Registry, Target } from "../target-registry.ts";
 
 export type StepFilter = {
   // A setting or a diagnostic only counts for a step that is about those.
@@ -25,7 +25,7 @@ const known = new Set([
   "exclude_entities",
 ]);
 
-function filtersOf(selector: Record<string, unknown>) {
+function filtersOf(selector: Record<string, unknown>): unknown[] {
   const { entity } = selector;
   const filters = mapping(entity) ? (entity.filter ?? entity) : entity;
   return Array.isArray(filters) ? filters : [filters];
@@ -69,8 +69,8 @@ export function selectorFilter(target: unknown): StepFilter | undefined {
 
   const secondary = selector.primary_entities_only === false;
   if (selector.entity === undefined) {
-    // What somebody can pick is limited by its device. That says nothing about
-    // the entities the step uses.
+    // The device limits what there is to pick in Home Assistant. That says
+    // nothing about the entities the step uses.
     if (selector.device !== undefined) return;
     return { secondary, needsStates: false, match: () => "yes" };
   }
@@ -109,7 +109,6 @@ export async function stepFilter(
   return passedOn(services, name) ?? selectorFilter(meta.target);
 }
 
-type Registry = NonNullable<Awaited<ReturnType<HomeData["targets"]>>>;
 export type Evidence = {
   registry: Registry;
   states?: ReadonlyMap<string, Entity>;
@@ -130,8 +129,8 @@ export async function stepEvidence(
   return registry && { registry };
 }
 
-// Tell for each entity whether it counts for this step. What nobody can tell
-// about is not left out in silence.
+// Tells for each entity whether it counts for this step. One without a sure
+// answer is not left out in silence.
 export function usable(filter?: StepFilter, evidence?: Partial<Evidence>) {
   return (id: string) => {
     if (!filter) return true;

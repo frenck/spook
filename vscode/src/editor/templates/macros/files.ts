@@ -37,7 +37,7 @@ async function list(uri: Uri, prefix: string, found: string[]) {
 }
 
 // The macros of a folder, with what is on the screen for the open ones. An
-// unchanged text gives the same object, so nobody reads through it twice.
+// unchanged text gives the same object, so it is not read twice.
 export function macroFiles() {
   const folders = new Map<
     string,

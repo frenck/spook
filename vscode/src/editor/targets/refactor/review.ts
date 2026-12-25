@@ -5,7 +5,7 @@ import { countText, t } from "../../../i18n.ts";
 type FileChanges = {
   label: string;
   description: string;
-  changes: { line: number; column: number }[];
+  changes: { line: number }[];
 };
 
 function locations(changes: FileChanges["changes"]) {
@@ -23,12 +23,14 @@ function locations(changes: FileChanges["changes"]) {
 
 export async function reviewChanges<T extends FileChanges>(
   files: T[],
-  from: string,
-  to: string,
-  homeName: string,
-  skipped: number,
+  {
+    from,
+    to,
+    home,
+    skipped,
+  }: { from: string; to: string; home: string; skipped: number },
   preview: (file: T) => Promise<void>,
-  current: () => boolean = () => true,
+  current: () => boolean,
 ): Promise<T[] | undefined> {
   const buttons = [
     { iconPath: new ThemeIcon("diff"), tooltip: t("Preview changes") },
@@ -47,7 +49,7 @@ export async function reviewChanges<T extends FileChanges>(
   while (current()) {
     const picker = window.createQuickPick<Item>();
     picker.title =
-      `${from} → ${to} · ${homeName}` +
+      `${from} → ${to} · ${home}` +
       (skipped ? " · " + t("{0} skipped", skipped) : "");
     picker.placeholder = t(
       "Enter previews the highlighted file when none are checked. Check files to continue.",

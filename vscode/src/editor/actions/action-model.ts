@@ -46,6 +46,14 @@ export function actionGroups(
   );
 }
 
+// The field to fill in below a target, going by what the target accepts.
+export function targetField(target: unknown) {
+  if (!mapping(target)) return;
+  return "device" in target && !("entity" in target)
+    ? "device_id"
+    : "entity_id";
+}
+
 // Only identifiers already in this home's catalog may request a schema.
 export async function actionDetails(data: HomeData, id: string) {
   const { services, actions } = await data.actions();
@@ -53,11 +61,7 @@ export async function actionDetails(data: HomeData, id: string) {
   const meta = actionMetadata(services, id);
   const fields = fieldSuggestions(services, id, [], await data.schema(id));
   const card = operationCard("action", id, meta, fields);
-  const target = mapping(meta?.target)
-    ? "device" in meta.target && !("entity" in meta.target)
-      ? "device_id"
-      : "entity_id"
-    : undefined;
+  const target = targetField(meta?.target);
   const response = mapping(meta?.response) && meta.response.optional === false;
   return { id, fields, card, target, response };
 }

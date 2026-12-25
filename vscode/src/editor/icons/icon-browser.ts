@@ -33,14 +33,13 @@ const common = new Map(
 );
 
 export function iconBrowser(icons: IconChoice[]) {
-  const ranks = new Map(
-    icons.map(({ id }) => [id, common.get(id.split(":")[1]) ?? common.size]),
-  );
   const ordered = icons
-    .slice()
-    .sort(
-      (a, b) => ranks.get(a.id)! - ranks.get(b.id)! || compareText(a.id, b.id),
-    );
+    .map((icon) => ({
+      icon,
+      rank: common.get(icon.id.split(":")[1]) ?? common.size,
+    }))
+    .sort((a, b) => a.rank - b.rank || compareText(a.icon.id, b.icon.id))
+    .map(({ icon }) => icon);
   const groups = new Map<string, IconChoice[]>();
   for (const icon of ordered) {
     const prefix = icon.id.split(":")[0];

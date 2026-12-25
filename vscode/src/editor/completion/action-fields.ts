@@ -61,6 +61,16 @@ export function fieldsOf(services: unknown, action: string) {
   return fields;
 }
 
+// Classic triggers and conditions place fields directly on the row. The ones of
+// an integration have separate options and target mappings.
+export function platformInputFields(meta: Record<string, unknown> | undefined) {
+  const fields = new Map<string, Record<string, unknown>>();
+  if (!mapping(meta?.fields)) return fields;
+  for (const [id, field] of Object.entries(meta.fields))
+    if (/^[a-z_][a-z0-9_]*$/.test(id) && mapping(field)) fields.set(id, field);
+  return fields;
+}
+
 // Home Assistant uses signed 64-bit extremes for unbounded controls. Keep
 // the useful side of the range without rounding the other end in JavaScript.
 function limit(value: unknown) {
@@ -182,7 +192,7 @@ export function selectorKind(selector: unknown): TargetKind | undefined {
     if (Object.hasOwn(selector, kind)) return kind;
 }
 
-// Typed without anybody seeing it, and never shown.
+// Typed without showing it, and never shown later.
 export function isPassword(selector: unknown) {
   return (
     mapping(selector) &&

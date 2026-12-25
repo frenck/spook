@@ -1,17 +1,17 @@
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import type { TargetReference, TargetStep } from "../target-references.ts";
+import type { Registry } from "../target-registry.ts";
 import {
   type Evidence,
   stepEvidence,
   type StepFilter,
   stepFilter,
 } from "./step-filter.ts";
-import type { Reached } from "./words.ts";
+import type { ReachedEntities } from "./words.ts";
 
-type Registry = NonNullable<Awaited<ReturnType<HomeData["targets"]>>>;
 type States = ReadonlyMap<string, Entity>;
-type Counted = Pick<TargetReference, "kind" | "id" | "step">;
+type CountedReference = Pick<TargetReference, "kind" | "id" | "step">;
 type Home = Pick<HomeData, "targets" | "actions" | "platforms" | "inventory">;
 
 const domainOf = (id: string) => id.split(".")[0];
@@ -55,7 +55,7 @@ export function leftOut(
       continue;
     }
     const all = { hidden: true, secondary: true };
-    for (const member of registry.reach?.(kind, id, all) ?? [])
+    for (const member of registry.reach(kind, id, all) ?? [])
       result.add(member);
   }
   return result;
@@ -77,10 +77,10 @@ function counted(
   const without = new Map<TargetStep, Set<string> | undefined>();
   return {
     registry,
-    count({ kind, id, step }: Counted): Reached | undefined {
+    count({ kind, id, step }: CountedReference): ReachedEntities | undefined {
       const filter = step && filters.get(keyOf(step));
       if (!filter || kind === "entity") return;
-      const members = registry.reach?.(kind, id, filter);
+      const members = registry.reach(kind, id, filter);
       if (!members) return;
 
       if (!without.has(step))
@@ -98,9 +98,12 @@ function counted(
   };
 }
 
-// Read the home once for all these steps. After that, counting asks nothing,
-// so a line that nobody looks at costs nothing either.
-export async function targetCounter(home: Home, references: Counted[]) {
+// Read the home once for all these steps. After that, counting asks nothing, so
+// a line that is not on the screen costs nothing either.
+export async function targetCounter(
+  home: Home,
+  references: CountedReference[],
+) {
   const steps = new Map<string, TargetStep>();
   for (const { kind, step } of references)
     if (step && kind !== "entity") steps.set(keyOf(step), step);
@@ -126,14 +129,14 @@ export type TargetCounter = NonNullable<
   Awaited<ReturnType<typeof targetCounter>>
 >;
 
-// One entity that nobody can tell about makes the number a guess. Then there
-// is none.
+// One entity without a sure answer makes the number a guess. Then there is
+// none.
 export function used(
   members: string[],
   filter: StepFilter,
   registry: Pick<Registry, "lookup">,
   states?: States,
-): Reached | undefined {
+): ReachedEntities | undefined {
   const ids: string[] = [];
   for (const id of members) {
     const entry = registry.lookup("entity", id);

@@ -1,10 +1,9 @@
 import type { YAMLMap, YAMLSeq } from "yaml";
 
 import { lineStart } from "../../yaml/lines.ts";
-import type { Span } from "../../yaml/spans.ts";
-import type { Edit } from "../../yaml/spans.ts";
+import type { Edit, Span } from "../../yaml/spans.ts";
 import { itemLines, linesText, type Piece } from "./lines.ts";
-import { hasComment, trimmedEnd, type Unit } from "./places.ts";
+import { hasComment, rangeIn, trimmedEnd, type Unit } from "./places.ts";
 import { Refusal } from "./refusal.ts";
 
 // One of the items a list gets: the one that was at an index, or a new one.
@@ -18,7 +17,7 @@ export function itemEdits(
   rows: Row[],
 ): Edit[] {
   const lead = (unit: Unit) => text.slice(unit.lead, unit.start);
-  // Somebody who keeps a blank line between cards gets one here as well.
+  // With a blank line between the cards, a new one gets one as well.
   const blank =
     all
       .slice(1)
@@ -65,7 +64,7 @@ export function itemEdits(
       edits.push({ start: unit.lead, end: unit.start, text: "" });
     before = true;
   }
-  put(all.at(-1)!.end, true, false);
+  put(all[all.length - 1].end, true, false);
   return edits;
 }
 
@@ -107,16 +106,20 @@ export function flowEdits(
   gone: number[],
   added: { index: number; text: string }[],
 ): Edit[] {
-  const stays = places.filter((_, at) => !gone.includes(at));
-  if (!stays.length) {
+  const lastPlace = places.length - 1;
+  const lastStays = places.reduce(
+    (last, _, at) => (gone.includes(at) ? last : at),
+    -1,
+  );
+  if (lastStays < 0) {
+    const [open, close] = rangeIn(node);
     const [start, end] = places.length
-      ? [places[0].start, places.at(-1)!.end]
-      : [node.range![0] + 1, node.range![1] - 1];
+      ? [places[0].start, places[lastPlace].end]
+      : [open + 1, close - 1];
     return [{ start, end, text: added.map((item) => item.text).join(", ") }];
   }
 
   const edits: Edit[] = [];
-  const lastStays = places.lastIndexOf(stays.at(-1)!);
   const last = places[lastStays];
   const between =
     places.length > 1 ? text.slice(places[0].end, places[1].start) : ", ";
@@ -127,8 +130,8 @@ export function flowEdits(
         end: places[at + 1].start,
         text: "",
       });
-  if (lastStays < places.length - 1)
-    edits.push({ start: last.end, end: places.at(-1)!.end, text: "" });
+  if (lastStays < lastPlace)
+    edits.push({ start: last.end, end: places[lastPlace].end, text: "" });
 
   for (const { index, text: item } of added)
     if (index > lastStays)

@@ -1,8 +1,8 @@
-import { optionItem } from "../../completion/completion-items.ts";
+import { optionText } from "../../completion/completion-items.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { fold } from "../target-blocks.ts";
 import { type SpokenState, spokenStates } from "./states.ts";
-import { rowKeys, type Spoken } from "./steps.ts";
+import { rowKeys, type SpokenQuery } from "./steps.ts";
 
 type SpokenStateRow = {
   entity: string;
@@ -11,31 +11,34 @@ type SpokenStateRow = {
   snippet: string;
 };
 
-// Only what comes from someone's home can hold a character that means
-// something in a snippet.
+// Only what comes from the home can hold a character that means something in a
+// snippet.
 function literal(text: string) {
   return text.replace(/[\\$}]/g, "\\$&");
 }
 
 export function plainText(value: string) {
-  return literal(optionItem({ value }, "").insertText ?? value);
+  return literal(optionText({ value }, ""));
 }
 
 type Role = "trigger" | "condition";
 
 function stateLines(choice: SpokenState, role: Role) {
-  const { entity, value, above, below, numeric, duration } = choice;
+  const { entity, duration } = choice;
   const lines = [
-    `${role}: ${numeric ? "numeric_state" : "state"}`,
+    `${role}: ${choice.numeric ? "numeric_state" : "state"}`,
     "entity_id: " + entity,
   ];
-  if (numeric) {
+  if (choice.numeric) {
+    const { above, below } = choice;
     if (above !== undefined) lines.push("above: " + above);
     if (below !== undefined) lines.push("below: " + below);
     if (above === undefined && below === undefined)
       lines.push("${1|above,below|}: $2");
   } else
-    lines.push((role === "trigger" ? "to: " : "state: ") + plainText(value!));
+    lines.push(
+      (role === "trigger" ? "to: " : "state: ") + plainText(choice.value),
+    );
   if (duration) lines.push("for: " + JSON.stringify(duration));
   return lines;
 }
@@ -53,26 +56,23 @@ function nested(key: string, lines: string[]) {
   ];
 }
 
-function summary({
-  value,
-  label,
-  above,
-  below,
-  numeric,
-  duration,
-}: SpokenState) {
-  const range = [above && "> " + above, below && "< " + below]
-    .filter(Boolean)
-    .join(", ");
-  const state = numeric ? range || "> · <" : (label ?? value!);
-  return duration ? state + " · " + duration : state;
+function stateSummary(choice: SpokenState) {
+  if (!choice.numeric) return choice.label ?? choice.value;
+  const { above, below } = choice;
+  const range = [above && "> " + above, below && "< " + below];
+  return range.filter(Boolean).join(", ") || "> · <";
+}
+
+function summary(choice: SpokenState) {
+  const state = stateSummary(choice);
+  return choice.duration ? state + " · " + choice.duration : state;
 }
 
 // A trigger or a condition on an entity, from its name and a state. In a list
 // of steps, "wait for" and "if" ask for the same thing.
 export async function spokenRows(
   data: HomeData,
-  { query, slot }: Spoken,
+  { query, slot }: SpokenQuery,
 ): Promise<SpokenStateRow[]> {
   const asked = fold(query).trim();
   let about = asked;

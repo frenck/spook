@@ -64,15 +64,20 @@ function ownerAt(text: string, offset: number, configuration: boolean) {
   if (unsafe) return;
 
   let current: Owner | undefined;
+  let latest = 0;
   for (const owner of owners(root)) {
-    const [start, end] = owner.row.range!;
+    if (!owner.row.range) continue;
+    const [start, end] = owner.row.range;
     if (
       offset < start ||
       offset > end ||
       (offset === end && text[end - 1] === "\n")
     )
       continue;
-    if (!current || start > current.row.range![0]) current = owner;
+    if (!current || start > latest) {
+      current = owner;
+      latest = start;
+    }
   }
   return current;
 }
@@ -80,13 +85,15 @@ function ownerAt(text: string, offset: number, configuration: boolean) {
 // Append to the mapping, preserving the last line's comment and the next
 // sibling's indentation. An empty flow mapping can be replaced in place.
 export function insertion(text: string, row: YAMLMap, section?: string) {
+  if (!row.range) return;
   const inputs = section ? row.get(section, true) : row;
-  let indent = column(text, row.range![0]);
-  let start = row.range![1];
+  let indent = column(text, row.range[0]);
+  let start = row.range[1];
   let header = "";
   const existing: string[] = [];
   if (isMap(inputs)) {
-    const [first, last] = inputs.range!;
+    if (!inputs.range) return;
+    const [first, last] = inputs.range;
     if (inputs.flow) {
       if (!section || !/^\{ *\}$/.test(text.slice(first, last))) return;
       start = first;

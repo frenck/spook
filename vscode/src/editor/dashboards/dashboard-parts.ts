@@ -57,7 +57,7 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
       entities(view.get("badges", true));
       if (view.get("subview") === true) navigation(view.get("back_path", true));
     }
-  for (const card of dashboardCards(root, true)) {
+  for (const card of dashboardCards(root)) {
     if (!safe.has(card)) continue;
     for (const field of ["title", "name", "heading"])
       add(card.get(field, true), /^[^{}[\]]+$/);
@@ -66,7 +66,7 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
     if (card.get("type") === "area" && !card.get("tap_action"))
       navigation(card.get("navigation_path", true));
   }
-  for (const action of dashboardActions(root, true)) {
+  for (const action of dashboardActions(root)) {
     if (!safe.has(action)) continue;
     const kind = action.get("action");
     add(action.get("action", true), /^[a-z-]+$/);
@@ -168,7 +168,7 @@ export function dashboardPartIndex(text: string, root?: YAMLMap) {
 export function partAt(parts: DashboardPart[], text: string, offset: number) {
   // A block collection's YAML range starts after its list marker.
   const line = lineStart(text, offset);
-  const prefix = /^[ \t]*(?:-[ \t]+)?/.exec(text.slice(line))![0];
+  const [prefix] = /^[ \t]*(?:-[ \t]+)?/.exec(text.slice(line)) ?? [""];
   const cursor = Math.max(offset, line + prefix.length);
   // Parents precede children, so the last match is the innermost part.
   for (let i = parts.length - 1; i >= 0; i--) {

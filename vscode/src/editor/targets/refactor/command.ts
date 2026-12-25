@@ -9,7 +9,7 @@ import {
 
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { countText, t } from "../../../i18n.ts";
+import { t } from "../../../i18n.ts";
 import { messageOf } from "../../../protocol/values.ts";
 import type { registerLinkedEditor } from "../../configuration/linked-editor.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
@@ -26,8 +26,10 @@ import {
 } from "../target-health.ts";
 import { pickReplacement } from "../target-picker.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
+import type { TargetReference } from "../target-references.ts";
 import { applyChanges } from "./apply.ts";
-import { managedFiles, type Proposal, proposals } from "./changes.ts";
+import { managedFiles, proposals } from "./changes.ts";
+import { confirmReplacement, reviewApplied, scopeTexts } from "./confirm.ts";
 import { linkedFiles } from "./linked.ts";
 import { reviewChanges } from "./review.ts";
 
@@ -39,6 +41,45 @@ type Sources = {
   openFiles: ReturnType<typeof registerSearch>["openFiles"];
   files: DraftFiles;
 };
+
+// Everywhere the target can be replaced. Undefined when it was cancelled.
+function findChanges(
+  sources: Sources,
+  remote: Remote,
+  search: {
+    ref: TargetReference;
+    replacement: string;
+    managed: boolean;
+    current: () => boolean;
+  },
+) {
+  const { ref, replacement, managed, current } = search;
+  return window.withProgress(
+    {
+      location: ProgressLocation.Notification,
+      title: t("Finding targets in {0}", scopeTexts(managed).inSentence),
+      cancellable: true,
+    },
+    async (_, token) => {
+      const cancelled = () => token.isCancellationRequested || !current();
+      const found = managed
+        ? await managedFiles(remote, ref.id, sources, { current, cancelled })
+        : await linkedFiles(
+            sources.projects,
+            sources.linked,
+            current,
+            cancelled,
+          );
+      const plan = await proposals(found.files, ref, replacement, cancelled);
+      if (!plan || cancelled()) return;
+      return {
+        files: plan.files,
+        skipped: plan.skipped + found.skipped,
+        partial: "truncated" in found && found.truncated,
+      };
+    },
+  );
+}
 
 export function registerReplacement(
   context: ExtensionContext,
@@ -78,8 +119,7 @@ export function registerReplacement(
       !source.busy?.() &&
       (managed || workspace.isTrusted);
     if (!current()) return;
-    const scope = managed ? t("Managed drafts") : t("Linked files");
-    const scopeInSentence = managed ? t("managed drafts") : t("linked files");
+    const scope = scopeTexts(managed);
     const { data } = source;
     const inventory = await data.inventory();
     if (!inventory) throw new Error(t("Could not verify the current targets."));
@@ -90,52 +130,27 @@ export function registerReplacement(
       return issue?.status === "missing" ? issue : undefined;
     };
     const original = missing(inventory);
-    const renameEvidence = (issue: typeof original, snapshot: Inventory) => {
+    const renamedIn = (snapshot: Inventory) => {
+      const issue = missing(snapshot);
       if (!issue) return;
       if (original?.renamedTo) return issue.renamedTo;
       const id = issue.renamedTo ?? sources.targets.renamed(ref);
       return id && snapshot.registry.lookup("entity", id)?.id;
     };
-    const renamed = renameEvidence(original, inventory);
+    const renamed = renamedIn(inventory);
     const pick = await pickReplacement(
       inventory,
       ref,
-      scope + " · " + homeName(remote),
+      scope.title + " · " + homeName(remote),
       { renamed },
     );
     if (!pick || !current()) return;
-    const result = await window.withProgress(
-      {
-        location: ProgressLocation.Notification,
-        title: t("Finding targets in {0}", scopeInSentence),
-        cancellable: true,
-      },
-      async (_, token) => {
-        const cancelled = () => token.isCancellationRequested || !current();
-        const found = managed
-          ? await managedFiles(
-              remote,
-              ref.id,
-              sources.openFiles,
-              sources.files.referenceUri,
-              current,
-              cancelled,
-            )
-          : await linkedFiles(
-              sources.projects,
-              sources.linked,
-              current,
-              cancelled,
-            );
-        const plan = await proposals(found.files, ref, pick.id, cancelled);
-        if (!plan || cancelled()) return;
-        return {
-          files: plan.files,
-          skipped: plan.skipped + found.skipped,
-          partial: "truncated" in found && found.truncated,
-        };
-      },
-    );
+    const result = await findChanges(sources, remote, {
+      ref,
+      replacement: pick.id,
+      managed,
+      current,
+    });
     if (!result || !current()) return;
     const { files, skipped, partial } = result;
     if (!files.length) {
@@ -146,12 +161,14 @@ export function registerReplacement(
       );
       return;
     }
+    const ids = { from: ref.id, to: pick.id };
     const selected = await reviewChanges(
       files,
-      ref.id,
-      pick.id,
-      homeName(remote) + (partial ? " · " + t("Partial results") : ""),
-      skipped,
+      {
+        ...ids,
+        home: homeName(remote) + (partial ? " · " + t("Partial results") : ""),
+        skipped,
+      },
       (file) =>
         previews.show(
           `${ref.id} → ${pick.id} · ${file.label}`,
@@ -161,31 +178,7 @@ export function registerReplacement(
       current,
     );
     if (!selected?.length || !current()) return;
-    const count = selected.reduce((sum, file) => sum + file.changes.length, 0);
-    const confirm = await window.showWarningMessage(
-      countText(
-        selected.length,
-        "Replace {1} with {2} in {0} file?",
-        "Replace {1} with {2} in {0} files?",
-        ref.id,
-        pick.id,
-      ),
-      {
-        modal: true,
-        detail: [
-          homeName(remote) + " · " + scope,
-          managed
-            ? t(
-                "Review and save each changed draft to publish it to Home Assistant.",
-              )
-            : t(
-                "VS Code Auto Save may write linked files immediately. Home Assistant will not be reloaded.",
-              ),
-          t("This leaves the Home Assistant registry unchanged."),
-        ].join("\n"),
-      },
-      countText(count, "Apply {0} Change", "Apply {0} Changes"),
-    );
+    const confirm = await confirmReplacement(selected, ids, remote, scope);
     if (!confirm || !current()) return;
     await applyChanges(
       selected,
@@ -197,23 +190,12 @@ export function registerReplacement(
         const latest = await data.inventory();
         // A reused ID can still be enabled. A history-backed suggestion must
         // retain its registry evidence even if an old session hint survives.
-        if (
-          latest &&
-          pick.id === renamed &&
-          renameEvidence(missing(latest), latest) !== pick.id
-        )
+        if (latest && pick.id === renamed && renamedIn(latest) !== pick.id)
           throw new Error(t("The rename changed. Review replacements again."));
         return !!latest && availableReplacement(latest, ref.kind, pick.id);
       },
     );
-    void reviewApplied(
-      selected,
-      remote,
-      sources.current,
-      count,
-      scopeInSentence,
-      managed,
-    ).catch(() =>
+    void reviewApplied(selected, remote, scope, sources.current).catch(() =>
       window.showWarningMessage(
         t("Changes applied. Reopen the changed files from Explorer."),
       ),
@@ -247,45 +229,4 @@ export function registerReplacement(
     ),
   );
   return previews.clear;
-}
-
-async function reviewApplied(
-  selected: Proposal[],
-  remote: Remote,
-  current: Sources["current"],
-  count: number,
-  scope: string,
-  managed: boolean,
-) {
-  const review = await window.showInformationMessage(
-    countText(
-      count,
-      "Applied {0} change in {1}.",
-      "Applied {0} changes in {1}.",
-      scope,
-    ) +
-      " " +
-      (managed
-        ? t("Save each draft to publish.")
-        : t("Home Assistant was not reloaded.")),
-    t("Review Files…"),
-  );
-  if (!review || current() !== remote) return;
-  const file = await window.showQuickPick(
-    selected.map(({ uri, label, description }) => ({
-      uri,
-      label,
-      description,
-    })),
-    {
-      title: t("Changed files") + " · " + homeName(remote),
-      matchOnDescription: true,
-    },
-  );
-  if (!file || current() !== remote) return;
-  const changed = workspace.textDocuments.find(
-    (open) => open.uri.toString() === file.uri.toString(),
-  );
-  if (changed && !changed.isClosed)
-    await window.showTextDocument(changed, { preview: false });
 }

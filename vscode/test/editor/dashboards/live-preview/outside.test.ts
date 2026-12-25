@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  type Found,
   originsIn,
+  type OutsideAccess,
   outsideTexts,
 } from "../../../../src/editor/dashboards/live-preview/outside.ts";
 
-const all = (card: object): Found[] => [...outsideTexts(card)];
+const all = (card: object): OutsideAccess[] => [...outsideTexts(card)];
 const waits = (card: object) =>
   all(card)
     .filter((found) => found.waits)

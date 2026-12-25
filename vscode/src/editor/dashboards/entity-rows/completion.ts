@@ -2,7 +2,10 @@ import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 import { isScalar } from "yaml";
 
 import { t } from "../../../i18n.ts";
-import { completeInputs } from "../../completion/required-command.ts";
+import {
+  completeInputs,
+  suggestValues,
+} from "../../completion/required-command.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { keyPosition } from "../card-field-position.ts";
 import { probeOption } from "../card-options/probe.ts";
@@ -49,10 +52,7 @@ function keyItems(
       // in the order of the catalog.
       item.sortText = "!" + String(index).padStart(2, "0");
       if (!colon && (suggested.has(name) || rowChoices(kind, name)))
-        item.command = {
-          command: "editor.action.triggerSuggest",
-          title: t("Suggest values"),
-        };
+        item.command = suggestValues();
       return item;
     })
     .filter((item) => !existing.includes(item.label as string));

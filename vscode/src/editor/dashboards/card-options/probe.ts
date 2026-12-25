@@ -22,7 +22,7 @@ export function probeOption<Slot extends { map: YAMLMap }>(
     return;
   if (quote && gap === "") return;
   const start = offset - left.length;
-  const end = offset + /^[\w.-]*/.exec(text.slice(offset))![0].length;
+  const end = offset + text.slice(offset).search(/[^\w.-]|$/);
   const closed = !!quote && text[end] === quote;
   const tail = text.slice(end + Number(closed));
   if (!/^(?: *(?:[,}\]]|\r?\n|$)| +#)/.test(tail)) return;

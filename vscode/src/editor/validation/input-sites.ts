@@ -13,8 +13,14 @@ import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { inputKey } from "./input-schema.ts";
+import { quoteOf } from "./quote.ts";
 import { common, usesOptions } from "./required-fields.ts";
-export type Mode = "all" | "keys";
+
+export type Search = {
+  mode: "all" | "keys";
+  // Only what is at this place.
+  offset?: number;
+};
 
 type Literal = {
   field: string;
@@ -24,9 +30,6 @@ type Literal = {
   start: number;
   end: number;
 };
-
-// Bound background requests even when a large draft contains many actions.
-const maxPerScope = 16;
 
 export type Source = Scope | "action";
 export type Key = {
@@ -38,7 +41,7 @@ export type Key = {
   existing: Map<string, number>;
 };
 type Site = { start: number; end: number; existing: string[] };
-export type Group = {
+type Group = {
   scope: Source;
   name: string;
   inputs: Literal[];
@@ -46,12 +49,52 @@ export type Group = {
   sites: Site[];
 };
 
+// Bound background requests even when a large draft contains many actions.
+const maxPerScope = 16;
+
+// What is written for every action, trigger and condition that the home gets a
+// question about. All sections of a file share the same limit.
+export class InputGroups {
+  private readonly groups = new Map<string, Group>();
+  private readonly counts = { action: 0, trigger: 0, condition: 0 };
+
+  hasRoom(scope: Source, name: string) {
+    return (
+      this.groups.has(scope + ":" + name) || this.counts[scope] < maxPerScope
+    );
+  }
+
+  of(scope: Source, name: string) {
+    const id = scope + ":" + name;
+    let group = this.groups.get(id);
+    if (!group) {
+      group = { scope, name, inputs: [], keys: [], sites: [] };
+      this.groups.set(id, group);
+      this.counts[scope]++;
+    }
+    return group;
+  }
+
+  all() {
+    return [...this.groups.values()];
+  }
+}
+
+type Call = {
+  scope: Source;
+  name: string;
+  row: YAMLMap;
+  // The key that says which one it is.
+  discriminator: string;
+  // The key that its fields are below, when it has one.
+  section?: string;
+  checkRequired?: boolean;
+};
+
 export function literalInputs(
   source: string | ValidationSection,
-  groups: Map<string, Group>,
-  counts: Record<Source, number>,
-  mode: Mode,
-  offset?: number,
+  groups: InputGroups,
+  { mode, offset }: Search,
   // Of a whole draft, when the caller has it already.
   tree?: YamlDocument,
 ) {
@@ -78,14 +121,14 @@ export function literalInputs(
   });
   if (shared) return;
 
-  function collect(
-    scope: Source,
-    name: string,
-    row: YAMLMap,
-    discriminator: string,
-    section?: string,
+  function collect({
+    scope,
+    name,
+    row,
+    discriminator,
+    section,
     checkRequired = true,
-  ) {
+  }: Call) {
     const classic = section === undefined;
     const data = section ? row.get(section, true) : row;
     const action = row.get(discriminator, true);
@@ -102,17 +145,7 @@ export function literalInputs(
     )
       return;
     const pairs = isMap(data) ? data.items : [];
-    const id = scope + ":" + name;
-    let group = groups.get(id);
-    if (!group && counts[scope] >= maxPerScope) return;
-    const ensureGroup = () => {
-      if (!group) {
-        group = { scope, name, inputs: [], keys: [], sites: [] };
-        groups.set(id, group);
-        counts[scope]++;
-      }
-      return group;
-    };
+    if (!groups.hasRoom(scope, name)) return;
     const existing = new Map<string, number>();
     if (checkRequired) {
       const owner = section && row.has(section) ? section : discriminator;
@@ -135,7 +168,7 @@ export function literalInputs(
         const start = key.range[0] + base;
         const end = key.range[1] + base;
         if (offset === undefined || (offset >= start && offset <= end))
-          ensureGroup().sites.push({ start, end, existing: names });
+          groups.of(scope, name).sites.push({ start, end, existing: names });
       }
     }
     for (const { key, value } of pairs) {
@@ -152,7 +185,7 @@ export function literalInputs(
           (offset === undefined ||
             (offset >= base + start && offset <= base + end))
         )
-          ensureGroup().keys.push({
+          groups.of(scope, name).keys.push({
             field: key.value,
             start: start + base,
             end: end + base,
@@ -183,16 +216,11 @@ export function literalInputs(
           !Number.isFinite(item.value)
         )
           continue;
-        ensureGroup().inputs.push({
+        groups.of(scope, name).inputs.push({
           field: key.value,
           index: isSeq(value) ? index : undefined,
           value: item.value,
-          quote:
-            item.type === "QUOTE_SINGLE"
-              ? "'"
-              : item.type === "QUOTE_DOUBLE"
-                ? '"'
-                : "",
+          quote: quoteOf(item),
           start,
           end,
         });
@@ -200,14 +228,14 @@ export function literalInputs(
     }
   }
   if (local ? source.kind === "dashboard" : doc.contents.has("views")) {
-    for (const call of dashboardCalls(doc.contents))
-      collect(
-        "action",
-        call.name,
-        call.row,
-        call.row.has("service") ? "service" : "perform_action",
-        call.section,
-      );
+    for (const { name, row, section } of dashboardCalls(doc.contents))
+      collect({
+        scope: "action",
+        name,
+        row,
+        discriminator: row.has("service") ? "service" : "perform_action",
+        section,
+      });
     return;
   }
   for (const step of actionSteps(doc.contents)) {
@@ -218,25 +246,27 @@ export function literalInputs(
       (step.has("action") && step.has("service"))
     )
       continue;
-    const key = step.has("action") ? "action" : "service";
+    const discriminator = step.has("action") ? "action" : "service";
+    const call: Call = { scope: "action", name, row: step, discriminator };
     if (step.has("data_template")) {
       // Legacy templates can supply the missing keys at runtime.
-      if (step.has("data")) collect("action", name, step, key, "data", false);
-      collect("action", name, step, key, "data_template", false);
-    } else collect("action", name, step, key, "data");
+      if (step.has("data"))
+        collect({ ...call, section: "data", checkRequired: false });
+      collect({ ...call, section: "data_template", checkRequired: false });
+    } else collect({ ...call, section: "data" });
   }
   for (const { scope, platform, row } of platformRows(doc.contents)) {
     if (scope === "trigger" && row.has("trigger") && row.has("platform"))
       continue;
-    const key = scope === "trigger" && row.has("platform") ? "platform" : scope;
     const wrapped = platform.includes(".") || usesOptions(scope, row);
-    collect(
+    collect({
       scope,
-      platform,
+      name: platform,
       row,
-      key,
-      wrapped ? "options" : undefined,
-      wrapped || !row.has("options"),
-    );
+      discriminator:
+        scope === "trigger" && row.has("platform") ? "platform" : scope,
+      section: wrapped ? "options" : undefined,
+      checkRequired: wrapped || !row.has("options"),
+    });
   }
 }

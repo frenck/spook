@@ -1,6 +1,7 @@
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
+import { isDashboardId, isViewPath } from "./dashboard-path.ts";
 
 type Dashboard = {
   path: string;
@@ -26,7 +27,7 @@ export function dashboards(raw: unknown) {
   for (const entry of raw) {
     if (!mapping(entry)) continue;
     const path = nameOf(entry.url_path);
-    if (!path || !/^[a-z0-9_-]+$/.test(path)) continue;
+    if (!path || !isDashboardId(path)) continue;
     result.push({
       path: "/" + path,
       title: nameOf(entry.title) ?? path,
@@ -49,8 +50,7 @@ function savedViews(raw: unknown): SavedView[] {
       typeof path !== "string" ||
       path.length > 400 ||
       [...path].length > 200 ||
-      !/^\/[a-z0-9_-]+\/[\p{L}\p{M}\p{N}_-]+$/u.test(path) ||
-      path.endsWith("/hass-unused-entities") ||
+      !isViewPath(path) ||
       typeof title !== "string" ||
       title.length > 240 ||
       [...title].length > 120 ||

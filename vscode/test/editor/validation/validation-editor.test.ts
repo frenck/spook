@@ -13,8 +13,10 @@ import { fakeRemote } from "../../home.ts";
 
 const { commands, languages, window, workspace, Range, TabInputText } =
   fakeVscode();
-const { registerValidation, syntaxActions } =
+const { registerValidation } =
   await import("../../../src/editor/validation/validation-editor.ts");
+const { syntaxActions } =
+  await import("../../../src/editor/validation/syntax-actions.ts");
 const { configurationSyntaxIssues } =
   await import("../../../src/editor/validation/configuration-syntax.ts");
 

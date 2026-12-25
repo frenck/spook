@@ -16,7 +16,7 @@ import { can } from "../../protocol/capabilities.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { tellTooOld } from "../open-update.ts";
 import { mayCheck } from "./needed.ts";
-import type { Needed } from "./validation.ts";
+import type { NeededIntegration } from "./validation.ts";
 
 // VS Code also keeps documents around for previews and reference searches.
 // Only check tabs that the user actually has open.
@@ -45,12 +45,13 @@ type Tab = ReturnType<typeof openDrafts>[number];
 
 export type Batch = {
   cancelled: () => boolean;
-  // The integrations somebody said Home Assistant may set up for this draft.
+  // The integrations that Home Assistant got a yes for to set up for this
+  // draft.
   approved?: string[];
 };
 
-export type Checked =
-  { count: number; truncated: boolean } | { needed: Needed[] };
+export type CheckOutcome =
+  { count: number; truncated: boolean } | { needed: NeededIntegration[] };
 
 export function registerValidateOpen(
   current: () => Remote | undefined,
@@ -59,7 +60,7 @@ export function registerValidateOpen(
     doc: TextDocument,
     draft: Draft,
     batch: Batch,
-  ) => Promise<Checked | undefined>,
+  ) => Promise<CheckOutcome | undefined>,
 ) {
   // A second batch would supersede the first batch's per-document checks.
   // A new connection can start immediately while the old one winds down.
@@ -134,7 +135,11 @@ export function registerValidateOpen(
           truncated ||= result.truncated;
         }
 
-        const asking: { tab: Tab; name: string; needed: Needed[] }[] = [];
+        const asking: {
+          tab: Tab;
+          name: string;
+          needed: NeededIntegration[];
+        }[] = [];
         for (const tab of tabs) {
           if (stopped()) return;
           const name = tab.draft.ref.id;

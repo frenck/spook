@@ -1,40 +1,20 @@
-import {
-  isAlias,
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  type Node,
-  type Pair,
-  type Scalar,
-  type YAMLMap,
-  type YAMLSeq,
-} from "yaml";
+import { isMap, isNode, isScalar, type Node, type YAMLMap } from "yaml";
 
 import { mapping } from "../../../protocol/values.ts";
-import { homeReads } from "../../yaml/home-reads.ts";
 import { lineStart } from "../../yaml/lines.ts";
 import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
-import { type Found, originsIn, outsideTexts } from "./outside.ts";
+import { comesFromElsewhere, isTagged, NodeValues } from "./node-values.ts";
+import { originsIn, type OutsideAccess } from "./outside.ts";
+import {
+  absent,
+  isStandIn,
+  type Part,
+  PartReader,
+  type Reader,
+  type Trust,
+} from "./part-reader.ts";
 
-// One value in the dashboard that the page gets, and the YAML it came from.
-export type Part = {
-  value: unknown;
-  // Not there for what Spook made up, like the card for a section title.
-  node?: Node;
-  // Where the node sits: an item of a list, or a field of a mapping.
-  at?: { list: YAMLSeq; index: number } | { map: YAMLMap; pair: Pair };
-  items?: Part[];
-  fields?: Map<string, Part>;
-  // A view, section, card or badge. Those move around as a whole.
-  whole?: boolean;
-  // What it shows is written somewhere else, so it can move but not change.
-  fixed?: boolean;
-  // The options in the YAML that the page does not get.
-  left?: Pair[];
-};
-
-export type Shown = {
+export type ShownDashboard = {
   root: Part & { value: Record<string, unknown> };
   doc: YamlDocument;
   // Something waits for a yes before it is shown.
@@ -44,30 +24,25 @@ export type Shown = {
   // Something new in here can put an address together, like a template.
   unsure: boolean;
   // What makes a card do more than show it, by where it is.
-  found: ReadonlyMap<string, Found>;
+  found: ReadonlyMap<string, OutsideAccess>;
   // Everything a piece of YAML says, also what the page does not get to see.
   // Not how it is written: the same with other quotes means the same.
-  meaning: (node: Node) => string;
+  meaning: (node: unknown) => string;
 };
 
 type Options = {
   // Home Assistant reads a file itself, with other rules for plain words.
   file: boolean;
   // What runs in the home already. Without it, everything is fine to show.
-  trusted?: Trusted;
-};
-
-export type Trusted = {
-  has: (key: string) => boolean;
-  origins: readonly string[];
+  trusted?: Trust;
 };
 
 // What the dashboards that the home has now make their cards do.
-export function trustIn(saved: readonly string[], file = false): Trusted {
-  const found = new Map<string, Found>();
+export function trustIn(saved: readonly string[]): Trust {
+  const found = new Map<string, OutsideAccess>();
   for (const text of saved)
     try {
-      for (const [key, one] of readShown(text, { file }).found)
+      for (const [key, one] of readShown(text, { file: false }).found)
         found.set(key, one);
     } catch {
       // It has a mistake in it, so nothing of it runs.
@@ -79,24 +54,7 @@ export function trustIn(saved: readonly string[], file = false): Trusted {
   };
 }
 
-type StandIn = {
-  type: "custom:spook-draft-part";
-  reason: "include" | "held";
-  source: string;
-  id: string;
-};
-
-// The same YAML gets the same name, wherever it moves to.
-export function nameOf(text: string) {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index++)
-    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
-  return `${text.length}-${hash.toString(16)}`;
-}
-
-const absent = Symbol("written somewhere else");
-
-export function readShown(text: string, options: Options): Shown {
+export function readShown(text: string, options: Options): ShownDashboard {
   const doc = parseYaml(text, { keepSourceTokens: true });
   const problem =
     doc.errors.length ||
@@ -104,236 +62,34 @@ export function readShown(text: string, options: Options): Shown {
   // Problems in VS Code says where it is. Here it is enough that there is one.
   if (problem || !isMap(doc.contents)) throw new Error("Not a dashboard");
 
-  let held = false;
-  let hidden = false;
-  let unsure = false;
-  const all = new Map<string, Found>();
-  // An alias can stand for a lot, and so can an alias in that. Stop in time.
-  let copies = 10_000;
-
-  const sourceOf = (node: Node) =>
-    text.slice(node.range![0], node.range![1]).replaceAll("\r\n", "\n");
-  // Tags are not part of the range of a node.
-  const written = (node: Node) =>
-    [node.tag, sourceOf(node).trim()].filter(Boolean).join(" ");
-
-  const meanings = new WeakMap<Node, string>();
-
-  function meaning(node: unknown, copied = false): string {
-    if (copied && --copies < 0) throw new Error("Too many aliases");
-    if (isAlias(node)) return meaning(node.resolve(doc), true);
-    if (!isNode(node)) return "null";
-    const before = meanings.get(node);
-    if (before !== undefined) return before;
-
-    let found = "null";
-    if (isScalar(node))
-      found = JSON.stringify(isTagged(node) ? node.source : scalar(node));
-    else if (isSeq(node))
-      found = `[${node.items.map((item) => meaning(item, copied)).join()}]`;
-    else if (isMap(node))
-      found = `{${node.items
-        .map(({ key, value }) =>
-          [key, value].map((part) => meaning(part, copied)).join(":"),
-        )
-        .sort()
-        .join()}}`;
-    if (isTagged(node)) found = `${node.tag} ${found}`;
-    meanings.set(node, found);
-    return found;
-  }
-
-  // Home Assistant does not make up a line break at the end of a file.
-  const endsShort = (node: Scalar) =>
-    options.file &&
-    node.type?.startsWith("BLOCK_") &&
-    node.range![2] >= text.length &&
-    !text.endsWith("\n");
-
-  function scalar(node: Scalar) {
-    if (endsShort(node)) return String(node.source).replace(/\n$/, "");
-    // With a tag of YAML itself, somebody says what it is.
-    if (node.tag)
-      return node.tag.endsWith(":str") ? String(node.source) : node.value;
-    if (!options.file || node.type !== "PLAIN" || node.source === undefined)
-      return node.value;
-    const read = homeReads(node.source);
-    if (read.type === "nothing") return null;
-    if (read.type === "text" || read.type === "date") return node.source;
-    return read.value;
-  }
-
-  // The value of a node by itself, for what comes from an anchor.
-  function plain(node: unknown): unknown {
-    if (--copies < 0) throw new Error("Too many aliases");
-    if (isAlias(node)) return plain(node.resolve(doc));
-    if (isScalar(node))
-      return node.tag?.startsWith("!") ? written(node) : scalar(node);
-    if (isSeq(node)) return node.items.map(plain);
-    if (!isMap(node)) return null;
-
-    const own: Record<string, unknown> = {};
-    const merged: Record<string, unknown> = {};
-    for (const { key, value } of node.items) {
-      if (!isScalar(key)) continue;
-      if (key.source !== "<<") {
-        own[String(key.value)] = plain(value);
-        continue;
-      }
-      const from = plain(value);
-      for (const map of [from].flat().reverse())
-        if (mapping(map)) Object.assign(merged, map);
-    }
-    return { ...merged, ...own };
-  }
-
-  const comesFromElsewhere = (node: Node) =>
-    isAlias(node) ||
-    (isMap(node) &&
-      node.items.some(({ key }) => isScalar(key) && key.source === "<<"));
-
-  const isTagged = (node: Node) => !!node.tag?.startsWith("!");
-
-  function standIn(
-    node: Node,
-    reason: StandIn["reason"],
-    source = written(node),
-  ): Part {
-    const value: StandIn = {
-      type: "custom:spook-draft-part",
-      reason,
-      source: reason === "held" ? "" : source,
-      id: nameOf(meaning(node)),
-    };
-    return { value, node, fixed: true, whole: true };
-  }
-
-  const isStandIn = ({ value }: Part) =>
-    mapping(value) && value.type === "custom:spook-draft-part";
-
-  // Any value without cards in it.
-  function data(node: Node): Part | typeof absent {
-    if (isTagged(node)) {
-      if (!isScalar(node) || node.tag!.startsWith("!include")) return absent;
-      return { value: written(node), node, fixed: true };
-    }
-    if (comesFromElsewhere(node))
-      return { value: plain(node), node, fixed: true };
-    if (isScalar(node)) return { value: scalar(node), node };
-    if (isSeq(node)) return list(node, data);
-    if (isMap(node)) return map(node);
-    return { value: null, node };
-  }
-
-  // A stand-in for the first thing in here that is written in another file.
-  function missing(node: Node): Node | undefined {
-    if (isTagged(node) && data(node) === absent) return node;
-    if (isSeq(node))
-      return node.items.filter(isNode).map(missing).find(Boolean);
-    if (isMap(node))
-      return node.items
-        .map(({ value }) => (isNode(value) ? missing(value) : undefined))
-        .find(Boolean);
-  }
-
-  type Reader = (node: Node) => Part | typeof absent;
-
-  function list(node: YAMLSeq, read: Reader, keep?: (part: Part) => boolean) {
-    const items: Part[] = [];
-    for (const [index, item] of node.items.entries()) {
-      if (!isNode(item)) continue;
-      const part = read(item);
-      // One item less moves the others up. Leave the whole list out instead.
-      if (part === absent) return absent;
-      if (keep && !keep(part)) continue;
-      part.at = { list: node, index };
-      items.push(part);
-    }
-    return { value: items.map(({ value }) => value), node, items };
-  }
-
-  function map(
-    node: YAMLMap,
-    readers: Record<string, Reader> = {},
-    // What the options are of, to leave out what waits for a yes.
-    owner?: string,
-  ): Part & { value: Record<string, unknown>; fields: Map<string, Part> } {
-    const fields = new Map<string, Part>();
-    const left: Pair[] = [];
-    for (const pair of node.items) {
-      if (!isScalar(pair.key)) continue;
-      const key = String(pair.key.value);
-      const child = pair.value;
-      const reader = Object.hasOwn(readers, key) && readers[key];
-      const part = isNode(child) ? (reader || data)(child) : { value: null };
-      // What has a reader of its own has a stand-in for what waits.
-      const isHeld =
-        part !== absent && owner && !reader && waits(part, owner, key);
-      hidden ||= !!isHeld;
-      if (part === absent || isHeld) {
-        left.push(pair);
-        continue;
-      }
-      part.at = { map: node, pair };
-      fields.set(key, part);
-    }
-    return {
-      value: Object.fromEntries(
-        [...fields].map(([key, { value }]) => [key, value]),
-      ),
-      node,
-      fields,
-      left,
-    };
-  }
-
-  function waits(part: Part, owner?: string, option?: string) {
-    let isHeld = false;
-    for (const found of outsideTexts(part.value, owner, option)) {
-      all.set(found.key, found);
-      if (!options.trusted || options.trusted.has(found.key)) continue;
-      if (found.waits) isHeld = true;
-      else unsure = true;
-    }
-    held ||= isHeld;
-    return isHeld;
-  }
-
-  // Home Assistant leaves out what is empty in these lists.
-  const filled = (part: Part) => !!part.value;
-
-  function parts(read: Reader, around?: (card: Part) => Part): Reader {
-    return (node) => {
-      if (isSeq(node) && !isTagged(node)) return list(node, read, filled);
-      if (isScalar(node) && !isTagged(node) && node.value === null)
-        return { value: null, node };
-      const card = standIn(node, "include");
-      const part = around?.(card) ?? card;
-      return { value: [part.value], node, items: [part], fixed: true };
-    };
-  }
+  const values = new NodeValues(text, doc, options.file);
+  const reader = new PartReader(values, options.trusted);
 
   function card(node: Node): Part | typeof absent {
-    if (isTagged(node)) return standIn(node, "include");
+    if (isTagged(node)) return reader.standIn(node, "include");
     if (comesFromElsewhere(node))
-      return { value: plain(node), node, fixed: true, whole: true };
-    if (!isMap(node)) return data(node);
+      return { value: values.plain(node), node, fixed: true, whole: true };
+    if (!isMap(node)) return reader.data(node);
 
-    const inner = { cards: parts(card), card };
+    const inner = { cards: reader.parts(card), card };
     // Half a card would show an error that is not there after saving.
     const elsewhere = node.items
       .filter(
-        ({ key }) => !(isScalar(key) && Object.hasOwn(inner, `${key.value}`)),
+        ({ key }) =>
+          !(isScalar(key) && Object.hasOwn(inner, String(key.value))),
       )
-      .map(({ value }) => (isNode(value) ? missing(value) : undefined))
+      .map(({ value }) => (isNode(value) ? reader.missing(value) : undefined))
       .find(Boolean);
-    if (elsewhere) return standIn(node, "include", written(elsewhere));
-    return { ...map(node, inner), whole: true };
+    if (elsewhere)
+      return reader.standIn(node, "include", values.written(elsewhere));
+    return { ...reader.map(node, inner), whole: true };
   }
 
   const topCard: Reader = (node) => {
     const part = card(node);
-    return part !== absent && waits(part) ? standIn(node, "held") : part;
+    return part !== absent && reader.waits(part)
+      ? reader.standIn(node, "held")
+      : part;
   };
 
   const badge: Reader = (node) => {
@@ -347,28 +103,25 @@ export function readShown(text: string, options: Options): Shown {
     return { ...part, whole: true };
   };
 
-  // It comes from an anchor, so it is all or nothing.
-  const copied = (node: Node, owner: string): Part => {
-    const part = { value: plain(node), node, fixed: true, whole: true };
-    return waits(part, owner) ? standIn(node, "held") : part;
-  };
-
   const sectionOf = (part: Part): Part => ({
     ...part,
     value: { type: "grid", cards: [part.value] },
   });
 
   function section(node: Node): Part | typeof absent {
-    if (isTagged(node)) return sectionOf(standIn(node, "include"));
+    if (isTagged(node)) return sectionOf(reader.standIn(node, "include"));
     if (comesFromElsewhere(node)) {
-      const part = copied(node, "section");
+      const part = reader.copied(node, "section");
       return isStandIn(part) ? sectionOf(part) : part;
     }
-    if (!isMap(node)) return data(node);
+    if (!isMap(node)) return reader.data(node);
 
-    const part = map(
+    const part = reader.map(
       node,
-      { cards: parts(topCard), sections: parts(section, sectionOf) },
+      {
+        cards: reader.parts(topCard),
+        sections: reader.parts(section, sectionOf),
+      },
       "section",
     );
     const title = part.fields.get("title");
@@ -401,30 +154,34 @@ export function readShown(text: string, options: Options): Shown {
   });
 
   function view(node: Node): Part | typeof absent {
-    if (isTagged(node)) return viewOf(standIn(node, "include"));
+    if (isTagged(node)) return viewOf(reader.standIn(node, "include"));
     if (comesFromElsewhere(node)) {
-      const part = copied(node, "view");
+      const part = reader.copied(node, "view");
       return isStandIn(part) ? viewOf(part) : part;
     }
-    if (!isMap(node)) return data(node);
+    if (!isMap(node)) return reader.data(node);
 
     // Home Assistant fills in a view with a strategy by itself.
     if (node.has("strategy")) {
-      const part = map(node);
-      return waits(part, "view")
-        ? viewOf(standIn(node, "held"))
+      const part = reader.map(node);
+      return reader.waits(part, "view")
+        ? viewOf(reader.standIn(node, "held"))
         : { ...part, whole: true };
     }
     const around: Reader = (child) =>
       isMap(child) && !isTagged(child) && !comesFromElsewhere(child)
-        ? map(child, { card: topCard, badges: parts(badge) }, "view")
-        : data(child);
-    const part = map(
+        ? reader.map(
+            child,
+            { card: topCard, badges: reader.parts(badge) },
+            "view",
+          )
+        : reader.data(child);
+    const part = reader.map(
       node,
       {
-        cards: parts(topCard),
-        badges: parts(badge),
-        sections: parts(section, sectionOf),
+        cards: reader.parts(topCard),
+        badges: reader.parts(badge),
+        sections: reader.parts(section, sectionOf),
         header: around,
         footer: around,
       },
@@ -433,18 +190,31 @@ export function readShown(text: string, options: Options): Shown {
     return { ...part, whole: true };
   }
 
-  function dashboard(node: YAMLMap): Shown["root"] {
+  function dashboard(node: YAMLMap): ShownDashboard["root"] {
     if (!node.has("strategy"))
-      return map(node, { views: parts(view, viewOf) }, "dashboard");
-    const part = map(node);
-    if (!waits(part, "dashboard")) return part;
+      return reader.map(
+        node,
+        { views: reader.parts(view, viewOf) },
+        "dashboard",
+      );
+    const part = reader.map(node);
+    if (!reader.waits(part, "dashboard")) return part;
     // Without its strategy there is nothing left of it.
-    const { value } = viewOf(standIn(node, "held"));
+    const { value } = viewOf(reader.standIn(node, "held"));
     return { value: { views: [value] }, node, fixed: true };
   }
 
   const root = dashboard(doc.contents);
-  return { root, doc, held, hidden, unsure, found: all, meaning };
+  const { held, hidden, unsure, found } = reader;
+  return {
+    root,
+    doc,
+    held,
+    hidden,
+    unsure,
+    found,
+    meaning: (node) => values.meaning(node),
+  };
 }
 
 type Path = (string | number)[];
@@ -452,12 +222,8 @@ type Path = (string | number)[];
 export function partAt(root: Part, path: readonly unknown[]) {
   let part: Part | undefined = root;
   for (const step of path)
-    part =
-      typeof step === "number"
-        ? part?.items?.[step]
-        : typeof step === "string"
-          ? part?.fields?.get(step)
-          : undefined;
+    if (typeof step === "number") part = part?.items?.[step];
+    else part = typeof step === "string" ? part?.fields?.get(step) : undefined;
   return part;
 }
 

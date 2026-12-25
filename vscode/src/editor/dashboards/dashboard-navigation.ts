@@ -32,6 +32,28 @@ export function openDashboards(
   return documents;
 }
 
+// Whether the same dashboards are open, in the same documents.
+export function sameDashboards(
+  before: Map<string, TextDocument>,
+  now: Map<string, TextDocument>,
+) {
+  return (
+    before.size === now.size &&
+    [...before].every(([id, doc]) => now.get(id) === doc)
+  );
+}
+
+// In the index of a project, the dashboard itself is the route at the very
+// start of its file.
+export function indexedDashboardId(
+  routes: readonly (Route & { file: string })[],
+  file: string,
+) {
+  return routes
+    .find((row) => row.file === file && row.start === 0 && row.end === 0)
+    ?.path.slice(1);
+}
+
 // Keep only view summaries between keystrokes. Closed drafts can add or
 // remove destinations just like dirty editors, including while offline.
 export function draftRoutes({
@@ -95,12 +117,7 @@ export function draftRoutes({
         return;
       }
       if (pending !== cache) return;
-      const latest = openDashboards(home, lookup);
-      if (
-        latest.size !== docs.size ||
-        [...docs].some(([id, item]) => latest.get(id) !== item)
-      )
-        return;
+      if (!sameDashboards(docs, openDashboards(home, lookup))) return;
       const overrides = new Set(
         [...docs.keys(), ...copies.ids].map((id) => "/" + id),
       );

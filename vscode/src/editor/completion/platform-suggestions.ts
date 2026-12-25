@@ -9,30 +9,15 @@ import { targetItems } from "../targets/target-suggestions.ts";
 import {
   type Field,
   inputSuggestions,
+  platformInputFields,
   selectorKind,
   selectorOptions,
 } from "./action-fields.ts";
-import {
-  fieldItem,
-  mappingItem,
-  optionItem,
-  type Suggestion,
-} from "./completion-items.ts";
+import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
 import { deviceOptions } from "./platform-device.ts";
 import type { PlatformContext } from "./platform-position.ts";
 
 type Metadata = Record<string, unknown>;
-
-// Classic platforms place fields directly on the row. Integration platforms
-// have separate options and target mappings.
-function fields(meta: Metadata) {
-  const values = new Map<string, Metadata>();
-  if (mapping(meta.fields))
-    for (const [name, field] of Object.entries(meta.fields))
-      if (/^[a-z_][a-z0-9_]*$/.test(name) && mapping(field))
-        values.set(name, field);
-  return values;
-}
 
 // Home Assistant has no words of its own for this key.
 function described(field: Field): Field {
@@ -41,7 +26,7 @@ function described(field: Field): Field {
 }
 
 function platformItem(id: string, meta: Metadata, scope: string): Suggestion {
-  const names = [...fields(meta).keys()];
+  const names = [...platformInputFields(meta).keys()];
   return {
     kind: "action",
     label: id,
@@ -108,7 +93,7 @@ export async function platformSuggestions(
       const item = platformItem(hover, entry, scope);
       const schema = await data.platforms.schema(scope, hover);
       const inputs = inputSuggestions(
-        fields(entry),
+        platformInputFields(entry),
         [],
         schema,
         hover.includes(".") ? undefined : discriminators(scope),
@@ -161,7 +146,7 @@ export async function platformSuggestions(
     const items: string[] = [];
     if (mapping(meta?.target)) items.push("target");
     if (
-      fields(meta ?? {}).size ||
+      platformInputFields(meta).size ||
       (await data.platforms.schema(scope, platform)).size
     )
       items.push("options");
@@ -169,11 +154,10 @@ export async function platformSuggestions(
     const outer = new Map(items.map((id) => [id, {}]));
     return inputSuggestions(outer, existing, common, discriminators(scope)).map(
       (field) => fieldItem(described(field)),
-      mappingItem,
     );
   }
   if (!modern && section) return [];
-  const metadata = fields(meta ?? {});
+  const metadata = platformInputFields(meta);
   if (context.kind === "option") {
     if (context.triggerIds)
       return hover ? [] : triggerOptions(context.triggerIds, quote);

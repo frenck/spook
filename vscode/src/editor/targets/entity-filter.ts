@@ -21,6 +21,9 @@ function matches(
   return evidence.some((item) => options.includes(item)) ? "yes" : "no";
 }
 
+const isMask = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
 function features(value: unknown, supported?: number): Match {
   if (
     !Array.isArray(value) ||
@@ -28,7 +31,7 @@ function features(value: unknown, supported?: number): Match {
     supported === undefined ||
     !Number.isSafeInteger(supported) ||
     supported < 0 ||
-    !value.every((mask) => Number.isSafeInteger(mask) && mask > 0)
+    !value.every(isMask)
   )
     return "unknown";
   // Home Assistant combines required flags into each mask before sending it.

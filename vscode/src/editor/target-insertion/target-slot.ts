@@ -26,8 +26,9 @@ export function targetSlot(
     /^( *(?:- +){0,2}(?:triggers?|conditions?|wait_for_trigger|if|while|until|and|or|not|actions?|sequence|then|else|default|parallel):) *\[ *\] *$/.exec(
       line,
     );
-  if (!empty && !list) return;
-  const from = lineOffset + (list ?? empty)![1].length;
+  const match = list ?? empty;
+  if (!match) return;
+  const from = lineOffset + match[1].length;
   const end = lineOffset + line.length;
   const indent = " ".repeat(
     list ? line.search(/[a-z]/) + 2 : from - lineOffset,

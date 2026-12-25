@@ -30,9 +30,10 @@ export function templateBlocks(source: string): BlockTag[][] {
     const { name } = tag;
     if (name === "elif" || name === "else") {
       const owner = open.at(-1);
-      const takes = owner?.[0].name;
+      if (!owner) continue;
+      const takes = owner[0].name;
       if (takes === "if" || (takes === "for" && name === "else"))
-        owner!.push(tag);
+        owner.push(tag);
     } else if (name.startsWith("end")) {
       const at = open.map(([first]) => "end" + first.name).lastIndexOf(name);
       if (at < 0) continue;

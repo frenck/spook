@@ -14,31 +14,21 @@ import { messageOf } from "../../../protocol/values.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
 import { applyEdits } from "../../yaml/spans.ts";
-import type { TargetSource } from "../target-fixes.ts";
-import {
-  availableReplacement,
-  type EntityRenames,
-  type Inventory,
-} from "../target-health.ts";
+import { availableReplacement } from "../target-health.ts";
 import { checkReplaceable } from "../target-repairs.ts";
 import { otherMentions, type Replacement, replacementEdits } from "./edits.ts";
-import { catalogsFor, fitsWhereUsed } from "./fits.ts";
+import { itemKey, type MissingItem } from "./items.ts";
 import {
-  independent,
-  itemKey,
-  type MissingItem,
-  missingItems,
-} from "./items.ts";
+  type MissingTargets,
+  type Page,
+  readPage,
+  type Targets,
+} from "./page.ts";
 import { askReplacement, type Choice } from "./question.ts";
-import { placesOf, usesText } from "./uses.ts";
 
-type Targets = {
-  resolve: (doc: TextDocument) => Promise<TargetSource | undefined>;
-  renamed: EntityRenames["lookup"];
-};
-
-// What somebody chose, by what is missing and not by where it is written. So
-// it outlives a change of the text, and a home that was away for a moment.
+// The replacements that were chosen, by what is missing and not by where it is
+// written. So they outlive a change of the text, and a home that was away for a
+// moment.
 type Session = {
   uri: Uri;
   viewColumn?: ViewColumn;
@@ -48,20 +38,23 @@ type Session = {
   visit: number;
 };
 
-type Found = { inventory: Inventory; items: MissingItem[] };
+type Choices = ReadonlyMap<string, Choice>;
 
-// Entities of the devices and places that somebody chose already.
-function nearby({ inventory }: Found, items: MissingItem[], chosen: Choices) {
+// Entities of the devices and places that were chosen already.
+function nearby(
+  { inventory }: MissingTargets,
+  items: MissingItem[],
+  chosen: Choices,
+) {
   const near = new Set<string>();
   for (const item of items) {
     const id = chosen.get(itemKey(item))?.id;
     if (!id || item.kind === "entity") continue;
-    for (const member of inventory.registry.members?.(item.kind, id) ?? [])
+    for (const member of inventory.registry.members(item.kind, id) ?? [])
       near.add(member);
   }
   return near;
 }
-type Choices = ReadonlyMap<string, Choice>;
 
 function firstOpen(items: MissingItem[], choices: Choices, from = 0) {
   return items.findIndex(
@@ -69,9 +62,66 @@ function firstOpen(items: MissingItem[], choices: Choices, from = 0) {
   );
 }
 
+function chosen(items: MissingItem[], choices: Choices): Replacement[] {
+  return items.flatMap((item) => {
+    const id = choices.get(itemKey(item))?.id;
+    return id ? [{ item, id }] : [];
+  });
+}
+
+// Everything is still missing, and what comes in its place is still there.
+function stillRight(
+  { items, inventory }: MissingTargets,
+  replacements: Replacement[],
+) {
+  const missing = new Set(items.map(itemKey));
+  return replacements.every(
+    ({ item, id }) =>
+      missing.has(itemKey(item)) &&
+      availableReplacement(inventory, item.kind, id),
+  );
+}
+
+function nothingMissing() {
+  void window.showInformationMessage(
+    t("What you chose for is no longer missing. Nothing is replaced."),
+  );
+  return true;
+}
+
+// What to know before saying yes to the difference.
+function reviewNote(
+  doc: TextDocument,
+  about: {
+    replaced: number;
+    left: number;
+    returned: string[];
+    mentions: number;
+  },
+) {
+  const { replaced, left, returned, mentions } = about;
+  const lines = [t("To replace: {0}. To leave as is: {1}.", replaced, left)];
+  if (returned.length)
+    lines.push(t("In your home by now: {0}.", listText(returned)));
+  if (mentions)
+    lines.push(
+      countText(
+        mentions,
+        "{0} other mention stays, like in a comment or a template that Spook cannot be sure about.",
+        "{0} other mentions stay, like in a comment or a template that Spook cannot be sure about.",
+      ),
+    );
+  lines.push(
+    doc.uri.scheme === "spook"
+      ? t("Apply to the draft without publishing?")
+      : t("Apply to the file? Auto Save may write it to disk."),
+  );
+  return lines.join(" ");
+}
+
 export function registerMissingReplacement(
   context: ExtensionContext,
-  { resolve, renamed }: Targets,
+  targets: Targets,
 ) {
   const review = registerYamlReview(
     context,
@@ -82,69 +132,10 @@ export function registerMissingReplacement(
   let visit = 0;
   let close: (() => void) | undefined;
 
-  // Everything the questions need to know about the text as it is now.
-  async function read(doc: TextDocument) {
-    const { version } = doc;
-    const text = doc.getText();
-    const source = await resolve(doc);
-    if (!source) throw new Error(t("Could not verify the current targets."));
-    const { data, kind, sections } = source;
-
-    const current = () =>
-      !doc.isClosed &&
-      doc.version === version &&
-      source.current() &&
-      !source.busy?.();
-    function check() {
-      if (current()) return;
-      throw new Error(
-        doc.isClosed || doc.version !== version
-          ? t("The YAML changed while you were choosing.")
-          : t("The connection to your home changed while you were choosing."),
-      );
-    }
-
-    check();
-    checkReplaceable(text, kind);
-    const references = independent(doc, source);
-    const places = placesOf(text, kind, sections);
-    const catalogs = await catalogsFor(data, places);
-    check();
-
-    return {
-      text,
-      kind,
-      current,
-      check,
-      async missing(): Promise<Found> {
-        const inventory = await data.inventory().catch(() => undefined);
-        check();
-        if (!inventory)
-          throw new Error(t("Could not verify the current targets."));
-        const items = missingItems(references, inventory, { lookup: renamed });
-        return { inventory, items };
-      },
-      forget: () => data.invalidateTargets(),
-      about(item: MissingItem, inventory: Inventory) {
-        const { renamedTo } = item;
-        const away =
-          renamedTo && !availableReplacement(inventory, "entity", renamedTo);
-        return [
-          usesText(places, item),
-          ...(away ? [t("Renamed to {0}, which is disabled.", renamedTo)] : []),
-          ...(source.ignored?.(item) ? [t("Ignored in Spook’s panel.")] : []),
-        ];
-      },
-      fits: (item: MissingItem, inventory: Inventory) =>
-        fitsWhereUsed(item, places, catalogs, inventory),
-    };
-  }
-  type Page = Awaited<ReturnType<typeof read>>;
-
-  // Go through the questions. Says whether somebody got to the end.
+  // Goes through the questions. Says whether all of them got an answer.
   async function choose(
     page: Page,
-    found: Found,
+    found: MissingTargets,
     session: Session,
     start: number,
     note?: string,
@@ -195,34 +186,7 @@ export function registerMissingReplacement(
     return true;
   }
 
-  function chosen(items: MissingItem[], choices: Choices): Replacement[] {
-    return items.flatMap((item) => {
-      const id = choices.get(itemKey(item))?.id;
-      return id ? [{ item, id }] : [];
-    });
-  }
-
-  // Everything is still missing, and what comes in its place is still there.
-  function stillRight(
-    { items, inventory }: Found,
-    replacements: Replacement[],
-  ) {
-    const missing = new Set(items.map(itemKey));
-    return replacements.every(
-      ({ item, id }) =>
-        missing.has(itemKey(item)) &&
-        availableReplacement(inventory, item.kind, id),
-    );
-  }
-
-  function nothingMissing() {
-    void window.showInformationMessage(
-      t("What you chose for is no longer missing. Nothing is replaced."),
-    );
-    return true;
-  }
-
-  // Says whether this is done. If not, somebody may want to continue.
+  // Says whether this is done. If not, there is something to continue with.
   async function replace(session: Session) {
     const { uri, viewColumn, choices } = session;
     const active = window.activeTextEditor;
@@ -230,7 +194,7 @@ export function registerMissingReplacement(
       active?.document.uri.toString() === uri.toString()
         ? active.document
         : await workspace.openTextDocument(uri);
-    const page = await read(doc);
+    const page = await readPage(doc, targets);
     let found = await page.missing();
     if (!found.items.length) return nothingMissing();
 
@@ -267,46 +231,29 @@ export function registerMissingReplacement(
       const next = applyEdits(page.text, edits);
       checkReplaceable(next, page.kind);
 
-      // Somebody can look at another file while a question is open.
+      // Another file can be on the screen while a question is open.
       const editor =
         window.activeTextEditor?.document === doc
           ? window.activeTextEditor
           : await window.showTextDocument(doc, { viewColumn, preview: false });
-      const others = otherMentions(next, replacements);
       const approved = await review(
         editor,
         t("Replace missing items"),
         next,
         () => page.current() && session.visit === visit,
-        [
-          t(
-            "To replace: {0}. To leave as is: {1}.",
-            replacements.length,
-            found.items.length - replacements.length,
-          ),
-          ...(returned.size
-            ? [t("In your home by now: {0}.", listText([...returned]))]
-            : []),
-          ...(others
-            ? [
-                countText(
-                  others,
-                  "{0} other mention stays, like in a comment or a template that Spook cannot be sure about.",
-                  "{0} other mentions stay, like in a comment or a template that Spook cannot be sure about.",
-                ),
-              ]
-            : []),
-          doc.uri.scheme === "spook"
-            ? t("Apply to the draft without publishing?")
-            : t("Apply to the file? Auto Save may write it to disk."),
-        ].join(" "),
+        reviewNote(doc, {
+          replaced: replacements.length,
+          left: found.items.length - replacements.length,
+          returned: [...returned],
+          mentions: otherMentions(next, replacements),
+        }),
       );
       if (session.visit !== visit) return false;
       page.check();
       if (!approved) return false;
 
       // The difference can be open for a while. When the home is not the same
-      // anymore, ask again instead of writing less than somebody agreed to.
+      // anymore, ask again instead of writing less than was agreed to.
       page.forget();
       const latest = await page.missing();
       if (session.visit !== visit) return false;
@@ -324,8 +271,8 @@ export function registerMissingReplacement(
     }
   }
 
-  // Closing a question by accident should not cost anybody their choices. A
-  // new visit to a home starts without them.
+  // Closing a question by accident should not cost the choices that were made.
+  // A new visit to a home starts without them.
   function stopped(session: Session, reason?: string) {
     if (session.visit !== visit) return;
     const count = [...session.choices.values()].filter(({ id }) => id).length;

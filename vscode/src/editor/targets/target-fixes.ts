@@ -1,4 +1,3 @@
-import type { Range } from "vscode";
 import {
   type CancellationToken,
   CodeAction,
@@ -9,98 +8,30 @@ import {
   type Diagnostic,
   Disposable,
   languages,
+  type Range,
   type TextDocument,
   type Uri,
   window,
-  workspace,
-  WorkspaceEdit,
 } from "vscode";
 
 import { countText, t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
 import { yamlSelector } from "../completion/source.ts";
-import { inProtectedYaml, type Section } from "../configuration/sections.ts";
 import type { OfferHelper } from "../helpers/create.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { rangeOf } from "../yaml/ranges.ts";
-import type { Edit } from "../yaml/spans.ts";
-import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
 import { independent, missingItems } from "./missing/items.ts";
-import { placesOf } from "./missing/uses.ts";
 import {
-  availableReplacement,
+  HomeSessions,
+  type Replacement,
+  replaceTarget,
+} from "./replace-target.ts";
+import {
   type EntityRenames,
-  type Inventory,
   needsRepair,
   replacements,
   targetIssues,
 } from "./target-health.ts";
-import { pickReplacement } from "./target-picker.ts";
 import type { TargetReference } from "./target-references.ts";
-import { repairEdits, type TargetDocument } from "./target-repairs.ts";
-
-export type TargetSource = {
-  kind: TargetDocument;
-  data: HomeData;
-  refs: TargetReference[];
-  templates?: TargetReference[];
-  // The automations and scripts in a linked file.
-  sections?: Section[];
-  // Somebody ignored this one. It is still missing.
-  ignored?: (ref: Pick<TargetReference, "kind" | "id">) => boolean;
-  current: () => boolean;
-  busy?: () => boolean;
-};
-
-type Rename = {
-  id: string;
-  session: number;
-  history: boolean;
-  review?: boolean;
-};
-
-type Replacement = Rename | { review: true };
-
-// The home can change while somebody chooses. What they picked has to be there
-// still, and what it replaces has to be missing still.
-function checkReplacement(
-  latest: Inventory | undefined,
-  ref: TargetReference,
-  picked: string,
-  { isRename, renames }: { isRename: boolean; renames?: EntityRenames },
-) {
-  if (!latest || !availableReplacement(latest, ref.kind, picked))
-    throw new Error(
-      t("The selected target is no longer available. Choose again."),
-    );
-  const issue = targetIssues([ref], latest, renames)[0];
-  if (isRename && issue?.renamedTo !== picked)
-    throw new Error(
-      t("The rename changed. Check the current entity ID and try again."),
-    );
-  if (!issue || !needsRepair(issue))
-    throw new Error(t("This target is now available. No repair is needed."));
-}
-
-function replacementEdit(
-  doc: TextDocument,
-  id: string,
-  replacement: string,
-  edits: Edit[],
-  review: boolean,
-) {
-  const count =
-    edits.length > 1
-      ? " · " + countText(edits.length, "{0} occurrence", "{0} occurrences")
-      : "";
-  const metadata = review
-    ? { label: `${id} → ${replacement}` + count, needsConfirmation: true }
-    : undefined;
-  const edit = new WorkspaceEdit();
-  for (const change of edits)
-    edit.replace(doc.uri, rangeOf(doc, change), change.text, metadata);
-  return edit;
-}
+import type { TargetSource } from "./target-source.ts";
 
 function quickFix(title: string, command: string, args: unknown[]) {
   const action = new CodeAction(title, CodeActionKind.QuickFix);
@@ -117,7 +48,9 @@ function marksRename({ source, code }: Diagnostic, template: boolean) {
 
 function marksTarget({ source, code }: Diagnostic) {
   return (
-    (source === "Spook" && String(code).startsWith("target.")) ||
+    (source === "Spook" &&
+      typeof code === "string" &&
+      code.startsWith("target.")) ||
     // The home itself marks what a template reads and does not have. That
     // gets no code of its own.
     (source === "Spook templates" && (!code || code === "template.renamed"))
@@ -129,120 +62,7 @@ export function registerTargetFixes(
   renames: () => EntityRenames,
   offerHelper?: OfferHelper,
 ) {
-  const sessions = new WeakMap<HomeData, number>();
-  let nextSession = 0;
-
-  async function replace(
-    uri: Uri,
-    version: number,
-    ref: TargetReference,
-    all: boolean,
-    choice?: Replacement,
-  ) {
-    const rename = choice && "id" in choice ? choice : undefined;
-
-    // What the fix was offered for has to be there still.
-    const doc = window.activeTextEditor?.document;
-    if (
-      !doc ||
-      doc.uri.toString() !== uri.toString() ||
-      doc.version !== version
-    )
-      return;
-    const source = await resolve(doc);
-    if (!source || !source.current() || doc.version !== version) return;
-    const { data, kind } = source;
-    const same = (item: TargetReference) =>
-      item.start === ref.start &&
-      item.end === ref.end &&
-      item.kind === ref.kind &&
-      item.id === ref.id;
-    const template = !!source.templates?.some(same);
-    // In a template only a rename can be filled in, one place at a time.
-    if (template && (!rename || all)) return;
-    if (!template && !source.refs.some(same)) return;
-    if (rename && sessions.get(data) !== rename.session) return;
-
-    const text = doc.getText();
-    // One fix on a line never changes the actions that reuse that line.
-    if (inProtectedYaml(doc, ref.start, ref.end))
-      throw new Error(t("Edit anchored or tagged YAML manually."));
-    const refs = all
-      ? independent(doc, source).refs.filter(
-          (other) => other.id === ref.id && other.kind === ref.kind,
-        )
-      : [ref];
-    const check = () => {
-      if (
-        !source.current() ||
-        source.busy?.() ||
-        doc.version !== version ||
-        window.activeTextEditor?.document !== doc
-      )
-        throw new Error(
-          t("The document or connection changed. Choose the target again."),
-        );
-    };
-
-    check();
-    const inventory = await data.inventory();
-    check();
-    if (!inventory) throw new Error(t("Could not verify the current targets."));
-    const original = targetIssues([ref], inventory, renames())[0];
-    if (!original || !needsRepair(original))
-      throw new Error(t("This target is now available. No repair is needed."));
-    const renamed = original.renamedTo;
-    const history =
-      rename?.history ||
-      (ref.kind === "entity" && !!inventory.registry.renamedEntity?.(ref.id));
-
-    async function pick(inventory: Inventory) {
-      const places = placesOf(text, kind, source?.sections);
-      const catalogs = await catalogsFor(data, places);
-      check();
-      return pickReplacement(
-        inventory,
-        ref,
-        refs.length === 1
-          ? t("This occurrence")
-          : countText(
-              refs.length,
-              "{0} occurrence in this file",
-              "{0} occurrences in this file",
-            ),
-        {
-          renamed,
-          fits: fitsWhereUsed(
-            { kind: ref.kind, refs },
-            places,
-            catalogs,
-            inventory,
-          ),
-        },
-      );
-    }
-    const picked = rename ?? (await pick(inventory));
-    if (!picked) return;
-    check();
-
-    // The picker can outlive a registry update.
-    data.invalidateTargets();
-    const latest = await data.inventory();
-    check();
-    checkReplacement(latest, ref, picked.id, {
-      isRename: !!rename || renamed === picked.id,
-      renames: history ? undefined : renames(),
-    });
-    if (template && text.slice(ref.start, ref.end) !== ref.id) return;
-    const edits = template
-      ? [{ start: ref.start, end: ref.end, text: picked.id }]
-      : repairEdits(text, kind, refs, picked.id, source.refs);
-    const review = edits.length > 1 || !!choice?.review;
-    const edit = replacementEdit(doc, ref.id, picked.id, edits, review);
-    // Dismissing the native preview also returns false.
-    if (!(await workspace.applyEdit(edit)) && !review)
-      throw new Error(t("Could not replace the target."));
-  }
+  const sessions = new HomeSessions();
 
   // The target in the selection that this home does not have, or not anymore.
   async function brokenTarget(
@@ -309,14 +129,12 @@ export function registerTargetFixes(
       renamedTo !== ref.id &&
       !inventory.registry.lookup("entity", renamedTo)?.disabled
     ) {
-      const session = sessions.get(data) ?? ++nextSession;
-      sessions.set(data, session);
       // Show both IDs and highlight the literal. An eager CodeAction.edit
       // would run before the command can recheck the rename.
       const rename = {
         id: renamedTo,
-        session,
-        history: !!inventory.registry.renamedEntity?.(ref.id),
+        session: sessions.numberOf(data),
+        history: !!inventory.registry.renamedEntity(ref.id),
       };
       const direct = fix(
         t("Use {0} instead of {1}", renamedTo, ref.id),
@@ -405,7 +223,10 @@ export function registerTargetFixes(
         choice?: Replacement,
       ) => {
         try {
-          await replace(uri, version, ref, all, choice);
+          await replaceTarget(
+            { resolve, renames, sessions },
+            { uri, version, ref, all, choice },
+          );
         } catch (error) {
           void window.showWarningMessage(
             messageOf(error, t("Could not change this target.")),

@@ -10,7 +10,7 @@ export type Problem = {
   replacement?: string;
 };
 
-// A name that somebody wrote right here, and where it is.
+// A name that is written right here, and where it is.
 export function literal(node: unknown, text: string) {
   if (
     !isScalar(node) ||

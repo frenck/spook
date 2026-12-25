@@ -1,12 +1,10 @@
 import type { CompletionSource } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import {
-  type SpokenState,
-  spokenStates,
-} from "../../target-insertion/entity-first/states.ts";
+import { spokenStates } from "../../target-insertion/entity-first/states.ts";
 import { lineStart } from "../../yaml/lines.ts";
 import { templateAround, templatePosition } from "../source.ts";
 import { attributeChoices, changeChoices } from "./attributes.ts";
+import { comparison } from "./comparison.ts";
 import { countChoices } from "./counts.ts";
 
 type NamedTemplate = { start: number; query: string; quote: string };
@@ -26,7 +24,7 @@ const words =
 // VS Code closes the brace of an unfinished {% by itself.
 const ending = /^\s*(?:$|(?:[-+]?[%}])?\}|\)|(?:and|or|if|else)\b)/;
 
-// These start a template of their own. Nobody means a lamp with them.
+// These start a template of their own. They are no names of a lamp.
 const code =
   /^(?:states|trigger|this|repeat|wait|loop|now|not|is|in|true|false|none)\b/i;
 
@@ -66,16 +64,6 @@ export function namedTemplate(
   return { start, query, quote: yamlQuote === "'" ? '"' : "'" };
 }
 
-// Without a default, an unavailable sensor makes the comparison fail instead
-// of counting as zero.
-function comparison(value: string, { above, below }: SpokenState) {
-  const number = value + " | float";
-  if (above !== undefined && below !== undefined)
-    return above + " < " + number + " < " + below;
-  if (above !== undefined) return number + " > " + above;
-  if (below !== undefined) return number + " < " + below;
-}
-
 export async function templateChoices(
   data: HomeData,
   { query, quote }: NamedTemplate,
@@ -85,13 +73,15 @@ export async function templateChoices(
   const literal = (value: string) => quote + value + quote;
 
   for (const spoken of await spokenStates(data, query)) {
-    const { entity, name, value, label, duration, numeric } = spoken;
+    const { entity, name, duration } = spoken;
     // A template only knows the state of this moment.
     if (duration) continue;
     const current = "states(" + literal(entity) + ")";
 
-    if (numeric) {
-      const compared = comparison(current, spoken);
+    if (spoken.numeric) {
+      // Without a default, an unavailable sensor makes the comparison fail
+      // instead of counting as zero.
+      const compared = comparison(current + " | float", spoken);
       if (compared) result.push({ entity, name, code: compared });
       else
         result.push(
@@ -100,7 +90,8 @@ export async function templateChoices(
         );
       continue;
     }
-    if (value === undefined || /['"\\\r\n]/.test(value)) continue;
+    const { value, label } = spoken;
+    if (/['"\\\r\n]/.test(value)) continue;
     result.push({
       entity,
       name,

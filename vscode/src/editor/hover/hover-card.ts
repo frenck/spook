@@ -36,7 +36,7 @@ export type HoverCard = {
   updated?: string;
   facts?: { label: string; value: string; kind?: "choices" }[];
   inspectAttributes?: boolean;
-  // What somebody would ask about how it is now.
+  // The question to ask about how it is now.
   question?: string;
   docs?: string;
   description?: string;
@@ -102,15 +102,15 @@ function entityFacts(entity: Entity) {
         });
       // Supported modes remain useful before a light is turned on. Never
       // present arbitrary attribute text or a partial list as its capabilities.
-      const modes = entity.colorModes;
+      const modes = entity.colorModes?.map((mode) => lightModes.get(mode));
       if (
         modes?.length &&
         !entity.incompleteOptions?.includes("supported_color_modes") &&
-        modes.every((mode) => lightModes.has(mode))
+        modes.every((mode) => mode !== undefined)
       )
         facts.push({
           label: t("Supported modes"),
-          value: modes.map((mode) => t(lightModes.get(mode)!)).join(", "),
+          value: modes.map((mode) => t(mode)).join(", "),
         });
       break;
     }
@@ -197,26 +197,20 @@ const metadata = new Set([
   "device_class",
 ]);
 
+function currentValue(kind: TargetKind, entity?: Entity) {
+  if (!entity) return kind === "entity" ? t("No current state") : undefined;
+  const unavailable = ["unavailable", "unknown"].includes(entity.state);
+  const unit =
+    !unavailable && entity.reading?.domain !== "climate" && entity.unit;
+  return [entityState(entity), unit].filter(Boolean).join(" ");
+}
+
 export function targetCard(
   kind: TargetKind,
   target: Omit<Target, "search">,
   entity?: Entity,
 ): HoverCard {
   const title = entity?.name ?? target.name ?? target.id;
-  const unavailable =
-    entity && ["unavailable", "unknown"].includes(entity.state);
-  const value = target.disabled
-    ? t("Disabled")
-    : entity
-      ? [
-          entityState(entity),
-          !unavailable && entity.reading?.domain !== "climate" && entity.unit,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : kind === "entity"
-        ? t("No current state")
-        : undefined;
   const bounds = entity?.bounds;
   const limits =
     bounds &&
@@ -233,7 +227,7 @@ export function targetCard(
   return {
     kind,
     title,
-    value,
+    value: target.disabled ? t("Disabled") : currentValue(kind, entity),
     limits,
     id: title === target.id ? undefined : target.id,
     location: location || undefined,

@@ -1,11 +1,8 @@
-import type { Range } from "vscode";
 import {
   CompletionItem,
   CompletionItemKind,
   Disposable,
   languages,
-  type Position,
-  type TextDocument,
   type Uri,
   workspace,
 } from "vscode";
@@ -22,12 +19,11 @@ import { dashboardSuggestions } from "../dashboards/dashboard-suggestions.ts";
 import { entityRowItems } from "../dashboards/entity-rows/completion.ts";
 import { gestureItems } from "../dashboards/gestures/completion.ts";
 import { visibilityItems } from "../dashboards/visibility/completion.ts";
-import type { DocumentKind, Draft } from "../drafts/draft.ts";
+import type { Draft } from "../drafts/draft.ts";
 import { scriptFieldValues } from "../scripts/field-values.ts";
 import { localInputItems } from "../scripts/local-inputs.ts";
 import { scriptSelectorItems } from "../scripts/selector-completion.ts";
 import { lineStart } from "../yaml/lines.ts";
-import { rangeOf } from "../yaml/ranges.ts";
 import { registerActionHover } from "./action-hover.ts";
 import { scriptInputsAt } from "./action-position.ts";
 import { durationKeys, durationPosition } from "./duration.ts";
@@ -37,32 +33,19 @@ import {
   referencePositions,
 } from "./reference-position.ts";
 import { renderSuggestions, showCard } from "./render-suggestions.ts";
-import {
-  type CompletionSource,
-  type ResolveSource,
-  yamlSelector,
-} from "./source.ts";
+import { type DraftRequest, requestAt } from "./request.ts";
+import { type ResolveSource, yamlSelector } from "./source.ts";
 import { structureItems } from "./structure-completion.ts";
 import { suggestions } from "./suggestions.ts";
 
-type Request = {
-  doc: TextDocument;
-  position: Position;
-  source: CompletionSource;
-  kind: DocumentKind;
-  // From the start of the text of the source.
-  offset: number;
-  range(span: { start: number; end: number }): Range;
-  stale(): boolean;
-};
 type Items = CompletionItem[] | undefined;
-type Suggest = (request: Request) => Items | Promise<Items>;
+type Suggest = (request: DraftRequest) => Items | Promise<Items>;
 
 // The lines above the cursor that are indented less than all below them, going
 // by the text alone. The closest one comes first.
 function* linesAbove(text: string, offset: number) {
   let line = lineStart(text, offset);
-  let indent = /^ */.exec(text.slice(line, offset))![0].length;
+  let indent = text.slice(line, offset).search(/[^ ]|$/);
   while (indent && line > 1) {
     const end = line - 1;
     line = lineStart(text, end);
@@ -87,7 +70,7 @@ function insideSteps(text: string, offset: number) {
 }
 
 // What a script says about its own inputs.
-function scriptFields({ doc, source, offset, range }: Request): Items {
+function scriptFields({ doc, source, offset, range }: DraftRequest): Items {
   const { text, start } = source;
   if (!text.includes("fields") || insideSteps(text, offset)) return;
   const values = selectorValueItems(doc, text, offset, start, "script");
@@ -108,7 +91,7 @@ function scriptFields({ doc, source, offset, range }: Request): Items {
 }
 
 // The inputs of a script in the same files, for a call without a connection.
-async function localScriptInputs({ doc, source, offset, stale }: Request) {
+async function localScriptInputs({ doc, source, offset, stale }: DraftRequest) {
   if (source.data || !source.readScript || !source.text.includes("script."))
     return;
   return localInputItems(doc, source, offset, () => !stale()).catch(
@@ -116,13 +99,13 @@ async function localScriptInputs({ doc, source, offset, stale }: Request) {
   );
 }
 
-async function scriptInputValues({ doc, source, offset, stale }: Request) {
+async function scriptInputValues({ doc, source, offset, stale }: DraftRequest) {
   return scriptSelectorItems(doc, source, offset, () => !stale()).catch(
     () => undefined,
   );
 }
 
-async function durations({ source, kind, offset, range }: Request) {
+async function durations({ source, kind, offset, range }: DraftRequest) {
   const { text, data } = source;
   const empty = durationStart(text, offset, kind);
   const duration = empty ?? durationPosition(text, offset, kind);
@@ -154,11 +137,22 @@ const entityRows: Suggest = ({ doc, source, offset }) =>
 const visibility: Suggest = ({ doc, source, offset }) =>
   visibilityItems(doc, source.text, source.start, offset, source.data);
 
+type Reference = NonNullable<Awaited<ReturnType<ReferencePosition>>>;
+
+// Without a home, only what the files themselves can tell.
+async function offlineSuggestions(span: Reference, quote: string) {
+  if (span.kind === "navigation" || span.kind === "theme")
+    return dashboardSuggestions(undefined, span, quote);
+  if ("triggerIds" in span && span.triggerIds)
+    return triggerOptions(span.triggerIds, quote);
+  return [];
+}
+
 // Everything the walker of the document knows a place for: an action, an
 // entity, a field, a value, a view.
 function references(positionFor: ReferencePosition): Suggest {
   return async (request) => {
-    const { doc, position, source, kind, offset, stale } = request;
+    const { doc, source, kind, offset, stale } = request;
     const { text, data } = source;
     const inputs =
       data && (kind === "script" || kind === "automation")
@@ -169,22 +163,12 @@ function references(positionFor: ReferencePosition): Suggest {
     if ("device" in span && span.device && !workspace.isTrusted) return [];
 
     const quote = text[span.start - 1];
+    // While typing, a home without an answer is no reason for an error.
     const found = data
       ? await suggestions(data, span, quote, { text, offset }).catch(() => [])
-      : span.kind === "navigation" || span.kind === "theme"
-        ? await dashboardSuggestions(undefined, span, quote)
-        : "triggerIds" in span && span.triggerIds
-          ? triggerOptions(span.triggerIds, quote)
-          : [];
+      : await offlineSuggestions(span, quote);
     if (stale()) return;
-    const items = renderSuggestions(
-      found,
-      doc,
-      position,
-      source,
-      span,
-      inputs?.indent,
-    );
+    const items = renderSuggestions(found, request, span, inputs?.indent);
     // Where an entity ID fits, a mapping with its settings may fit too.
     const settings =
       kind === "dashboard" && span.kind === "entity"
@@ -194,16 +178,16 @@ function references(positionFor: ReferencePosition): Suggest {
   };
 }
 
-async function structure({ doc, source, kind, offset }: Request) {
-  const { text, start, data } = source;
-  if (!data && (kind !== "script" || !text.includes("fields"))) return;
-  return structureItems(doc, text, start, offset, kind, data);
+async function structure(request: DraftRequest) {
+  const { text, data } = request.source;
+  if (!data && (request.kind !== "script" || !text.includes("fields"))) return;
+  return structureItems(request);
 }
 
 // Who may know what belongs at the cursor, in the order they are asked. The
 // first one that knows this place answers, also when it has nothing to offer.
 function sourcesFor(
-  { source, kind, offset }: Request,
+  { source, kind, offset }: DraftRequest,
   reference: Suggest,
 ): Suggest[] {
   switch (kind) {
@@ -246,24 +230,12 @@ export function registerActionCompletion(
     yamlSelector,
     {
       async provideCompletionItems(doc, position, token) {
-        const cursor = doc.offsetAt(position);
-        const source = await resolve(doc, cursor);
-        if (!source?.kind) return;
-        const { kind, start } = source;
-        const stale = () => token.isCancellationRequested || !source.current();
-        if (stale()) return;
-        const request: Request = {
-          doc,
-          position,
-          source,
-          kind,
-          offset: cursor - start,
-          range: (span) => rangeOf(doc, span, start),
-          stale,
-        };
+        const found = await requestAt(resolve, doc, position, token);
+        if (!found?.source.kind) return;
+        const request: DraftRequest = { ...found, kind: found.source.kind };
         for (const suggest of sourcesFor(request, reference)) {
           const items = await suggest(request);
-          if (stale()) return;
+          if (request.stale()) return;
           if (items) return items;
         }
       },

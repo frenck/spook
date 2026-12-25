@@ -24,9 +24,9 @@ import { nameHints } from "./hints.ts";
 
 type Resolve = ReturnType<typeof registerTargetProblems>["resolve"];
 
-// What a home said about the targets of a document. It stays while there is
-// nobody to ask, and while a line is not finished.
-type Seen = {
+// What a home said about the targets of a document. It stays while there is no
+// home to ask, and while a line is not finished.
+type HomeReading = {
   version: number;
   round: number;
   references: TargetReference[];
@@ -37,7 +37,11 @@ type Seen = {
 
 // Home Assistant tells what a target of an automation or script includes, and
 // nothing about a dashboard.
-const listed = (doc: TextDocument, seen: Seen, { start }: TargetReference) =>
+const listed = (
+  doc: TextDocument,
+  seen: HomeReading,
+  { start }: TargetReference,
+) =>
   seen.explains
     ? { uri: doc.uri.toString(), version: doc.version, offset: start }
     : undefined;
@@ -54,13 +58,13 @@ export function registerTargetNames(
 ) {
   const changed = new EventEmitter<void>();
   let round = 0;
-  let documents = new WeakMap<TextDocument, Seen>();
+  let documents = new WeakMap<TextDocument, HomeReading>();
   ends.onDidChange("name", () => changed.fire());
 
   async function look(
     doc: TextDocument,
     token: CancellationToken,
-  ): Promise<Seen | undefined> {
+  ): Promise<HomeReading | undefined> {
     const { version } = doc;
     const asked = round;
     const before = documents.get(doc);
@@ -86,7 +90,7 @@ export function registerTargetNames(
     )
       return documents.get(doc);
 
-    const next: Seen = {
+    const next: HomeReading = {
       version,
       // The home gave the names and no more. Ask for the rest the next time.
       round: home ? asked : -1,
@@ -140,7 +144,7 @@ export function registerTargetNames(
     },
   });
 
-  // With the keyboard, the ID is what somebody can get to.
+  // With the keyboard, the cursor gets to the ID and not to the hint.
   const hover = languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
       if (!wanted(doc)) return;
@@ -187,7 +191,7 @@ export function registerTargetNames(
   return {
     disposable: Disposable.from(changed, provider, hover, edits, settings),
     refresh,
-    // Another home, or nobody signed in. What the last one said is not for them.
+    // Another home, or signed out. What the last one said does not count there.
     forget() {
       documents = new WeakMap();
       refresh();

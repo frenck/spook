@@ -26,15 +26,18 @@ export type Listeners = {
   time: boolean;
 };
 
-export type Rendered =
+export type RenderOutcome =
   | { result: unknown; listeners?: Listeners }
   // Home Assistant says what is wrong with the template.
   | { error: string };
 
 export type Answer =
-  | Rendered
+  | RenderOutcome
   // Home Assistant did not take it, or stopped it.
   | { refused: unknown };
+
+const isDomain = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-z0-9_]+$/.test(value);
 
 function listenersOf(value: unknown): Listeners | undefined {
   if (!mapping(value)) return;
@@ -45,14 +48,14 @@ function listenersOf(value: unknown): Listeners | undefined {
     !Array.isArray(entities) ||
     !Array.isArray(domains) ||
     !entities.every(isEntityId) ||
-    !domains.every((id) => typeof id === "string" && /^[a-z0-9_]+$/.test(id))
+    !domains.every(isDomain)
   )
     return;
   return { all, entities, domains, time };
 }
 
 // What an event says. A warning is no answer: the result still comes.
-export function answerOf(event: unknown): Rendered | undefined {
+export function answerOf(event: unknown): RenderOutcome | undefined {
   if (!mapping(event)) return;
   if (typeof event.error === "string")
     return event.level === "WARNING" ? undefined : { error: event.error };

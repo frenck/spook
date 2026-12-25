@@ -5,8 +5,8 @@ import type { CompletionSource } from "../../../../src/editor/completion/source.
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { namedEntities } from "../../../../src/editor/target-insertion/entity-first/named.ts";
 import {
-  type Spoken,
   spokenChoices,
+  type SpokenQuery,
   spokenStep,
   spokenWords,
 } from "../../../../src/editor/target-insertion/entity-first/steps.ts";
@@ -59,7 +59,7 @@ function spoken(marked: string) {
   return spokenStep(source, marked.indexOf("¦"));
 }
 
-async function choices(step: Spoken) {
+async function choices(step: SpokenQuery) {
   const words = spokenWords(step.query);
   if (!words) return [];
   return spokenChoices(data, words, await namedEntities(data, words), step);

@@ -1,23 +1,15 @@
 import type { Remote } from "../../connection/session.ts";
 import { can } from "../../protocol/capabilities.ts";
 import { savedFiles, type SearchFile } from "../search/home-search.ts";
+import { isSearchablePath } from "./dashboard-path.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
-
-// Search only a literal dashboard or view path, without query or fragment.
-const route = /^\/[a-z0-9_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)?$/u;
 
 export async function savedLinks(
   remote: Remote,
   path: string,
   current: () => boolean,
 ): Promise<{ files: SearchFile[]; truncated: boolean }> {
-  if (
-    !current() ||
-    !can(remote, "editor.search") ||
-    [...path].length > 200 ||
-    !route.test(path) ||
-    path.endsWith("/hass-unused-entities")
-  )
+  if (!current() || !can(remote, "editor.search") || !isSearchablePath(path))
     return { files: [], truncated: false };
 
   try {

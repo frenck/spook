@@ -1,4 +1,3 @@
-import type { Range } from "vscode";
 import {
   CodeAction,
   type CodeActionContext,
@@ -6,6 +5,7 @@ import {
   CodeActionTriggerKind,
   type Diagnostic,
   languages,
+  type Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -49,12 +49,10 @@ import { requiredInputs } from "./required-inputs.ts";
 function inputAdditions(
   doc: TextDocument,
   span: Range,
-  text: string,
-  title: string,
-  reviewTitle: string,
+  { text, title, review }: { text: string; title: string; review: string },
   diagnostic: Diagnostic,
 ) {
-  return [title, reviewTitle].map((name, index) => {
+  return [title, review].map((name, index) => {
     const action = new CodeAction(name, CodeActionKind.QuickFix);
     action.diagnostics = [diagnostic];
     action.edit = new WorkspaceEdit();
@@ -187,9 +185,7 @@ async function blueprintFixes(
   return inputAdditions(
     doc,
     range(fix),
-    fix.text,
-    fix.title,
-    t("Review missing blueprint inputs…"),
+    { ...fix, review: t("Review missing blueprint inputs…") },
     issue,
   );
 }
@@ -218,9 +214,11 @@ async function scriptInputFixes(request: Request, issue: Diagnostic) {
     return inputAdditions(
       doc,
       range(edit),
-      edit.text,
-      t("Add script inputs — {0}", missing.join(", ")),
-      t("Review missing script inputs…"),
+      {
+        text: edit.text,
+        title: t("Add script inputs — {0}", missing.join(", ")),
+        review: t("Review missing script inputs…"),
+      },
       issue,
     );
   }
@@ -234,14 +232,10 @@ async function responseFixes(
   issue: Diagnostic,
 ) {
   const { doc, section, offset, range, editable, cancelled } = request;
+  const { code } = issue;
   const catalog = await data.actions().catch(() => undefined);
-  if (cancelled() || !catalog?.known) return;
-  const plan = responseEdit(
-    section,
-    offset,
-    String(issue.code),
-    catalog.services,
-  );
+  if (cancelled() || !catalog?.known || typeof code !== "string") return;
+  const plan = responseEdit(section, offset, code, catalog.services);
   if (!plan || !editable()) return;
 
   const target = range(plan);

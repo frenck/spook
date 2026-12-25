@@ -2,14 +2,13 @@ import { isMap, isSeq } from "yaml";
 
 import { mapping } from "../../../protocol/values.ts";
 import { lineStart } from "../../yaml/lines.ts";
-import type { Span } from "../../yaml/spans.ts";
-import type { Edit } from "../../yaml/spans.ts";
-import { applyEdits } from "../../yaml/spans.ts";
+import { applyEdits, type Edit, type Span } from "../../yaml/spans.ts";
+import { canonical } from "./compare.ts";
 import type { Piece } from "./lines.ts";
+import { nameOf, type Part } from "./part-reader.ts";
 import { flowStart, type placesIn, trimmedEnd } from "./places.ts";
-import { canonical } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
-import { nameOf, type Part, type Shown } from "./shown.ts";
+import type { ShownDashboard } from "./shown.ts";
 
 type Places = ReturnType<typeof placesIn>;
 
@@ -20,11 +19,10 @@ function* wholesIn(part: Part): Generator<Part> {
   for (const field of part.fields?.values() ?? []) yield* wholesIn(field);
 }
 
-export const namesIn = ({ root }: Shown): ReadonlySet<string> =>
+export const namesIn = ({ root }: ShownDashboard): ReadonlySet<string> =>
   new Set([...wholesIn(root)].map(({ value }) => nameOf(canonical(value))));
 
-// The text of an item of a list as it is, with the changes in it that somebody
-// made there.
+// The text of an item of a list as it is, with these changes in it.
 export function pieceOf(
   text: string,
   { units }: Places,
@@ -79,7 +77,7 @@ export function pieceOf(
 
 // Finds a card by what it says, to use its text for a copy of it or for one
 // that ends up in something new.
-export function sourcesIn(text: string, shown: Shown, places: Places) {
+export function sourcesIn(text: string, shown: ShownDashboard, places: Places) {
   const written = new Map<string, Part[]>();
   for (const part of wholesIn(shown.root)) {
     const name = canonical(part.value);
@@ -91,7 +89,7 @@ export function sourcesIn(text: string, shown: Shown, places: Places) {
     if (!mapping(value)) return;
     const parts = written.get(canonical(value));
     if (!parts) return;
-    const meanings = parts.map((part) => shown.meaning(part.node!));
+    const meanings = parts.map((part) => shown.meaning(part.node));
     if (new Set(meanings).size > 1) throw new Refusal("alike");
     const alike = parts.map(places.placeOf);
     return { piece: pieceOf(text, places, parts[0]), alike };

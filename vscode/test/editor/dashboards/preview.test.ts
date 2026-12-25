@@ -215,6 +215,42 @@ test("signing out clears a preview at once, also when the home was offline", asy
   local.panel.dispose();
 });
 
+test("lets go of the dashboard when its sketch closes", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let asked = 0;
+  const disposed: string[] = [];
+  const panel = (name: string) => ({
+    dispose() {
+      disposed.push(name);
+      this.close();
+    },
+    close() {},
+    onDidChangeViewState: () => disposable,
+    onDidDispose(fn: () => void) {
+      this.close = fn;
+      return disposable;
+    },
+    webview: { html: "", onDidReceiveMessage: () => disposable },
+  });
+  const sketch = dashboardSketch(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => void asked++,
+    async () => undefined,
+  );
+
+  window.panel = panel("first");
+  sketch.show(window.activeTextEditor);
+  window.panel = panel("second");
+  sketch.show(window.activeTextEditor);
+  assert.deepEqual(disposed, ["first"]);
+
+  window.panel.close();
+  asked = 0;
+  sketch.clear();
+  sketch.changeHome();
+  assert.deepEqual([disposed, asked], [["first"], 0]);
+});
+
 test("preview follows unsaved edits, scopes the feed to known IDs, and stops on hide and close", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const subscriptions: string[][] = [];

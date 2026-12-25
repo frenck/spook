@@ -45,7 +45,8 @@ export function quietCard(
   item: string,
   message: string,
 ): HoverCard {
-  // A state or an attribute is not a thing that somebody can look for.
+  // A state or an attribute is not a thing of its own that can be gone from the
+  // home.
   const gone = finds !== "state" && finds !== "attribute";
   const card = { kind: cardKind(finds), title: id };
   if (verdict.state === "off")

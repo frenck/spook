@@ -32,8 +32,8 @@ export type TemplatePosition = {
 // Scan template delimiters in the scalar alone. Track the original offsets
 // because one Jinja quote may take two characters in the YAML source.
 export function decodeScalar(text: string, node: Scalar, cursor?: number) {
-  if (node.tag === "!secret" || node.tag === "!input") return;
-  let [start, end] = node.range!;
+  if (!node.range || node.tag === "!secret" || node.tag === "!input") return;
+  let [start, end] = node.range;
   const single = node.type === "QUOTE_SINGLE";
   const double = node.type === "QUOTE_DOUBLE";
   if (single || double) {
@@ -258,7 +258,7 @@ function triggerLiteral(
 }
 
 // What the text in quotes at the cursor is for. Nothing when it is not a value
-// that somebody can choose.
+// from a list of choices.
 function quotedPosition(
   { source, at, offsets, yamlQuote }: TemplateSource,
   { start, end, prefix, argument, frame, triggerId }: Quoted,

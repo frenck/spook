@@ -3,9 +3,11 @@ import { window, workspace } from "vscode";
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { mappings } from "../../protocol/values.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";
 import { visitDashboard } from "./dashboard-browser.ts";
+import { isDashboardId } from "./dashboard-path.ts";
 import { configuredViewPath } from "./dashboard-routes.ts";
 
 export async function showYamlDashboard(
@@ -39,7 +41,7 @@ export async function showYamlDashboard(
   if (!source || !valid()) return;
   const id = source.data.dashboardId(source.path);
   const location =
-    id && /^[a-z0-9_-]+$/.test(id)
+    id && isDashboardId(id)
       ? await linked.source(remote, { kind: "dashboard", id })
       : undefined;
   if (!valid()) return;
@@ -52,9 +54,7 @@ export async function showYamlDashboard(
 
   const list = await remote.client.request<unknown>("lovelace/dashboards/list");
   if (!valid()) return;
-  const matches = Array.isArray(list)
-    ? list.filter((row) => row?.url_path === id)
-    : [];
+  const matches = mappings(list).filter(({ url_path }) => url_path === id);
   if (matches.length !== 1 || matches[0].mode !== "yaml")
     throw new Error(
       t("The connected home does not list this path as a YAML dashboard."),

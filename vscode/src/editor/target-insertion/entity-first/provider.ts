@@ -12,7 +12,7 @@ import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stepChoices } from "./more-steps.ts";
 import { rowSnippet, spokenRows } from "./rows.ts";
-import { speaks, type Spoken, spokenStep } from "./steps.ts";
+import { speaks, type SpokenQuery, spokenStep } from "./steps.ts";
 import { spokenTime, spokenTimes } from "./times.ts";
 
 type Choice = {
@@ -26,7 +26,7 @@ const roles = { trigger: "New trigger", condition: "New condition" } as const;
 
 async function choicesFor(
   data: HomeData | undefined,
-  spoken: Spoken,
+  spoken: SpokenQuery,
 ): Promise<Choice[]> {
   const { query, slot } = spoken;
   const moments = spokenTimes(query, slot.kind).map(({ label, lines }) => ({
@@ -40,7 +40,7 @@ async function choicesFor(
 
 async function entityChoices(
   data: HomeData,
-  spoken: Spoken,
+  spoken: SpokenQuery,
 ): Promise<Choice[]> {
   const { slot } = spoken;
 

@@ -23,13 +23,25 @@ const helpers = new Set([
 
 // Home Assistant never renders the note of a step, trigger or condition. A note
 // in the data of an action is a value like any other.
-export function isNote(path: readonly unknown[]) {
+function isNote(path: readonly unknown[]) {
   const keys = path.flatMap((node) =>
     isPair(node) && isScalar(node.key) ? [String(node.key.value)] : [],
   );
   return (
     keys.at(-1) === "note" &&
     !keys.some((key) => /(?:^|_)data(?:_template)?$|variables$/.test(key))
+  );
+}
+
+// The name, the description and the note are words for people. Home Assistant
+// never renders those either.
+export function isProse(path: readonly unknown[]) {
+  const parent = path.at(-1);
+  return (
+    isPair(parent) &&
+    isScalar(parent.key) &&
+    (["alias", "description"].includes(String(parent.key.value)) ||
+      isNote(path))
   );
 }
 
@@ -71,15 +83,7 @@ export function templateEntityReferences(
       if (!calls.length) return;
       const offsets = scalarOffsets(text, node, value);
       if (!offsets) return;
-      const parent = path.at(-1);
-      if (
-        domain &&
-        isPair(parent) &&
-        isScalar(parent.key) &&
-        (["alias", "description"].includes(String(parent.key.value)) ||
-          isNote(path))
-      )
-        return;
+      if (domain && isProse(path)) return;
       const scope =
         domain && isMap(root)
           ? variablesIn(root, offsets[calls[0].start], domain)

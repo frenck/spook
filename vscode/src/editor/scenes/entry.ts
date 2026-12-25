@@ -43,8 +43,8 @@ export function entityAt(doc: ConfigurationDocument, offset: number) {
   }
 }
 
-// The lines of one entity with other values in them. What somebody noted
-// beside a value that is still there stays.
+// The lines of one entity with other values in them. A comment beside a value
+// that is still there stays.
 function rewritten(lines: string, id: string, value: Record<string, unknown>) {
   const doc = parseYaml(lines);
   const entry = doc.getIn([id], true);
@@ -67,8 +67,8 @@ function rewritten(lines: string, id: string, value: Record<string, unknown>) {
   return doc.toString({ lineWidth: 0 });
 }
 
-// Changes only the lines of this entity. Everything else keeps the way
-// somebody wrote it.
+// Changes only the lines of this entity. Everything else keeps the way it was
+// written.
 export function entryEdit(
   doc: ConfigurationDocument,
   id: string,
@@ -81,8 +81,9 @@ export function entryEdit(
 
   const found = entries(doc);
   const pair = found?.items.find((item) => idOf(item)?.id === id);
-  if (!found || !pair) return;
-  const start = idOf(pair)!.start;
+  const key = pair && idOf(pair);
+  if (!found || !key) return;
+  const { start } = key;
   // An empty line below it is not a part of it.
   const end = text.slice(0, endOf(pair)).trimEnd().length;
   const indent = text.slice(lineStart(text, start), start);

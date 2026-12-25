@@ -29,9 +29,11 @@ export function bracketed(words: Word[], open: number) {
   let depth = 0;
   for (let index = open + 1; index < words.length; index++) {
     const word = words[index];
-    if (closes.test(word.value) && !depth--)
-      return { parts: parts.filter((part) => part.length), close: index };
-
+    if (closes.test(word.value)) {
+      if (!depth)
+        return { parts: parts.filter((part) => part.length), close: index };
+      depth--;
+    }
     if (pairs.has(word.value)) depth++;
     if (word.value === "," && !depth) parts.push([]);
     else parts[parts.length - 1].push(word);
@@ -65,9 +67,10 @@ export function macroDefinitions(source: string): Macro[] {
       continue;
     }
     if (statement !== "macro") {
+      const around = inside.at(-1);
       for (const { value } of words)
-        if (value === "varargs" || value === "kwargs")
-          for (const macro of inside.slice(-1)) if (macro) macro[value] = true;
+        if (around && (value === "varargs" || value === "kwargs"))
+          around[value] = true;
       continue;
     }
 

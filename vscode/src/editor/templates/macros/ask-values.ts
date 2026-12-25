@@ -81,7 +81,7 @@ function questions(macro: Macro, source: string): Question[] {
 type Answer = { value: string; back?: true } | undefined;
 
 // One box for one value. It starts with the default, and a value taken from an
-// entity lands in the same box, so somebody sees what is about to be used.
+// entity lands in the same box, so it shows what is about to be used.
 async function askOne(
   question: Question,
   start: string,
@@ -129,7 +129,7 @@ async function askOne(
   }
 }
 
-// Undefined when somebody left halfway.
+// Undefined when the questions were closed halfway.
 export async function askValues(
   macro: Macro,
   source: string,
@@ -147,7 +147,7 @@ export async function askValues(
       fromEntity,
     );
     if (!answer) return;
-    // Going back keeps what was typed here for when somebody returns.
+    // Going back keeps what was typed here, for when this question comes again.
     answers.set(question.id, answer.value);
     index += answer.back ? -1 : 1;
   }

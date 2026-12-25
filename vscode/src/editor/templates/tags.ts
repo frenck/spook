@@ -14,7 +14,7 @@ export type Tag = {
   end: number;
   // Without the sign that takes away spaces. A comment has none.
   words: Word[];
-  // Somebody can be halfway a tag, or a raw block has no end yet. What comes
+  // A tag can be typed only halfway, or a raw block has no end yet. What comes
   // after it can then be anything.
   finished: boolean;
 };
@@ -59,7 +59,7 @@ function wordsUntil(source: string, from: number, close: string) {
 }
 
 // Statements that give no name another meaning. Behind another one, like a set,
-// a for or an import, nobody knows what a name stands for.
+// a for or an import, there is no telling what a name stands for.
 export const bindsNothing = new Set(["if", "elif", "else", "endif", "do"]);
 
 function commentUntil(

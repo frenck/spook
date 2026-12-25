@@ -4,6 +4,7 @@ import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { namedEntities } from "../../target-insertion/entity-first/named.ts";
 import { parts } from "../../target-insertion/entity-first/states.ts";
+import { comparison } from "./comparison.ts";
 import type { TemplateChoice } from "./named.ts";
 
 type Home = Pick<HomeData, "entities" | "targets">;
@@ -46,18 +47,11 @@ export async function attributeChoices(
     for (const attribute of fitting.slice(0, attributeLimit)) {
       const read = `state_attr(${quote}${state.id}${quote}, ${quote}${attribute}${quote})`;
       // A lamp that is off has no brightness. That is less than any other.
-      const number = read + " | float(0)";
-      const code = !limited
-        ? read
-        : above !== undefined && below !== undefined
-          ? `${above} < ${number} < ${below}`
-          : above !== undefined
-            ? `${number} > ${above}`
-            : `${number} < ${below}`;
+      const compared = comparison(read + " | float(0)", { above, below });
       result.push({
         ...named(state),
         state: attribute.replaceAll("_", " "),
-        code,
+        code: compared ?? read,
       });
     }
   }

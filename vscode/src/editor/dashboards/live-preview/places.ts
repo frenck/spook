@@ -11,8 +11,8 @@ import {
 
 import { lineStart } from "../../yaml/lines.ts";
 import type { Span } from "../../yaml/spans.ts";
+import type { Part } from "./part-reader.ts";
 import { Refusal } from "./refusal.ts";
-import type { Part } from "./shown.ts";
 
 // An item of a list, or a field of a mapping, with the lines that belong to
 // it. The comments right above it are its own. A blank line and what is above
@@ -26,6 +26,12 @@ export type Unit = {
   // After its last line.
   end: number;
 };
+
+// Where a node is. Everything that was read from a text has a place in it.
+export function rangeIn({ range }: Node) {
+  if (!range) throw new Refusal("unsafe");
+  return range;
+}
 
 export function lineAfter(text: string, offset: number) {
   const end = text.indexOf("\n", offset);
@@ -50,7 +56,7 @@ export function placesIn(text: string) {
     if (before) return before;
 
     const result: Unit[] = [];
-    let previous = lineStart(text, node.range![0]);
+    let previous = lineStart(text, rangeIn(node)[0]);
     for (const [index, item] of node.items.entries()) {
       const unit = isSeq(node)
         ? itemPlace(node, index)
@@ -159,7 +165,7 @@ export function flowStart(list: YAMLSeq, index: number) {
 export function flowPlaces(node: YAMLSeq | YAMLMap): Span[] {
   return node.items.map((item, index) => {
     if (isSeq(node) && isNode(item))
-      return { start: flowStart(node, index), end: item.range![1] };
+      return { start: flowStart(node, index), end: rangeIn(item)[1] };
     const { head, last } = fieldPlace(item as Pair);
     return { start: head, end: last };
   });

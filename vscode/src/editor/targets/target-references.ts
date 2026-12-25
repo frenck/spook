@@ -8,9 +8,11 @@ import {
 import { cachedSections, sectionYaml } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { cardTargets } from "../dashboards/card-targets.ts";
+import { gestureKeys } from "../dashboards/layout.ts";
 import { safeMaps } from "../dashboards/reference-source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
+import { textRange } from "../yaml/text-range.ts";
 import type { TargetKind } from "./target-registry.ts";
 
 export type Named = { kind: TargetKind; id: string };
@@ -178,14 +180,7 @@ function cards(value: unknown, read: ReadTarget) {
       read("entity", row.get(key, true));
     for (const key of ["cards", "card", "elements", "entities", "badges"])
       cards(row.get(key, true), read);
-    for (const key of [
-      "tap_action",
-      "hold_action",
-      "double_tap_action",
-      "icon_tap_action",
-      "icon_hold_action",
-      "icon_double_tap_action",
-    ]) {
+    for (const key of gestureKeys) {
       const action = row.get(key, true);
       if (!isMap(action)) continue;
       const name = action.get("action");
@@ -239,7 +234,11 @@ export function scanTargets(
   return targetsInTree(text, kind, doc);
 }
 
-function targetsInTree(text: string, kind: DocumentKind, doc: YamlDocument) {
+export function targetsInTree(
+  text: string,
+  kind: DocumentKind,
+  doc: YamlDocument,
+) {
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   return targetsInMap(text, kind, root);
@@ -251,26 +250,16 @@ export function targetsInMap(text: string, kind: DocumentKind, root: YAMLMap) {
   function read(kind: TargetKind, value: unknown, step?: TargetStep) {
     for (const item of isSeq(value) ? value.items : [value]) {
       // Replacing an anchor could silently change unrelated aliases.
-      if (
-        !isScalar(item) ||
-        item.anchor ||
-        !item.range ||
-        typeof item.value !== "string"
-      )
+      if (!isScalar(item) || item.anchor || typeof item.value !== "string")
         continue;
       const id = item.value;
       if (!validTargetId(kind, id)) continue;
-      const [a, b] = item.range;
-      const quote =
-        item.type === "QUOTE_SINGLE" || item.type === "QUOTE_DOUBLE" ? 1 : 0;
-      const start = a + quote;
-      const end = b - quote;
-      if (text.slice(start, end) === id)
+      const range = textRange(text, item);
+      if (range)
         result.push({
           kind,
           id,
-          start,
-          end,
+          ...range,
           ...(kind === "entity" && created?.has(id) && { created: true }),
           ...(step && { step }),
         });

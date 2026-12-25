@@ -32,10 +32,12 @@ export async function selectedEntities(
 export async function targetMetadata(
   data: HomeData,
   services: unknown,
-  action: string,
-  source: Source | undefined,
-  key: boolean,
-  field = "value",
+  {
+    action,
+    source,
+    key,
+    field = "value",
+  }: { action: string; source?: Source; key: boolean; field?: string },
 ) {
   const metadata = fieldsOf(services, action);
   if (!numberValue(action, field)) return metadata;

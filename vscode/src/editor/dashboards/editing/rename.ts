@@ -5,15 +5,14 @@ import { parseYaml } from "../../yaml/parse.ts";
 import { isPlain } from "../../yaml/plain.ts";
 import { applyEdits, type Edit } from "../../yaml/spans.ts";
 import { insideQuotes, textRange } from "../../yaml/text-range.ts";
+import { isViewPath } from "../dashboard-path.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 import { matchesDashboardYaml } from "./cards.ts";
 
-const route = /^\/[a-z0-9_-]+\/[\p{L}\p{M}\p{N}_-]+$/u;
-
 function source(text: string, id?: string) {
-  const index = dashboardIndex(text, id);
-  if (!index) return;
   const doc = parseYaml(text);
+  const index = dashboardIndex(text, id, doc);
+  if (!index) return;
   const views = isMap(doc.contents) && doc.contents.get("views", true);
   if (!isSeq(views)) return;
   if (id !== undefined) {
@@ -45,11 +44,8 @@ function declaration(text: string, data: Source, id: string, offset: number) {
     const range = textRange(text, node);
     if (!node.value || !range || offset < range.start || offset > range.end)
       continue;
-    if (
-      data.routes.some(
-        (r) => r.start === from && r.path === "/" + id + "/" + node.value,
-      )
-    )
+    const path = "/" + id + "/" + node.value;
+    if (data.routes.some((r) => r.start === from && r.path === path))
       return { name: node.value, ...range };
   }
 }
@@ -77,7 +73,7 @@ function changes(
   field?: Edit,
 ): Edit[] {
   if (oldPath === newPath) return [];
-  if (!route.test(newPath) || newPath.endsWith("/hass-unused-entities"))
+  if (!isViewPath(newPath))
     throw new Error(
       t("Use a view path with letters, numbers, underscores or hyphens."),
     );
@@ -157,7 +153,7 @@ export function renameLinks(
   newPath: string,
 ): Edit[] {
   if (oldPath === newPath) return [];
-  if (!route.test(oldPath) || oldPath.split("/")[1] !== newPath.split("/")[1])
+  if (!isViewPath(oldPath) || oldPath.split("/")[1] !== newPath.split("/")[1])
     throw new Error(t("Both paths must refer to views on the same dashboard."));
   const data = source(text);
   if (!data)

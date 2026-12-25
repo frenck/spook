@@ -27,7 +27,7 @@ function opening(line: string) {
 // A line with nothing but the start of a block.
 export const startsBlock = (line: string) => !!opening(line.trim());
 
-type Open = { name: string; start: number; indent: string };
+type OpenBlock = { name: string; start: number; indent: number };
 
 // The tag that closes the block starting on the line that ends here, unless
 // it is there already.
@@ -53,7 +53,7 @@ export function closingTag(
   const before = sign(2);
   const after = sign(written.length - 3);
   const closing = `{%${before} end${name} ${after}%}`;
-  const stack: Open[] = [];
+  const stack: OpenBlock[] = [];
   for (const found of statements(template)) {
     const word = found.name;
     if (word === "raw" || word === "endraw") continue;
@@ -80,5 +80,5 @@ export function closingTag(
 
 function indentAt(source: string, at: number) {
   const line = lineStart(source, at);
-  return /^ */.exec(source.slice(line))![0];
+  return source.slice(line).search(/[^ ]|$/);
 }

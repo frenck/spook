@@ -1,7 +1,7 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
-import { typo } from "../validation/input-schema.ts";
+import { onlyTypo } from "../validation/input-schema.ts";
 import { cardFields } from "./card-fields.ts";
 import { cardSlots } from "./card-position.ts";
 import { indirect, missingFields } from "./card-requirements.ts";
@@ -73,11 +73,8 @@ export function cardProblems(
       const name = literal(key, text);
       if (!name || name.value.length < 3 || Object.hasOwn(fields, name.value))
         continue;
-      const matches = Object.keys(fields).filter((field) =>
-        typo(name.value.toLowerCase(), field),
-      );
-      if (matches.length !== 1 || row.has(matches[0])) continue;
-      const replacement = matches[0];
+      const replacement = onlyTypo(name.value, Object.keys(fields));
+      if (!replacement || row.has(replacement)) continue;
       provided.add(replacement);
       results.push({
         start: name.start,

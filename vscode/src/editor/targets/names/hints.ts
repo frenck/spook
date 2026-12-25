@@ -1,12 +1,12 @@
 import { fold } from "../../target-insertion/target-blocks.ts";
-import { countWords, type Reached } from "../reach/words.ts";
+import { countWords, type ReachedEntities } from "../reach/words.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { Target, TargetKind } from "../target-registry.ts";
 
 type NameHint = {
   end: number;
   label: string;
-  reached?: Reached;
+  reached?: ReachedEntities;
 };
 
 type Registry = {
@@ -34,7 +34,7 @@ export function nameHints(
   text: string,
   references: TargetReference[],
   registry: Registry,
-  count?: (reference: TargetReference) => Reached | undefined,
+  count?: (reference: TargetReference) => ReachedEntities | undefined,
 ): NameHint[] {
   const result: NameHint[] = [];
   for (const reference of references) {

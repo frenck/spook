@@ -4,8 +4,8 @@ import { parseDraft, render } from "../drafts/draft.ts";
 import { sceneStates } from "../drafts/scene-capture.ts";
 
 type Attributes = Record<string, unknown>;
-export type Now = { state: string; attributes: Attributes };
-export type Room = ReadonlyMap<string, Now>;
+export type CurrentState = { state: string; attributes: Attributes };
+export type Room = ReadonlyMap<string, CurrentState>;
 
 // What Home Assistant can put back in a state. A scene with anything else in
 // it does nothing for that.
@@ -44,7 +44,7 @@ export function canBeSet(id: string) {
 export function roomNow(raw: unknown): Room {
   if (!Array.isArray(raw))
     throw new Error(t("Could not read the current states."));
-  const room = new Map<string, Now>();
+  const room = new Map<string, CurrentState>();
   for (const entry of raw) {
     if (!mapping(entry)) continue;
     const { entity_id: id, state, attributes } = entry;
@@ -58,7 +58,7 @@ export function roomNow(raw: unknown): Room {
 }
 
 // Without a state of its own, there is nothing to compare or to take over.
-export function hasState(now: Now | undefined): now is Now {
+export function hasState(now: CurrentState | undefined): now is CurrentState {
   return !!now && now.state !== "unavailable" && now.state !== "unknown";
 }
 
@@ -84,13 +84,11 @@ function named(id: string, entry: Attributes) {
   // Off is off, whatever a light remembers of when it was on.
   if (id.startsWith("light.") && stateText(state) === "off") return [];
   const mode = attributes.color_mode;
+  if (!id.startsWith("light.") || typeof mode !== "string")
+    return Object.keys(attributes);
   const active = mode === "color_temp" ? "color_temp_kelvin" : `${mode}_color`;
   return Object.keys(attributes).filter(
-    (key) =>
-      !id.startsWith("light.") ||
-      typeof mode !== "string" ||
-      !colors.includes(key) ||
-      key === active,
+    (key) => !colors.includes(key) || key === active,
   );
 }
 
@@ -129,6 +127,13 @@ function alike(value: unknown, now: unknown) {
   return one === other ? now : value;
 }
 
+function notCompared(id: string, current?: CurrentState) {
+  if (!canBeSet(id)) return t("Not compared. A scene cannot set this.");
+  if (current?.state === "unavailable")
+    return t("Not compared. It is unavailable now.");
+  if (!hasState(current)) return t("Not compared. It has no state now.");
+}
+
 // The scene and the room, both with only what the scene says something about.
 export function besideTheRoom(text: string, room: Room) {
   const scene: string[] = [];
@@ -137,13 +142,7 @@ export function besideTheRoom(text: string, room: Room) {
 
   for (const [id, entry] of sceneEntities(text)) {
     const current = room.get(id);
-    const reason = !canBeSet(id)
-      ? t("Not compared. A scene cannot set this.")
-      : current?.state === "unavailable"
-        ? t("Not compared. It is unavailable now.")
-        : !hasState(current)
-          ? t("Not compared. It has no state now.")
-          : undefined;
+    const reason = notCompared(id, current);
     if (reason || !hasState(current)) {
       // The same on both sides, so it is said and is not a difference.
       const line = `# ${id}: ${reason}\n`;

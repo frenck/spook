@@ -95,7 +95,7 @@ function questionRows({ item, inventory, hints, before, canFinish }: Question) {
   return { rows, active };
 }
 
-// Nothing when somebody closes it. Selecting something in the editor, like
+// Nothing when the question is closed. Selecting something in the editor, like
 // the line this is about, keeps it open.
 export function askReplacement(
   question: Question,

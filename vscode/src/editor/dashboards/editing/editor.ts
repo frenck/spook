@@ -13,6 +13,7 @@ import {
 
 import { t } from "../../../i18n.ts";
 import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
+import { withoutIcons } from "../without-icons.ts";
 import { cardAt } from "./cards.ts";
 import type { registerDashboardReview } from "./review.ts";
 import { cardTransfer } from "./transfer.ts";
@@ -101,8 +102,8 @@ export function registerDashboardEditing(
       const copy = operation === "copyTo";
       const choice = await window.showQuickPick(
         transfer.destinations.map(({ label, detail }, index) => ({
-          label: label.replaceAll("$(", "\\$("),
-          detail: detail.replaceAll("$(", "\\$("),
+          label: withoutIcons(label),
+          detail: withoutIcons(detail),
           index,
         })),
         {

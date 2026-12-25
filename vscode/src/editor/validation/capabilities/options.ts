@@ -1,5 +1,5 @@
 import { t } from "../../../i18n.ts";
-import { optionItem } from "../../completion/completion-items.ts";
+import { optionText } from "../../completion/completion-items.ts";
 import {
   entityOptions,
   hasEntityOptions,
@@ -9,7 +9,7 @@ import { typo } from "../input-schema.ts";
 
 function replacement(value: string, quote: string) {
   const delimiter = !quote && /^[yn]$/i.test(value) ? '"' : quote;
-  return delimiter + optionItem({ value }, delimiter).insertText + delimiter;
+  return delimiter + optionText({ value }, delimiter) + delimiter;
 }
 
 export function optionProblem(

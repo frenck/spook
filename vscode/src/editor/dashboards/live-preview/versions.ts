@@ -1,29 +1,32 @@
 import { mapping } from "../../../protocol/values.ts";
-import type { Span } from "../../yaml/spans.ts";
-import type { Edit } from "../../yaml/spans.ts";
-import { applyEdits } from "../../yaml/spans.ts";
+import { applyEdits, type Edit, type Span } from "../../yaml/spans.ts";
 import { checkChange, commentsIn } from "./check.ts";
+import { canonical, same } from "./compare.ts";
 import { foundIn } from "./outside.ts";
-import { canonical, same } from "./plan.ts";
+import { nameOf, type Trust } from "./part-reader.ts";
 import { Refusal } from "./refusal.ts";
 import {
-  nameOf,
   partAt,
   pathAt,
   rangeOf,
   readShown,
-  type Shown,
-  type Trusted,
+  type ShownDashboard,
   trustIn,
 } from "./shown.ts";
 import { namesIn } from "./sources.ts";
-import { changeText, type Older } from "./text-change.ts";
-import { type Back, keysAt, moveEdit, moveOffset, wayBack } from "./typed.ts";
+import { changeText, type EarlierVersion } from "./text-change.ts";
+import {
+  keysAt,
+  moveEdit,
+  moveOffset,
+  type UndoEdit,
+  wayBack,
+} from "./typed.ts";
 
 export type Version = {
   number: number;
   text: string;
-  shown: Shown;
+  shown: ShownDashboard;
   // The same dashboard as the version before it, like after typing a comment.
   repeats: boolean;
 };
@@ -31,24 +34,24 @@ export type Version = {
 // What it takes to know a version again. A parsed one is a hundred times as
 // large as its text, so only the newest one stays parsed. The others are read
 // again as they were shown then, also when more is fine to show by now.
-type Kept = Older & {
+type StoredVersion = EarlierVersion & {
   number: number;
   // With what is fine to show now.
-  read: (text: string) => Shown;
+  read: (text: string) => ShownDashboard;
   // How much was typed before this one.
   typed: number;
 };
 
 // A change of the page that went in, and what takes it away again.
-type Own = {
+type PageChange = {
   // The name of the dashboard before it.
   from: string;
-  back: Back[];
+  back: UndoEdit[];
   // How much was typed by then, this change included.
   typed: number;
 };
 
-// More than anybody waits for. The page asks for the newest one after that.
+// A page that is further behind than this asks for the newest one.
 const most = 50;
 
 const nameOfConfig = (config: unknown) => nameOf(canonical(config));
@@ -60,22 +63,24 @@ const isDashboard = (config: unknown): config is Record<string, unknown> =>
 // them to the text of now.
 export function draftVersions(file: boolean) {
   let latest: Version | undefined;
-  let kept: Kept[] = [];
+  let kept: StoredVersion[] = [];
   let number = 0;
   let typed: Edit[] = [];
   let forgotten = 0;
-  let own: Own[] = [];
+  let own: PageChange[] = [];
   let everything = false;
-  // What somebody did on the page itself. They saw it there already.
+  // What was added on the page itself. The person on that page saw it there
+  // already.
   const made = new Set<string>();
 
-  const typedSince = (version: Kept) => typed.slice(version.typed - forgotten);
+  const typedSince = (version: StoredVersion) =>
+    typed.slice(version.typed - forgotten);
   const find = (wanted: unknown) =>
     kept.find((version) => version.number === wanted);
-  const shownIn = (version: Kept) =>
+  const shownIn = (version: StoredVersion) =>
     latest?.number === version.number ? latest.shown : version.again();
 
-  const options = (trusted: Trusted, mine: ReadonlySet<string>) =>
+  const options = (trusted: Trust, mine: ReadonlySet<string>) =>
     everything
       ? { file }
       : {
@@ -86,18 +91,21 @@ export function draftVersions(file: boolean) {
           },
         };
 
-  // Somebody puts a picture on the dashboard with the dialogs of Home
-  // Assistant. That needs no yes. What was held back is not in what the page
-  // hands over, so it does not get one this way.
-  function trustNew(version: Kept, config: Record<string, unknown>) {
+  // A picture that is put on the dashboard with the dialogs of Home Assistant
+  // needs no yes. What was held back is not in what the page hands over, so it
+  // does not get one this way.
+  function trustNew(version: StoredVersion, config: Record<string, unknown>) {
     const known = new Set(textsIn(shownIn(version).root.value));
     for (const { key, text } of foundIn(config))
       if (!known.has(text)) made.add(key);
   }
 
-  // Undo and redo in the preview. The text that somebody deleted comes back as
-  // it was, wherever that is by now. Not when somebody typed in that place.
-  function wayBackTo(version: Kept, config: unknown): Edit[] | undefined {
+  // Undo and redo in the preview. The text that was deleted comes back as it
+  // was, wherever that is by now. Not when there was typing in that place.
+  function wayBackTo(
+    version: StoredVersion,
+    config: unknown,
+  ): Edit[] | undefined {
     const name = nameOfConfig(config);
     for (const { from, back, typed: known } of [...own].reverse()) {
       if (known > version.typed || from !== name) continue;
@@ -123,7 +131,7 @@ export function draftVersions(file: boolean) {
   // The page undoes a change, and the text of before does not fit anymore. What
   // comes back another way has to have the comments that went.
   function refuseHalfWayBack(
-    version: Kept,
+    version: StoredVersion,
     config: unknown,
     edits: readonly Edit[],
   ) {
@@ -138,8 +146,8 @@ export function draftVersions(file: boolean) {
   }
 
   // Whether what was typed leads from this version to the text of now. When
-  // something got lost there, nobody knows where anything went.
-  function leadsTo(version: Kept, now: string) {
+  // something got lost there, there is no telling where anything went.
+  function leadsTo(version: StoredVersion, now: string) {
     let { text } = version;
     for (const change of typedSince(version)) text = applyEdits(text, [change]);
     return text === now;
@@ -160,7 +168,7 @@ export function draftVersions(file: boolean) {
     },
 
     // Throws for YAML with a mistake in it. The last version stays then.
-    add(text: string, trusted: Trusted = trustIn([])): Version {
+    add(text: string, trusted: Trust = trustIn([])): Version {
       const then = options(trusted, new Set(made));
       const shown = readShown(text, then);
       if (!isDashboard(shown.root.value)) throw new Error();
@@ -168,7 +176,7 @@ export function draftVersions(file: boolean) {
       const repeats =
         !!latest && same(latest.shown.root.value, shown.root.value);
       latest = { number: ++number, text, shown, repeats };
-      const version: Kept = {
+      const version: StoredVersion = {
         number,
         text,
         names: namesIn(shown),
@@ -205,7 +213,7 @@ export function draftVersions(file: boolean) {
       if (now === version.text) return edits;
       if (!leadsTo(version, now)) throw new Refusal("moved_on");
 
-      let shown: Shown;
+      let shown: ShownDashboard;
       try {
         shown = version.read(now);
       } catch {

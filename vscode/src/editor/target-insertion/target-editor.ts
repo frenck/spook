@@ -166,7 +166,7 @@ export function registerTargetInsertion(
         );
         return;
       }
-      // Membership can change while the user is choosing an operation.
+      // What belongs to the target can change while the list is open.
       const latest = await applicableBlocks(
         remote.client,
         slot.kind,

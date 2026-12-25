@@ -17,7 +17,7 @@ export type CompletionSource = {
   templateFlow?: boolean;
   // The text is a template itself, without YAML around it.
   jinja?: boolean;
-  // What somebody filled in for the names that only a run has.
+  // Values to try with, for the names that only a run has.
   samples?: Record<string, unknown>;
   blueprintInput?: boolean;
   data?: HomeData;
@@ -42,8 +42,8 @@ export const yamlSelector = [
   { pattern: "**/*.{yaml,yml}" },
 ];
 
-// What somebody selected, as a place in the text of the source. Whole lines end
-// at the start of the next one, which is not selected.
+// The selection of an editor, as a place in the text of the source. Whole lines
+// end at the start of the next one, which is not selected.
 export function selectedSpan(
   doc: TextDocument,
   selection: Range,

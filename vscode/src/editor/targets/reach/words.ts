@@ -68,7 +68,7 @@ export const kinds: Record<string, Words> = {
   ],
 };
 
-export type Reached = {
+export type ReachedEntities = {
   // The entities the step gets to and can use.
   ids: string[];
   // What kind they are, when they are all the same.
@@ -77,7 +77,7 @@ export type Reached = {
   unfit?: boolean;
 };
 
-export function countWords({ ids, domain, unfit }: Reached) {
+export function countWords({ ids, domain, unfit }: ReachedEntities) {
   if (unfit) return t("nothing here for this step");
   const [one, other, none] =
     domain && Object.hasOwn(kinds, domain) ? kinds[domain] : entities;

@@ -13,7 +13,7 @@ export function registerRequiredInputs(resolve: ResolveSource) {
       return;
     const { document: doc, selection } = editor;
     const version = doc.version;
-    // Someone who types on meanwhile does not want text appearing below.
+    // No text should appear below for a person who types on in the meantime.
     const current = () =>
       window.activeTextEditor === editor &&
       doc.version === version &&

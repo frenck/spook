@@ -1,16 +1,8 @@
 import { fieldKey } from "../completion/completion-items.ts";
-import type { CompletionSource } from "../completion/source.ts";
-import { targetSlot } from "../target-insertion/target-slot.ts";
+import type { TargetSlot } from "../target-insertion/target-slot.ts";
 import type { Details } from "./action-model.ts";
 
 type Inputs = Omit<Details, "card">;
-
-export function actionSlot(source: CompletionSource, offset: number) {
-  const slot = targetSlot(source, offset);
-  if (slot?.kind !== "action") return;
-  const { start, end, prefix, indent } = slot;
-  return { start, end, prefix, indent };
-}
 
 // The lines below the action itself: its target, then what it cannot do without.
 // No example values, translations or arbitrary schema strings enter snippets.
@@ -47,11 +39,11 @@ export function actionInputs(
 // Keep the section's absolute columns, including the first list item's dash.
 export function actionSnippet(
   details: Inputs,
-  { prefix, indent }: NonNullable<ReturnType<typeof actionSlot>>,
+  { prefix, indent }: Pick<TargetSlot, "prefix" | "indent">,
   targetValue?: string,
   values?: Record<string, string>,
 ) {
-  const inputs = actionInputs(details, "data", targetValue, values);
+  const inputs = actionInputs(details, undefined, targetValue, values);
   const lines = [
     "- action: " + details.id,
     ...inputs.map((line) => "  " + line),

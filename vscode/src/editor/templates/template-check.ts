@@ -149,7 +149,8 @@ export function checkTemplates(
   return check(client, text, "yaml", { kind });
 }
 
-// A template without YAML around it, and the names somebody gives a value.
+// A template without YAML around it, and the names that got a value to try it
+// with.
 export function checkTemplate(
   client: Pick<EditorClient, "request">,
   text: string,

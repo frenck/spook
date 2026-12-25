@@ -16,11 +16,11 @@ import { entityMatch } from "../../targets/entity-filter.ts";
 import { lineStart } from "../../yaml/lines.ts";
 import { fold } from "../target-blocks.ts";
 import { type TargetSlot, targetSlot } from "../target-slot.ts";
-import type { Named } from "./named.ts";
+import type { NamedEntity } from "./named.ts";
 
-export type Spoken = { query: string; slot: TargetSlot };
+export type SpokenQuery = { query: string; slot: TargetSlot };
 
-// Other keys that can start a step. Someone typing one is not naming a lamp.
+// Other keys that can start a step. Typing one of them is not naming a lamp.
 const keys = [
   ...stepKeys,
   "alias",
@@ -67,7 +67,7 @@ export function speaks(line: string) {
 export function spokenStep(
   source: CompletionSource,
   offset: number,
-): Spoken | undefined {
+): SpokenQuery | undefined {
   const { text, start } = source;
   const cursor = offset - start;
   const line = lineStart(text, cursor);
@@ -164,8 +164,8 @@ export function spokenWords(query: string) {
 export async function spokenChoices(
   data: HomeData,
   words: string[],
-  named: Named[],
-  { slot }: Spoken,
+  named: NamedEntity[],
+  { slot }: SpokenQuery,
 ): Promise<SpokenChoice[]> {
   const { services } = await data.actions();
 
