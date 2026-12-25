@@ -14,6 +14,7 @@ import {
   type TextDocument,
 } from "vscode";
 import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { pickIcon } from "./icon-picker.ts";
@@ -32,7 +33,7 @@ function range(doc: TextDocument, value: Value) {
 // Only a token issued for the active document and home can open or edit it.
 function bindings(doc: TextDocument, data: HomeData) {
   const version = doc.version;
-  const values = iconValues(doc.getText());
+  const values = iconValues(doc.getText(), () => configurationYaml(doc));
   const actions = new Map<string, { value: Value; replacement?: string }>();
   const tokens = new Map<string, string>();
   function identifier(value: Value, replacement?: string) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parse } from "yaml";
+import { parse, parseDocument } from "yaml";
 import {
   emptyRecipePosition,
   idPosition,
@@ -200,6 +200,65 @@ test("document recipes respect ownership and existing keys", () => {
       undefined,
       source,
     );
+});
+
+test("a file that was read already gives the same snippets on every line", () => {
+  const read = (text: string) =>
+    parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const automations = `- alias: Hall
+  triggers: []
+  actions:
+    - action: light.turn_on
+      data:
+        actions:
+          - own: data
+    - if: []
+      then:
+        - delay: 1
+  description: >
+    actions:
+
+    - not a step
+- alias: Kitchen
+  actions:
+  - delay: 1
+- use_blueprint: {path: a.yaml}
+`;
+  const scripts = `hall:
+  sequence:
+    - delay: 1
+  fields:
+    lamp:
+kitchen:
+  sequence: []
+`;
+  const inside = (text: string) => text.replace(/^(?=.)/gm, "  ");
+  const both =
+    "automation:\n" + inside(automations) + "script:\n" + inside(scripts);
+
+  let found = 0;
+  for (const [kind, file] of [
+    ["automation", automations],
+    ["script", scripts],
+    ["package", both],
+  ] as const) {
+    const lines = file.split("\n");
+    for (let line = 0; line <= lines.length; line++)
+      for (let indent = 0; indent <= 10; indent++)
+        for (const typed of ["- de", "- ", "de", ""]) {
+          const before = [...lines.slice(0, line), " ".repeat(indent) + typed];
+          const cursor = before.join("\n").length;
+          const text = [...before, ...lines.slice(line)].join("\n");
+          const expected = recipePosition(text, cursor, kind);
+          assert.deepEqual(
+            recipePosition(text, cursor, kind, false, read(text)),
+            expected,
+            text.slice(0, cursor),
+          );
+          if (expected) found++;
+        }
+  }
+  assert.ok(found > 50);
 });
 
 test("offer common patterns in their own sections", () => {

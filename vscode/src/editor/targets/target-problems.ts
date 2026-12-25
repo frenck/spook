@@ -12,6 +12,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Draft, DocumentKind } from "../drafts/draft.ts";
+import { whileTyping } from "../home/cache.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { OfferHelper } from "../helpers/create.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
@@ -184,14 +185,24 @@ export function registerTargetProblems(
     if (!source.current() || configurationYaml(doc).errors.length) return;
     if (!source.refs.length && !source.templates.length) return clear(doc);
     const { data, refs } = source;
-    const inventory = await data.inventory().catch(() => undefined);
-    if (!inventory || requests.get(doc) !== request || !source.current())
-      return;
-    const found = targetIssues(refs, inventory, renames).filter(needsRepair);
-    const templates = targetIssues(source.templates, inventory, renames).filter(
-      (issue) => issue.renamedTo,
-    );
-    found.push(...templates);
+    async function look(age?: number) {
+      const inventory = await data.inventory(age).catch(() => undefined);
+      if (!inventory || requests.get(doc) !== request || !source?.current())
+        return;
+      const templates = targetIssues(
+        source.templates,
+        inventory,
+        renames,
+      ).filter((issue) => issue.renamedTo);
+      const found = targetIssues(refs, inventory, renames).filter(needsRepair);
+      return { templates, found: [...found, ...templates] };
+    }
+    let seen = await look(whileTyping);
+    // An entity that was made just now is not in an older list.
+    if (seen?.found.some(({ status }) => status === "missing"))
+      seen = await look();
+    if (!seen) return;
+    const { found, templates } = seen;
     issues.set(doc, found);
     const items = found.map(({ ref, message, status, renamedTo }) => {
       const item = new Diagnostic(

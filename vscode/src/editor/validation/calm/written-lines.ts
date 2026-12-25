@@ -1,5 +1,5 @@
 import type { TextEditor } from "vscode";
-import { lineBreaks, type Change } from "./moved-range.ts";
+import { sizeOf, type Change } from "./moved-range.ts";
 
 // The lines somebody is writing after this edit: where the text around a
 // cursor ended up. An edit away from every cursor, like a fix or a formatter,
@@ -18,9 +18,9 @@ export function writtenLines(
       a.range.start.line - b.range.start.line ||
       a.range.start.character - b.range.start.character,
   );
-  for (const { range, text } of topDown) {
-    const { start, end } = range;
-    const breaks = lineBreaks(text);
+  for (const edit of topDown) {
+    const { start, end } = edit.range;
+    const { breaks } = sizeOf(edit);
     const last = start.line + added + breaks;
 
     // The editor reports its cursor before or after the edit it belongs to.

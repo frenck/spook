@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { valueCompletions } from "../blueprints/authoring.ts";
 import { fieldsOf, selectorKind } from "../completion/action-fields.ts";
@@ -88,6 +89,8 @@ export async function scriptSelectorItems(
   );
   if (draftScripts?.has(action))
     for (const item of items ?? [])
-      item.detail = ["Unsaved script", item.detail].filter(Boolean).join(" · ");
+      item.detail = [t("Unsaved script"), item.detail]
+        .filter(Boolean)
+        .join(" · ");
   return items;
 }

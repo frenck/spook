@@ -4,6 +4,7 @@ import { localInputHover } from "../scripts/local-hover.ts";
 import { localInputItems } from "../scripts/local-inputs.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
 import { cardItems } from "../dashboards/card-completion.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import {
   selectorHover,
   selectorKeyItems,
@@ -57,19 +58,32 @@ import {
 import { completeInputs } from "./required-command.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
-function insideGestureBlock(text: string, offset: number) {
+// The lines above the cursor that are indented less than all below them, going
+// by the text alone. The closest one comes first.
+function* linesAbove(text: string, offset: number) {
   let line = text.lastIndexOf("\n", offset - 1) + 1;
-  const indent = /^ */.exec(text.slice(line, offset))![0].length;
-  if (!indent) return false;
-  while (line > 1) {
+  let indent = /^ */.exec(text.slice(line, offset))![0].length;
+  while (indent && line > 1) {
     const end = line - 1;
     line = text.lastIndexOf("\n", end - 1) + 1;
     const previous = text.slice(line, end);
     const first = previous.search(/\S/);
     if (first < 0 || first >= indent || previous[first] === "#") continue;
-    return /^ *\w+_action:/.test(previous);
+    yield previous;
+    indent = first;
   }
-  return false;
+}
+
+function insideGestureBlock(text: string, offset: number) {
+  const [owner] = linesAbove(text, offset);
+  return !!owner && /^ *\w+_action:/.test(owner);
+}
+
+// The inputs of a script are not in its steps. Looking for them there reads
+// the whole script a few times for nothing.
+function insideSteps(text: string, offset: number) {
+  const top = [...linesAbove(text, offset)].at(-1);
+  return !!top && /^ *sequence:/.test(top);
 }
 
 const kinds = {
@@ -95,7 +109,7 @@ export function registerActionCompletion(
       return kind === "automation" ? platformPosition(text, offset) : undefined;
     const span =
       kind === "dashboard"
-        ? dashboardCursor(text, offset)
+        ? dashboardCursor(text, offset, original)
         : kind
           ? automationPosition(text, offset, original)
           : undefined;
@@ -132,7 +146,11 @@ export function registerActionCompletion(
         const stale = () => token.isCancellationRequested || !source.current();
         if (stale()) return;
         const offset = cursor - start;
-        if (kind === "script" && text.includes("fields")) {
+        if (
+          kind === "script" &&
+          text.includes("fields") &&
+          !insideSteps(text, offset)
+        ) {
           const values = selectorValueItems(doc, text, offset, start, "script");
           if (values) return values;
           // The first levels of a field know which options the home has.
@@ -351,9 +369,13 @@ export function registerActionCompletion(
       if (stale()) return;
       const { kind, text } = source;
       const offset = cursor - start;
-      let original: ReturnType<typeof parseDocument> | undefined;
+      // A dashboard is the whole document, so its tree is there already.
+      let original: ReturnType<typeof parseDocument> | undefined =
+        kind === "dashboard" && !start && text === doc.getText()
+          ? configurationYaml(doc)
+          : undefined;
       if (text.includes("{{") || text.includes("{%")) {
-        original = parseDocument(text, {
+        original ??= parseDocument(text, {
           stringKeys: true,
           prettyErrors: false,
           logLevel: "error",
@@ -412,7 +434,7 @@ export function registerActionCompletion(
       }
       const key =
         kind === "dashboard"
-          ? (dashboardHover(text, offset) ??
+          ? (dashboardHover(text, offset, original) ??
             (data && (await cardAttributeHover(data, text, offset))))
           : kind && kind !== "scene" && structureHover(text, offset, kind);
       if (stale()) return;

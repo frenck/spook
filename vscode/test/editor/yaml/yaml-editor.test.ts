@@ -180,3 +180,42 @@ actions:
     ["unknown-trigger-id", { finds: "trigger_id", id: "gone" }],
   ]);
 });
+
+test("a new script does not make the automation it came from out of date", () => {
+  let open!: (doc: TextDocument) => void;
+  workspace.onDidOpenTextDocument = (listener: typeof open) => {
+    open = listener;
+  };
+  const script = { kind: "script", key: "new:1", isNew: true };
+  let changed = 0;
+  registerYamlEditor(
+    { subscriptions: [] } as unknown as Parameters<
+      typeof registerYamlEditor
+    >[0],
+    () =>
+      ({ ...script, ref: { id: "script.two_waits" } }) as ReturnType<
+        Parameters<typeof registerYamlEditor>[1]
+      >,
+    () => undefined,
+    async () => undefined,
+    async () => undefined,
+    {} as Parameters<typeof registerYamlEditor>[5],
+    () => changed++,
+  );
+  const doc = {
+    uri: { scheme: "spook", toString: () => "spook:/script" },
+    version: 1,
+    isClosed: false,
+    getText: () => "sequence: []\n",
+    positionAt: Number,
+  } as unknown as TextDocument;
+
+  // Moving steps opens the new script before it takes them out of the
+  // automation. Nothing knows a script that the home does not have yet.
+  open(doc);
+  assert.equal(changed, 0);
+
+  Object.assign(script, { key: "two_waits", isNew: false });
+  open(doc);
+  assert.equal(changed, 1);
+});

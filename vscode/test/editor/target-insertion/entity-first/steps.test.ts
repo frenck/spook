@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { namedEntities } from "../../../../src/editor/target-insertion/entity-first/named.ts";
 import {
   spokenChoices,
   spokenStep,
+  spokenWords,
+  type Spoken,
 } from "../../../../src/editor/target-insertion/entity-first/steps.ts";
 
 const lights = { entity: [{ domain: ["light"] }] };
@@ -55,10 +58,16 @@ function spoken(marked: string) {
   return spokenStep(source, marked.indexOf("¦"));
 }
 
+async function choices(step: Spoken) {
+  const words = spokenWords(step.query);
+  if (!words) return [];
+  return spokenChoices(data, words, await namedEntities(data, words), step);
+}
+
 async function choose(query: string) {
   const step = spoken("actions:\n  - " + query + "¦\n");
   assert.ok(step);
-  return (await spokenChoices(data, step)).map(
+  return (await choices(step)).map(
     ({ entity, action }) => entity + " " + action,
   );
 }
@@ -100,7 +109,7 @@ test("a key someone is typing gets no entities", async () => {
 
 test("the step is complete, with a stop for what is missing", async () => {
   const step = spoken("actions:\n  - blind¦\n");
-  const [{ snippet }] = await spokenChoices(data, step!);
+  const [{ snippet }] = await choices(step!);
   assert.equal(
     snippet,
     `- action: cover.set_position

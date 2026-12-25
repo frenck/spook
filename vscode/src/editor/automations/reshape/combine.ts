@@ -1,4 +1,5 @@
-import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+import { homeReads } from "../../yaml/home-reads.ts";
 import { rowLines, type Rows } from "../../yaml/selected-rows.ts";
 import type { Reshaped } from "./plan.ts";
 
@@ -13,6 +14,18 @@ type Plain = {
   indent: number;
   text: string;
 };
+
+// In a file, Home Assistant can read a word without quotes in another way than
+// Spook does. 010 is eight there.
+function homeValues(data: YAMLMap) {
+  const values: unknown[] = [];
+  visit(data, {
+    Scalar(_, { type, source }) {
+      values.push(homeReads(type === "PLAIN" ? (source ?? "") : "text"));
+    },
+  });
+  return values;
+}
 
 // An action on entities and nothing else. Anything more, like an alias or a
 // comment, would get lost when it becomes one with another.
@@ -55,7 +68,7 @@ function plainAction(text: string, row: unknown): Plain | undefined {
     row,
     same: JSON.stringify([
       action,
-      isMap(data) ? data.toJSON() : (data ?? null),
+      ...(isMap(data) ? [data.toJSON(), homeValues(data)] : [data ?? null]),
     ]),
     ids,
     from: from - lines.start,

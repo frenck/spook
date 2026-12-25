@@ -1,8 +1,8 @@
 import { isScalar, visit, type YAMLMap } from "yaml";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
-import { templateNames } from "../../templates/template-names.ts";
-import { variableBindings } from "../../variables/variable-references.ts";
+import { possibleNames } from "../../templates/template-names.ts";
+import { returnedVariables } from "../../variables/response-variable.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
 import type { Steps } from "./steps.ts";
 
@@ -31,37 +31,41 @@ export function scriptInputs(
 
   const inputs = new Set<string>();
   const results = new Set<string>();
-  for (const { name, definition, references } of variableBindings(text, kind)) {
-    const local = inside(definition.start);
-    for (const reference of references) {
-      if (inside(reference.start) === local) continue;
-      (local ? results : inputs).add(name);
+  const runtime = new Set<string>();
+
+  // What is read on one side of the move and comes from the other.
+  function read(offset: number, names: Set<string>) {
+    if (!names.size) return;
+    const moves = inside(offset);
+    // The loop, wait or trigger that is closest comes last.
+    const owners = new Map<string, YAMLMap>();
+    const scope = variablesIn(root, offset, kind, (name, owner) =>
+      owners.set(name, owner),
+    );
+
+    for (const { name, definition } of scope) {
+      if (!names.has(name)) continue;
+      const source = definition?.start ?? owners.get(name)?.range?.[0];
+      const sourceMoves = source !== undefined && inside(source);
+      if (sourceMoves === moves) continue;
+
+      if (sourceMoves) results.add(name);
+      else if (definition) inputs.add(name);
+      else runtime.add(name);
     }
   }
-  if (results.size) return { names: [...results], why: "result" };
 
-  const runtime = new Set<string>();
+  for (const { name, start } of returnedVariables(root))
+    read(start, new Set([name]));
   visit(root, {
     Scalar(key, node) {
-      if (key === "key" || !node.range || !inside(node.range[0])) return;
+      if (key === "key" || !node.range) return;
       if (typeof node.value !== "string" || !node.value.includes("{")) return;
       const [from, to] = node.range;
-      const names = templateNames(text.slice(from, to));
-      if (!names.length) return;
-
-      // A loop or wait that moves along with the steps still works.
-      const moved = new Set<string>();
-      const scope = variablesIn(root, from, kind, (name, owner: YAMLMap) => {
-        if (owner.range && inside(owner.range[0])) moved.add(name);
-        else moved.delete(name);
-      });
-      const provided = new Set(
-        scope.filter((item) => !item.definition).map((item) => item.name),
-      );
-      for (const { name } of names)
-        if (provided.has(name) && !moved.has(name)) runtime.add(name);
+      read(from, possibleNames(text.slice(from, to), node.value));
     },
   });
+  if (results.size) return { names: [...results], why: "result" };
   if (runtime.size) return { names: [...runtime], why: "runtime" };
   return { inputs: [...inputs].sort() };
 }

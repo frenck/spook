@@ -877,6 +877,7 @@ function pair(alias = "Lights") {
     positionAt: (offset: number) => offset,
     async save() {
       drafts.get(name)!.text = texts.get(name)!;
+      this.isDirty = false;
       return true;
     },
   }));
@@ -972,6 +973,12 @@ function pair(alias = "Lights") {
     api,
     sent,
     messages,
+    type(text: string) {
+      texts.set("automation", text);
+      docs[0].version++;
+      docs[0].isDirty = true;
+    },
+    client: remote.client,
     save: () =>
       edits.save(docs[0] as unknown as TextDocument, drafts.get("automation")!),
   };
@@ -995,6 +1002,24 @@ test("an automation calls the script by the ID that it got", async () => {
     alias: "Hall",
     actions: [{ action: "script.evening_lights" }],
   });
+});
+
+test("an automation that changes while its script is saved stays a draft", async () => {
+  const { client, save, sent, type } = pair();
+  const { request } = client;
+  client.request = async (command: string) => {
+    if (command.endsWith("create_script"))
+      type(
+        "alias: Hall\nactions:\n  - action: script.lights\n  - action: lock.unlock\n",
+      );
+    return request(command);
+  };
+
+  await assert.rejects(
+    save(),
+    /One now has “Lights”\. “Hall” was not saved: the draft or connection changed\./,
+  );
+  assert.deepEqual(sent, ["create_script", "open_script"]);
 });
 
 test("an automation that is refused after its script says what is in the home", async () => {

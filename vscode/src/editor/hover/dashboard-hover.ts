@@ -290,7 +290,11 @@ function choiceFacts(choices?: readonly (string | boolean)[]) {
   return { facts: [{ label: t("Suggestions"), value }] };
 }
 
-export function dashboardHover(text: string, offset: number) {
+export function dashboardHover(
+  text: string,
+  offset: number,
+  original?: ReturnType<typeof parseDocument>,
+) {
   const type = cardPosition(text, offset);
   if (type && offset < type.end && !type.suffix) {
     const { word, start, end } = type;
@@ -369,11 +373,13 @@ export function dashboardHover(text: string, offset: number) {
     };
     return { start: slot.start, end: slot.end, card };
   }
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc =
+    original ??
+    parseDocument(text, {
+      stringKeys: true,
+      prettyErrors: false,
+      logLevel: "error",
+    });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   type Match = { start: number; end: number; card: HoverCard };
   function locate(row: YAMLMap, slot: Slot): Match | undefined {

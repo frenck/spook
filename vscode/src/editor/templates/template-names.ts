@@ -36,6 +36,24 @@ export function templateNames(source: string): Reference[] {
   return scanTemplateNames(source) ?? [];
 }
 
+// Every name a template may read. When what it reads is uncertain, like when
+// it sets names of its own, that is every word in its expressions.
+export function possibleNames(source: string, value: string): Set<string> {
+  const certain = scanTemplateNames(source, true);
+  if (certain) return new Set(certain.map(({ name }) => name));
+
+  const names = new Set<string>();
+  const quoted = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g;
+  const expression =
+    /\{[{%]((?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|(?![%}]\})[^])*)/g;
+  for (const [, inside] of value.matchAll(expression))
+    for (const [word] of inside
+      .replace(quoted, "''")
+      .matchAll(/(?<![.\p{ID_Continue}])[_\p{ID_Start}][_\p{ID_Continue}]*/gu))
+      names.add(word);
+  return names;
+}
+
 // Rename needs to distinguish an uncertain parse from an empty expression.
 export function scanTemplateNames(
   source: string,

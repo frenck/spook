@@ -1,6 +1,7 @@
 import { mapping } from "../../../protocol/values.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import { entityDomains, type Entity } from "../../home/entities.ts";
+import { whileTyping } from "../../home/cache.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, type Match } from "../entity-filter.ts";
 import type { TargetStep } from "../target-references.ts";
@@ -122,7 +123,7 @@ export async function stepEvidence(
 ): Promise<Evidence | undefined> {
   if (needsStates) {
     // The names and the states have to be of the same moment.
-    const inventory = await home.inventory();
+    const inventory = await home.inventory(whileTyping);
     if (inventory) return inventory;
   }
   const registry = await home.targets();

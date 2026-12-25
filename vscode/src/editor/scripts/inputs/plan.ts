@@ -10,7 +10,10 @@ import { actionName, actionSteps } from "../../completion/action-position.ts";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { scalarAt } from "../../templates/template-position.ts";
-import { templateNames } from "../../templates/template-names.ts";
+import {
+  possibleNames,
+  templateNames,
+} from "../../templates/template-names.ts";
 import {
   variableDeclarations,
   variablesIn,
@@ -112,6 +115,15 @@ export function fixedValue(
     .map(({ node: { range } }) => ({ start: range![0], end: range![1] }));
   const taken = new Set(builtin);
   for (const { name } of variableDeclarations(root, kind!)) taken.add(name);
+  // A template can do without a name, like with a default. It would get this
+  // value once something has that name.
+  visit(root, {
+    Scalar(_, { value, range }) {
+      if (typeof value !== "string" || !range || !value.includes("{")) return;
+      const names = possibleNames(text.slice(range[0], range[1]), value);
+      for (const name of names) taken.add(name);
+    },
+  });
   return {
     root,
     key,

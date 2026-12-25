@@ -56,9 +56,14 @@ const script = `sequence:
       missing: "{{ states('sensor.unknown') }}"
 `;
 
-async function fixture(t: TestContext, linked: boolean, body = script) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const text = linked
+async function fixture(
+  t: TestContext,
+  linked: boolean,
+  body = script,
+  states: unknown[] = [],
+) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  let text = linked
     ? "first:\n  sequence: []\nsecond:\n" + body.replace(/^./gm, "  $&")
     : body;
   const uri = {
@@ -73,10 +78,14 @@ async function fixture(t: TestContext, linked: boolean, body = script) {
     positionAt: (i: number) => i,
   };
   const draft = { kind: "script" } as Draft;
+  let reads = 0;
   const data = homeData(
     {
       async request<T>(type: string) {
-        if (type === "get_states") return [] as T;
+        if (type === "get_states") {
+          reads++;
+          return [...states] as T;
+        }
         assert.equal(type, "spook/editor/target_registry");
         return {
           entities: [
@@ -125,11 +134,20 @@ async function fixture(t: TestContext, linked: boolean, body = script) {
           }
         : undefined) as Parameters<typeof registerTargetProblems>[3],
   );
-  targets.update();
-  t.mock.timers.tick(450);
-  await setImmediate();
+  async function look() {
+    targets.update();
+    t.mock.timers.tick(450);
+    await setImmediate();
+  }
+  await look();
   return {
     text,
+    look,
+    reads: () => reads,
+    write(next: string) {
+      text = next;
+      doc.version++;
+    },
     doc: doc as unknown as TextDocument,
     targets,
     shown: () => shown,
@@ -198,6 +216,27 @@ test("only what is missing can be ignored, what is disabled the panel never has"
     ["target.missing", { finds: "entity", id: "light.gone" }],
     ["target.disabled", undefined],
   ]);
+});
+
+test("an entity that was made just now is not missing", async (t) => {
+  const state = (entity_id: string) => ({ entity_id, state: "on" });
+  const states = [state("light.hall")];
+  const body = `sequence:
+  - action: light.turn_on
+    target:
+      entity_id: light.hall
+`;
+  const h = await fixture(t, false, body, states);
+  t.mock.timers.tick(10_000);
+  await h.look();
+  assert.equal(h.reads(), 1);
+
+  // Without an entry in the registry, no event says that it is there.
+  states.push(state("light.fresh"));
+  h.write(body.replace("light.hall", "light.fresh"));
+  await h.look();
+  assert.deepEqual(h.shown(), []);
+  assert.equal(h.reads(), 2);
 });
 
 for (const linked of [false, true])

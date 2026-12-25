@@ -1224,3 +1224,48 @@ test("script hover shares the template tree with action lookup and numeric range
   assert.deepEqual(ranges, ["250"]);
   assert.equal(counter.parses - before, 1);
 });
+
+test("a step of a script is not looked up among its inputs", async () => {
+  const text = `fields:
+  room:
+    selector:
+      text:
+sequence:
+  - action: script.lamp
+  - li`;
+  const complete = completionProvider({
+    text,
+    start: 10,
+    kind: "script",
+    data: {
+      structure: async () => undefined,
+    } as unknown as CompletionSource["data"],
+  });
+  const before = counter.parses;
+  await complete();
+  assert.equal(counter.parses - before, 4);
+});
+
+test("a hover in a dashboard reads the tree that is there already", async () => {
+  const text = `views:
+  - cards:
+      - type: tile
+        name: "{{ lamp }}"
+        entity: light.lamp`;
+  completionProvider({ text, start: 0, kind: "dashboard" });
+  const doc = {
+    version: 1,
+    positionAt: (i: number) => i,
+    offsetAt: (i: number) => i,
+    getText: () => text,
+  };
+  const before = counter.parses;
+  const hover = await languages.hover.provideHover(
+    doc,
+    text.indexOf("name") + 1,
+    {},
+  );
+  assert.ok(hover);
+  await languages.hover.provideHover(doc, text.indexOf("entity") + 1, {});
+  assert.equal(counter.parses - before, 1);
+});

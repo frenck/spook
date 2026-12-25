@@ -6,6 +6,7 @@ import { numberTarget } from "../../completion/number-target.ts";
 import type { ValidationSection } from "../../configuration/sections.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { Entity } from "../../home/entities.ts";
+import { whileTyping } from "../../home/cache.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, fieldMatch } from "../../targets/entity-filter.ts";
 import { collectCalls, type Call, type Comparison } from "./calls.ts";
@@ -126,7 +127,7 @@ export async function checkCapabilities(
   });
   if (!selected.length && !comparisons.length) return [];
   const [states, registry] = await Promise.all([
-    data.entities(),
+    data.entities(whileTyping),
     data.targets(),
   ]);
   if (cancelled()) return [];

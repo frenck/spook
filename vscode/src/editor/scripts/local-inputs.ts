@@ -78,7 +78,7 @@ export async function localInputItems(
     );
     item.range = range;
     item.insertText = suggestion.insertText;
-    item.detail = ["Local script", suggestion.detail]
+    item.detail = [t("Local script"), suggestion.detail]
       .filter(Boolean)
       .join(" · ");
     item.documentation = suggestion.description;

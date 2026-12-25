@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { useDutch } from "../../dutch.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationTriggers,
@@ -245,4 +246,15 @@ test("resolve shared and automatic IDs inside bare parallel sequences", () => {
     position.triggerIds.map((item) => item.id),
     ["2", "parked"],
   );
+});
+
+test("what is said about a trigger is in the language of the editor", (t) => {
+  useDutch(t);
+  const groups = triggerGroups(triggerIds(source + "[motion, parked]")!);
+  const [, , parked] = triggerOptions(
+    [...groups.values()].flatMap(({ definitions }) => definitions),
+    "",
+  );
+  assert.match(parked.detail, /Uitgeschakeld$/);
+  assert.doesNotMatch(triggerCard(groups.get("parked")!).value!, /^Trigger ID/);
 });

@@ -32,7 +32,9 @@ function registryItem(target: Target, quote: string): Suggestion {
     kind: "entity",
     displayName: name && name !== id ? name : undefined,
     filterText: search,
-    detail: [name, detail, disabled && "Disabled"].filter(Boolean).join(" · "),
+    detail: [name, detail, disabled && t("Disabled")]
+      .filter(Boolean)
+      .join(" · "),
     description: id,
   };
 }
@@ -237,7 +239,7 @@ export async function targetItems(
       const item = registryItem(target, quote);
       item.card = targetCard(kind, target);
       if (!target.disabled)
-        item.detail = [item.detail, "No current state"]
+        item.detail = [item.detail, t("No current state")]
           .filter(Boolean)
           .join(" · ");
       items.push(item);

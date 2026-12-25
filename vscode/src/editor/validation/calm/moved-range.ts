@@ -28,12 +28,26 @@ function touches({ range, text }: Change, { start, end }: Range) {
   return before(range.start, end) && before(start, range.end);
 }
 
-function movedPlace({ line, character }: Place, { range, text }: Change) {
-  const { start, end } = range;
-  const breaks = lineBreaks(text);
+// Everything below a paste asks this about the same text, and that can be a
+// whole file.
+const sizes = new WeakMap<Change, { breaks: number; last: number }>();
+
+export function sizeOf(change: Change) {
+  let size = sizes.get(change);
+  if (!size) {
+    const { text } = change;
+    const last = text.length - (text.lastIndexOf("\n") + 1);
+    size = { breaks: lineBreaks(text), last };
+    sizes.set(change, size);
+  }
+  return size;
+}
+
+function movedPlace({ line, character }: Place, change: Change) {
+  const { start, end } = change.range;
+  const { breaks, last } = sizeOf(change);
   if (line !== end.line)
     return { line: line + breaks - (end.line - start.line), character };
-  const last = text.length - (text.lastIndexOf("\n") + 1);
   return {
     line: start.line + breaks,
     character:

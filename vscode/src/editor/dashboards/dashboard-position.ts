@@ -4,7 +4,7 @@ import { dashboardCards, opaque } from "./layout.ts";
 export { dashboardCards } from "./layout.ts";
 import { visibilityRows } from "./visibility/rows.ts";
 import { referenceSource, safeMaps } from "./reference-source.ts";
-import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type parseDocument, type YAMLMap } from "yaml";
 import {
   actionDataContext,
   at,
@@ -351,7 +351,11 @@ function navigationCursor(text: string, cursor: number, before: string) {
   }
 }
 
-export function dashboardCursor(text: string, cursor: number) {
+export function dashboardCursor(
+  text: string,
+  cursor: number,
+  original?: ReturnType<typeof parseDocument>,
+) {
   const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
   if (before.includes("theme")) {
     const theme = themeCursor(text, cursor);
@@ -361,7 +365,10 @@ export function dashboardCursor(text: string, cursor: number) {
     const navigation = navigationCursor(text, cursor, before);
     if (navigation) return navigation;
   }
-  return positionAt(text, cursor, (root, offset) =>
-    dashboardContext(text, root, offset),
+  return positionAt(
+    text,
+    cursor,
+    (root, offset) => dashboardContext(text, root, offset),
+    original,
   );
 }

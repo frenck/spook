@@ -2030,7 +2030,7 @@ Home Assistant validates the configuration on save. These managed checks apply t
   icon in the hover to use it immediately. You can also use **Quick Fix**
   (⌘. or Ctrl+.) or run **Spook: Pick Icon…**
   with the cursor in the value. The picker preserves quotes and comments.
-  Spook draws up to 64 literal icon references inline per document.
+  Spook draws the literal icon references in view inline, up to 64 at a time.
 
 The connected home supplies Material Design Icons, including the legacy
 `hass:`, `hassio:` and `hademo:` prefixes. With Spook's dashboard bundle,
@@ -3002,7 +3002,9 @@ Optional fields can also depend on features or color modes. If the editor
 cannot verify support, it keeps the field available.
 
 Use block YAML for lists and mappings. Action listings are cached for up to 15 seconds, translations for five minutes,
-schemas for 30 seconds and entity states for 5 seconds. Action registration
+schemas for 30 seconds and entity states for 5 seconds. The checks that run while
+you type, and the suggestions by name, only look at which entities there are and
+what they can do, so they use the same states for a minute. Action registration
 and removal events invalidate the action caches. Registry changes refresh
 target names on the next lookup, with a one-minute cache as a fallback.
 Switching homes clears the caches.

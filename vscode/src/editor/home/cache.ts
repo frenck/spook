@@ -1,15 +1,21 @@
 import { inputFields, type InputField } from "../validation/input-schema.ts";
 
+// The age of the states for what runs all the time while somebody types. That
+// asks which entities there are and what they can do, which hardly changes. All
+// states of a large home are megabytes, so do not get them for every pause.
+export const whileTyping = 60_000;
+
 // Share requests across editors and keystrokes, but never across connections.
 export function cached<T>(load: () => Promise<T>, lifetime: number) {
   let pending: Promise<T> | undefined;
-  let expires = 0;
-  return () => {
-    if (!pending || Date.now() >= expires) {
-      expires = Infinity;
+  let loaded = 0;
+  // Who can do with an older answer says how old it can be.
+  return (age = lifetime) => {
+    if (!pending || Date.now() >= loaded + age) {
+      loaded = Infinity;
       pending = load().then(
         (result) => {
-          expires = Date.now() + lifetime;
+          loaded = Date.now();
           return result;
         },
         (error) => {

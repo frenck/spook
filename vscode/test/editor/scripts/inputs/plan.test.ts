@@ -103,6 +103,25 @@ test("a variable goes before the steps, or behind the others", () => {
   );
 });
 
+test("a name that a template reads already is taken", () => {
+  const names = (template: string) => {
+    const text = `sequence:
+  - action: notify.a
+    data:
+      message: hello
+  - action: notify.b
+    data:
+      title: "${template}"
+`;
+    const found = fixedValue(text, "script", text.indexOf("hello"))!;
+    return { name: suggestedName(found), taken: found.taken };
+  };
+  assert.equal(names("{{ message | default('bye') }}").name, "message_2");
+  assert.equal(names("{% set x = message %}{{ x }}").name, "message_2");
+  assert.equal(names("{{ x.message }} message").name, "message");
+  assert.ok(names("{{ area_name('a') }}").taken.has("area_name"));
+});
+
 test("a section of a file keeps its own columns", () => {
   const text = `  actions:
     - action: a.b

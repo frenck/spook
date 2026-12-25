@@ -197,18 +197,21 @@ export function homeData(
       const name = resources?.[`component.${domain}.services.${service}.name`];
       return documentation(id, typeof name === "string" && !!name.trim());
     },
-    entities: async () => (await entities()).list,
+    entities: async (age?: number) => (await entities(age)).list,
     // What people wrote down in Spook about an entity, a device or a place.
     notesOn: capabilities.includes("editor.notes")
       ? noteReader(client)
       : undefined,
-    async inventory() {
+    async inventory(age?: number) {
       if (!supportsTargets) return;
       // The home can change while it answers, and a repair relies on this. Ask
       // once more, then say nothing over something old.
       for (let attempt = 0; attempt < 2; attempt++) {
         const asked = [targets, entities];
-        const [registry, states] = await Promise.all([targets(), entities()]);
+        const [registry, states] = await Promise.all([
+          targets(),
+          entities(age),
+        ]);
         if (asked[0] !== targets || asked[1] !== entities) continue;
         if (!registry.complete || !states.complete) return;
         return { registry, states: states.byId };

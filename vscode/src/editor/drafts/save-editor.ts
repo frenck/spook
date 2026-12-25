@@ -409,7 +409,7 @@ export function draftEdits({
   const together = savedTogether({
     files,
     current,
-    save: (doc, draft) => save(doc, draft, undefined, undefined, true),
+    save: (doc, draft) => save(doc, draft, doc.getText(), undefined, true),
   });
 
   // Text that was reviewed and then only had its comments moved needs no
@@ -533,17 +533,17 @@ export function draftEdits({
     }
     check();
     if (!complete && (draft.kind === "automation" || draft.kind === "script")) {
-      const saved = await together.before(
+      const ready = await together.before(
         { doc, draft, remote, text: submitted },
         check,
       );
-      if (!saved) return;
+      if (!ready) return;
+      const { saved, text } = ready;
       if (saved.length) {
         // The text can have another ID in it by now, and nothing else.
-        const text = doc.getText();
         let arrived = false;
         try {
-          const key = await save(doc, draft, undefined, text, true);
+          const key = await save(doc, draft, text, text, true);
           arrived = lookup(doc.uri) !== draft || draft.original === text;
           return key;
         } finally {

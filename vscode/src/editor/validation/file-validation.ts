@@ -52,6 +52,17 @@ export function registerFileValidation(
     forget(doc);
   }
 
+  // One section is checked at a time. Findings in the others stay.
+  function show(doc: TextDocument, section: Section, items: Diagnostic[]) {
+    const top = doc.positionAt(section.start).line;
+    const bottom = doc.positionAt(section.end).line;
+    const others = (found.get(doc) ?? []).filter(
+      ({ range }) => range.end.line < top || range.start.line > bottom,
+    );
+    found.set(doc, [...others, ...items]);
+    issues.set(doc.uri, [...others, ...items]);
+  }
+
   async function check(doc: TextDocument, offset: number, explicit: boolean) {
     cancel(doc);
     const home = current();
@@ -74,17 +85,22 @@ export function registerFileValidation(
         (!source || source.current()),
     };
     checks.set(doc, request);
+    let own: Section | undefined;
     try {
       source = await resolve(doc);
       if (!request.current()) return;
       const matches = source?.sections.filter(
         (s) => s.start <= offset && offset <= s.end,
       );
-      const section = matches?.length === 1 && checkSections(doc, matches)[0];
+      if (matches?.length === 1) [own] = matches;
+      const section = own && checkSections(doc, [own])[0];
       if (!section) {
         // A line somebody has not finished can make the file unreadable. That
         // says nothing about the findings on the other lines.
-        if (!configurationYaml(doc).errors.length) forget(doc);
+        if (!configurationYaml(doc).errors.length) {
+          if (own) show(doc, own, []);
+          else forget(doc);
+        }
         if (explicit)
           void window.showInformationMessage(
             t(
@@ -136,14 +152,7 @@ export function registerFileValidation(
           item.code = error ? f.code : syntaxCode(f.code, f.path.at(-1));
           return item;
         });
-      // One section is checked at a time. Findings in the others stay.
-      const top = doc.positionAt(section.start).line;
-      const bottom = doc.positionAt(section.end).line;
-      const others = (found.get(doc) ?? []).filter(
-        ({ range }) => range.end.line < top || range.start.line > bottom,
-      );
-      found.set(doc, [...others, ...items]);
-      issues.set(doc.uri, [...others, ...items]);
+      show(doc, section, items);
       if (!explicit) return;
 
       showEveryProblem(doc.uri);
@@ -172,7 +181,8 @@ export function registerFileValidation(
       );
     } catch (error) {
       if (!request.current()) return;
-      forget(doc);
+      if (own) show(doc, own, []);
+      else forget(doc);
       if (explicit) throw error;
     }
   }

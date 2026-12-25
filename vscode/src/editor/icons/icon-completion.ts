@@ -12,6 +12,7 @@ import {
   type ResolveSource,
   type CompletionSource,
 } from "../completion/source.ts";
+import { configurationYaml } from "../configuration/sections.ts";
 import { cardImage } from "../hover/hover-markdown.ts";
 import { iconChoices } from "./icon-catalog.ts";
 import { registerIconLinks } from "./icon-links.ts";
@@ -28,7 +29,9 @@ export function registerIconCompletion(resolve: ResolveSource) {
     yamlSelector,
     {
       async provideCompletionItems(doc, position, token) {
-        const span = iconPosition(doc.getText(), doc.offsetAt(position));
+        const span = iconPosition(doc.getText(), doc.offsetAt(position), () =>
+          configurationYaml(doc),
+        );
         if (!span) return;
         const source = await resolve(doc, span.start);
         if (

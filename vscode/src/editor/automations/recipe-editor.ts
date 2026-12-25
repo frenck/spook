@@ -10,6 +10,7 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import { configurationYaml } from "../configuration/sections.ts";
 import type { EntityFile } from "./entity-id.ts";
 import { generateId } from "./generate-id.ts";
 import { emptyRecipePosition, recipePosition } from "./recipes.ts";
@@ -140,6 +141,9 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
             doc.offsetAt(position),
             scope.type,
             scope.single,
+            // A file is parsed for the other suggestions too. A draft holds one
+            // item, so there is nothing to leave out.
+            scope.single ? undefined : configurationYaml(doc),
           );
           if (!target) return;
           return target.recipes.map((recipe) => {

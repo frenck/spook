@@ -21,7 +21,7 @@ export function* rows(section: unknown): Generator<YAMLMap> {
 
 // Only descend into actual sequences. Variables and service data may also
 // contain mappings with keys like "action", "target" or "sequence".
-function* steps(section: unknown): Generator<YAMLMap> {
+export function* steps(section: unknown): Generator<YAMLMap> {
   for (const row of rows(section)) {
     yield row;
     for (const key of ["then", "else", "default", "sequence"])

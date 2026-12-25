@@ -12,6 +12,7 @@ const api =
     activeColorTheme: { kind: 2 },
     createTextEditorDecorationType() {return {}},
     onDidChangeVisibleTextEditors() {},
+    onDidChangeTextEditorVisibleRanges(fn) { window.scrolled = fn; },
     onDidChangeActiveColorTheme() {},
   };
   export const workspace = {
@@ -32,21 +33,29 @@ const { registerIconPreview } =
   await import("../../../src/editor/icons/icon-preview.ts");
 hooks.deregister();
 
-function host() {
+function host(text = "icon: mdi:home") {
   const doc = {
     uri: { scheme: "spook" },
-    getText: () => "icon: mdi:home",
-    positionAt: (i: number) => i,
+    version: 1,
+    getText: () => text,
+    positionAt: (i: number) => ({
+      line: text.slice(0, i).split("\n").length - 1,
+    }),
   } as unknown as TextDocument;
   const painted: number[] = [];
-  window.visibleTextEditors = [
-    {
-      document: doc,
-      setDecorations(_: unknown, decorations: unknown[]) {
-        painted.push(decorations.length);
-      },
+  let lines: number[] = [];
+  const editor = {
+    document: doc,
+    visibleRanges: [{ start: { line: 0 }, end: { line: 30 } }],
+    setDecorations(
+      _: unknown,
+      decorations: { range: { start: { line: number } } }[],
+    ) {
+      painted.push(decorations.length);
+      lines = decorations.map(({ range }) => range.start.line);
     },
-  ];
+  };
+  window.visibleTextEditors = [editor];
   let enabled: boolean | undefined;
   workspace.getConfiguration = (section: string, uri: unknown) => {
     assert.equal(section, "spook.icons");
@@ -75,6 +84,11 @@ function host() {
   );
   return {
     painted,
+    lines: () => lines,
+    scroll(line: number) {
+      editor.visibleRanges = [{ start: { line }, end: { line: line + 30 } }];
+      window.scrolled();
+    },
     calls: () => resolveCalls,
     refresh: () => preview(doc),
     toggle(value: boolean) {
@@ -117,4 +131,18 @@ test("disabling previews while icons load prevents a late repaint", async () => 
   release();
   await pending;
   assert.deepEqual(h.painted, [0]);
+});
+
+test("the icons in view are drawn, wherever that is in the file", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host("- icon: mdi:home\n".repeat(300));
+  await h.refresh();
+  assert.deepEqual([h.lines()[0], h.lines().at(-1)], [0, 50]);
+
+  h.scroll(100);
+  h.scroll(200);
+  t.mock.timers.tick(150);
+  await setImmediate();
+  assert.deepEqual([h.lines()[0], h.lines().at(-1)], [180, 243]);
+  assert.equal(h.calls(), 2);
 });

@@ -30,7 +30,6 @@ views:
     iconReferences(text).map(({ start, end }) => text.slice(start, end)),
     ["'mdi:lamp'", "mdi:home", "custom:lamp"],
   );
-  assert.equal(iconReferences("- icon: mdi:lamp\n".repeat(90)).length, 64);
 });
 
 test("editable icon ranges exclude quotes and agree at both cursor boundaries", () => {

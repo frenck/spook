@@ -188,6 +188,28 @@ function lineAt(text: string, offset: number) {
   return { start, line };
 }
 
+// What a file has for each of the two, wherever it keeps them.
+function* domains(
+  root: unknown,
+  kind: Kind | "package",
+): Generator<[Kind, unknown]> {
+  if (kind !== "package") {
+    yield [kind, root];
+    return;
+  }
+  for (const map of integrationMaps(root)) {
+    for (const pair of map.items) {
+      if (!isScalar(pair.key) || pair.key.tag) continue;
+      const domain = String(pair.key.value).split(" ")[0];
+      if (domain === "automation" || domain === "script")
+        yield [domain, pair.value];
+    }
+  }
+}
+
+const parsed = (text: string) =>
+  parseDocument(text, { stringKeys: true, logLevel: "error" });
+
 // Probe an unfinished row with a real mapping and verify its exact offset.
 // This excludes lookalikes in templates, comments, variables and action data.
 function slot(
@@ -196,17 +218,11 @@ function slot(
   start: number,
   kind: Kind | "package",
 ) {
-  const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const doc = parsed(text);
   if (doc.errors.length) return;
-  if (kind !== "package") return find(doc.contents, kind);
-  for (const map of integrationMaps(doc.contents)) {
-    for (const pair of map.items) {
-      if (!isScalar(pair.key) || pair.key.tag) continue;
-      const domain = String(pair.key.value).split(" ")[0];
-      if (domain !== "automation" && domain !== "script") continue;
-      const found = find(pair.value, domain);
-      if (found) return found;
-    }
+  for (const [domain, value] of domains(doc.contents, kind)) {
+    const found = find(value, domain);
+    if (found) return found;
   }
 
   function find(value: unknown, domain: Kind) {
@@ -225,18 +241,66 @@ function slot(
         return;
     }
     for (const root of documents(value, domain)) {
-      if (root.has("use_blueprint")) continue;
-      for (const [section, row] of automationSlots(root, domain)) {
-        const value = row.get(key, true);
-        if (
-          isScalar(value) &&
-          value.range?.[0] === start &&
-          (key !== "id" || value.value === "generated")
-        )
-          return { section, row, domain };
-      }
+      const found = slotIn(root, domain, key, start);
+      if (found) return found;
     }
   }
+}
+
+function slotIn(root: YAMLMap, domain: Kind, key: string, start: number) {
+  if (root.has("use_blueprint")) return;
+  for (const [section, row] of automationSlots(root, domain)) {
+    const value = row.get(key, true);
+    if (
+      isScalar(value) &&
+      value.range?.[0] === start &&
+      (key !== "id" || value.value === "generated")
+    )
+      return { section, row, domain };
+  }
+}
+
+type Tree = ReturnType<typeof parsed>;
+
+// The one automation or script around this place, on lines of its own.
+function around(
+  text: string,
+  offset: number,
+  kind: Kind | "package",
+  tree: Tree,
+) {
+  if (tree.errors.length) return;
+  for (const [domain, value] of domains(tree.contents, kind))
+    for (const { range, flow } of documents(value, domain)) {
+      if (!range || offset < range[0] || offset >= range[1]) continue;
+      const { start } = lineAt(text, range[0]);
+      // Further to the left, a new row ends this one.
+      if (offset - lineAt(text, offset).start < range[0] - start) return;
+      const block = !flow && /^ *(?:- +)?$/.test(text.slice(start, range[0]));
+      return block
+        ? { domain, start, from: range[0], end: range[1] }
+        : undefined;
+    }
+}
+
+// A long file has hundreds of them. The unfinished row can only change the one
+// that it is in, so that is all there is to read again.
+function slotInside(
+  text: string,
+  probe: string,
+  from: number,
+  offset: number,
+  own: NonNullable<ReturnType<typeof around>>,
+) {
+  const lead = " ".repeat(own.from - own.start) + text.slice(own.from, from);
+  const doc = parsed(lead + probe + "true" + text.slice(offset, own.end));
+  if (doc.errors.length || !isMap(doc.contents)) return;
+  return slotIn(
+    doc.contents,
+    own.domain,
+    "spook_recipe",
+    lead.length + probe.length,
+  );
 }
 
 export function recipePosition(
@@ -244,6 +308,8 @@ export function recipePosition(
   offset: number,
   kind: Kind | "package",
   single = false,
+  // The text as it is now, when somebody parsed it already.
+  tree?: Tree,
 ) {
   const { start, line } = lineAt(text, offset);
   const match = /^( *)(?:- *)?[a-zA-Z_]*$/.exec(line);
@@ -268,13 +334,17 @@ export function recipePosition(
     if (single) return at([automation]);
   }
   const probe = "- spook_recipe: ";
-  const found = slot(
-    text.slice(0, from) + probe + "true" + text.slice(offset),
-    "spook_recipe",
-    from + probe.length,
-    kind,
-  );
-  if (!found && mapping && !single && kind !== "automation") {
+  const own = tree && around(text, from, kind, tree);
+  const found = own
+    ? slotInside(text, probe, from, offset, own)
+    : slot(
+        text.slice(0, from) + probe + "true" + text.slice(offset),
+        "spook_recipe",
+        from + probe.length,
+        kind,
+      );
+  // A new script goes next to the others, never inside one.
+  if (!found && !own && mapping && !single && kind !== "automation") {
     const prefix = "hall_lights:\n" + match[1] + "  sequence: ";
     const entry = slot(
       text.slice(0, from) + prefix + "true" + text.slice(offset),

@@ -60,3 +60,56 @@ test("YAML that cannot be read calls nothing", () => {
   ])
     assert.deepEqual(ids(text), []);
 });
+
+test("a call deep in the steps counts, whatever block it is in", () => {
+  const deep = (id: string) => `[{action: script.${id}}]`;
+  assert.deepEqual(
+    ids(`actions:
+  - choose:
+      - conditions: []
+        sequence: ${deep("chosen")}
+    default: ${deep("default")}
+  - repeat:
+      count: 2
+      sequence: ${deep("repeated")}
+  - parallel:
+      - sequence: ${deep("beside")}
+      - action: script.alone
+  - if: []
+    then: ${deep("then")}
+    else: ${deep("else")}
+`),
+    ["chosen", "default", "repeated", "beside", "alone", "then", "else"],
+  );
+});
+
+test("the data of an event is no call, also in the input of a blueprint", () => {
+  const steps = (indent: string) =>
+    [
+      "- event: demo",
+      "  event_data:",
+      "    action: script.lamp",
+      "- action: notify.phone",
+      "  data_template:",
+      "    action: script.lamp",
+      "- action: script.lights",
+      "",
+    ]
+      .map((line) => line && indent + line)
+      .join("\n");
+
+  assert.deepEqual(ids("actions:\n" + steps("  ")), ["lights"]);
+  assert.deepEqual(
+    ids(`use_blueprint:
+  path: a.yaml
+  input:
+    pressed:
+      - trigger: event
+        event_type: demo
+        event_data:
+          action: script.lamp
+    then:
+${steps("      ")}`),
+    ["lights"],
+  );
+});

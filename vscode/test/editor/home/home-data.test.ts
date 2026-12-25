@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { whileTyping } from "../../../src/editor/home/cache.ts";
 import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
 
 function ownership(entity: string) {
@@ -260,4 +261,40 @@ test("an inventory never holds what the home said before a change", async () => 
     assert.equal(answers.length, 4);
     stop();
   }
+});
+
+test("typing does not get all states every few seconds, a hover does", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  let reads = 0;
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states") reads++;
+        return [{ entity_id: "light.hall", state: "on", attributes: {} }] as T;
+      },
+    },
+    ["target.registry"],
+  );
+
+  for (let second = 0; second < 60; second++) {
+    await data.entities(whileTyping);
+    await data.inventory(whileTyping);
+    t.mock.timers.tick(1000);
+  }
+  assert.equal(reads, 1);
+
+  // What a hover got is good for the next check too.
+  await data.entities();
+  await data.entities();
+  assert.equal(reads, 2);
+  t.mock.timers.tick(59_000);
+  await data.entities(whileTyping);
+  assert.equal(reads, 2);
+  await data.entities();
+  assert.equal(reads, 3);
+
+  // An entity that changed what it can do makes all of it out of date.
+  data.invalidateEntities();
+  await data.entities(whileTyping);
+  assert.equal(reads, 4);
 });

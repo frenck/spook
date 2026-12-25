@@ -87,6 +87,20 @@ test("steps that differ, or say more, stay apart", () => {
   );
 });
 
+test("steps that Home Assistant reads differently stay apart", () => {
+  const combined = (first: string, second: string) =>
+    apply(
+      "combine",
+      "actions:\n¦" +
+        light("light.a", `    data:\n      value: ${first}\n`) +
+        light("light.b", `    data:\n      value: ${second}\n`),
+    );
+  assert.equal(combined("010", "10"), undefined);
+  assert.equal(combined("on", '"on"'), undefined);
+  assert.ok(combined("010", "010"));
+  assert.ok(combined("red", '"red"'));
+});
+
 const chain = `actions:
   - alias: Greet
     i¦f:

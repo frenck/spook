@@ -46,6 +46,7 @@ function setup(t: TestContext) {
   let linked = true;
   let mistakes: { start: number; end: number }[] = [];
   let asked = 0;
+  let fails = false;
   let shown: Diagnostic[] = [];
   const positionAt = (offset: number) => {
     const lines = text.slice(0, offset).split("\n");
@@ -88,6 +89,7 @@ function setup(t: TestContext) {
       result: { capabilities: ["editor.validate"] },
       async request(_: string, { config }: { config: { mode?: string } }) {
         asked++;
+        if (fails) throw new Error("Connection lost");
         const issue = {
           path: ["mode"],
           message: "Invalid mode",
@@ -128,6 +130,7 @@ function setup(t: TestContext) {
     lines: () => shown.map(({ range }) => range.start.line),
     unlink: () => (linked = false),
     asked: () => asked,
+    fail: () => (fails = true),
     mistake: (line: number) => {
       const start = text.split("\n").slice(0, line).join("\n").length + 1;
       mistakes = [{ start, end: start + 1 }];
@@ -167,6 +170,26 @@ test("an unfinished line keeps what is known about the other lines", async (t) =
   await h.edit("Kitchen", "Cellar");
   await h.edit("Hall", "[");
   assert.deepEqual(h.lines(), [7]);
+});
+
+test("an automation that cannot be checked keeps the findings in the others", async (t) => {
+  const h = setup(t);
+  await h.edit("Hall", "Hallway");
+  await h.edit("Kitchen", "Cellar");
+  assert.deepEqual(h.lines(), [3, 7]);
+  // What is in there is not sent.
+  await h.edit("Cellar", "!secret cellar");
+  assert.equal(h.asked(), 2);
+  assert.deepEqual(h.lines(), [3]);
+});
+
+test("a check that fails keeps the findings in the other automations", async (t) => {
+  const h = setup(t);
+  await h.edit("Hall", "Hallway");
+  await h.edit("Kitchen", "Cellar");
+  h.fail();
+  await h.edit("Cellar", "Kitchen");
+  assert.deepEqual(h.lines(), [3]);
 });
 
 test("a file that is no longer linked has no findings", async (t) => {

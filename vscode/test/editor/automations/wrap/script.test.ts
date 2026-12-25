@@ -72,6 +72,21 @@ for (const [name, marked, expected] of [
     { names: ["a"], why: "result" },
   ],
   [
+    "the trigger, in a template with a name of its own",
+    'actions:\n  - «delay: "{% set x = trigger.id %}{{ x }}"»\n',
+    { names: ["trigger"], why: "runtime" },
+  ],
+  [
+    "a wait that later steps look at",
+    'actions:\n  - «wait_template: "{{ x }}"»\n  - delay: "{{ wait.remaining }}"\n',
+    { names: ["wait"], why: "result" },
+  ],
+  [
+    "a result a later template may read",
+    'actions:\n  - «variables:\n      a: 1»\n  - delay: "{% set b = a %}{{ b }}"\n',
+    { names: ["a"], why: "result" },
+  ],
+  [
     "a stop",
     "actions:\n  - «if: []\n    then:\n      - stop: Done»\n",
     { names: ["stop"], why: "stop" },
@@ -81,11 +96,26 @@ for (const [name, marked, expected] of [
     assert.deepEqual(plan(marked).plan, expected);
   });
 
+test("a variable in a template with names of its own is passed along", () => {
+  const { plan: result } = plan(
+    `variables:
+  rooms: [hall]
+  hint: rooms
+actions:
+  - «delay: "{% for room in rooms %}{{ room }} 'hint' {{ 'hint' }}{% endfor %}"»
+`,
+  );
+  assert.deepEqual(result, { inputs: ["rooms"] });
+});
+
 test("what moves along with the steps is no reason to stay", () => {
   for (const marked of [
     'actions:\n  - «wait_template: "{{ x }}"\n  - delay: "{{ wait.remaining }}"»\n',
     'actions:\n  - «variables:\n      a: 1\n  - delay: "{{ a }}"»\n',
     'actions:\n  - «repeat:\n      count: 2\n      sequence:\n        - delay: "{{ repeat.index }}"»\n',
+    // The step after them has a wait of its own.
+    'actions:\n  - «wait_template: "{{ x }}"»\n  - wait_template: "{{ y }}"\n  - delay: "{{ wait.remaining }}"\n',
+    'actions:\n  - «delay: "{% set x = 1 %}{{ x }} trigger {{ y.trigger }}"»\n',
   ])
     assert.deepEqual(plan(marked).plan, { inputs: [] });
 });

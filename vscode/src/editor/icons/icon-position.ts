@@ -1,20 +1,27 @@
 import { isNode, isScalar, parseDocument, visit } from "yaml";
 import { iconId } from "./icon-catalog.ts";
 
+type Yaml = ReturnType<typeof parseDocument>;
+
 const fields = new Set(["icon", "state_icon", "icon_on", "icon_off"]);
 
-export function iconReferences(text: string) {
-  return collectIcons(text, "preview");
+// The tree of the text comes along when there is one already.
+export function iconReferences(text: string, tree?: () => Yaml) {
+  return collectIcons(text, "preview", tree);
 }
 
-export function iconValues(text: string) {
-  return collectIcons(text, "edit");
+export function iconValues(text: string, tree?: () => Yaml) {
+  return collectIcons(text, "edit", tree);
 }
 
-function collectIcons(text: string, mode: "preview" | "edit") {
+function collectIcons(
+  text: string,
+  mode: "preview" | "edit",
+  tree: () => Yaml = () => parseDocument(text, { stringKeys: true }),
+) {
   const icons: { name: string; start: number; end: number }[] = [];
   if (!text.includes("icon")) return icons;
-  const doc = parseDocument(text, { stringKeys: true });
+  const doc = tree();
   if (mode === "edit" && doc.errors.length) return icons;
   visit(doc, {
     Pair(_, { key, value }, parents) {
@@ -39,13 +46,12 @@ function collectIcons(text: string, mode: "preview" | "edit") {
         if (text.slice(start, end) !== value.value) return;
       }
       icons.push({ name: value.value, start, end });
-      if (mode === "preview" && icons.length >= 64) return visit.BREAK;
     },
   });
   return icons;
 }
 
-export function iconPosition(text: string, cursor: number) {
+export function iconPosition(text: string, cursor: number, tree?: () => Yaml) {
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
   const before = text.slice(line, cursor);
   // A quoted flow key can be followed immediately by a colon and an ID.
@@ -55,7 +61,7 @@ export function iconPosition(text: string, cursor: number) {
   const head = before.slice(startOfToken);
   const tail = /^[a-zA-Z0-9_:-]+/.exec(text.slice(cursor))?.[0] ?? "";
   if (iconId(head.replace(/^:/, "") + tail)) {
-    const icon = iconValues(text).find(
+    const icon = iconValues(text, tree).find(
       ({ start, end }) => start <= cursor && cursor <= end,
     );
     if (!icon) return;

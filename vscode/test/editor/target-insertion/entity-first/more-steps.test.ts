@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { scriptIdentities } from "../../../../src/editor/scripts/identities.ts";
 import { stepChoices } from "../../../../src/editor/target-insertion/entity-first/more-steps.ts";
 import type { Spoken } from "../../../../src/editor/target-insertion/entity-first/steps.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
@@ -247,6 +248,71 @@ test("a script runs by its own action, with its inputs", async () => {
       action: "script.movie",
       data: { scene: "$1" },
     });
+});
+
+test("a script that got another ID still runs by its own action", async () => {
+  // Movie night is called script.movie now, and script.movie is the action of
+  // another one.
+  const actions = {
+    ...services,
+    script: {
+      cinema: { name: "Movie night", fields: { seats: { required: true } } },
+      movie: { name: "Old", fields: { scene: { required: true } } },
+    },
+  };
+  const owned = (rows: [entity: string, key: string][]) =>
+    ({
+      ...data,
+      actions: async () => ({ services: actions, actions: [] }),
+      supportsScriptIdentities: true,
+      scripts: async () =>
+        scriptIdentities(
+          rows.map(([entity_id, script_key]) => ({
+            entity_id,
+            script_key,
+            ownership: "managed",
+          })),
+        ),
+    }) as unknown as HomeData;
+  const run = async (home: HomeData) =>
+    (await stepChoices(home, { query: "run movie night", slot } as Spoken))
+      .filter(({ operation }) => operation === "Run")
+      .map(({ entity, snippet }) => [entity, parse(snippet)[0]]);
+
+  assert.deepEqual(
+    await run(
+      owned([
+        ["script.movie", "cinema"],
+        ["script.old", "movie"],
+      ]),
+    ),
+    [["script.movie", { action: "script.cinema", data: { seats: "$1" } }]],
+  );
+  assert.deepEqual(await run(owned([["script.movie", "movie"]])), [
+    ["script.movie", { action: "script.movie", data: { scene: "$1" } }],
+  ]);
+
+  // Nobody can tell which one it is.
+  const unclear = owned([
+    ["script.movie", "cinema"],
+    ["script.cinema", "cinema"],
+  ]);
+  assert.deepEqual(await run(unclear), []);
+  assert.deepEqual(await run(owned([])), []);
+});
+
+test("the names are looked up once for all kinds of steps", async () => {
+  let reads = 0;
+  const counted = {
+    ...data,
+    entities: async () => {
+      reads++;
+      return states;
+    },
+  } as unknown as HomeData;
+  await stepChoices(counted, { query: "sofa 50%", slot } as Spoken);
+  // Once for the names, and once for what is in a room.
+  assert.equal(reads, 2);
 });
 
 test("a notification goes to a device by its name", async () => {

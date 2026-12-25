@@ -15,7 +15,7 @@ import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import { fold } from "../target-blocks.ts";
 import { targetSlot, type TargetSlot } from "../target-slot.ts";
-import { namedEntities, type Named } from "./named.ts";
+import type { Named } from "./named.ts";
 
 export type Spoken = { query: string; slot: TargetSlot };
 
@@ -162,20 +162,17 @@ export function spokenWords(query: string) {
 // Words that fit neither rule the entity out.
 export async function spokenChoices(
   data: HomeData,
-  { query, slot }: Spoken,
+  words: string[],
+  named: Named[],
+  { slot }: Spoken,
 ): Promise<SpokenChoice[]> {
-  const words = spokenWords(query);
-  if (!words) return [];
-
-  const [{ services }, named] = await Promise.all([
-    data.actions(),
-    namedEntities(data, words),
-  ]);
+  const { services } = await data.actions();
 
   const catalog = new Map<string, Operation[]>();
-  const found: (Named & { operations: Operation[] })[] = [];
-  for (const match of named) {
-    const { state, others } = match;
+  const choices: SpokenChoice[] = [];
+  let entities = 0;
+  for (const { state, target, others } of named) {
+    if (entities === entityLimit || choices.length >= choiceLimit) break;
     const domain = state.id.split(".")[0];
     let operations = catalog.get(domain);
     if (!operations) {
@@ -192,14 +189,7 @@ export async function spokenChoices(
       words.filter((word) => operation.search.split(" ").includes(word)).length;
     fitting.sort((a, b) => spoken(b) - spoken(a));
 
-    found.push({ ...match, operations: fitting });
-  }
-
-  const choices: SpokenChoice[] = [];
-  let entities = 0;
-  for (const { state, target, operations } of found) {
-    if (entities === entityLimit || choices.length >= choiceLimit) break;
-    const possible = operations
+    const possible = fitting
       .filter(({ meta }) => entityMatch(meta.target, state, target) === "yes")
       .slice(0, actionLimit);
     if (!possible.length) continue;

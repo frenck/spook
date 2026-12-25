@@ -205,6 +205,27 @@ test("problems move along with the text above them", (t) => {
   assert.deepEqual(h.lines(), [4, 8]);
 });
 
+test("a paste is measured once, however many problems are below it", (t) => {
+  const h = host(t);
+  h.problems.set(
+    uri,
+    Array.from({ length: 50 }, (_, index) => problem("Below", 10 + index)),
+  );
+  const pasted = "delay: 1\n".repeat(20);
+  const split = t.mock.method(String.prototype, "split");
+  h.fire("edit", {
+    document: h.editor.document,
+    contentChanges: [{ range: new Range(2, 0, 2, 0), text: pasted }],
+  });
+  const measured = split.mock.calls.filter(
+    (call) => String(call.this) === pasted,
+  );
+  split.mock.restore();
+  assert.equal(measured.length, 1);
+  assert.equal(h.lines()[0], 30);
+  assert.equal(h.lines().at(-1), 79);
+});
+
 test("Enter behind a problem finishes that line and keeps the problem in place", (t) => {
   const h = host(t);
   h.cursor(2);

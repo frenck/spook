@@ -1,6 +1,7 @@
 import { displayName } from "../../../connection/home.ts";
 import { compareText } from "../../../i18n.ts";
 import type { Entity } from "../../home/entities.ts";
+import { whileTyping } from "../../home/cache.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { fold } from "../../target-insertion/target-blocks.ts";
 import { namedEntities } from "../../target-insertion/entity-first/named.ts";
@@ -80,7 +81,9 @@ async function roomChoices(
 ): Promise<PartChoice[]> {
   const registry = await data.targets().catch(() => undefined);
   if (!registry?.members) return [];
-  const states = new Map((await data.entities()).map((e) => [e.id, e]));
+  const states = new Map(
+    (await data.entities(whileTyping)).map((e) => [e.id, e]),
+  );
 
   const result: PartChoice[] = [];
   for (const area of registry.list("area")) {

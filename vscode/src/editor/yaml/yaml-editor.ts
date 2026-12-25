@@ -281,7 +281,9 @@ export function registerYamlEditor(
   workspace.textDocuments.forEach(rememberScript);
   function refreshCallers(doc: TextDocument) {
     const script = rememberScript(doc);
-    if (!script) return;
+    // Nobody reads the inputs of a script that the home does not have yet. The
+    // home says it when it is there.
+    if (!script || script.isNew) return;
     invalidateScripts();
     for (const caller of workspace.textDocuments) {
       if (

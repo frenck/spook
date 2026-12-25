@@ -15,7 +15,8 @@ import { knownActions } from "../../home/action-catalog.ts";
 import { SpookTooOld } from "../../too-old.ts";
 import { draftTitle } from "../../workspace/changes/title.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
-import { calledScripts } from "./calls.ts";
+import { editorText } from "../../workspace/editor-text.ts";
+import { calledScripts, withOtherId } from "./calls.ts";
 import { scriptId } from "./script.ts";
 
 // A draft can call a script that is only a draft itself. Saved alone, it would
@@ -30,8 +31,6 @@ type Host = {
 
 type Kept = {
   key: string;
-  // The ID that somebody else calls it by, for a script.
-  id?: string;
   name: string;
   text: string;
   // The text this draft started from.
@@ -42,6 +41,12 @@ type Kept = {
   edited: number;
   open: () => Promise<TextDocument>;
 };
+
+// A script with the ID that somebody else calls it by.
+type Called = Kept & { id: string };
+
+// The call of a script that got another ID than it was called by.
+type NewId = { from: string; to: string };
 
 type Caller = { doc: TextDocument; draft: Draft; remote: Remote; text: string };
 
@@ -119,7 +124,7 @@ export function savedTogether({ files, current, save }: Host) {
       );
     }
 
-    const chain: Kept[] = [];
+    const chain: Called[] = [];
     const nowhere = new Map<string, string[]>();
     const seen = new Set([draft.key]);
     function follow(name: string, text: string, original = "") {
@@ -220,21 +225,23 @@ export function savedTogether({ files, current, save }: Host) {
   }
 
   // Everything that has to be there before this draft can be saved. It says
-  // whether the draft can go now, and which scripts were saved for it.
+  // whether the draft can go now, which scripts were saved for it, and the text
+  // that can go: the reviewed one, with the IDs that those scripts got.
   async function before(
     caller: Caller,
     check: () => void,
-  ): Promise<string[] | undefined> {
+  ): Promise<{ saved: string[]; text: string } | undefined> {
     const { doc, draft, remote, text } = caller;
+    const asIs = { saved: [], text };
     const calls = [...callsIn(text)];
-    if (!calls.length) return [];
+    if (!calls.length) return asIs;
 
     const scripts = (await draftsOf(remote.home, ["script"]))
       .filter(({ key }) => key.startsWith("new:"))
       .sort((a, b) => b.edited - a.edited);
     check();
     const original = callsIn(draft.original ?? "");
-    if (!scripts.length && calls.every((id) => original.has(id))) return [];
+    if (!scripts.length && calls.every((id) => original.has(id))) return asIs;
 
     // A home that still starts does not have everything yet.
     const raw = remote.starting
@@ -249,42 +256,55 @@ export function savedTogether({ files, current, save }: Host) {
       if (!(await callsNothing(remote, nowhere))) return;
       check();
     }
-    if (!chain.length) return [];
+    if (!chain.length) return asIs;
     const problem = inTheWay(remote, name, chain, known);
     if (problem) throw new Error(problem);
     if (!(await agreed(remote, name, chain))) return;
     check();
 
     const saved: string[] = [];
+    const newIds: NewId[] = [];
+    let expected = text;
     for (const script of chain) {
-      const key = await saveFirst(remote, name, script, saved);
+      const key = await saveFirst(remote, name, script, saved, newIds);
       if (key === undefined) return;
       saved.push(script.name);
 
       const { id } = script;
-      if (id !== undefined && id !== key && callsIn(doc.getText()).has(id))
+      if (id !== key) {
+        if (callsIn(doc.getText()).has(id))
+          throw new Error(
+            inHomeNow(remote, saved) + " " + stillCalls([name], id, key),
+          );
+        newIds.push({ from: id, to: key });
+        expected = withOtherId(expected, id, key);
+      }
+
+      // Anything else that changed meanwhile is not what somebody said yes to.
+      if (
+        current() !== remote ||
+        files.lookup(doc.uri) !== draft ||
+        doc.getText() !== expected
+      )
         throw new Error(
-          inHomeNow(remote, saved) + " " + stillCalls([name], id, key),
+          inHomeNow(remote, saved) +
+            " " +
+            t(
+              "“{0}” was not saved: the draft or connection changed. Save it again.",
+              name,
+            ),
         );
     }
-    if (current() !== remote || files.lookup(doc.uri) !== draft)
-      throw new Error(
-        inHomeNow(remote, saved) +
-          " " +
-          t(
-            "“{0}” was not saved: the draft or connection changed. Save it again.",
-            name,
-          ),
-      );
-    return saved;
+    return { saved, text: expected };
   }
 
   // Never sent twice from here. What is not sure stops all of it.
   async function saveFirst(
     remote: Remote,
     name: string,
-    script: Kept,
+    script: Called,
     saved: string[],
+    newIds: NewId[],
   ) {
     const already = saved.length ? inHomeNow(remote, saved) + " " : "";
     let draft: Draft | undefined;
@@ -296,6 +316,7 @@ export function savedTogether({ files, current, save }: Host) {
         throw new Error(
           t("An operation is already in progress for this draft."),
         );
+      checkUnchanged(script, doc.getText(), newIds);
       draft.busy = true;
       try {
         const key = await save(doc, draft);
@@ -327,6 +348,21 @@ export function savedTogether({ files, current, save }: Host) {
           name,
         ),
     );
+  }
+
+  // It can call a script that was saved just now under another ID, and somebody
+  // can have edited it since the question.
+  function checkUnchanged(script: Called, text: string, newIds: NewId[]) {
+    const now = callsIn(text);
+    let expected = script.text;
+    for (const { from, to } of newIds) {
+      if (now.has(from)) throw new Error(stillCalls([script.name], from, to));
+      expected = withOtherId(expected, from, to);
+    }
+    if (editorText(text) !== editorText(expected))
+      throw new Error(
+        t("The draft changed. Save again to publish the latest edit."),
+      );
   }
 
   function inHomeNow(remote: Remote, saved: string[]) {

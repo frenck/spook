@@ -231,8 +231,9 @@ function house() {
     closedScript,
     caller,
     disconnect: () => (connected = undefined),
-    before: (doc: Doc) =>
-      together.before(
+    // The names of the scripts that went first.
+    async before(doc: Doc) {
+      const ready = await together.before(
         {
           doc,
           draft: drafts.get(String(doc.uri))!,
@@ -240,7 +241,10 @@ function house() {
           text: doc.text,
         },
         () => {},
-      ),
+      );
+      if (ready) assert.equal(ready.text, doc.text);
+      return ready?.saved;
+    },
   };
 }
 
@@ -500,4 +504,70 @@ test("somebody who works on the script right now is not interrupted", async () =
   );
   assert.deepEqual(home.order, []);
   assert.equal(home.drafts.get("lights")!.busy, true);
+});
+
+test("an edit to the automation while its script is saved stops it", async () => {
+  const home = house();
+  home.newScript("lights", script("Evening lights"), "lights");
+  home.newScript("music", script("Music"), "music");
+  const doc = home.caller(calling("lights", "music"));
+  home.state.onSave = () => {
+    doc.text = doc.text.replace("alias: Evening", "alias: Night");
+    return "evening_lights";
+  };
+
+  await assert.rejects(
+    home.before(doc),
+    /^Error: One now has “Evening lights”\. “Evening” was not saved: the draft or connection changed\./,
+  );
+  // The next script waits too, because nobody agreed to this automation.
+  assert.deepEqual(home.order, ["save Evening lights"]);
+});
+
+test("a call that could not follow stops the script it is in", async () => {
+  const renamed = () => {
+    const home = house();
+    home.newScript("lights", script("Lights", "lamp"), "lights");
+    home.newScript("lamp", script("Renamed"), "lamp");
+    return home;
+  };
+
+  const works = renamed();
+  await works.before(works.caller(calling("lights")));
+  assert.deepEqual(works.order, ["save Renamed", "save Lights"]);
+  assert.equal(works.docs.get("lights")!.text, script("Lights", "renamed"));
+
+  const fails = renamed();
+  workspace.applyEdit = async () => false;
+  await assert.rejects(
+    fails.before(fails.caller(calling("lights"))),
+    /^Error: One now has “Renamed”\. “Lights” was not saved, so “Evening” was not saved either\. .*The call in “Lights” is still script\.lamp, but the new script got the ID script\.renamed/,
+  );
+  assert.deepEqual(fails.order, ["save Renamed"]);
+});
+
+test("a script that changed after the question is not saved unseen", async () => {
+  const home = house();
+  home.newScript("lights", script("Lights"), "lights");
+  home.newScript("music", script("Music"), "music");
+  home.state.onSave = () => {
+    home.docs.get("music")!.text = script("Music", "nowhere");
+    return "lights";
+  };
+
+  await assert.rejects(
+    home.before(home.caller(calling("lights", "music"))),
+    /“Music” was not saved, so “Evening” was not saved either\..*The draft changed\./,
+  );
+  assert.deepEqual(home.order, ["save Lights"]);
+});
+
+test("the data of an event stays as it is when a script gets another ID", async () => {
+  const { caller, together } = house();
+  const event =
+    "  - event: demo\n    event_data:\n      action: script.lights\n";
+  const doc = caller(calling("lights") + event);
+
+  await together.follow(home, "lights", "lamps");
+  assert.equal(doc.text, calling("lamps") + event);
 });

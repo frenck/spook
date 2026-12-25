@@ -4,11 +4,12 @@ import { mapping } from "../../../protocol/values.ts";
 import { domainName, readableKey } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
+import { whileTyping } from "../../home/cache.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";
-import { namedEntities } from "./named.ts";
+import { namedEntities, type Named } from "./named.ts";
 import { plainText } from "./rows.ts";
 import {
   operationsOf,
@@ -47,13 +48,10 @@ function accepts(
 // "hallway 50%", "thermostat 21": an entity and the value it should get.
 async function valueChoices(
   data: HomeData,
-  words: string[],
+  named: Named[],
   { slot }: Spoken,
 ): Promise<SpokenChoice[]> {
-  const [{ services }, named] = await Promise.all([
-    data.actions(),
-    namedEntities(data, words),
-  ]);
+  const { services } = await data.actions();
 
   const choices: SpokenChoice[] = [];
   let entities = 0;
@@ -108,7 +106,7 @@ type Place = {
 
 async function places(data: HomeData, words: string[]): Promise<Place[]> {
   const [states, registry] = await Promise.all([
-    data.entities(),
+    data.entities(whileTyping),
     data.targets().catch(() => undefined),
   ]);
   const byId = new Map(states.map((state) => [state.id, state]));
@@ -228,23 +226,36 @@ const running = new Set(["run", "start", "call", "script"]);
 async function scriptChoices(
   data: HomeData,
   words: string[],
+  named: Named[],
   { slot }: Spoken,
 ): Promise<SpokenChoice[]> {
   const about = words.filter((word) => !running.has(word));
-  const [{ services }, named] = await Promise.all([
+  if (!about.length) return [];
+  const known =
+    about.length === words.length ? named : await namedEntities(data, about);
+  const scripts = known.filter(
+    ({ state, others }) => state.id.startsWith("script.") && !others.length,
+  );
+  if (!scripts.length) return [];
+
+  // The action keeps the key of the script when its entity gets another ID.
+  // Another script can have that ID as its key by now.
+  const [{ services }, identities] = await Promise.all([
     data.actions(),
-    about.length ? namedEntities(data, about) : [],
+    data.supportsScriptIdentities
+      ? data.scripts().catch(() => undefined)
+      : undefined,
   ]);
-  return named.flatMap(({ state: { id, name }, others }) => {
-    if (!id.startsWith("script.") || others.length) return [];
-    if (!actionMetadata(services, id)) return [];
+  return scripts.flatMap(({ state: { id, name } }) => {
+    const action = data.supportsScriptIdentities ? identities?.action(id) : id;
+    if (!action || !actionMetadata(services, action)) return [];
     return [
       {
         entity: id,
         name: displayName(name, id) || id,
-        action: id,
+        action,
         operation: t("Run"),
-        snippet: stepSnippet(services, id, slot),
+        snippet: stepSnippet(services, action, slot),
       },
     ];
   });
@@ -301,11 +312,12 @@ export async function stepChoices(
   const words = spokenWords(spoken.query);
   if (!words) return [];
 
+  const named = await namedEntities(data, words);
   const [scripts, notifications, common, values, rooms] = await Promise.all([
-    scriptChoices(data, words, spoken),
+    scriptChoices(data, words, named, spoken),
     notifyChoices(data, words, spoken),
-    spokenChoices(data, spoken),
-    valueChoices(data, words, spoken),
+    spokenChoices(data, words, named, spoken),
+    valueChoices(data, named, spoken),
     placeChoices(data, words, spoken),
   ]);
   const entities = [...scripts, ...notifications, ...common, ...values];
