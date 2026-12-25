@@ -290,7 +290,7 @@ class ManagedEditor:
         config: dict[str, Any],
         context: Context,
         *,
-        check_access: Callable[[], None] | None = None,
+        check_access: Callable[[], None],
     ) -> CreateResult:
         """Assign a new identity and never replace an existing document."""
         alias = config.get(
@@ -309,8 +309,7 @@ class ManagedEditor:
             revision = await self._async_validate(hass, key, config)
 
             def guard(latest: Any) -> None:
-                if check_access is not None:
-                    check_access()
+                check_access()
                 self._check_available(hass, latest, key)
 
             await config_writing.async_commit(
@@ -371,7 +370,7 @@ class ManagedEditor:
         config: dict[str, Any],
         context: Context,
         *,
-        check_access: Callable[[], None] | None = None,
+        check_access: Callable[[], None],
     ) -> SaveResult:
         """Update an existing document only if the opened revision still matches."""
         async with config_writing.writing(hass):
@@ -387,8 +386,7 @@ class ManagedEditor:
             new_revision = await self._async_validate(hass, key, draft, before)
 
             def guard(latest: Any) -> None:
-                if check_access is not None:
-                    check_access()
+                check_access()
                 self._check_storage(latest)
                 # Python equality treats False and 0 as equal. Compare the exact
                 # stored revision again, including changes made during validation.

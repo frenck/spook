@@ -3,7 +3,6 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
-import asyncio
 from datetime import timedelta
 from hashlib import sha256
 import threading
@@ -23,10 +22,10 @@ from custom_components.spook.ectoplasms.spook.websocket.editor.folder.folder_upl
 )
 from custom_components.spook.writing.config_folder_files import MAX_FILE
 from pytest_homeassistant.common import async_fire_time_changed
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 from tests.writing.config_folder_home import everything
 
-from .folder_requests import NEW, data, seen, uploading
+from .folder_requests import NEW, aside, begin, data, seen, settle, uploading
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,38 +35,18 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-
-async def begin(client: MockHAClientWebSocket, path: str = "www/new.txt") -> str:
-    """Start an upload of six bytes, and send the first three."""
-    key = (await ask(client, uploading(start=path, size=6)))["result"]["upload"]
-    command = uploading(add=key, offset=0, data=data("abc"))
-    assert (await ask(client, command))["result"] == {"written": 3}
-    return key
-
-
-def drafts(home: Path) -> list[Path]:
-    """Return what is still being written."""
-    return list(home.rglob(".spook-*"))
-
-
-async def settle(hass: HomeAssistant, home: Path) -> None:
-    """Wait until what was written is gone."""
-    await hass.async_block_till_done()
-    for _ in range(50):
-        if not drafts(home):
-            return
-        await asyncio.sleep(0.02)
+FILE = "www/new.txt"
 
 
 async def test_upload(client: MockHAClientWebSocket, home: Path) -> None:
     """The file is there after the last step, and not before."""
-    key = await begin(client)
+    key = await begin(client, FILE)
     assert not (home / "www" / "new.txt").exists()
     await ask(client, uploading(add=key, offset=3, data=data("def")))
     result = (await ask(client, uploading(finish=key, expected=NEW)))["result"]
     assert result["hash"] == sha256(b"abcdef").hexdigest()
     assert (home / "www" / "new.txt").read_text("utf-8") == "abcdef"
-    assert not drafts(home)
+    assert not aside(home)
 
     # It is over: nothing can be added or finished again.
     for command in (
@@ -86,7 +65,7 @@ async def test_upload_over_a_file(client: MockHAClientWebSocket, home: Path) -> 
     finish = uploading(finish=key, expected=seen("<svg/>"))
     assert (await ask(client, finish))["result"] == {"refused": "changed"}
     assert (home / "www" / "floor.svg").read_text("utf-8") == "<other/>"
-    assert not drafts(home)
+    assert not aside(home)
 
 
 @pytest.mark.parametrize("offset", [0, 4])
@@ -95,7 +74,7 @@ async def test_part_missing(
 ) -> None:
     """A part that is not the next one ends it."""
     before = everything(home)
-    key = await begin(client)
+    key = await begin(client, FILE)
     command = uploading(add=key, offset=offset, data=data("d"))
     assert (await ask(client, command))["result"] == {"refused": "changed"}
     await settle(hass, home)
@@ -107,7 +86,7 @@ async def test_half(
 ) -> None:
     """Half a file never becomes one."""
     before = everything(home)
-    finish = uploading(finish=await begin(client), expected=NEW)
+    finish = uploading(finish=await begin(client, FILE), expected=NEW)
     assert (await ask(client, finish))["result"] == {"refused": "changed"}
     await settle(hass, home)
     assert everything(home) == before
@@ -118,7 +97,7 @@ async def test_stop(
 ) -> None:
     """Somebody who cancels leaves nothing behind."""
     before = everything(home)
-    stop = uploading(stop=await begin(client))
+    stop = uploading(stop=await begin(client, FILE))
     assert (await ask(client, stop))["result"] == {"done": True}
     await settle(hass, home)
     assert everything(home) == before
@@ -129,8 +108,8 @@ async def test_connection_lost(
 ) -> None:
     """Nor does a connection that goes halfway."""
     before = everything(home)
-    await begin(client)
-    assert drafts(home)
+    await begin(client, FILE)
+    assert aside(home)
     await client.close()
     await settle(hass, home)
     assert everything(home) == before
@@ -141,7 +120,7 @@ async def test_silence(
 ) -> None:
     """Nor one that stays open without a word."""
     before = everything(home)
-    await begin(client)
+    await begin(client, FILE)
     async_fire_time_changed(hass, utcnow() + timedelta(seconds=MAX_SILENCE + 1))
     await settle(hass, home)
     assert everything(home) == before
@@ -150,7 +129,7 @@ async def test_silence(
 @pytest.mark.parametrize("nothing", ["", "====", "="])
 async def test_empty_part(client: MockHAClientWebSocket, nothing: str) -> None:
     """Sending nothing is no way to keep a place."""
-    command = uploading(add=await begin(client), offset=3, data=nothing)
+    command = uploading(add=await begin(client, FILE), offset=3, data=nothing)
     answer = await ask(client, command)
     assert not answer["success"] or "refused" in answer["result"]
 
@@ -160,7 +139,7 @@ async def test_no_administrator_any_more(
 ) -> None:
     """Nor one of somebody who is no administrator any more halfway."""
     before = everything(home)
-    key = await begin(client)
+    key = await begin(client, FILE)
     user = next(user for user in await hass.auth.async_get_users() if user.is_admin)
     await hass.auth.async_update_user(user, group_ids=[GROUP_ID_READ_ONLY])
 
@@ -168,7 +147,7 @@ async def test_no_administrator_any_more(
         uploading(add=key, offset=3, data=data("def")),
         uploading(finish=key, expected=NEW),
     ):
-        assert (await ask(client, command))["error"]["code"] == "unauthorized"
+        assert await refusal(client, command) == "unauthorized"
 
     async_fire_time_changed(hass, utcnow() + timedelta(seconds=MAX_SILENCE + 1))
     await settle(hass, home)
@@ -183,7 +162,7 @@ async def test_spook_unloads(
 ) -> None:
     """And so does Spook when it goes."""
     before = everything(home)
-    await begin(client)
+    await begin(client, FILE)
     assert await hass.config_entries.async_unload(editor_home.entry_id)
     await settle(hass, home)
     assert everything(home) == before
@@ -195,7 +174,7 @@ async def test_somebody_else(
     client: MockHAClientWebSocket,
 ) -> None:
     """An upload belongs to the connection it started on."""
-    key = await begin(client)
+    key = await begin(client, FILE)
     other = await hass_ws_client(hass)
     await ask(other, CHECK)
     for command in (
@@ -238,7 +217,7 @@ async def test_limits_at_the_same_moment(
     [key] = [result["upload"] for result in results if "upload" in result]
     await ask(client, uploading(stop=key))
     await settle(hass, home)
-    assert not drafts(home)
+    assert not aside(home)
 
 
 async def test_connection_lost_at_the_start(

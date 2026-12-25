@@ -20,7 +20,6 @@ from custom_components.spook.writing.managed_editor import AUTOMATIONS, SCRIPTS
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     AUDIT,
-    CHECK,
     FILES,
     OWNERSHIP,
     SEARCH,
@@ -30,17 +29,13 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_files(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_files(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """List only editable addresses, without reading YAML dashboards or packages."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
     await saved.async_save({"views": [{"title": "Private"}]})
     yaml = LovelaceYAML(hass, "dash-yaml", {"filename": "private.yaml"})
@@ -78,11 +73,9 @@ async def test_files(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) ->
 
 
 async def test_listings_only_look(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """Every listing reads the same parsed file, so none may change it."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     shared = [await editor.async_files(hass) for editor in (AUTOMATIONS, SCRIPTS)]
     before = deepcopy(shared)
 
@@ -98,23 +91,17 @@ async def test_listings_only_look(
 
 
 async def test_files_without_scripts(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
+    client: MockHAClientWebSocket, tmp_path: Path
 ) -> None:
     """A missing scripts.yaml leaves the other folders available."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     (tmp_path / "scripts.yaml").unlink()
     assert (await ask(client, FILES))["result"] == [
         {"kind": "automation", "id": "automation.hallway", "key": "hall"}
     ]
 
 
-async def test_files_dashboard_conflict(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_files_dashboard_conflict(client: MockHAClientWebSocket) -> None:
     """A concurrent dashboard change leaves the rest of the catalog available."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     with (
         patch.object(DASHBOARDS, "paths", return_value=["broken", "working"]),
         patch.object(
@@ -143,14 +130,9 @@ async def test_files_dashboard_conflict(
     ids=["secret", "encoding", "syntax"],
 )
 async def test_unreadable_file(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    tmp_path: Path,
-    scripts: bytes,
+    client: MockHAClientWebSocket, tmp_path: Path, scripts: bytes
 ) -> None:
     """One file Spook cannot read leaves the others listed, and says so."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     (tmp_path / "scripts.yaml").write_bytes(scripts)
 
     assert (await ask(client, FILES))["result"] == [
@@ -163,12 +145,8 @@ async def test_unreadable_file(
     assert (await ask(client, AUDIT))["success"]
 
 
-async def test_item_without_id(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
-) -> None:
+async def test_item_without_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
     """A search that had to skip the automations does not look complete."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
         file.write("- alias: Pasted\n  triggers: []\n  actions: []\n")
 

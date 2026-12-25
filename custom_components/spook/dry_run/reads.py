@@ -33,13 +33,12 @@ class Reads:
     """The notes of one walk, in the order of the run, each once per step."""
 
     found: dict[Hashable, dict[str, Any]] = field(default_factory=dict)
-    #: How many more there were than are kept.
-    more: int = 0
+    #: Whether there were more than are kept.
+    more: bool = False
     #: The step the walk is at, by its path.
     step: str | None = None
     #: Whether what is read now is read by the walk.
     noting: bool = False
-    _left_out: set[Hashable] = field(default_factory=set)
 
     @contextmanager
     def at(self, step: str) -> Iterator[None]:
@@ -68,8 +67,7 @@ class Reads:
         if key in self.found:
             return
         if len(self.found) >= MOST:
-            self._left_out.add(key)
-            self.more = len(self._left_out)
+            self.more = True
             return
         self.found[key] = {"step": self.step, **said}
 

@@ -15,7 +15,7 @@ from homeassistant.setup import async_setup_component
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -90,11 +90,8 @@ async def test_last_listener(
     assert not script.breakpoint_list(hass)
 
 
-@pytest.mark.usefixtures("editor_home")
-async def test_cancel(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_cancel(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Unsubscribe drops the listener and releases a paused script."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     subscription = await ask(client, SUBSCRIBE)
     script.breakpoint_set(hass, KEY, "*", NODE)
     async with asyncio.timeout(5), asyncio.TaskGroup() as group:
@@ -112,14 +109,12 @@ async def test_cancel(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
 @pytest.mark.parametrize("unload", [True, False])
 async def test_agreement_ends(
     hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     editor_home: ConfigEntry,
     *,
     unload: bool,
 ) -> None:
     """A replacement handshake or unload releases the subscription immediately."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     subscription = await ask(client, SUBSCRIBE)
     script.breakpoint_set(hass, KEY, "*", NODE)
     async with asyncio.timeout(5):
@@ -135,13 +130,8 @@ async def test_agreement_ends(
         assert not script.breakpoint_list(hass)
 
 
-@pytest.mark.usefixtures("editor_home")
-async def test_scope_bounds(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_scope_bounds(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Bound even cyclic data. A hit outside the action context gets no scope."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     await ask(client, SUBSCRIBE)
     async_dispatcher_send(
         hass, script.SCRIPT_BREAKPOINT_HIT, "script.other", "ignored", NODE
@@ -171,13 +161,8 @@ async def test_scope_bounds(
         assert "42" not in [row["value"] for row in scope[1]["children"][0]["children"]]
 
 
-@pytest.mark.usefixtures("editor_home")
-async def test_serial_scope(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_serial_scope(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Verify which live bindings the adapter can share with enclosing actions."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     await ask(client, SUBSCRIBE)
     trace.trace_clear()
     trace.trace_id_set((KEY, "serial"))
@@ -201,13 +186,10 @@ async def test_serial_scope(
     assert "repeat" not in root
 
 
-@pytest.mark.usefixtures("editor_home")
 async def test_unverified_parallel_scope(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """A trace without the matching live script run must still deliver the hit."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     await ask(client, SUBSCRIBE)
     node = "sequence/0/parallel/0/sequence/0"
     trace.trace_clear()

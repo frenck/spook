@@ -60,6 +60,7 @@ from ..recorder_database.questions import (
 )
 from ..references.attribute_checking import recorder_metadata_ids
 from .calls import as_list, call_of, entities_targeted, step_kind
+from .trace_runs import moment_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -115,15 +116,6 @@ class WhyError(Exception):
         """Keep the reason next to the message."""
         super().__init__(message)
         self.reason = reason
-
-
-def moment_of(value: Any) -> datetime | None:
-    """Return a moment from a trace, which holds it as a datetime or a string."""
-    if isinstance(value, datetime):
-        return value
-    if isinstance(value, str):
-        return dt_util.parse_datetime(value)
-    return None
 
 
 def _plain(value: Any) -> Any:
@@ -815,19 +807,15 @@ def calls_before(
 
 
 def acted_on(
-    hass: HomeAssistant,
-    run: Run,
-    change: Change,
-    traces: dict[str, list[BaseTrace]],
+    calls: list[tuple[str, str, datetime | None]], change: Change
 ) -> tuple[str, str] | None:
-    """Return the action and step of a run that made a change, if one did.
+    """Return which of the calls before a change made it: its action and step.
 
     The last call on the entity before the change: a run can turn a light
     on and later off, and only one of those made the change asked about.
     When a call has no moment in the trace, or two share the last one, the
     order says nothing, and then no call is named.
     """
-    calls = calls_before(hass, run, change, traces)
     if not calls or (len(calls) > 1 and any(when is None for *_, when in calls)):
         return None
 

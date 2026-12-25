@@ -59,7 +59,7 @@ _ENDED: Final = {
 _NO_MOMENT: Final = datetime.min.replace(tzinfo=dt_util.UTC)
 
 
-def _moment(value: Any) -> datetime | None:
+def moment_of(value: Any) -> datetime | None:
     """Return a moment from a trace, which holds it as a datetime or a string."""
     if isinstance(value, datetime):
         return value
@@ -75,7 +75,7 @@ def steps(trace: BaseTrace) -> list[dict[str, Any]]:
         for elements in (trace.as_extended_dict().get("trace") or {}).values()
         for step in elements
     ]
-    ran.sort(key=lambda step: _moment(step.get("timestamp")) or _NO_MOMENT)
+    ran.sort(key=lambda step: moment_of(step.get("timestamp")) or _NO_MOMENT)
     return ran
 
 
@@ -85,12 +85,12 @@ def started(trace: BaseTrace) -> datetime:
     A live trace holds a datetime, a restored one the string JSON made of
     it. Compared as text, those two sort wrong on the same day.
     """
-    return _moment(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
+    return moment_of(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
 
 
 def finished(trace: BaseTrace) -> datetime | None:
     """Return when a run finished, None while it is still running."""
-    return _moment(trace.as_short_dict()["timestamp"]["finish"])
+    return moment_of(trace.as_short_dict()["timestamp"]["finish"])
 
 
 def _stop_step(ran: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -132,8 +132,8 @@ def _failed_at(
 def run_summary(trace: BaseTrace) -> JsonObjectType:
     """Return how one run went, short: never the variables or the config."""
     short = trace.as_short_dict()
-    start = _moment(short["timestamp"]["start"])
-    finish = _moment(short["timestamp"]["finish"])
+    start = moment_of(short["timestamp"]["start"])
+    finish = moment_of(short["timestamp"]["finish"])
     ran = steps(trace)
 
     row: JsonObjectType = {

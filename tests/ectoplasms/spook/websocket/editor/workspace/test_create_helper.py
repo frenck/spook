@@ -16,7 +16,6 @@ from tests.ectoplasms.spook.websocket.editor.requests import CHECK, CREATE_HELPE
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 GUESTS = "input_boolean.guests"
@@ -39,17 +38,12 @@ NEEDS: dict[str, dict[str, Any]] = {
 
 @pytest.fixture(name="client")
 async def fixture_client(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    editor_home: ConfigEntry,
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect an editor to a home that has toggles."""
-    _ = editor_home
     assert await async_setup_component(
         hass, "input_boolean", {"input_boolean": {"from_yaml": None}}
     )
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

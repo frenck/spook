@@ -16,7 +16,7 @@ from pytest_homeassistant.common import async_mock_service
 from custom_components.spook.dry_run.doors import door
 from custom_components.spook.dry_run.editor import Question, async_editor_dry_run
 
-from .conftest import automation
+from .conftest import automation, editor_run
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -52,14 +52,6 @@ def _what_opens(hass: HomeAssistant) -> None:
         ("script", "leave"),
     ):
         async_mock_service(hass, domain, action)
-
-
-async def _run(hass: HomeAssistant, *steps: Any, **more: Any) -> dict[str, Any]:
-    """Return the walk of these steps."""
-    answer = await async_editor_dry_run(
-        hass, Question(kind="automation", config=automation(*steps), **more)
-    )
-    return answer["run"]
 
 
 def _names(found: list[dict[str, Any]]) -> list[Any]:
@@ -98,7 +90,7 @@ def test_what_an_entity_opens(
 
 async def test_what_the_run_reaches(hass: HomeAssistant) -> None:
     """Test what it surely reaches, with what the call does to it."""
-    run = await _run(
+    run = await editor_run(
         hass,
         HALL,
         UNLOCK,
@@ -122,7 +114,7 @@ async def test_one_behind_a_group_or_an_area(hass: HomeAssistant) -> None:
     registry.async_update_entity(lock.entity_id, area_id=area.id)
     hass.states.async_set(lock.entity_id, "locked")
 
-    run = await _run(
+    run = await editor_run(
         hass,
         {"action": "cover.open_cover", "target": {"entity_id": "cover.all"}},
         {"action": "lock.unlock", "target": {"area_id": area.id}},
@@ -169,7 +161,7 @@ async def test_what_the_run_may_reach(
     hass: HomeAssistant, step: dict[str, Any], found: list[Any]
 ) -> None:
     """Test a step Spook cannot tell says what it can open."""
-    run = await _run(hass, step)
+    run = await editor_run(hass, step)
 
     assert run["end"]["how"] == "cannot_tell"
     assert run["doors"] == []
@@ -182,7 +174,7 @@ async def test_only_what_can_still_come(hass: HomeAssistant) -> None:
     unknown = {"condition": "template", "value_template": "{{ trigger.x }}"}
     garage = {"action": "cover.open_cover", "target": {"entity_id": "cover.garage"}}
 
-    run = await _run(
+    run = await editor_run(
         hass,
         {"if": [DOOR_OPEN], "then": [stop, garage], "else": [UNLOCK]},
         {"action": "lock.unlock", "target": {"entity_id": "all"}},
@@ -193,7 +185,7 @@ async def test_only_what_can_still_come(hass: HomeAssistant) -> None:
     ]
 
     # At the conditions of an option, that one and the ones after it can come.
-    run = await _run(
+    run = await editor_run(
         hass,
         {
             "choose": [
@@ -230,12 +222,12 @@ async def test_one_handed_over(hass: HomeAssistant) -> None:
     """Test a lock in the data of a call is told, as what may be."""
     async_mock_service(hass, "guard", "watch")
 
-    run = await _run(
+    run = await editor_run(
         hass, {"action": "guard.watch", "data": {"lock_entity": "lock.front"}}
     )
     assert run["may_reach"][0]["why"]["code"] == "handed_over"
 
-    run = await _run(
+    run = await editor_run(
         hass, {"action": "guard.watch", "data": {"lock_entity": "{{ trigger.x }}"}}
     )
     assert run["may_reach"][0]["why"]["code"] == "step_hands_over"
@@ -247,7 +239,9 @@ async def test_none_is_ever_left_out(hass: HomeAssistant) -> None:
     for number in range(LOCKS):
         hass.states.async_set(f"lock.door_{number}", "locked")
 
-    run = await _run(hass, {"action": "lock.unlock", "target": {"entity_id": "all"}})
+    run = await editor_run(
+        hass, {"action": "lock.unlock", "target": {"entity_id": "all"}}
+    )
 
     assert len(run["doors"]) == LOCKS + 1
     assert len(run["steps"][0]["entities"]) < LOCKS

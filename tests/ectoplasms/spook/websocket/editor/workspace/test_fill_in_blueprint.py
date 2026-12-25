@@ -14,17 +14,12 @@ from custom_components.spook.ectoplasms.spook.editor.blueprints import Blueprint
 from custom_components.spook.ectoplasms.spook.websocket.editor.workspace import (
     fill_in_blueprint,
 )
-from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
-    FILL_IN_BLUEPRINT,
-    ask,
-)
+from tests.ectoplasms.spook.websocket.editor.requests import FILL_IN_BLUEPRINT, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.auth.models import User
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 MOTION = """blueprint:
@@ -72,12 +67,9 @@ sequence:
 
 @pytest.fixture(name="client")
 async def fixture_client(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    editor_home: ConfigEntry,
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect an editor to a home with a blueprint of each kind."""
-    _ = editor_home
 
     def write() -> None:
         folder = Path(hass.config.path("blueprints"))
@@ -89,8 +81,6 @@ async def fixture_client(
             (folder / path).write_text(text, encoding="utf-8")
 
     await hass.async_add_executor_job(write)
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

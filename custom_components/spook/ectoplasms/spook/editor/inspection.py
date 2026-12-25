@@ -12,8 +12,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
-from ....base.websocket import ERR_NOT_LOADED, async_end_with_spook
-from ....const import DOMAIN
+from ....base.websocket import async_end_with_spook, spook_entry
 from ....frontend.draft_panel import async_show_draft_panel
 from .session import editor_request
 
@@ -157,10 +156,7 @@ def async_inspect(
     """Bind this subscription until disconnect, unsubscribe or Spook unload."""
     if not _async_allowed(hass, connection, msg):
         return
-    if not (entries := hass.config_entries.async_loaded_entries(DOMAIN)):
-        connection.send_error(
-            msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
-        )
+    if (entry := spook_entry(hass, connection, msg["id"])) is None:
         return
     endpoints = hass.data.setdefault(_ENDPOINTS, {})
     side = msg["side"]
@@ -199,7 +195,7 @@ def async_inspect(
             websocket_api.event_message(endpoint.subscription, {"not_loaded": True})
         )
 
-    remove_unload = async_end_with_spook(hass, _SUBSCRIPTIONS, entries[0], unload)
+    remove_unload = async_end_with_spook(hass, _SUBSCRIPTIONS, entry, unload)
     connection.subscriptions[endpoint.subscription] = stop
     connection.send_result(endpoint.subscription)
     if editor and endpoint.preview:

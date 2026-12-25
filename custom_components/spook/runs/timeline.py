@@ -49,7 +49,7 @@ from ..recorder_database.questions import (
     recorder_can_answer,
     recorder_stopped,
 )
-from .arguments import DEFAULT_WINDOW, as_time
+from .arguments import DEFAULT_WINDOW, as_time, exact_time
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -262,15 +262,10 @@ def _window(
         window.notes.append(
             "An area or the whole house is read one day at a time, so the "
             f"window starts at {as_time(window.start)}. Ask again with "
-            f"start_time '{_exact_time(asked_start)}' and end_time "
-            f"'{_exact_time(window.start)}' for the part before."
+            f"start_time '{exact_time(asked_start)}' and end_time "
+            f"'{exact_time(window.start)}' for the part before."
         )
     return window
-
-
-def _exact_time(moment: datetime) -> str:
-    """Return a moment as local ISO 8601, down to the microsecond."""
-    return dt_util.as_local(moment).isoformat()
 
 
 def _not_after(timestamp: float) -> datetime:
@@ -345,7 +340,7 @@ def _entry_row(
     row: JsonObjectType = {
         # To the microsecond: spook__why takes this moment, and a moment
         # cut to the second can be before the change it is about.
-        "when": _exact_time(dt_util.utc_from_timestamp(entry["when"])),
+        "when": exact_time(dt_util.utc_from_timestamp(entry["when"])),
     }
 
     entity_id = entry.get(ATTR_ENTITY_ID)
@@ -408,11 +403,11 @@ def _next(left_out: int, oldest_shown: dict[str, Any], window: _Window) -> str:
     With the start of this window: left out, the next call would count a
     day back from its own end, and leave the window that was asked about.
     """
-    moment = _exact_time(_not_after(oldest_shown["when"]))
+    moment = exact_time(_not_after(oldest_shown["when"]))
     entries = "entry is" if left_out == 1 else "entries are"
     return (
         f"{left_out} earlier {entries} left out, the most recent are shown. "
-        f"Ask again with start_time '{_exact_time(window.start)}' and end_time "
+        f"Ask again with start_time '{exact_time(window.start)}' and end_time "
         f"'{moment}' for the ones before these, or narrow the window."
     )
 
@@ -581,8 +576,8 @@ async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
         answer["next"] = _next(cut, shown[0], window)
         # The same two moments, for whoever pages on without reading.
         answer["next_page"] = {
-            "start_time": _exact_time(window.start),
-            "end_time": _exact_time(_not_after(shown[0]["when"])),
+            "start_time": exact_time(window.start),
+            "end_time": exact_time(_not_after(shown[0]["when"])),
         }
 
     if len(shown) > limit:

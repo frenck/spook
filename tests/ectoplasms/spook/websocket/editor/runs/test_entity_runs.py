@@ -10,22 +10,16 @@ from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.setup import async_setup_component
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ENTITY_RUNS, ask
+from tests.ectoplasms.spook.websocket.editor.requests import ENTITY_RUNS, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_entity_runs(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_entity_runs(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Find explicit targets from actual live traces, omitting service payloads."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     assert (await ask(client, ENTITY_RUNS))["result"] == {"runs": [], "limited": False}
     assert await async_setup_component(hass, "trace", {})
     async_mock_service(hass, "light", "turn_on")
@@ -53,12 +47,10 @@ async def test_entity_runs(
 
 
 async def test_entity_run_evidence(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """Distinguish a shared context from a configured but unreached action."""
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     hass.states.async_set("light.hall", "on")
     context = hass.states.get("light.hall").context.id
     summaries = [
@@ -133,16 +125,10 @@ async def test_entity_run_evidence(
 
 @pytest.mark.parametrize(("count", "limited"), [(25, False), (26, True)])
 async def test_ordered_target_visits(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    count: int,
-    *,
-    limited: bool,
+    hass: HomeAssistant, client: MockHAClientWebSocket, count: int, *, limited: bool
 ) -> None:
     """Bound visits across paths, retaining shared context but no private data."""
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     hass.states.async_set("light.hall", "off")
     context = hass.states.get("light.hall").context
     summary = {

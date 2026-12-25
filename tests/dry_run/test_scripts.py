@@ -10,10 +10,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.dry_run import DryRunError, scripts, walk as walking
-from custom_components.spook.dry_run.editor import Question, async_editor_dry_run
 from custom_components.spook.dry_run.why import why
 
-from .conftest import automation, dry_run
+from .conftest import AFTER, automation, dry_run, editor_run, say
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,14 +24,6 @@ GUEST_ON: Final = {"action": "input_boolean.turn_on", "target": {"entity_id": GU
 IS_GUEST: Final = {"condition": "state", "entity_id": GUEST, "state": "off"}
 WAITS: Final = {"wait_template": "{{ is_state('switch.coffee', 'on') }}"}
 BROKEN: Final = "{{ nowhere.near }}"
-
-
-def _say(message: Any) -> dict[str, Any]:
-    """Return a step that says something."""
-    return {"action": "notify.phone", "data": {"message": message}}
-
-
-AFTER: Final = _say("After")
 
 
 def _start(*names: str, **variables: Any) -> dict[str, Any]:
@@ -56,14 +47,6 @@ async def _have(hass: HomeAssistant, **written: Any) -> None:
             }
         },
     )
-
-
-async def _run(hass: HomeAssistant, *steps: Any) -> dict[str, Any]:
-    """Return the walk of these steps."""
-    answer = await async_editor_dry_run(
-        hass, Question(kind="automation", config=automation(*steps))
-    )
-    return answer["run"]
 
 
 def _said(run: dict[str, Any]) -> list[Any]:
@@ -90,15 +73,15 @@ async def test_a_script_gets_its_fields_and_gives_its_response(
         wake={
             "variables": {"level": 1, "own": "{{ level + 1 }}"},
             "sequence": [
-                _say("{{ [level, own, mine is defined, this.entity_id] }}"),
+                say("{{ [level, own, mine is defined, this.entity_id] }}"),
                 {"variables": {"answer": {"level": "{{ level }}"}}},
                 {"stop": "Done", "response_variable": "answer"},
-                _say("Never"),
+                say("Never"),
             ],
         },
     )
 
-    run = await _run(
+    run = await editor_run(
         hass,
         {"variables": {"mine": 3}},
         {
@@ -106,8 +89,8 @@ async def test_a_script_gets_its_fields_and_gives_its_response(
             "data": {"level": "{{ mine * 2 }}"},
             "response_variable": "woken",
         },
-        _say("{{ woken.level }}"),
-        _say("{{ own is defined }}"),
+        say("{{ woken.level }}"),
+        say("{{ own is defined }}"),
     )
 
     # Its own variables never take the place of what it is called with.
@@ -169,10 +152,10 @@ async def test_a_script_that_ends_early_ends_only_itself(
     """Test whoever called it goes on, with a response that is empty."""
     await _have(hass, wake=[last])
 
-    run = await _run(
+    run = await editor_run(
         hass,
         {"action": "script.wake", "response_variable": "woken"},
-        _say("{{ woken }}"),
+        say("{{ woken }}"),
     )
 
     assert run["end"] == {"how": "finished"}
@@ -187,7 +170,7 @@ async def test_a_script_that_ends_early_ends_only_itself(
         ({"wait_template": BROKEN}, False),
         # Home Assistant lets the data of a call go wrong, and also a mistake
         # it does not expect.
-        (_say(BROKEN), True),
+        (say(BROKEN), True),
         ({"repeat": {"count": "{{ [1] }}", "sequence": [AFTER]}}, True),
     ],
 )
@@ -197,11 +180,13 @@ async def test_what_goes_wrong_in_a_script_goes_wrong_for_the_caller(
     """Test the run ends at the step that calls it."""
     await _have(hass, wake=[last])
 
-    run = await _run(hass, {"action": "script.wake"}, AFTER)
+    run = await editor_run(hass, {"action": "script.wake"}, AFTER)
     assert (run["end"]["how"], run["end"]["at"]) == ("error", "action/0")
     assert _came_of(run)["end"]["at"] == "action/0/script.wake/sequence/0"
 
-    run = await _run(hass, {"action": "script.wake", "continue_on_error": True}, AFTER)
+    run = await editor_run(
+        hass, {"action": "script.wake", "continue_on_error": True}, AFTER
+    )
     assert run["end"]["how"] == ("finished" if passes else "error")
     # Said at the call, and not as a step of its own.
     assert len([step for step in run["steps"] if step["path"] == "action/0"]) == 1
@@ -210,9 +195,9 @@ async def test_what_goes_wrong_in_a_script_goes_wrong_for_the_caller(
 
 async def test_a_field_that_is_not_known(hass: HomeAssistant) -> None:
     """Test the script runs without knowing it, and says so where it reads it."""
-    await _have(hass, wake=[_say("{{ level }}"), _say("{{ room }}")])
+    await _have(hass, wake=[say("{{ level }}"), say("{{ room }}")])
 
-    run = await _run(
+    run = await editor_run(
         hass,
         {"action": "script.wake", "data": {"level": "{{ trigger.x }}", "room": 1}},
     )
@@ -236,9 +221,9 @@ async def test_fields_nobody_knows_the_names_of(
     hass: HomeAssistant, step: dict[str, Any]
 ) -> None:
     """Test it does not walk a script as if it was given nothing."""
-    await _have(hass, wake=[_say("{{ level | default('none') }}")])
+    await _have(hass, wake=[say("{{ level | default('none') }}")])
 
-    run = await _run(hass, step)
+    run = await editor_run(hass, step)
 
     assert _said(run) == []
     codes = [run["end"].get("why", {}).get("code")]
@@ -253,7 +238,7 @@ async def test_a_script_by_another_name(hass: HomeAssistant) -> None:
     )
     await _have(hass, wake=[AFTER])
 
-    run = await _run(hass, {"action": "script.wake"})
+    run = await editor_run(hass, {"action": "script.wake"})
 
     assert _came_of(run)["entity_id"] == "script.good_morning"
     assert run["steps"][1]["path"] == "action/0/script.good_morning/sequence/0"
@@ -281,7 +266,7 @@ async def test_a_script_that_calls_itself(
     """Test it stops there, directly and through another one."""
     await _have(hass, **written)
 
-    run = await _run(hass, {"action": "script.wake"}, AFTER)
+    run = await editor_run(hass, {"action": "script.wake"}, AFTER)
 
     reasons = [run["end"].get("why"), *run["unsure"]]
     calls_itself = {
@@ -308,10 +293,10 @@ async def test_scripts_that_go_too_deep(hass: HomeAssistant) -> None:
     chain = {f"s{number}": [{"action": f"script.s{number + 1}"}] for number in range(9)}
     await _have(hass, **chain, s9=[AFTER, {"action": "script.s10"}], s10=[AFTER])
 
-    run = await _run(hass, {"action": "script.s1"})
+    run = await editor_run(hass, {"action": "script.s1"})
     assert run["end"] == {"how": "finished"}
 
-    run = await _run(hass, {"action": "script.s0"})
+    run = await editor_run(hass, {"action": "script.s0"})
     assert _said(run) == ["After"]
     assert run["end"]["why"] == {
         "code": "scripts_too_deep",
@@ -326,7 +311,7 @@ async def test_scripts_with_more_steps_than_anybody_reads(
     monkeypatch.setattr(walking, "MOST_STEPS", 3)
     await _have(hass, wake=[AFTER, AFTER])
 
-    run = await _run(hass, *[{"action": "script.wake"}] * 3)
+    run = await editor_run(hass, *[{"action": "script.wake"}] * 3)
 
     assert run["end"]["at"] == "action/2"
     assert run["end"]["why"]["code"] == "too_many_steps"
@@ -343,7 +328,7 @@ async def test_a_script_spook_cannot_read(
         raise DryRunError(why("invalid_no_reason"))
 
     monkeypatch.setattr(scripts, "async_validated", _refuse)
-    run = await _run(hass, {"action": "script.wake"})
+    run = await editor_run(hass, {"action": "script.wake"})
 
     assert run["end"]["at"] == "action/0"
     assert run["end"]["why"]["code"] == "script_unreadable"
@@ -354,11 +339,11 @@ async def test_a_script_spook_cannot_read(
 
 async def test_a_script_nobody_waits_for(hass: HomeAssistant) -> None:
     """Test it is walked, and what either of them changes is not known after."""
-    await _have(hass, wake=[IS_GUEST, GUEST_ON, _say("{{ states('switch.coffee') }}")])
-    lounge = _say("{{ states('light.lounge') }}")
-    guest = _say(f"{{{{ states('{GUEST}') }}}}")
+    await _have(hass, wake=[IS_GUEST, GUEST_ON, say("{{ states('switch.coffee') }}")])
+    lounge = say("{{ states('light.lounge') }}")
+    guest = say(f"{{{{ states('{GUEST}') }}}}")
 
-    run = await _run(hass, _start("wake"), lounge, guest)
+    run = await editor_run(hass, _start("wake"), lounge, guest)
 
     # It may be later than the steps after it, that do who knows what. And
     # those know the lounge, which it leaves alone, but not the guests.
@@ -371,16 +356,16 @@ async def test_a_script_nobody_waits_for(hass: HomeAssistant) -> None:
     }
 
     # With nothing after it, nobody is in its way.
-    run = await _run(hass, _start("wake"))
+    run = await editor_run(hass, _start("wake"))
     assert _said(run) == ["off"]
     assert run["unsure"] == []
 
 
 async def test_a_wait_in_a_script_nobody_waits_for(hass: HomeAssistant) -> None:
     """Test no time goes by for whoever started it."""
-    await _have(hass, wake=[{"delay": 60}, _say("{{ now() }}")])
+    await _have(hass, wake=[{"delay": 60}, say("{{ now() }}")])
 
-    run = await _run(hass, _start("wake"), IS_GUEST, _say("{{ now().year }}"))
+    run = await editor_run(hass, _start("wake"), IS_GUEST, say("{{ now().year }}"))
 
     assert run["end"] == {"how": "finished"}
     assert _said(run)[0] is None
@@ -391,7 +376,7 @@ async def test_a_script_beside_that_cannot_be_told(hass: HomeAssistant) -> None:
     """Test the run goes on, and knows nothing of the house from there."""
     await _have(hass, wake=[{"scene": "scene.evening"}])
 
-    run = await _run(hass, _start("wake"), AFTER, IS_GUEST)
+    run = await editor_run(hass, _start("wake"), AFTER, IS_GUEST)
 
     assert _said(run) == ["After"]
     assert _came_of(run)["end"]["why"]["code"] == "scene_not_walked"
@@ -402,9 +387,9 @@ async def test_a_script_beside_that_cannot_be_told(hass: HomeAssistant) -> None:
 
 async def test_what_goes_wrong_beside_a_run_stays_there(hass: HomeAssistant) -> None:
     """Test nobody who does not wait hears of it."""
-    await _have(hass, wake=[_say(BROKEN)])
+    await _have(hass, wake=[say(BROKEN)])
 
-    run = await _run(hass, _start("wake"), AFTER)
+    run = await editor_run(hass, _start("wake"), AFTER)
 
     assert _came_of(run)["end"]["how"] == "error"
     assert run["end"] == {"how": "finished"}
@@ -419,13 +404,13 @@ async def test_a_notification_a_script_beside_touches(hass: HomeAssistant) -> No
     }
     await _have(hass, wake=[create])
 
-    run = await _run(hass, _start("wake"), create)
+    run = await editor_run(hass, _start("wake"), create)
 
     verdict = run["steps"][-1]["verdict"]
     assert verdict["is"] == "unknown"
     assert verdict["why"]["code"] == "step_starts"
 
-    run = await _run(hass, {"action": "script.wake"}, create)
+    run = await editor_run(hass, {"action": "script.wake"}, create)
     assert run["steps"][-1]["verdict"] == {"is": "already"}
 
 
@@ -461,7 +446,7 @@ async def test_a_script_that_runs_already(
     await _with_one_that_runs(hass, **more)
 
     for step in ({"action": "script.wake"}, _start("wake")):
-        run = await _run(hass, step, _say("Next"))
+        run = await editor_run(hass, step, say("Next"))
 
         assert _said(run)[-1:] == (["After", "Next"] if starts else ["Next"])[-1:]
         script = _came_of(run)
@@ -482,7 +467,7 @@ async def test_a_script_that_waits_its_turn(hass: HomeAssistant) -> None:
     """Test the house is not known after somebody else is done first."""
     await _with_one_that_runs(hass, mode="queued", max=2)
 
-    run = await _run(hass, {"action": "script.wake"}, IS_GUEST)
+    run = await editor_run(hass, {"action": "script.wake"}, IS_GUEST)
 
     assert run["end"]["why"]["facts"]["because"]["code"] == "step_waits"
     assert _came_of(run)["waits"] is True
@@ -493,7 +478,7 @@ async def test_a_script_that_is_full(hass: HomeAssistant) -> None:
     await _with_one_that_runs(hass, mode="parallel", max=2)
     await _start_for_real(hass)
 
-    run = await _run(hass, {"action": "script.wake"})
+    run = await editor_run(hass, {"action": "script.wake"})
 
     assert _came_of(run)["not_started"]["facts"]["mode"] == "parallel"
 
@@ -514,7 +499,7 @@ async def test_a_script_this_run_started_itself(
     await _have(hass, wake={"sequence": [AFTER], **more})
     call = {"action": "script.wake"}
 
-    run = await _run(hass, _start("wake"), call)
+    run = await editor_run(hass, _start("wake"), call)
 
     reasons = [reason["code"] for reason in run["unsure"]]
     if tells:
@@ -524,7 +509,7 @@ async def test_a_script_this_run_started_itself(
         assert run["end"]["why"]["code"] == "script_may_run_already"
 
     if "max" in more:
-        run = await _run(hass, _start("wake"), _start("wake"), call)
+        run = await editor_run(hass, _start("wake"), _start("wake"), call)
         assert run["end"]["at"] == "action/2"
         assert run["end"]["why"]["code"] == "script_may_run_already"
 
@@ -533,7 +518,7 @@ async def test_a_script_called_twice_is_done_in_between(hass: HomeAssistant) -> 
     """Test whoever waits for it knows that it does not run anymore."""
     await _have(hass, wake=[AFTER])
 
-    run = await _run(hass, *[{"action": "script.wake"}] * 2)
+    run = await editor_run(hass, *[{"action": "script.wake"}] * 2)
     assert "waits" not in _came_of(run)
 
     assert _said(run) == ["After", "After"]

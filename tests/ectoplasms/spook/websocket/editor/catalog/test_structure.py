@@ -4,24 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pytest
-
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, STRUCTURE, ask
+from tests.ectoplasms.spook.websocket.editor.requests import STRUCTURE, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
-
-    from homeassistant.core import HomeAssistant
-
-pytestmark = pytest.mark.usefixtures("editor_home")
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
 
-async def test_structure(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_structure(client: MockHAClientWebSocket) -> None:
     """Expose the supported YAML forms after negotiating an editor session."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     result = (await ask(client, STRUCTURE))["result"]
     assert "triggers" in result["automation"]
     assert "sequence" in result["script"]

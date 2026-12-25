@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
 from heapq import nlargest
 from typing import TYPE_CHECKING, Any, Final
 
@@ -11,12 +10,11 @@ from homeassistant.components.trace.models import RestoredTrace
 from homeassistant.components.trace.util import async_get_trace, async_list_traces
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity_component import DATA_INSTANCES
-from homeassistant.util import dt as dt_util
 
 from ..writing.config_writing import kind_of, load_error
+from .loaded import entity_of
 from .trace_errors import aborting_error, safe_error_message
-from .trace_runs import async_restored_traces, stored_traces
+from .trace_runs import async_restored_traces, moment_of, stored_traces
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -35,9 +33,8 @@ _FAILED: Final = frozenset({"error", "disallowed_recursion_detected"})
 
 def _seconds(moment: Any) -> float:
     """Read both live datetimes and restored ISO timestamps."""
-    if isinstance(moment, str):
-        moment = dt_util.parse_datetime(moment)
-    return moment.timestamp() if isinstance(moment, datetime) else 0
+    found = moment_of(moment)
+    return 0 if found is None else found.timestamp()
 
 
 def _start(info: dict[str, Any]) -> float:
@@ -128,12 +125,6 @@ def _ending(trace: BaseTrace) -> dict[str, bool]:
     return {}
 
 
-def _entity(hass: HomeAssistant, entity_id: str) -> Entity | None:
-    """Return the automation or script itself, which knows its configuration."""
-    component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.partition(".")[0])
-    return None if component is None else component.get_entity(entity_id)
-
-
 def _kept(entity: Entity | None) -> int | None:
     """Return how many runs are kept, None when that cannot be read.
 
@@ -165,7 +156,7 @@ def _why_not_kept(
     hass: HomeAssistant, entity_id: str, buckets: dict[str, Any] | None
 ) -> dict[str, str]:
     """Return why nothing is kept of one item, only when that is sure."""
-    if (entity := _entity(hass, entity_id)) is None:
+    if (entity := entity_of(hass, entity_id)) is None:
         return {"why": "unknown"}
     if entity.unique_id is None:
         return {"why": "no_id"}
@@ -227,7 +218,7 @@ async def async_recent_runs(
             owner: count
             for owner in {run["entity_id"] for run in runs}
             | ({entity_id} if entity_id else set())
-            if (count := _kept(_entity(hass, owner))) is not None
+            if (count := _kept(entity_of(hass, owner))) is not None
         },
     }
     if entity_id is not None and not kept:

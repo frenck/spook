@@ -9,22 +9,18 @@ from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.setup import async_setup_component
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, WHY_NOT, ask
+from tests.ectoplasms.spook.websocket.editor.requests import WHY_NOT, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_why_not(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_why_not(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Answer with facts about one automation, and what it could not read."""
     assert await async_setup_component(hass, "trace", {})
     async_mock_service(hass, "light", "turn_on")
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
 
     result = (await ask(client, WHY_NOT))["result"]
     assert result["item_id"] == "hall"
@@ -54,12 +50,9 @@ async def test_why_not(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) 
     ],
 )
 async def test_what_cannot_be_asked(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, asked: dict[str, Any]
+    client: MockHAClientWebSocket, asked: dict[str, Any]
 ) -> None:
     """Refuse anything but one automation, in one window."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-
     answer = await ask(client, {**WHY_NOT, **asked})
 
     assert answer["error"]["code"] == "invalid_format"

@@ -6,8 +6,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-import pytest
-
 from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
 from homeassistant.helpers import (
     entity_registry as er,
@@ -16,7 +14,6 @@ from homeassistant.helpers import (
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     SEARCH,
     OPEN_AUTOMATION,
     OPEN_SCRIPT,
@@ -27,17 +24,13 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_search(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_search(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Search saved sources, including templates, using the editor's exact revisions."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
     await saved.async_save({"views": [{"title": "{{ states('light.hall') }}"}]})
     yaml = LovelaceYAML(hass, "dash-yaml", {"filename": "private.yaml"})
@@ -87,12 +80,8 @@ async def test_search(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
         }
 
 
-async def test_search_literals(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
-) -> None:
+async def test_search_literals(client: MockHAClientWebSocket, tmp_path: Path) -> None:
     """Keys and scalars match literally, excluding IDs, packages and regex patterns."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     (tmp_path / "automations.yaml").write_text(
         "- id: hall\n  alias: Night\n  actions: []\n"
     )
@@ -115,12 +104,8 @@ async def test_search_literals(
         assert {file["kind"] for file in files} == {"script"}
 
 
-async def test_search_limits(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_search_limits(client: MockHAClientWebSocket) -> None:
     """Only omitted matches mark the result partial. Never cut a document in half."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     module = (
         "custom_components.spook.ectoplasms.spook.websocket.editor.workspace.search"
     )

@@ -38,11 +38,14 @@ from tests.writing.config_folder_home import everything, write
 
 from .folder_requests import (
     NEW,
+    aside,
+    begin,
     changing,
     data,
     deleting,
     listing,
     seen,
+    settle,
     uploading,
     writing,
 )
@@ -56,24 +59,9 @@ FILE = "www/floor.svg"
 OWN_RIGHTS = 0o700
 
 
-def aside(home: Path) -> list[Path]:
-    """Return what is there under a name nobody sees."""
-    return list(home.rglob(".spook-*"))
-
-
 def files_open() -> int:
     """Return how many files and folders this process has open."""
     return len(list(Path("/dev/fd").iterdir()))
-
-
-async def settle(hass: HomeAssistant, home: Path) -> None:
-    """Wait until nothing is aside any more."""
-    await hass.async_block_till_done()
-    for _ in range(50):
-        if not aside(home):
-            return
-        await asyncio.sleep(0.02)
-    pytest.fail("Something stayed behind")
 
 
 async def delete(client: MockHAClientWebSocket) -> None:
@@ -82,13 +70,6 @@ async def delete(client: MockHAClientWebSocket) -> None:
     entry = (await ask(client, look))["result"]["entry"]
     answer = await ask(client, deleting(FILE, marker=entry["marker"]))
     assert answer["result"] == {"done": True}
-
-
-async def begin(client: MockHAClientWebSocket) -> str:
-    """Start to send the new one."""
-    key = (await ask(client, uploading(start=FILE, size=6)))["result"]["upload"]
-    await ask(client, uploading(add=key, offset=0, data=data("abc")))
-    return key
 
 
 async def test_nothing_follows(
@@ -122,7 +103,7 @@ async def test_arrives(
 ) -> None:
     """The new one takes its place."""
     await delete(client)
-    key = await begin(client)
+    key = await begin(client, FILE)
     # Longer than the old one would wait by itself, and still not gone.
     async_fire_time_changed(hass, utcnow() + timedelta(seconds=KEEP_FOR - 5))
     await ask(client, uploading(add=key, offset=3, data=data("def")))
@@ -140,7 +121,7 @@ async def test_does_not_arrive(
     """However the new one stops, the old one is back as it was."""
     before = everything(home)
     await delete(client)
-    key = await begin(client)
+    key = await begin(client, FILE)
 
     if ending == "stop":
         await ask(client, uploading(stop=key))
@@ -221,7 +202,7 @@ async def test_restore(
     await delete(client)
     if why == "still sending":
         # The home did not hear yet that this connection is gone.
-        await begin(client)
+        await begin(client, FILE)
 
     again = await hass_ws_client(hass)
     await ask(again, CHECK)
@@ -245,7 +226,7 @@ async def test_folder_moves_meanwhile(
     """The old one comes back in its folder, also when that is elsewhere."""
     text = (home / FILE).read_text("utf-8")
     await delete(client)
-    key = await begin(client) if new == "started" else None
+    key = await begin(client, FILE) if new == "started" else None
     answer = await ask(client, changing("www", rename="packages/www"))
     assert answer["result"] == {"done": True}
 
@@ -271,7 +252,7 @@ async def test_another_folder_meanwhile(
     (home / "www").mkdir()
 
     if how == "upload":
-        key = await begin(client)
+        key = await begin(client, FILE)
         await ask(client, uploading(add=key, offset=3, data=data("def")))
         command = uploading(finish=key, expected=NEW)
     else:
@@ -293,7 +274,7 @@ async def test_room_for_the_old_one(
     """The half of the new one goes first: it can be what fills the disk."""
     before = everything(home)
     await delete(client)
-    key = await begin(client)
+    key = await begin(client, FILE)
     link = os.link
 
     def full(*args: Any, **kwargs: Any) -> None:
@@ -353,7 +334,7 @@ async def test_keeps_rights(
     (home / FILE).chmod(OWN_RIGHTS)
     await delete(client)
     if size == "large":
-        key = await begin(client)
+        key = await begin(client, FILE)
         await ask(client, uploading(add=key, offset=3, data=data("def")))
         await ask(client, uploading(finish=key, expected=NEW))
     else:
@@ -456,7 +437,7 @@ async def test_name_taken(
 ) -> None:
     """The old one never comes back over a file of somebody else."""
     await delete(client)
-    key = await begin(client)
+    key = await begin(client, FILE)
     (home / FILE).write_text("<other/>", encoding="utf-8")
     await ask(client, uploading(stop=key))
     await settle(hass, home)
@@ -471,7 +452,7 @@ async def test_deleted_twice(
     (home / FILE).write_text("<second/>", encoding="utf-8")
     await delete(client)
     await hass.async_block_till_done(wait_background_tasks=True)
-    await ask(client, uploading(stop=await begin(client)))
+    await ask(client, uploading(stop=await begin(client, FILE)))
     await settle(hass, home)
     assert (home / FILE).read_text("utf-8") == "<second/>"
 
@@ -488,6 +469,6 @@ async def test_somebody_else(
     token = await hass.auth.async_create_refresh_token(other, "http://localhost")
     theirs = await hass_ws_client(hass, hass.auth.async_create_access_token(token))
     await ask(theirs, CHECK)
-    await ask(theirs, uploading(stop=await begin(theirs)))
+    await ask(theirs, uploading(stop=await begin(theirs, FILE)))
     await hass.async_block_till_done()
     assert not (home / FILE).exists()

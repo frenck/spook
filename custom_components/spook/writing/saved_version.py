@@ -17,9 +17,8 @@ from homeassistant.components.blueprint import (
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.const import CONF_ID
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from ..runs.loaded import loaded_config
+from ..runs.loaded import entity_of, loaded_config
 from . import config_writing
 from .blueprint_writing import domain_blueprints
 from .managed_editor import (
@@ -82,9 +81,9 @@ async def async_is_loaded(
     blueprint with the inputs filled in. So a blueprint that changed since
     counts too.
     """
-    component = hass.data.get(DATA_INSTANCES, {}).get(editor.kind.domain)
-    entity = None if component is None else component.get_entity(saved.entity_id)
-    if saved.document is None or entity is None:
+    if saved.document is None:
+        return False
+    if (entity := entity_of(hass, saved.entity_id)) is None:
         return False
     if (loaded := loaded_config(hass, entity)) is None:
         return False

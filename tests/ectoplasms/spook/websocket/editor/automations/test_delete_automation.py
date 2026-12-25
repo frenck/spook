@@ -15,7 +15,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.writing import config_writing
 from custom_components.spook.writing.managed_editor import SCRIPTS
 
-from tests.bare_spook_helpers import bare_spook
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,47 +45,33 @@ kitchen: {alias: Kitchen, sequence: []}
     return str(tmp_path)
 
 
+@pytest.mark.usefixtures("editor_home")
 @pytest.mark.parametrize("domain", ["automation", "script"])
 async def test_delete(
     hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
     domain: str,
 ) -> None:
     """Check permissions, conflicts, failed writes and removal from the running home."""
-    config = await async_hass_config_yaml(hass)
-    for component in ("homeassistant", "automation", "script"):
-        assert await async_setup_component(hass, component, config)
-    await bare_spook(hass, monkeypatch)()
     client = await hass_ws_client(hass)
-
-    async def ask(command: dict[str, Any]) -> dict[str, Any]:
-        await client.send_json_auto_id(command.copy())
-        return await client.receive_json()
 
     delete = {"type": f"spook/editor/delete_{domain}", "key": "hall", "revision": "old"}
     other = await hass_ws_client(hass, hass_read_only_access_token)
-    await other.send_json_auto_id(delete.copy())
-    assert (await other.receive_json())["error"]["code"] == "unauthorized"
-    assert (await ask(delete))["error"]["code"] == "negotiation_required"
-    checked = await ask(
-        {
-            "type": "spook/editor/compatibility",
-            "version": "6.1.1",
-            "protocol_min": 1,
-            "protocol_max": 1,
-        }
-    )
+    assert await refusal(other, delete) == "unauthorized"
+    assert await refusal(client, delete) == "negotiation_required"
+    checked = await ask(client, CHECK)
     assert f"{domain}.delete" in checked["result"]["capabilities"]
     entity_id = f"{domain}.hall"
-    opened = await ask({"type": f"spook/editor/open_{domain}", "entity_id": entity_id})
-    assert (await ask(delete))["error"]["code"] == "conflict"
+    opened = await ask(
+        client, {"type": f"spook/editor/open_{domain}", "entity_id": entity_id}
+    )
+    assert await refusal(client, delete) == "conflict"
     delete["revision"] = opened["result"]["revision"]
     with patch.object(config_writing, "async_write", side_effect=OSError):
-        assert (await ask(delete))["error"]["code"] == "storage_error"
+        assert await refusal(client, delete) == "storage_error"
     assert hass.states.get(entity_id)
-    assert (await ask(delete))["result"] == {
+    assert (await ask(client, delete))["result"] == {
         "deleted": True,
         "loaded": True,
         "load_error": None,
@@ -95,7 +81,7 @@ async def test_delete(
     assert hass.states.get(entity_id) is None
     if domain == "script":
         assert not hass.services.has_service("script", "hall")
-    assert (await ask(delete))["error"]["code"] == "conflict"
+    assert await refusal(client, delete) == "conflict"
     await _assert_remaining(hass, entity_id)
 
 

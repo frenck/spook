@@ -23,16 +23,12 @@ from homeassistant.const import (
     CONF_ENABLED,
 )
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from ..recorder_database.questions import recorder_can_answer
-from .automations_in_window import (
-    AutomationsInWindow,
-    configured_triggers,
-    stored_traces,
-)
+from .arguments import exact_time
+from .automations_in_window import AutomationsInWindow, configured_triggers
 from .calls import as_list
 from .investigation import (
     FROM_TRACE,
@@ -45,7 +41,9 @@ from .investigation import (
     sources,
     steps_of,
 )
+from .loaded import entity_of
 from .trace_errors import safe_error_message
+from .trace_runs import stored_traces
 from .why import SAME_ROW, Why
 from .words import make_finding, missed_by_trigger, platform_of, seen_in, shown
 
@@ -54,7 +52,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from .automations_in_window import RecordedRun
-    from .investigation import Context, Event, Run
+    from .investigation import Context, Event, Investigation, Run
 
 # How long the editor waits for an answer. It gives up on a request itself
 # after half a minute, and then hears nothing of what went wrong.
@@ -87,11 +85,6 @@ _LEFT_OUT: Final = frozenset(
         "waits_for",
     }
 )
-
-
-def _exactly(moment: datetime) -> str:
-    """Return a moment to the microsecond, to ask about that one again."""
-    return dt_util.as_local(moment).isoformat()
 
 
 def _facts(answer: JsonObjectType) -> JsonObjectType:
@@ -137,17 +130,22 @@ def _entities(hass: HomeAssistant, answer: Any) -> JsonObjectType:
     return entities
 
 
-def _keep_days(hass: HomeAssistant) -> int | None:
-    """Return how many days the recorder keeps, None without one."""
-    return get_instance(hass).keep_days if recorder_can_answer(hass) else None
-
-
 def _left_out(hass: HomeAssistant, entity_id: str) -> bool:
     """Return whether somebody told the recorder to leave an entity out."""
     if not recorder_can_answer(hass):
         return False
     keeps = get_instance(hass).entity_filter
     return keeps is not None and not keeps(entity_id)
+
+
+def _new_answer(investigation: Investigation, entity_id: str) -> JsonObjectType:
+    """Return what every answer has, also one without anything on record."""
+    return {
+        ATTR_ENTITY_ID: entity_id,
+        "asked_at": exact_time(dt_util.utcnow()),
+        "keep_days": investigation.keep_days,
+        "left_out": _left_out(investigation.hass, entity_id),
+    }
 
 
 def _has_device(hass: HomeAssistant, entity_id: str) -> bool:
@@ -163,14 +161,14 @@ class _EditorWhy(Why):
     def _change_link(self, change: Change) -> JsonObjectType:
         """Return a state change as a link in the chain."""
         link = _facts(super()._change_link(change))
-        return {**link, "when": _exactly(change.when)}
+        return {**link, "when": exact_time(change.when)}
 
     @override
     def _run_link(self, run: Run, change: Change) -> JsonObjectType:
         """Return a run as a link: where it acted, and what started it."""
         link: JsonObjectType = {
             "step": run.domain,
-            "when": _exactly(run.when),
+            "when": exact_time(run.when),
             ATTR_ENTITY_ID: run.entity_id,
             "rests_on": sources(run.found_in),
         }
@@ -189,13 +187,14 @@ class _EditorWhy(Why):
 
     def _what_it_did(self, run: Run, change: Change) -> JsonObjectType:
         """Return the action of a run that made a change, and where it is."""
-        if (acted := acted_on(self.hass, run, change, self.traces)) is not None:
+        calls = calls_before(self.hass, run, change, self.traces)
+        if (acted := acted_on(calls, change)) is not None:
             action, path = acted
             # A script it started did it: then the step that started the
             # script is the one in this automation.
             return {"action": action, "at_step": path.partition(" > ")[0]}
-        if (calls := len(calls_before(self.hass, run, change, self.traces))) > 1:
-            return {"calls": calls}
+        if len(calls) > 1:
+            return {"calls": len(calls)}
 
         # Not on the entity itself, but on a group or a scene it is in.
         for state in self.hass.states.async_all():
@@ -206,7 +205,8 @@ class _EditorWhy(Why):
             ):
                 continue
             through = replace(change, entity_id=state.entity_id)
-            if (acted := acted_on(self.hass, run, through, self.traces)) is None:
+            calls = calls_before(self.hass, run, through, self.traces)
+            if (acted := acted_on(calls, through)) is None:
                 continue
             action, path = acted
             return {
@@ -219,7 +219,7 @@ class _EditorWhy(Why):
     @override
     def _cause_link(self, cause: Change | Event) -> JsonObjectType:
         """Return a cause as a link in the chain."""
-        return {**super()._cause_link(cause), "when": _exactly(cause.when)}
+        return {**super()._cause_link(cause), "when": exact_time(cause.when)}
 
     @staticmethod
     @override
@@ -268,12 +268,7 @@ async def async_editor_why(
 ) -> JsonObjectType:
     """Return why an entity is what it is, or was at a moment, in facts."""
     why = _EditorWhy(hass)
-    answer: JsonObjectType = {
-        ATTR_ENTITY_ID: entity_id,
-        "asked_at": _exactly(dt_util.utcnow()),
-        "keep_days": _keep_days(hass),
-        "left_out": _left_out(hass, entity_id),
-    }
+    answer = _new_answer(why, entity_id)
     try:
         async with asyncio.timeout(ANSWERS_WITHIN):
             await why.async_start()
@@ -362,7 +357,7 @@ class _EditorWhyNot(AutomationsInWindow):
         return {
             **super()._ran_without_trace(runs),
             "runs": len(runs),
-            "when": _exactly(runs[-1].when),
+            "when": exact_time(runs[-1].when),
         }
 
     @override
@@ -488,13 +483,6 @@ def _moment_of(finding: JsonObjectType) -> float:
     return 0 if moment is None else moment.timestamp()
 
 
-def _loaded_automation(hass: HomeAssistant, entity_id: str) -> Any:
-    """Return an automation Home Assistant has loaded, None when it has not."""
-    if (component := hass.data.get(DATA_INSTANCES, {}).get(AUTOMATION_DOMAIN)) is None:
-        return None
-    return component.get_entity(entity_id)
-
-
 def moment_argument(value: Any) -> datetime:
     """Return a moment the editor gave, in the time of the home without an offset."""
     if not isinstance(value, str) or (moment := dt_util.parse_datetime(value)) is None:
@@ -521,12 +509,7 @@ async def async_editor_why_not(
     """Return why one automation did not run in a window, in facts."""
     start, end = _window(hours, at)
     why_not = _EditorWhyNot(hass, start, end)
-    answer: JsonObjectType = {
-        ATTR_ENTITY_ID: entity_id,
-        "asked_at": _exactly(dt_util.utcnow()),
-        "keep_days": _keep_days(hass),
-        "left_out": _left_out(hass, entity_id),
-    }
+    answer = _new_answer(why_not, entity_id)
     try:
         async with asyncio.timeout(ANSWERS_WITHIN):
             answer.update(await _async_one_automation(why_not, entity_id))
@@ -535,7 +518,7 @@ async def async_editor_why_not(
     except TimeoutError:
         answer["problem"] = "too_slow"
 
-    answer["window"] = {"start": _exactly(why_not.start), "end": _exactly(end)}
+    answer["window"] = {"start": exact_time(why_not.start), "end": exact_time(end)}
     answer["limits"] = why_not.limits
     answer["entities"] = _entities(hass, answer)
     return answer
@@ -548,7 +531,7 @@ async def _async_one_automation(
     if why_not.start >= why_not.end:
         msg = "The window has not begun yet."
         raise WhyError(msg, "no_window")
-    if (automation := _loaded_automation(why_not.hass, entity_id)) is None:
+    if (automation := entity_of(why_not.hass, entity_id)) is None:
         msg = "Home Assistant has not loaded this automation."
         raise WhyError(msg, "not_loaded")
 

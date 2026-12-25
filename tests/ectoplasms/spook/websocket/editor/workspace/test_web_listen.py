@@ -12,7 +12,7 @@ from homeassistant.auth.const import GROUP_ID_ADMIN
 
 from custom_components.spook.ectoplasms.spook.editor import handoff, web_handoff
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
@@ -74,9 +74,7 @@ async def test_selected_session(
         "event": {"ticket": ticket},
     }
     for session in (left, right):
-        assert (await ask(browser, _send(ticket, session)))["error"][
-            "code"
-        ] == "not_found"
+        assert await refusal(browser, _send(ticket, session)) == "not_found"
     # A broadcast or replay would be queued ahead of these responses.
     assert (await ask(first, {"type": "ping"}))["type"] == "pong"
     redeem = {"type": "spook/editor/redeem", "ticket": ticket}
@@ -85,7 +83,7 @@ async def test_selected_session(
         "key": "hall",
         "id": "automation.hallway",
     }
-    assert (await ask(second, redeem))["error"]["code"] == "not_found"
+    assert await refusal(second, redeem) == "not_found"
 
 
 async def test_access(
@@ -95,7 +93,7 @@ async def test_access(
 ) -> None:
     """Only negotiated admins listen and only the owner can route a ticket."""
     browser = await hass_ws_client(hass)
-    assert (await ask(browser, LISTEN))["error"]["code"] == "negotiation_required"
+    assert await refusal(browser, LISTEN) == "negotiation_required"
     editor = await hass_ws_client(hass)
     _, own = await _listen(editor)
     user = await hass.auth.async_create_user("Other admin", group_ids=[GROUP_ID_ADMIN])
@@ -106,11 +104,9 @@ async def test_access(
     await _issue(other, foreign)
     reader = await hass_ws_client(hass, hass_read_only_access_token)
     for command in (LISTEN, _send(ticket, own)):
-        assert (await ask(reader, command))["error"]["code"] == "unauthorized"
+        assert await refusal(reader, command) == "unauthorized"
     for client, session in ((other, own), (other, foreign), (browser, foreign)):
-        assert (await ask(client, _send(ticket, session)))["error"][
-            "code"
-        ] == "not_found"
+        assert await refusal(client, _send(ticket, session)) == "not_found"
     assert (await ask(browser, _send(ticket, own)))["success"]
     assert (await editor.receive_json())["event"] == {"ticket": ticket}
     assert (await ask(other, {"type": "ping"}))["type"] == "pong"
@@ -128,7 +124,7 @@ async def test_unsubscribe(
         "success"
     ]
     await _issue(browser)
-    assert (await ask(browser, _send(ticket, session)))["error"]["code"] == "not_found"
+    assert await refusal(browser, _send(ticket, session)) == "not_found"
     assert (await ask(editor, {"type": "spook/editor/redeem", "ticket": ticket}))[
         "success"
     ]
@@ -150,9 +146,7 @@ async def test_stale_ticket(
         expired = await _issue(browser, session)
         clock.return_value = 160
         for ticket in (redeemed, expired):
-            assert (await ask(browser, _send(ticket, session)))["error"][
-                "code"
-            ] == "not_found"
+            assert await refusal(browser, _send(ticket, session)) == "not_found"
     assert (await ask(editor, {"type": "ping"}))["type"] == "pong"
 
 
@@ -194,8 +188,8 @@ async def test_renegotiate(
     with patch.object(web_handoff, "_LIMIT", 1):
         _, old = await _listen(editor)
         ticket = await _issue(browser, old)
-        assert (await ask(editor, LISTEN))["error"]["code"] == "limit_exceeded"
+        assert await refusal(editor, LISTEN) == "limit_exceeded"
         _, new = await _listen(editor)
-    assert (await ask(browser, _send(ticket, old)))["error"]["code"] == "not_found"
+    assert await refusal(browser, _send(ticket, old)) == "not_found"
     assert (await ask(browser, _send(ticket, new)))["success"]
     assert (await editor.receive_json())["event"] == {"ticket": ticket}

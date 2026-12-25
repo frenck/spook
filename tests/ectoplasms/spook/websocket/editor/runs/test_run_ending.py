@@ -10,13 +10,12 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, RUN_ENDING, ask
+from tests.ectoplasms.spook.websocket.editor.requests import RUN_ENDING, ask
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pytest_homeassistant.common import MockHAClientWebSocket
-    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant, ServiceCall
 
@@ -52,10 +51,9 @@ restarts:
 
 @pytest.fixture(name="client")
 async def fixture_client(
-    hass: HomeAssistant, editor_home: Any, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect an editor to a home with a light that can break."""
-    _ = editor_home
 
     async def explode(_call: ServiceCall) -> None:
         message = "Could not reach https://frenck:hunter2@example.com/"
@@ -63,8 +61,6 @@ async def fixture_client(
 
     hass.services.async_register("light", "explode", explode)
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

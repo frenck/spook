@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 import threading
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed, async_mock_service
@@ -69,6 +70,20 @@ def _write(hass: HomeAssistant, name: str, contents: str) -> None:
 def _file(hass: HomeAssistant, name: str) -> Any:
     """Return what one of the editor's files holds now."""
     return load_yaml(hass.config.path(name))
+
+
+async def _save(
+    hass: HomeAssistant, document: managed_editor.Document
+) -> managed_editor.SaveResult:
+    """Save a changed draft of an automation, with an administrator asking."""
+    return await managed_editor.AUTOMATIONS.async_save(
+        hass,
+        document.key,
+        document.revision,
+        document.config,
+        Context(),
+        check_access=Mock(),
+    )
 
 
 @pytest.fixture(name="hallway")
@@ -278,9 +293,7 @@ async def test_edit_hallway(
     assert "id" not in hallway.config
     assert hallway.config["actions"][0]["data"] == {"brightness_pct": 100}
     hallway.config["actions"][0]["data"] = {"brightness_pct": 10}
-    result = await managed_editor.AUTOMATIONS.async_save(
-        hass, hallway.key, hallway.revision, hallway.config, Context()
-    )
+    result = await _save(hass, hallway)
     await hass.async_block_till_done()
     assert result.loaded
     assert result.revision != hallway.revision
@@ -322,9 +335,7 @@ async def test_edit_conflict(
         patch.object(config_writing, "async_reload") as reload_config,
         pytest.raises(config_writing.ConfigConflictError),
     ):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, hallway.config, Context()
-        )
+        await _save(hass, hallway)
     write.assert_not_called()
     reload_config.assert_not_called()
     assert _text(hass, "automations.yaml") == changed
@@ -343,9 +354,7 @@ async def test_edit_preserves_sibling(
         .replace("Hallway motion", "'Hallway motion'"),
     )
     hallway.config["alias"] = "New name"
-    result = await managed_editor.AUTOMATIONS.async_save(
-        hass, hallway.key, hallway.revision, hallway.config, Context()
-    )
+    result = await _save(hass, hallway)
     assert result.loaded
     assert _stored(hass, "1700000000000")["alias"] == "Wake up early"
     assert _stored(hass, hallway.key)["alias"] == "New name"
@@ -367,9 +376,7 @@ async def test_edit_invalid(
     """Reject invalid configuration and identity changes before writing."""
     before = _text(hass, "automations.yaml")
     with pytest.raises(managed_editor.InvalidDraftError):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, {**hallway.config, **draft}, Context()
-        )
+        await _save(hass, replace(hallway, config={**hallway.config, **draft}))
     assert _text(hass, "automations.yaml") == before
 
 
@@ -381,9 +388,7 @@ async def test_edit_reload_failed(
     with patch.object(
         config_writing, "async_reload", side_effect=HomeAssistantError("Cannot load")
     ):
-        result = await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, hallway.config, Context()
-        )
+        result = await _save(hass, hallway)
     assert not result.loaded
     assert result.load_error == "Cannot load"
     reopened = await managed_editor.AUTOMATIONS.async_open(
@@ -400,9 +405,7 @@ async def test_edit_twice(
     revision = hallway.revision
     for brightness in (10, 25):
         hallway.config["actions"][0]["data"] = {"brightness_pct": brightness}
-        result = await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, revision, hallway.config, Context()
-        )
+        result = await _save(hass, replace(hallway, revision=revision))
         assert result.loaded
         assert result.revision != revision
         revision = result.revision
@@ -422,15 +425,11 @@ async def test_edit_changed_during_reload(
 
     hallway.config["alias"] = "New name"
     with patch.object(config_writing, "async_reload", concurrent_edit):
-        result = await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, hallway.config, Context()
-        )
+        result = await _save(hass, hallway)
     assert not result.loaded
     assert result.load_error == "The automation changed during reload."
     with pytest.raises(config_writing.ConfigConflictError):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, result.revision, hallway.config, Context()
-        )
+        await _save(hass, replace(hallway, revision=result.revision))
     assert _stored(hass, hallway.key)["alias"] == "Their name"
 
 
@@ -442,9 +441,7 @@ async def test_edit_ambiguous_file(
     before = _text(hass, "automations.yaml") + sibling + "\n"
     _write(hass, "automations.yaml", before)
     with pytest.raises(managed_editor.NotEditableError):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, hallway.config, Context()
-        )
+        await _save(hass, hallway)
     assert _text(hass, "automations.yaml") == before
 
 
@@ -458,9 +455,7 @@ async def test_edit_write_failure(
         patch.object(config_writing, "async_reload") as reload_config,
         pytest.raises(config_writing.ConfigStorageError, match="disk full"),
     ):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, hallway.revision, hallway.config, Context()
-        )
+        await _save(hass, hallway)
     reload_config.assert_not_called()
     assert _text(hass, "automations.yaml") == before
 
@@ -483,17 +478,16 @@ async def test_create_conflict_during_validation(hass: HomeAssistant) -> None:
         pytest.raises(config_writing.ConfigConflictError),
     ):
         await managed_editor.SCRIPTS.async_create(
-            hass, {"alias": "Hallway", "sequence": []}, Context()
+            hass, {"alias": "Hallway", "sequence": []}, Context(), check_access=Mock()
         )
     write.assert_not_called()
     reload_config.assert_not_called()
     assert _text(hass, "scripts.yaml") == changed
 
 
+@pytest.mark.usefixtures("hallway")
 @pytest.mark.parametrize("section", ["variables", "trigger_variables", "actions"])
-async def test_variable_order_conflict(
-    hass: HomeAssistant, hallway: managed_editor.Document, section: str
-) -> None:
+async def test_variable_order_conflict(hass: HomeAssistant, section: str) -> None:
     """Changing variable evaluation order alone invalidates an open draft."""
     text = _text(hass, "automations.yaml")
     field = "actions:\n    - variables" if section == "actions" else section
@@ -510,9 +504,7 @@ async def test_variable_order_conflict(
     after = before.replace(first + second, second + first)
     _write(hass, "automations.yaml", after)
     with pytest.raises(config_writing.ConfigConflictError):
-        await managed_editor.AUTOMATIONS.async_save(
-            hass, hallway.key, opened.revision, opened.config, Context()
-        )
+        await _save(hass, opened)
     assert _text(hass, "automations.yaml") == after
 
 

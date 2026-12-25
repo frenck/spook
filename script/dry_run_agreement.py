@@ -23,7 +23,6 @@ import asyncio
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
-import importlib.util
 import json
 import logging
 import multiprocessing
@@ -42,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 # pylint: disable=wrong-import-position,wrong-import-order
 # pylint: disable=broad-exception-caught,protected-access
 from pytest_homeassistant.common import async_test_home_assistant  # noqa: E402
+from script import reader_differential as differential  # noqa: E402
 from tests.dry_run.agreement import Compared, async_compare  # noqa: E402
 from tests.dry_run.programs import program  # noqa: E402
 
@@ -204,7 +204,6 @@ def _say(line: str) -> None:
 
 def written_in_tests() -> list[Written]:
     """Return every automation and script written out whole in Spook's tests."""
-    differential = _reader_differential()
     values: list[Any] = []
     for path in sorted((ROOT / "tests").rglob("*.py")):
         values += differential._written_out_in_python(path)  # noqa: SLF001
@@ -217,7 +216,7 @@ def written_in_tests() -> list[Written]:
 
 def written_in_docs(checkout: Path) -> list[Written]:
     """Return the ones in the code blocks of the documentation."""
-    loader = _reader_differential()._TagsAsText  # noqa: SLF001
+    loader = differential._TagsAsText  # noqa: SLF001
     found: list[tuple[str, dict[str, Any]]] = []
     for block in code_blocks(checkout):
         try:
@@ -236,18 +235,6 @@ def code_blocks(checkout: Path) -> Iterator[str]:
             if language in {"yaml", ""}:
                 # The documentation wraps its templates in `{% raw %}` for Jekyll.
                 yield _RAW_MARKER.sub("", fenced)
-
-
-def _reader_differential() -> Any:
-    """Return the script that knows how to read what is written in the tests."""
-    spec = importlib.util.spec_from_file_location(
-        "reader_differential", ROOT / "script" / "reader_differential.py"
-    )
-    assert spec  # noqa: S101
-    assert spec.loader  # noqa: S101
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _found_in(value: Any) -> Iterator[tuple[str, dict[str, Any]]]:

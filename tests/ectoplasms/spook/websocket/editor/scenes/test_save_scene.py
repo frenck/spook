@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
 
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.setup import async_setup_component
-
-from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
@@ -19,13 +17,15 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     SEARCH,
     VALIDATE,
     ask,
+    refusal,
+    save_while_losing_access,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pytest_homeassistant.common import MockUser
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
@@ -89,12 +89,8 @@ async def test_open_in_vscode(
     assert refused["error"]["code"] == "not_found"
 
 
-async def test_scene_search(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_scene_search(client: MockHAClientWebSocket) -> None:
     """Only scene-aware clients receive managed scenes in search results."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     query = {**SEARCH, "query": "light.desk"}
     assert not (await ask(client, query))["result"]["files"]
     result = (await ask(client, {**query, "include_scenes": True}))["result"]
@@ -102,12 +98,8 @@ async def test_scene_search(
     assert result["files"][0]["config"] == (await ask(client, OPEN))["result"]["config"]
 
 
-async def test_round_trip(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_round_trip(client: MockHAClientWebSocket) -> None:
     """Do not activate a scene while listing, creating, editing or deleting."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     with patch(
         "homeassistant.components.homeassistant.scene.async_reproduce_state"
     ) as activate:
@@ -131,7 +123,7 @@ async def test_round_trip(
         saved = (await ask(client, save))["result"]
         assert saved["loaded"]
         assert (await ask(client, OPEN))["result"]["config"] == save["config"]
-        assert (await ask(client, save))["error"]["code"] == "conflict"
+        assert await refusal(client, save) == "conflict"
         created = (
             await ask(client, {"type": "spook/editor/create_scene", "config": CONFIG})
         )["result"]
@@ -142,20 +134,14 @@ async def test_round_trip(
             "key": created["key"],
             "revision": created["revision"],
         }
-        assert (await ask(client, {**delete, "revision": "old"}))["error"][
-            "code"
-        ] == "conflict"
+        assert await refusal(client, {**delete, "revision": "old"}) == "conflict"
         assert (await ask(client, delete))["result"]["deleted"]
         assert (await ask(client, OPEN))["result"]["revision"] == saved["revision"]
         activate.assert_not_called()
 
 
-async def test_ownership(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_ownership(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Never claim a runtime scene as an editable file."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     await hass.services.async_call(
         "scene",
         "create",
@@ -174,15 +160,14 @@ async def test_ownership(
         {"entity_id": "scene.manual", "ownership": "file", "scene_key": "manual"},
     ]
     for name in ("temporary", "manual"):
-        assert (await ask(client, {**OPEN, "entity_id": "scene." + name}))["error"][
-            "code"
-        ] == "not_editable"
+        assert (
+            await refusal(client, {**OPEN, "entity_id": "scene." + name})
+            == "not_editable"
+        )
 
 
-async def test_invalid(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_invalid(client: MockHAClientWebSocket) -> None:
     """Reject malformed scenes and entire platform definitions without writing."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     opened = (await ask(client, OPEN))["result"]
     for config in (
         {"name": "Empty"},
@@ -197,49 +182,23 @@ async def test_invalid(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) 
             "revision": opened["revision"],
             "config": config,
         }
-        assert (await ask(client, save))["error"]["code"] == "invalid_config"
+        assert await refusal(client, save) == "invalid_config"
     assert (await ask(client, OPEN))["result"] == opened
 
 
 async def test_demoted_during_validation(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_admin_user: MockUser
+    client: MockHAClientWebSocket, hass_admin_user: MockUser
 ) -> None:
     """Recheck administrator access at the write boundary."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-    opened = (await ask(client, OPEN))["result"]
-
-    async def demote(*_args: Any) -> None:
-        hass_admin_user.groups.clear()
-        hass_admin_user.invalidate_cache()
-
-    with (
-        patch.object(config_writing, "async_validate", demote),
-        patch.object(config_writing, "async_write") as write,
-    ):
-        response = await ask(
-            client,
-            {
-                "type": "spook/editor/save_scene",
-                "key": "movie",
-                "revision": opened["revision"],
-                "config": CONFIG,
-            },
-        )
-        assert response["error"]["code"] == "unauthorized"
-        write.assert_not_called()
+    save = {"type": "spook/editor/save_scene", "key": "movie", "config": CONFIG}
+    await save_while_losing_access(client, hass_admin_user, OPEN, save)
 
 
 @pytest.mark.parametrize("sibling", ["- name: Unmanaged", "- id: movie"])
 async def test_unsafe_sibling(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    tmp_path: Path,
-    sibling: str,
+    client: MockHAClientWebSocket, tmp_path: Path, sibling: str
 ) -> None:
     """Do not assign an ID to a sibling or overwrite a duplicate ID."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     opened = (await ask(client, OPEN))["result"]
     path = tmp_path / "scenes.yaml"
     contents = path.read_text() + sibling + "\n"

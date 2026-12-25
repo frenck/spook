@@ -168,12 +168,18 @@ class RegistryUnavailableError(RuntimeError):
     """The public download is temporarily unavailable, not evidence of absence."""
 
 
-def registry_matches(registry: str, tag: str) -> bool:
-    """Return False only for a missing version. A different VSIX is a conflict."""
+def _stable_version(registry: str, tag: str) -> str:
+    """Return the version a registry gets. A beta never goes to one."""
     version = editor_package.stable_version(tag)
     if not version or registry not in {"marketplace", "open-vsx"}:
         msg = "Expected a stable tag and a supported registry"
         raise ValueError(msg)
+    return version
+
+
+def registry_matches(registry: str, tag: str) -> bool:
+    """Return False only for a missing version. A different VSIX is a conflict."""
+    version = _stable_version(registry, tag)
     url = (
         "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/"
         f"frenck/vsextensions/spook/{version}/vspackage"
@@ -226,10 +232,7 @@ def registry_matches(registry: str, tag: str) -> bool:
 
 def verify_registry(registry: str, tag: str) -> None:
     """Allow time for indexing after a successful upload. Never retry a write."""
-    version = editor_package.stable_version(tag)
-    if not version or registry not in {"marketplace", "open-vsx"}:
-        msg = "Expected a stable tag and a supported registry"
-        raise ValueError(msg)
+    version = _stable_version(registry, tag)
     client, extension = (
         ("vsce", "frenck.spook")
         if registry == "marketplace"

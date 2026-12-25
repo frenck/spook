@@ -104,6 +104,18 @@ export function inspectionElements(
   return targets;
 }
 
+/** The element that shows what is at this path. The first, if there are more. */
+export function elementAt(targets: Targets, path: Path): Element | undefined {
+  for (const [element, candidate] of targets) {
+    if (
+      candidate.length === path.length &&
+      candidate.every((step, at) => step === path[at])
+    )
+      return element;
+  }
+  return undefined;
+}
+
 /**
  * What to draw a line around. Home Assistant puts a card in something inline,
  * and a browser draws no line around that. The first thing in it with a box of

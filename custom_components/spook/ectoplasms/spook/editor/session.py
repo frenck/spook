@@ -35,7 +35,6 @@ class _Session:
     """Home Assistant removes connection subscriptions on disconnect or revocation."""
 
     commands: object
-    protocol: int
     debug_stops: set[Callable[[], None]] = field(default_factory=set)
 
     def __call__(self) -> None:
@@ -58,7 +57,7 @@ def negotiate(
     if protocol is None:
         return []
     commands = hass.data[DATA_WEBSOCKET_COMMANDS]
-    connection.subscriptions[_SESSION] = _Session(commands, protocol)
+    connection.subscriptions[_SESSION] = _Session(commands)
     return capabilities(commands)
 
 

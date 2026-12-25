@@ -12,18 +12,10 @@ import pytest
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_mock_service
 
-from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
-    DRY_RUN,
-    RUN_NOW,
-    ask,
-)
+from tests.ectoplasms.spook.websocket.editor.requests import DRY_RUN, RUN_NOW, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import (
-        MockHAClientWebSocket,
-        WebSocketGenerator,
-    )
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant, ServiceCall
 
@@ -227,15 +219,12 @@ def hass_config_dir(tmp_path: Path) -> str:
 @pytest.fixture(name="client")
 async def fixture_client(
     hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     calls: dict[str, list[ServiceCall]],
-    editor_home: Any,
 ) -> MockHAClientWebSocket:
-    """Return an editor that agreed on a protocol, with a home to ask about."""
-    _ = calls, editor_home
+    """Return an editor with a home to ask about."""
+    _ = calls
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

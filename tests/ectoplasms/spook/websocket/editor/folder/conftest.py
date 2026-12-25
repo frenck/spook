@@ -6,16 +6,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
 from tests.writing.config_folder_home import fill
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant
 
 
 @pytest.fixture(name="home")
@@ -26,11 +24,7 @@ def fixture_home(editor_home: ConfigEntry, tmp_path: Path) -> Path:
 
 
 @pytest.fixture(name="client")
-async def fixture_client(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, home: Path
-) -> MockHAClientWebSocket:
-    """Return an administrator with VS Code connected."""
+def fixture_client(home: Path, client: MockHAClientWebSocket) -> MockHAClientWebSocket:
+    """Connect VS Code to that home."""
     _ = home
-    client = await hass_ws_client(hass)
-    assert (await ask(client, CHECK))["success"]
     return client

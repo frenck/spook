@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from contextlib import suppress
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
@@ -15,13 +15,12 @@ from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, RECENT_RUNS, ask
+from tests.ectoplasms.spook.websocket.editor.requests import RECENT_RUNS, ask
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pytest_homeassistant.common import MockHAClientWebSocket
-    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant, ServiceCall
 
@@ -88,10 +87,9 @@ keeps_more:
 
 @pytest.fixture(name="client")
 async def fixture_client(
-    hass: HomeAssistant, editor_home: Any, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect an editor to a home with a light that can break."""
-    _ = editor_home
 
     async def explode(_call: ServiceCall) -> None:
         message = "The password is hunter2"
@@ -100,8 +98,6 @@ async def fixture_client(
     async_mock_service(hass, "light", "turn_on")
     hass.services.async_register("light", "explode", explode)
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

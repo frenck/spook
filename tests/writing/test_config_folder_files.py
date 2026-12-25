@@ -55,7 +55,7 @@ from custom_components.spook.writing.config_folder_files import (
     rename,
 )
 
-from .config_folder_home import CLOSED_FILES, SIGN_IN, everything, fill, names_in, write
+from .config_folder_home import CLOSED_FILES, SIGN_IN, everything, names_in, write
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -64,13 +64,6 @@ if TYPE_CHECKING:
 ONE_DAY = 24 * 60 * 60
 OWN_RIGHTS = 0o750
 FOLDER_RIGHTS = 0o755
-
-
-@pytest.fixture(name="home")
-def fixture_home(tmp_path: Path) -> Path:
-    """Return a home in a folder of its own, with something next to it."""
-    write(tmp_path / "outside" / "passwords", SIGN_IN)
-    return fill(tmp_path / "config")
 
 
 def allowed() -> None:

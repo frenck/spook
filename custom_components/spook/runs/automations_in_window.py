@@ -22,7 +22,6 @@ from homeassistant.components.recorder.db_schema import (
     EventTypes,
     States,
 )
-from homeassistant.components.trace.const import DEFAULT_STORED_TRACES
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF
 from homeassistant.core import valid_entity_id
 from homeassistant.helpers.recorder import get_instance, session_scope
@@ -40,10 +39,10 @@ from .investigation import (
     FROM_TRACE,
     Investigation,
     WhyError,
-    moment_of,
     name_of,
     steps_of,
 )
+from .trace_runs import moment_of, stored_traces
 from .words import (
     condition_said_no,
     describe_reached,
@@ -350,7 +349,8 @@ class AutomationsInWindow(Investigation):
         ]
 
         stored = stored_traces(automation)
-        covered = automation.unique_id is not None and self._covered(stored, traces)
+        kept = _kept_starts(traces)
+        covered = automation.unique_id is not None and self._covered(stored, kept)
         if automation.unique_id is None or not stored:
             findings.append(
                 make_finding(
@@ -361,13 +361,14 @@ class AutomationsInWindow(Investigation):
                     {FROM_CONFIGURATION},
                 )
             )
-        else:
-            findings.extend(self._reach_back(stored, traces, runs))
+        elif not covered:
+            findings.append(self._reach_back(stored, min(kept), runs))
 
         # The recorder saw it start its actions, but no trace of those runs
         # is kept: lost in a crash, or never kept. That it ran is on record,
         # what it did is not.
-        if untraced := self._untraced(runs, traces, covered=covered):
+        since = None if covered else min(kept, default=None)
+        if untraced := self._untraced(runs, traces, since=since):
             findings.append(self._ran_without_trace(untraced))
 
         if not ran_in_window and not runs:
@@ -391,26 +392,25 @@ class AutomationsInWindow(Investigation):
         runs: list[RecordedRun] | None,
         traces: list[tuple[dict[str, Any], bool]],
         *,
-        covered: bool,
+        since: datetime | None,
     ) -> list[RecordedRun]:
         """Return the recorded runs without a trace, past what retention drops.
 
         Matched by the run each trace is of, not by there being a trace in
         the window: a later run its conditions turned down keeps a trace
         too, and says nothing of the run that lost its own. When the traces
-        do not reach back, the runs before the oldest are told by that
-        finding already.
+        do not reach back, only the runs since the oldest: the ones before
+        it are told by that finding already.
         """
         if not runs:
             return []
 
         traced = {extended.get("run_id") for extended, _not_triggered in traces}
-        oldest = None if covered else min(_kept_starts(traces), default=None)
         return [
             run
             for run in runs
             if (run.run_id is None or run.run_id not in traced)
-            and (oldest is None or run.when >= oldest)
+            and (since is None or run.when >= since)
         ]
 
     def _ran_without_trace(self, runs: list[RecordedRun]) -> JsonObjectType:
@@ -546,7 +546,7 @@ class AutomationsInWindow(Investigation):
         """Return what a run that went ahead means to whoever asks."""
         raise NotImplementedError
 
-    def _covered(self, stored: int, traces: list[tuple[dict[str, Any], bool]]) -> bool:
+    def _covered(self, stored: int, kept: list[datetime]) -> bool:
         """Return whether the stored traces cover the whole window.
 
         They do when fewer runs are kept than could be, or the oldest kept
@@ -555,20 +555,15 @@ class AutomationsInWindow(Investigation):
         """
         if not stored:
             return False
-        kept = _kept_starts(traces)
         return len(kept) < stored or min(kept) <= self.start
 
     def _reach_back(
         self,
         stored: int,
-        traces: list[tuple[dict[str, Any], bool]],
+        oldest: datetime,
         runs: list[RecordedRun] | None,
-    ) -> list[JsonObjectType]:
-        """Return a finding when the stored traces do not cover the window."""
-        if self._covered(stored, traces):
-            return []
-
-        oldest = min(_kept_starts(traces))
+    ) -> JsonObjectType:
+        """Return the finding that the stored traces do not cover the window."""
         detail = (
             f"It keeps a trace of its last {stored} runs only, and the oldest "
             f"is from {spoken_time(oldest)}: what happened before that in the "
@@ -589,7 +584,7 @@ class AutomationsInWindow(Investigation):
                     "started their actions in that time."
                 )
                 extra["runs_without_trace_at_least"] = untraced
-        return [make_finding("traces_do_not_reach_back", detail, found_in, **extra)]
+        return make_finding("traces_do_not_reach_back", detail, found_in, **extra)
 
     def _never_triggered(
         self, automation: Any, runs: list[RecordedRun] | None, *, covered: bool
@@ -687,12 +682,6 @@ class AutomationsInWindow(Investigation):
             )
             summaries.append(summary)
         return summaries
-
-
-def stored_traces(automation: Any) -> int:
-    """Return how many runs of an automation keep a trace."""
-    trace = (getattr(automation, "raw_config", None) or {}).get("trace") or {}
-    return int(trace.get("stored_traces", DEFAULT_STORED_TRACES))
 
 
 def _kept_starts(traces: list[tuple[dict[str, Any], bool]]) -> list[datetime]:

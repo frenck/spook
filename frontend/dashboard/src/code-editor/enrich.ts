@@ -55,6 +55,7 @@ import {
   type SpookUserData,
   subscribeSpookUserData,
 } from "@spook/shared/user-data";
+import { getHass } from "../page";
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { type HintKind, installInlayHints } from "./inlay-hints";
@@ -171,10 +172,6 @@ const kindsOn = <Kind extends string>(
 // when the settings change. Held weakly, like the listeners.
 const themedEditors = new Set<WeakRef<CodeEditorElement>>();
 const themed = new WeakSet<CodeEditorElement>();
-
-function getHass(): HomeAssistant | undefined {
-  return (document.querySelector("home-assistant") as any)?.hass;
-}
 
 /** Called after every update of every code editor: cheap when done before. */
 export function enrich(editor: CodeEditorElement): void {

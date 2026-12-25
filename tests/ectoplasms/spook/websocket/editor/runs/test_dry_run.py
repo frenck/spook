@@ -12,17 +12,13 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_mock_service
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     DRY_RUN,
     OPEN_AUTOMATION,
     ask,
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import (
-        MockHAClientWebSocket,
-        WebSocketGenerator,
-    )
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant, ServiceCall
 
@@ -38,6 +34,9 @@ SAVED: Final = {
     "actions": [STEP],
 }
 
+# Every home here has the light, also in a test that does not look at it.
+pytestmark = pytest.mark.usefixtures("calls")
+
 
 @pytest.fixture(name="calls")
 async def fixture_calls(hass: HomeAssistant, editor_home: Any) -> list[ServiceCall]:
@@ -52,17 +51,6 @@ async def fixture_calls(hass: HomeAssistant, editor_home: Any) -> list[ServiceCa
     await hass.async_block_till_done()
     calls.clear()
     return calls
-
-
-@pytest.fixture(name="client")
-async def fixture_client(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, calls: list[ServiceCall]
-) -> MockHAClientWebSocket:
-    """Return an editor that agreed on a protocol."""
-    _ = calls
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-    return client
 
 
 async def test_the_saved_version(

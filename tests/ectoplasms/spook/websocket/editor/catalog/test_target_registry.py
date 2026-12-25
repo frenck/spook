@@ -13,21 +13,19 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, TARGET_REGISTRY, ask
+from tests.ectoplasms.spook.websocket.editor.requests import TARGET_REGISTRY, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 
 async def test_target_registry(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket, editor_home: ConfigEntry
 ) -> None:
     """Expose names and links, including disabled and hidden entities, without private fields."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     floor = fr.async_get(hass).async_create(
         "Ground", level=0, icon="mdi:home-floor-0", aliases={"Downstairs"}
     )
@@ -127,11 +125,9 @@ async def test_target_registry(
 
 
 async def test_device_filters_are_optional(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket, editor_home: ConfigEntry
 ) -> None:
     """Omit missing model information and do not infer it from a parent."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     registry = dr.async_get(hass)
     parent = registry.async_get_or_create(
         config_entry_id=editor_home.entry_id,
@@ -164,11 +160,9 @@ async def test_device_filters_are_optional(
 
 
 async def test_entity_renames(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket, editor_home: ConfigEntry
 ) -> None:
     """Expose just confirmed IDs, following a rename chain without guessing."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     registry = er.async_get(hass)
     light = registry.async_get_or_create(
         "light",

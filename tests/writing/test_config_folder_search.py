@@ -5,23 +5,16 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, Any
 
-import pytest
-
 from custom_components.spook.writing import config_folder_search
 from custom_components.spook.writing.config_folder import open_folder
 from custom_components.spook.writing.config_folder_search import search
 
-from .config_folder_home import SIGN_IN, fill, write
+from .config_folder_home import SIGN_IN, write
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-
-@pytest.fixture(name="home")
-def fixture_home(tmp_path: Path) -> Path:
-    """Return a home in a folder of its own, with something next to it."""
-    write(tmp_path / "outside" / "passwords", SIGN_IN)
-    return fill(tmp_path / "config")
+    import pytest
 
 
 def find(home: Path, query: str, *skip: str) -> dict[str, Any]:

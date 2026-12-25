@@ -514,9 +514,10 @@ class Why(Investigation):
         }
         if run.domain == AUTOMATION_DOMAIN and run.trigger_description:
             link["trigger"] = run.trigger_description
-        if (acted := acted_on(self.hass, run, change, self.traces)) is not None:
+        calls = calls_before(self.hass, run, change, self.traces)
+        if (acted := acted_on(calls, change)) is not None:
             link["called"], link["at_step"] = acted
-        elif len(calls := calls_before(self.hass, run, change, self.traces)) > 1:
+        elif len(calls) > 1:
             link["calls_on_it"] = len(calls)
             link["note"] = (
                 f"One of {len(calls)} calls in this run made the change; the "

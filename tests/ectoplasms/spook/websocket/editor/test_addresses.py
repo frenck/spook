@@ -23,7 +23,7 @@ from custom_components.spook.ectoplasms.spook.editor.addresses import (
 from tests.ectoplasms.spook.websocket.editor.requests import ADDRESSES, CHECK, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -131,12 +131,8 @@ async def test_unreadable_starts(
 
 
 @pytest.mark.parametrize("seen", ["", "A" * 32, "a" * 33, "a" * 32 + "\n", 1])
-async def test_not_a_start(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, seen: object
-) -> None:
+async def test_not_a_start(client: MockHAClientWebSocket, seen: object) -> None:
     """Only something that can be a start is looked up."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     answer = await ask(client, {**ADDRESSES, "seen": seen})
     assert answer["error"]["code"] == "invalid_format"
 

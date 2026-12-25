@@ -20,6 +20,7 @@ import {
   type SpookSavedDocument,
   type SpookSavedDocuments,
 } from "@spook/shared/websocket/editor-saved-documents";
+import { getHass, hostOf } from "../page";
 import {
   askWhereToOpen,
   savedDashboard,
@@ -91,20 +92,10 @@ let lastPage: WeakRef<Page> | undefined;
 let shown: { line: HTMLElement; place: Place } | undefined;
 let openDialog: HTMLDialogElement | undefined;
 
-const getHass = () =>
-  document.querySelector<HTMLElement & { hass?: HomeAssistant }>(
-    "home-assistant",
-  )?.hass;
-
 const kindOf = (page: Page): Kind | undefined =>
   /^ha-(automation|script|scene)-(editor|picker|dashboard)$/.exec(
     page.localName,
   )?.[1] as Kind | undefined;
-
-const hostOf = (element: Element): Element | undefined => {
-  const root = element.getRootNode();
-  return root instanceof ShadowRoot ? root.host : undefined;
-};
 
 /** Called after every update of such a page: cheap when nothing changed. */
 export function follow(page: HTMLElement): void {

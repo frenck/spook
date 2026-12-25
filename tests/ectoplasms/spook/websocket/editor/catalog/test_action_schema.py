@@ -7,22 +7,18 @@ from typing import TYPE_CHECKING
 import probatio
 import pytest
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ACTION_SCHEMA, ask
+from tests.ectoplasms.spook.websocket.editor.requests import ACTION_SCHEMA, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
-
 
 async def test_action_schema(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """Follow action registration and removal without calling the action."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     assert (await ask(client, ACTION_SCHEMA))["result"] == {"schema": None}
     hass.services.async_register(
         "test",

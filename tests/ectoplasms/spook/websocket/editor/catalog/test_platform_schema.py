@@ -4,24 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pytest
-
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, PLATFORM_SCHEMA, ask
+from tests.ectoplasms.spook.websocket.editor.requests import PLATFORM_SCHEMA, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
-
-    from homeassistant.core import HomeAssistant
-
-pytestmark = pytest.mark.usefixtures("editor_home")
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
 
-async def test_platform_schema(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_platform_schema(client: MockHAClientWebSocket) -> None:
     """Request classic names and a single platform's fields after negotiation."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     for kind in ("trigger", "condition"):
         request = {**PLATFORM_SCHEMA, "kind": kind}
         catalog = (await ask(client, request))["result"]
@@ -38,12 +28,8 @@ async def test_platform_schema(
         assert not (await ask(client, {**PLATFORM_SCHEMA, **changes}))["success"]
 
 
-async def test_spook_platform_options(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_spook_platform_options(client: MockHAClientWebSocket) -> None:
     """Spook's own class validators are discoverable without running them."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     for kind, key, field in (
         ("trigger", "spook.flapping", "changes"),
         ("trigger", "spook.cron", "schedule"),

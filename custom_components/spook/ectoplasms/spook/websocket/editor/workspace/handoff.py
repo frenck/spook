@@ -42,8 +42,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         With an issue of Spook, the ticket also remembers where in the
         document that is about. Only whoever redeems it gets to know.
         """
-        if not connection.user.is_admin:
-            raise Unauthorized
         document = await saved_document(hass, msg["kind"], msg["key"])
         if not connection.user.is_admin:
             raise Unauthorized

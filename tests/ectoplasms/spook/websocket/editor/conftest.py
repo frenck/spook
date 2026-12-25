@@ -10,9 +10,12 @@ from homeassistant.config import async_hass_config_yaml
 from homeassistant.setup import async_setup_component
 
 from tests.bare_spook_helpers import bare_spook
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -68,3 +71,14 @@ async def fixture_editor_home(
     for domain in ("homeassistant", "automation", "script"):
         assert await async_setup_component(hass, domain, config)
     return await bare_spook(hass, monkeypatch)()
+
+
+@pytest.fixture(name="client")
+async def fixture_client(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+) -> MockHAClientWebSocket:
+    """Connect the editor of an administrator, that agreed on a protocol."""
+    _ = editor_home
+    client = await hass_ws_client(hass)
+    assert (await ask(client, CHECK))["success"]
+    return client

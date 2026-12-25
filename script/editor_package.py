@@ -102,6 +102,16 @@ def editor_version(tag: str) -> str | None:
     return f"{major - 1}.{BETA_OFFSET}.{beta}" if major else None
 
 
+def paired_versions(tag: str) -> tuple[str, str]:
+    """Return the versions of the integration and the extension of a release."""
+    version = release_version(tag)
+    editor = editor_version(tag)
+    if version is None or editor is None:
+        msg = f"Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1, got {tag}"
+        raise ValueError(msg)
+    return version, editor
+
+
 def contract() -> dict[str, int | str]:
     """Derive the editor requirement from the project's installation metadata."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
@@ -226,11 +236,7 @@ def build_integration(version: str) -> None:
 
 def package(tag: str) -> None:
     """Build both packages, inspect them and record what was built."""
-    version = release_version(tag)
-    editor = editor_version(tag)
-    if version is None or editor is None:
-        msg = f"Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1, got {tag}"
-        raise ValueError(msg)
+    version, editor = paired_versions(tag)
     if json.loads(CONTRACT.read_text()) != contract():
         msg = "Run python3 script/editor_package.py --generate"
         raise ValueError(msg)
@@ -478,9 +484,7 @@ def walkthrough_files(walkthroughs: list[dict]) -> set[str]:
     return media
 
 
-def verify_extension(
-    extension: ZipFile, version: str, *, tag: str | None = None
-) -> None:
+def verify_extension(extension: ZipFile, version: str, *, tag: str) -> None:
     """Check the stamped manifest and every asset the editor depends on."""
     verify_extension_paths(extension)
 
@@ -496,9 +500,9 @@ def verify_extension(
     verify_identity(
         extension,
         {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
-        beta=tag is not None and stable_version(tag) is None,
+        beta=stable_version(tag) is None,
     )
-    verify_listing(extension, tag or f"v{version}")
+    verify_listing(extension, tag)
     brand = ROOT / "custom_components/spook/brand/icon.png"
     if (
         source.get("icon") != ICON
@@ -554,11 +558,7 @@ def verify_extension(
 
 def verify(tag: str) -> None:
     """Inspect what each host actually installs."""
-    version = release_version(tag)
-    editor = editor_version(tag)
-    if version is None or editor is None:
-        msg = f"Expected a stable or beta tag like v6.1.1 or v6.2.0.beta1, got {tag}"
-        raise ValueError(msg)
+    version, editor = paired_versions(tag)
     with (
         ZipFile(DIST / INTEGRATION) as integration,
         ZipFile(DIST / EXTENSION) as extension,

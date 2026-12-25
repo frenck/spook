@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from homeassistant.exceptions import Unauthorized
-
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ....editor.capabilities import WEB_SEND
 from ....editor.web_handoff import dispatch
@@ -36,8 +34,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         msg: dict[str, Any],
     ) -> None:
         """Do not reveal whether someone else's ticket or session exists."""
-        if not connection.user.is_admin:
-            raise Unauthorized
         if not dispatch(hass, connection.user.id, msg["session"], msg["ticket"]):
             connection.send_error(msg["id"], "not_found", "Handoff unavailable.")
             return

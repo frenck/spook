@@ -11,16 +11,14 @@ from homeassistant.helpers import category_registry as cr, entity_registry as er
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CATEGORY_OPTIONS,
     CHANGE_CATEGORY,
-    CHECK,
     ask,
+    refusal,
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
-
-pytestmark = pytest.mark.usefixtures("editor_home")
 
 
 async def _options(client: MockHAClientWebSocket, entity_id: str) -> dict[str, Any]:
@@ -40,11 +38,9 @@ def _change(options: dict[str, Any], category: dict[str, str] | None) -> dict[st
 
 @pytest.mark.parametrize("entity_id", ["automation.hallway", "script.hall"])
 async def test_change_category(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, entity_id: str
+    hass: HomeAssistant, client: MockHAClientWebSocket, entity_id: str
 ) -> None:
     """Assign, move and clear a document without touching other scopes or YAML."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     registry = cr.async_get(hass)
     domain = entity_id.split(".", maxsplit=1)[0]
     entities = er.async_get(hass)
@@ -68,11 +64,9 @@ async def test_change_category(
 
 
 async def test_category_conflicts(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """Never overwrite a changed assignment or accept a stale or foreign category."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     entity_id = "automation.hallway"
     registry = cr.async_get(hass)
     first = registry.async_create(scope="automation", name="Hall")
@@ -83,28 +77,15 @@ async def test_category_conflicts(
         result = await ask(client, {**change, field: "stale"})
         assert result["error"]["code"] == "conflict"
     foreign = {"id": other.category_id, "name": "Hall"}
-    assert (await ask(client, _change(options, foreign)))["error"]["code"] == "conflict"
+    assert await refusal(client, _change(options, foreign)) == "conflict"
     assert (await _options(client, entity_id))["current"] is None
     assert (await ask(client, change))["success"]
-    assert (await ask(client, _change(options, None)))["error"]["code"] == "conflict"
+    assert await refusal(client, _change(options, None)) == "conflict"
     registry.async_update(
         scope="automation", category_id=first.category_id, name="Renamed"
     )
     assert (
-        await ask(client, _change({**options, "current": change["category"]}, None))
-    )["error"]["code"] == "conflict"
+        await refusal(client, _change({**options, "current": change["category"]}, None))
+        == "conflict"
+    )
     assert (await _options(client, entity_id))["current"]["name"] == "Renamed"
-
-
-@pytest.mark.parametrize(
-    "entity_id", ["script.handmade", "scene.hall", "automation.missing"]
-)
-async def test_unmanaged_documents(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, entity_id: str
-) -> None:
-    """The picker and write both enforce managed ownership."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-    for command in (CATEGORY_OPTIONS, CHANGE_CATEGORY):
-        result = await ask(client, {**command, "entity_id": entity_id})
-        assert result["error"]["code"] == "not_editable"

@@ -26,13 +26,18 @@ if TYPE_CHECKING:
 _OF_THIS_START: Final = token_bytes(32)
 
 
+def entity_of(hass: HomeAssistant, entity_id: str) -> Entity | None:
+    """Return the entity itself, which knows more than its state tells."""
+    component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.partition(".")[0])
+    return None if component is None else component.get_entity(entity_id)
+
+
 def loaded_entity(hass: HomeAssistant, domain: str, key: str | None) -> Entity | None:
     """Return the automation or script Home Assistant loaded under this key."""
-    component = hass.data.get(DATA_INSTANCES, {}).get(domain)
-    if key is None or component is None:
+    if key is None:
         return None
     entity_id = er.async_get(hass).async_get_entity_id(domain, domain, key)
-    return None if entity_id is None else component.get_entity(entity_id)
+    return None if entity_id is None else entity_of(hass, entity_id)
 
 
 def loaded_config(hass: HomeAssistant, entity: Entity) -> dict[str, Any] | None:

@@ -19,17 +19,14 @@ from custom_components.spook.ectoplasms.spook.websocket.editor.runs import run_n
 from custom_components.spook.writing import config_writing
 from custom_components.spook.writing.managed_editor import AUTOMATIONS
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     DRY_RUN,
     RUN_NOW,
     ask,
+    refusal,
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import (
-        MockHAClientWebSocket,
-        WebSocketGenerator,
-    )
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.auth.models import User
     from homeassistant.core import HomeAssistant, ServiceCall
@@ -39,6 +36,9 @@ HALL: Final = {
     "target": {"entity_id": "light.hall"},
 }
 NEVER: Final = [{"trigger": "event", "event_type": "never"}]
+
+# Every home here has the light, also in a test that does not look at it.
+pytestmark = pytest.mark.usefixtures("calls")
 
 
 @pytest.fixture(name="calls")
@@ -52,17 +52,6 @@ async def fixture_calls(hass: HomeAssistant, editor_home: Any) -> list[ServiceCa
     await hass.async_block_till_done(wait_background_tasks=True)
     calls.clear()
     return calls
-
-
-@pytest.fixture(name="client")
-async def fixture_client(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, calls: list[ServiceCall]
-) -> MockHAClientWebSocket:
-    """Return an editor that agreed on a protocol."""
-    _ = calls
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-    return client
 
 
 @pytest.fixture(name="quick")
@@ -497,4 +486,4 @@ async def test_it_needs_a_revision(client: MockHAClientWebSocket) -> None:
     """Run nothing when nobody says which version it is about."""
     request = {key: value for key, value in RUN_NOW.items() if key != "revision"}
 
-    assert (await ask(client, request))["error"]["code"] == "invalid_format"
+    assert await refusal(client, request) == "invalid_format"

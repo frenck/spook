@@ -6,14 +6,11 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-import pytest
-
 from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
 
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     AUDIT,
     FILES,
     OPEN_AUTOMATION,
@@ -21,17 +18,13 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_audit(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_audit(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Audit the explorer's whole editable set, including files with no search hits."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
     await saved.async_save({"views": [{"title": "Welcome"}]})
     yaml = LovelaceYAML(hass, "dash-yaml", {"filename": "private.yaml"})

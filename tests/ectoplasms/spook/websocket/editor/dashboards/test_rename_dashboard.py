@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
 import pytest
@@ -14,25 +14,23 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.writing.config_writing import ConfigStorageError
 
-from tests.bare_spook_helpers import bare_spook
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("skip_dependency_setup")
+pytestmark = pytest.mark.usefixtures("editor_home")
 
 
 async def test_manage(
     hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
 ) -> None:
     """Only negotiated administrators can rename or delete a current revision."""
     assert await async_setup_component(hass, "lovelace", {})
-    await bare_spook(hass, monkeypatch)()
     doc = await DASHBOARDS.async_create(
         hass,
         "dash-home",
@@ -42,10 +40,6 @@ async def test_manage(
     )
     other = await hass_ws_client(hass, hass_read_only_access_token)
     client = await hass_ws_client(hass)
-
-    async def ask(command: dict[str, Any]) -> dict[str, Any]:
-        await client.send_json_auto_id(command.copy())
-        return await client.receive_json()
 
     rename = {
         "type": "spook/editor/rename_dashboard",
@@ -59,32 +53,25 @@ async def test_manage(
         "revision": doc.revision,
     }
     for cmd in (rename, delete):
-        await other.send_json_auto_id(cmd.copy())
-        assert (await other.receive_json())["error"]["code"] == "unauthorized"
-        assert (await ask(cmd))["error"]["code"] == "negotiation_required"
-    checked = await ask(
-        {
-            "type": "spook/editor/compatibility",
-            "version": "6.1.1",
-            "protocol_min": 1,
-            "protocol_max": 1,
-        }
-    )
+        assert await refusal(other, cmd) == "unauthorized"
+        assert await refusal(client, cmd) == "negotiation_required"
+    checked = await ask(client, CHECK)
     assert {"dashboard.rename", "dashboard.delete"}.issubset(
         checked["result"]["capabilities"]
     )
-    assert (await ask({**rename, "title": "  "}))["error"]["code"] == "invalid_config"
+    assert await refusal(client, {**rename, "title": "  "}) == "invalid_config"
     dashboard = hass.data["lovelace"].dashboards[doc.key]
     before = dict(dashboard.config)
-    renamed = (await ask(rename))["result"]
+    renamed = (await ask(client, rename))["result"]
     assert dashboard.config == {**before, "title": "Updated"}
     assert renamed["config"] == doc.config
     assert renamed["key"] == doc.key
     assert renamed["ownership"] == "managed"
     assert renamed["revision"] != doc.revision
     for cmd in (rename, delete):
-        assert (await ask(cmd))["error"]["code"] == "conflict"
-    assert (await ask({**delete, "revision": renamed["revision"]}))["result"] == {
+        assert await refusal(client, cmd) == "conflict"
+    deleted = await ask(client, {**delete, "revision": renamed["revision"]})
+    assert deleted["result"] == {
         "deleted": True,
         "loaded": True,
         "load_error": None,

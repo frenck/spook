@@ -12,7 +12,7 @@ from custom_components.spook.ectoplasms.spook.websocket.editor.folder import fol
 from custom_components.spook.writing.config_folder_files import CHUNK
 from custom_components.spook.writing.config_writing import kind_of, mutation_lock
 from custom_components.spook.writing.config_writing import writing as config_lock
-from tests.ectoplasms.spook.websocket.editor.requests import ask
+from tests.ectoplasms.spook.websocket.editor.requests import ask, refusal
 
 from .folder_requests import (
     NEW,
@@ -102,7 +102,7 @@ async def test_write(client: MockHAClientWebSocket, home: Path) -> None:
     broken = {**writing("x", "x", NEW), "data": "?"}
     assert (await ask(client, broken))["result"] == {"refused": "changed"}
     large = {**writing("x", "", NEW), "data": data("x" * (CHUNK + 10))}
-    assert (await ask(client, large))["error"]["code"] == "invalid_format"
+    assert await refusal(client, large) == "invalid_format"
     assert not (home / "x").exists()
 
 
@@ -126,7 +126,7 @@ async def test_change(client: MockHAClientWebSocket, home: Path) -> None:
     assert (home / "newer" / "kitchen.yaml").exists()
 
     both = changing("newer", rename="new", make=True)
-    assert (await ask(client, both))["error"]["code"] == "invalid_format"
+    assert await refusal(client, both) == "invalid_format"
 
 
 async def test_search(client: MockHAClientWebSocket) -> None:

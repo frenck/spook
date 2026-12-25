@@ -7,14 +7,10 @@ import {
   VSCODE_ICON,
   VSCODE_STRINGS,
 } from "../open-in-vscode/dialog";
+import { hostOf } from "../page";
 import type { FormattableEditor, ToolbarItem } from "./format-button";
 
 const ID = "spook-open-vscode";
-
-function host(element: Element) {
-  const root = element.getRootNode();
-  return root instanceof ShadowRoot ? root.host : undefined;
-}
 
 const isEditable = (editor: FormattableEditor): boolean =>
   editor.isConnected &&
@@ -26,15 +22,15 @@ const isEditable = (editor: FormattableEditor): boolean =>
 const isTemplateTool = (editor: FormattableEditor): boolean =>
   editor.mode === "jinja2" &&
   isEditable(editor) &&
-  host(editor)?.localName === "tools-template";
+  hostOf(editor)?.localName === "tools-template";
 
 // Only the full YAML editor. A condition, card or template edited on the
 // very same page has a different host. Never inspect the text of the draft.
 function saved(editor: FormattableEditor): SpookSavedDocument | undefined {
   if (editor.mode !== "yaml" || !isEditable(editor)) return;
-  const yaml = host(editor);
+  const yaml = hostOf(editor);
   if (yaml?.localName !== "ha-yaml-editor") return;
-  const owner = host(yaml) as
+  const owner = hostOf(yaml) as
     | (Element & {
         automationId?: string;
         scriptId?: string;

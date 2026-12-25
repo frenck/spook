@@ -7,14 +7,14 @@
  * plate, so that stops at the view. Either one selects the card, and VS Code
  * shows its YAML.
  */
-import { inspectionElements, outline, type Path } from "../inspection-elements";
+import {
+  elementAt,
+  inspectionElements,
+  outline,
+  type Path,
+} from "../inspection-elements";
 import { findRoot, viewOf } from "./dashboard";
 import { isPartButton } from "./part";
-
-export type { Path };
-
-const isSame = (one: Path, other: Path) =>
-  one.length === other.length && one.every((step, at) => step === other[at]);
 
 const targets = () => inspectionElements(document, "dashboard", true);
 
@@ -167,24 +167,22 @@ export class Look {
     if (path.length < 3) {
       return true;
     }
-    for (const [element, candidate] of targets()) {
-      if (!isSame(path, candidate)) {
-        continue;
-      }
-      this._outline = outline(element);
-      if (reveal) {
-        element.scrollIntoView({ block: "nearest", behavior: "instant" });
-        // Out from under the toolbar, which the browser knows nothing about.
-        const over =
-          element.getBoundingClientRect().top -
-          (viewOf(findRoot())?.getBoundingClientRect().top ?? 0) -
-          window.scrollY;
-        if (over < 0) {
-          window.scrollBy({ top: over, behavior: "instant" });
-        }
-      }
-      return true;
+    const element = elementAt(targets(), path);
+    if (!element) {
+      return false;
     }
-    return false;
+    this._outline = outline(element);
+    if (reveal) {
+      element.scrollIntoView({ block: "nearest", behavior: "instant" });
+      // Out from under the toolbar, which the browser knows nothing about.
+      const over =
+        element.getBoundingClientRect().top -
+        (viewOf(findRoot())?.getBoundingClientRect().top ?? 0) -
+        window.scrollY;
+      if (over < 0) {
+        window.scrollBy({ top: over, behavior: "instant" });
+      }
+    }
+    return true;
   }
 }

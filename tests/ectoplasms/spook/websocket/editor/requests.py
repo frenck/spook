@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
+
+from custom_components.spook.writing import config_writing
 
 if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import MockHAClientWebSocket
 
 CHECK = {
@@ -221,3 +225,29 @@ async def ask(client: MockHAClientWebSocket, command: dict[str, Any]) -> dict[st
     """Send one editor request and read its response."""
     await client.send_json_auto_id(command.copy())
     return await client.receive_json()
+
+
+async def refusal(client: MockHAClientWebSocket, command: dict[str, Any]) -> str:
+    """Send one editor request that is refused, and return the code of why."""
+    return (await ask(client, command))["error"]["code"]
+
+
+async def save_while_losing_access(
+    client: MockHAClientWebSocket,
+    user: MockUser,
+    opener: dict[str, Any],
+    save: dict[str, Any],
+) -> None:
+    """Prove that a save writes nothing when access is lost while it validates."""
+    revision = (await ask(client, opener))["result"]["revision"]
+
+    async def demote(*_args: Any) -> None:
+        user.groups.clear()
+        user.invalidate_cache()
+
+    with (
+        patch.object(config_writing, "async_validate", demote),
+        patch.object(config_writing, "async_write") as write,
+    ):
+        assert await refusal(client, {**save, "revision": revision}) == "unauthorized"
+        write.assert_not_called()

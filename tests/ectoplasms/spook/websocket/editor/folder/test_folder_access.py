@@ -18,7 +18,7 @@ from homeassistant.helpers.recorder import DATA_INSTANCE
 
 from custom_components.spook.ectoplasms.spook.editor import config_folder
 from custom_components.spook.ectoplasms.spook.websocket.editor.folder import folder_list
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 from tests.writing.config_folder_home import CLOSED_FILES, SIGN_IN, everything, write
 
 from .folder_requests import (
@@ -59,7 +59,7 @@ async def test_no_administrator(
     _ = client
     other = await hass_ws_client(hass, hass_read_only_access_token)
     assert not (await ask(other, CHECK))["success"]
-    assert (await ask(other, command))["error"]["code"] == "unauthorized"
+    assert await refusal(other, command) == "unauthorized"
 
 
 @EACH
@@ -73,7 +73,7 @@ async def test_no_administrator_any_more(
     user = next(user for user in await hass.auth.async_get_users() if user.is_admin)
     await hass.auth.async_update_user(user, group_ids=[GROUP_ID_READ_ONLY])
     before = everything(home)
-    assert (await ask(client, command))["error"]["code"] == "unauthorized"
+    assert await refusal(client, command) == "unauthorized"
     assert everything(home) == before
 
 
@@ -88,7 +88,7 @@ async def test_token_taken_back(
     """A token that is gone opens nothing, before its connection closes too."""
     monkeypatch.setattr(hass.auth, "async_get_refresh_token", lambda _: None)
     before = everything(home)
-    assert (await ask(client, command))["error"]["code"] == "unauthorized"
+    assert await refusal(client, command) == "unauthorized"
     assert everything(home) == before
 
 
@@ -110,7 +110,7 @@ async def test_token_taken_back_at_the_last_moment(
     )
     before = everything(home)
     command = writing("secrets.yaml", "x", seen("wifi: hunter2\n"))
-    assert (await ask(client, command))["error"]["code"] == "unauthorized"
+    assert await refusal(client, command) == "unauthorized"
     assert next(there, None) is None
     assert everything(home) == before
 

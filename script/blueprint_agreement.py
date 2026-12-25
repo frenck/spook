@@ -56,6 +56,10 @@ from homeassistant.util.yaml import Secrets, parse_yaml  # noqa: E402
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+# Only to read templates with, as Home Assistant does. It renders nothing.
+_JINJA: Final = Environment(  # noqa: S701
+    extensions=["jinja2.ext.loopcontrols", "jinja2.ext.do"]
+)
 RUNNER: Final = "test/editor/blueprints/make/make-all.ts"
 _NEWER: Final = {
     "trigger": "triggers",
@@ -360,10 +364,7 @@ def _same(
 
 def _template(source: str, variables: dict[str, str]) -> str:
     """Return what a template says, with these variables as their value."""
-    environment = Environment(  # noqa: S701
-        extensions=["jinja2.ext.loopcontrols", "jinja2.ext.do"]
-    )
-    tree = environment.parse(source)
+    tree = _JINJA.parse(source)
 
     def replace(node: nodes.Node) -> None:
         for name, value in node.iter_fields():
@@ -412,9 +413,7 @@ def _names_in(value: Any, *, in_data: bool = False) -> Iterator[str]:
             yield from _names_in(item, in_data=in_data)
     elif isinstance(value, str) and "{" in value:
         try:
-            tree = Environment(  # noqa: S701
-                extensions=["jinja2.ext.loopcontrols", "jinja2.ext.do"]
-            ).parse(value)
+            tree = _JINJA.parse(value)
         except TemplateSyntaxError:
             return
         yield from (name.name for name in tree.find_all(nodes.Name))

@@ -6,12 +6,11 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, HELPER_HINTS, ask
+from tests.ectoplasms.spook.websocket.editor.requests import HELPER_HINTS, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 TIME_IN_STATE = "{{ now() - states.light.desk.last_changed > timedelta(hours=1) }}"
@@ -20,16 +19,11 @@ CALIBRATION = "{{ states('sensor.outside') | float + 1.5 }}"
 
 @pytest.fixture(name="client")
 async def fixture_client(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    editor_home: ConfigEntry,
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect an editor to a home with a light and a sensor."""
-    _ = editor_home
     hass.states.async_set("light.desk", "on")
     hass.states.async_set("sensor.outside", "12.5")
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     return client
 
 

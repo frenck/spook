@@ -67,6 +67,11 @@ def as_time(moment: datetime) -> str:
     return dt_util.as_local(moment).isoformat(timespec="seconds")
 
 
+def exact_time(moment: datetime) -> str:
+    """Return a moment to the microsecond, to ask about that very one again."""
+    return dt_util.as_local(moment).isoformat()
+
+
 def spoken_time(moment: datetime | str | None) -> str:
     """Return a moment the way people say it, in the time zone of the house.
 

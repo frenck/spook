@@ -12,7 +12,6 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     CREATE_AUTOMATION,
     CREATE_SCRIPT,
     OPEN_AUTOMATION,
@@ -20,12 +19,13 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     SAVE_AUTOMATION,
     SAVE_SCRIPT,
     ask,
+    refusal,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
@@ -40,15 +40,12 @@ pytestmark = pytest.mark.usefixtures("editor_home")
     ],
 )
 async def test_create(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     command: dict[str, Any],
     opener: dict[str, Any],
     entity_id: str,
 ) -> None:
     """A new item opens with the returned identity and revision."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     created = (await ask(client, command))["result"]
     assert created["loaded"]
     assert created["entity_id"] == entity_id
@@ -60,14 +57,9 @@ async def test_create(
 
 @pytest.mark.parametrize("initial_state", [None, True, False])
 async def test_duplicate_automation(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    *,
-    initial_state: bool | None,
+    hass: HomeAssistant, client: MockHAClientWebSocket, *, initial_state: bool | None
 ) -> None:
     """Give the copy a fresh ID and preserve the requested startup behavior."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     source = (await ask(client, OPEN_AUTOMATION))["result"]
     draft = {**source["config"], "alias": "Hallway copy"}
     if initial_state is not None:
@@ -130,15 +122,13 @@ blueprint:
 )
 async def test_create_from_blueprint(
     hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     installed_blueprint: str,
     domain: str,
     *,
     initial_state: bool | None,
 ) -> None:
     """Save only the instance, with no private inputs in the create response."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     automation = domain == "automation"
     command = CREATE_AUTOMATION if automation else CREATE_SCRIPT
     opener = OPEN_AUTOMATION if automation else OPEN_SCRIPT
@@ -162,15 +152,12 @@ async def test_create_from_blueprint(
 
 @pytest.fixture(name="blueprint_request", params=["create", "save"])
 async def fixture_blueprint_request(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     installed_blueprint: str,
     domain: str,
     request: pytest.FixtureRequest,
 ) -> tuple[MockHAClientWebSocket, dict[str, Any]]:
     """Submit the same instance through both creation and editing."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     inputs = {"operation": "notify.send_message", "message": "private-value"}
     config: dict[str, Any] = {
         "alias": "My instance",
@@ -233,15 +220,9 @@ async def test_blueprint_reload_error(
 
 @pytest.mark.parametrize("domain", ["automation", "script"])
 async def test_legacy_blueprint_inputs(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    tmp_path: Path,
-    installed_blueprint: str,
-    domain: str,
+    client: MockHAClientWebSocket, tmp_path: Path, installed_blueprint: str, domain: str
 ) -> None:
     """Keep legacy values on unrelated edits, but validate any replacement."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     automation = domain == "automation"
     storage = tmp_path / f"{domain}s.yaml"
     header = "- id: hall" if automation else "hall:"
@@ -269,7 +250,7 @@ async def test_legacy_blueprint_inputs(
     request["revision"] = result["result"]["revision"]
     before = storage.read_bytes()
     config["use_blueprint"]["input"]["retired"] = [0]
-    assert (await ask(client, request))["error"]["code"] == "invalid_config"
+    assert await refusal(client, request) == "invalid_config"
     assert storage.read_bytes() == before
 
 

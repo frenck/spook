@@ -10,9 +10,8 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_mock_service
 
 from custom_components.spook.dry_run import walk as walking
-from custom_components.spook.dry_run.editor import Question, async_editor_dry_run
 
-from .conftest import automation
+from .conftest import editor_run
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -46,10 +45,7 @@ async def _run(hass: HomeAssistant, leave: list[Any], *steps: Any) -> dict[str, 
     assert await async_setup_component(
         hass, "script", {"script": {"leave": {"sequence": leave}}}
     )
-    answer = await async_editor_dry_run(
-        hass, Question(kind="automation", config=automation(*steps))
-    )
-    return answer["run"]
+    return await editor_run(hass, *steps)
 
 
 def _names(found: list[dict[str, Any]]) -> list[tuple[str, str]]:

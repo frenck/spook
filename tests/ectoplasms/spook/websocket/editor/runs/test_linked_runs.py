@@ -5,29 +5,22 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-import pytest
 from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.setup import async_setup_component
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, LINKED_RUNS, ask
+from tests.ectoplasms.spook.websocket.editor.requests import LINKED_RUNS, ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-async def test_linked_runs(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_linked_runs(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Follow a nested script and return to the exact calling run and visit."""
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     assert (await ask(client, LINKED_RUNS))["result"] == {"runs": [], "limited": True}
     async_mock_service(hass, "light", "turn_on")
     await hass.services.async_call("script", "caller", {}, blocking=True)
@@ -93,12 +86,10 @@ async def test_linked_runs(
 
 
 async def test_retained_child(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """An open step can still follow its child after the parent expires."""
     assert await async_setup_component(hass, "trace", {})
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     async_mock_service(hass, "light", "turn_on")
     await hass.services.async_call("script", "caller", {}, blocking=True)
     (child,) = (

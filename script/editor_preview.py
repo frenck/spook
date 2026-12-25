@@ -260,10 +260,7 @@ def verify_installed(tag: str, rootfs: Path) -> None:
     """Read back the built-in from an extracted Studio image without running it."""
     release.verify_record(tag)
     release.verify(tag)
-    version = release.editor_version(tag)
-    if version is None:
-        msg = f"Expected a stable or beta Spook release, got {tag}"
-        raise ValueError(msg)
+    _, version = release.paired_versions(tag)
     target = _destination(rootfs, version)
     verify_bundle(target, release.DIST / release.EXTENSION)
     _check_builtins(target.parent, installed=target)
@@ -294,9 +291,9 @@ def stage(tag: str, archive: Path, output: Path) -> None:
     """Create a new local build context without touching either installed app."""
     release.verify_record(tag)
     release.verify(tag)
-    version = release.editor_version(tag)
+    _, version = release.paired_versions(tag)
     content = archive.read_bytes()
-    if not version or hashlib.sha256(content).hexdigest() != SHA256:
+    if hashlib.sha256(content).hexdigest() != SHA256:
         msg = f"Expected the pinned app-vscode source archive at {STUDIO}"
         raise ValueError(msg)
     if output.exists() or output.is_symlink():

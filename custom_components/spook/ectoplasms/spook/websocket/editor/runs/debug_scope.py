@@ -22,11 +22,10 @@ from homeassistant.helpers.script_variables import ScriptRunVariables
 from homeassistant.util.hass_dict import HassKey
 
 from ......base.websocket import (
-    ERR_NOT_LOADED,
     AbstractSpookWebSocketCommand,
     async_end_with_spook,
+    spook_entry,
 )
-from ......const import DOMAIN
 from ....editor.capabilities import DEBUG_SCOPE
 from ....editor.session import current_session, editor_request
 
@@ -81,6 +80,10 @@ _FIELDS = _NUMERIC | {
     "note",
     "success",
 }
+
+
+# What a run was handed can hold anything, so none of it is ever walked.
+_CLOSED = frozenset(["context", "event", "payload", "this", "trigger"])
 
 
 def _safe_key(key: object) -> bool:
@@ -143,22 +146,12 @@ class _Projection:
             mapping = isinstance(value, dict)
             unit = "field" if mapping else "item"
             summary = f"{len(value)} {unit}{'' if len(value) == 1 else 's'}"
-            if depth < _MAX_DEPTH and name.lower() not in {
-                "payload",
-                "event",
-                "context",
-                "this",
-                "trigger",
-            }:
+            if depth < _MAX_DEPTH and name.lower() not in _CLOSED:
                 entries = value.items() if mapping else enumerate(value)
                 for index, (key, item) in enumerate(islice(entries, 50)):
                     if self.remaining <= 0:
                         break
-                    if mapping and (
-                        not _safe_key(key)
-                        or key.lower()
-                        in {"payload", "event", "context", "trigger", "this"}
-                    ):
+                    if mapping and (not _safe_key(key) or key.lower() in _CLOSED):
                         continue
                     is_index = depth == 0 and name == "repeat" and key == "index"
                     label = (
@@ -283,10 +276,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         msg_id = msg["id"]
         with editor_request(hass, connection, msg_id) as check:
             check()
-            if not (entries := hass.config_entries.async_loaded_entries(DOMAIN)):
-                connection.send_error(
-                    msg_id, ERR_NOT_LOADED, "Spook is not loaded right now."
-                )
+            if (entry := spook_entry(hass, connection, msg_id)) is None:
                 return
             session = current_session(hass, connection)
             if session is None:
@@ -330,7 +320,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 connection.send_event(msg_id, {"ended": True})
 
             remove = async_dispatcher_connect(hass, script.SCRIPT_BREAKPOINT_HIT, hit)
-            cancel_unload = async_end_with_spook(hass, _STOPS, entries[0], unload)
+            cancel_unload = async_end_with_spook(hass, _STOPS, entry, unload)
             session.debug_stops.add(unload)
             connection.subscriptions[msg_id] = stop
             connection.send_result(msg_id)

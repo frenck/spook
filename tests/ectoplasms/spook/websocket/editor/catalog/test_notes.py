@@ -9,13 +9,12 @@ import pytest
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from custom_components.spook.house.notes import Note, NoteKind, async_get_notes
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, NOTES, ask
+from tests.ectoplasms.spook.websocket.editor.requests import NOTES, ask
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 _TOO_LONG = 1500
@@ -43,13 +42,9 @@ async def _notes(client: Any, kind: str, thing_id: str) -> dict[str, Any]:
 
 
 async def test_notes_on_things(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    hass_admin_user: MockUser,
-    editor_home: ConfigEntry,
+    hass: HomeAssistant, client: MockHAClientWebSocket, hass_admin_user: MockUser
 ) -> None:
     """Each thing gets its own notes, with who wrote them and when."""
-    _ = editor_home
     lamp = er.async_get(hass).async_get_or_create("light", "test", "lamp")
     study = ar.async_get(hass).async_create("Study")
     on_lamp = await _write(
@@ -57,8 +52,6 @@ async def test_notes_on_things(
     )
     on_study = await _write(hass, ("area", study.id), "Quiet after ten.")
 
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     response = await ask(
         client,
         {
@@ -108,45 +101,33 @@ async def test_notes_on_things(
 
 
 async def test_notes_on_an_automation(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """An automation keeps its notes under the ID it was made with."""
-    _ = editor_home
     entry = er.async_get(hass).async_get_or_create("automation", "automation", "made")
     await _write(hass, ("automation", "made"), "Asked for by Anna.")
-
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
 
     found = await _notes(client, "entity", entry.entity_id)
     assert [note["text"] for note in found["notes"]] == ["Asked for by Anna."]
 
 
 async def test_a_note_that_may_be_about_another_entity(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """A note kept by the entity ID of before is told apart."""
-    _ = editor_home
     lamp = er.async_get(hass).async_get_or_create("light", "test", "lamp")
     await _write(hass, ("entity_id", lamp.entity_id), "The old lamp.")
-
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
 
     (note,) = (await _notes(client, "entity", lamp.entity_id))["notes"]
     assert note["possible"]
 
 
 async def test_the_answer_stays_small(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """The newest two notes come along, cut to size, and the count of all."""
-    _ = editor_home
     for number in range(5):
         await _write(hass, ("area", "study"), f"{number} " + "x" * _TOO_LONG)
-
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
 
     found = await _notes(client, "area", "study")
     assert (found["total"], len(found["notes"])) == (5, 2)
@@ -167,15 +148,8 @@ async def test_the_answer_stays_small(
     ],
 )
 async def test_a_question_out_of_bounds(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    editor_home: ConfigEntry,
-    things: list[dict[str, str]],
+    client: MockHAClientWebSocket, things: list[dict[str, str]]
 ) -> None:
     """Refuse nothing at all, too much at once, and what is no thing."""
-    _ = editor_home
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-
     response = await ask(client, {**NOTES, "things": things})
     assert response["error"]["code"] == "invalid_format"

@@ -1,6 +1,5 @@
 """VS Code hears who made the version of a dashboard it opens."""
 
-# pylint: disable=redefined-outer-name
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -13,7 +12,6 @@ from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from custom_components.spook.dashboards import lifecycle
 from custom_components.spook.dashboards.tools import fingerprint
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     OPEN_DASHBOARD,
     SAVE_DASHBOARD,
     ask,
@@ -22,22 +20,17 @@ from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockHAClientWebSocket, MockUser
-    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
-pytestmark = pytest.mark.usefixtures("editor_home")
 
-
-@pytest.fixture
-async def client(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+@pytest.fixture(name="client")
+async def fixture_client(
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect VS Code to a home with the tools for agents."""
     await async_set_up_spook_tools(hass)
-    connected = await hass_ws_client(hass)
-    await ask(connected, CHECK)
-    return connected
+    return client
 
 
 async def _open(client: MockHAClientWebSocket, request: dict[str, Any]) -> Any:

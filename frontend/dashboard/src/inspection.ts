@@ -1,12 +1,13 @@
 import type { HomeAssistant } from "@spook/shared/hass";
-import { inspectionElements, outline } from "./inspection-elements";
+import {
+  elementAt,
+  inspectionElements,
+  outline,
+  type Path,
+} from "./inspection-elements";
 
-type Path = (string | number)[];
 type Update =
   { path: Path; reveal?: boolean } | { closed: true } | { not_loaded: true };
-type Connection = HomeAssistant["connection"] & {
-  sendMessagePromise(message: Record<string, unknown>): Promise<unknown>;
-};
 
 function picker() {
   const button = document.createElement("button");
@@ -23,10 +24,9 @@ function picker() {
 }
 
 export async function inspectPage(
-  page: HomeAssistant["connection"],
+  connection: HomeAssistant["connection"],
   session: string,
 ) {
-  const connection = page as Connection;
   const fields = { session, side: "browser" };
   const route = location.pathname;
   const kind = route.includes("/config/automation/edit/")
@@ -63,24 +63,19 @@ export async function inspectPage(
       stop();
       return;
     }
-    const targets = inspectionElements(document, kind);
-    for (const [element, path] of targets) {
-      if (
-        path.length === selected.length &&
-        path.every((part, i) => part === selected[i])
-      ) {
-        if (reveal)
-          element.scrollIntoView({
-            block: "center",
-            inline: "nearest",
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches
-              ? "instant"
-              : "smooth",
-          });
-        highlight = outline(element);
-        return;
-      }
+    const element = elementAt(inspectionElements(document, kind), selected);
+    if (element) {
+      if (reveal)
+        element.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+        });
+      highlight = outline(element);
+      return;
     }
     // The first selection can arrive before Home Assistant renders its rows.
     if (attempt < 12)

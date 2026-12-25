@@ -38,9 +38,9 @@ from custom_components.spook.repairs import RepairSetupState
 from tests.bare_spook_helpers import bare_spook
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHANGE_IGNORED,
-    CHECK,
     IGNORED,
     ask,
+    refusal,
 )
 from tests.issues.exclusion_helpers import chosen_repair_manager
 
@@ -104,17 +104,6 @@ async def fixture_editor_home(
         spook, "SpookRepairManager", chosen_repair_manager(lambda: rules)
     )
     return await set_up()
-
-
-@pytest.fixture(name="client")
-async def fixture_client(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, editor_home: ConfigEntry
-) -> MockHAClientWebSocket:
-    """Connect a compatible editor."""
-    _ = editor_home
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
-    return client
 
 
 @pytest.fixture(name="look")
@@ -287,7 +276,7 @@ async def test_only_what_the_editor_warns_about(
             translation_key="mock",
         )
         change = {**CHANGE_IGNORED, "issue_id": issue_id}
-        assert (await ask(client, change))["error"]["code"] == "conflict"
+        assert await refusal(client, change) == "conflict"
         issue = ir.async_get(hass).async_get_issue(domain, issue_id)
         assert issue is not None
         assert issue.dismissed_version is None
@@ -437,7 +426,7 @@ async def test_before_the_rules_are_there(
     """The rules set up last, and until then nobody knows what is ignored."""
     editor_home.runtime_data.setup_state = RepairSetupState.SETTING_UP
 
-    assert (await ask(client, IGNORED))["error"]["code"] == "not_set_up"
+    assert await refusal(client, IGNORED) == "not_set_up"
 
 
 def test_the_rules_the_editor_names_exist() -> None:

@@ -10,73 +10,58 @@ import pytest
 from homeassistant.components.websocket_api import DOMAIN as WEBSOCKET_API_DOMAIN
 
 from custom_components.spook.const import SPOOK_PACKAGE, SPOOK_ROOT
+from tests.ectoplasms.spook.websocket.editor.folder.folder_requests import EVERYTHING
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    ADDRESSES,
-    DOCUMENT_CATEGORIES,
     CATEGORY_OPTIONS,
-    DASHBOARD_ICON,
-    EDIT_CATEGORY,
     CHANGE_CATEGORY,
-    ICON_OPTIONS,
     CHANGE_ICON,
-    LABEL_OPTIONS,
     CHANGE_LABELS,
-    IGNORED,
-    CHANGE_IGNORED,
-    CREATE_HELPER,
-    HELPER_HINTS,
-    FILL_IN_BLUEPRINT,
     CHECK,
-    CREATE_AUTOMATION,
-    CREATE_SCRIPT,
-    VALIDATE,
-    AUDIT,
-    SEARCH,
-    FILES,
-    OWNERSHIP,
-    OPEN_AUTOMATION,
-    SAVE_AUTOMATION,
-    OPEN_SCRIPT,
-    SAVE_SCRIPT,
-    OPEN_DASHBOARD,
-    LINKED_RUNS,
-    ENTITY_RUNS,
-    RECENT_RUNS,
-    RUN_ENDING,
-    WHY,
-    WHY_NOT,
-    DRY_RUN,
+    CREATE_HELPER,
+    ICON_OPTIONS,
+    LABEL_OPTIONS,
     RUN_NOW,
-    TARGET_REGISTRY,
-    STRUCTURE,
-    PLATFORM_SCHEMA,
-    ACTION_SCHEMA,
-    FUNCTIONS,
-    ICONS,
-    NOTES,
-    SAVE_DASHBOARD,
     ask,
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 EDITOR_COMMANDS = SPOOK_ROOT / "ectoplasms/spook/websocket/editor"
 
+# A page in the browser has no protocol to agree on. The handshake is how an
+# editor gets one.
+WITHOUT_AGREEMENT = {
+    f"spook/editor/{name}"
+    for name in (
+        "compatibility",
+        "handoff",
+        "handoff_template",
+        "icon_provider",
+        "icon_response",
+        "inspect",
+        "point",
+        "preview_send",
+        "saved_documents",
+        "web_send",
+    )
+}
 
-async def test_every_command_is_for_administrators(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    hass_read_only_access_token: str,
-    editor_home: ConfigEntry,
-) -> None:
-    """Nobody else gets past the door of any command, also of one added later.
+# These read what is asked before they ask for an agreement.
+MESSAGES = {
+    message["type"]: message for message in (CHECK, CREATE_HELPER, RUN_NOW, *EVERYTHING)
+}
 
-    The commands come from the folder and not from a list, so nobody has to
-    remember to add one here.
+
+@pytest.fixture(name="commands")
+def fixture_commands(hass: HomeAssistant, editor_home: ConfigEntry) -> list[str]:
+    """Return every command there is for an editor, also one added later.
+
+    They come from the folder and not from a list, so a new command cannot be
+    forgotten here.
     """
     _ = editor_home
     commands = []
@@ -87,131 +72,86 @@ async def test_every_command_is_for_administrators(
             commands.append(command.command)
     assert commands
 
-    # What a command wants to know does not matter here. Without its schema,
-    # each one takes a message that says nothing.
+    # What a command wants to know rarely matters here. Without its schema, it
+    # takes a message that says nothing.
     handlers = hass.data[WEBSOCKET_API_DOMAIN]
-    for name in commands:
+    for name in set(commands) - MESSAGES.keys():
         handler, _schema = handlers[name]
         handlers[name] = (handler, False)
+    return commands
 
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    answers = {name: await ask(client, {"type": name}) for name in commands}
 
-    assert {
+async def _refusals(
+    client: MockHAClientWebSocket, commands: list[str]
+) -> dict[str, Any]:
+    """Return why each command says no."""
+    answers = {
+        name: await ask(client, MESSAGES.get(name, {"type": name})) for name in commands
+    }
+    return {
         name: answer.get("error", {}).get("code") for name, answer in answers.items()
-    } == dict.fromkeys(commands, "unauthorized")
+    }
 
 
-@pytest.mark.parametrize(
-    "command",
-    [
-        DOCUMENT_CATEGORIES,
-        CATEGORY_OPTIONS,
-        DASHBOARD_ICON,
-        EDIT_CATEGORY,
-        CHANGE_CATEGORY,
-        ICON_OPTIONS,
-        CHANGE_ICON,
-        LABEL_OPTIONS,
-        CHANGE_LABELS,
-        IGNORED,
-        CHANGE_IGNORED,
-        CREATE_HELPER,
-        HELPER_HINTS,
-        FILL_IN_BLUEPRINT,
-        FILES,
-        {"type": "spook/editor/redeem", "ticket": "a" * 48},
-        {"type": "spook/editor/folder_list", "folders": [{"path": ""}]},
-        {"type": "spook/editor/folder_look", "path": "test.yaml"},
-        {"type": "spook/editor/folder_read", "path": "test.yaml"},
-        {
-            "type": "spook/editor/folder_write",
-            "path": "test.yaml",
-            "data": "",
-            "expected": {"nothing": True},
-        },
-        {
-            "type": "spook/editor/folder_upload",
-            "step": {"start": "test.yaml", "size": 1},
-        },
-        {
-            "type": "spook/editor/folder_change",
-            "path": "test.yaml",
-            "change": {"delete": {"folder": False}, "recursive": False},
-        },
-        {"type": "spook/editor/folder_search", "query": "light"},
-        OWNERSHIP,
-        SEARCH,
-        AUDIT,
-        VALIDATE,
-        ADDRESSES,
-        OPEN_AUTOMATION,
-        CREATE_AUTOMATION,
-        CREATE_SCRIPT,
-        SAVE_AUTOMATION,
-        OPEN_SCRIPT,
-        SAVE_SCRIPT,
-        {"type": "spook/editor/open_scene", "entity_id": "scene.hall"},
-        {"type": "spook/editor/create_scene", "config": {}},
-        {**SAVE_AUTOMATION, "type": "spook/editor/save_scene"},
-        OPEN_DASHBOARD,
-        {"type": "spook/editor/dashboard_routes"},
-        {"type": "spook/editor/dashboard_sources"},
-        SAVE_DASHBOARD,
-        {
-            "type": "spook/editor/rename_dashboard",
-            "key": "dash-home",
-            "revision": "old",
-            "title": "New",
-        },
-        *(
-            {"type": f"spook/editor/delete_{kind}", "key": "hall", "revision": "old"}
-            for kind in ("automation", "script", "dashboard", "scene")
-        ),
-        ICONS,
-        {"type": "spook/editor/icons"},
-        FUNCTIONS,
-        ACTION_SCHEMA,
-        PLATFORM_SCHEMA,
-        STRUCTURE,
-        ENTITY_RUNS,
-        WHY,
-        WHY_NOT,
-        DRY_RUN,
-        RUN_NOW,
-        LINKED_RUNS,
-        RECENT_RUNS,
-        RUN_ENDING,
-        {"type": "spook/editor/find", "query": "lamp"},
-        {"type": "spook/editor/esphome_nodes"},
-        {"type": "spook/editor/debug_scope", "domain": "script", "item_id": "hall"},
-        TARGET_REGISTRY,
-        NOTES,
-    ],
-)
-async def test_access(
+async def test_every_command_is_for_administrators(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
-    command: dict[str, Any],
+    commands: list[str],
+) -> None:
+    """Nobody else gets past the door of any command."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    assert await _refusals(client, commands) == dict.fromkeys(commands, "unauthorized")
+
+
+async def test_every_command_needs_an_agreement(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    commands: list[str],
     editor_home: ConfigEntry,
 ) -> None:
     """Even a second socket of the same administrator must negotiate for itself."""
-    other = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await ask(other, command))["error"]["code"] == "unauthorized"
+    commands = [name for name in commands if name not in WITHOUT_AGREEMENT]
+    no_agreement = dict.fromkeys(commands, "negotiation_required")
+
     client = await hass_ws_client(hass)
     assert (await ask(client, CHECK))["success"]
-    assert (await ask(await hass_ws_client(hass), command))["error"][
-        "code"
-    ] == "negotiation_required"
+    assert await _refusals(await hass_ws_client(hass), commands) == no_agreement
+
     await ask(client, {**CHECK, "protocol_min": 2, "protocol_max": 2})
-    assert (await ask(client, command))["error"]["code"] == "negotiation_required"
+    assert await _refusals(client, commands) == no_agreement
+
     await ask(client, CHECK)
     await ask(client, {**CHECK, "version": ""})
-    assert (await ask(client, command))["error"]["code"] == "negotiation_required"
+    assert await _refusals(client, commands) == no_agreement
+
     await ask(client, CHECK)
     assert await hass.config_entries.async_unload(editor_home.entry_id)
-    assert (await ask(client, command))["error"]["code"] == "not_loaded"
+    assert await _refusals(client, commands) == dict.fromkeys(commands, "not_loaded")
+
     assert await hass.config_entries.async_setup(editor_home.entry_id)
     await hass.async_block_till_done()
-    assert (await ask(client, command))["error"]["code"] == "negotiation_required"
+    assert await _refusals(client, commands) == no_agreement
+
+
+@pytest.mark.parametrize(
+    ("options", "change"),
+    [
+        (CATEGORY_OPTIONS, CHANGE_CATEGORY),
+        (ICON_OPTIONS, CHANGE_ICON),
+        (LABEL_OPTIONS, CHANGE_LABELS),
+    ],
+)
+@pytest.mark.parametrize(
+    "entity_id", ["script.handmade", "scene.hall", "automation.missing"]
+)
+async def test_unmanaged_documents(
+    client: MockHAClientWebSocket,
+    options: dict[str, Any],
+    change: dict[str, Any],
+    entity_id: str,
+) -> None:
+    """Only what the editor of Home Assistant manages has these to read or change."""
+    for command in (options, change):
+        result = await ask(client, {**command, "entity_id": entity_id})
+        assert result["error"]["code"] == "not_editable"

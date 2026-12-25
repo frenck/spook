@@ -43,6 +43,7 @@ import {
   installDecorationLayer,
   installLintColumnMarks,
 } from "./decorations";
+import { hostOf } from "../page";
 import { readLines } from "./yaml-place";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
@@ -520,12 +521,6 @@ export function automationDraft(editor: HTMLElement): unknown {
     return undefined;
   }
   return automationEditor.config;
-}
-
-/** The element whose shadow root holds this one. None at the top. */
-function hostOf(element: Element): Element | undefined {
-  const root = element.getRootNode();
-  return root instanceof ShadowRoot ? root.host : undefined;
 }
 
 /** One subscription, to one trigger or condition of the draft. */

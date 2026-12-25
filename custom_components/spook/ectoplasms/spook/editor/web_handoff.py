@@ -9,8 +9,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
 
-from ....base.websocket import ERR_NOT_LOADED, async_end_with_spook
-from ....const import DOMAIN
+from ....base.websocket import async_end_with_spook, spook_entry
 from .handoff import claim_dispatch
 from .session import current_session
 
@@ -70,8 +69,7 @@ def async_listen(
     hass: HomeAssistant, connection: ActiveConnection, msg_id: int
 ) -> None:
     """Register one web editor until unsubscribe, disconnect or unload."""
-    if not (entries := hass.config_entries.async_loaded_entries(DOMAIN)):
-        connection.send_error(msg_id, ERR_NOT_LOADED, "Spook is not loaded right now.")
+    if (entry := spook_entry(hass, connection, msg_id)) is None:
         return
     listeners = _active(hass)
     if len(listeners) >= _LIMIT:
@@ -94,7 +92,7 @@ def async_listen(
         stop()
         connection.send_event(msg_id, {"not_loaded": True})
 
-    cancel_unload = async_end_with_spook(hass, _STOPS, entries[0], unload)
+    cancel_unload = async_end_with_spook(hass, _STOPS, entry, unload)
     listeners[session] = _Listener(
         connection, msg_id, current_session(hass, connection), connection.user.id
     )

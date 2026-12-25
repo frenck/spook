@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inspectionElements } from "../src/inspection-elements";
+import { elementAt, inspectionElements } from "../src/inspection-elements";
 
 function append(parent: ParentNode, tag: string, props: object = {}) {
   const el = Object.assign(document.createElement(tag), props);
@@ -119,4 +119,18 @@ it("maps script steps to sequence paths and ignores dirty script editors", () =>
   expect(inspectionElements(root, "automation").size).toBe(0);
   Object.assign(editor, { dirty: true });
   expect(inspectionElements(root, "script").size).toBe(0);
+});
+
+it("takes the first element at a path, and no other path", () => {
+  const [first, second, part] = ["first", "second", "part"].map((tag) =>
+    document.createElement(tag),
+  );
+  const targets = new Map([
+    [part, ["views", 0]],
+    [first, ["views", 0, "cards", 0]],
+    [second, ["views", 0, "cards", 0]],
+  ]);
+  expect(elementAt(targets, ["views", 0, "cards", 0])).toBe(first);
+  expect(elementAt(targets, ["views", 0, "cards", "0"])).toBeUndefined();
+  expect(elementAt(targets, ["views"])).toBeUndefined();
 });

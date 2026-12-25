@@ -24,7 +24,7 @@ from custom_components.spook.issues.exclusions import (
     async_get_issue_owners,
 )
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
@@ -77,7 +77,7 @@ async def test_saved_documents(
             "key": key,
             "id": address,
         }
-        assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+        assert await refusal(editor, redeem) == "not_found"
 
 
 async def test_anonymous(
@@ -106,14 +106,14 @@ async def test_access(
     redeem = await _issue(browser)
     reader = await hass_ws_client(hass, hass_read_only_access_token)
     for command in (HANDOFF, redeem):
-        assert (await ask(reader, command))["error"]["code"] == "unauthorized"
-    assert (await ask(browser, redeem))["error"]["code"] == "negotiation_required"
+        assert await refusal(reader, command) == "unauthorized"
+    assert await refusal(browser, redeem) == "negotiation_required"
 
     user = await hass.auth.async_create_user("Other admin", group_ids=[GROUP_ID_ADMIN])
     token = await hass.auth.async_create_refresh_token(user, "https://example.com/app")
     other = await hass_ws_client(hass, hass.auth.async_create_access_token(token))
     await ask(other, CHECK)
-    assert (await ask(other, redeem))["error"]["code"] == "not_found"
+    assert await refusal(other, redeem) == "not_found"
     editor = await hass_ws_client(hass)
     await ask(editor, CHECK)
     assert (await ask(editor, redeem))["success"]
@@ -164,7 +164,7 @@ async def test_changed_mapping(
     )
     editor = await hass_ws_client(hass)
     await ask(editor, CHECK)
-    assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+    assert await refusal(editor, redeem) == "not_found"
 
 
 async def test_expiry(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
@@ -179,7 +179,7 @@ async def test_expiry(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
         clock.return_value = 159
         assert (await ask(editor, first))["success"]
         clock.return_value = 160
-        assert (await ask(editor, second))["error"]["code"] == "not_found"
+        assert await refusal(editor, second) == "not_found"
 
 
 async def test_ticket_limit(
@@ -190,7 +190,7 @@ async def test_ticket_limit(
     editor = await hass_ws_client(hass)
     await ask(editor, CHECK)
     tickets = [await _issue(browser) for _ in range(65)]
-    assert (await ask(editor, tickets[0]))["error"]["code"] == "not_found"
+    assert await refusal(editor, tickets[0]) == "not_found"
     assert (await ask(editor, tickets[1]))["success"]
     assert (await ask(editor, tickets[-1]))["success"]
 
@@ -212,7 +212,7 @@ async def test_template(
             "kind": "template",
             "template": template,
         }
-        assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+        assert await refusal(editor, redeem) == "not_found"
 
 
 async def test_template_expiry(
@@ -227,7 +227,7 @@ async def test_template_expiry(
         issued = await ask(browser, TEMPLATE)
         clock.return_value = 160
         redeem = {"type": "spook/editor/redeem", **issued["result"]}
-        assert (await ask(editor, redeem))["error"]["code"] == "not_found"
+        assert await refusal(editor, redeem) == "not_found"
 
 
 async def test_nothing_stays_in_memory(
@@ -256,7 +256,7 @@ async def test_template_refused(
 ) -> None:
     """Only an administrator, and only a template somebody could have written."""
     reader = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await ask(reader, TEMPLATE))["error"]["code"] == "unauthorized"
+    assert await refusal(reader, TEMPLATE) == "unauthorized"
 
     browser = await hass_ws_client(hass)
     for template in ("x" * 100_001, 12):

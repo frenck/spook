@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sized
+from dataclasses import fields
 from datetime import UTC, datetime
 
 from jinja2 import Undefined
@@ -83,13 +85,26 @@ def test_what_was_refused_is_noted_too() -> None:
 
 
 def test_there_is_an_end_to_it() -> None:
-    """Test a template over the whole home keeps a few, and counts the rest."""
+    """Test a template over the whole home keeps a few, and forgets the rest."""
     notes = Reads()
 
     with notes.taking():
         for _twice in range(2):
-            for number in range(reads.MOST + MORE):
-                notes.state(State(f"light.x{number}", "on"))
+            _read_lights(notes, reads.MOST)
+        assert notes.more is False
 
-    assert len(notes.found) == reads.MOST
-    assert notes.more == MORE
+        for _twice in range(2):
+            _read_lights(notes, reads.MOST + MORE)
+        assert notes.more is True
+
+    assert [read["entity_id"] for read in notes.found.values()] == [
+        f"light.x{number}" for number in range(reads.MOST)
+    ]
+    held = (getattr(notes, part.name) for part in fields(notes))
+    assert sum(len(part) for part in held if isinstance(part, Sized)) == reads.MOST
+
+
+def _read_lights(notes: Reads, count: int) -> None:
+    """Read this many lights, always the same first ones."""
+    for number in range(count):
+        notes.state(State(f"light.x{number}", "on"))

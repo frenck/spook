@@ -1,6 +1,5 @@
 """Exercise a hallway edit against Home Assistant's running automation engine."""
 
-# pylint: disable=redefined-outer-name
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,7 +11,6 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_mock_service
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     OPEN_AUTOMATION,
     SAVE_AUTOMATION,
     ask,
@@ -22,9 +20,7 @@ from tests.tool_helpers import async_call_tool, async_set_up_spook_tools
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockHAClientWebSocket, MockUser
-    from pytest_homeassistant.typing import WebSocketGenerator
 
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 _HALLWAY = {**OPEN_AUTOMATION, "entity_id": "automation.hallway_lighting"}
@@ -58,10 +54,7 @@ def hass_config_dir(tmp_path: Path) -> str:
     return str(tmp_path)
 
 
-@pytest.mark.usefixtures("editor_home")
-async def test_live_edit(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_live_edit(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Only qualifying motion runs the saved template, never the save itself."""
     assert await async_setup_component(hass, "trace", {})
     calls = async_mock_service(hass, "light", "turn_on")
@@ -76,8 +69,6 @@ async def test_live_edit(
         hass.states.async_set("binary_sensor.hallway_motion", "on")
         await hass.async_block_till_done()
 
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     request = {**OPEN_AUTOMATION, "entity_id": "automation.hallway_lighting"}
     opened = (await ask(client, request))["result"]
     config = opened["config"]
@@ -129,16 +120,13 @@ async def test_live_edit(
     ]
 
 
-@pytest.fixture
-async def client(
-    hass: HomeAssistant, editor_home: ConfigEntry, hass_ws_client: WebSocketGenerator
+@pytest.fixture(name="client")
+async def fixture_client(
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> MockHAClientWebSocket:
     """Connect VS Code to a home with the tools for agents."""
-    _ = editor_home
     await async_set_up_spook_tools(hass)
-    connected = await hass_ws_client(hass)
-    await ask(connected, CHECK)
-    return connected
+    return client
 
 
 async def _open(client: MockHAClientWebSocket, request: dict[str, Any]) -> Any:

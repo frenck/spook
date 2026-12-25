@@ -361,7 +361,7 @@ def test_verify_identity(tmp_path: Path, before: str, after: str) -> None:
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
         with pytest.raises(ValueError, match="Invalid VSIX identity"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -386,7 +386,7 @@ def test_verify_icon(tmp_path: Path, before: str, after: str) -> None:
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
         with pytest.raises(ValueError, match="Invalid VSIX icon"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -420,7 +420,7 @@ def test_verify_markdown_asset(
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension.vsixmanifest", xml)
         with pytest.raises(ValueError, match=f"Invalid VSIX {name} asset"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -455,7 +455,7 @@ def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension/package.json", json.dumps(manifest))
         with pytest.raises(ValueError, match="Incorrect VSIX manifest"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -483,7 +483,7 @@ def test_verify_extension_assets(
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr("extension/" + name, content)
         with pytest.raises(ValueError, match=problem):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -506,7 +506,7 @@ def test_verify_extension_paths(tmp_path: Path, name: str) -> None:
     with ZipFile(tmp_path / "spook.vsix", "a") as archive:
         archive.writestr(name, "extra")
         with pytest.raises(ValueError, match="Ambiguous path"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 def test_verify_duplicate_extension_entry(tmp_path: Path) -> None:
@@ -516,7 +516,7 @@ def test_verify_duplicate_extension_entry(tmp_path: Path) -> None:
         with pytest.warns(UserWarning, match="Duplicate name"):
             archive.writestr("extension/dist/desktop.cjs", "another bundle")
         with pytest.raises(ValueError, match="Ambiguous path"):
-            editor_package.verify_extension(archive, "1.2.3")
+            editor_package.verify_extension(archive, "1.2.3", tag="v1.2.3")
 
 
 def test_beta_pair(checkout: Path) -> None:

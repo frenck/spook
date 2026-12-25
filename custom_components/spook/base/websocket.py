@@ -32,7 +32,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
-from ..const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from ..const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -189,6 +189,20 @@ async def async_setup_websocket_commands(hass: HomeAssistant) -> CALLBACK_TYPE:
         hass.data.pop(DATA_WEBSOCKET_COMMANDS, None)
 
     return _async_stop_answering
+
+
+def spook_entry(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int
+) -> ConfigEntry | None:
+    """Return the entry of the Spook that is loaded, to subscribe to.
+
+    None in the moment Spook sets up or goes, before it counts as loaded or
+    after it stopped. The error is sent then.
+    """
+    if entries := hass.config_entries.async_loaded_entries(DOMAIN):
+        return entries[0]
+    connection.send_error(msg_id, ERR_NOT_LOADED, "Spook is not loaded right now.")
+    return None
 
 
 @callback

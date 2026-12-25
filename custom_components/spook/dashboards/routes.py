@@ -91,15 +91,16 @@ async def async_routes(hass: HomeAssistant) -> list[dict[str, str]]:
             continue
         if config is None:
             continue
-        for route, title in _views(path, config).items():
-            if title is None:
-                continue
-            result.append((path, {"path": route, "title": title}))
-            if len(result) >= _MAX_ROUTES:
-                break
+        result.extend(
+            (path, {"path": route, "title": title})
+            for route, title in _views(path, config).items()
+            if title is not None
+        )
         if len(result) >= _MAX_ROUTES:
             break
 
     # A path may have been reused during any of the loads.
     current = dashboards(hass) or {}
-    return [item for path, item in result if current.get(path) is saved[path]]
+    return [
+        item for path, item in result[:_MAX_ROUTES] if current.get(path) is saved[path]
+    ]

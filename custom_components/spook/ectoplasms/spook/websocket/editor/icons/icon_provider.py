@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from ......base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
-from ......const import DOMAIN
+from ......base.websocket import AbstractSpookWebSocketCommand, spook_entry
 from ......icons.editor_bridge import async_register_provider
 
 if TYPE_CHECKING:
@@ -25,9 +24,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         self, hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
     ) -> None:
         """Subscribe independently of the editor's connection."""
-        if not (entries := hass.config_entries.async_loaded_entries(DOMAIN)):
-            connection.send_error(
-                msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
-            )
+        if (entry := spook_entry(hass, connection, msg["id"])) is None:
             return
-        async_register_provider(hass, entries[0], connection, msg["id"])
+        async_register_provider(hass, entry, connection, msg["id"])

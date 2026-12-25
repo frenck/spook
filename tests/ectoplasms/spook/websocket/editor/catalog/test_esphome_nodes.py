@@ -5,24 +5,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import device_registry as dr
-import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import ask
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
 
 
-@pytest.mark.usefixtures("editor_home")
 async def test_esphome_nodes(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+    hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:
     """Resolve each request from the current registry without leaking secrets."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     request = {"type": "spook/editor/esphome_nodes"}
     assert (await ask(client, request))["result"] == {"nodes": {}, "builders": {}}
     mac = "aa:bb:cc:dd:ee:ff"

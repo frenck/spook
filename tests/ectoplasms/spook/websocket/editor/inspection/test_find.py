@@ -14,10 +14,10 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 
-from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
+from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -92,14 +92,12 @@ async def test_find(
     assert partial["matches"][0]["partial"] is True
 
 
-async def test_limit(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_limit(hass: HomeAssistant, client: MockHAClientWebSocket) -> None:
     """Map callable entities and limit the response to the best matches."""
     for index in range(101):
         hass.states.async_set(f"light.lantern_{index:03}", "off")
     for domain in ("automation", "script", "scene"):
         hass.states.async_set(f"{domain}.moonrise", "on")
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     result = (await ask(client, {**FIND, "query": "lantern"}))["result"]
     grouped = (await ask(client, {**FIND, "query": "moonrise"}))["result"]
     assert {(row["kind"], row["id"]) for row in grouped["matches"]} == {
@@ -118,13 +116,11 @@ async def test_scope_and_query(
 ) -> None:
     """Require a negotiated administrator and bound the trimmed query."""
     denied = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await ask(denied, FIND))["error"]["code"] == "unauthorized"
+    assert await refusal(denied, FIND) == "unauthorized"
     client = await hass_ws_client(hass)
-    assert (await ask(client, FIND))["error"]["code"] == "negotiation_required"
+    assert await refusal(client, FIND) == "negotiation_required"
     await ask(client, CHECK)
     for query in ("", "  \t ", "x" * 121, None, 42):
-        assert (await ask(client, {**FIND, "query": query}))["error"][
-            "code"
-        ] == "invalid_format"
+        assert await refusal(client, {**FIND, "query": query}) == "invalid_format"
     for query in (" a ", " " + "x" * 120 + " "):
         assert (await ask(client, {**FIND, "query": query}))["success"]

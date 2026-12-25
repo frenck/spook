@@ -13,7 +13,6 @@ from homeassistant import requirements
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
-    CHECK,
     CREATE_AUTOMATION,
     CREATE_SCRIPT,
     VALIDATE,
@@ -21,11 +20,9 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
-
-pytestmark = pytest.mark.usefixtures("editor_home")
 
 
 @pytest.mark.parametrize(
@@ -38,13 +35,11 @@ pytestmark = pytest.mark.usefixtures("editor_home")
 )
 async def test_validate(
     hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     kind: str,
     config: dict[str, Any],
 ) -> None:
     """Checking a draft does not require opening or saving any stored document."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     module = (
         "custom_components.spook.ectoplasms.spook.websocket.editor.workspace.validate"
     )
@@ -88,15 +83,12 @@ async def test_validate(
     ],
 )
 async def test_validation_errors(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     kind: str,
     config: dict[str, Any],
     paths: list[list[Any]],
 ) -> None:
     """Report each error on the keys submitted, including legacy automation keys."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     result = (await ask(client, {**VALIDATE, "kind": kind, "config": config}))["result"]
     assert not result["truncated"]
     assert sorted(issue["path"] for issue in result["issues"]) == sorted(paths)
@@ -106,12 +98,8 @@ async def test_validation_errors(
         assert issue["message"]
 
 
-async def test_validation_limits(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
+async def test_validation_limits(client: MockHAClientWebSocket) -> None:
     """Do not echo a secret value or send an unbounded response."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     module = (
         "custom_components.spook.ectoplasms.spook.websocket.editor.workspace.validate"
     )
@@ -132,11 +120,9 @@ async def test_validation_limits(
 
 @pytest.mark.parametrize("minutes", [[0, 30], None])
 async def test_validator_that_crashes(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, minutes: Any
+    client: MockHAClientWebSocket, minutes: Any
 ) -> None:
     """A value a validator of Home Assistant trips over is a problem to show."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     config = {
         "alias": "Hallway",
         "triggers": [{"trigger": "time_pattern", "minutes": minutes}],
@@ -152,14 +138,9 @@ async def test_validator_that_crashes(
     [("Good night", []), ("Reload", ["invalid_config"])],
 )
 async def test_new_script(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    alias: str,
-    codes: list[str],
+    client: MockHAClientWebSocket, alias: str, codes: list[str]
 ) -> None:
     """A new script has no ID yet, and is checked under the one it would get."""
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     request = {
         "type": VALIDATE["type"],
         "kind": "script",
@@ -184,7 +165,7 @@ DEVICE = {"device_id": "abc", "domain": "hue", "type": "x"}
 )
 async def test_nothing_is_installed_unasked(
     hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
+    client: MockHAClientWebSocket,
     monkeypatch: pytest.MonkeyPatch,
     kind: str,
     config: dict[str, Any],
@@ -201,8 +182,6 @@ async def test_nothing_is_installed_unasked(
     monkeypatch.setattr(
         requirements.RequirementsManager, "async_process_requirements", would_install
     )
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     request = {**VALIDATE, "kind": kind, "config": config}
 
     needed = {"not_loaded": [{"domain": "hue", "name": "Philips Hue"}]}
@@ -222,14 +201,10 @@ async def test_nothing_is_installed_unasked(
 
 
 async def test_nothing_to_install(
-    hass: HomeAssistant,
-    hass_ws_client: WebSocketGenerator,
-    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant, client: MockHAClientWebSocket, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A home that installs nothing by itself checks every draft."""
     monkeypatch.setattr(hass.config, "skip_pip", True)
-    client = await hass_ws_client(hass)
-    await ask(client, CHECK)
     config = {"triggers": [{"trigger": "device", **DEVICE}], "actions": []}
     answer = await ask(client, {**VALIDATE, "config": config})
     assert answer["result"]["issues"]

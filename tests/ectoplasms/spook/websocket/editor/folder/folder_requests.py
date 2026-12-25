@@ -1,10 +1,22 @@
-"""One request for everything that can be asked about the folder."""
+"""Everything that can be asked about the folder, and half an upload."""
 
 from __future__ import annotations
 
+import asyncio
 from base64 import b64encode
 from hashlib import sha256
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
+
+import pytest
+
+from tests.ectoplasms.spook.websocket.editor.requests import ask
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pytest_homeassistant.typing import MockHAClientWebSocket
+
+    from homeassistant.core import HomeAssistant
 
 
 def data(text: str) -> str:
@@ -72,3 +84,26 @@ EVERYTHING: Final = (
     uploading(restore="new.yaml"),
     {"type": "spook/editor/folder_search", "query": "light"},
 )
+
+
+async def begin(client: MockHAClientWebSocket, path: str) -> str:
+    """Start an upload of six bytes, and send the first three."""
+    key = (await ask(client, uploading(start=path, size=6)))["result"]["upload"]
+    command = uploading(add=key, offset=0, data=data("abc"))
+    assert (await ask(client, command))["result"] == {"written": 3}
+    return key
+
+
+def aside(home: Path) -> list[Path]:
+    """Return what is there under a name nobody sees."""
+    return list(home.rglob(".spook-*"))
+
+
+async def settle(hass: HomeAssistant, home: Path) -> None:
+    """Wait until nothing is aside any more."""
+    await hass.async_block_till_done()
+    for _ in range(50):
+        if not aside(home):
+            return
+        await asyncio.sleep(0.02)
+    pytest.fail("Something stayed behind")

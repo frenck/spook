@@ -9,7 +9,7 @@
 import type { HomeAssistant } from "@spook/shared/hass";
 import type { loadTranslations } from "@spook/shared/localize";
 import { pageConnection } from "../browser-tab";
-import { descendants } from "../inspection-elements";
+import { descendants, type Path } from "../inspection-elements";
 import {
   cutAnimations,
   findRoot,
@@ -20,7 +20,7 @@ import {
 } from "./dashboard";
 import { Gate, type Config } from "./gate";
 import { Ghost, type Translate } from "./ghost";
-import { Look, type Path } from "./look";
+import { Look } from "./look";
 import { definePart } from "./part";
 import { Policy } from "./policy";
 
@@ -31,7 +31,6 @@ export interface Strings {
 }
 
 type Connection = HomeAssistant["connection"] & {
-  sendMessagePromise(message: Record<string, unknown>): Promise<unknown>;
   close(): void;
 };
 
@@ -92,6 +91,8 @@ const app = () =>
     HTMLElement & { hass?: HomeAssistant & { panels?: unknown } }
   >("home-assistant");
 
+// Not the one of `page.ts`: imported here as well, that would go in a chunk of
+// its own, one more file every page loads.
 const home = () => app()?.hass;
 
 /** Whether these words are somewhere on the page, like in a dialog. */

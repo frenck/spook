@@ -7,8 +7,8 @@
  * the first of those, and only for an administrator: Spook hands nobody else
  * a saved document.
  */
-import type { HomeAssistant } from "@spook/shared/hass";
 import { afterUpdate } from "./after-update";
+import { getHass } from "./page";
 
 const DASHBOARD = "hui-root";
 const PAGES = [
@@ -32,10 +32,7 @@ export function watchMenus(): void {
         return;
       }
 
-      const home = document.querySelector<
-        HTMLElement & { hass?: HomeAssistant }
-      >("home-assistant");
-      if (!home?.hass?.user?.is_admin) {
+      if (!getHass()?.user?.is_admin) {
         return;
       }
 

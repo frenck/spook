@@ -11,10 +11,6 @@ const LONGEST_WAIT = 5 * 60 * 1000;
 
 type Connection = HomeAssistant["connection"] & {
   [started]?: boolean;
-  sendMessagePromise<T>(message: {
-    type: string;
-    [key: string]: unknown;
-  }): Promise<T>;
 };
 
 /** One provider per page, even if a dashboard loads the bundle twice. */

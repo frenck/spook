@@ -27,18 +27,11 @@ from custom_components.spook.writing.config_folder import (
     usable_name,
 )
 
-from .config_folder_home import CLOSED_FILES, OPEN_FILES, SIGN_IN, fill, write
+from .config_folder_home import CLOSED_FILES, OPEN_FILES, SIGN_IN, write
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-
-@pytest.fixture(name="home")
-def fixture_home(tmp_path: Path) -> Path:
-    """Return a home in a folder of its own, with something next to it."""
-    write(tmp_path / "outside" / "passwords", SIGN_IN)
-    return fill(tmp_path / "config")
 
 
 def read(folder: ConfigFolder, path: str) -> str:
