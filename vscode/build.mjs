@@ -5,9 +5,10 @@ import { build } from "esbuild";
 import { integrationCatalog, lazyDependencies } from "./lazy-dependencies.mjs";
 import { buildThemes } from "./themes/build.mjs";
 
-for (const [entry, platform] of [
-  ["desktop", "node"],
-  ["extension", "browser"],
+// VS Code Web 1.100 appends .js to other suffixes, including .cjs.
+for (const [entry, platform, outfile] of [
+  ["desktop", "node", "dist/desktop.cjs"],
+  ["web", "browser", "dist/extension.js"],
 ]) {
   await build({
     entryPoints: [`src/${entry}.ts`],
@@ -46,8 +47,7 @@ for (const [entry, platform] of [
         },
       },
     ],
-    // VS Code Web 1.100 appends .js to other suffixes, including .cjs.
-    outfile: platform === "browser" ? "dist/extension.js" : "dist/desktop.cjs",
+    outfile,
   });
 }
 

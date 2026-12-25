@@ -109,8 +109,7 @@ function start({
     },
     mounted ? { home: mounted, root: {} as Uri } : undefined,
     () => {},
-    undefined,
-    (home) => void ended.push(home),
+    { signInEnded: (home) => void ended.push(home) },
   );
   before?.(controller);
   controller.start();

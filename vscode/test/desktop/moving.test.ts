@@ -147,8 +147,10 @@ function setup(
     },
     undefined,
     (remote, away) => void shown.push({ remote, away }),
-    undefined,
-    (home, certain) => void (certain ? versions : hidden).push(home),
+    {
+      signInEnded: (home, certain) =>
+        void (certain ? versions : hidden).push(home),
+    },
   );
   controller.start();
   async function wait(ms: number) {

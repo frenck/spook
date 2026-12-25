@@ -1,10 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": [
-    "src/{extension,desktop}.ts",
-    "test/**/*.{ts,mjs,cjs}",
-    "script/*.mjs"
-  ],
+  "entry": ["src/{desktop,web}.ts", "test/**/*.{ts,mjs,cjs}", "script/*.mjs"],
   "project": ["src/**", "test/**", "script/**", "*.mjs"],
   "ignoreBinaries": ["uv"],
   "ignoreDependencies": ["ovsx", "vscode-oniguruma", "vscode-textmate"]

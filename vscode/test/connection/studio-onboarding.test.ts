@@ -523,7 +523,7 @@ test("only the app gets a way to set up through the Supervisor", () => {
 
 test("the web build knows nothing about the Supervisor", async () => {
   const { outputFiles } = await build({
-    entryPoints: [join(import.meta.dirname, "../../src/extension.ts")],
+    entryPoints: [join(import.meta.dirname, "../../src/web.ts")],
     bundle: true,
     write: false,
     platform: "browser",

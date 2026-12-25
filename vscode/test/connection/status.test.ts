@@ -50,14 +50,12 @@ const standIns = {
     missing: [],
   }),
   firstMcpSetup: () => nothing,
-  manualAddress: nothing,
   memoryVersions: nothing,
   newCommand: nothing,
   noneFound: (...said) => ["none", ...said].join(" "),
   openConfigurationFolder: (_, remote) => session.opened.push(remote.home),
   openHome: nothing,
   openHomeTab: (remote) => session.tabs.push(remote.home),
-  pickWebHome: nothing,
   recentDocuments: () => ({ list: () => [], pins: () => [] }),
   registerDocuments(_, { home }) {
     session.choose = home.choose;
@@ -67,10 +65,6 @@ const standIns = {
     };
   },
   registerMcp: () => ({ update: nothing }),
-  registerWebHandoff: nothing,
-  registerWebSignIn: nothing,
-  registerWebSignOut: nothing,
-  renameWebHome: nothing,
   sameLabel: (root, name) => root.authority === name,
   showAgentTools: nothing,
   showAssistance: nothing,
@@ -86,22 +80,30 @@ const standIns = {
   workspaceHome: () => session.folder,
 } satisfies Fake;
 
+// The modules that put the connection on the screen are all real.
+const tested = [
+  "extension.ts",
+  "connection/commands.ts",
+  "connection/home-terminal.ts",
+  "connection/screen.ts",
+];
 const real = [
-  "./i18n.ts",
-  "./context-key.ts",
-  "./protocol/capabilities.ts",
-  "./connection/menu.ts",
-  "./log.ts",
-  "./pages/ghost.ts",
-  "./connection/details/commands.ts",
-  "./connection/details/problem.ts",
-  "./connection/home.ts",
-  "./connection/home-name.ts",
-  "./connection/joined.ts",
-  "./connection/status-bar.ts",
-  "./connection/account-question.ts",
-  "./editor/workspace/choose-document.ts",
-  "./editor/drafts/api.ts",
+  ...tested,
+  "i18n.ts",
+  "context-key.ts",
+  "protocol/capabilities.ts",
+  "connection/menu.ts",
+  "log.ts",
+  "pages/ghost.ts",
+  "connection/details/commands.ts",
+  "connection/details/problem.ts",
+  "connection/home.ts",
+  "connection/home-name.ts",
+  "connection/joined.ts",
+  "connection/status-bar.ts",
+  "connection/account-question.ts",
+  "editor/workspace/choose-document.ts",
+  "editor/drafts/api.ts",
 ];
 // The status bar and the choice of a document are real, what they lean on not.
 const aroundThose = [
@@ -110,9 +112,13 @@ const aroundThose = [
   "../taking-its-time.ts",
   "./document-picker.ts",
 ];
+const source = new URL("../../src/", import.meta.url).href;
 fakeModule((name, importer = "") => {
-  if (importer.endsWith("/src/extension.ts"))
-    return name !== "vscode" && !real.includes(name);
+  if (tested.some((path) => importer === source + path))
+    return (
+      name !== "vscode" &&
+      !real.some((path) => new URL(name, importer).href === source + path)
+    );
   return (
     /\/(status-bar|choose-document)\.ts$/.test(importer) &&
     aroundThose.includes(name)
