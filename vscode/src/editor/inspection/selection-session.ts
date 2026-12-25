@@ -1,99 +1,194 @@
 import {
   commands,
+  Disposable,
   languages,
   Selection,
   type TextEditor,
   TextEditorRevealType,
+  type ViewColumn,
   window,
   workspace,
 } from "vscode";
 
 import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
-import { can } from "../../protocol/capabilities.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { rangeOf } from "../yaml/ranges.ts";
-import { inspectionIndex } from "./inspection.ts";
+import { inspectionIndex, type Path } from "./inspection.ts";
 
-export async function selectionSession(
-  client: EditorClient,
-  session: string,
-  editor: TextEditor,
-  draft: Draft,
-  saved: string,
-  activeSession: () => boolean,
-  end: () => void,
-) {
-  const { document: doc, viewColumn: column } = editor;
-  const index = inspectionIndex(doc, saved, draft.kind);
-  const fields = { session, side: "editor" };
-  const revision = draft.revision;
-  const unsubscribe = await client.subscribe(
-    "spook/editor/inspect",
-    fields,
-    (event) => {
-      if (!activeSession() || !event || typeof event !== "object") return;
-      if ("not_loaded" in event || draft.revision !== revision) {
-        end();
-        return;
-      }
-      if (
-        !("path" in event) ||
-        !Array.isArray(event.path) ||
-        !event.path.length
-      )
-        return;
-      const version = doc.version;
-      const span = index.rangeFor(event.path);
-      if (!span) {
-        window.setStatusBarMessage(
-          "$(info) " + t("No matching item in this draft"),
-          3000,
-        );
-        return;
-      }
-      void window
-        .showTextDocument(doc, {
-          viewColumn: column,
-          preview: false,
-        })
-        .then((target) => {
-          if (
-            !activeSession() ||
-            doc.isClosed ||
-            doc.version !== version ||
-            draft.revision !== revision
-          )
-            return;
-          const range = rangeOf(doc, span);
-          target.selection = new Selection(range.start, range.end);
-          target.revealRange(
-            range,
-            TextEditorRevealType.InCenterIfOutsideViewport,
-          );
-        });
-    },
-  );
-  if (!activeSession() || doc.isClosed) {
-    unsubscribe();
-    return undefined;
+type Pairing = {
+  client: EditorClient;
+  // How the browser and the editor find each other.
+  session: string;
+  editor: TextEditor;
+  draft: Draft;
+  // The saved version, as YAML. The browser shows that one.
+  saved: string;
+  active: () => boolean;
+  end: () => void;
+};
+
+const isPath = (value: unknown): value is Path =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((part) => typeof part === "string" || typeof part === "number");
+
+// Starts a session that keeps the selection in a draft and the one in a paired
+// browser the same. Gives what stops it, or nothing when it is over already.
+export async function selectionSession(pairing: Pairing) {
+  const session = new SelectionSession(pairing);
+  return (await session.start()) ? () => session.dispose() : undefined;
+}
+
+class SelectionSession {
+  private readonly pairing: Pairing;
+  private readonly fields: { session: string; side: "editor" };
+  private readonly index: ReturnType<typeof inspectionIndex>;
+  private readonly revision: string;
+  // Where the editor was, also after it moved or closed.
+  private readonly column: ViewColumn | undefined;
+  private unsubscribe: (() => void) | undefined;
+  private listeners: Disposable | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private restore: ReturnType<typeof setTimeout> | undefined;
+  // The last place that the browser was sent to.
+  private previous = "";
+
+  constructor(pairing: Pairing) {
+    const { session, editor, saved, draft } = pairing;
+    this.pairing = pairing;
+    this.fields = { session, side: "editor" };
+    this.index = inspectionIndex(editor.document, saved, draft.kind);
+    this.revision = draft.revision;
+    this.column = editor.viewColumn;
   }
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let previous = "";
-  let restore: ReturnType<typeof setTimeout> | undefined;
-  function selected(active: TextEditor, offset?: number) {
-    return index.pathAt(offset ?? doc.offsetAt(active.selection.start));
+
+  async start() {
+    const { client, active } = this.pairing;
+    const unsubscribe = await client.subscribe(
+      "spook/editor/inspect",
+      this.fields,
+      (event) => this.receive(event),
+    );
+    if (!active() || this.doc.isClosed) {
+      unsubscribe();
+      return false;
+    }
+    this.unsubscribe = unsubscribe;
+    this.listeners = this.listen();
+    this.setCanReveal();
+    this.follow();
+    return true;
   }
-  async function reveal() {
-    const active = window.activeTextEditor;
+
+  dispose() {
+    void setContext("spook.canReveal", false);
+    clearTimeout(this.timer);
+    clearTimeout(this.restore);
+    this.unsubscribe?.();
+    this.listeners?.dispose();
+  }
+
+  private get doc() {
+    return this.pairing.editor.document;
+  }
+
+  private get isOutdated() {
+    return this.pairing.draft.revision !== this.revision;
+  }
+
+  private listen() {
+    const { doc } = this;
+    return Disposable.from(
+      window.onDidChangeTextEditorSelection(({ textEditor }) => {
+        if (textEditor.document === doc) this.follow();
+      }),
+      workspace.onDidChangeTextDocument(({ document }) => {
+        if (document === doc) this.follow();
+      }),
+      workspace.onDidCloseTextDocument((closed) => {
+        if (closed === doc) this.pairing.end();
+      }),
+      window.onDidChangeVisibleTextEditors(() => this.follow()),
+      languages.registerHoverProvider(
+        { scheme: "spook" },
+        {
+          provideHover: (document, position) => {
+            if (document === doc) this.follow(doc.offsetAt(position));
+            return undefined;
+          },
+        },
+      ),
+      commands.registerCommand("spook.revealInspection", () => this.reveal()),
+      window.onDidChangeActiveTextEditor(() => this.setCanReveal()),
+    );
+  }
+
+  private setCanReveal() {
+    void setContext(
+      "spook.canReveal",
+      window.activeTextEditor?.document === this.doc,
+    );
+  }
+
+  // Something was selected in the browser. Select the same in the draft.
+  private receive(event: unknown) {
+    const { active, end } = this.pairing;
+    if (!active() || !mapping(event)) return;
+    if ("not_loaded" in event || this.isOutdated) {
+      end();
+      return;
+    }
+    if (!isPath(event.path)) return;
+    const span = this.index.rangeFor(event.path);
+    if (span) void this.select(span);
+    else
+      window.setStatusBarMessage(
+        "$(info) " + t("No matching item in this draft"),
+        3000,
+      );
+  }
+
+  private async select(span: { start: number; end: number }) {
+    const { doc } = this;
+    const { version } = doc;
+    const editor = await window.showTextDocument(doc, {
+      viewColumn: this.column,
+      preview: false,
+    });
     if (
-      !activeSession() ||
-      active?.document !== doc ||
-      draft.revision !== revision
+      !this.pairing.active() ||
+      doc.isClosed ||
+      doc.version !== version ||
+      this.isOutdated
     )
       return;
-    const path = selected(active);
+    const range = rangeOf(doc, span);
+    editor.selection = new Selection(range.start, range.end);
+    editor.revealRange(range, TextEditorRevealType.InCenterIfOutsideViewport);
+  }
+
+  private pathIn(editor: TextEditor, offset?: number) {
+    return this.index.pathAt(
+      offset ?? this.doc.offsetAt(editor.selection.start),
+    );
+  }
+
+  private point(path: Path, reveal?: true) {
+    return this.pairing.client.request("spook/editor/point", {
+      ...this.fields,
+      path,
+      ...(reveal && { reveal }),
+    });
+  }
+
+  private async reveal() {
+    const { active } = this.pairing;
+    const editor = window.activeTextEditor;
+    if (!active() || editor?.document !== this.doc || this.isOutdated) return;
+    const path = this.pathIn(editor);
     if (!path.length) {
       window.setStatusBarMessage(
         "$(info) " + t("Select an item that matches the saved configuration"),
@@ -101,17 +196,13 @@ export async function selectionSession(
       );
       return;
     }
-    clearTimeout(restore);
-    clearTimeout(timer);
-    previous = JSON.stringify(path);
+    clearTimeout(this.restore);
+    clearTimeout(this.timer);
+    this.previous = JSON.stringify(path);
     try {
-      await client.request("spook/editor/point", {
-        ...fields,
-        path,
-        reveal: true,
-      });
+      await this.point(path, true);
     } catch {
-      if (activeSession())
+      if (active())
         void window.showWarningMessage(
           t(
             "Could not reach the paired browser. Open Inspect in Home Assistant again.",
@@ -119,69 +210,32 @@ export async function selectionSession(
         );
     }
   }
-  function follow(hover?: number) {
-    clearTimeout(restore);
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (!activeSession()) return;
-      if (draft.revision !== revision) {
-        end();
-        return;
-      }
-      const active = window.visibleTextEditors.find((e) => e.document === doc);
-      const path = active ? selected(active, hover) : [];
-      // VS Code has no hover-ended event. Return to the caret after a peek.
-      if (hover !== undefined) restore = setTimeout(() => follow(), 1800);
-      const next = JSON.stringify(path);
-      if (next === previous) return;
-      previous = next;
-      void client
-        .request("spook/editor/point", { ...fields, path })
-        .catch(() => {
-          end();
-        });
-    }, 120);
+
+  // Sends the browser to what is selected here, or for a moment to what the
+  // mouse is over.
+  private follow(hover?: number) {
+    clearTimeout(this.restore);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.pointAt(hover), 120);
   }
-  const subscriptions = [
-    window.onDidChangeTextEditorSelection((e) => {
-      if (e.textEditor.document === doc) follow();
-    }),
-    workspace.onDidChangeTextDocument((e) => {
-      if (e.document === doc) follow();
-    }),
-    workspace.onDidCloseTextDocument((closed) => {
-      if (closed === doc) end();
-    }),
-    window.onDidChangeVisibleTextEditors(() => follow()),
-    languages.registerHoverProvider(
-      { scheme: "spook" },
-      {
-        provideHover(document, position) {
-          if (document === doc) follow(doc.offsetAt(position));
-          return undefined;
-        },
-      },
-    ),
-  ];
-  const canReveal = can({ client }, "editor.reveal");
-  if (canReveal) {
-    const changed = () =>
-      void setContext(
-        "spook.canReveal",
-        window.activeTextEditor?.document === doc,
-      );
-    subscriptions.push(
-      commands.registerCommand("spook.revealInspection", reveal),
-      window.onDidChangeActiveTextEditor(changed),
+
+  private pointAt(hover?: number) {
+    const { active, end } = this.pairing;
+    if (!active()) return;
+    if (this.isOutdated) {
+      end();
+      return;
+    }
+    const editor = window.visibleTextEditors.find(
+      ({ document }) => document === this.doc,
     );
-    changed();
+    const path = editor ? this.pathIn(editor, hover) : [];
+    // VS Code has no hover-ended event. Return to the caret after a peek.
+    if (hover !== undefined)
+      this.restore = setTimeout(() => this.follow(), 1800);
+    const next = JSON.stringify(path);
+    if (next === this.previous) return;
+    this.previous = next;
+    void this.point(path).catch(end);
   }
-  follow();
-  return () => {
-    if (canReveal) void setContext("spook.canReveal", false);
-    clearTimeout(timer);
-    clearTimeout(restore);
-    unsubscribe();
-    for (const listener of subscriptions) listener.dispose();
-  };
 }

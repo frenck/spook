@@ -107,36 +107,32 @@ function host(request?: () => Promise<unknown>) {
   let watched = false;
   const listeners = new Set<() => void>();
   let connected: Remote | undefined = remote;
-  const pages = livePages(
-    () => connected,
-    {
-      definition: noop,
-      reveal: noop,
-      folders: () => false,
-      local: noop,
-      runs: noop,
-    },
-    async (home, kind, id) => {
+  const pages = livePages(() => connected, {
+    data: () => undefined,
+    definition: noop,
+    reveal: noop,
+    folders: () => false,
+    local: noop,
+    runs: noop,
+    async openInHome(home, kind, id) {
       assert.equal(home, connected);
       links.push(kind + "/" + id);
     },
-    async (id) => picked.push(id),
-    noop,
-    {
-      watched: () => watched,
-      watchChanges(listener) {
-        listeners.add(listener);
-        return {
-          dispose() {
-            listeners.delete(listener);
-          },
-        };
-      },
-      toggle: noop,
-      graph: noop,
-      device: noop,
+    copy: async (id) => picked.push(id),
+    evidence: noop,
+    watched: () => watched,
+    watchChanges(listener) {
+      listeners.add(listener);
+      return {
+        dispose() {
+          listeners.delete(listener);
+        },
+      };
     },
-  );
+    toggle: noop,
+    graph: noop,
+    device: noop,
+  });
   return {
     connect(address?: string, away?: string) {
       connected = address ? { ...remote, home: address } : undefined;

@@ -91,9 +91,10 @@ function host() {
     notices,
     run: (
       action: "floor" | "area" | "move" | "rename",
-      from?: unknown,
-      to?: unknown,
-    ) => organizeHome(tree, () => state.active, action, from, to),
+      source?: unknown,
+      destination?: unknown,
+    ) =>
+      organizeHome(tree, () => state.active, action, { source, destination }),
   };
 }
 test("create a floor with level and icon and an area on that floor", async () => {

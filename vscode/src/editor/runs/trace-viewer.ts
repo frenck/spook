@@ -1,14 +1,16 @@
 import {
   commands,
-  EventEmitter,
   type ExtensionContext,
   languages,
   Selection,
   StatusBarAlignment,
+  type StatusBarItem,
+  type TextDocument,
   type TextEditor,
+  type TextEditorDecorationType,
   TextEditorRevealType,
   ThemeColor,
-  Uri,
+  type Uri,
   window,
   workspace,
 } from "vscode";
@@ -16,8 +18,6 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
-import { accessible } from "../accessibility.ts";
-import { homeFormat } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import { showFullError } from "./full-error.ts";
@@ -38,9 +38,9 @@ import {
   initialStep,
   type RecordedVisit,
   type Run,
-  runTimestamp,
   type Step,
 } from "./trace-data.ts";
+import { TraceDocuments, traceScheme } from "./trace-documents.ts";
 import { traceLenses } from "./trace-lenses.ts";
 import { traceMarks } from "./trace-marks.ts";
 import {
@@ -48,196 +48,314 @@ import {
   registerTraceNavigation,
   type ReopenDraft,
 } from "./trace-navigation.ts";
+import { traceStatus } from "./trace-status.ts";
+
+// What the rest of the editor does for a run that is open.
+type TraceActions = {
+  reopen: ReopenDraft;
+  matches: MatchesDraft;
+  choose: (
+    doc: TextDocument,
+    source: RunSource,
+    exclude: Run,
+  ) => Promise<Recording | undefined>;
+  // With `direct`, to the one run that this step called.
+  follow: (
+    doc: TextDocument,
+    source: Recording,
+    step: Step | undefined,
+    direct?: boolean,
+  ) => Promise<void>;
+  // The connected home, or the one a recorded run belongs to.
+  current: (home: string) => Remote | undefined;
+};
+
+type LensAction = "follow" | "source" | "explain" | "error";
+
+const inform = (message: string) => void window.showInformationMessage(message);
+
+const isIssue = (step: Step) => step.failed || step.outcome === "Not passed";
+
+const goneText = () =>
+  t(
+    "Could not load this run. Home Assistant may have removed it from history.",
+  );
 
 function stepIcon(step: Step) {
   if (step.failed) return "$(error) ";
   return step.child ? "$(call-outgoing) " : "";
 }
 
-export function registerTraceViewer(
-  context: ExtensionContext,
-  reopen: ReopenDraft,
-  choose: (
-    doc: TextEditor["document"],
-    source: RunSource,
-    exclude: Run,
-  ) => Promise<Recording | undefined>,
-  follow: (
-    doc: TextEditor["document"],
-    source: Recording,
-    step: Step | undefined,
-    direct?: boolean,
-  ) => Promise<void>,
-  matches: MatchesDraft,
-  // The connected home, or the one a recorded run belongs to.
-  current: (home: string) => Remote | undefined = () => undefined,
-) {
-  const compare = registerRunDiff(context);
-  const lensesChanged = new EventEmitter<void>();
-  let generation = 0;
-  const opening = new Map<string, number>();
-  const snapshots = new Map<string, Snapshot>();
-  const navigate = registerTraceNavigation(context, snapshots, reopen, matches);
-  const paint = traceMarks(context);
-  const focus = window.createTextEditorDecorationType({
-    isWholeLine: true,
-    backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
-  });
-  const status = window.createStatusBarItem(StatusBarAlignment.Right, 51);
-  status.name = t("Spook recorded run");
-  status.command = "spook.traceSteps";
+function noIssueText(steps: Step[], direction: -1 | 1) {
+  if (!steps.length) return t("Home Assistant recorded no steps for this run.");
+  if (!steps.some(isIssue))
+    return t("This run has no recorded failures or unmet conditions.");
+  return direction === 1
+    ? t("No later failed steps or unmet conditions in this run.")
+    : t("No earlier failed steps or unmet conditions in this run.");
+}
 
-  function select(
+// Shows recorded runs, each with a selected step. That step has the cursor, the
+// status bar, and what the commands are about.
+class TraceViewer {
+  private readonly actions: TraceActions;
+  private readonly documents = new TraceDocuments();
+  private readonly navigate: ReturnType<typeof registerTraceNavigation>;
+  private readonly compare: ReturnType<typeof registerRunDiff>;
+  private readonly paint: ReturnType<typeof traceMarks>;
+  private readonly focus: TextEditorDecorationType;
+  private readonly status: StatusBarItem;
+
+  constructor(context: ExtensionContext, actions: TraceActions) {
+    this.actions = actions;
+    this.compare = registerRunDiff(context);
+    this.navigate = registerTraceNavigation(
+      context,
+      this.documents.snapshots,
+      actions.reopen,
+      actions.matches,
+    );
+    this.paint = traceMarks(context);
+    this.focus = window.createTextEditorDecorationType({
+      isWholeLine: true,
+      backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
+    });
+    this.status = window.createStatusBarItem(StatusBarAlignment.Right, 51);
+    this.status.name = t("Spook recorded run");
+    this.status.command = "spook.traceSteps";
+    context.subscriptions.push(
+      this.documents.changed,
+      this.focus,
+      this.status,
+      ...this.providers(),
+      ...this.commands(),
+    );
+  }
+
+  snapshot(uri: Uri) {
+    return this.documents.snapshots.get(uri.toString());
+  }
+
+  async show(recording: Recording, visit?: RecordedVisit) {
+    const index = visit
+      ? visitIndex(recording.steps, visit)
+      : initialStep(recording.steps);
+    if (index === undefined) return;
+    await this.documents.open(recording, index, (editor, snapshot) =>
+      this.select(editor, snapshot, index),
+    );
+  }
+
+  private providers() {
+    const { documents } = this;
+    return [
+      workspace.registerTextDocumentContentProvider(traceScheme, {
+        provideTextDocumentContent: (uri) => this.snapshot(uri)?.text,
+      }),
+      workspace.onDidCloseTextDocument((doc) => documents.closed(doc)),
+      window.onDidChangeActiveTextEditor((editor) => this.activate(editor)),
+      languages.registerCodeLensProvider(
+        { scheme: traceScheme },
+        {
+          onDidChangeCodeLenses: documents.changed.event,
+          provideCodeLenses(doc) {
+            const snapshot = documents.of(doc);
+            return snapshot && traceLenses(doc, snapshot);
+          },
+        },
+      ),
+    ];
+  }
+
+  private commands() {
+    const command = (
+      name: string,
+      action: (editor: TextEditor, snapshot: Snapshot) => unknown,
+    ) =>
+      commands.registerCommand("spook." + name, () => {
+        const editor = window.activeTextEditor;
+        const snapshot = editor && this.documents.of(editor.document);
+        if (snapshot && editor) return action(editor, snapshot);
+      });
+    return [
+      command("previousTraceStep", (editor, snapshot) =>
+        this.select(editor, snapshot, Math.max(0, snapshot.index - 1)),
+      ),
+      command("nextTraceStep", (editor, snapshot) => {
+        const { steps, index } = snapshot;
+        const next = Math.min(steps.length - 1, index + 1);
+        this.select(editor, snapshot, Math.max(0, next));
+      }),
+      command("previousRunIssue", (editor, snapshot) =>
+        this.jumpToIssue(editor, snapshot, -1),
+      ),
+      command("nextRunIssue", (editor, snapshot) =>
+        this.jumpToIssue(editor, snapshot, 1),
+      ),
+      command("traceVariables", (editor, snapshot) =>
+        this.showVariables(editor, snapshot),
+      ),
+      command("traceSteps", (editor, snapshot) =>
+        this.pickStep(editor, snapshot),
+      ),
+      command("linkedRuns", (editor, snapshot) =>
+        this.followRun(editor, snapshot),
+      ),
+      command("compareRuns", (editor, snapshot) =>
+        this.compareWithAnother(editor, snapshot),
+      ),
+      command("compareTrace", (editor, snapshot) =>
+        this.navigate(editor, snapshot),
+      ),
+      command("openTraceStep", (editor, snapshot) =>
+        this.navigate(editor, snapshot, snapshot.steps[snapshot.index]?.path),
+      ),
+      // From the hover with the step it is about, or for the selected step.
+      commands.registerCommand(
+        "spook.showFullError",
+        (uri?: unknown, index?: unknown, generation?: unknown) => {
+          const editor = window.activeTextEditor;
+          const snapshot = editor && this.documents.of(editor.document);
+          if (!editor || !snapshot) return;
+          if (typeof uri !== "string") return this.tellError(editor, snapshot);
+          if (
+            uri === editor.document.uri.toString() &&
+            snapshot.generation === generation
+          )
+            return this.tellError(editor, snapshot, Number(index));
+        },
+      ),
+      // Not contributed: CodeLenses pass the document and step they belong to.
+      commands.registerCommand(
+        "spook.traceStepLens",
+        (uri: string, index: number, action: LensAction, generation: number) =>
+          this.runLens(uri, index, action, generation),
+      ),
+    ];
+  }
+
+  private select(
     editor: TextEditor,
     snapshot: Snapshot,
     index: number,
     jump = true,
   ) {
-    const { steps, ranges, run } = snapshot;
+    const { steps, ranges } = snapshot;
     const step = steps[index];
     const sentence = runSentence(snapshot, lineOf(editor.document, snapshot));
     snapshot.index = index;
-    paint(editor, snapshot);
+    this.paint(editor, snapshot);
+
     const span = step && ranges.get(step.path);
     const range = span && rangeOf(editor.document, span);
     editor.setDecorations(
-      focus,
+      this.focus,
       range ? [editor.document.lineAt(range.start).range] : [],
     );
     if (range && jump) {
       editor.selection = new Selection(range.start, range.start);
       editor.revealRange(range, TextEditorRevealType.InCenterIfOutsideViewport);
     }
-    status.text =
-      "$(history) " +
-      t(run.outcome) +
-      (step
-        ? " · " +
-          (index + 1) +
-          "/" +
-          steps.length +
-          " · " +
-          stepOutcome(step) +
-          (range ? "" : " · " + t("No source"))
-        : " · " + t("No steps"));
-    status.accessibilityInformation = accessible(
-      t("Recorded run"),
-      t(run.outcome),
-      step
-        ? t("Step {0} of {1}", index + 1, steps.length)
-        : t("No recorded steps"),
-      step && stepOutcome(step),
-      step && !range && t("Source unavailable"),
-      step && t("Browse recorded steps"),
-      sentence,
-    );
-    status.tooltip = [
-      sentence,
-      runTimestamp(snapshot.clock, run),
-      step && stepName(snapshot, step),
-      step?.path,
-      detailLabel(step?.detail),
-      t("Browse recorded steps"),
-    ]
-      .filter(Boolean)
-      .join("\n");
-    status.show();
+
+    const said = traceStatus(snapshot, sentence, !!range);
+    this.status.text = said.text;
+    this.status.tooltip = said.tooltip;
+    this.status.accessibilityInformation = said.accessibilityInformation;
+    this.status.show();
   }
 
-  function jumpToIssue(
+  private activate(editor?: TextEditor) {
+    const snapshot = editor && this.documents.of(editor.document);
+    if (snapshot) this.select(editor, snapshot, snapshot.index, false);
+    else this.status.hide();
+  }
+
+  private jumpToIssue(
     editor: TextEditor,
     snapshot: Snapshot,
     direction: -1 | 1,
   ) {
     const { steps, index } = snapshot;
     // Visit order matters. Repeats can fail more than once at the same path.
-    const issue = (step: Step) => step.failed || step.outcome === "Not passed";
     for (
       let i = index + direction;
       i >= 0 && i < steps.length;
       i += direction
     ) {
-      if (issue(steps[i])) return select(editor, snapshot, i);
+      if (isIssue(steps[i])) return this.select(editor, snapshot, i);
     }
-
-    void window.showInformationMessage(
-      !steps.length
-        ? t("Home Assistant recorded no steps for this run.")
-        : steps.some(issue)
-          ? direction === 1
-            ? t("No later failed steps or unmet conditions in this run.")
-            : t("No earlier failed steps or unmet conditions in this run.")
-          : t("This run has no recorded failures or unmet conditions."),
-    );
+    inform(noIssueText(steps, direction));
   }
 
-  const onScreen = (editor: TextEditor, s: Snapshot) =>
-    window.activeTextEditor === editor &&
-    !editor.document.isClosed &&
-    snapshots.get(editor.document.uri.toString()) === s;
+  private isOnScreen(editor: TextEditor, snapshot: Snapshot) {
+    return (
+      window.activeTextEditor === editor &&
+      !editor.document.isClosed &&
+      this.documents.of(editor.document) === snapshot
+    );
+  }
 
   // The run as Home Assistant has it now, for this one time. Nothing of it stays
   // behind. Without a value when it could not be read, and nothing at all when
-  // there is nobody left to tell it to.
-  async function readAgain(
+  // another run or another home is on screen by then.
+  private async readAgain(
     editor: TextEditor,
-    s: Snapshot,
+    snapshot: Snapshot,
     elsewhere: string,
   ): Promise<{ value: unknown } | undefined> {
-    const remote = current(s.home);
-    if (!remote || remote.home !== s.home) {
-      void window.showInformationMessage(elsewhere);
+    const { home, domain, key, run } = snapshot;
+    const remote = this.actions.current(home);
+    if (!remote || remote.home !== home) {
+      inform(elsewhere);
       return;
     }
+    // Without an answer the value is undefined, and the caller says so.
     const value = await remote.client
-      .request("trace/get", {
-        domain: s.domain,
-        item_id: s.key,
-        run_id: s.run.id,
-      })
+      .request("trace/get", { domain, item_id: key, run_id: run.id })
       .catch(() => undefined);
-    if (remote === current(s.home) && onScreen(editor, s)) return { value };
+    if (
+      remote === this.actions.current(home) &&
+      this.isOnScreen(editor, snapshot)
+    )
+      return { value };
   }
 
-  function tellGone() {
-    void window.showInformationMessage(
-      t(
-        "Could not load this run. Home Assistant may have removed it from history.",
-      ),
-    );
-  }
-
-  async function tellError(editor: TextEditor, s: Snapshot, index?: number) {
-    const selected = s.steps[index ?? s.index];
-    const step = selected?.failed ? selected : fatalStep(s.steps);
-    const read = await readAgain(
+  private async tellError(
+    editor: TextEditor,
+    snapshot: Snapshot,
+    index = snapshot.index,
+  ) {
+    const selected = snapshot.steps[index];
+    const step = selected?.failed ? selected : fatalStep(snapshot.steps);
+    const read = await this.readAgain(
       editor,
-      s,
+      snapshot,
       t("Connect to the original home to see the full error."),
     );
     if (!read) return;
-    if (!read.value) return tellGone();
+    if (!read.value) return inform(goneText());
     const error = fullError(read.value, step);
     if (error) return showFullError(error);
-    void window.showInformationMessage(
-      t("Home Assistant recorded no error for this run."),
-    );
+    inform(t("Home Assistant recorded no error for this run."));
   }
 
-  async function showVariables(editor: TextEditor, s: Snapshot) {
-    const step = s.steps[s.index];
+  private async showVariables(editor: TextEditor, snapshot: Snapshot) {
+    const { steps, index } = snapshot;
+    const step = steps[index];
     if (!step)
       return window.showInformationMessage(
         t("Home Assistant recorded no steps for this run."),
       );
-    const read = await readAgain(
+    const read = await this.readAgain(
       editor,
-      s,
+      snapshot,
       t("Connect to the original home to inspect recorded variables."),
     );
-    if (!read || s.steps[s.index] !== step) return;
-    if (!read.value) return tellGone();
-    const changes = stepChanges(read.value, s, step);
+    // Another step can be selected by now.
+    if (!read || steps[snapshot.index] !== step) return;
+    if (!read.value) return inform(goneText());
+
+    const changes = stepChanges(read.value, snapshot, step);
     if (!changes)
       return window.showInformationMessage(
         t(
@@ -250,9 +368,9 @@ export function registerTraceViewer(
       );
     await window.showQuickPick(changes, {
       title:
-        t("Recorded changes · Step {0}", s.index + 1) +
+        t("Recorded changes · Step {0}", index + 1) +
         " · " +
-        stepName(s, step),
+        stepName(snapshot, step),
       placeHolder: t(
         "Only changes at this visit are shown. Text and payload contents stay hidden.",
       ),
@@ -260,51 +378,32 @@ export function registerTraceViewer(
     });
   }
 
-  async function pickStep(editor: TextEditor, s: Snapshot) {
-    if (!s.steps.length) {
-      void window.showInformationMessage(
-        t("Home Assistant recorded no steps for this run."),
-      );
-      return;
-    }
-    const pick = await window.showQuickPick(
-      s.steps.map((step, index) => ({
-        label: index + 1 + ". " + stepIcon(step) + stepName(s, step),
-        description: stepOutcome(step) + " · " + elapsed(step, s.run),
-        detail: [
-          step.path,
-          !s.ranges.has(step.path) && t("No source"),
-          errorHere(s, step),
-          step.child
-            ? t("Show Linked Runs to follow this call")
-            : detailLabel(step.detail),
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        index,
-      })),
-      {
-        title: t("Recorded steps") + " · " + t(s.run.outcome),
-        matchOnDescription: true,
-        matchOnDetail: true,
-      },
-    );
+  private async pickStep(editor: TextEditor, snapshot: Snapshot) {
+    const { steps, run } = snapshot;
+    if (!steps.length)
+      return inform(t("Home Assistant recorded no steps for this run."));
+    const pick = await window.showQuickPick(stepChoices(snapshot), {
+      title: t("Recorded steps") + " · " + t(run.outcome),
+      matchOnDescription: true,
+      matchOnDetail: true,
+    });
     if (pick && window.activeTextEditor === editor)
-      select(editor, s, pick.index);
+      this.select(editor, snapshot, pick.index);
   }
 
-  async function compareWithAnother(editor: TextEditor, s: Snapshot) {
+  private async compareWithAnother(editor: TextEditor, snapshot: Snapshot) {
+    const { choose, current } = this.actions;
+    const { home, run } = snapshot;
     try {
-      const remote = current(s.home);
-      const other = await choose(editor.document, s, s.run);
+      const remote = current(home);
+      const other = await choose(editor.document, snapshot, run);
       if (
         other &&
-        remote &&
-        remote === current(s.home) &&
-        remote.home === s.home &&
-        onScreen(editor, s)
+        remote?.home === home &&
+        remote === current(home) &&
+        this.isOnScreen(editor, snapshot)
       )
-        await compare(s, other);
+        await this.compare(snapshot, other);
     } catch (error) {
       void window.showErrorMessage(
         messageOf(error, t("Could not compare recorded runs.")),
@@ -312,194 +411,103 @@ export function registerTraceViewer(
     }
   }
 
-  async function openLens(
+  private async followRun(editor: TextEditor, snapshot: Snapshot) {
+    const step = snapshot.steps[snapshot.index];
+    try {
+      await this.actions.follow(editor.document, snapshot, step);
+    } catch (error) {
+      showFailure(error, t("Could not follow this run."));
+    }
+  }
+
+  // A lens is about the snapshot it was made for, and only that one.
+  private async runLens(
     uri: string,
     index: number,
-    action: "follow" | "source" | "explain" | "error",
-    expected: number,
+    action: LensAction,
+    generation: number,
   ) {
     const editor = window.activeTextEditor;
-    const snapshot = snapshots.get(uri);
+    const snapshot = this.documents.snapshots.get(uri);
     if (
       !editor ||
       !snapshot ||
-      snapshot.generation !== expected ||
+      snapshot.generation !== generation ||
       editor.document.uri.toString() !== uri ||
       !snapshot.steps[index]
     )
       return;
     if (action === "explain" && !workspace.isTrusted) return;
-    select(editor, snapshot, index);
-    if (action === "explain")
-      return commands.executeCommand("spook.askCopilot", editor.document.uri);
-    if (action === "error") return tellError(editor, snapshot, index);
-    if (action === "source")
-      return navigate(editor, snapshot, snapshot.steps[index].path);
+
+    const step = snapshot.steps[index];
+    this.select(editor, snapshot, index);
+    switch (action) {
+      case "explain":
+        return commands.executeCommand("spook.askCopilot", editor.document.uri);
+      case "error":
+        return this.tellError(editor, snapshot, index);
+      case "source":
+        return this.navigate(editor, snapshot, step.path);
+      case "follow":
+        return this.followCall(editor, snapshot, step);
+    }
+  }
+
+  private async followCall(editor: TextEditor, snapshot: Snapshot, step: Step) {
     try {
-      await follow(editor.document, snapshot, snapshot.steps[index], true);
+      await this.actions.follow(editor.document, snapshot, step, true);
     } catch (error) {
       showFailure(error, t("Could not follow this call."));
     }
   }
+}
 
-  function activate(editor?: TextEditor) {
-    const snapshot = editor && snapshots.get(editor.document.uri.toString());
-    if (!snapshot || !editor) {
-      status.hide();
-      return;
-    }
-    select(editor, snapshot, snapshot.index, false);
-  }
+function stepChoices(snapshot: Snapshot) {
+  const { steps, run, ranges } = snapshot;
+  return steps.map((step, index) => ({
+    label: index + 1 + ". " + stepIcon(step) + stepName(snapshot, step),
+    description: stepOutcome(step) + " · " + elapsed(step, run),
+    detail: [
+      step.path,
+      !ranges.has(step.path) && t("No source"),
+      errorHere(snapshot, step),
+      step.child
+        ? t("Show Linked Runs to follow this call")
+        : detailLabel(step.detail),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    index,
+  }));
+}
 
-  function command(
-    name: string,
-    action: (editor: TextEditor, snapshot: Snapshot) => unknown,
-  ) {
-    return commands.registerCommand("spook." + name, () => {
-      const editor = window.activeTextEditor;
-      const snapshot = editor && snapshots.get(editor.document.uri.toString());
-      if (snapshot && editor) return action(editor, snapshot);
-    });
-  }
-  context.subscriptions.push(
-    lensesChanged,
-    focus,
-    status,
-    workspace.registerTextDocumentContentProvider("spook-trace", {
-      provideTextDocumentContent(uri) {
-        return snapshots.get(uri.toString())?.text;
-      },
-    }),
-    workspace.onDidCloseTextDocument((doc) => {
-      snapshots.delete(doc.uri.toString());
-      opening.delete(doc.uri.toString());
-    }),
-    window.onDidChangeActiveTextEditor(activate),
-    command("previousTraceStep", (editor, s) =>
-      select(editor, s, Math.max(0, s.index - 1)),
-    ),
-    command("nextTraceStep", (editor, s) =>
-      select(editor, s, Math.max(0, Math.min(s.steps.length - 1, s.index + 1))),
-    ),
-    // From the hover with the step it is about, or for the selected step.
-    commands.registerCommand(
-      "spook.showFullError",
-      (uri?: unknown, index?: unknown, expected?: unknown) => {
-        const editor = window.activeTextEditor;
-        const key = editor?.document.uri.toString();
-        const snapshot = key && snapshots.get(key);
-        if (!editor || !snapshot) return;
-        if (typeof uri !== "string") return tellError(editor, snapshot);
-        if (uri !== key || snapshot.generation !== expected) return;
-        return tellError(editor, snapshot, Number(index));
-      },
-    ),
-    command("previousRunIssue", (editor, s) => jumpToIssue(editor, s, -1)),
-    command("nextRunIssue", (editor, s) => jumpToIssue(editor, s, 1)),
-    command("traceVariables", showVariables),
-    command("traceSteps", pickStep),
-    languages.registerCodeLensProvider(
-      { scheme: "spook-trace" },
-      {
-        onDidChangeCodeLenses: lensesChanged.event,
-        provideCodeLenses(doc) {
-          const snapshot = snapshots.get(doc.uri.toString());
-          return snapshot && traceLenses(doc, snapshot);
-        },
-      },
-    ),
-    // Not contributed: CodeLenses pass the document and step they belong to.
-    commands.registerCommand("spook.traceStepLens", openLens),
-    command("linkedRuns", async (editor, s) => {
-      try {
-        await follow(editor.document, s, s.steps[s.index]);
-      } catch (error) {
-        showFailure(error, t("Could not follow this run."));
-      }
-    }),
-    command("compareRuns", compareWithAnother),
-    command("compareTrace", (editor, s) => navigate(editor, s)),
-    command("openTraceStep", (editor, s) =>
-      navigate(editor, s, s.steps[s.index]?.path),
-    ),
+// Which step a visit of a run is. Tells when it is not one of them, or could be
+// several.
+function visitIndex(steps: Step[], visit: RecordedVisit) {
+  const found = [...steps.entries()].filter(
+    ([, { path, time }]) => path === visit.path && time === visit.time,
   );
-
-  async function show(recording: Recording, visit?: RecordedVisit) {
-    const { run, source, steps } = recording;
-    let match = -1;
-    if (visit) {
-      for (const [index, step] of steps.entries()) {
-        if (step.path !== visit.path || step.time !== visit.time) continue;
-        if (match >= 0) {
-          void window.showInformationMessage(
-            t(
-              "Multiple visits share this step and timestamp. Open the run directly to review them.",
-            ),
-          );
-          return;
-        }
-        match = index;
-      }
-      if (match < 0)
-        void window.showInformationMessage(
-          t("This run changed. The matching visit is no longer available."),
-        );
-    }
-    const previous = workspace.textDocuments.find((doc) => {
-      const saved = snapshots.get(doc.uri.toString());
-      return (
-        saved &&
-        saved.source.toString() === source.toString() &&
-        saved.home === recording.home &&
-        saved.domain === recording.domain &&
-        saved.key === recording.key &&
-        saved.id === recording.id &&
-        saved.run.id === run.id &&
-        saved.text === recording.text
-      );
-    });
-    const stamp = homeFormat(recording.clock, {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      fractionalSecondDigits: 3,
-    }).format(run.start);
-    const uri =
-      previous?.uri ??
-      Uri.from({
-        scheme: "spook-trace",
-        authority: crypto.randomUUID(),
-        path: source.path.replace(
-          /\.yaml$/,
-          " · " + t("Run") + " " + stamp + ".yaml",
-        ),
-      });
-    const snapshot = {
-      ...recording,
-      generation: ++generation,
-      index: match >= 0 ? match : initialStep(steps),
-    };
-    const key = uri.toString();
-    opening.set(key, snapshot.generation);
-    // Only new documents need content during open. Keep the existing
-    // snapshot live until a refresh has successfully revealed its editor.
-    if (!previous) snapshots.set(key, snapshot);
-    try {
-      const doc = await workspace.openTextDocument(uri);
-      if (opening.get(key) !== snapshot.generation) return;
-      const editor = await window.showTextDocument(doc, { preview: false });
-      if (opening.get(key) !== snapshot.generation) return;
-      snapshots.set(key, snapshot);
-      if (previous) lensesChanged.fire();
-      select(editor, snapshot, snapshot.index);
-    } catch (error) {
-      if (!previous && snapshots.get(key) === snapshot) snapshots.delete(key);
-      throw error;
-    } finally {
-      if (opening.get(key) === snapshot.generation) opening.delete(key);
-    }
+  if (found.length > 1) {
+    inform(
+      t(
+        "Multiple visits share this step and timestamp. Open the run directly to review them.",
+      ),
+    );
+    return;
   }
-  return Object.assign(show, {
-    snapshot: (uri: Uri) => snapshots.get(uri.toString()),
-  });
+  if (found.length) return found[0][0];
+  inform(t("This run changed. The matching visit is no longer available."));
+  return initialStep(steps);
+}
+
+export function registerTraceViewer(
+  context: ExtensionContext,
+  actions: TraceActions,
+) {
+  const viewer = new TraceViewer(context, actions);
+  return {
+    show: (recording: Recording, visit?: RecordedVisit) =>
+      viewer.show(recording, visit),
+    snapshot: (uri: Uri) => viewer.snapshot(uri),
+  };
 }

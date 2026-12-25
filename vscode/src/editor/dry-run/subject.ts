@@ -11,6 +11,7 @@ import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
+import type { AutomationRow } from "../automations/written-automations.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import {
   type ConfigurationDocument,
@@ -29,7 +30,7 @@ import type { Spot } from "./story.ts";
 type Config = Record<string, unknown>;
 
 // The text of one moment, with what the home is asked about it.
-export type Written = {
+export type SubjectText = {
   text: string;
   // Where it starts in its document.
   start: number;
@@ -40,21 +41,21 @@ export type Written = {
 // What the answer calls the version that is not saved.
 export type Where = "draft" | "file" | "suggestion";
 
-// One automation or script somebody is writing, in a draft or in a file.
+// The automation or script an answer is about, in a draft or in a file.
 export type Subject = {
   uri: Uri;
   kind: Kind;
   where: Where;
   // Its text as it is now. Throws what is wrong, with the place where it is
   // when that is known.
-  read: () => Promise<Written>;
+  read: () => Promise<SubjectText>;
   // The version it was made from, when that is the one with this revision.
   saved: (revision: string) => Config | undefined;
   moved: (changes: readonly TextDocumentContentChangeEvent[]) => void;
   same: (other: Subject) => boolean;
 };
 
-// Why there is nothing to ask about any more, in words somebody can read.
+// There is nothing to ask about any more. The message is for the person asking.
 export class Gone extends Error {}
 
 export class Mistake extends Error {
@@ -97,7 +98,7 @@ function configOf(text: string, parse: () => Config, start = 0) {
   }
 }
 
-// A line somebody has not finished can make the whole file unreadable. The file
+// A line that is not finished can make the whole file unreadable. The file
 // is parsed already, so what is wrong and where is known.
 function checkFile(doc: TextDocument) {
   const [problem] = configurationYaml(doc).errors;
@@ -154,7 +155,7 @@ function draftSubject(
   };
 }
 
-// A change somebody suggested for a draft, while its review is open.
+// A change the chat suggested for a draft, while its review is open.
 export function suggestedSubject(
   uri: Uri,
   draft: Draft,
@@ -202,9 +203,13 @@ function rowOf(section: Section) {
   return row && { start: section.start, end: section.end, row };
 }
 
-function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
-  const { kind } = first;
-  const follow = followAutomation(rowOf(first)!, false);
+function fileSubject(
+  uri: Uri,
+  kind: Kind,
+  first: AutomationRow,
+  editor: Editor,
+): Subject {
+  const follow = followAutomation(first, false);
 
   async function find(doc: TextDocument) {
     const source = await editor.resolve(doc);
@@ -216,14 +221,14 @@ function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
       sections.flatMap((section) => rowOf(section) ?? []),
     );
     const section = sections.find((one) => row && sectionMapping(one) === row);
-    if (!section)
+    if (!row || !section)
       throw new Gone(
         kind === "script"
           ? t("Spook can no longer find this script in the file.")
           : t("Spook can no longer find this automation in the file."),
       );
     if (!checkSections(doc, [section]).length) throw new Gone(cannotRead());
-    return section;
+    return { section, row };
   }
 
   return {
@@ -232,10 +237,10 @@ function fileSubject(uri: Uri, first: Section, editor: Editor): Subject {
     where: "file",
     async read() {
       const doc = await workspace.openTextDocument(uri);
-      const section = await find(doc);
+      const { section, row } = await find(doc);
       const { text, start } = section;
       const config = configOf(text, () => parseMapping(text), start);
-      let key = scriptKey(doc, sectionMapping(section)!);
+      let key = scriptKey(doc, row);
       if (kind === "automation") {
         key = undefined;
         if (typeof config.id === "string" || typeof config.id === "number")
@@ -278,12 +283,12 @@ export async function subjectAt(
   // Halfway a line there is nothing to find yet, and this says where.
   if (source && !matches?.length) checkFile(doc);
   const section = matches?.length === 1 && checkSections(doc, matches)[0];
-  if (!section || !isMap(sectionMapping(section)))
-    throw new Error(cannotRead());
-  return fileSubject(doc.uri, section, editor);
+  const row = section && rowOf(section);
+  if (!row || !isMap(row.row)) throw new Error(cannotRead());
+  return fileSubject(doc.uri, section.kind, row, editor);
 }
 
-export function nameOf({ config }: Pick<Written, "config">) {
+export function nameOf({ config }: Pick<SubjectText, "config">) {
   const { alias } = config;
   return typeof alias === "string" && alias.trim() ? alias.trim() : undefined;
 }

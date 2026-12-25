@@ -7,9 +7,9 @@ import {
   type DryRunAnswer,
   type Kind,
   placeOf,
+  type ReasonTexts,
   type Step,
   type Value,
-  type Worded,
 } from "../../../src/editor/dry-run/facts.ts";
 import {
   dryRunAnswer,
@@ -240,16 +240,16 @@ test("a step that calls a script says what came of it", () => {
 
   const [first] = calls[0].scripts ?? [];
   assert(first.runs && first.end.how === "stopped");
-  assert.deepEqual(first.end.response, {
-    known: "all",
-    value: { level: 40 },
-    cut: false,
-  });
+  assert.equal(
+    first.end.at,
+    "action/0/repeat/sequence/0/script.dim/sequence/2",
+  );
 
-  // Nobody waits for the last one, so its steps happen beside the others.
-  const beside = run.steps.filter(({ background }) => background);
+  // The steps of the last one are there too.
+  const beside = run.steps.filter(({ path }) =>
+    path.startsWith("action/2/script.dim/"),
+  );
   assert.equal(beside.length, 3);
-  assert(beside.every(({ path }) => path.startsWith("action/2/script.dim/")));
 });
 
 test("a step in a script is never a line of the open file", () => {
@@ -345,11 +345,6 @@ test("what it looked at, and what that really is", () => {
       ofNow: false,
     },
   );
-  assert.deepEqual(run.assumed, {
-    read: ["binary_sensor.door", "input_number.level"],
-    notRead: [],
-    notFound: ["sensor.gone"],
-  });
 
   const late = told(read("at_another_time"));
   const at = Date.parse("2026-12-20T23:00:00-08:00");
@@ -375,21 +370,20 @@ test("what it looked at, and what that really is", () => {
 });
 
 test("doors are never left out in silence", () => {
-  const { run, entities } = told(read("everything"));
+  const { run } = told(read("everything"));
   assert.deepEqual(
-    run.doors.map(({ id, door }) => [id, door]),
-    [["lock.front", "lock"]],
+    run.doors.map(({ id }) => id),
+    ["lock.front"],
   );
   assert.deepEqual(
-    run.mayReach.map(({ action, id, door }) => [action, id, door]),
+    run.mayReach.map(({ action, id }) => [action, id]),
     [
-      ["lock.lock", undefined, undefined],
-      ["cover.open_cover", "cover.garage", "garage"],
+      ["lock.lock", undefined],
+      ["cover.open_cover", "cover.garage"],
     ],
   );
-  assert.equal(entities.get("lock.front")?.door, "lock");
 
-  // One this extension has no name for is still one.
+  // One of a kind this extension does not know is still one.
   const [portcullis] = changed({
     doors: [
       {
@@ -401,7 +395,10 @@ test("doors are never left out in silence", () => {
       },
     ],
   }).doors;
-  assert.equal(portcullis.door, undefined);
+  assert.deepEqual(
+    [portcullis.id, portcullis.action],
+    ["gate.castle", "gate.raise"],
+  );
   assert.deepEqual(portcullis.verdict, { is: "unknown", why: notTold });
 
   for (const broken of [
@@ -488,17 +485,12 @@ test("two versions are the same, different, or that is not known", () => {
       { what: "conditions", saved: false, draft: true },
       { what: "only", in: "draft", path: "action/0" },
       { what: "branch", saved: "action/0", draft: "action/1" },
-      {
-        what: "step",
-        saved: "action/1",
-        draft: "action/2",
-        different: ["data"],
-      },
+      { what: "step", saved: "action/1", draft: "action/2" },
       { what: "end" },
       { what: "other" },
     ],
-    notKnown: [{ saved: "a", draft: "b", different: ["data"] }],
-    until: { saved: undefined, draft: "action/4" },
+    notKnown: ["b"],
+    until: { draft: "action/4" },
   });
 
   const problem = { code: "not_managed", facts: {} };
@@ -519,32 +511,25 @@ test("why there is no run, and what is asked first", () => {
 
   const asks = read("asks_about_a_device");
   assert(asks.told === "asks");
-  assert.deepEqual(asks.integrations, [
-    {
-      domain: "hue",
-      name: "Philips Hue",
-      steps: ["trigger/0"],
-      savedSteps: [],
-    },
-  ]);
+  assert.deepEqual(asks.integrations, [{ domain: "hue", name: "Philips Hue" }]);
 });
 
 test("the triggers, the fields and the saved version", () => {
   const { triggers } = told(read("everything"));
   assert.deepEqual(
-    triggers.map(({ path, id, enabled }) => [path, id, enabled]),
+    triggers.map(({ index, id, enabled }) => [index, id, enabled]),
     [
-      ["trigger/0", "door", true],
-      ["trigger/1", "door", false],
+      [0, "door", true],
+      [1, "door", false],
     ],
   );
 
   const { fields } = told(read("a_script"));
   assert.deepEqual(
-    fields.map(({ key, required, given }) => [key, required, given]),
+    fields.map(({ key, required }) => [key, required]),
     [
-      ["level", true, false],
-      ["room", false, true],
+      ["level", true],
+      ["room", false],
     ],
   );
   assert.deepEqual(fields[0].default, { known: "all", value: 20, cut: false });
@@ -576,9 +561,9 @@ test("an answer about something else, or without its moment, is not read", () =>
 
 // Read by the type checker only. What would claim more than is known does not
 // compile.
-export function wrongUses(value: Value, words: Omit<Worded, "drawn">) {
+export function wrongUses(value: Value, words: Omit<ReasonTexts, "drawn">) {
   // @ts-expect-error A code without words.
-  const all: Worded = words;
+  const all: ReasonTexts = words;
   // @ts-expect-error A code of nobody.
   const code: Code = "because";
   // @ts-expect-error A value that may not be known.

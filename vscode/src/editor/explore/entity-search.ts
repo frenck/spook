@@ -3,7 +3,6 @@ import { domainName } from "../home/domain-names.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
 export const pickerLimit = 250;
-const limit = pickerLimit;
 
 function fold(value: string) {
   return value
@@ -65,18 +64,18 @@ export function entitySearch(
 
     for (const row of rows) {
       if (row.id === term || row.name === term) {
-        if (exact.length === limit) {
+        if (exact.length === pickerLimit) {
           more = true;
           break;
         }
         exact.push(row);
       } else if (row.id.startsWith(term) || row.name.startsWith(term)) {
-        if (prefix.length < limit) prefix.push(row);
+        if (prefix.length < pickerLimit) prefix.push(row);
         else {
           more = true;
           if (!term) break;
         }
-      } else if (exact.length + prefix.length + other.length < limit) {
+      } else if (exact.length + prefix.length + other.length < pickerLimit) {
         // Later exact and prefix hits can still displace earlier rows. Once
         // full, no lower-ranked match can enter the live subscription.
         if (matches(row)) other.push(row);
@@ -84,7 +83,7 @@ export function entitySearch(
         // all the kitchen lights are currently online.
         else if (
           words.length > 1 &&
-          nearby.length < limit &&
+          nearby.length < pickerLimit &&
           oneMissingWord(row.index)
         )
           nearby.push(row);
@@ -96,9 +95,9 @@ export function entitySearch(
     // Hold the subscription steady until the query changes. Otherwise an
     // entity leaving the results could never reappear on its next update.
     const found = exact.concat(prefix, other);
-    const candidates = found.concat(nearby).slice(0, limit);
+    const candidates = found.concat(nearby).slice(0, pickerLimit);
     return {
-      more: more || found.length > limit,
+      more: more || found.length > pickerLimit,
       catalogSize: rows.length,
       follow: candidates.map((row) => row.leaf),
       results: () => candidates.filter(matches).map((row) => row.leaf),

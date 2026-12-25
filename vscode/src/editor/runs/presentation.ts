@@ -16,9 +16,8 @@ export function stepOutcome({
   outcome,
   asked,
 }: Pick<Step, "outcome" | "asked">) {
-  switch (asked?.split(".")[1]) {
-    case undefined:
-      return outcomeLabel(outcome);
+  if (!asked) return outcomeLabel(outcome);
+  switch (asked.split(".")[1]) {
     case "turn_on":
       return t("Asked to turn on");
     case "turn_off":
@@ -26,7 +25,7 @@ export function stepOutcome({
     case "toggle":
       return t("Asked to toggle");
     default:
-      return t("Asked for {0}", asked!);
+      return t("Asked for {0}", asked);
   }
 }
 

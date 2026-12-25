@@ -4,25 +4,10 @@ import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
 import { type Draft, parseDraft } from "../../drafts/draft.ts";
 import { listOf } from "../list-of.ts";
-import { type ChangeRow, stepChanges } from "../step-changes.ts";
-import { recordedRun, type RecordedVisit, timestamp } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
-import { parallelSibling } from "./parallel.ts";
-import type { Variable } from "./scope.ts";
+import { inspectPause } from "./inspect-pause.ts";
 
 type Domain = "automation" | "script";
-
-function variable({ label, description, children }: ChangeRow): Variable {
-  return {
-    name: label,
-    value: description,
-    ...(children ? { children: children.map(variable) } : {}),
-  };
-}
-type Inspection = {
-  current: Variable[];
-  earlier: { path: string; line: number; variables: Variable[] }[];
-};
 
 // A breakpoint belongs to a script action. Conditions inside an if or
 // choose and data mappings also have trace paths, but cannot pause here.
@@ -60,11 +45,11 @@ function actionLines(
     }
     return true;
   }
-  if (
+  const complete =
     domain === "script"
-      ? !walk("sequence", config.sequence)
-      : !walk("action", config.actions ?? config.action)
-  )
+      ? walk("sequence", config.sequence)
+      : walk("action", config.actions ?? config.action);
+  if (!complete)
     return t(
       "The debugger could not identify each action. Check the action list in Problems.",
     );
@@ -78,8 +63,8 @@ function actionLines(
       "The debugger could not map every action to the saved YAML. Put each action on its own line.",
     );
   const lines = new Map<string, number>();
-  let line = 1,
-    offset = 0;
+  let line = 1;
+  let offset = 0;
   for (const [path, { start }] of [...ranges].sort(
     (a, b) => a[1].start - b[1].start,
   )) {
@@ -99,6 +84,48 @@ export type DebugProblem = {
   message: string;
   action?: "save" | "runs" | "compare" | "resolve" | "open";
 };
+
+// Why this draft is not what Home Assistant runs now.
+function draftProblem(
+  remote: Remote,
+  draft: Draft,
+  domain: Domain,
+): DebugProblem | undefined {
+  if (draft.home !== remote.home)
+    return {
+      message: t(
+        "This draft belongs to another home. Reconnect to its home before debugging.",
+      ),
+    };
+  if (draft.busy)
+    return {
+      message: t(
+        "This draft is busy. Wait for the current operation to finish and try again.",
+      ),
+    };
+  if (draft.accessIssue)
+    return {
+      message: t(
+        "This draft is no longer available at its saved address. Open the current item from Home Assistant.",
+      ),
+      action: "open",
+    };
+  if (draft.conflict)
+    return {
+      message: t(
+        "The saved version changed. Resolve the conflicting edits before debugging.",
+      ),
+      action: "resolve",
+    };
+  if (draft.isNew)
+    return {
+      message:
+        domain === "script"
+          ? t("Save this new script to Home Assistant before debugging.")
+          : t("Save this new automation to Home Assistant before debugging."),
+      action: "save",
+    };
+}
 
 export async function debugSource(
   remote: Remote,
@@ -130,39 +157,8 @@ export async function debugSource(
       t("Live debugging is available for automations and scripts."),
       "open",
     );
-  if (draft.home !== remote.home)
-    return reject(
-      t(
-        "This draft belongs to another home. Reconnect to its home before debugging.",
-      ),
-    );
-  if (draft.busy)
-    return reject(
-      t(
-        "This draft is busy. Wait for the current operation to finish and try again.",
-      ),
-    );
-  if (draft.accessIssue)
-    return reject(
-      t(
-        "This draft is no longer available at its saved address. Open the current item from Home Assistant.",
-      ),
-      "open",
-    );
-  if (draft.conflict)
-    return reject(
-      t(
-        "The saved version changed. Resolve the conflicting edits before debugging.",
-      ),
-      "resolve",
-    );
-  if (draft.isNew)
-    return reject(
-      domain === "script"
-        ? t("Save this new script to Home Assistant before debugging.")
-        : t("Save this new automation to Home Assistant before debugging."),
-      "save",
-    );
+  const problem = draftProblem(remote, draft, domain);
+  if (problem) return reject(problem.message, problem.action);
   if (!key || !revision)
     return reject(
       t("This draft has no saved revision. Reopen it from Home Assistant."),
@@ -199,12 +195,11 @@ export async function debugSource(
           "Trace storage is disabled. Set trace.stored_traces to a positive number and save before debugging.",
         ),
       );
-    const mapped = actionLines(text, domain, config);
-    if (typeof mapped === "string") return reject(mapped, "runs");
-    const paths = mapped;
+    const paths = actionLines(text, domain, config);
+    if (typeof paths === "string") return reject(paths, "runs");
     const api = editorAPI(
       () => remote,
-      async () => undefined,
+      () => Promise.resolve(undefined),
     );
     const saved = await draft.remote(api);
     // Mapping order matters for variables that use earlier bindings.
@@ -231,86 +226,14 @@ export async function debugSource(
         "compare",
       );
 
-    async function inspect(
-      runId: string,
-      path: string,
-    ): Promise<Inspection | undefined> {
-      if (!clean() || !runId || !paths.has(path)) return;
-      const value = await remote.client
-        .request("trace/get", { domain, item_id: key, run_id: runId })
-        .catch(() => undefined);
-      if (
-        !clean() ||
-        !mapping(value) ||
-        value.state !== "running" ||
-        !mapping(value.trace) ||
-        value.blueprint_inputs != null
-      )
-        return;
-      const trace = recordedRun(value, domain, key, runId);
-      if (!trace || JSON.stringify(trace.config) !== expected) return;
-      // last_step is the last distinct dictionary key. On a loop revisit
-      // the most recent entry can belong to an earlier key.
-      // Sibling branches can advance while this branch is paused. Verify
-      // its own latest visit and never attribute another branch's changes.
-      const parallel = path.includes("/parallel/");
-      const steps = parallel
-        ? trace.steps.filter((step) => !parallelSibling(path, step.path))
-        : trace.steps;
-      const last = steps.at(-1);
-      const visits = value.trace[path];
-      const entry = Array.isArray(visits) ? visits.at(-1) : undefined;
-      if (
-        !last ||
-        last.path !== path ||
-        steps.at(-2)?.time === last.time ||
-        !mapping(entry) ||
-        entry.path !== path ||
-        timestamp(entry.timestamp) !== last.time ||
-        entry.result !== undefined ||
-        entry.error !== undefined ||
-        entry.child_id !== undefined
-      )
-        return;
-      const source = { domain, key, run: { id: runId } };
-      const budget = { remaining: 500 };
-      const changes = (step: RecordedVisit) =>
-        stepChanges(value, source, step, budget)?.map(variable);
-      const current = changes(last);
-      if (!current) return;
-
-      // Earlier visits can belong to a different iteration or scope. Keep
-      // their changes separate and omit visits whose order is ambiguous.
-      const earlier: Inspection["earlier"] = [];
-      // stepChanges searches a path's visits. Avoid repeatedly scanning a
-      // long loop with no deltas by indexing candidate timestamps once.
-      const changed = new Set<number>();
-      for (const entries of Object.values(value.trace)) {
-        if (!Array.isArray(entries)) continue;
-        for (const visit of entries) {
-          if (!mapping(visit) || !mapping(visit.changed_variables)) continue;
-          if (!Object.keys(visit.changed_variables).length) continue;
-          const time = timestamp(visit.timestamp);
-          if (time !== undefined) changed.add(time);
-        }
-      }
-      for (let i = steps.length - 2; i >= 0 && earlier.length < 20; i--) {
-        const step = steps[i];
-        const line = paths.get(step.path);
-        if (
-          !line ||
-          !changed.has(step.time) ||
-          steps[i - 1]?.time === step.time ||
-          steps[i + 1].time === step.time
-        )
-          continue;
-        const variables = changes(step);
-        if (variables?.length)
-          earlier.push({ path: step.path, line, variables });
-      }
-      return { current, earlier };
-    }
-    return { domain, key, paths, inspect };
+    const target = { domain, key, paths, config: expected };
+    return {
+      domain,
+      key,
+      paths,
+      inspect: (runId: string, path: string) =>
+        inspectPause(remote, target, clean, { runId, path }),
+    };
   } catch {
     return reject(
       t(

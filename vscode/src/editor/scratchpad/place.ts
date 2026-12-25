@@ -30,7 +30,7 @@ export type Place = {
   path: Path;
 };
 
-type Written = {
+type Style = {
   type?: string;
   // Blocks do not fit between brackets.
   flow: boolean;
@@ -38,8 +38,8 @@ type Written = {
   indent: number;
 };
 
-type Found = Place &
-  Written & {
+type YamlText = Place &
+  Style & {
     isTemplate: boolean;
   };
 
@@ -70,10 +70,10 @@ const samePath = (a: Path, b: Path) =>
   a.length === b.length && a.every((part, index) => part === b[index]);
 
 // Every text with a value of its own. Nothing when the YAML has a mistake.
-function texts(text: string, doc = read(text)): Found[] | undefined {
+function texts(text: string, doc = read(text)): YamlText[] | undefined {
   if (doc.errors.length) return;
 
-  const found: Found[] = [];
+  const found: YamlText[] = [];
   visit(doc, {
     Scalar(key, node, ancestors) {
       if (
@@ -133,7 +133,7 @@ export function onInput(text: string, offset: number) {
 type Look =
   | { place: Place }
   | { changed: Place }
-  // There is a mistake in the YAML, so nobody can tell.
+  // A mistake in the YAML, so there is no telling where anything is.
   | { unreadable: true }
   | { gone: true };
 
@@ -213,6 +213,11 @@ export function writeAt(
   }
 }
 
+function contentOf(node: Node) {
+  if (isAlias(node)) return node.source;
+  return isScalar(node) ? String(node.value) : isMap(node);
+}
+
 // Numbers, tags and aliases are not in the list of texts.
 function sameAround(before: Document, after: Document) {
   const [a, b] = [before, after].map((doc) => {
@@ -222,15 +227,7 @@ function sameAround(before: Document, after: Document) {
         if (isScalar(node) && typeof node.value === "string" && !node.tag)
           return;
         const { tag, anchor } = node as Node & ParsedNode;
-        rest.push(
-          tag,
-          anchor,
-          isAlias(node)
-            ? node.source
-            : isScalar(node)
-              ? String(node.value)
-              : isMap(node),
-        );
+        rest.push(tag, anchor, contentOf(node));
       },
     });
     return JSON.stringify(rest);
@@ -238,14 +235,13 @@ function sameAround(before: Document, after: Document) {
   return a === b;
 }
 
-function* forms(text: string, found: Found, value: string): Generator<Edit> {
+function* forms(text: string, found: YamlText, value: string): Generator<Edit> {
   const { start, end, raw, type, flow, indent } = found;
-  const block = type === "BLOCK_LITERAL" || type === "BLOCK_FOLDED";
-  const line = !value.includes("\n");
+  const lines = value.replace(/\n+$/, "").split("\n");
   const quoted = JSON.stringify(value);
   const empty = !value.trim();
 
-  if (block) {
+  if (type === "BLOCK_LITERAL" || type === "BLOCK_FOLDED") {
     // A block keeps its own indentation and the comment behind its sign.
     const body = /\n([ \t]*)[^\s]/.exec(raw.replaceAll("\r\n", "\n"))?.[1];
     const margin = body ?? " ".repeat(indent);
@@ -253,14 +249,12 @@ function* forms(text: string, found: Found, value: string): Generator<Edit> {
     // The last line break of a block is part of it, but the one in front of
     // what comes next has to stay.
     const closed = raw.endsWith("\n");
+    const block = { start, end, comment, margin, closed };
     if (type === "BLOCK_FOLDED" && !empty) {
-      const lines = foldedLines(raw, value, margin.length);
-      yield* blocks(start, end, ">", comment, margin, lines, value, closed);
+      const folded = foldedLines(raw, value, margin.length);
+      yield* blocks({ ...block, sign: ">", lines: folded }, value);
     }
-    if (!empty) {
-      const lines = value.replace(/\n+$/, "").split("\n");
-      yield* blocks(start, end, "|", comment, margin, lines, value, closed);
-    }
+    if (!empty) yield* blocks({ ...block, sign: "|", lines }, value);
     yield {
       start,
       end,
@@ -269,7 +263,7 @@ function* forms(text: string, found: Found, value: string): Generator<Edit> {
     return;
   }
 
-  if (line) {
+  if (!value.includes("\n")) {
     if (type === "PLAIN" && !needsQuotes(value))
       yield { start, end, text: value };
     if (type === "QUOTE_SINGLE" || (type === "PLAIN" && value.includes('"')))
@@ -277,29 +271,41 @@ function* forms(text: string, found: Found, value: string): Generator<Edit> {
   } else if (!flow && blockText(value)) {
     // A comment behind the quotes goes along to the line of the sign.
     const comment = /^[ \t]+#[^\r\n]*/.exec(text.slice(end))?.[0] ?? "";
-    const last = end + comment.length;
-    const lines = value.replace(/\n+$/, "").split("\n");
-    const margin = " ".repeat(indent);
-    yield* blocks(start, last, "|", comment, margin, lines, value, false);
+    const block: Omit<Block, "closed"> = {
+      start,
+      end: end + comment.length,
+      sign: "|",
+      comment,
+      margin: " ".repeat(indent),
+      lines,
+    };
+    yield* blocks({ ...block, closed: false }, value);
     // At the very end of a file nothing comes behind it.
-    if (last === text.length)
-      yield* blocks(start, last, "|", comment, margin, lines, value, true);
+    if (block.end === text.length)
+      yield* blocks({ ...block, closed: true }, value);
   }
   yield { start, end, text: quoted };
 }
 
+type Block = {
+  start: number;
+  end: number;
+  sign: "|" | ">";
+  // Behind the sign, with the spaces in front of it.
+  comment: string;
+  margin: string;
+  lines: string[];
+  // Whether a line break closes the block.
+  closed: boolean;
+};
+
 function* blocks(
-  start: number,
-  end: number,
-  sign: string,
-  comment: string,
-  margin: string,
-  lines: string[],
+  { start, end, sign, comment, margin, lines, closed }: Block,
   value: string,
-  closed: boolean,
 ): Generator<Edit> {
+  // What the sign says about the line breaks at the end: none, one or more.
   const breaks = value.length - value.replace(/\n+$/, "").length;
-  const keep = breaks === 0 ? "-" : breaks === 1 ? "" : "+";
+  const ending = breaks === 0 ? "-" : breaks === 1 ? "" : "+";
   const body = [
     ...lines.map((line) => (line ? margin + line : "")),
     ...Array<string>(Math.max(0, breaks - 1)).fill(""),
@@ -314,7 +320,7 @@ function* blocks(
       start,
       end,
       text:
-        [sign + digit + keep + comment, ...body].join("\n") +
+        [sign + digit + ending + comment, ...body].join("\n") +
         (closed ? "\n" : ""),
     };
 }

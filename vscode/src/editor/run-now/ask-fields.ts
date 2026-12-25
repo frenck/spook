@@ -15,23 +15,24 @@ import {
   type Choice,
   fieldChoices,
   fieldHint,
-  type Given,
+  type FieldValue,
   isTemplate,
   pickedChoice,
   readField,
   type ScriptField,
   startText,
   valueLines,
+  type Way,
 } from "./fields.ts";
 
-// What somebody did in the box of one field, to find it that way again when
-// they come back to it. Only for as long as the question is open.
-export type Before = { typed?: string; picked?: Choice[] };
+// What was typed or picked in the box of one field, to show it again after going
+// back to it. Only for as long as the question is open.
+export type EarlierInput = { typed?: string; picked?: Choice[] };
 
 // The script changed since. What was typed for a field that takes something
 // else now is gone: a password would be there to read in a field for text.
 export function forgetOthers(
-  before: Map<string, Before>,
+  before: Map<string, EarlierInput>,
   was: ScriptField[],
   now: ScriptField[],
 ) {
@@ -45,22 +46,25 @@ export function forgetOthers(
 }
 
 // What a script is called with, and the lines that say so.
-export type Filled = { variables: Record<string, unknown>; lines: string[] };
+export type CallValues = {
+  variables: Record<string, unknown>;
+  lines: string[];
+};
 
-type Answer = { given: Given } | "back" | "elsewhere";
+type Answer = { given: FieldValue } | "back" | "elsewhere";
 
 type Question = {
   field: ScriptField;
   title: string;
   hint: string;
   buttons: QuickInputButton[];
-  before: Map<string, Before>;
+  before: Map<string, EarlierInput>;
 };
 
 type Row = QuickPickItem & { choice?: Choice };
 
-// Nothing when somebody closes it. Selecting something in the editor keeps it
-// open, so they can look up what to fill in.
+// Nothing when it is closed. Selecting something in the editor keeps it open, to
+// look up what to fill in.
 function answered(
   box: QuickInput,
   listen: (resolve: (answer?: Answer) => void) => void,
@@ -162,40 +166,45 @@ function pick(question: Question, choices: Choice[]) {
   });
 }
 
+function placeholderFor(way: Way) {
+  switch (way) {
+    case "text":
+      return t("Enter text");
+    case "number":
+      return t("Enter a number");
+    case "time":
+      return t("Enter a time, like 07:30.");
+    default:
+      return t("Enter a YAML value, list or mapping");
+  }
+}
+
 function type(question: Question, note?: string) {
   const { field, title, hint, buttons, before } = question;
   const { key, way } = field;
   const input = window.createInputBox();
   input.title = title;
   input.prompt = [note, hint].filter(Boolean).join(" · ");
-  input.placeholder =
-    way === "text"
-      ? t("Enter text")
-      : way === "number"
-        ? t("Enter a number")
-        : way === "time"
-          ? t("Enter a time, like 07:30.")
-          : t("Enter a YAML value, list or mapping");
+  input.placeholder = placeholderFor(way);
   input.password = field.secret;
   input.buttons = buttons;
   input.value = before.get(key)?.typed ?? startText(field);
 
+  const takesTemplate = way !== "number" && way !== "time";
   const check = () => {
     const read = readField(field, input.value);
     if ("problem" in read) input.validationMessage = read.problem;
-    else
-      input.validationMessage =
-        way !== "number" && way !== "time" && isTemplate(input.value)
-          ? {
-              message: t(
-                "The script gets this template as text. Home Assistant does not work it out first.",
-              ),
-              severity: InputBoxValidationSeverity.Info,
-            }
-          : undefined;
+    else if (takesTemplate && isTemplate(input.value))
+      input.validationMessage = {
+        message: t(
+          "The script gets this template as text. Home Assistant does not work it out first.",
+        ),
+        severity: InputBoxValidationSeverity.Info,
+      };
+    else input.validationMessage = undefined;
     return read;
   };
-  // An empty box is not wrong yet. Somebody only just got here.
+  // An empty box is not wrong yet: the question is only just there.
   if (input.value) check();
 
   return answered(input, (resolve) => {
@@ -220,7 +229,7 @@ async function askField(question: Question, home: HomeData) {
   const found = await fieldChoices(field, home);
   if ("choices" in found) return pick(question, found.choices);
 
-  // Then the ID can still be typed. Somebody can know it.
+  // Then the ID can still be typed, by who knows it.
   const start = isTemplate(field.start?.value) ? undefined : field.start;
   const way = field.multiple ? "yaml" : "text";
   return type(
@@ -237,14 +246,14 @@ export async function askFields(about: {
   name: string;
   fields: ScriptField[];
   home: HomeData;
-  before: Map<string, Before>;
+  before: Map<string, EarlierInput>;
   // The home these answers are for is not there any more.
   lost: () => boolean;
   // Not there for a script that has no editor in Home Assistant.
   elsewhere?: () => void;
-}): Promise<Filled | undefined> {
+}): Promise<CallValues | undefined> {
   const { name, fields, home, before, lost, elsewhere } = about;
-  const given = new Map<string, Given>();
+  const given = new Map<string, FieldValue>();
   const open: QuickInputButton = {
     iconPath: new ThemeIcon("link-external"),
     tooltip: t("Open in Home Assistant"),
@@ -271,7 +280,10 @@ export async function askFields(about: {
       home,
     );
     if (!answer || lost()) return;
-    if (answer === "elsewhere") return void elsewhere?.();
+    if (answer === "elsewhere") {
+      elsewhere?.();
+      return;
+    }
     if (answer === "back") {
       index--;
       continue;

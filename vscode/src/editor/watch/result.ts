@@ -36,6 +36,11 @@ function preview(value: unknown): string {
   return t("Unavailable");
 }
 
+function plainResult(type: string, text: string): Presentation {
+  const description = safeText(text, 100);
+  return { description, tooltip: type + " · " + description };
+}
+
 export function watchResult(event: unknown): Presentation {
   const unavailable = {
     description: t("Unavailable"),
@@ -51,20 +56,11 @@ export function watchResult(event: unknown): Presentation {
   const value = event.result;
   if (value === null)
     return { description: "null", tooltip: t("Null · No value") };
-  if (
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    Number.isFinite(value)
-  ) {
-    const type =
-      typeof value === "string"
-        ? t("Text")
-        : typeof value === "boolean"
-          ? t("Boolean")
-          : t("Number");
-    const description = safeText(String(value), 100);
-    return { description, tooltip: type + " · " + description };
-  }
+  if (typeof value === "string") return plainResult(t("Text"), value);
+  if (typeof value === "boolean")
+    return plainResult(t("Boolean"), String(value));
+  if (typeof value === "number" && Number.isFinite(value))
+    return plainResult(t("Number"), String(value));
   if (!Array.isArray(value) && !mapping(value)) return unavailable;
 
   const list = Array.isArray(value);

@@ -1,15 +1,12 @@
 import type { Memento } from "vscode";
 
+import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { isEntityId } from "../../../protocol/values.ts";
 import { writeDown } from "../../../written.ts";
 import { liveStates } from "./live-states.ts";
 
 const limit = 50;
-function valid(id: unknown): id is string {
-  return isEntityId(id) && id.length <= 255;
-}
 
 type Storage = Pick<Memento, "get" | "update">;
 const writes = new WeakMap<Storage, Promise<void>>();
@@ -34,7 +31,7 @@ function savedIds(state: Storage, home: string) {
   if (!Array.isArray(stored)) return [];
   const result = new Set<string>();
   for (const id of stored) {
-    if (valid(id)) result.add(id);
+    if (validLinkId("entity", id)) result.add(id);
     if (result.size === limit) break;
   }
   return [...result];
@@ -88,7 +85,8 @@ export function watchList(
     return enqueue(state, async () => {
       if (!selected || disposed || selected !== remote)
         throw new Error(t("Connect to the selected home first."));
-      if (!valid(id)) throw new Error(t("Choose a valid entity ID."));
+      if (!validLinkId("entity", id))
+        throw new Error(t("Choose a valid entity ID."));
       // Another window may have cleared or edited these pins. Compare
       // inside the queue so earlier local toggles have already taken effect.
       const current = saved(selected.home);

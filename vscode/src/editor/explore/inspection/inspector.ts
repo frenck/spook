@@ -29,13 +29,22 @@ type Choice = QuickPickItem & {
   action: Action | "attributes" | "history" | "copyState" | "copyTemplate";
 };
 
+type InspectOptions = {
+  current: () => boolean;
+  // It is on the watch list.
+  pinned: boolean;
+  // A folder is open to look for references in.
+  local?: boolean;
+  // Its definition can be found in that folder.
+  canOpen?: boolean;
+  copilot?: boolean;
+};
+
 function choices(
   remote: Remote,
   leaf: Leaf,
-  pinned: boolean,
   card: HoverCard,
-  local: boolean,
-  canOpen: boolean,
+  { pinned, local, canOpen, copilot }: InspectOptions,
 ): Choice[] {
   const integrations = leaf.integrations?.map(
     (id) => `${domainName(id, leaf.domainTitles)} (${id})`,
@@ -143,7 +152,14 @@ function choices(
     action: "copyTemplate",
     label: "$(symbol-snippet) " + t("Copy state template"),
   });
+  if (copilot)
+    items.push({ action: "explain", label: "$(sparkle) " + t("Ask Copilot…") });
   return items;
+}
+
+async function copyText(text: string) {
+  await env.clipboard.writeText(text);
+  window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
 }
 
 export async function inspectAttributes(
@@ -195,9 +211,7 @@ export async function inspectAttributes(
     );
     if (!current()) return;
     if (!choice) continue;
-    await env.clipboard.writeText(choice.text);
-    window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
-    return;
+    return copyText(choice.text);
   }
 }
 
@@ -261,17 +275,12 @@ async function inspectHistory(
 export async function inspectEntity(
   remote: Remote,
   leaf: Leaf,
-  current: () => boolean,
-  pinned: boolean,
-  local = false,
-  canOpen = false,
-  copilot = false,
+  options: InspectOptions,
 ): Promise<Action | undefined> {
+  const { current } = options;
   if (!current()) return;
   const card = targetCard("entity", leaf, leaf.entity);
-  const items = choices(remote, leaf, pinned, card, local, canOpen);
-  if (copilot)
-    items.push({ action: "explain", label: "$(sparkle) " + t("Ask Copilot…") });
+  const items = choices(remote, leaf, card, options);
   const title = [
     display(card.title, 64),
     display(card.value ?? "", 48),
@@ -304,13 +313,7 @@ export async function inspectEntity(
         choice.action === "copyState"
           ? leaf.entity?.state
           : `{{ states('${leaf.id}') }}`;
-      if (text !== undefined) {
-        await env.clipboard.writeText(text);
-        window.setStatusBarMessage(
-          "$(check) " + t("Copied to clipboard"),
-          2500,
-        );
-      }
+      if (text !== undefined) await copyText(text);
       return;
     }
     return choice.action;

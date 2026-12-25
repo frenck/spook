@@ -118,6 +118,7 @@ export async function resolvedTargets(
     };
     steps.push({ name, key, target, place, filter });
   }
+  // Without evidence everything a target reaches counts.
   const evidence =
     data &&
     (await stepEvidence(

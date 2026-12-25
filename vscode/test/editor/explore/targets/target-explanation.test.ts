@@ -4,7 +4,6 @@ import test from "node:test";
 import {
   compareTargetsAt,
   explanation,
-  targetAt,
   targetChange,
   targetPreview,
 } from "../../../../src/editor/explore/targets/target-explanation.ts";
@@ -27,15 +26,21 @@ test("the selected step sends only static target fields and exclusions", () => {
       - service: switch.turn_off
         target: {label_id: away}`;
   for (const name of ["light.turn_on", "target:", "lounge", "light.desk"])
-    assert.deepEqual(targetAt(text, text.indexOf(name)), {
+    assert.deepEqual(targetPreview(text, text.indexOf(name))?.target, {
       area_id: ["lounge", "study"],
       floor_id: ["upper"],
       exclude: { device_id: ["d1"], entity_id: ["light.desk"] },
     });
-  assert.equal(targetAt(text, text.indexOf("light.fake")), undefined);
-  assert.deepEqual(targetAt(text, text.indexOf("switch.turn_off")), {
-    label_id: ["away"],
-  });
+  assert.equal(
+    targetPreview(text, text.indexOf("light.fake"))?.target,
+    undefined,
+  );
+  assert.deepEqual(
+    targetPreview(text, text.indexOf("switch.turn_off"))?.target,
+    {
+      label_id: ["away"],
+    },
+  );
 });
 
 test("nested platform targets are restricted to recognized trigger and condition slots", () => {
@@ -47,10 +52,10 @@ test("nested platform targets are restricted to recognized trigger and condition
       - condition: light.is_on
         target: {area_id: study}
     then: []`;
-  assert.deepEqual(targetAt(text, text.indexOf("light.reading")), {
+  assert.deepEqual(targetPreview(text, text.indexOf("light.reading"))?.target, {
     entity_id: ["light.reading"],
   });
-  assert.deepEqual(targetAt(text, text.indexOf("study")), {
+  assert.deepEqual(targetPreview(text, text.indexOf("study"))?.target, {
     area_id: ["study"],
   });
 });
@@ -72,7 +77,12 @@ test("reject a dynamic selection as a whole, including an unsafe exclusion", () 
     "{area_id: [hall}",
   ]) {
     const text = "actions:\n  - action: light.turn_on\n    target: " + raw;
-    assert.equal(targetAt(text, text.indexOf("target")), undefined, raw);
+    const offset = text.indexOf("target");
+    assert.deepEqual(
+      compareTargetsAt(text, text, offset),
+      { reason: "current" },
+      raw,
+    );
   }
 });
 

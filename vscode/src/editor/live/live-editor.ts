@@ -1,7 +1,9 @@
 import {
   commands,
+  type Disposable,
   type ExtensionContext,
   type TextDocument,
+  type TextDocumentChangeEvent,
   type Uri,
   window,
   workspace,
@@ -28,145 +30,221 @@ const practiceSource = () =>
     "Practice home. Its sensors have fixed values. Nothing is switched or saved.",
   );
 
-export function registerLiveEditor(
-  context: ExtensionContext,
-  lookup: (uri: Uri) => Draft | undefined,
-  resolve: Parameters<typeof registerLinkedLive>[2],
-  ends: LineEnds,
-) {
-  const painter = livePainter(context, ends);
+const feedback = () =>
+  liveFeedback(workspace.getConfiguration("spook.live").get("feedback"));
 
-  type View = {
-    live: LiveDraft;
-    timer?: ReturnType<typeof setTimeout>;
-    // It brings its own home, so no connection comes, goes or changes for it.
-    practice?: boolean;
-    // Until then it was drawn a moment ago, and an answer can wait its turn.
-    settling?: ReturnType<typeof setTimeout>;
-    behind?: boolean;
-  };
-  const views = new Map<TextDocument, View>();
-  let remote: Remote | undefined;
+type View = {
+  live: LiveDraft;
+  timer?: ReturnType<typeof setTimeout>;
+  // It brings its own home, so no connection comes, goes or changes for it.
+  practice?: boolean;
+  // Until then it was drawn a moment ago, and an answer can wait its turn.
+  settling?: ReturnType<typeof setTimeout>;
+  behind?: boolean;
+};
+
+type ResolveFile = Parameters<typeof registerLinkedLive>[2];
+type LinkedSection = Parameters<LiveDraft["updateLinked"]>[0];
+
+// The live checks of every document in view, and the marks they draw.
+class LiveChecks implements Disposable {
+  private readonly views = new Map<TextDocument, View>();
+  private readonly readings = conditionFeed(() => this.paintViews(false));
+  private readonly practiceReadings = conditionFeed(() =>
+    this.paintViews(true),
+  );
+  readonly files: ReturnType<typeof registerLinkedLive>;
+  private readonly lookup: (uri: Uri) => Draft | undefined;
+  private readonly painter: ReturnType<typeof livePainter>;
+  private remote?: Remote;
   // The home whose connection dropped, and the readings from that moment.
-  let away: { home: string; values: Entity[] } | undefined;
-  const paintAll = () => {
-    for (const doc of views.keys()) paint(doc);
-  };
-  const paintViews = (practice: boolean) => {
-    for (const [doc] of viewsOf(practice)) paint(doc);
-  };
-  const readings = conditionFeed(() => paintViews(false));
-  const practiceReadings = conditionFeed(() => paintViews(true));
+  private away?: { home: string; values: Entity[] };
+
+  constructor(
+    context: ExtensionContext,
+    lookup: (uri: Uri) => Draft | undefined,
+    resolve: ResolveFile,
+    painter: ReturnType<typeof livePainter>,
+  ) {
+    this.lookup = lookup;
+    this.painter = painter;
+    this.files = registerLinkedLive(
+      context,
+      () => this.remote,
+      resolve,
+      (doc, section) => this.checkSection(doc, section),
+      (doc) => this.remove(doc),
+    );
+    context.subscriptions.push(
+      commands.registerCommand("spook.showLiveChecks", () => this.showChecks()),
+      window.onDidChangeVisibleTextEditors(() => this.sync()),
+      workspace.onDidCloseTextDocument((doc) => this.remove(doc)),
+      // Changing the language of a document closes and opens it. For a tab from
+      // before a reload no connection comes along later to look again.
+      workspace.onDidOpenTextDocument((doc) => {
+        if (doc.uri.scheme === practiceScheme) this.sync();
+      }),
+      window.onDidChangeActiveColorTheme(() => this.paintAll()),
+      workspace.onDidChangeConfiguration((event) => {
+        if (
+          event.affectsConfiguration("spook.live.feedback") ||
+          event.affectsConfiguration("workbench.reduceMotion")
+        )
+          this.sync();
+      }),
+      workspace.onDidSaveTextDocument((doc) => this.repaint(doc)),
+      workspace.onDidChangeTextDocument((event) => this.edited(event)),
+    );
+  }
+
+  dispose() {
+    this.changeHome();
+    for (const doc of this.views.keys()) this.detach(doc);
+  }
+
+  private paintAll() {
+    for (const doc of this.views.keys()) this.paint(doc);
+  }
+
+  private paintViews(practice: boolean) {
+    for (const [doc] of this.viewsOf(practice)) this.paint(doc);
+  }
 
   // One sensor can change the answer of a lot of conditions, and each of those
   // comes by itself. The first is drawn at once, the others together.
-  function paintSoon(doc: TextDocument) {
-    const view = views.get(doc);
+  private paintSoon(doc: TextDocument) {
+    const view = this.views.get(doc);
     if (!view) return;
     if (view.settling) {
       view.behind = true;
       return;
     }
     view.behind = false;
-    paint(doc);
+    this.paint(doc);
     view.settling = setTimeout(() => {
       view.settling = undefined;
-      if (view.behind) paintSoon(doc);
+      if (view.behind) this.paintSoon(doc);
     }, 100);
   }
 
-  function watch(
+  private watch(
     doc: TextDocument,
     client: ConstructorParameters<typeof LiveDraft>[0],
   ) {
     return new LiveDraft(
       client,
-      () => paint(doc),
-      () => paintSoon(doc),
+      () => this.paint(doc),
+      () => this.paintSoon(doc),
     );
   }
 
-  function viewsOf(practice: boolean) {
-    return Array.from(views).filter(([, view]) => !!view.practice === practice);
+  private viewsOf(practice: boolean) {
+    return Array.from(this.views).filter(
+      ([, view]) => !!view.practice === practice,
+    );
   }
 
-  function conditionsOf(practice: boolean) {
-    return viewsOf(practice).flatMap(([, { live }]) =>
+  private conditionsOf(practice: boolean) {
+    return this.viewsOf(practice).flatMap(([, { live }]) =>
       live.connected
         ? live.indicators.flatMap((item) => item.condition ?? [])
         : [],
     );
   }
 
-  function followConditions() {
-    readings.follow(remote?.client, conditionsOf(false));
+  private followConditions() {
+    this.readings.follow(this.remote?.client, this.conditionsOf(false));
   }
-  function update(doc: TextDocument, { live, practice }: View) {
+
+  private update(doc: TextDocument, { live, practice }: View) {
     live.update(doc.getText());
     if (practice)
-      practiceReadings.follow(practiceRemote.client, conditionsOf(true));
-    else followConditions();
+      this.practiceReadings.follow(
+        practiceRemote.client,
+        this.conditionsOf(true),
+      );
+    else this.followConditions();
   }
 
-  const feedback = () =>
-    liveFeedback(workspace.getConfiguration("spook.live").get("feedback"));
-
   // What the condition looked at, now or when the connection dropped.
-  function evidence({ condition, earlier }: LineMark, view?: View) {
+  private evidence({ condition, earlier }: LineMark, view?: View) {
     if (view?.practice)
-      return conditionValues(condition, practiceReadings.values());
-    const values = earlier ? away?.values : readings.values();
+      return conditionValues(condition, this.practiceReadings.values());
+    const values = earlier ? this.away?.values : this.readings.values();
     return conditionValues(condition, values ?? []);
   }
 
-  function source({ earlier }: LineMark, view?: View) {
+  private source({ earlier }: LineMark, view?: View) {
     if (view?.practice) return practiceSource();
     return earlier ? t("No connection since {0}.", earlier) : verdictSource();
   }
 
-  const isLocal = (doc: TextDocument) =>
-    doc.isDirty || !!lookup(doc.uri)?.snapshot;
+  private isLocal(doc: TextDocument) {
+    return doc.isDirty || !!this.lookup(doc.uri)?.snapshot;
+  }
 
-  function aboutOf(doc: TextDocument, view?: View): About {
+  private aboutOf(doc: TextDocument, view?: View): About {
     return {
-      local: isLocal(doc),
+      local: this.isLocal(doc),
       practice: view?.practice,
-      evidence: (mark) => evidence(mark, view),
-      source: (mark) => source(mark, view),
+      evidence: (mark) => this.evidence(mark, view),
+      source: (mark) => this.source(mark, view),
     };
   }
 
-  function marksFor(doc: TextDocument, view: View | undefined) {
-    const practice = view?.practice;
-    return view
-      ? // What a practice home cannot decide gets no mark. It has nothing to
-        // connect to or to wait for either.
-        liveMarks(
-          view.live.indicators.filter((item) => !practice || !item.pending),
-          {
-            feedback: practice ? "results" : feedback(),
-            practice,
-            local: isLocal(doc),
-            file: doc.uri.scheme !== "spook",
-            reduceMotion: workspace
-              .getConfiguration("workbench")
-              .get("reduceMotion"),
-            highContrast: highContrast(),
-          },
-        )
-      : { lines: [], templates: [] };
+  private marksFor(doc: TextDocument, view?: View) {
+    if (!view) return { lines: [], templates: [] };
+
+    const { live, practice } = view;
+    return liveMarks(
+      // What a practice home cannot decide gets no mark. It has nothing to
+      // connect to or to wait for either.
+      live.indicators.filter((item) => !practice || !item.pending),
+      {
+        feedback: practice ? "results" : feedback(),
+        practice,
+        local: this.isLocal(doc),
+        file: doc.uri.scheme !== "spook",
+        reduceMotion: workspace
+          .getConfiguration("workbench")
+          .get("reduceMotion"),
+        highContrast: highContrast(),
+      },
+    );
   }
 
-  function paint(doc: TextDocument) {
-    const view = views.get(doc);
-    painter.paint(doc, marksFor(doc, view), aboutOf(doc, view));
+  paint(doc: TextDocument) {
+    const view = this.views.get(doc);
+    this.painter.paint(doc, this.marksFor(doc, view), this.aboutOf(doc, view));
   }
 
-  async function showChecks() {
+  // For a document that may have no checks at all.
+  repaint(doc: TextDocument) {
+    if (this.views.has(doc)) this.paint(doc);
+  }
+
+  private edited({ document, contentChanges }: TextDocumentChangeEvent) {
+    const view = this.views.get(document);
+    if (!view || !contentChanges.length) return;
+    view.live.move(document, contentChanges);
+    this.paint(document);
+
+    // The file checks follow their project, which hears of this edit too.
+    const home =
+      view.practice || (this.remote && document.uri.scheme === "spook");
+    if (!home) return;
+    clearTimeout(view.timer);
+    view.timer = setTimeout(() => {
+      view.timer = undefined;
+      this.update(document, view);
+    }, 250);
+  }
+
+  private async showChecks() {
     const editor = window.activeTextEditor;
     if (!editor) return;
     const doc = editor.document;
-    const view = views.get(doc);
+    const view = this.views.get(doc);
     if (!view) {
       void window.showInformationMessage(
         t("Live checks aren’t ready for this document."),
@@ -175,206 +253,169 @@ export function registerLiveEditor(
     }
     await pickCheck(
       editor,
-      marksFor(doc, view).lines,
-      aboutOf(doc, view),
-      () => views.get(doc) === view,
+      this.marksFor(doc, view).lines,
+      this.aboutOf(doc, view),
+      () => this.views.get(doc) === view,
     );
   }
 
-  function detach(doc: TextDocument) {
-    const view = views.get(doc);
+  private detach(doc: TextDocument) {
+    const view = this.views.get(doc);
     if (!view) return;
     clearTimeout(view.timer);
     clearTimeout(view.settling);
     view.live.dispose();
-    views.delete(doc);
-    paint(doc);
+    this.views.delete(doc);
+    this.paint(doc);
   }
 
-  function remove(doc: TextDocument) {
-    if (!views.has(doc)) return;
-    detach(doc);
-    followConditions();
+  private remove(doc: TextDocument) {
+    if (!this.views.has(doc)) return;
+    this.detach(doc);
+    this.followConditions();
   }
 
-  const files = registerLinkedLive(
-    context,
-    () => remote,
-    resolve,
-    (doc, section) => {
-      if (!remote) return;
-      const view: View = views.get(doc) ?? {
-        live: watch(doc, remote.client),
-      };
-      views.set(doc, view);
-      view.live.updateLinked(section);
-      // Only now it is sure that the file still belongs to this home.
-      view.live.resume(remote.client);
-      followConditions();
-    },
-    remove,
-  );
+  private checkSection(doc: TextDocument, section: LinkedSection) {
+    if (!this.remote) return;
+    const view: View = this.views.get(doc) ?? {
+      live: this.watch(doc, this.remote.client),
+    };
+    this.views.set(doc, view);
+    view.live.updateLinked(section);
+    // Only now it is sure that the file still belongs to this home.
+    view.live.resume(this.remote.client);
+    this.followConditions();
+  }
 
-  // Somebody asked for this one, so it also works with live checks off. They
-  // never leave this computer.
-  function practise(doc: TextDocument) {
-    if (views.has(doc)) return paint(doc);
-    const live = watch(doc, practiceRemote.client);
+  // Opening the practice home asks for these checks, so they also run with live
+  // checks off. They never leave this computer.
+  private practise(doc: TextDocument) {
+    if (this.views.has(doc)) return this.paint(doc);
+    const live = this.watch(doc, practiceRemote.client);
     const view: View = { live, practice: true };
-    views.set(doc, view);
-    update(doc, view);
+    this.views.set(doc, view);
+    this.update(doc, view);
   }
 
-  function sync() {
+  private checkDraft(doc: TextDocument, remote: Remote) {
+    const draft = this.lookup(doc.uri);
+    if (!draft || draft.kind === "dashboard" || draft.home !== remote.home)
+      return this.detach(doc);
+    if (this.views.has(doc)) return this.paint(doc);
+
+    const live = this.watch(doc, remote.client);
+    this.views.set(doc, { live });
+    live.update(doc.getText());
+  }
+
+  // Brings the checks in line with the open editors, the home and the settings.
+  private sync() {
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
     );
-    for (const doc of views.keys()) if (!visible.has(doc)) detach(doc);
+    for (const doc of this.views.keys())
+      if (!visible.has(doc)) this.detach(doc);
     for (const doc of visible)
-      if (doc.uri.scheme === practiceScheme) practise(doc);
+      if (doc.uri.scheme === practiceScheme) this.practise(doc);
 
     // Off means no subscriptions at all, not just hidden marks.
     const off = feedback() === "off";
-    if (away && !remote && !off) {
-      paintAll();
+    if (this.away && !this.remote && !off) {
+      this.paintAll();
       return;
     }
-    if (!remote || off) {
-      for (const [doc] of viewsOf(false)) detach(doc);
-      files.stop();
-      followConditions();
+    if (!this.remote || off) {
+      for (const [doc] of this.viewsOf(false)) this.detach(doc);
+      this.files.stop();
+      this.followConditions();
       return;
     }
-    files.autoStart();
+    this.files.autoStart();
     for (const doc of visible) {
       if (doc.uri.scheme !== "spook") {
-        if (views.has(doc)) paint(doc);
+        this.repaint(doc);
         continue;
       }
-      const draft = lookup(doc.uri);
-      if (!draft || draft.kind === "dashboard" || draft.home !== remote.home) {
-        detach(doc);
-        continue;
-      }
-      if (views.has(doc)) {
-        paint(doc);
-        continue;
-      }
-      const live = watch(doc, remote.client);
-      views.set(doc, { live });
-      live.update(doc.getText());
+      this.checkDraft(doc, this.remote);
     }
-    followConditions();
+    this.followConditions();
   }
 
   // The connection dropped by itself. What was known stays in place, and no
   // longer claims to be about now.
-  function lose() {
-    if (!remote) return;
+  private lose() {
+    if (!this.remote) return;
     // A second drop can come before the first new reading.
-    const values = readings.values();
-    away = {
-      home: remote.home,
-      values: values.length ? values : (away?.values ?? []),
+    const values = this.readings.values();
+    this.away = {
+      home: this.remote.home,
+      values: values.length ? values : (this.away?.values ?? []),
     };
     const now = new Date();
-    for (const [, view] of viewsOf(false)) {
+    for (const [, view] of this.viewsOf(false)) {
       clearTimeout(view.timer);
       view.timer = undefined;
       view.live.lose(now);
     }
-    files.lose();
-    remote = undefined;
-    readings.follow(undefined, []);
-    sync();
+    this.files.lose();
+    this.remote = undefined;
+    this.readings.follow(undefined, []);
+    this.sync();
   }
 
   // Back at the same home: every mark waits in place for its own new answer.
   // A file waits until it is sure that it still belongs to this home.
-  function resume(next: Remote) {
-    remote = next;
-    for (const [doc, { live }] of viewsOf(false)) {
+  private resume(next: Remote) {
+    this.remote = next;
+    for (const [doc, { live }] of this.viewsOf(false)) {
       if (doc.uri.scheme !== "spook") continue;
       // First what the text says now, so nothing is asked for what is gone.
       live.update(doc.getText());
       live.resume(next.client);
     }
-    sync();
+    this.sync();
   }
 
-  // What was refused can have been too early.
-  function homeStarted() {
-    for (const [, { live }] of viewsOf(false)) live.retry();
-    followConditions();
+  // What Home Assistant refused while it started, it can take now.
+  homeStarted() {
+    for (const [, { live }] of this.viewsOf(false)) live.retry();
+    this.followConditions();
   }
 
-  function changeHome(next?: Remote, lost = false) {
-    if (!next && lost) return lose();
-    if (next && next.home === (remote?.home ?? away?.home)) {
-      lose();
-      return resume(next);
+  changeHome(next?: Remote, lost = false) {
+    if (!next && lost) return this.lose();
+    if (next && next.home === (this.remote?.home ?? this.away?.home)) {
+      this.lose();
+      return this.resume(next);
     }
 
-    for (const [doc] of viewsOf(false)) detach(doc);
-    files.stop();
-    away = undefined;
-    readings.follow(undefined, []);
-    remote = next;
-    sync();
+    for (const [doc] of this.viewsOf(false)) this.detach(doc);
+    this.files.stop();
+    this.away = undefined;
+    this.readings.follow(undefined, []);
+    this.remote = next;
+    this.sync();
   }
+}
 
-  context.subscriptions.push(
-    commands.registerCommand("spook.showLiveChecks", showChecks),
-    window.onDidChangeVisibleTextEditors(sync),
-    workspace.onDidCloseTextDocument(remove),
-    // Changing the language of a document closes and opens it. For a tab from
-    // before a reload no connection comes along later to look again.
-    workspace.onDidOpenTextDocument((doc) => {
-      if (doc.uri.scheme === practiceScheme) sync();
-    }),
-    window.onDidChangeActiveColorTheme(paintAll),
-    workspace.onDidChangeConfiguration((event) => {
-      if (
-        event.affectsConfiguration("spook.live.feedback") ||
-        event.affectsConfiguration("workbench.reduceMotion")
-      )
-        sync();
-    }),
-    workspace.onDidSaveTextDocument((doc) => {
-      if (views.has(doc)) paint(doc);
-    }),
-    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      const view = views.get(document);
-      if (!view || !contentChanges.length) return;
-      view.live.move(document, contentChanges);
-      paint(document);
+export function registerLiveEditor(
+  context: ExtensionContext,
+  lookup: (uri: Uri) => Draft | undefined,
+  resolve: ResolveFile,
+  ends: LineEnds,
+) {
+  const painter = livePainter(context, ends);
+  const checks = new LiveChecks(context, lookup, resolve, painter);
+  // The painter goes last: the checks still draw when they go.
+  context.subscriptions.push(checks, painter);
+  ends.onDidChange("live", (doc) => checks.repaint(doc));
 
-      // The file checks follow their project, which hears of this edit too.
-      const home = view.practice || (remote && document.uri.scheme === "spook");
-      if (!home) return;
-      clearTimeout(view.timer);
-      view.timer = setTimeout(() => {
-        view.timer = undefined;
-        update(document, view);
-      }, 250);
-    }),
-    {
-      dispose() {
-        changeHome();
-        for (const doc of views.keys()) detach(doc);
-      },
-    },
-    // After the last time that something is drawn.
-    painter,
-  );
-  ends.onDidChange("live", (doc) => {
-    if (views.has(doc)) paint(doc);
-  });
   return {
-    changeHome,
-    homeStarted,
-    paint,
-    refreshFiles: files.refresh,
-    stopFiles: files.stop,
+    changeHome: (next?: Remote, lost?: boolean) =>
+      checks.changeHome(next, lost),
+    homeStarted: () => checks.homeStarted(),
+    paint: (doc: TextDocument) => checks.paint(doc),
+    refreshFiles: checks.files.refresh,
+    stopFiles: checks.files.stop,
   };
 }

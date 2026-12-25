@@ -273,11 +273,13 @@ function findingWords(
           at,
         ),
       ];
-    case "error":
+    case "error": {
+      const error = text(finding.error);
       return [
         t("It did run, at {0}, and stopped with an error.", at),
-        ...(text(finding.error) ? [display(text(finding.error)!, 240)] : []),
+        ...(error ? [display(error, 240)] : []),
       ];
+    }
     case "trigger_did_not_fire":
       return [
         t(

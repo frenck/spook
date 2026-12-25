@@ -9,13 +9,14 @@ import {
 } from "./diagnostics-model.ts";
 import { redact } from "./redaction.ts";
 
-type Field = {
+type Option = { value: string; label: string };
+export type Field = {
   key: string;
   label: string;
   help?: string;
   required: boolean;
   type: "select" | "text" | "number" | "checkbox";
-  options?: { value: string; label: string }[];
+  options?: Option[];
   initial?: unknown;
   min?: number;
   max?: number;
@@ -34,10 +35,19 @@ export type RepairStep = {
 };
 type Target = NonNullable<ReturnType<typeof repairTargets.get>>;
 
-function fieldOf(
-  raw: unknown,
-  translate: (key: string) => string | undefined,
-): Field | undefined {
+type Translate = (key: string) => string | undefined;
+
+// Home Assistant takes a value, a value with a label, or both in a mapping.
+function optionOf(entry: unknown): Option | undefined {
+  let value = entry;
+  let label = entry;
+  if (Array.isArray(entry)) [value, label] = entry as unknown[];
+  else if (mapping(entry)) ({ value, label } = entry);
+  if (typeof value !== "string" || !value || typeof label !== "string") return;
+  return { value, label: redact(label) };
+}
+
+function fieldOf(raw: unknown, translate: Translate): Field | undefined {
   if (
     !mapping(raw) ||
     typeof raw.name !== "string" ||
@@ -90,19 +100,67 @@ function fieldOf(
     select.options.length > 200
   )
     return;
-  const options = [];
+  const options: Option[] = [];
   for (const entry of select.options) {
-    const [value, name] = Array.isArray(entry)
-      ? entry
-      : mapping(entry)
-        ? [entry.value, entry.label]
-        : [entry, entry];
-    if (typeof value !== "string" || !value || typeof name !== "string") return;
-    options.push({ value, label: redact(name) });
+    const option = optionOf(entry);
+    if (!option) return;
+    options.push(option);
   }
   return { ...common, type: "select", options };
 }
 
+// A part of the key of a translation. Nothing has a key with an empty part.
+function keyPart(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function describeEnd(
+  data: Record<string, unknown>,
+  translate: Translate,
+): RepairStep | undefined {
+  const done = data.type === "create_entry";
+  const description = translate(
+    done
+      ? "create_entry." + keyPart(data.description ?? "default")
+      : "abort." + keyPart(data.reason),
+  );
+  if (data.next_flow_id || data.next_flow || (!done && !description)) return;
+  return {
+    finished: true,
+    done,
+    description: description ?? t("Repair completed."),
+  };
+}
+
+function menuFields(
+  choices: unknown[],
+  label: string,
+  translate: Translate,
+): Field[] | undefined {
+  const options: Option[] = [];
+  for (const value of choices) {
+    if (typeof value !== "string") return;
+    const choice = translate("menu_options." + value);
+    if (!choice) return;
+    options.push({ label: choice, value });
+  }
+  return [
+    { key: "next_step_id", label, type: "select", options, required: true },
+  ];
+}
+
+function formFields(schema: unknown[], translate: Translate) {
+  const fields: Field[] = [];
+  for (const raw of schema) {
+    const field = fieldOf(raw, translate);
+    if (!field || fields.some((other) => other.key === field.key)) return;
+    fields.push(field);
+  }
+  return fields;
+}
+
+// What the page shows for an answer of the repair. Nothing when there is a part
+// in it that the page cannot show: then it goes on in Home Assistant.
 function describe(
   data: Record<string, unknown>,
   target: Target,
@@ -115,81 +173,47 @@ function describe(
     const value = target.translations[target.prefix + key];
     return typeof value === "string" ? redact(fill(value, values)) : undefined;
   }
-  if (data.type === "abort" || data.type === "create_entry") {
-    const done = data.type === "create_entry";
-    const description = translate(
-      done
-        ? "create_entry." + (data.description ?? "default")
-        : "abort." + data.reason,
-    );
-    if (data.next_flow_id || data.next_flow || (!done && !description)) return;
-    return {
-      finished: true,
-      done,
-      description: description ?? t("Repair completed."),
-    };
-  }
-  const step = (key: string) => translate("step." + data.step_id + "." + key);
-  const title = step("title"),
-    description = step("description");
+  if (data.type === "abort" || data.type === "create_entry")
+    return describeEnd(data, translate);
+
+  const step = (key: string) =>
+    translate("step." + keyPart(data.step_id) + "." + key);
+  const title = step("title");
+  const description = step("description");
+  const submit = step("submit");
   const errors: string[] = [];
   if (mapping(data.errors))
     for (const reason of Object.values(data.errors)) {
-      const message = translate("error." + reason);
+      const message = translate("error." + keyPart(reason));
       if (!message) return;
       errors.push(message);
     }
-  const fields: Field[] = [];
-  if (
-    data.type === "menu" &&
-    Array.isArray(data.menu_options) &&
-    data.menu_options.length
-  ) {
-    const options = [];
-    for (const value of data.menu_options) {
-      if (typeof value !== "string") return;
-      const label = step("menu_options." + value);
-      if (!label) return;
-      options.push({ label, value });
-    }
-    fields.push({
-      key: "next_step_id",
-      label: title ?? t("Repair"),
-      type: "select",
-      options,
-      required: true,
-    });
-  } else if (
+
+  const { menu_options: choices, data_schema: schema } = data;
+  let fields: Field[] | undefined;
+  if (data.type === "menu" && Array.isArray(choices) && choices.length)
+    fields = menuFields(choices, title ?? t("Repair"), step);
+  else if (
     data.type === "form" &&
-    Array.isArray(data.data_schema) &&
-    data.data_schema.length <= 30 &&
-    !data.preview
-  ) {
-    if (!description && !title && !step("submit")) return;
-    if (data.data_schema.length === 0 && !description && !step("submit"))
-      return;
-    for (const raw of data.data_schema) {
-      const field = fieldOf(raw, step);
-      if (!field || fields.some((other) => other.key === field.key)) return;
-      fields.push(field);
-    }
-  } else return;
-  return {
-    title,
-    description,
-    errors,
-    fields,
-    submit: step("submit") ?? t("Submit"),
-  };
+    Array.isArray(schema) &&
+    schema.length <= 30 &&
+    !data.preview &&
+    // A form that does not say what it is about needs at least a field.
+    (description || submit || (title && schema.length))
+  )
+    fields = formFields(schema, step);
+  if (!fields) return;
+  return { title, description, errors, fields, submit: submit ?? t("Submit") };
 }
 
 // The webview sends positional values only. Keep the handler, flow ID and
 // schema in the extension and derive each POST from the last returned step.
 export function answers(fields: Field[], values: unknown) {
   if (!Array.isArray(values) || values.length !== fields.length) throw Error();
+  const given: unknown[] = values;
   const result: Record<string, unknown> = {};
   fields.forEach((field, index) => {
-    const value = values[index];
+    const value = given[index];
     if (field.type === "checkbox") {
       if (typeof value !== "boolean") throw Error();
       result[field.key] = value;
@@ -231,6 +255,7 @@ export function repairFlow(repair: Repair, request: RepairRequest) {
   let busy = false;
   function cancel() {
     controller.abort();
+    // This repair is over here, whether Home Assistant hears of it or not.
     if (id)
       void request(id, undefined, AbortSignal.timeout(5000)).catch(() => {});
     id = undefined;
@@ -242,7 +267,7 @@ export function repairFlow(repair: Repair, request: RepairRequest) {
       busy = true;
       try {
         const input = id
-          ? answers(step!.fields!, values)
+          ? answers(step?.fields ?? [], values)
           : { handler: domain, issue_id: issueId };
         const data = await request(id, input, controller.signal);
         if (

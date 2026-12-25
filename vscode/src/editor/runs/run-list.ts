@@ -8,33 +8,28 @@ import { runs } from "./trace-data.ts";
 
 export type RunFilter = "all" | "errors" | "conditions";
 
+const reasons = [
+  "off",
+  "not_loaded",
+  "no_id",
+  "keeps_none",
+  "not_since_start",
+] as const;
+
 // Why there is nothing to show. Only ever what the home is sure of.
 export type WhyNone = {
-  reason:
-    | "off"
-    | "not_loaded"
-    | "no_id"
-    | "keeps_none"
-    | "not_since_start"
-    | "unknown";
+  reason: (typeof reasons)[number] | "unknown";
   // What Home Assistant says is wrong with it.
   problem?: string;
 };
 
 export type RunItem = { domain: "automation" | "script"; id: string };
 
-const reasons = new Set<unknown>([
-  "off",
-  "not_loaded",
-  "no_id",
-  "keeps_none",
-  "not_since_start",
-]);
-
 function whyNone({ why, load_error }: Record<string, unknown>): WhyNone {
-  if (!reasons.has(why)) return { reason: "unknown" };
+  const reason = reasons.find((code) => code === why);
+  if (!reason) return { reason: "unknown" };
   return {
-    reason: why as WhyNone["reason"],
+    reason,
     ...(typeof load_error === "string" && { problem: load_error }),
   };
 }
@@ -81,7 +76,7 @@ export async function itemRuns(
     return { ...list, keeps: [...list.keeps.values()][0] };
   }
 
-  // An older Spook. Home Assistant has the runs, but not why there are none.
+  // The practice home. It has the runs, but not why there are none.
   if (!key) throw new SpookTooOld(remote, "recentRuns");
   const listed = await remote.client.request("trace/list", {
     domain,
@@ -113,8 +108,8 @@ export type RunRow = { kind: "run"; match: RunMatch; folded: boolean };
 
 // One automation that ran forty times is one line. Two motion lights that take
 // turns never have two runs in a row, so all runs of an item go together, on
-// the place of the newest. What failed or still runs is what somebody came for,
-// and stays on a line of its own.
+// the place of the newest. A run that failed or still runs is the one to look
+// for, and stays on a line of its own.
 export function foldRuns(matches: RunMatch[]): (Fold | RunRow)[] {
   const rows: (Fold | RunRow)[] = [];
   const folds = new Map<string, Fold>();

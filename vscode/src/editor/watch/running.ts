@@ -106,8 +106,8 @@ export function templateRunner(changed: () => void) {
     run();
   }
 
-  // Nobody sees it any more. A result from before a lost connection stays,
-  // because it says so itself.
+  // The list is closed. A result from before a lost connection stays, because
+  // its row says how old it is.
   function halt(row: Running) {
     row.stop?.();
     if (!row.heavy && !row.past) row.result = undefined;

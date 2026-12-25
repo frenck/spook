@@ -69,15 +69,11 @@ test("menu and form use the registry owner, reject forged choices and preserve t
   assert.throws(() => answers(menu!.fields!, ["delete"]));
   const step = await flow.advance(["configure"]);
   assert.deepEqual(step?.errors, ["Check the values"]);
-  const html = detailHtml(
-    { type: "repair", item: repair },
-    false,
-    1,
-    false,
-    false,
-    undefined,
+  const html = detailHtml({
+    row: { type: "repair", item: repair },
+    version: 1,
     step,
-  );
+  });
   assert.match(html, /Enabled/);
   assert.doesNotMatch(html, /<img|<script> settings/);
   assert.throws(() => answers(step.fields!, ["9", true, "b", ""]));
@@ -93,17 +89,12 @@ test("only a repair that was made is one to be happy about", async () => {
   const end = async (step: object) =>
     repairFlow(repair, async () => ({ ...base, ...step }))!.advance();
   const page = (step: Awaited<ReturnType<typeof end>>) =>
-    detailHtml(
-      { type: "repair", item: repair },
-      false,
-      1,
-      false,
-      false,
-      undefined,
+    detailHtml({
+      row: { type: "repair", item: repair },
+      version: 1,
       step,
-      false,
       webview,
-    );
+    });
   const made = await end({ type: "create_entry" });
   assert.equal(made?.done, true);
   assert.match(page(made), /celebrating/);

@@ -18,7 +18,7 @@ export function recordedInputs(
     return;
   const entries = trace.trace[path];
   if (!Array.isArray(entries) || entries.length !== 1) return;
-  const [entry] = entries;
+  const entry: unknown = entries[0];
   if (
     !mapping(entry) ||
     entry.path !== path ||

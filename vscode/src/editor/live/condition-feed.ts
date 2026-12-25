@@ -53,7 +53,7 @@ export function conditionFeed(repaint: () => void) {
         }, 100);
       },
       () => {
-        // So the next time somebody looks, it is asked again.
+        // Forget the question, so the next follow() asks it again.
         key = "";
         states = new Map();
         repaint();

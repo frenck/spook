@@ -41,31 +41,33 @@ function lineLabel(recording: Recording, step: Step) {
     : outcomeLabel(step.outcome) + ": " + onOneLine(error);
 }
 
-// The steps on each line, and for a step the ones before it that changed
-// variables.
-function stepsOnLines(doc: TextDocument, { steps, ranges, changes }: Snapshot) {
-  const lines = new Map<number, Step[]>();
+// A step that changed variables, for the hovers of the steps after it.
+type EarlierChange = { step: Step; line: number; rows: ChangeRow[] };
+type Visit = { step: Step; earlier: EarlierChange[] };
+
+function visitsByLine(doc: TextDocument, { steps, ranges, changes }: Snapshot) {
+  const lines = new Map<number, Visit[]>();
   // Keep earlier changes separate. A loop or parallel branch can have
   // different locals, so only cite earlier top-level steps by source line.
-  const earlier = new Map<Step, Step[]>();
-  let recent: Step[] = [];
+  let earlier: EarlierChange[] = [];
   for (const [index, step] of steps.entries()) {
     const span = ranges.get(step.path);
     if (!span) continue;
     const line = doc.positionAt(span.start).line;
-    const visits = lines.get(line) ?? [];
-    if (recent.length) earlier.set(step, recent);
+    const visits = lines.get(line);
+    if (visits) visits.push({ step, earlier });
+    else lines.set(line, [{ step, earlier }]);
+
+    const rows = changes?.get(step);
     if (
-      changes?.has(step) &&
+      rows &&
       /^(action|sequence)\/\d+$/.test(step.path) &&
       steps[index - 1]?.time !== step.time &&
       steps[index + 1]?.time !== step.time
     )
-      recent = [step, ...recent.slice(0, 1)];
-    visits.push(step);
-    lines.set(line, visits);
+      earlier = [{ step, line, rows }, ...earlier.slice(0, 1)];
   }
-  return { lines, earlier };
+  return lines;
 }
 
 function tellChanges(hover: MarkdownString, changes: ChangeRow[]) {
@@ -87,35 +89,33 @@ function tellChanges(hover: MarkdownString, changes: ChangeRow[]) {
 
 // What a hover says about a step.
 function stepHovers(doc: TextDocument, snapshot: Snapshot) {
-  const { steps, ranges, run, clock } = snapshot;
+  const { steps, run, clock } = snapshot;
   const moment = homeFormat(clock, {
     dateStyle: "medium",
     timeStyle: "medium",
   });
 
-  function tellEarlier(hover: MarkdownString, earlier: Step[]) {
-    for (const [index, previous] of earlier.entries()) {
-      const span = ranges.get(previous.path)!;
+  function tellEarlier(hover: MarkdownString, earlier: EarlierChange[]) {
+    for (const [index, { step, line, rows }] of earlier.entries()) {
       hover
         .appendMarkdown("\n\n**")
         .appendText(
           t(
             "Earlier change {0} · Line {1} · {2}",
             index + 1,
-            doc.positionAt(span.start).line + 1,
-            stepName(snapshot, previous),
+            line + 1,
+            stepName(snapshot, step),
           ),
         )
         .appendMarkdown("**");
-      const rows = snapshot
-        .changes!.get(previous)!
-        .map((row) => row.label + " = " + row.description);
-      for (const row of firstOf(rows, 4))
+      const values = rows.map((row) => row.label + " = " + row.description);
+      for (const row of firstOf(values, 4))
         hover.appendMarkdown("  \n").appendText(row);
     }
   }
 
-  return (step: Step, visits: Step[], earlier: Step[]) => {
+  return (visit: Visit, visits: Visit[]) => {
+    const { step, earlier } = visit;
     const hover = cardMarkdown({
       kind: "history",
       title: stepOutcome(step) + " · " + stepName(snapshot, step),
@@ -134,7 +134,7 @@ function stepHovers(doc: TextDocument, snapshot: Snapshot) {
           snapshot.generation,
         ]),
       );
-      // Everything somebody else wrote in here is plain text.
+      // The rest of the hover comes from the recording, and is plain text.
       hover.isTrusted = { enabledCommands: ["spook.showFullError"] };
       hover
         .appendMarkdown("\n\n[")
@@ -146,7 +146,7 @@ function stepHovers(doc: TextDocument, snapshot: Snapshot) {
       hover
         .appendMarkdown("  \n")
         .appendText(
-          t("Visit {0}", visits.indexOf(step) + 1) + " / " + visits.length,
+          t("Visit {0}", visits.indexOf(visit) + 1) + " / " + visits.length,
         );
 
     const changes = snapshot.changes?.get(step);
@@ -155,6 +155,13 @@ function stepHovers(doc: TextDocument, snapshot: Snapshot) {
     return hover;
   };
 }
+
+// A line that a loop visited more than once, and how it is marked now.
+type LoopLine = {
+  line: number;
+  visits: Visit[];
+  mark: TextEditorDecorationType;
+};
 
 // What a recorded run says in its text: an icon, a label and a hover on every
 // line with a step.
@@ -198,9 +205,9 @@ export function traceMarks(context: ExtensionContext) {
     ...Object.values(loopMarks),
   );
 
-  function markOf(step: Step, visits: Step[]) {
+  function markOf(step: Step, visits: Visit[]) {
     const icons = visits.length > 1 ? loopMarks : marks;
-    if (visits.some((visit) => visit.failed)) return icons.failed;
+    if (visits.some((visit) => visit.step.failed)) return icons.failed;
     switch (step.outcome) {
       case "Timed out":
       case "Disabled":
@@ -216,17 +223,16 @@ export function traceMarks(context: ExtensionContext) {
   }
 
   // Draws the whole run. What comes back only draws the lines that change when
-  // somebody goes to another step.
+  // the person goes to another step.
   function annotate(editor: TextEditor, snapshot: Snapshot) {
-    const { steps } = snapshot;
-    const { lines, earlier } = stepsOnLines(editor.document, snapshot);
     const hoverFor = stepHovers(editor.document, snapshot);
 
-    function annotation(line: number, visits: Step[], step: Step) {
+    function annotation(line: number, visits: Visit[], visit: Visit) {
+      const { step } = visit;
       const count = visits.length > 1 ? " ×" + visits.length : "";
       const row: DecorationOptions = {
         range: editor.document.lineAt(line).range,
-        hoverMessage: hoverFor(step, visits, earlier.get(step) ?? []),
+        hoverMessage: hoverFor(visit, visits),
         renderOptions: {
           after: {
             contentText: lineLabel(snapshot, step) + count,
@@ -240,55 +246,60 @@ export function traceMarks(context: ExtensionContext) {
       return { mark: markOf(step, visits), row };
     }
 
-    const annotations = new Map(
-      [...Object.values(marks), ...Object.values(loopMarks)].map((mark) => [
-        mark,
-        new Map<number, DecorationOptions>(),
-      ]),
-    );
-    const repeated = new Map<Step, number>();
-    const displayed = new Map<number, TextEditorDecorationType>();
-    let selected = steps[snapshot.index];
-    for (const [line, visits] of lines) {
-      const step = visits.includes(selected) ? selected : visits.at(-1)!;
-      const { mark, row } = annotation(line, visits, step);
-      annotations.get(mark)!.set(line, row);
-      if (visits.length > 1) {
-        // The last visit is already shown when focus is elsewhere.
-        for (const visit of visits.slice(0, -1)) repeated.set(visit, line);
-        displayed.set(line, mark);
-      } else {
-        lines.delete(line);
-        earlier.delete(step);
-      }
+    // What each decoration type draws now, by line.
+    const drawn = new Map<
+      TextEditorDecorationType,
+      Map<number, DecorationOptions>
+    >();
+    function rowsOf(mark: TextEditorDecorationType) {
+      const rows = drawn.get(mark) ?? new Map<number, DecorationOptions>();
+      drawn.set(mark, rows);
+      return rows;
     }
+
+    // Where each step of a loop is, except the last visit of a line: that is
+    // the one a line shows when the selected step is elsewhere.
+    const loops = new Map<Step, LoopLine>();
+    let selected = snapshot.steps[snapshot.index];
+    for (const [line, visits] of visitsByLine(editor.document, snapshot)) {
+      const last = visits[visits.length - 1];
+      const visit = visits.find(({ step }) => step === selected) ?? last;
+      const { mark, row } = annotation(line, visits, visit);
+      rowsOf(mark).set(line, row);
+      if (visits.length === 1) continue;
+      const loop = { line, visits, mark };
+      for (const { step } of visits.slice(0, -1)) loops.set(step, loop);
+    }
+
     // A refreshed snapshot can reuse an editor and must clear obsolete marks.
     const refresh = painted.has(editor);
-    for (const [mark, rows] of annotations)
+    for (const mark of [...Object.values(marks), ...Object.values(loopMarks)]) {
+      const rows = rowsOf(mark);
       if (rows.size || refresh) editor.setDecorations(mark, [...rows.values()]);
-    for (const mark of Object.values(marks)) annotations.delete(mark);
+    }
+    for (const mark of Object.values(marks)) drawn.delete(mark);
 
     return (next: Step) => {
       if (next === selected) return;
-      const previousLine = repeated.get(selected);
-      const nextLine = repeated.get(next);
+      const before = loops.get(selected);
+      const after = loops.get(next);
       selected = next;
-      if (previousLine === undefined && nextLine === undefined) return;
+
       const changed = new Set<TextEditorDecorationType>();
-      for (const line of new Set([previousLine, nextLine])) {
-        if (line === undefined) continue;
-        const visits = lines.get(line)!;
-        const step = line === nextLine ? next : visits.at(-1)!;
-        const { mark, row } = annotation(line, visits, step);
-        const oldMark = displayed.get(line)!;
-        annotations.get(oldMark)!.delete(line);
-        annotations.get(mark)!.set(line, row);
-        displayed.set(line, mark);
-        changed.add(oldMark);
+      for (const loop of new Set([before, after])) {
+        if (!loop) continue;
+        const { line, visits } = loop;
+        const last = visits[visits.length - 1];
+        const visit = visits.find(({ step }) => step === next) ?? last;
+        const { mark, row } = annotation(line, visits, visit);
+        rowsOf(loop.mark).delete(line);
+        rowsOf(mark).set(line, row);
+        changed.add(loop.mark);
         changed.add(mark);
+        loop.mark = mark;
       }
       for (const mark of changed)
-        editor.setDecorations(mark, [...annotations.get(mark)!.values()]);
+        editor.setDecorations(mark, [...rowsOf(mark).values()]);
     };
   }
 
@@ -297,7 +308,7 @@ export function traceMarks(context: ExtensionContext) {
     { snapshot: Snapshot; update: ReturnType<typeof annotate> }
   >();
 
-  // With the step that is selected in it.
+  // Marks the text with the step that is selected in the snapshot.
   return function paint(editor: TextEditor, snapshot: Snapshot) {
     const previous = painted.get(editor);
     if (previous?.snapshot === snapshot)

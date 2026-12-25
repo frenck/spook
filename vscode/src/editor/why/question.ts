@@ -1,6 +1,6 @@
 import { t } from "../../i18n.ts";
 
-type Asked = {
+type Subject = {
   id: string;
   state?: string;
   deviceClass?: string;
@@ -10,8 +10,8 @@ type Asked = {
 const opens = new Set(["door", "garage_door", "opening", "window"]);
 
 // What an entity is, as far as there is a plain word for it. Home Assistant
-// says "on" for a lot that nobody would call on, like motion.
-export function condition({ id, state, deviceClass }: Asked) {
+// says "on" for a lot that people do not call on, like motion.
+export function condition({ id, state, deviceClass }: Subject) {
   const domain = id.split(".")[0];
   if (state === "unavailable") return "unavailable";
   if (domain === "cover" || domain === "valve")
@@ -28,9 +28,9 @@ export function condition({ id, state, deviceClass }: Asked) {
   if (deviceClass === "lock") return on ? "unlocked" : "locked";
 }
 
-// The question as somebody would ask it. "Why is this 21.5 °C" is not.
-export function whyQuestion(asked: Asked) {
-  switch (condition(asked)) {
+// Worded the way people ask it. "Why is this 21.5 °C" is not.
+export function whyQuestion(subject: Subject) {
+  switch (condition(subject)) {
     case "on":
       return t("Why Is This On?");
     case "off":

@@ -88,6 +88,7 @@ export async function usageIcons(
   items: Usage[],
   current: () => boolean,
 ) {
+  // A list that cannot be read leaves its rows with the built-in symbols.
   const [entities, dashboards] = await Promise.all([
     items.some((item) => item.kind !== "dashboard")
       ? data.entities().catch(() => [])

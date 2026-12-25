@@ -34,7 +34,13 @@ fakeModule("./home-picker.ts", { searchHome: () => tree.search() });
 fakeModule("./inspection/pages.ts", {
   livePages: () => ({ changeHome: idle }),
 });
-fakeModule("./tree/entity-tree.ts", { entityTree: () => tree });
+fakeModule("./tree/entity-tree.ts", {
+  EntityTree: class {
+    constructor() {
+      return tree;
+    }
+  },
+});
 fakeModule("./xray/graph/panel.ts", { registerGraph: () => graph });
 fakeModule("../watch/watch.ts", {
   registerWatch: () => ({ refreshLinks: idle, update: idle }),
@@ -152,6 +158,36 @@ test("while the home is away, rows still copy and the rest says why it waits", a
   assert.equal(told.at(-1), "nobody");
   await copy("row");
   assert.deepEqual(copied, ["light.hall"], "after a goodbye nothing is left");
+});
+
+test("the eye on a row adds the entity to Watch and shows it, or takes it out", async () => {
+  const ids: string[] = [];
+  tree.selected = () => "light.hall";
+  tree.watched = {
+    ids: () => ids,
+    async toggle(id: string) {
+      if (!ids.length) ids.push(id);
+      else ids.length = 0;
+    },
+  };
+  const shown: string[] = [];
+  const errors: string[] = [];
+  commands.executeCommand = async (command: string) => shown.push(command);
+  window.showErrorMessage = (message: string) => errors.push(message);
+  const remote = { home: "https://home.test/", name: "Home" } as Remote;
+  registerEntities(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => remote,
+    async () => undefined,
+    {} as Parameters<typeof registerEntities>[3],
+  );
+  const toggle = commands["spook.toggleWatch"];
+
+  await toggle("row");
+  assert.deepEqual([ids, shown], [["light.hall"], ["spook.watch.focus"]]);
+  await toggle("row");
+  assert.deepEqual([ids, shown], [[], ["spook.watch.focus"]]);
+  assert.deepEqual(errors, []);
 });
 
 function linked(

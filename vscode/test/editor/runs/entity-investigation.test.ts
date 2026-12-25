@@ -73,6 +73,7 @@ function fixture(
       opened.push({ id: match.id, visit });
     },
     (row) => (row === node ? "light.hall" : undefined),
+    () => undefined,
   );
   return {
     requests,

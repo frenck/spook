@@ -1,11 +1,11 @@
 import { type QuickPickItem, window } from "vscode";
 
-// Where somebody was in a list: what they typed, and which row they chose.
-export type Spot = { query: string; row: string };
+// Where a list was left: what was typed, and which row was chosen.
+export type Spot = { query: string; row: string | undefined };
 
-// Like showQuickPick, which cannot start with a search or on a row. So who
-// comes back to a list finds it as they left it. When the row is gone, the list
-// starts at its top, with the same search.
+// Like showQuickPick, which cannot start with a search or on a row. Coming
+// back to a list shows it as it was left. When the row is gone, the list starts
+// at its top, with the same search.
 export function pickFrom<Item extends QuickPickItem>(
   items: Item[],
   options: Partial<
@@ -14,7 +14,7 @@ export function pickFrom<Item extends QuickPickItem>(
       "title" | "placeholder" | "matchOnDescription" | "matchOnDetail"
     >
   >,
-  keyOf: (item: Item) => string,
+  keyOf: (item: Item) => string | undefined,
   from?: Spot,
 ) {
   return new Promise<{ item: Item; spot: Spot } | undefined>((resolve) => {

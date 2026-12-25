@@ -41,7 +41,7 @@ export function registerDebugger(
   context: ExtensionContext,
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
-  counterpart?: (
+  counterpart: (
     remote: Remote,
     doc: TextDocument,
     cursor: Position,
@@ -57,8 +57,8 @@ export function registerDebugger(
   let attaching = false;
   let active: Adapter | undefined;
   let closing: Promise<void> | undefined;
-  let busy = false,
-    disposed = false;
+  let busy = false;
+  let disposed = false;
   let valid: (() => boolean) | undefined;
   function refresh() {
     if (valid && !valid()) active?.dispose();
@@ -136,7 +136,7 @@ export function registerDebugger(
         );
       const cursor = editor.selection.active;
       try {
-        const match = await counterpart?.(remote, document, cursor);
+        const match = await counterpart(remote, document, cursor);
         const selected = () =>
           unchanged() && editor.selection.active.isEqual(cursor);
         if (!selected()) return;

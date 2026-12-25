@@ -22,7 +22,7 @@ type Choice = QuickPickItem & {
 
 // A name can be there twice: something can use what it is used by.
 function rowOf({ action, link, group }: Choice) {
-  return link ? [group, link.target.kind, link.target.id].join("/") : action!;
+  return link ? [group, link.target.kind, link.target.id].join("/") : action;
 }
 
 const icons = {
@@ -31,14 +31,89 @@ const icons = {
   dashboard: "dashboard",
 };
 
+type Groups = Map<string, Relationship[]>;
+
+function relationshipChoice(link: Relationship, group: string): Choice {
+  const { target, name, evidence, missing } = link;
+  return {
+    label: `$(${missing ? "warning" : icons[target.kind]}) ${name}`,
+    description: [
+      name !== target.id && target.id,
+      missing && t("Missing"),
+      evidence,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    link,
+    group,
+  };
+}
+
+function choicesFor(
+  focus: Focus,
+  groups: Groups,
+  extra: { previous?: string; explain: boolean; notes: string },
+) {
+  const choices: Choice[] = [];
+  if (extra.previous !== undefined)
+    choices.push({
+      label: "$(arrow-left) " + t("Back"),
+      description: extra.previous,
+      action: "back",
+    });
+  if (focus.kind === "entity")
+    choices.push({
+      label: "$(inspect) " + t("Inspect entity"),
+      description: focus.id,
+      action: "inspect",
+    });
+  if (extra.explain && groups.size)
+    choices.push({
+      label: "$(sparkle) " + t("Explain with Copilot…"),
+      action: "explain",
+    });
+  if (extra.notes)
+    choices.push({
+      label: "$(refresh) " + t("Try Again"),
+      description: extra.notes,
+      action: "again",
+    });
+  for (const [group, links] of groups)
+    choices.push(
+      { label: t(group), kind: QuickPickItemKind.Separator },
+      ...links.map((link) => relationshipChoice(link, group)),
+    );
+  return choices;
+}
+
+// Only counts. The names of what is in the home stay out of the question.
+function summary(focus: Focus, groups: Groups) {
+  const counts = Array.from(
+    groups,
+    ([label, links]) => t(label) + " ×" + links.length,
+  );
+  const missing = [...groups.values()].flat().filter((link) => link.missing);
+  if (missing.length) counts.push(t("Missing") + " ×" + missing.length);
+  return [focus.kind === "entity" ? t("Entity") : t("Device"), ...counts];
+}
+
 export async function browseXray(
   remote: Remote,
   id: string,
   current: () => boolean,
-  data?: HomeData,
-  openDashboard?: (id: string) => Promise<unknown>,
-  explain?: (summary: string[]) => Promise<void>,
-  interrupted?: () => void,
+  {
+    data,
+    openDashboard,
+    explain,
+    interrupted,
+  }: {
+    data: HomeData | undefined;
+    openDashboard: (id: string) => Promise<unknown>;
+    // Without a chat there is nothing to ask.
+    explain: ((summary: string[]) => Promise<void>) | undefined;
+    // The home went away while Spook was reading.
+    interrupted: () => void;
+  },
 ): Promise<string | undefined> {
   if (!validLinkId("entity", id) || !current()) return;
   if (!can(remote, "xray.browse")) {
@@ -52,57 +127,18 @@ export async function browseXray(
     const focus = path[path.length - 1];
     const { uses, usedBy } = await readXray(remote, focus, data);
     if (!current()) {
-      interrupted?.();
+      interrupted();
       return;
     }
     // The same order as the columns of the graph, from left to right.
     const groups = new Map([...uses.groups, ...usedBy.groups]);
     const notes = [...new Set([...uses.notes, ...usedBy.notes])].join(" ");
-    const items: Choice[] = [];
-    const previous = path.at(-2);
-    if (previous)
-      items.push({
-        label: "$(arrow-left) " + t("Back"),
-        description: previous.label,
-        action: "back",
-      });
-    if (focus.kind === "entity")
-      items.push({
-        label: "$(inspect) " + t("Inspect entity"),
-        description: focus.id,
-        action: "inspect",
-      });
-    if (explain && groups.size)
-      items.push({
-        label: "$(sparkle) " + t("Explain with Copilot…"),
-        action: "explain",
-      });
-    if (notes)
-      items.push({
-        label: "$(refresh) " + t("Try Again"),
-        description: notes,
-        action: "again",
-      });
-    for (const [label, links] of groups) {
-      items.push({ label: t(label), kind: QuickPickItemKind.Separator });
-      for (const link of links) {
-        const { target, name, evidence, missing } = link;
-        items.push({
-          label: `$(${missing ? "warning" : icons[target.kind]}) ${name}`,
-          description: [
-            name !== target.id && target.id,
-            missing && t("Missing"),
-            evidence,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          link,
-          group: label,
-        });
-      }
-    }
     const picked = await pickFrom(
-      items,
+      choicesFor(focus, groups, {
+        previous: path.at(-2)?.label,
+        explain: !!explain,
+        notes,
+      }),
       {
         title: "X-ray · " + focus.label,
         placeholder: placeholder([uses, usedBy], notes),
@@ -112,48 +148,29 @@ export async function browseXray(
       focus.spot,
     );
     if (!picked || !current()) return;
-    const { item: selected } = picked;
+
     focus.spot = picked.spot;
-    if (selected.action === "explain" && explain) {
-      // These group labels come from the local relationship classifier.
-      const counts = Array.from(
-        groups,
-        ([label, links]) => t(label) + " ×" + links.length,
-      );
-      const missing = Array.from(groups.values()).reduce(
-        (count, rows) => count + rows.filter((row) => row.missing).length,
-        0,
-      );
-      if (missing) counts.push(t("Missing") + " ×" + missing);
-      await explain([
-        focus.kind === "entity" ? t("Entity") : t("Device"),
-        ...counts,
-      ]);
+    const { action, link } = picked.item;
+    if (action === "explain") {
+      await explain?.(summary(focus, groups));
       return;
     }
-    if (selected.action === "inspect") return focus.id;
-    if (selected.action === "again") continue;
-    if (selected.action === "back") {
-      path.pop();
-      continue;
-    }
-    if (!selected.link) return;
-    const { target, missing } = selected.link;
+    if (action === "inspect") return focus.id;
+    if (action === "back") path.pop();
+    if (!link) continue;
+
+    const { target, missing, name } = link;
     if (missing) {
       void window.showInformationMessage(
         t("Home Assistant no longer knows {0}.", target.id),
       );
-      continue;
-    }
-    if (target.kind === "dashboard") {
-      if (openDashboard) await openDashboard(target.id);
-      else
-        void window.showInformationMessage(t("Dashboard") + " · " + target.id);
+    } else if (target.kind === "dashboard") {
+      await openDashboard(target.id);
       return;
+    } else {
+      path.push({ ...target, label: name });
     }
-    path.push({ ...target, label: selected.link.name });
   }
-  return;
 }
 
 function placeholder(sides: Side[], notes: string) {

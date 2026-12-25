@@ -1,5 +1,5 @@
 import { countText, t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 import { redact } from "../diagnostics/redaction.ts";
 import { stepResponse } from "./step-labels.ts";
 import { type RecordedVisit, timestamp } from "./trace-data.ts";
@@ -74,7 +74,7 @@ function collection(
         /^(?:this|context|trigger|payload|event)$/i.test(key))
     )
       continue;
-    const item = list ? data[Number(key)] : data[key];
+    const item: unknown = list ? data[Number(key)] : data[key];
     const index =
       repeat &&
       key === "index" &&
@@ -118,13 +118,9 @@ export function stepChanges(
     !mapping(value.trace)
   )
     return;
-  const entries = value.trace[step.path];
-  if (!Array.isArray(entries)) return;
-  const matches = entries.filter(
+  const matches = mappings(value.trace[step.path]).filter(
     (entry) =>
-      mapping(entry) &&
-      entry.path === step.path &&
-      timestamp(entry.timestamp) === step.time,
+      entry.path === step.path && timestamp(entry.timestamp) === step.time,
   );
   if (matches.length !== 1) return;
   return summarizeChanges(

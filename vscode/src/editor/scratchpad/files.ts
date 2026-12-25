@@ -100,13 +100,14 @@ export function scratchFiles(
     rename: refused,
   };
 
-  // Read what another window wrote. A text that somebody is typing in stays,
-  // and is told apart when it is saved.
+  // Read what another window wrote. An unsaved text stays, and store.write()
+  // tells the two apart when it is saved.
   async function refresh() {
     for (const doc of workspace.textDocuments) {
       const { uri } = doc;
       const known = isScratch(uri) && seen.get(uri.authority);
       if (!known || doc.isDirty) continue;
+      // What cannot be read now stays as it is, and saving it says why.
       const now = await store.read(uri.authority).catch(() => undefined);
       if (!now || doc.isDirty || now.text === known.text) continue;
       seen.set(uri.authority, { text: now.text, at: now.at });

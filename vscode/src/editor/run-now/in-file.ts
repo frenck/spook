@@ -37,7 +37,7 @@ function configAt(
   return section && (sectionMapping(section)?.toJSON() as Config);
 }
 
-// The automation or script somebody has the cursor in, in a YAML file. Its key
+// The automation or script at the cursor, in a YAML file. Its key
 // is all there is to find it by in Home Assistant, so without one that is sure,
 // it does not run.
 export function itemInFile(about: {

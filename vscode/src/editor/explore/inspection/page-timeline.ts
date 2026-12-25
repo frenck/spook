@@ -96,7 +96,7 @@ export function pageTimeline(
     redraw: timeline.redraw,
     clear: timeline.clear,
 
-    // Nobody looks, or the home is gone.
+    // The page is hidden, or the home is gone.
     pause() {
       stopClock();
       version++;

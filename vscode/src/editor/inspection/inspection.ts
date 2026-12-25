@@ -7,7 +7,7 @@ import type { OutlineItem } from "../navigation/outline-item.ts";
 import { lineStart } from "../yaml/lines.ts";
 import { parseYaml } from "../yaml/parse.ts";
 
-type Path = (string | number)[];
+export type Path = (string | number)[];
 type Target = { path: Path; start: number; end: number; matches?: boolean };
 
 function root(text: string) {
@@ -26,40 +26,6 @@ function root(text: string) {
     !doc.contents.has("use_blueprint")
   )
     return doc.contents;
-}
-
-// The outline knows which rows have UI counterparts. Walk the actual YAML
-// tree for their paths because skipped rows still count towards list indexes.
-function targets(
-  text: string,
-  node: Node,
-  starts: Set<number>,
-  path: Path,
-  result: Target[],
-  dash?: number,
-) {
-  if (!node.range) return;
-  if (starts.has(node.range[0])) {
-    let end = node.range[1];
-    while (end > node.range[0] && /\s/.test(text[end - 1])) end--;
-    result.push({ path, start: dash ?? node.range[0], end });
-  }
-  if (isMap(node)) {
-    for (const { key, value } of node.items)
-      if (isScalar(key) && typeof key.value === "string" && isNode(value))
-        targets(text, value, starts, [...path, key.value], result);
-  } else if (isSeq(node)) {
-    for (const [index, entry] of node.items.entries()) {
-      if (!isNode(entry)) continue;
-      const token =
-        node.srcToken?.type === "block-seq"
-          ? node.srcToken.items[index]?.start.find(
-              (part) => part.type === "seq-item-ind",
-            )
-          : undefined;
-      targets(text, entry, starts, [...path, index], result, token?.offset);
-    }
-  }
 }
 
 function identity(node: unknown) {
@@ -128,6 +94,8 @@ function corresponds(local: unknown, saved: unknown, path: Path) {
   );
 }
 
+// The outline knows which rows have UI counterparts. Walk the actual YAML
+// tree for their paths because skipped rows still count towards list indexes.
 function outlineTargets(
   text: string,
   local: NonNullable<ReturnType<typeof root>>,
@@ -141,9 +109,33 @@ function outlineTargets(
     }
   }
   collect(kind === "dashboard" ? dashboardOutline(local) : flowOutline(local));
-  const result: Target[] = [];
-  targets(text, local, starts, [], result);
-  return result.reverse();
+
+  const targets: Target[] = [];
+  // An item of a list starts at its dash.
+  function walk(node: Node, path: Path, dash?: number) {
+    if (!node.range) return;
+    const [start, valueEnd] = node.range;
+    if (starts.has(start)) {
+      const { length } = text.slice(start, valueEnd).trimEnd();
+      targets.push({ path, start: dash ?? start, end: start + length });
+    }
+    if (isMap(node)) {
+      for (const { key, value } of node.items)
+        if (isScalar(key) && typeof key.value === "string" && isNode(value))
+          walk(value, [...path, key.value]);
+    } else if (isSeq(node)) {
+      const { srcToken } = node;
+      const tokens = srcToken?.type === "block-seq" ? srcToken.items : [];
+      for (const [index, entry] of node.items.entries()) {
+        const indicator = tokens[index]?.start.find(
+          ({ type }) => type === "seq-item-ind",
+        );
+        if (isNode(entry)) walk(entry, [...path, index], indicator?.offset);
+      }
+    }
+  }
+  walk(local, []);
+  return targets.reverse();
 }
 
 // One index per paired session. Both directions share the same saved revision,

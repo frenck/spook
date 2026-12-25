@@ -1,6 +1,7 @@
-import { Hover, languages, MarkdownString, type TextDocument } from "vscode";
+import { Hover, languages, type TextDocument } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { askLink } from "../answer/link.ts";
 import { yamlSelector } from "../completion/source.ts";
 import {
   configurationYaml,
@@ -10,15 +11,6 @@ import type { HomeData } from "../home/home-data.ts";
 import { aliasSpan } from "../hover/note-hover.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import type { Editor } from "./subject.ts";
-
-function tryLink(doc: TextDocument, offset: number) {
-  const args = encodeURIComponent(JSON.stringify([doc.uri.toString(), offset]));
-  const content = new MarkdownString("$(beaker) [", true)
-    .appendText(t("What Would This Do Now?"))
-    .appendMarkdown(`](command:spook.tryNow?${args})`);
-  content.isTrusted = { enabledCommands: ["spook.tryNow"] };
-  return content;
-}
 
 // At the alias of an automation or script, also one the home does not have yet.
 export function registerTryHover(
@@ -42,13 +34,18 @@ export function registerTryHover(
 
   return languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc, position, token) {
-      // Most of what somebody points at is not on such a line at all.
+      // Most of what the pointer is on, is not such a line at all.
       if (!data()?.canTry || !/\balias\b/.test(doc.lineAt(position).text))
         return;
       const offset = doc.offsetAt(position);
       const span = await aliasAt(doc, offset);
       if (!span || token.isCancellationRequested) return;
-      return new Hover(tryLink(doc, offset), rangeOf(doc, span));
+      const question = t("What Would This Do Now?");
+      const args = [doc.uri.toString(), offset];
+      return new Hover(
+        askLink("beaker", question, "spook.tryNow", args),
+        rangeOf(doc, span),
+      );
     },
   });
 }

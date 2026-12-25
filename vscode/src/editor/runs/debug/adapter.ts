@@ -9,33 +9,13 @@ import {
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { parallelSibling } from "./parallel.ts";
+import { type PauseView, pauseView } from "./pause-view.ts";
 import type { attach, Hit } from "./session.ts";
 import type { debugSource } from "./source.ts";
 
 type Source = NonNullable<Awaited<ReturnType<typeof debugSource>>>;
 type Link = Awaited<ReturnType<typeof attach>>;
-type Inspection = NonNullable<Awaited<ReturnType<Source["inspect"]>>>;
-type DisplayVariable = {
-  name: string;
-  value: string;
-  variablesReference: number;
-};
-type Frame = {
-  id: number;
-  name: string;
-  line: number;
-  column: number;
-  source: { path: string; name?: string };
-};
-type Scope = { name: string; variablesReference: number; expensive: boolean };
-type Pause = Hit & {
-  id: number;
-  label: string;
-  line: number;
-  frames: Frame[];
-  scopes: Map<number, Scope[]>;
-  values: Map<number, DisplayVariable[]>;
-};
+type Pause = Hit & PauseView & { id: number; label: string; line: number };
 
 // VS Code may encode the port in the virtual path and normalize the
 // authority. A matching filename or a filesystem path is never enough.
@@ -54,6 +34,13 @@ function sameSource(uri: Uri, path: unknown) {
   } catch {
     return false;
   }
+}
+
+// Some clients name only the lines.
+function requestedBreakpoints(args: Record<string, unknown>): unknown[] {
+  if (Array.isArray(args.breakpoints)) return args.breakpoints;
+  const lines: unknown[] = Array.isArray(args.lines) ? args.lines : [];
+  return lines.map((line) => ({ line }));
 }
 
 export function debugAdapter(
@@ -76,10 +63,11 @@ export function debugAdapter(
   let handle = 0;
   const lines = new Map([...source.paths].map(([path, line]) => [line, path]));
   const file = { path: uri.toString(), name: uri.path.split("/").at(-1) };
-  let seq = 0,
-    next = 0;
-  let attached = false,
-    ended = false;
+  let seq = 0;
+  let next = 0;
+  let attached = false;
+  let ended = false;
+  const gone = t("This run is no longer paused.");
   const event = (event: string, body?: object) =>
     output.fire({ seq: ++seq, type: "event", event, body });
 
@@ -104,13 +92,15 @@ export function debugAdapter(
     const stop = inspections.get(runId) ?? Symbol();
     inspections.set(runId, stop);
     const line = source.paths.get(path);
-    const variables =
+    // A pause that cannot be inspected counts as not verified, and that ends the
+    // debugging below.
+    const inspection =
       line && (await source.inspect(runId, path).catch(() => undefined));
     if (!live() || inspections.get(runId) !== stop) return;
     const siblings = [...paused.values()].filter((p) => p.runId === runId);
     if (
       !line ||
-      !variables ||
+      !inspection ||
       siblings.some((p) => !parallelSibling(path, p.path))
     ) {
       finish();
@@ -127,98 +117,12 @@ export function debugAdapter(
     const label =
       siblings[0]?.label ?? resumed.get(runId) ?? t("Run {0}", ++nextRun);
     resumed.delete(runId);
-    // Only mapped ancestors in the attached YAML belong on the stack.
-    // Earlier siblings and repeat iterations belong in history instead.
-    const frames: Frame[] = [];
-    const scopes = new Map<number, Scope[]>();
-    const values = new Map<number, DisplayVariable[]>();
-    function register(reference: number, entries: Inspection["current"]) {
-      values.set(
-        reference,
-        entries.map(({ name, value, children }) => {
-          const variablesReference = children?.length ? ++handle : 0;
-          if (children && variablesReference)
-            register(variablesReference, children);
-          return { name, value, variablesReference };
-        }),
-      );
-    }
-    const earlier = variables.earlier.map((visit, index) => {
-      const variablesReference = ++handle;
-      register(variablesReference, visit.variables);
-      return {
-        path: visit.path,
-        scope: {
-          name: t(
-            "Earlier change {0} · Line {1} · {2}",
-            index + 1,
-            visit.line,
-            visit.path,
-          ),
-          variablesReference,
-          expensive: true,
-        },
-      };
-    });
-    // Serial child actions write through to the run. Only the innermost
-    // repeat binding is visible in Core's snapshot. Never infer a shadowed
-    // outer binding from trace history, or show an inner one above its loop.
-    const branchOwner = path.lastIndexOf("/parallel/");
-    const repeatOwner = path.lastIndexOf("/repeat/sequence/");
-    let snapshot: number | undefined;
-    let shared: number | undefined;
-    for (
-      let action = path;
-      action;
-      action = action.slice(0, Math.max(0, action.lastIndexOf("/")))
-    ) {
-      const location = source.paths.get(action);
-      if (!location) continue;
-      const frameId = ++handle;
-      const currentAction = action === path;
-      frames.push({
-        id: frameId,
-        name: currentAction ? path : t("Enclosing action · {0}", action),
-        source: file,
-        line: location,
-        column: 1,
-      });
-      const rows = earlier
-        .filter((visit) => currentAction || visit.path === action)
-        .map((visit) => visit.scope);
-      if (currentAction) {
-        register(frameId, variables.current);
-        rows.unshift({
-          name: t("Recorded variable changes"),
-          variablesReference: frameId,
-          expensive: !!scope,
-        });
-      }
-      // Protected branch variables are not visible above the fork.
-      if (scope && action.length > branchOwner) {
-        if (snapshot === undefined) {
-          snapshot = ++handle;
-          register(snapshot, scope);
-        }
-        const outsideLoop = repeatOwner >= 0 && action.length < repeatOwner;
-        if (outsideLoop && shared === undefined) {
-          shared = ++handle;
-          values.set(
-            shared,
-            values.get(snapshot)!.filter((row) => row.name !== "repeat"),
-          );
-        }
-        rows.unshift({
-          name: currentAction
-            ? t("Current variables")
-            : t("Shared variables at pause"),
-          variablesReference: outsideLoop ? shared! : snapshot,
-          expensive: false,
-        });
-      }
-      scopes.set(frameId, rows);
-    }
-    paused.set(id, { runId, path, id, label, line, frames, scopes, values });
+    const view = pauseView(
+      { path, scope, inspection },
+      { file, paths: source.paths },
+      () => ++handle,
+    );
+    paused.set(id, { runId, path, id, label, line, ...view });
     event("thread", { reason: "started", threadId: id });
     event("stopped", {
       reason: "breakpoint",
@@ -236,7 +140,8 @@ export function debugAdapter(
     // A repeat may hit its next breakpoint before resume returns.
     if (mode !== "stop") {
       resumed.set(pause.runId, pause.label);
-      if (resumed.size > 128) resumed.delete(resumed.keys().next().value!);
+      const [oldest] = resumed.keys();
+      if (resumed.size > 128) resumed.delete(oldest);
     }
     await link.resume(pause.runId, mode);
     if (!live()) return;
@@ -280,6 +185,15 @@ export function debugAdapter(
       void window.showWarningMessage(
         t("Could not confirm the stop. Check the run in Home Assistant."),
       );
+    }
+  }
+
+  // A handle belongs to one pause. An old one finds nothing.
+  function ofPause<T>(handle: unknown, read: (pause: Pause) => Map<number, T>) {
+    if (typeof handle !== "number") return;
+    for (const pause of paused.values()) {
+      const found = read(pause).get(handle);
+      if (found) return found;
     }
   }
 
@@ -333,13 +247,8 @@ export function debugAdapter(
             sameSource(uri, args.source.path) &&
             !args.sourceModified &&
             !args.source.sourceReference;
-          const requested: unknown[] = Array.isArray(args.breakpoints)
-            ? args.breakpoints
-            : Array.isArray(args.lines)
-              ? args.lines.map((line) => ({ line }))
-              : [];
           const paths = new Set<string>();
-          const breakpoints = requested.map((entry) => {
+          const breakpoints = requestedBreakpoints(args).map((entry) => {
             const path =
               same &&
               mapping(entry) &&
@@ -369,30 +278,23 @@ export function debugAdapter(
               name: path.includes("/parallel/") ? label + " · " + path : label,
             })),
           });
-        case "scopes":
+        case "scopes": {
+          const scopes = ofPause(args.frameId, (pause) => pause.scopes);
+          return scopes ? reply({ scopes }) : reply(undefined, gone);
+        }
         case "variables": {
-          for (const pause of paused.values()) {
-            if (command === "scopes" && typeof args.frameId === "number") {
-              const scopes = pause.scopes.get(args.frameId);
-              if (scopes) return reply({ scopes });
-            }
-            if (
-              command === "variables" &&
-              typeof args.variablesReference === "number"
-            ) {
-              const values = pause.values.get(args.variablesReference);
-              if (values) return reply({ variables: values });
-            }
-          }
-          return reply(undefined, t("This run is no longer paused."));
+          const variables = ofPause(
+            args.variablesReference,
+            (pause) => pause.values,
+          );
+          return variables ? reply({ variables }) : reply(undefined, gone);
         }
         case "stackTrace":
         case "stepIn":
         case "continue": {
           const id = args.threadId;
           const pause = typeof id === "number" ? paused.get(id) : undefined;
-          if (!pause)
-            return reply(undefined, t("This run is no longer paused."));
+          if (!pause) return reply(undefined, gone);
           if (command === "stackTrace")
             return reply({
               stackFrames: pause.frames,

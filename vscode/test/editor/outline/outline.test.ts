@@ -60,7 +60,10 @@ function entity(id: string, state: string, name?: string): Entity {
 
 function host(
   t: TestContext,
-  documents?: Parameters<typeof registerOutline>[3],
+  documents: Parameters<typeof registerOutline>[3] = {
+    lookup: () => undefined,
+    open: async () => {},
+  },
 ) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const listeners = new Map<string, (event: never) => void>();
@@ -136,7 +139,11 @@ function host(
     Doc,
     (doc: Doc, offset: number) => CompletionSource | undefined
   >();
-  const remote = { home: "https://home.test/" } as Remote;
+  // A home that refuses the feed answers with its list of entities instead.
+  const remote = fakeRemote({
+    home: "https://home.test/",
+    subscribe: () => Promise.reject(new Error("refused")),
+  });
   let connected: Remote | undefined = remote;
   const subscriptions: unknown[] = [];
 
@@ -213,6 +220,9 @@ function host(
     },
     disconnect() {
       connected = undefined;
+    },
+    reconnect() {
+      connected = { ...remote };
     },
     reads: () => reads,
     // The next answer for this document waits until it is released.
@@ -819,6 +829,7 @@ test("a home change rereads states for the open document", async (t) => {
   await h.ready();
 
   h.setHome([entity("light.hall", "unavailable")]);
+  h.reconnect();
   h.refresh();
   await h.ready();
 

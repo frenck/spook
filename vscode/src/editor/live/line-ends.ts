@@ -10,8 +10,8 @@ export function lineEnds() {
   const claims = new WeakMap<TextDocument, Map<Voice, Set<number>>>();
   const listeners: { voice: Voice; run: (doc: TextDocument) => void }[] = [];
 
-  // The lines somebody wants to write behind. Whoever has to make room for
-  // that, or gets room back, hears it.
+  // The lines this voice writes behind. The less important voices hear it: they
+  // make room, or get it back.
   function claim(doc: TextDocument, voice: Voice, lines: Iterable<number>) {
     const wanted = new Set(lines);
     const claimed = claims.get(doc) ?? new Map<Voice, Set<number>>();

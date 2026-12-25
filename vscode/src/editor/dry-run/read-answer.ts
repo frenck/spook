@@ -11,27 +11,22 @@ import {
   type Code,
   codes,
   type Common,
-  type Compared,
+  type Comparison,
   type Condition,
   type Difference,
-  type Differs,
-  differs,
-  type Door,
-  type DoorMaybe,
-  type DoorName,
-  type DoorReached,
-  doors,
   type DryRunAnswer,
   type End,
+  type FactTypes,
   type Field,
-  type Held,
   type Kind,
-  type Loaded,
-  type LookedAt,
+  type LoadedVersion,
+  type PossibleDoor,
+  type ReachedDoor,
+  type Reading,
   type Reason,
   repeats,
   type Run,
-  type Saved,
+  type SavedVersion,
   type ScriptRun,
   type Step,
   type StepBase,
@@ -47,7 +42,7 @@ import {
 
 const notTold: Reason = { code: "not_told", facts: {} };
 
-function heldAs(kind: keyof Held, value: unknown): unknown {
+function factOf(kind: keyof FactTypes, value: unknown): unknown {
   switch (kind) {
     case "text":
       return typeof value === "string" ? value : undefined;
@@ -71,9 +66,9 @@ export function reason(value: unknown): Reason {
   const code = value.code as Code;
   const given = mapping(value.facts) ? value.facts : {};
   const held: Fact = {};
-  for (const [name, kind] of Object.entries<keyof Held>(codes[code])) {
+  for (const [name, kind] of Object.entries<keyof FactTypes>(codes[code])) {
     if (!Object.hasOwn(given, name)) return notTold;
-    held[name] = heldAs(kind, given[name]);
+    held[name] = factOf(kind, given[name]);
     if (held[name] === undefined) return notTold;
   }
   return { code, facts: held } as Reason;
@@ -187,7 +182,6 @@ function step(value: Fact): Step {
     passedOver: value.continues === true ? reason(value.error) : undefined,
     endsSequence: maybeReason(value.ends),
     ...inRounds(value.rounds),
-    ...(value.background === true ? { background: true } : {}),
   };
   const checked = mappings(value.checked).map(condition);
 
@@ -261,7 +255,6 @@ function step(value: Fact): Step {
         ...about,
         ...waiting(value),
         kind: value.kind,
-        triggers: valueOf(value.wait_for_trigger),
       };
     case "event":
       return {
@@ -303,9 +296,7 @@ function end(value: unknown): End {
           how: "stopped",
           at,
           ...rounds,
-          message: text(value.stop),
           why: maybeReason(value.why),
-          response: valueOf(value.response),
         };
       case "error":
         return { how: "error", at, ...rounds, error: reason(value.error) };
@@ -316,17 +307,12 @@ function end(value: unknown): End {
   return { how: "cannot_tell", at, ...rounds, why: reason(value.why) };
 }
 
-function door(value: unknown): Door | undefined {
-  return doors.find((one) => one === value);
-}
-
-function reached(value: Fact): DoorReached {
+function reached(value: Fact): ReachedDoor {
   return {
     at: text(value.step) ?? unreadable(),
     ...inRounds(value.rounds),
     action: text(value.action) ?? unreadable(),
     id: text(value.entity_id) ?? unreadable(),
-    door: door(value.door),
     through: text(value.through),
     verdict: mapping(value.verdict)
       ? verdict(value.verdict)
@@ -334,18 +320,17 @@ function reached(value: Fact): DoorReached {
   };
 }
 
-function maybeReached(value: Fact): DoorMaybe {
+function maybeReached(value: Fact): PossibleDoor {
   return {
     at: text(value.step) ?? unreadable(),
     action: text(value.action),
     id: text(value.entity_id),
-    door: door(value.door),
     through: text(value.through),
     why: reason(value.why),
   };
 }
 
-function lookedAt(value: Fact): LookedAt[] {
+function lookedAt(value: Fact): Reading[] {
   const at = text(value.step);
   if (at === undefined) return [];
 
@@ -395,11 +380,10 @@ function lookedAt(value: Fact): LookedAt[] {
 function conditionsOf(value: unknown): Run["conditions"] {
   if (!mapping(value)) return undefined;
   if (value.skipped === true) return { says: "skipped" };
-  return {
-    says:
-      value.result === true ? "yes" : value.result === false ? "no" : "unknown",
-    checked: mappings(value.checked).map(condition),
-  };
+  const checked = mappings(value.checked).map(condition);
+  if (value.result === true) return { says: "yes", checked };
+  if (value.result === false) return { says: "no", checked };
+  return { says: "unknown", checked };
 }
 
 // What opens or unlocks something is never left out in silence. So one that
@@ -410,8 +394,6 @@ function allOf(value: unknown): Fact[] {
 
 function runOf(value: unknown): Run {
   if (!mapping(value)) return unreadable();
-  const trigger = value.trigger;
-  const assumed = mapping(value.assumed) ? value.assumed : {};
   return {
     steps: allOf(value.steps).map(step),
     end: end(value.end),
@@ -425,26 +407,12 @@ function runOf(value: unknown): Run {
     mayReach: allOf(value.may_reach).map(maybeReached),
     asksForTrigger: value.asks_for_trigger === true,
     conditions: conditionsOf(value.conditions),
-    variables: valueOf(value.variables),
-    trigger: mapping(trigger)
-      ? {
-          data: valueOf(trigger.data) ?? { known: "nothing", why: notTold },
-          notGiven: texts(trigger.not_given),
-        }
-      : undefined,
+    triggerNotGiven: mapping(value.trigger)
+      ? texts(value.trigger.not_given)
+      : [],
     lookedAt: mappings(value.looked_at).flatMap(lookedAt),
-    assumed: {
-      read: texts(assumed.read),
-      notRead: texts(assumed.not_read),
-      notFound: texts(assumed.not_found),
-    },
     limits: texts(value.limits),
   };
-}
-
-function kindsOf(value: unknown): Differs[] {
-  const given = texts(value);
-  return differs.filter((one) => given.includes(one));
 }
 
 function difference(value: Fact): Difference {
@@ -463,48 +431,40 @@ function difference(value: Fact): Difference {
     if (value.in === "draft" && draft)
       return { what: "only", in: "draft", path: draft };
   }
-  if (saved && draft) {
-    if (value.what === "branch" || value.what === "order")
-      return { what: value.what, saved, draft };
-    if (value.what === "step")
-      return {
-        what: "step",
-        saved,
-        draft,
-        different: kindsOf(value.different),
-      };
-  }
+  if (saved && draft)
+    switch (value.what) {
+      case "branch":
+      case "order":
+      case "step":
+        return { what: value.what, saved, draft };
+    }
   return { what: "other" };
 }
 
-function comparedOf(value: unknown): Compared | undefined {
+function sameness(same: unknown) {
+  if (same === true) return "same";
+  return same === false ? "different" : "unknown";
+}
+
+function comparedOf(value: unknown): Comparison | undefined {
   if (value === undefined) return undefined;
   if (!mapping(value)) return { how: "not_compared", why: notTold };
   if (value.problem !== undefined)
     return { how: "not_compared", why: reason(value.problem) };
   return {
-    how:
-      value.same === true
-        ? "same"
-        : value.same === false
-          ? "different"
-          : "unknown",
+    how: sameness(value.same),
     identical: value.identical === true,
     differences: mappings(value.differences).map(difference),
-    notKnown: mappings(value.not_known).flatMap((one) => {
-      const saved = text(one.saved);
-      const draft = text(one.draft);
-      return saved && draft
-        ? [{ saved, draft, different: kindsOf(one.different) }]
-        : [];
-    }),
+    notKnown: mappings(value.not_known).flatMap(({ saved, draft }) =>
+      text(saved) ? (text(draft) ?? []) : [],
+    ),
     until: mapping(value.until)
-      ? { saved: text(value.until.saved), draft: text(value.until.draft) }
+      ? { draft: text(value.until.draft) }
       : undefined,
   };
 }
 
-function savedOf(value: unknown): Saved | undefined {
+function savedOf(value: unknown): SavedVersion | undefined {
   if (!mapping(value)) return undefined;
   if (value.problem !== undefined)
     return { there: false, why: reason(value.problem) };
@@ -516,7 +476,7 @@ function savedOf(value: unknown): Saved | undefined {
   };
 }
 
-function loadedOf(value: unknown): Loaded | undefined {
+function loadedOf(value: unknown): LoadedVersion | undefined {
   if (!mapping(value)) return undefined;
   return {
     revision: text(value.revision) ?? unreadable(),
@@ -524,23 +484,12 @@ function loadedOf(value: unknown): Loaded | undefined {
   };
 }
 
-function doorNames(value: unknown) {
-  const raw = mapping(value) ? value : {};
-  return new Map<string, DoorName>(
-    Array.from(named(value), ([id, entity]) => [
-      id,
-      { ...entity, door: door((raw[id] as Fact).door) },
-    ]),
-  );
-}
-
 function triggerOf(value: Fact): Trigger[] {
-  const path = text(value.path);
-  if (path === undefined || typeof value.index !== "number") return [];
+  if (text(value.path) === undefined || typeof value.index !== "number")
+    return [];
   return [
     {
       index: value.index,
-      path,
       platform: text(value.platform),
       id: text(value.id),
       alias: text(value.alias),
@@ -563,7 +512,6 @@ function fieldOf(value: Fact): Field[] {
       key,
       name: text(value.name),
       required: value.required === true,
-      given: value.given === true,
       default: thereOf(value.default),
       selector: thereOf(value.selector),
     },
@@ -576,25 +524,17 @@ export function dryRunAnswer(value: unknown, kind: Kind): DryRunAnswer {
     kind,
     askedAt: moment(value.asked_at) ?? unreadable(),
     timeZone: text(value.time_zone) ?? unreadable(),
-    key: text(value.key),
     id: text(value.entity_id),
     name: text(value.name),
     saved: savedOf(value.saved),
     loaded: loadedOf(value.loaded),
-    entities: doorNames(value.entities),
+    entities: named(value.entities),
   };
 
   const asks = mappings(value.not_loaded).flatMap((integration) => {
     const domain = text(integration.domain);
     if (domain === undefined) return [];
-    return [
-      {
-        domain,
-        name: text(integration.name) ?? domain,
-        steps: texts(integration.steps),
-        savedSteps: texts(integration.saved_steps),
-      },
-    ];
+    return [{ domain, name: text(integration.name) ?? domain }];
   });
   if (asks.length) return { ...common, told: "asks", integrations: asks };
 

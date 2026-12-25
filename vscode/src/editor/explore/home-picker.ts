@@ -181,7 +181,7 @@ export async function searchHome(
 
             feed.follow(
               matches.flatMap((m) =>
-                m.kind === "entity" ? entities.get(m.id)! : [],
+                m.kind === "entity" ? (entities.get(m.id) ?? []) : [],
               ),
             );
             paint();

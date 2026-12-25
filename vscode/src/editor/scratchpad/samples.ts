@@ -57,13 +57,13 @@ export function recordedSamples({ inputs, domain }: Sample): Samples {
 export const samplesText = (samples: Samples) =>
   stringify(samples, { lineWidth: 0 });
 
-// Where somebody can fill in a name, after what is there already.
+// The sample values with room for one more name, after what is there already.
 export function withName(text: string, name: string) {
   let samples: Samples | undefined;
   try {
     samples = readSamples(text);
   } catch {
-    // Leave what somebody is still writing alone.
+    // It is still being written, so leave it alone.
   }
   if (!samples || Object.hasOwn(samples, name)) return text;
   if (text.trimStart().startsWith("{"))

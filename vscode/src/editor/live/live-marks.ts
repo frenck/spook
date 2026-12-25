@@ -77,6 +77,13 @@ function wording(indicator: Indicator, earlier?: string) {
     : { text, description };
 }
 
+// Whose text this is about, when it is not what the home runs.
+function origin({ practice, local, file }: LiveMarkOptions) {
+  if (practice) return t("Practice") + " · ";
+  if (local) return t("Draft") + " · ";
+  return file ? t("File") + " · " : "";
+}
+
 export function liveMarks(
   indicators: Indicator[],
   options: LiveMarkOptions,
@@ -85,6 +92,7 @@ export function liveMarks(
   const templates: TemplateMark[] = [];
   if (options.feedback === "off") return { lines, templates };
 
+  const from = origin(options);
   for (const indicator of indicators) {
     const { line, endLine, templateRange, tone, kind } = indicator;
     const earlier = moment(indicator.asOf);
@@ -97,14 +105,7 @@ export function liveMarks(
       continue;
     }
 
-    const draft = options.practice
-      ? t("Practice") + " · "
-      : options.local
-        ? t("Draft") + " · "
-        : options.file
-          ? t("File") + " · "
-          : "";
-    const description = draft + words;
+    const description = from + words;
     if (tone === "pass" || tone === "fail") {
       lines.push({
         line,
@@ -113,7 +114,7 @@ export function liveMarks(
         icon: tone,
         rule: indicator.rule,
         condition: indicator.condition,
-        label: options.highContrast ? draft + text : undefined,
+        label: options.highContrast ? from + text : undefined,
         color: "quiet",
         highlight: false,
         earlier,
@@ -126,7 +127,7 @@ export function liveMarks(
       line,
       endLine,
       kind,
-      label: text && !quiet ? draft + text : undefined,
+      label: text && !quiet ? from + text : undefined,
       rule: indicator.rule,
       color: tone,
       highlight: tone === "flash" && options.reduceMotion === "off",

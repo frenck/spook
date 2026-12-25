@@ -1,12 +1,17 @@
-import { ViewColumn, type WebviewPanel, window } from "vscode";
+import { type WebviewPanel, window } from "vscode";
 
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { ghostFolder, type Mood } from "../../pages/ghost.ts";
+import type { Mood } from "../../pages/ghost.ts";
 import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
-import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
+import {
+  AnswerLife,
+  AnswerTargets,
+  besideAnswer,
+  createAnswerPanel,
+} from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeClockNotice, homeMoment } from "../home-time.ts";
 import {
@@ -27,7 +32,7 @@ type Question = {
   kind: "why" | "whyNot";
   id: string;
   name?: string;
-  // How it was when somebody asked, for the title until there is an answer.
+  // How it was when it was asked, for the title until there is an answer.
   known?: { state?: string; deviceClass?: string };
   period: Period;
 };
@@ -38,7 +43,7 @@ type Actions = {
   run: (remote: Remote, run: KeptRun) => Promise<void>;
 };
 
-type Told = {
+type AnswerAndLabels = {
   answer: WhyAnswer | WhyNotAnswer;
   labels?: Labels;
 };
@@ -47,16 +52,17 @@ type Told = {
 // is, without asking.
 type Visit = {
   question: Question;
-  told?: Told;
+  reply?: AnswerAndLabels;
   failed?: string;
-  left?: Left;
+  left?: LeavingPoint;
 };
 
-// What somebody chose to go on to the next question, and how far the page was
-// scrolled then.
-type Left = { action?: string; target?: number; scroll: number };
+// The button that led to the next question, and how far the page was scrolled
+// then. Going back returns there.
+type LeavingPoint = { action?: string; target?: number; scroll: number };
 
-function leftAt({ action, target, scroll }: Record<string, unknown>): Left {
+function leftAt(message: Record<string, unknown>): LeavingPoint {
+  const { action, target, scroll } = message;
   return {
     ...(typeof action === "string" && { action }),
     ...(typeof target === "number" && { target }),
@@ -66,7 +72,7 @@ function leftAt({ action, target, scroll }: Record<string, unknown>): Left {
 
 // The home answered, and it is not known. A home that is too slow, or that does
 // not have it loaded, is no such answer.
-const nobodyKnows = new Set([
+const notKnown = new Set([
   "no_state",
   "only_the_last_change",
   "not_on_record",
@@ -74,344 +80,354 @@ const nobodyKnows = new Set([
   "not_kept",
 ]);
 
+const mostVisits = 50;
+
 type Target = { ask: Question } | { line: Place } | { run: KeptRun };
+
+function storyOf({ question, reply, failed }: Visit, remote: Remote): Story {
+  const { id, name = id } = question;
+  if (failed) return { heading: name, rows: [{ text: [failed] }], notes: [] };
+  if (!reply) return { heading: name, rows: [], notes: [] };
+  const { answer, labels } = reply;
+  const speak = speaker(remote, answer.entities, labels, answer.askedAt);
+  return "findings" in answer
+    ? whyNotStory(answer, speak)
+    : whyStory(answer, speak);
+}
+
+function questionText({ question, reply }: Visit) {
+  if (question.kind === "whyNot") return whyNotQuestion();
+  const known = reply?.answer.entities.get(question.id) ?? question.known;
+  const [link] = reply && "chain" in reply.answer ? reply.answer.chain : [];
+  const state = typeof link?.to === "string" ? link.to : known?.state;
+  return whyQuestion({
+    id: question.id,
+    state,
+    deviceClass: known?.deviceClass,
+  });
+}
+
+// What was looked at: for an automation from when to when.
+function aboutText({ question, reply }: Visit, remote: Remote) {
+  const { at } = question.period;
+  if (!reply || reply.answer.problem)
+    return at ? t("Around {0}", atText(remote, at)) : "";
+  const { answer } = reply;
+  if ("findings" in answer)
+    return t(
+      "Looked from {0} to {1}.",
+      homeMoment(remote, answer.start, answer.askedAt),
+      homeMoment(remote, answer.end, answer.askedAt),
+    );
+  return at ? t("This is how it was around {0}.", atText(remote, at)) : "";
+}
+
+function periodText({ kind, period }: Question, remote: Remote) {
+  if (period.at) return t("Around {0}", atText(remote, period.at)) + "…";
+  return kind === "whyNot"
+    ? hoursText(period.hours ?? 24) + "…"
+    : t("Another Moment…");
+}
+
+async function requestAnswer(
+  { client }: Remote,
+  { kind, id, period }: Question,
+) {
+  if (kind === "why") {
+    const answer = await client.request("spook/editor/why", {
+      entity_id: id,
+      ...(period.at && { when: period.at }),
+    });
+    return whyAnswer(answer, id);
+  }
+  const answer = await client.request("spook/editor/why_not", {
+    entity_id: id,
+    ...(period.at ? { at: period.at } : { hours: period.hours }),
+  });
+  return whyNotAnswer(answer, id);
+}
+
+// The tab that answers why something is as it is, or why an automation did not
+// run. A name in an answer leads to the next question, and Back to the one
+// before it.
+class WhyPanel {
+  private readonly panel: WebviewPanel;
+  private readonly life: AnswerLife;
+  private readonly actions: Actions;
+  private readonly targets = new AnswerTargets<Target>();
+  private readonly before: Visit[] = [];
+  private visit?: Visit;
+  // The part of the page that only changes with another answer.
+  private drawn: object = {};
+
+  constructor(
+    remote: Remote,
+    current: () => Remote | undefined,
+    actions: Actions,
+    onClosed: () => void,
+  ) {
+    this.actions = actions;
+    this.panel = createAnswerPanel("spook.why", t("Why"));
+    this.life = new AnswerLife(this.panel, remote, current);
+
+    const { webview } = this.panel;
+    const names = onHomeNames(() => this.tell());
+    this.panel.onDidDispose(() => {
+      names.dispose();
+      this.life.closed();
+      onClosed();
+    });
+    webview.onDidReceiveMessage((message: unknown) => void this.run(message));
+    webview.html = whyPage(homeName(remote), webview);
+  }
+
+  reveal() {
+    this.panel.reveal();
+  }
+
+  dispose() {
+    this.panel.dispose();
+  }
+
+  ask(remote: Remote, question: Question) {
+    this.life.remote = remote;
+    this.go(question);
+  }
+
+  changeHome(next?: Remote, away?: string) {
+    if (!this.life.follow(next, away)) return;
+    // The answer to a question that was cut off is not shown, and it is not
+    // asked again by itself.
+    if (this.life.cutOff() && this.visit && !this.visit.reply) {
+      this.visit.failed = t(
+        "The connection was lost before there was an answer.",
+      );
+      this.draw();
+      return;
+    }
+    this.tell();
+  }
+
+  private pieces(sentence: Piece[]) {
+    const entities = this.visit?.reply?.answer.entities;
+    return sentence.map((piece) => {
+      if (typeof piece === "string") return piece;
+      const { id, name } = piece;
+      const ask: Question = {
+        kind: "why",
+        id,
+        name,
+        known: entities?.get(id),
+        period: {},
+      };
+      return { ...piece, target: this.targets.add({ ask }) };
+    });
+  }
+
+  private rowOf({
+    text,
+    more = [],
+    rows = [],
+    source,
+    line,
+    run,
+  }: Row): object {
+    const about = plain(text);
+    const button = (label: string, next: Target) => ({
+      label,
+      target: this.targets.add(next),
+      describe: label + ": " + about,
+    });
+    return {
+      text: this.pieces(text),
+      more: more.map((sentence) => this.pieces(sentence)),
+      rows: rows.map((row) => this.rowOf(row)),
+      source,
+      buttons: [
+        ...(line ? [button(t("Show Line"), { line })] : []),
+        ...(run ? [button(t("Open Run"), { run })] : []),
+      ],
+    };
+  }
+
+  private mood({ reply, failed }: Visit): Mood | undefined {
+    if (this.life.offline || failed) return;
+    if (!reply) return this.life.asking ? "looking" : undefined;
+    const { problem } = reply.answer;
+    return problem && notKnown.has(problem) ? "puzzled" : undefined;
+  }
+
+  // With an answer, what comes next is up to who reads it. Without one it is to
+  // ask again.
+  private mainButton({ reply }: Visit) {
+    if (this.life.asking) return "";
+    return !reply || reply.answer.problem === "too_slow" ? "again" : "";
+  }
+
+  // Sends the page what can change without another answer. `focus` is for
+  // another question, and `left` for one that is gone back to.
+  private tell(focus = false, left?: LeavingPoint) {
+    const { life, visit } = this;
+    if (!visit) return;
+    const { question } = visit;
+    void this.panel.webview.postMessage({
+      ...this.drawn,
+      home: homeName(life.remote),
+      version: this.targets.version,
+      focus,
+      left,
+      mood: this.mood(visit),
+      main: this.mainButton(visit),
+      status: life.status(visit.reply?.answer.askedAt),
+      about: aboutText(visit, life.remote),
+      time: periodText(question, life.remote),
+      back: this.before.length > 0,
+      other:
+        question.kind === "why" &&
+        question.id.startsWith("automation.") &&
+        can(life.remote, "automation.why_not"),
+      asking: life.asking,
+      offline: life.offline,
+    });
+  }
+
+  // Sends the page another answer, or another question.
+  private draw(focus = false, left?: LeavingPoint) {
+    const { visit } = this;
+    if (!visit) return;
+    const { remote } = this.life;
+    this.targets.renew();
+    const { heading, rows, notes } = storyOf(visit, remote);
+    const question = questionText(visit);
+    const zone = homeClockNotice(remote);
+    this.panel.title = question;
+    this.drawn = {
+      heading,
+      question,
+      ordered: visit.question.kind === "why",
+      rows: rows.map((row) => this.rowOf(row)),
+      notes: zone && visit.reply ? [...notes, zone] : notes,
+    };
+    this.tell(focus, left);
+  }
+
+  private async read(question: Question): Promise<AnswerAndLabels> {
+    // The names of states are a nicety: without them the answer still reads.
+    const labels = this.actions
+      .data()
+      ?.stateLabels?.()
+      .catch(() => undefined);
+    const answer = await requestAnswer(this.life.remote, question);
+    return { answer, labels: await labels };
+  }
+
+  private async request(visit: Visit, here = this.life.begin()) {
+    this.tell();
+    try {
+      const reply = await this.read(visit.question);
+      if (!here()) return;
+      visit.reply = reply;
+      visit.failed = undefined;
+    } catch {
+      if (!here()) return;
+      // An older answer says more than none, as long as it says its age.
+      if (visit.reply)
+        void window.showWarningMessage(
+          t("Could not ask again. This is still the answer from before."),
+        );
+      else
+        visit.failed = t(
+          "Spook could not read the answer. That says nothing about what happened.",
+        );
+    }
+    this.life.done();
+    this.draw();
+  }
+
+  private go(question: Question, left?: LeavingPoint) {
+    if (this.visit) this.before.push({ ...this.visit, left });
+    if (this.before.length > mostVisits) this.before.shift();
+    this.visit = { question };
+    const here = this.life.begin();
+    this.draw(true);
+    void this.request(this.visit, here);
+  }
+
+  private back() {
+    const previous = this.before.pop();
+    if (!previous) return;
+    this.life.cutOff();
+    this.visit = previous;
+    this.draw(!previous.left, previous.left);
+  }
+
+  private async changePeriod(from: Visit, left: LeavingPoint) {
+    const { question, reply } = from;
+    const period = await choosePeriod(
+      this.life.remote,
+      question.kind === "whyNot",
+      reply?.answer.keepDays,
+    );
+    if (!period || !this.life.valid() || this.visit !== from) return;
+    this.go({ ...question, period }, left);
+  }
+
+  private async run(message: unknown) {
+    const { life } = this;
+    if (!mapping(message) || !life.isOpen) return;
+    if (message.action === "ready") return this.tell();
+    if (message.action === "back") return this.back();
+
+    const { visit } = this;
+    if (!life.valid() || !visit) return;
+    const left = leftAt(message);
+    switch (message.action) {
+      case "again":
+        if (!life.asking) await this.request(visit);
+        return;
+      case "time":
+        if (!life.asking) await this.changePeriod(visit, left);
+        return;
+      case "other": {
+        const { question } = visit;
+        if (!life.asking)
+          this.go({ ...question, kind: "whyNot", period: { hours: 24 } }, left);
+        return;
+      }
+    }
+    await this.follow(message, left);
+  }
+
+  private async follow(message: Record<string, unknown>, left: LeavingPoint) {
+    const picked = this.targets.picked(message);
+    if (!picked) return;
+    if ("ask" in picked) return this.go(picked.ask, left);
+
+    const { life, actions } = this;
+    await besideAnswer(this.panel, life.valid, () =>
+      "line" in picked
+        ? actions.line(life.remote, picked.line, life.valid)
+        : actions.run(life.remote, picked.run),
+    );
+  }
+}
 
 export function registerWhyPanel(
   current: () => Remote | undefined,
   actions: Actions,
 ) {
-  let open:
-    | {
-        panel: WebviewPanel;
-        changeHome: (next?: Remote, away?: string) => void;
-        ask: (remote: Remote, question: Question) => void;
-      }
-    | undefined;
-
-  function show(first: Remote) {
-    const panel = window.createWebviewPanel(
-      "spook.why",
-      t("Why"),
-      ViewColumn.Beside,
-      {
-        enableScripts: true,
-        enableCommandUris: false,
-        localResourceRoots: ghostFolder(),
-      },
-    );
-    const before: Visit[] = [];
-    let visit: Visit | undefined;
-    const targets = answerTargets<Target>();
-    let drawn: object = {};
-
-    const present = () => open?.panel === panel;
-    const life = answerLife(first, current, present);
-    const { valid } = life;
-
-    const knownNow = (id: string) => visit?.told?.answer.entities.get(id);
-
-    function pieces(sentence: Piece[]) {
-      return sentence.map((piece) =>
-        typeof piece === "string"
-          ? piece
-          : {
-              ...piece,
-              target: targets.add({
-                ask: {
-                  kind: "why",
-                  id: piece.id,
-                  name: piece.name,
-                  known: knownNow(piece.id),
-                  period: {},
-                },
-              }),
-            },
-      );
-    }
-
-    function rowOf(row: Row): object {
-      const about = plain(row.text);
-      const button = (label: string, next: Target) => ({
-        label,
-        target: targets.add(next),
-        describe: label + ": " + about,
-      });
-      return {
-        text: pieces(row.text),
-        more: (row.more ?? []).map(pieces),
-        rows: (row.rows ?? []).map(rowOf),
-        source: row.source,
-        buttons: [
-          ...(row.line ? [button(t("Show Line"), { line: row.line })] : []),
-          ...(row.run ? [button(t("Open Run"), { run: row.run })] : []),
-        ],
-      };
-    }
-
-    function storyOf({ question, told, failed }: Visit): Story {
-      const { id, name = id } = question;
-      if (failed)
-        return { heading: name, rows: [{ text: [failed] }], notes: [] };
-      if (!told) return { heading: name, rows: [], notes: [] };
-      const { answer, labels } = told;
-      const speak = speaker(
-        life.remote,
-        answer.entities,
-        labels,
-        answer.askedAt,
-      );
-      return "findings" in answer
-        ? whyNotStory(answer, speak)
-        : whyStory(answer, speak);
-    }
-
-    function questionText({ question, told }: Visit) {
-      if (question.kind === "whyNot") return whyNotQuestion();
-      const known = told?.answer.entities.get(question.id) ?? question.known;
-      const [link] = told && "chain" in told.answer ? told.answer.chain : [];
-      const state = typeof link?.to === "string" ? link.to : known?.state;
-      return whyQuestion({
-        id: question.id,
-        state,
-        deviceClass: known?.deviceClass,
-      });
-    }
-
-    // What was looked at: for an automation from when to when.
-    function aboutText({ question, told }: Visit) {
-      const { at } = question.period;
-      if (!told || told.answer.problem)
-        return at ? t("Around {0}", atText(life.remote, at)) : "";
-      const { answer } = told;
-      if ("findings" in answer)
-        return t(
-          "Looked from {0} to {1}.",
-          homeMoment(life.remote, answer.start, answer.askedAt),
-          homeMoment(life.remote, answer.end, answer.askedAt),
-        );
-      return at
-        ? t("This is how it was around {0}.", atText(life.remote, at))
-        : "";
-    }
-
-    function periodText({ kind, period }: Question) {
-      if (period.at)
-        return t("Around {0}", atText(life.remote, period.at)) + "…";
-      return kind === "whyNot"
-        ? hoursText(period.hours ?? 24) + "…"
-        : t("Another Moment…");
-    }
-
-    function mood(): Mood | undefined {
-      if (!visit || life.offline || visit.failed) return;
-      if (!visit.told) return life.asking ? "looking" : undefined;
-      const { problem } = visit.told.answer;
-      return problem && nobodyKnows.has(problem) ? "puzzled" : undefined;
-    }
-
-    // With an answer, the next step is anybody's guess. Without one it is to
-    // ask again.
-    function mainButton() {
-      if (!visit || life.asking) return "";
-      const { told } = visit;
-      return !told || told.answer.problem === "too_slow" ? "again" : "";
-    }
-
-    // With `focus`, somebody went to another question in here. With `left`, they
-    // came back to one.
-    function tell(focus = false, left?: Left) {
-      if (!visit) return;
-      const { question } = visit;
-      void panel.webview.postMessage({
-        ...drawn,
-        home: homeName(life.remote),
-        version: targets.version,
-        focus,
-        left,
-        mood: mood(),
-        main: mainButton(),
-        status: life.status(visit.told?.answer.askedAt),
-        about: aboutText(visit),
-        time: periodText(question),
-        back: before.length > 0,
-        other:
-          question.kind === "why" &&
-          question.id.startsWith("automation.") &&
-          can(life.remote, "automation.why_not"),
-        asking: life.asking,
-        offline: life.offline,
-      });
-    }
-
-    function draw(focus = false, left?: Left) {
-      if (!visit) return;
-      targets.renew();
-      const { heading, rows, notes } = storyOf(visit);
-      const question = questionText(visit);
-      const zone = homeClockNotice(life.remote);
-      panel.title = question;
-      drawn = {
-        heading,
-        question,
-        ordered: visit.question.kind === "why",
-        rows: rows.map(rowOf),
-        notes: zone && visit.told ? [...notes, zone] : notes,
-      };
-      tell(focus, left);
-    }
-
-    async function read({ kind, id, period }: Question): Promise<Told> {
-      // The names of states are a nicety: without them the answer still reads.
-      const labels = actions
-        .data()
-        ?.stateLabels?.()
-        .catch(() => undefined);
-      const answer =
-        kind === "why"
-          ? whyAnswer(
-              await life.remote.client.request("spook/editor/why", {
-                entity_id: id,
-                ...(period.at && { when: period.at }),
-              }),
-              id,
-            )
-          : whyNotAnswer(
-              await life.remote.client.request("spook/editor/why_not", {
-                entity_id: id,
-                ...(period.at ? { at: period.at } : { hours: period.hours }),
-              }),
-              id,
-            );
-      return { answer, labels: await labels };
-    }
-
-    async function ask(subject: Visit, here = life.begin()) {
-      tell();
-      try {
-        const told = await read(subject.question);
-        if (!here()) return;
-        subject.told = told;
-        subject.failed = undefined;
-      } catch {
-        if (!here()) return;
-        // An older answer says more than none, as long as it says its age.
-        if (!subject.told)
-          subject.failed = t(
-            "Spook could not read the answer. That says nothing about what happened.",
-          );
-        else
-          void window.showWarningMessage(
-            t("Could not ask again. This is still the answer from before."),
-          );
-      }
-      life.done();
-      draw();
-    }
-
-    function go(question: Question, left?: Left) {
-      if (visit) before.push({ ...visit, left });
-      if (before.length > 50) before.shift();
-      visit = { question };
-      const here = life.begin();
-      draw(true);
-      void ask(visit, here);
-    }
-
-    function back() {
-      const previous = before.pop();
-      if (!previous) return;
-      life.cutOff();
-      visit = previous;
-      draw(!visit.left, visit.left);
-    }
-
-    async function changePeriod(left: Left) {
-      const from = visit;
-      if (!from) return;
-      const { question, told } = from;
-      const period = await choosePeriod(
-        life.remote,
-        question.kind === "whyNot",
-        told?.answer.keepDays,
-      );
-      if (!period || !valid() || visit !== from) return;
-      go({ ...question, period }, left);
-    }
-
-    async function run(message: unknown) {
-      if (!mapping(message) || !present()) return;
-      if (message.action === "ready") return tell();
-      if (message.action === "back") return back();
-      if (!valid() || !visit) return;
-      const left = leftAt(message);
-      switch (message.action) {
-        case "again":
-          if (!life.asking) await ask(visit);
-          return;
-        case "time":
-          if (!life.asking) await changePeriod(left);
-          return;
-        case "other":
-          if (!life.asking)
-            go(
-              { ...visit.question, kind: "whyNot", period: { hours: 24 } },
-              left,
-            );
-          return;
-      }
-      const picked = targets.picked(message);
-      if (!picked) return;
-      if ("ask" in picked) go(picked.ask, left);
-      else if ("line" in picked)
-        await besideAnswer(panel, valid, () =>
-          actions.line(life.remote, picked.line, valid),
-        );
-      else
-        await besideAnswer(panel, valid, () =>
-          actions.run(life.remote, picked.run),
-        );
-    }
-
-    open = {
-      panel,
-      ask(next, question) {
-        life.use(next);
-        go(question);
-      },
-      changeHome(next, away) {
-        const follows = life.follow(next, away);
-        if (follows === "leave") panel.dispose();
-        if (follows !== "changed") return;
-        // Nobody is told the answer of a question that was cut off, and it is
-        // not asked again by itself.
-        if (life.cutOff() && visit && !visit.told) {
-          visit.failed = t(
-            "The connection was lost before there was an answer.",
-          );
-          draw();
-          return;
-        }
-        tell();
-      },
-    };
-    const names = onHomeNames(() => tell());
-    panel.onDidDispose(() => {
-      names.dispose();
-      life.cutOff();
-      if (present()) open = undefined;
-    });
-    panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = whyPage(homeName(life.remote), panel.webview);
-    return open;
-  }
+  let open: WhyPanel | undefined;
 
   return {
     ask(remote: Remote, question: Question) {
       if (current() !== remote) return;
-      open?.panel.reveal();
-      (open ?? show(remote)).ask(remote, question);
+      open?.reveal();
+      open ??= new WhyPanel(remote, current, actions, () => {
+        open = undefined;
+      });
+      open.ask(remote, question);
     },
     changeHome: (next?: Remote, away?: string) => open?.changeHome(next, away),
-    dispose: () => open?.panel.dispose(),
+    dispose: () => open?.dispose(),
   };
 }

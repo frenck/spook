@@ -62,8 +62,9 @@ async function host(
       },
     };
   };
+  const subscriptions: { dispose(): void }[] = [];
   const graph = registerGraph({
-    subscriptions: [],
+    subscriptions,
     extensionUri: "extension",
   } as unknown as ExtensionContext);
   const remote = fakeRemote({
@@ -96,7 +97,9 @@ async function host(
     disconnect() {
       connected = undefined;
     },
-    clear: () => graph.clear(),
+    shutDown() {
+      for (const subscription of subscriptions) subscription.dispose();
+    },
     open: (id: string, kind?: "entity" | "device") =>
       graph.open({
         kind,
@@ -168,7 +171,7 @@ test("refresh invalidates old dashboard buttons and disconnect blocks actions", 
   assert.deepEqual(view.dashboards, ["home-main"]);
   assert.deepEqual(view.inspected, []);
   assert.deepEqual(view.calls, [lamp, lamp]);
-  view.clear();
+  view.shutDown();
   assert.ok(view.disposed());
 });
 

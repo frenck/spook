@@ -19,7 +19,7 @@ export type RunSource = {
 export type Recording = RunSource & {
   inputs?: RecordedInputs;
   changes?: ReadonlyMap<Step, ChangeRow[]>;
-  // Cleaned by Spook in Home Assistant. An older one does not have these.
+  // Cleaned by Spook in Home Assistant. The practice home does not have these.
   errors?: ReadonlyMap<Step, string>;
   clock: HomeClock;
   story: Story;
@@ -32,7 +32,7 @@ export type Recording = RunSource & {
   labels: ReadonlyMap<string, string>;
 };
 
-// A recording that is open, with the step somebody is at. What a link in it
+// A recording that is open, with the step that is selected. What a link in it
 // says is only about the generation it was made for.
 export type Snapshot = Recording & { index: number; generation: number };
 

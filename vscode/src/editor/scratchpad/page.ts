@@ -8,7 +8,7 @@ import { maxSamples } from "./samples.ts";
 
 // What the page shows. The words are ready, and everything is text.
 export type ScratchView = {
-  // Which scratch and home this is about. What somebody fills in says it too.
+  // Which scratch and home this is about. The sample values it sends back say it too.
   about: number;
   home: string;
   heading: string;
@@ -40,12 +40,12 @@ export type ScratchView = {
     wrong: boolean;
     take: boolean;
   };
-  // Somebody asked to go to the sample values.
+  // Go to the sample values, because a button asked for it.
   goto: boolean;
 };
 
 // The place for what goes wrong is always there, so a mistake does not push
-// the last good result down while somebody types.
+// the last good result down during typing.
 const scratchStyles = `
 #told{min-height:8.2em;margin-top:14px}
 #say{margin:0;color:var(--vscode-editor-foreground)}
@@ -123,7 +123,7 @@ function offer(id,label){
 }
 function drawSamples(samples){
   const field=el("samples");
-  // What somebody is typing is newer than what came back.
+  // What is in the field during typing is newer than what came back.
   if(!typing&&field.value!==samples.text)field.value=samples.text;
   if(!typing)sent=samples.text;
   announce("given-title",samples.title);

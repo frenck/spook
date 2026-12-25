@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  calls,
-  linkedRuns,
-  stepCall,
-} from "../../../src/editor/runs/run-matches.ts";
+import { calls, linkedRuns } from "../../../src/editor/runs/run-matches.ts";
 import { stepLabel, stepLabels } from "../../../src/editor/runs/step-labels.ts";
 import { initialStep, type Step } from "../../../src/editor/runs/trace-data.ts";
 
@@ -132,23 +128,16 @@ test("a calling step follows only its own recorded call", () => {
     path: "action/0",
     step_time: time,
   };
-  const { matches } = linkedRuns({
-    limited: false,
-    runs: [entry, { ...entry, relation: "caller", run_id: "other" }],
-  });
+  const { matches } = linkedRuns({ limited: false, runs: [entry] });
+  const [link] = matches;
   const call: Step = {
     ...step("action/0"),
-    time: matches[0].call.time,
+    time: link.call.time,
     child: { domain: "script", key: "hall", runId: "second" },
   };
-  assert.equal(stepCall(matches, call)?.run.id, "second");
-  assert.ok(calls([call], stepCall(matches, call)!, matches[0]));
-  assert.equal(stepCall(matches, { ...call, time: 0 }), undefined);
-  assert.equal(
-    stepCall(matches, { ...call, child: { ...call.child!, runId: "first" } }),
-    undefined,
-  );
-  assert.equal(stepCall([...matches, matches[0]], call), undefined);
+  assert.ok(calls([call], link, link));
+  assert.ok(!calls([{ ...call, time: 0 }], link, link));
+  assert.ok(!calls([call], link, { ...link, run: { ...link.run, id: "x" } }));
 });
 
 test("a long name is never cut in the middle of an emoji", () => {

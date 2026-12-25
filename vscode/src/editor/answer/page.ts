@@ -74,7 +74,7 @@ document.addEventListener("click",event=>{
   const button=event.target.closest("button");
   if(!button||button.getAttribute("aria-disabled")==="true")return;
   const {action,key}=button.dataset;
-  // The place somebody leaves, for who wants to bring them back to it.
+  // How far the page is scrolled, so that Back can return to it.
   const scroll=window.scrollY;
   if(action)post(key===undefined?{action,scroll}:{action,key});
   else if(button.dataset.target)post({target:Number(button.dataset.target),version:shown,scroll});
@@ -123,7 +123,7 @@ function answer(view){
   document.title=view.question;
   el("answer").replaceChildren(...(view.rows.length?[rowsOf(view.rows,view.ordered)]:[]));
   el("notes").replaceChildren(...view.notes.map(note=>node("p",note)));
-  // Where the answer was that somebody was in, there is a newer one now.
+  // The focus was in an answer that is replaced now, so it goes to the heading.
   if((view.focus||inside)&&document.hasFocus())el("heading").focus();
 }
 function enable(button,off){

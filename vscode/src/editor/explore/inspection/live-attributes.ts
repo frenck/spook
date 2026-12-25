@@ -45,7 +45,8 @@ export function liveAttributes(id: string) {
     merge(patch.a);
     const removed = delta["-"];
     if (mapping(removed) && Array.isArray(removed.a))
-      for (const name of removed.a) values.delete(name);
+      for (const name of removed.a)
+        if (typeof name === "string") values.delete(name);
   }
 
   function template(key: unknown) {

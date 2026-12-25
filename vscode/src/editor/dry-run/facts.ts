@@ -1,4 +1,4 @@
-import type { Named } from "../why/facts.ts";
+import type { NamedEntity } from "../why/facts.ts";
 
 // What the home says a draft would do: facts, never sentences. They are worded
 // where they are shown, in the language of who reads them. What an answer
@@ -163,13 +163,14 @@ export const codes = {
   assume_unknown_keys: { entity_id: "text", names: "texts" },
   assume_no_attributes: { entity_id: "text" },
   assume_no_state: { entity_id: "text" },
-} as const satisfies Record<string, Record<string, keyof Held>>;
+} as const satisfies Record<string, Record<string, keyof FactTypes>>;
 
-export type Held = {
+// What a fact can hold, by the name it has in the table above.
+export type FactTypes = {
   text: string;
   number: number;
   texts: string[];
-  // Whatever somebody wrote there.
+  // Whatever is in the YAML there.
   value: unknown;
   reason: Reason;
 };
@@ -179,8 +180,8 @@ export type Code = keyof typeof codes;
 export type FactsOf<C extends Code> = {
   -readonly [
     Name in keyof (typeof codes)[C]
-  ]: (typeof codes)[C][Name] extends keyof Held
-    ? Held[(typeof codes)[C][Name]]
+  ]: (typeof codes)[C][Name] extends keyof FactTypes
+    ? FactTypes[(typeof codes)[C][Name]]
     : never;
 };
 
@@ -188,8 +189,8 @@ export type Reason = {
   [C in Code]: { code: C; facts: FactsOf<C> };
 }[Code];
 
-// What has words for all of them. One that is forgotten is a type error.
-export type Worded = { [C in Code]: (facts: FactsOf<C>) => string };
+// Words for every code. One that is forgotten is a type error.
+export type ReasonTexts = { [C in Code]: (facts: FactsOf<C>) => string };
 
 // A value of the run. Where part of it is not known, that part is null in it,
 // and `unknown` says where, by its keys, and why.
@@ -247,9 +248,6 @@ export type StepBase = {
   // Which round this is, of each loop it is in, from the outermost in. The
   // same path is there again for the next one. Not there outside of a loop.
   rounds?: number[];
-  // It is in a script nobody waits for. When it happens next to the steps
-  // after the one that started it, is not known.
-  background?: boolean;
 };
 
 // What comes of a script that a step calls. Its steps are among those of the
@@ -260,6 +258,7 @@ export type ScriptRun = { id: string } &
 
 export const repeats = ["count", "for_each", "while", "until"] as const;
 
+// What the steps that wait have in common.
 export type Waiting = {
   // True, false, or null: it depends on what the home does.
   waits?: boolean | null;
@@ -310,7 +309,7 @@ export type Step = StepBase &
         trueNow?: boolean;
         why?: Reason;
       } & Waiting)
-    | ({ kind: "wait_for_trigger"; triggers?: Value } & Waiting)
+    | ({ kind: "wait_for_trigger" } & Waiting)
     | {
         kind: "event";
         event: string;
@@ -329,56 +328,35 @@ export type Step = StepBase &
 export type End =
   | { how: "finished" }
   | ({ rounds?: number[] } & (
-      | {
-          how: "stopped";
-          at: string;
-          message?: string;
-          why?: Reason;
-          response?: Value;
-        }
+      | { how: "stopped"; at: string; why?: Reason }
       | { how: "error"; at: string; error: Reason }
       | { how: "condition_failed"; at: string }
-      // The run goes on after this. What it does then, nobody knows.
+      // The run goes on after this, and what it does then is not known.
       | { how: "cannot_tell"; at?: string; why: Reason }
     ));
 
-export const doors = [
-  "alarm",
-  "cover",
-  "door",
-  "garage",
-  "gate",
-  "lock",
-  "valve",
-] as const;
-
-// `cover` is one that does not say what it covers: a blind, or a garage.
-export type Door = (typeof doors)[number];
-
-export type DoorReached = {
+export type ReachedDoor = {
   at: string;
   // The first round that does this to it.
   rounds?: number[];
   action: string;
   id: string;
-  door: Door | undefined;
   // The group it is reached through.
   through?: string;
   verdict: Verdict;
 };
 
-export type DoorMaybe = {
+export type PossibleDoor = {
   at: string;
   // Not there when which action it is, is not known.
   action?: string;
   // Not there when it can be any: what the call aims at is not known.
   id?: string;
-  door?: Door;
   through?: string;
   why: Reason;
 };
 
-export type LookedAt = { at: string } & (
+export type Reading = { at: string } & (
   | {
       about: "state";
       id: string;
@@ -423,39 +401,19 @@ export type Run = {
   // Why it can turn out otherwise. Empty: as sure as it gets.
   unsure: Reason[];
   notes: Reason[];
-  doors: DoorReached[];
-  mayReach: DoorMaybe[];
+  doors: ReachedDoor[];
+  mayReach: PossibleDoor[];
   asksForTrigger: boolean;
   // Not there when it has none, or the walk never got to them.
   conditions?:
     | { says: "yes" | "no" | "unknown"; checked: Condition[] }
     | { says: "skipped" };
-  variables?: Value;
-  trigger?: { data: Value; notGiven: string[] };
-  lookedAt: LookedAt[];
-  // Of the values that were pretended: which were read, which were not, and
-  // which Home Assistant has no entity for.
-  assumed: { read: string[]; notRead: string[]; notFound: string[] };
+  // Of the trigger: what the run read of it, and the question did not give.
+  triggerNotGiven: string[];
+  lookedAt: Reading[];
   // What was too much to answer with: entities, steps, or what it looked at.
   limits: string[];
 };
-
-export const differs = [
-  "action",
-  "conversation",
-  "data",
-  "delay",
-  "effect",
-  "entities",
-  "event",
-  "stop",
-  "timeout",
-  "verdict",
-  "wait",
-] as const;
-
-// What of a step can be otherwise in the other version.
-export type Differs = (typeof differs)[number];
 
 export type Difference =
   | {
@@ -464,29 +422,27 @@ export type Difference =
       draft: boolean | null;
     }
   | { what: "only"; in: "saved" | "draft"; path: string }
-  | { what: "branch" | "order"; saved: string; draft: string }
-  | { what: "step"; saved: string; draft: string; different: Differs[] }
+  | { what: "branch" | "order" | "step"; saved: string; draft: string }
   | { what: "end" }
   // A difference this extension has no name for. It is one all the same.
   | { what: "other" };
 
-export type Compared =
+export type Comparison =
   | { how: "not_compared"; why: Reason }
   | {
       // `same` is only about these values, unless the text is the same too.
       how: "same" | "different" | "unknown";
       identical: boolean;
       differences: Difference[];
-      // Steps that may differ: one of the two is not known.
-      notKnown: { saved: string; draft: string; different: Differs[] }[];
+      // Steps of the draft that may differ: one of the two is not known.
+      notKnown: string[];
       // Where the comparison ends, when one of the two cannot tell. By the
-      // step in each version, not there when that one does not stop there.
-      until?: { saved?: string; draft?: string };
+      // step in the draft, not there when only the saved version stops.
+      until?: { draft?: string };
     };
 
 export type Trigger = {
   index: number;
-  path: string;
   platform?: string;
   id?: string;
   alias?: string;
@@ -499,12 +455,11 @@ export type Field = {
   key: string;
   name?: string;
   required: boolean;
-  given: boolean;
   default?: Value;
   selector?: Value;
 };
 
-export type Saved =
+export type SavedVersion =
   | { there: false; why: Reason }
   | {
       there: true;
@@ -516,27 +471,24 @@ export type Saved =
     };
 
 // The version Home Assistant has loaded, when that is the one that was walked.
-export type Loaded = {
+export type LoadedVersion = {
   revision: string;
   // Whether the text that was sent along is that version. Never claimed when
   // there was no text to hold next to it.
   same: boolean;
 };
 
-export type DoorName = Named & { door?: Door };
-
 export type Common = {
   kind: Kind;
   // When the home was asked. The answer is as old as that.
   askedAt: number;
   timeZone: string;
-  key?: string;
   // The automation or script it is about, when Home Assistant has it.
   id?: string;
   name?: string;
-  saved?: Saved;
-  loaded?: Loaded;
-  entities: Map<string, DoorName>;
+  saved?: SavedVersion;
+  loaded?: LoadedVersion;
+  entities: Map<string, NamedEntity>;
 };
 
 export type DryRunAnswer = Common &
@@ -550,12 +502,7 @@ export type DryRunAnswer = Common &
     | {
         // Checking it can set these up, or install what they need.
         told: "asks";
-        integrations: {
-          domain: string;
-          name: string;
-          steps: string[];
-          savedSteps: string[];
-        }[];
+        integrations: { domain: string; name: string }[];
       }
     | {
         told: "run";
@@ -563,7 +510,7 @@ export type DryRunAnswer = Common &
         // The time that was pretended.
         at?: number;
         savedRun?: Run;
-        compared?: Compared;
+        compared?: Comparison;
         triggers: Trigger[];
         fields: Field[];
         blueprint?: string;
@@ -581,7 +528,7 @@ export type DryRunQuestion = {
   // Walk what Home Assistant has loaded, also what is written by hand. The
   // text is then only held next to it, and the answer has no text of either.
   loaded?: boolean;
-  // Started by one of its triggers, or by somebody who runs it.
+  // Started by one of its triggers, or by hand with Run.
   trigger?:
     { index: number; data?: Record<string, unknown> } | { by_hand: true };
   variables?: Record<string, unknown>;
@@ -596,7 +543,7 @@ export type DryRunQuestion = {
   compare?: boolean;
 };
 
-type Place = {
+type StepPlace = {
   // The step of what was walked itself. That is all there is to point at in
   // the open file: for a step in a script, the one that calls it.
   here: string;
@@ -610,7 +557,7 @@ const inScript = "script.";
 // Where the step at a path is written. One in a script that is called starts
 // with the step that calls it, and then the script, like
 // `action/2/script.wake_up/sequence/0`.
-export function placeOf(path: string): Place {
+export function placeOf(path: string): StepPlace {
   const parts = path.split("/");
   const scripts = parts.map((part) => part.startsWith(inScript));
   const first = scripts.indexOf(true);

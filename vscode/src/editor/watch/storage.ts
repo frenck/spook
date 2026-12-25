@@ -10,15 +10,16 @@ export type TemplatePin = {
   accounts?: string[];
 };
 
-// With trouble, these are not what is stored. They last as long as the window.
-export type Kept = { pins: TemplatePin[]; trouble?: "read" | "store" };
+// With trouble, these are not what VS Code has stored. They last as long as the
+// window.
+export type StoredPins = { pins: TemplatePin[]; trouble?: "read" | "store" };
 
 export const limit = 10;
 const prefix = "spook.templatePins:";
 
 // Signing out and Watch have a store of their own, on top of the same secrets.
-type Shared = { writes: Promise<void>; seen: Map<string, Kept> };
-const shared = new WeakMap<SecretStorage, Shared>();
+type SharedStorage = { writes: Promise<void>; seen: Map<string, StoredPins> };
+const shared = new WeakMap<SecretStorage, SharedStorage>();
 
 async function storageKey(home: string) {
   const bytes = new TextEncoder().encode(home);
@@ -80,7 +81,7 @@ export function templatePins(secrets: SecretStorage) {
   }
   const state = known;
 
-  async function read(key: string): Promise<Kept> {
+  async function read(key: string): Promise<StoredPins> {
     const before = state.seen.get(key);
     // This window has changes that are not stored.
     if (before?.trouble) return before;
@@ -117,7 +118,7 @@ export function templatePins(secrets: SecretStorage) {
     home: string,
     edit: (pins: readonly TemplatePin[]) => TemplatePin[] | undefined,
     current: () => boolean = () => true,
-  ): Promise<Kept | undefined> {
+  ): Promise<StoredPins | undefined> {
     return enqueue(home, async (key) => {
       const kept = await read(key);
       if (!current()) return;
@@ -146,7 +147,7 @@ export function templatePins(secrets: SecretStorage) {
     });
   }
 
-  // Two homes that become one, the one that stays first. Somebody agreed to
+  // Two homes that become one, the one that stays first. An account agreed to
   // send a template to the home it was for, so that is asked again.
   async function together(from: string, into: string) {
     const [kept, more] = await Promise.all([list(into), list(from)]);

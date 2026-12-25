@@ -15,6 +15,12 @@ export type RunMatch = {
   run: Run;
 };
 
+// What it takes to open a run that is known, but was not in a list. The run
+// itself is read when it opens.
+export function foundRun(run: Pick<Run, "id" | "start">): Run {
+  return { ...run, outcome: "Unknown outcome", failed: false };
+}
+
 export type EntityMatch = RunMatch & {
   evidence: "target" | "context" | "configured";
   visit?: RecordedVisit;
@@ -153,16 +159,4 @@ export function calls(steps: Step[], link: LinkedRun, target: RunMatch) {
       child.key === target.key &&
       child.runId === target.run.id,
   );
-}
-
-// The run one recorded visit called, when the search found exactly that one.
-export function stepCall(links: LinkedRun[], step: Step) {
-  const found = links.filter(
-    (link) =>
-      link.relation === "child" &&
-      link.call.path === step.path &&
-      link.call.time === step.time &&
-      calls([step], link, link),
-  );
-  return found.length === 1 ? found[0] : undefined;
 }

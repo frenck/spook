@@ -1,63 +1,64 @@
-import { type TextDocument, window } from "vscode";
+import { window } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { can } from "../../protocol/capabilities.ts";
 import { requireSpook } from "../too-old.ts";
 import type { Recording } from "./recording.ts";
-import { calls, childSummary, linkedRuns, stepCall } from "./run-matches.ts";
+import { calls, childSummary, linkedRuns } from "./run-matches.ts";
 import { runTimestamp, type Step } from "./trace-data.ts";
 
-export async function chooseLinkedRun(
-  remote: Remote,
-  doc: TextDocument,
-  source: Recording,
-  selected: Step | undefined,
-  current: () => Remote | undefined,
-  direct = false,
+type LinkSearch = {
+  remote: Remote;
+  source: Recording;
+  // The recording was closed, or its home is no longer the connected one.
+  stale: () => boolean;
+};
+
+// The run that this step called. There is one, so nothing to choose from.
+export async function calledRun(
+  { remote, source, stale }: LinkSearch,
+  step: Step | undefined,
 ) {
   requireSpook(remote, "linked.runs", "linkedRuns");
-  if (doc.isClosed || current() !== remote || source.home !== remote.home)
-    return;
-  if (direct && (!selected?.child || !source.steps.includes(selected))) return;
-  const child =
-    direct && can(remote, "linked.run_summary") ? selected?.child : undefined;
-  const result = await remote.client.request(
-    "spook/editor/linked_runs",
-    child
-      ? {
-          domain: child.domain,
-          item_id: child.key,
-          run_id: child.runId,
-          summary_only: true,
-        }
-      : {
-          domain: source.domain,
-          item_id: source.key,
-          run_id: source.run.id,
-        },
+  if (stale() || !step?.child || !source.steps.includes(step)) return;
+
+  const { domain, key, runId } = step.child;
+  const result = await remote.client.request("spook/editor/linked_runs", {
+    domain,
+    item_id: key,
+    run_id: runId,
+    summary_only: true,
+  });
+  if (stale()) return;
+
+  const link = childSummary(result, step);
+  if (link) return link;
+  void window.showInformationMessage(
+    t(
+      "Home Assistant no longer has the run this step called. Its trace may have expired.",
+    ),
   );
-  if (doc.isClosed || current() !== remote) return;
-  // Following a calling step has one answer. Skip the picker for it.
-  if (direct && selected?.child) {
-    const link = child
-      ? childSummary(result, selected)
-      : stepCall(linkedRuns(result).matches, selected);
-    if (link) return link;
-    void window.showInformationMessage(
-      t(
-        "Home Assistant no longer has the run this step called. Its trace may have expired.",
-      ),
-    );
-    return;
-  }
+}
+
+// The runs this one called, and the one that called it.
+export async function chooseLinkedRun(
+  { remote, source, stale }: LinkSearch,
+  selected: Step | undefined,
+) {
+  requireSpook(remote, "linked.runs", "linkedRuns");
+  if (stale()) return;
+  const result = await remote.client.request("spook/editor/linked_runs", {
+    domain: source.domain,
+    item_id: source.key,
+    run_id: source.run.id,
+  });
+  if (stale()) return;
 
   const { matches, limited } = linkedRuns(result);
   const links = matches.filter(
     (link) => link.relation === "caller" || calls(source.steps, link, link),
   );
   const partial = limited || links.length !== matches.length;
-
   if (!links.length) {
     void window.showInformationMessage(
       partial || source.steps.some((step) => step.child)
@@ -68,6 +69,7 @@ export async function chooseLinkedRun(
     );
     return;
   }
+
   const items = links.map((link) => {
     const caller = link.relation === "caller";
     const here =
@@ -103,5 +105,5 @@ export async function chooseLinkedRun(
       matchOnDescription: true,
     },
   );
-  if (!doc.isClosed && remote === current()) return pick?.link;
+  if (!stale()) return pick?.link;
 }

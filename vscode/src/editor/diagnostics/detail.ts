@@ -3,23 +3,18 @@ import type { Webview } from "vscode";
 import { countText, locale } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
 import { pageHead } from "../../pages/head.ts";
-import { htmlText } from "../../webview-text.ts";
+import { escape, htmlText } from "../../webview-text.ts";
 import {
   levelLabel,
+  type LogEntry,
   logSeverity,
+  type Repair,
   severityLabel,
   stamp,
 } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
 import { locationLabel } from "./locations.ts";
-import type { RepairStep } from "./repair-flow.ts";
-
-function escape(text: string) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-}
+import type { Field, RepairStep } from "./repair-flow.ts";
 
 // Only format text. Integrations cannot supply HTML, images or clickable URLs.
 function inline(text: string) {
@@ -65,9 +60,9 @@ type Action = keyof typeof icons;
 
 // The likely next step. Once a repair is over there is none, and one that Spook
 // cannot show goes on in Home Assistant.
-function nextStep(offered: Action[], flow?: RepairStep): Action | undefined {
-  if (flow?.finished) return;
-  if (flow?.fallback) return "home";
+function nextStep(offered: Action[], step?: RepairStep): Action | undefined {
+  if (step?.finished) return;
+  if (step?.fallback) return "home";
   const order: Action[] = ["submit", "repair", "document", "yaml"];
   return order.find((name) => offered.includes(name));
 }
@@ -77,191 +72,177 @@ function button(name: Action, label: string, main: boolean) {
 }
 
 function attribute(value: unknown) {
-  return escape(
-    typeof value === "string" || typeof value === "number" ? String(value) : "",
-  ).replaceAll('"', "&quot;");
-}
-function form(step: RepairStep) {
-  if (step.fallback)
-    return (
-      '<p class="flow" role="status" tabindex="-1">' +
-      htmlText("Continue in Home Assistant") +
-      "</p>"
-    );
-  const fields = (step.fields ?? []).map((field) => {
-    if (field.key === "next_step_id" && field.options) {
-      return (
-        "<fieldset><legend>" +
-        escape(field.label) +
-        "</legend>" +
-        field.options
-          .map(
-            (option) =>
-              '<label class="choice"><input type="radio" name="choice" value="' +
-              attribute(option.value) +
-              '" required>' +
-              escape(option.label) +
-              "</label>",
-          )
-          .join("") +
-        "</fieldset>"
-      );
-    }
-    const required =
-      field.required && field.type !== "checkbox" ? " required" : "";
-    const value = attribute(field.initial);
-    const input = field.options
-      ? "<select" +
-        required +
-        '><option value=""></option>' +
-        field.options
-          .map(
-            (option) =>
-              '<option value="' +
-              attribute(option.value) +
-              '"' +
-              (option.value === field.initial ? " selected" : "") +
-              ">" +
-              escape(option.label) +
-              "</option>",
-          )
-          .join("") +
-        "</select>"
-      : '<input type="' +
-        field.type +
-        '"' +
-        required +
-        (field.type === "checkbox"
-          ? field.initial === true
-            ? " checked"
-            : ""
-          : ' value="' + value + '"') +
-        (field.type === "number"
-          ? ' min="' +
-            attribute(field.min) +
-            '" max="' +
-            attribute(field.max) +
-            '" step="' +
-            attribute(field.step ?? "any") +
-            '"'
-          : "") +
-        ">";
-    return (
-      "<label>" +
-      escape(field.label) +
-      (required ? " *" : "") +
-      input +
-      (field.help ? "<small>" + inline(field.help) + "</small>" : "") +
-      "</label>"
-    );
-  });
-  return (
-    '<div class="flow" role="status" tabindex="-1">' +
-    (step.title ? "<h2>" + inline(step.title) + "</h2>" : "") +
-    paragraphs(step.description ?? "") +
-    (step.errors ?? [])
-      .map((error) => '<p role="alert">' + inline(error) + "</p>")
-      .join("") +
-    fields.join("") +
-    "</div>"
-  );
+  return typeof value === "string" || typeof value === "number"
+    ? escape(String(value))
+    : "";
 }
 
-export function detailHtml(
-  row: NonNullable<Node["row"]>,
-  linked: boolean,
-  version: number,
-  showDocument = false,
-  showCopilot = false,
-  location?: string,
-  flow?: RepairStep,
-  // Somebody did something on the page before this one, in the same repair.
-  answered = false,
-  webview?: Webview,
-) {
-  const nonce = crypto.randomUUID();
+// A step that asks which way to go, as a list to choose from at once.
+function radioField({ label, options = [] }: Field) {
+  const choices = options.map(
+    (option) =>
+      `<label class="choice"><input type="radio" name="choice" value="${attribute(option.value)}" required>${escape(option.label)}</label>`,
+  );
+  return `<fieldset><legend>${escape(label)}</legend>${choices.join("")}</fieldset>`;
+}
+
+function selectInput({ options = [], initial }: Field, required: string) {
+  const choices = options.map(({ value, label }) => {
+    const selected = value === initial ? " selected" : "";
+    return `<option value="${attribute(value)}"${selected}>${escape(label)}</option>`;
+  });
+  return `<select${required}><option value=""></option>${choices.join("")}</select>`;
+}
+
+function input(field: Field, required: string) {
+  const { type, initial, min, max, step } = field;
+  if (type === "checkbox")
+    return `<input type="checkbox"${initial === true ? " checked" : ""}>`;
+
+  const range =
+    type === "number"
+      ? ` min="${attribute(min)}" max="${attribute(max)}" step="${attribute(step ?? "any")}"`
+      : "";
+  return `<input type="${type}"${required} value="${attribute(initial)}"${range}>`;
+}
+
+function formField(field: Field) {
+  if (field.key === "next_step_id" && field.options) return radioField(field);
+
+  // A checkbox that is off is an answer too.
+  const required =
+    field.required && field.type !== "checkbox" ? " required" : "";
+  const control = field.options
+    ? selectInput(field, required)
+    : input(field, required);
+  const help = field.help ? `<small>${inline(field.help)}</small>` : "";
+  return `<label>${escape(field.label)}${required && " *"}${control}${help}</label>`;
+}
+
+function form(step: RepairStep) {
+  if (step.fallback)
+    return `<p class="flow" role="status" tabindex="-1">${htmlText("Continue in Home Assistant")}</p>`;
+
+  const title = step.title ? `<h2>${inline(step.title)}</h2>` : "";
+  const errors = (step.errors ?? []).map(
+    (error) => `<p role="alert">${inline(error)}</p>`,
+  );
+  const fields = (step.fields ?? []).map(formField);
+  return `<div class="flow" role="status" tabindex="-1">${title}${paragraphs(step.description ?? "")}${errors.join("")}${fields.join("")}</div>`;
+}
+
+function repairFields(repair: Repair) {
+  const yesOrNo = (value: boolean) =>
+    value ? htmlText("Yes") : htmlText("No");
+  return [
+    field(htmlText("Integration"), repair.domain),
+    field(htmlText("Issue ID"), repair.issueId),
+    field(htmlText("Created"), stamp(repair.created)),
+    field(htmlText("Breaks in"), repair.breaksIn),
+    field(htmlText("Fixable in Home Assistant"), yesOrNo(repair.fixable)),
+    field(htmlText("Ignored"), yesOrNo(repair.ignored)),
+    field(
+      htmlText("Configuration"),
+      repair.location && locationLabel(repair.location),
+    ),
+  ];
+}
+
+function logFields(log: LogEntry) {
+  return [
+    field(htmlText("Logger"), log.logger),
+    field(htmlText("Source"), log.source),
+    field(htmlText("First seen"), stamp(log.first)),
+    field(htmlText("Last seen"), stamp(log.last)),
+    field(htmlText("Occurrences"), log.count.toLocaleString(locale)),
+  ];
+}
+
+// The first message is the title, unless it is too long for that.
+function logText({ messages, logger }: LogEntry) {
+  const [first = ""] = messages;
+  const short = first.length <= 120 && !first.includes("\n") && first.trim();
+  const rest = messages.slice(short ? 1 : 0);
+  return {
+    title: escape(short || logger),
+    body: rest.map((message) => `<pre>${escape(message)}</pre>`).join(""),
+  };
+}
+
+function openDocumentLabel(kind: NonNullable<Repair["document"]>["kind"]) {
+  switch (kind) {
+    case "automation":
+      return htmlText("Open automation in VS Code");
+    case "script":
+      return htmlText("Open script in VS Code");
+    case "dashboard":
+      return htmlText("Open dashboard in VS Code");
+    case "scene":
+      return htmlText("Open scene in VS Code");
+  }
+}
+
+function buttonsFor({ step, canOpenDocument, canOpenYaml, row }: Detail) {
   const repair = row.type === "repair" ? row.item : undefined;
-  const log = row.type === "log" ? row.item : undefined;
-  const severity =
-    row.type === "repair" ? row.item.severity : logSeverity(row.item.level);
-  const primary = log?.messages[0] ?? "";
-  const short =
-    primary.length <= 120 && !primary.includes("\n") && primary.trim();
-  const title =
-    row.type === "repair"
-      ? inline(row.item.title)
-      : escape(short || row.item.logger);
-  const body =
-    row.type === "repair"
-      ? paragraphs(row.item.description ?? "")
-      : row.item.messages
-          .slice(short ? 1 : 0)
-          .map((message) => `<pre>${escape(message)}</pre>`)
-          .join("");
-  const fields =
-    row.type === "repair"
-      ? [
-          field(htmlText("Integration"), row.item.domain),
-          field(htmlText("Issue ID"), row.item.issueId),
-          field(htmlText("Created"), stamp(row.item.created)),
-          field(htmlText("Breaks in"), row.item.breaksIn),
-          field(
-            htmlText("Fixable in Home Assistant"),
-            row.item.fixable ? htmlText("Yes") : htmlText("No"),
-          ),
-          field(
-            htmlText("Ignored"),
-            row.item.ignored ? htmlText("Yes") : htmlText("No"),
-          ),
-          field(
-            htmlText("Configuration"),
-            row.item.location && locationLabel(row.item.location),
-          ),
-        ]
-      : [
-          field(htmlText("Logger"), row.item.logger),
-          field(htmlText("Source"), row.item.source),
-          field(htmlText("First seen"), stamp(row.item.first)),
-          field(htmlText("Last seen"), stamp(row.item.last)),
-          field(htmlText("Occurrences"), row.item.count.toLocaleString(locale)),
-        ];
   const buttons: [Action, string][] = [];
-  if (flow?.submit)
+  if (step?.submit)
     buttons.push(
-      ["submit", escape(flow.submit)],
+      ["submit", escape(step.submit)],
       ["cancel", htmlText("Cancel")],
     );
-  else if (flow && !flow.finished && !flow.fallback)
+  else if (step && !step.finished && !step.fallback)
     buttons.push(["repair", htmlText("Start repair")]);
-  if (showDocument && repair?.document)
-    buttons.push([
-      "document",
-      {
-        automation: htmlText("Open automation in VS Code"),
-        script: htmlText("Open script in VS Code"),
-        dashboard: htmlText("Open dashboard in VS Code"),
-        scene: htmlText("Open scene in VS Code"),
-      }[repair.document.kind],
-    ]);
-  if (linked)
+  if (canOpenDocument && repair?.document)
+    buttons.push(["document", openDocumentLabel(repair.document.kind)]);
+  if (canOpenYaml)
     buttons.push([
       "yaml",
       repair?.location?.line === 1
         ? htmlText("Open {0}", repair.location.path)
         : htmlText("Open Reported YAML"),
     ]);
+  return buttons;
+}
+
+type Detail = {
+  row: NonNullable<Node["row"]>;
+  // What the page sends back with every action. Another number is an old page.
+  version: number;
+  canOpenYaml?: boolean;
+  canOpenDocument?: boolean;
+  canAskCopilot?: boolean;
+  location?: string;
+  // Where the repair is now. Without one, it cannot be done here.
+  step?: RepairStep;
+  // The page before this one was of the same repair, and had an answer.
+  answered?: boolean;
+  webview?: Webview;
+};
+
+export function detailHtml(detail: Detail) {
+  const { row, version, canOpenYaml, canAskCopilot, location, step } = detail;
+  const nonce = crypto.randomUUID();
+  const repair = row.type === "repair" ? row.item : undefined;
+  const log = row.type === "log" ? row.item : undefined;
+  const severity =
+    row.type === "repair" ? row.item.severity : logSeverity(row.item.level);
+  const { title, body } =
+    row.type === "repair"
+      ? {
+          title: inline(row.item.title),
+          body: paragraphs(row.item.description ?? ""),
+        }
+      : logText(row.item);
+  const fields =
+    row.type === "repair" ? repairFields(row.item) : logFields(row.item);
+  const buttons = buttonsFor(detail);
   const main = nextStep(
     buttons.map(([name]) => name),
-    flow,
+    step,
   );
-  const ghost = flow?.done
-    ? drawGhost(webview, ["celebrating"], "celebrating")
+  const ghost = step?.done
+    ? drawGhost(detail.webview, ["celebrating"], "celebrating")
     : undefined;
-  // The whole page is new. Go on where they were, at the step that came next.
-  const next =
-    flow?.submit || flow?.finished || flow?.fallback
-      ? ".flow"
-      : "[data-action=repair]";
   return `<!doctype html>
 <html lang="${locale}">${pageHead({ nonce, style: detailStyles, policy: ghost?.policy })}
 <body><main class="${severity}">
@@ -275,11 +256,11 @@ ${log ? `<span>${escape(countText(log.count, "{0} occurrence", "{0} occurrences"
 </header>
 <h1 dir="auto">${title}</h1>
 <article>${body}</article>
-${flow ? `<div class="top">${form(flow)}${ghost?.html ?? ""}</div>` : ""}
+${step ? `<div class="top">${form(step)}${ghost?.html ?? ""}</div>` : ""}
 <nav aria-label="${htmlText("Actions")}">
 ${buttons.map(([name, label]) => button(name, label, name === main)).join("")}
-${location && linked ? `<code dir="auto">${escape(location)}</code>` : ""}
-${showCopilot && !flow?.submit && !flow?.finished ? button("copilot", htmlText("Fix with Copilot…"), false) : ""}
+${location && canOpenYaml ? `<code dir="auto">${escape(location)}</code>` : ""}
+${canAskCopilot && !step?.submit && !step?.finished ? button("copilot", htmlText("Fix with Copilot…"), false) : ""}
 ${button("home", repair ? htmlText("Open Repairs in Home Assistant") : htmlText("Open Logs in Home Assistant"), main === "home")}
 ${repair?.link ? button("learn", htmlText("Learn more"), false) : ""}
 </nav>
@@ -287,22 +268,34 @@ ${log?.exception ? `<details open><summary>${htmlText("Traceback")}</summary><pr
 <section><h2>${repair ? htmlText("Repair details") : htmlText("Log details")}</h2><dl>${fields.join("")}</dl></section>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi();
-${
-  answered
-    ? `const goOn=()=>document.querySelector("${next}")?.focus();
-// Never take the focus from another editor. It may come back later.
-if(document.hasFocus())goOn();
-else addEventListener("focus",goOn,{once:true});`
-    : ""
-}
+${detail.answered ? goOnScript(step) : ""}
 for(const button of document.querySelectorAll('button'))button.addEventListener('click',()=>{
   const action=button.dataset.action;
-  const inputs=[...document.querySelectorAll(".flow input,.flow select")];
-  if(action==="submit"&&inputs.some(input=>!input.reportValidity()))return;
+  const message={version:${version},action};
+  if(action==="submit"){
+    const inputs=[...document.querySelectorAll(".flow input,.flow select")];
+    if(inputs.some(input=>!input.reportValidity()))return;
+    message.values=inputs
+      .filter(input=>input.type!=="radio"||input.checked)
+      .map(input=>input.type==="checkbox"?input.checked:input.value);
+  }
   if(action==="submit"||action==="repair")button.disabled=true;
-  api.postMessage({version:${version},action,...(action==="submit"?{values:inputs.filter(input=>input.type!=="radio"||input.checked).map(input=>input.type==="checkbox"?input.checked:input.value)}:{})});
+  api.postMessage(message);
 });
 </script></body></html>`;
+}
+
+// The whole page is new. Put the focus back in the repair, at the step that came
+// next, or at the button that starts it.
+function goOnScript(step?: RepairStep) {
+  const next =
+    step?.submit || step?.finished || step?.fallback
+      ? ".flow"
+      : "[data-action=repair]";
+  return `const goOn=()=>document.querySelector("${next}")?.focus();
+// Never take the focus from another editor. It may come back later.
+if(document.hasFocus())goOn();
+else addEventListener("focus",goOn,{once:true});`;
 }
 
 const detailStyles = `

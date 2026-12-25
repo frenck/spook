@@ -55,8 +55,8 @@ function reason(because: string, name: string, inFile: boolean) {
   }
 }
 
-// A message can stay for as long as somebody likes. Nothing waits for it: until
-// then, the same item can be run again.
+// A message can stay in sight for a long time. Nothing waits for it: the same
+// item can be run again in the meantime.
 export function offer(
   shown: Thenable<string | undefined>,
   button: string,
@@ -89,8 +89,10 @@ export function refuse(
   const inFile = "config" in item;
   const text = reason(because, name, inFile);
   // Its editor in Home Assistant only opens what is saved there.
-  if (because !== "needs_fields" || inFile)
-    return void window.showWarningMessage(text);
+  if (because !== "needs_fields" || inFile) {
+    void window.showWarningMessage(text);
+    return;
+  }
 
   const open = t("Open in Home Assistant");
   offer(window.showWarningMessage(text, open), open, () =>

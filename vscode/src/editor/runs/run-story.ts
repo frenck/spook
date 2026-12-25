@@ -27,7 +27,7 @@ type Ending = {
 
 const visit = (path: string, time: number) => path + "@" + time;
 
-// An older Spook has no answer. The run is as good without it.
+// The practice home has no answer. The run is as good without it.
 export async function runEnding(
   remote: Remote,
   { domain, key, runId }: RunId,
@@ -97,8 +97,8 @@ export function fatalStep(steps: Step[]) {
   );
 }
 
-// All that Home Assistant wrote about it, uncleaned. Only for somebody who asks,
-// and never kept.
+// All that Home Assistant wrote about it, uncleaned. Only read when it is asked
+// for, and never kept.
 export function fullError(value: unknown, step?: Step) {
   if (!mapping(value)) return;
   const entries = step
@@ -106,11 +106,13 @@ export function fullError(value: unknown, step?: Step) {
         ({ timestamp: at }) => timestamp(at) === step.time,
       )
     : [];
-  const texts = entries.flatMap(({ error, template_errors, result }) => [
-    error,
-    ...(Array.isArray(template_errors) ? template_errors : []),
-    mapping(result) && result.error === true && result.stop,
-  ]);
+  const texts = entries.flatMap(({ error, template_errors, result }) => {
+    const inTemplates: unknown[] = Array.isArray(template_errors)
+      ? template_errors
+      : [];
+    const stopped = mapping(result) && result.error === true && result.stop;
+    return [error, ...inTemplates, stopped];
+  });
   const found = [...new Set(texts)].filter(
     (text): text is string => typeof text === "string" && !!text,
   );
@@ -151,7 +153,7 @@ function startedBy(
   return labels.get(step.path);
 }
 
-// A stop in the actions without an error is how somebody wrote it.
+// A stop in the actions without an error is written that way on purpose.
 function endedItself(trace: unknown, steps: Step[]) {
   const last = steps.at(-1);
   if (!last) return false;
@@ -170,12 +172,14 @@ export type Story = {
 
 export function runStory(
   value: unknown,
-  config: Data,
-  steps: Step[],
-  labels: ReadonlyMap<string, string>,
-  ending: Ending | undefined,
-  nameOf: (id: string) => string | undefined,
+  { config, steps }: { config: Data; steps: Step[] },
+  known: {
+    labels: ReadonlyMap<string, string>;
+    ending: Ending | undefined;
+    nameOf: (id: string) => string | undefined;
+  },
 ): Story {
+  const { labels, ending, nameOf } = known;
   const trace = mapping(value) ? value.trace : undefined;
   const conditions = config.conditions ?? config.condition;
   const caller = ending?.calledBy;

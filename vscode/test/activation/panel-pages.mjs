@@ -88,8 +88,8 @@ export async function localizedPages(language) {
       extension: "1.0",
       canSignOut: true,
     }),
-    repairForm: detailHtml(
-      {
+    repairForm: detailHtml({
+      row: {
         type: "repair",
         item: {
           key: "test",
@@ -101,12 +101,9 @@ export async function localizedPages(language) {
           ignored: false,
         },
       },
-      false,
-      3,
-      false,
-      true,
-      undefined,
-      {
+      version: 3,
+      canAskCopilot: true,
+      step: {
         submit: bundle.Submit,
         fields: [
           {
@@ -118,9 +115,9 @@ export async function localizedPages(language) {
           },
         ],
       },
-    ),
-    repair: detailHtml(
-      {
+    }),
+    repair: detailHtml({
+      row: {
         type: "repair",
         item: {
           key: "test",
@@ -133,14 +130,12 @@ export async function localizedPages(language) {
           ignored: false,
         },
       },
-      false,
-      1,
-      false,
-      true,
-      "scripts.yaml · Line 12",
-    ),
-    log: detailHtml(
-      {
+      version: 1,
+      canAskCopilot: true,
+      location: "scripts.yaml · Line 12",
+    }),
+    log: detailHtml({
+      row: {
         type: "log",
         item: {
           key: "group",
@@ -151,11 +146,9 @@ export async function localizedPages(language) {
           exception: "Traceback",
         },
       },
-      false,
-      2,
-      false,
-      true,
-    ),
+      version: 2,
+      canAskCopilot: true,
+    }),
     dashboard: previewPage(webview, sketchReason(bundle)),
     scratchpad: scratchPage(remote.name, webview),
     graph: graphHtml(
@@ -192,24 +185,24 @@ export async function localizedPages(language) {
     sidebar: iconPage("https://media.test/icons.js", false),
     welcome: welcomeHtml("layout", "desktop"),
     connected: welcomeHtml("layout", "desktop"),
-    entity: inspection(
-      "Canal House",
-      longName,
-      sensor.id,
-      [sensor],
-      false,
-      false,
-      "Ground floor › Hallway",
-    ),
-    device: inspection(
-      "Canal House",
-      longName,
-      "a".repeat(32),
-      [sensor],
-      true,
-      false,
-      "Ground floor › Hallway",
-    ),
+    entity: inspection({
+      home: "Canal House",
+      title: longName,
+      id: sensor.id,
+      leaves: [sensor],
+      device: false,
+      folders: false,
+      location: "Ground floor › Hallway",
+    }),
+    device: inspection({
+      home: "Canal House",
+      title: longName,
+      id: "a".repeat(32),
+      leaves: [sensor],
+      device: true,
+      folders: false,
+      location: "Ground floor › Hallway",
+    }),
   };
   return { bundle, pages };
 }
@@ -324,15 +317,15 @@ export async function fullPages(bundle) {
     ),
   };
   const entity = () =>
-    inspection(
-      longName,
-      longName,
-      sensor.id,
-      [{ ...sensor, source: "template" }],
-      false,
-      true,
-      "Ground floor › Hallway",
-    );
+    inspection({
+      home: longName,
+      title: longName,
+      id: sensor.id,
+      leaves: [{ ...sensor, source: "template" }],
+      device: false,
+      folders: true,
+      location: "Ground floor › Hallway",
+    });
   const references = {
     usage: [
       { kind: text("Automation"), label: longName },
@@ -510,26 +503,24 @@ export async function fullPages(bundle) {
       ],
     },
     repair: {
-      html: detailHtml(
-        { type: "repair", item: repair },
-        true,
-        1,
-        true,
-        true,
-        "packages/upstairs_hallway_lighting.yaml · 1",
-        { description: longName, fields: [] },
-      ),
+      html: detailHtml({
+        row: { type: "repair", item: repair },
+        version: 1,
+        canOpenYaml: true,
+        canOpenDocument: true,
+        canAskCopilot: true,
+        location: "packages/upstairs_hallway_lighting.yaml · 1",
+        step: { description: longName, fields: [] },
+      }),
       messages: [],
     },
     repairFields: {
-      html: detailHtml(
-        { type: "repair", item: { ...repair, severity: "warning" } },
-        true,
-        1,
-        false,
-        true,
-        undefined,
-        {
+      html: detailHtml({
+        row: { type: "repair", item: { ...repair, severity: "warning" } },
+        version: 1,
+        canOpenYaml: true,
+        canAskCopilot: true,
+        step: {
           submit: text("Submit"),
           title: longName,
           errors: [text("Choose a run to inspect its recorded YAML")],
@@ -546,12 +537,12 @@ export async function fullPages(bundle) {
             { key: "d", label: longName, type: "number", min: 0, max: 9 },
           ],
         },
-      ),
+      }),
       messages: [],
     },
     log: {
-      html: detailHtml(
-        {
+      html: detailHtml({
+        row: {
           type: "log",
           item: {
             key: "group",
@@ -563,12 +554,11 @@ export async function fullPages(bundle) {
             source: "components/upstairs_hallway_lighting/sensor.py:123",
           },
         },
-        true,
-        2,
-        false,
-        true,
-        "packages/upstairs_hallway_lighting.yaml · 12",
-      ),
+        version: 2,
+        canOpenYaml: true,
+        canAskCopilot: true,
+        location: "packages/upstairs_hallway_lighting.yaml · 12",
+      }),
       messages: [],
     },
     graph: {
@@ -718,15 +708,15 @@ export async function fullPages(bundle) {
       messages: [inspected, references],
     },
     device: {
-      html: inspection(
-        longName,
-        longName,
-        "a".repeat(32),
-        [sensor, { ...sensor, name: "Lux" }],
-        true,
-        false,
-        "Ground floor › Hallway",
-      ),
+      html: inspection({
+        home: longName,
+        title: longName,
+        id: "a".repeat(32),
+        leaves: [sensor, { ...sensor, name: "Lux" }],
+        device: true,
+        folders: false,
+        location: "Ground floor › Hallway",
+      }),
       messages: [{ ...inspected, values: ["1,013.25 hPa", longName] }],
     },
   };

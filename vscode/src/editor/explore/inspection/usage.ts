@@ -30,8 +30,8 @@ export async function usedIn(
   for (const file of saved.files) {
     const { ref, text, label } = file;
     if (!evidenceRanges(ref.kind, text, { kind, id }, scriptAction).length) {
-      // The ID is there, in a template or a card nobody here can read. That
-      // is not the same as an item without it.
+      // The ID is there, in a template or a card Spook cannot read. That is
+      // not the same as an item without it.
       const mentioned = device
         ? text.includes(id)
         : searchFiles(

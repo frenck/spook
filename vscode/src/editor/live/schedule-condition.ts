@@ -50,7 +50,7 @@ function timeRule({ after, before, weekday }: Record<string, unknown>) {
     if (
       !list.length ||
       list.length > 16 ||
-      !list.every((day) => weekdays.includes(day))
+      !list.every((day) => typeof day === "string" && weekdays.includes(day))
     )
       return;
     const names = weekdayNames([...new Set<string>(list)], "long");

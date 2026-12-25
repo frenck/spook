@@ -85,6 +85,7 @@ export function watchRuns(
   async function refresh() {
     loading = true;
     dirty = false;
+    // Without an answer the outline has no runs to show.
     const rows = await recentRuns(remote, draft).catch(() => undefined);
     loading = false;
     if (stopped) return;

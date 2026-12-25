@@ -17,15 +17,15 @@ test("webviews localize after activation and escape HTML attributes and embedded
     t: (key: string) => messages[key] ?? key,
   } as Parameters<typeof initializeTranslations>[1]);
   const id = "sensor.test";
-  const html = page(
-    "Mijn huis",
-    "Overzicht",
+  const html = page({
+    home: "Mijn huis",
+    title: "Overzicht",
     id,
-    [{ kind: "entity", id, name: "Test", search: "", labels: [] }],
-    false,
-    false,
-    "",
-  );
+    leaves: [{ kind: "entity", id, name: "Test", search: "", labels: [] }],
+    device: false,
+    folders: false,
+    location: "",
+  });
   assert.match(html, /aria-label="Filter &quot;test&quot; &lt;tag&gt;"/);
   assert.match(html, />Overzicht<\/button>/);
   const preview = previewPage();

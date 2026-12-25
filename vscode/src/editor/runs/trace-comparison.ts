@@ -94,7 +94,7 @@ type Side = Pick<
   Recording,
   "run" | "steps" | "labels" | "ranges" | "text" | "inputs"
 >;
-type Visit = { path: string; number: number };
+type Visit = { id: string; path: string; number: number };
 
 // Match occurrences rather than positions in the timeline. Parallel branches
 // need not finish in the same order, and a loop can visit one path repeatedly.
@@ -105,7 +105,8 @@ function visits(steps: Step[]) {
     const path = step.path;
     const number = (counts.get(path) ?? 0) + 1;
     counts.set(path, number);
-    entries.set(path + "#" + number, { path, number, step });
+    const id = path + "#" + number;
+    entries.set(id, { id, path, number, step });
   }
   return entries;
 }
@@ -113,12 +114,13 @@ function visits(steps: Step[]) {
 export function comparisonPair(older: Side, newer: Side) {
   const left = visits(older.steps);
   const right = visits(newer.steps);
-  let decision: string | undefined;
-  let input: string | undefined;
-  let gap: string | undefined;
-  for (const [id, { step }] of left) {
+  let decision: Visit | undefined;
+  let input: Visit | undefined;
+  let gap: Visit | undefined;
+  for (const visit of left.values()) {
+    const { id, step } = visit;
     const other = right.get(id)?.step;
-    if (!other) gap ??= id;
+    if (!other) gap ??= visit;
     else {
       const before = waitStatus(step);
       const after = waitStatus(other);
@@ -127,16 +129,11 @@ export function comparisonPair(older: Side, newer: Side) {
         step.asked !== other.asked ||
         (before && after && before !== after)
       )
-        decision ??= id;
-      if (evidence(step) !== evidence(other)) input ??= id;
+        decision ??= visit;
+      if (evidence(step) !== evidence(other)) input ??= visit;
     }
   }
-  if (!gap)
-    for (const id of right.keys())
-      if (!left.has(id)) {
-        gap = id;
-        break;
-      }
+  gap ??= [...right.values()].find(({ id }) => !left.has(id));
 
   const [beforeInputs, afterInputs] = inputDiff(older.inputs, newer.inputs);
   function side(recording: Side, entries: typeof left, changes: string[]) {
@@ -161,8 +158,8 @@ export function comparisonPair(older: Side, newer: Side) {
       lines.push(
         t("Recorded YAML differs. Visits are matched by path and occurrence."),
       );
-    function describe(title: string, id: string) {
-      const { path, number } = left.get(id) ?? right.get(id)!;
+    function describe(title: string, visit: Visit) {
+      const { id, path, number } = visit;
       const label = labels.get(path);
       const step = entries.get(id)?.step;
       lines.push(
@@ -172,8 +169,8 @@ export function comparisonPair(older: Side, newer: Side) {
           path,
           t("visit {0}", number),
           step ? annotation(step, false) : t("No recorded visit"),
-          id === input && step && !evidence(step) && t("Input not recorded"),
-          id === input &&
+          visit === input && step && !evidence(step) && t("Input not recorded"),
+          visit === input &&
             step &&
             evidence(step) &&
             (entries === left ? "− " : "+ ") + t("Number hidden"),
@@ -193,12 +190,7 @@ export function comparisonPair(older: Side, newer: Side) {
           (line) => "# " + line.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ") + newline,
         )
         .join("") +
-      comparisonText(
-        text,
-        steps,
-        ranges,
-        focus ? entries.get(focus)?.step : undefined,
-      )
+      comparisonText(text, steps, ranges, focus && entries.get(focus.id)?.step)
     );
   }
   return [side(older, left, beforeInputs), side(newer, right, afterInputs)];

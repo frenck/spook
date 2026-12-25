@@ -16,7 +16,7 @@ const stepSpellings = new Map([
 ]);
 
 // Where a step has other steps, triggers or conditions in it. All the rest, like
-// the data of an event, has names that somebody made up.
+// the data of an event, can have any name.
 const nested = new Set([
   "then",
   "else",

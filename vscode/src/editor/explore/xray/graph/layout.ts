@@ -3,18 +3,9 @@ import type { Webview } from "vscode";
 import { locale, t } from "../../../../i18n.ts";
 import { drawGhost } from "../../../../pages/ghost.ts";
 import { pageHead } from "../../../../pages/head.ts";
-import { htmlText, scriptValue } from "../../../../webview-text.ts";
+import { escape, htmlText, scriptValue } from "../../../../webview-text.ts";
 import type { SideName } from "../relationships.ts";
 import type { GraphModel, GraphRow, GraphSide } from "./model.ts";
-
-function escape(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function card(row: GraphRow) {
   const name = escape(row.name);
@@ -194,7 +185,7 @@ const script = () => `
     return above.getClientRects().length ? above : document.querySelector("h1");
   }
 
-  // Whoever went back to the editor in the meantime keeps the focus there.
+  // Who went back to the editor in the meantime keeps the focus there.
   function focus(target) {
     const take = () => target.focus({ preventScroll: true });
     if (document.hasFocus()) take();

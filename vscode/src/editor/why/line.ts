@@ -5,10 +5,10 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { type Draft, parseDraft, render } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
-import { around } from "../dry-run/lines.ts";
+import { around, closestSpan } from "../dry-run/lines.ts";
 import { listOf } from "../runs/list-of.ts";
 import { recordedRun } from "../runs/trace-data.ts";
-import { draftStep, traceRanges } from "../runs/trace-paths.ts";
+import { draftSteps, traceRanges } from "../runs/trace-paths.ts";
 import type { Span } from "../yaml/spans.ts";
 import type { Fact } from "./facts.ts";
 import type { Place } from "./story.ts";
@@ -21,13 +21,6 @@ function parsed(text: string, kind: Kind) {
     return parseDraft(text, kind);
   } catch {
     // A draft can be halfway a change.
-  }
-}
-
-function first(find: (path: string) => Span | undefined, path: string) {
-  for (const step of around(path)) {
-    const span = find(step);
-    if (span) return span;
   }
 }
 
@@ -54,7 +47,7 @@ function sameTrigger(config: Config, path: string, asked: Fact) {
   );
 }
 
-// Where the step is in the YAML now, and what somebody has to know about it.
+// Where the step is in the YAML now, and what to say about that.
 export function lineOf(
   text: string,
   original: string,
@@ -68,8 +61,8 @@ export function lineOf(
   if ([now, saved, recorded].some((config) => config?.use_blueprint))
     return { message: t("This uses a blueprint, so the step is in there.") };
 
-  const inPlace = () =>
-    first((step) => traceRanges(text, kind, [step]).get(step), path);
+  const steps = around(path);
+  const inPlace = () => closestSpan(traceRanges(text, kind, steps), steps);
   if (place.trigger) {
     const span = now && sameTrigger(now, path, place.trigger) && inPlace();
     return span
@@ -86,7 +79,7 @@ export function lineOf(
   const span =
     now && sameContent(recorded, now)
       ? inPlace()
-      : first((step) => draftStep(render(recorded), text, kind, step), path);
+      : closestSpan(draftSteps(render(recorded), text, kind, steps), steps);
   const changed = !saved || !sameContent(recorded, saved);
   if (span)
     return {
@@ -112,6 +105,7 @@ export function lineOf(
 async function recordedConfig(remote: Remote, kind: Kind, place: Place) {
   const { key, runId } = place;
   if (!key || !runId) return;
+  // Without the run lineOf() says that it is no longer kept.
   const value = await remote.client
     .request("trace/get", { domain: kind, item_id: key, run_id: runId })
     .catch(() => undefined);

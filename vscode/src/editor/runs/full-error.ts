@@ -4,8 +4,8 @@ import { t } from "../../i18n.ts";
 
 const longest = 4000;
 
-// Somebody asked for this. It is on the screen until they close it, and goes
-// nowhere else unless they say so. Copy takes only what they could read.
+// Only opens when it is asked for. The error is on the screen until the dialog
+// closes, and Copy takes only the part that was readable there.
 export async function showFullError(error: string) {
   const cut = error.length > longest;
   const shown = cut ? error.slice(0, longest - 1) + "…" : error;

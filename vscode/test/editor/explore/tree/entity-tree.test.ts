@@ -13,7 +13,7 @@ const { window } = fakeVscode({ Uri: { parse: String } });
 fakeModule((name) => name.endsWith("/focused-tree-item.ts"), {
   focusedTreeItem: async (view) => view.focus,
 });
-const { entityTree } =
+const { EntityTree } =
   await import("../../../../src/editor/explore/tree/entity-tree.ts");
 
 type Provider = {
@@ -45,7 +45,7 @@ const states = [
 
 function host(
   saved = new Map<string, unknown>(),
-  onCatalog?: Parameters<typeof entityTree>[3],
+  loaded: ConstructorParameters<typeof EntityTree>[1]["loaded"] = () => {},
 ) {
   let provider!: Provider;
   let visibility!: () => void;
@@ -80,14 +80,12 @@ function host(
     return view;
   };
 
-  const tree = entityTree(
+  const tree = new EntityTree(
     {
       subscriptions: [],
       globalState: fakeMemento(saved),
     } as unknown as ExtensionContext,
-    undefined,
-    undefined,
-    onCatalog,
+    { visible: undefined, async move() {}, loaded },
   );
   const subscriptions: {
     ids: string[];

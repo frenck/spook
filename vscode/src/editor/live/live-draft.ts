@@ -246,8 +246,8 @@ export class LiveDraft {
     ];
   }
 
-  // Marks follow the text. The ones of a block somebody edits go at once, as
-  // they are about text that is gone.
+  // Marks follow the text. The marks of an edited block go at once, as they are
+  // about text that is gone.
   move(...edit: EditedDocument) {
     const [doc, changes] = edit;
     function follow<T extends SourceLines>(blocks: T[]) {

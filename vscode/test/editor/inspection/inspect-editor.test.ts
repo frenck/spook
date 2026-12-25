@@ -16,6 +16,7 @@ const { commands, env, window, workspace } = fakeVscode({
   Uri: { parse: String },
   window: {
     tabGroups: { activeTabGroup: {} },
+    onDidChangeActiveTextEditor: listen,
     onDidChangeTextEditorSelection: listen,
     onDidChangeVisibleTextEditors: listen,
   },

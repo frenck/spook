@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { render } from "../../../src/editor/drafts/draft.ts";
 import {
-  draftStep,
+  draftSteps,
   traceRanges,
 } from "../../../src/editor/runs/trace-paths.ts";
 
@@ -146,11 +146,13 @@ test("locate a recorded entity in a reformatted draft with unrelated edits", () 
     "actions: [{delay: 2}]",
   ].join("\n");
   const path = "condition/0/entity_id/0";
-  const span = draftStep(recorded, draft, "automation", path);
+  const span = draftSteps(recorded, draft, "automation", [path]).get(path);
   assert.ok(span);
   assert.equal(draft.slice(span.start, span.end), "'sensor.lux'");
   assert.equal(
-    draftStep(recorded, draft.replace("20", "30"), "automation", path),
+    draftSteps(recorded, draft.replace("20", "30"), "automation", [path]).get(
+      path,
+    ),
     undefined,
   );
 });
@@ -158,9 +160,11 @@ test("locate a recorded entity in a reformatted draft with unrelated edits", () 
 test("reject a matching nested action when its branch changed", () => {
   const recorded = "sequence: [{if: '{{ ready }}', then: [{delay: 5}]}]";
   const path = "sequence/0/then/0";
-  assert.ok(draftStep(recorded, recorded, "script", path));
+  assert.ok(draftSteps(recorded, recorded, "script", [path]).get(path));
   assert.equal(
-    draftStep(recorded, recorded.replace("ready", "away"), "script", path),
+    draftSteps(recorded, recorded.replace("ready", "away"), "script", [
+      path,
+    ]).get(path),
     undefined,
   );
 });
@@ -180,16 +184,18 @@ test("never relocate a shifted, repeated, missing or unsafe step", () => {
     "sequence: [{delay: 1}]\nuse_blueprint: {}",
   ])
     assert.equal(
-      draftStep(recorded, draft, "script", "sequence/0"),
+      draftSteps(recorded, draft, "script", ["sequence/0"]).get("sequence/0"),
       undefined,
       draft,
     );
   assert.equal(
-    draftStep(duplicate, recorded, "script", "sequence/0"),
+    draftSteps(duplicate, recorded, "script", ["sequence/0"]).get("sequence/0"),
     undefined,
   );
   assert.equal(
-    draftStep(recorded, recorded, "script", "sequence/0/unknown"),
+    draftSteps(recorded, recorded, "script", ["sequence/0/unknown"]).get(
+      "sequence/0/unknown",
+    ),
     undefined,
   );
 });

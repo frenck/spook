@@ -8,7 +8,9 @@ import type { HomeData } from "../../home/home-data.ts";
 import { notChecked, unreadParts } from "./unread.ts";
 
 export type Focus = { kind: "entity" | "device"; id: string };
-type Destination = Focus | { kind: "dashboard"; id: string };
+type Dashboard = { kind: "dashboard"; id: string };
+type Destination = Focus | Dashboard;
+type Consumer = { kind: "entity"; id: string } | Dashboard;
 type Registry = Awaited<ReturnType<HomeData["targets"]>>;
 // Which way a relationship points. On the left is what this needs: when that
 // breaks, this breaks too. On the right is what needs this. Also the order in
@@ -39,7 +41,18 @@ export type Relationship = {
   source?: "focus" | "target";
 };
 
-function roles(value: unknown) {
+// What can use something, in the order in which they are shown.
+export const consumerKinds = [
+  "automation",
+  "script",
+  "scene",
+  "group",
+  "helper",
+  "template",
+  "dashboard",
+];
+
+export function roleNames(value: unknown) {
   const labels = {
     starts: t("Trigger"),
     checks: t("Condition"),
@@ -52,7 +65,7 @@ function roles(value: unknown) {
     .join(", ");
 }
 
-function consumerIds(kind: string, id: unknown): Destination[] {
+export function consumerIds(kind: string, id: unknown): Consumer[] {
   if (typeof id !== "string") return [];
   if (kind === "dashboard")
     return /^[a-z0-9_-]+$/.test(id) ? [{ kind: "dashboard", id }] : [];
@@ -76,15 +89,7 @@ function consumers(
   add: Add,
   downstream?: Set<string>,
 ) {
-  for (const kind of [
-    "automation",
-    "script",
-    "scene",
-    "group",
-    "helper",
-    "template",
-    "dashboard",
-  ]) {
+  for (const kind of consumerKinds) {
     for (const row of mappings(uses[kind])) {
       const entities = Array.isArray(row.entities)
         ? row.entities.filter((id): id is string => validLinkId("entity", id))
@@ -100,7 +105,10 @@ function consumers(
       });
       // Behind a hub, the IDs and roles describe the downstream devices.
       const devices = Array.isArray(row.devices)
-        ? row.devices.filter((id): id is string => downstream?.has(id) === true)
+        ? row.devices.filter(
+            (id): id is string =>
+              typeof id === "string" && !!downstream?.has(id),
+          )
         : [];
       if (downstream && !devices.length) continue;
       const direct =
@@ -129,7 +137,7 @@ function consumers(
             ? t("Via {0}", entities[0])
             : t("Via {0} entities", entities.length)),
         ...through,
-        roles(row.roles) ||
+        roleNames(row.roles) ||
           (named && focus.kind === "entity" && t("Names the entity")),
         row.off === "switched_off" && t("Off"),
         row.off === "disabled" && t("Disabled"),
@@ -183,7 +191,7 @@ function dependencies(
     add(
       "Uses",
       { kind: "entity", id: row.entity_id },
-      roles(row.roles) || t("Names the entity"),
+      roleNames(row.roles) || t("Names the entity"),
       { missing: row.known === false, source: "focus" },
     );
   }
@@ -212,7 +220,7 @@ function dependencies(
         add(
           "Targets devices",
           { kind: "device", id },
-          [direct && t("Names the device"), ...how, roles(device.roles)]
+          [direct && t("Names the device"), ...how, roleNames(device.roles)]
             .filter(Boolean)
             .join(" · "),
           { source: direct ? "focus" : undefined },
@@ -321,6 +329,8 @@ export async function readXray(
   }
   const outgoing =
     focus.kind === "entity" && /^(automation|script)\./.test(focus.id);
+  // Below, a question without an answer becomes a side that failed. Without the
+  // registry an entity still has its relationships, under their IDs.
   const [impact, reach, registry] = await Promise.all([
     client
       .request("spook/xray/impact", { [focus.kind + "_id"]: focus.id })

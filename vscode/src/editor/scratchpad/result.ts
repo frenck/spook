@@ -6,7 +6,7 @@ const maxLines = 500;
 const maxLength = 20_000;
 const maxNames = 20;
 
-type Shown = {
+type ResultText = {
   // What kind of value it is, and how much of it.
   type: string;
   text: string;
@@ -47,7 +47,7 @@ export function wholeText(value: unknown) {
   return JSON.stringify(value, null, 2) ?? "";
 }
 
-export function shownResult(value: unknown): Shown {
+export function resultText(value: unknown): ResultText {
   const whole = wholeText(value);
   const lines = whole.split("\n");
   let text = lines.slice(0, maxLines).join("\n");

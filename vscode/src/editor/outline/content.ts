@@ -56,7 +56,9 @@ function summary(value: unknown) {
   if (isSeq(value))
     return countText(value.items.length, "{0} item", "{0} items");
   if (isMap(value)) return countText(value.items.length, "{0} key", "{0} keys");
-  if (!isScalar(value) || value.value === null || value.value === "") return;
+  // Tags are placeholders here, so YAML gives nothing but plain values.
+  if (!isScalar<string | number | boolean | null>(value)) return;
+  if (value.value === null || value.value === "") return;
   return String(value.value);
 }
 

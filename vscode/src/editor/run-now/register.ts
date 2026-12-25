@@ -15,17 +15,17 @@ import { tellAway } from "../away-notice.ts";
 import type { Kind } from "../dry-run/facts.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { showFailure } from "../open-update.ts";
-import type { RunMatch } from "../runs/run-matches.ts";
+import { foundRun, type RunMatch } from "../runs/run-matches.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import type { savedItems } from "../workspace/open-in-home-assistant.ts";
 import { type Outcome, runOnce } from "./answer.ts";
-import { type FileItem, type Item, lookAt, same } from "./looking.ts";
+import { type FileItem, type Item, ItemLook, same } from "./looking.ts";
 import { byHand, offer, refuse } from "./not-run.ts";
 
-// Going to the run by itself is only for somebody who is still there, right
-// after the button. Later it would take the screen from what they do now.
+// Going to the run by itself is only for who is still there, right after the
+// button. Later it would take the screen from what they do now.
 const moment = 3000;
 
 export type Host = ReturnType<typeof savedItems> & {
@@ -46,58 +46,52 @@ export type Host = ReturnType<typeof savedItems> & {
   ) => Promise<void>;
 };
 
-export function registerRunNow(host: Host): Disposable {
-  const busy = new Set<string>();
+const showRunsButton = () => t("Show Runs…");
 
-  function connected(home: string, kind: Kind) {
-    const remote = host.current();
-    if (remote?.home === home) return remote;
-    throw new Error(
-      t("Connect to the home that owns this {0} first.", t(kind)),
+// What to say when Home Assistant ran it, and Spook has no run to open.
+function withoutRun(name: string, running: boolean, keepsRuns: boolean) {
+  if (running) return t("{0} is still running.", name);
+  if (keepsRuns)
+    return t(
+      "Home Assistant was asked to run {0}. Spook did not find its run.",
+      name,
     );
+  return t(
+    "Home Assistant was asked to run {0}. It keeps no runs of it, so Spook cannot tell more.",
+    name,
+  );
+}
+
+// Runs one item, after a question that says what that does. Every step that
+// is not sure ends it.
+class RunNow {
+  private readonly remote: Remote;
+  private readonly host: Host;
+  private readonly picked: Item | FileItem;
+  private readonly look: ItemLook;
+
+  constructor(remote: Remote, picked: Item | FileItem, host: Host) {
+    this.remote = remote;
+    this.host = host;
+    this.picked = picked;
+    this.look = new ItemLook(remote, picked, host);
   }
 
-  function showRuns(remote: Remote, { ref, key }: Item) {
-    return commands.executeCommand("spook.showItemRuns", {
-      remote,
-      ref,
-      savedKey: key,
-    });
-  }
-
-  // Runs one item, after a question that says what that does. Every step that
-  // is not sure ends it.
-  async function ask(remote: Remote, picked: Item | FileItem) {
-    const { kind, key } = picked;
-    const looking = lookAt(remote, picked, host);
-    const lost = () => host.current() !== remote;
-
-    const run = t("Run Now");
+  async ask() {
+    const { look } = this;
     let changed = false;
-    let asked = await looking.look();
-    while (asked && !lost()) {
-      const answer = await window.showWarningMessage(
-        t("Run {0} now?", looking.name),
-        {
-          modal: true,
-          detail: changed
-            ? t("This changed while you were looking. It does this now.") +
-              "\n\n" +
-              asked.detail
-            : asked.detail,
-        },
-        run,
-      );
-      if (answer !== run) return;
-      if (lost()) break;
+    let asked = await look.look();
+    while (asked && !this.lost) {
+      if (!(await this.confirmed(asked.detail, changed))) return;
+      if (this.lost) break;
 
-      // Somebody may have looked at it for a while. It only runs when it still
-      // does exactly what they said yes to.
-      const now = await looking.look();
-      if (!now || lost()) break;
+      // It may have been read for a while. It only runs when it still does
+      // exactly what the question said.
+      const now = await look.look();
+      if (!now || this.lost) break;
       changed = !same(asked, now);
       if (changed) {
-        // Reading the same words again tells nobody what is different.
+        // Reading the same words again does not say what is different.
         if (now.says === asked.says && now.does !== asked.does)
           now.detail = now.exactly;
         asked = now;
@@ -105,89 +99,106 @@ export function registerRunNow(host: Host): Disposable {
       }
 
       const pressed = { at: Date.now(), front: window.activeTextEditor };
-      const result = await takingItsTime(
-        runOnce(remote, {
-          kind,
-          key,
-          revision: now.revision,
-          ...("config" in picked && { loaded: true as const }),
-          ...(looking.variables && { variables: looking.variables }),
-        }),
-      );
-      // Saved or loaded by somebody else in the last moment.
-      if (result.started === "no" && result.because === "changed" && !lost()) {
+      const result = await this.run(now.revision);
+      // Saved or loaded in the last moment, from another window or browser.
+      if (
+        result.started === "no" &&
+        result.because === "changed" &&
+        !this.lost
+      ) {
         changed = true;
-        asked = await looking.look();
+        asked = await look.look();
         continue;
       }
-      return after(remote, looking.item, looking.name, result, pressed);
+      return this.showResult(result, pressed);
     }
-    if (lost())
+    if (this.lost)
       void window.showWarningMessage(
         t(
           "{0} was not run: the connection to your home changed. Try again.",
-          looking.name,
+          look.name,
         ),
       );
   }
 
-  async function after(
-    remote: Remote,
-    item: Item,
-    name: string,
+  private get lost() {
+    return this.host.current() !== this.remote;
+  }
+
+  private async confirmed(detail: string, changed: boolean) {
+    const run = t("Run Now");
+    const answer = await window.showWarningMessage(
+      t("Run {0} now?", this.look.name),
+      {
+        modal: true,
+        detail: changed
+          ? t("This changed while you were looking. It does this now.") +
+            "\n\n" +
+            detail
+          : detail,
+      },
+      run,
+    );
+    return answer === run;
+  }
+
+  private run(revision: string) {
+    const { remote, picked, look } = this;
+    const { kind, key } = picked;
+    return takingItsTime(
+      runOnce(remote, {
+        kind,
+        key,
+        revision,
+        ...("config" in picked && { loaded: true as const }),
+        ...(look.variables && { variables: look.variables }),
+      }),
+    );
+  }
+
+  private showResult(
     result: Outcome,
     pressed: { at: number; front?: TextEditor },
   ) {
-    const { kind, key, ref } = item;
-    const runs = t("Show Runs…");
-    const offerRuns = (shown: Thenable<string | undefined>) =>
-      offer(shown, runs, () => showRuns(remote, item));
-
+    const { name, item } = this.look;
     if (result.started === "no")
-      return refuse(remote, item, name, result.because);
+      return refuse(this.remote, item, name, result.because);
     if (result.started === "unknown")
-      return offerRuns(
+      return this.offerRuns(
         window.showWarningMessage(
           t(
             "Spook does not know whether {0} ran. Look at its runs before you run it again.",
             name,
           ),
-          runs,
+          showRunsButton(),
         ),
       );
 
     const { run, running, keepsRuns } = result;
     if (!run) {
-      const text = running
-        ? t("{0} is still running.", name)
-        : keepsRuns
-          ? t(
-              "Home Assistant was asked to run {0}. Spook did not find its run.",
-              name,
-            )
-          : t(
-              "Home Assistant was asked to run {0}. It keeps no runs of it, so Spook cannot tell more.",
-              name,
-            );
-      if (!keepsRuns) return void window.showInformationMessage(text);
-      return offerRuns(window.showInformationMessage(text, runs));
+      const text = withoutRun(name, running, keepsRuns);
+      if (keepsRuns)
+        this.offerRuns(window.showInformationMessage(text, showRunsButton()));
+      else void window.showInformationMessage(text);
+      return;
     }
 
     const match: RunMatch = {
-      domain: kind,
-      id: ref.id,
-      key,
-      // The run itself is read when it opens. This is only what finds it.
-      run: { ...run, outcome: "Unknown outcome", failed: false },
+      domain: item.kind,
+      id: item.ref.id,
+      key: item.key,
+      run: foundRun(run),
     };
-    const offerRun = (text: string) => {
-      const open = t("Open Run");
-      offer(window.showInformationMessage(text, open), open, () =>
-        host.open(connected(remote.home, kind), match),
-      );
-    };
-    if (running) return offerRun(t("{0} is still running.", name));
+    if (running) return this.offerRun(t("{0} is still running.", name), match);
+    return this.openRun(match, pressed);
+  }
 
+  private async openRun(
+    match: RunMatch,
+    pressed: { at: number; front?: TextEditor },
+  ) {
+    const { host, remote } = this;
+    const { name } = this.look;
     let late = false;
     try {
       await host.open(remote, match, undefined, () => {
@@ -197,14 +208,62 @@ export function registerRunNow(host: Host): Disposable {
         return !late;
       });
     } catch {
-      return offerRuns(
+      this.offerRuns(
         window.showWarningMessage(
           t("{0} ran. Spook could not open its run.", name),
-          runs,
+          showRunsButton(),
         ),
       );
+      return;
     }
-    if (late || host.current() !== remote) offerRun(t("{0} ran.", name));
+    if (late || this.lost) this.offerRun(t("{0} ran.", name), match);
+  }
+
+  private offerRuns(message: Thenable<string | undefined>) {
+    // The message can stay for a long time. Holding on to `this` would keep
+    // the values that were filled in, and one can be a password.
+    const { remote } = this;
+    const { ref, key } = this.look.item;
+    offer(message, showRunsButton(), () =>
+      commands.executeCommand("spook.showItemRuns", {
+        remote,
+        ref,
+        savedKey: key,
+      }),
+    );
+  }
+
+  private offerRun(text: string, match: RunMatch) {
+    const { host, remote } = this;
+    const open = t("Open Run");
+    offer(window.showInformationMessage(text, open), open, () =>
+      host.open(connected(host, remote.home, match.domain), match),
+    );
+  }
+}
+
+function connected(host: Host, home: string, kind: Kind) {
+  const remote = host.current();
+  if (remote?.home === home) return remote;
+  throw new Error(t("Connect to the home that owns this {0} first.", t(kind)));
+}
+
+export function registerRunNow(host: Host): Disposable {
+  const busy = new Set<string>();
+
+  // What to run, or nothing after a message that says why not.
+  async function itemFor(remote: Remote, target?: Uri | ExplorerFile) {
+    const inFile = await host.inFile(remote, target);
+    if (inFile && "refused" in inFile) {
+      void window.showWarningMessage(inFile.refused);
+      return;
+    }
+    const item = inFile ?? (await host.selected(target));
+    const { kind } = item.ref;
+    if (kind !== "automation" && kind !== "script")
+      throw new Error(t("Open an automation or script first."));
+    connected(host, item.home, kind);
+    return { ...item, kind };
   }
 
   async function runNow(target?: Uri | ExplorerFile) {
@@ -214,25 +273,21 @@ export function registerRunNow(host: Host): Disposable {
     try {
       const remote = host.current();
       const away = host.away();
-      if (!remote) return void (away && (await tellAway(away)));
-
-      const inFile = await host.inFile(remote, target);
-      if (inFile && "refused" in inFile)
-        return void window.showWarningMessage(inFile.refused);
-      const item = inFile ?? (await host.selected(target));
-      const { kind } = item.ref;
-      if (kind !== "automation" && kind !== "script")
-        throw new Error(t("Open an automation or script first."));
-      connected(item.home, kind);
+      if (!remote) {
+        if (away) await tellAway(away);
+        return;
+      }
+      const item = await itemFor(remote, target);
+      if (!item) return;
       requireSpook(remote, "editor.dry_run", "runNow");
       requireSpook(remote, "editor.run_now", "runNow");
 
       // A second press while the first is on its way does nothing.
-      const id = JSON.stringify([item.home, kind, item.key]);
+      const id = JSON.stringify([item.home, item.kind, item.key]);
       if (busy.has(id)) return;
       busy.add(id);
       working = id;
-      await ask(remote, { ...item, kind });
+      await new RunNow(remote, item, host).ask();
     } catch (error) {
       // The home only opens what it can edit. That is no answer to a run.
       if (target && "ref" in target && errorCode(error) === "not_editable")

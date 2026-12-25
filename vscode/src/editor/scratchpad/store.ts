@@ -9,16 +9,16 @@ export type Scratch = {
   text: string;
   // When its text last changed.
   at: number;
-  // Nobody changed it yet, so it holds nothing somebody wrote.
+  // Still the text Spook put in it, so nothing is lost when it goes.
   untouched?: true;
 };
 
-type Kept = { count: number; last?: string; scratches: Scratch[] };
+type Contents = { count: number; last?: string; scratches: Scratch[] };
 
 const key = "spook.scratches";
 const countKey = "spook.scratchesCount";
 
-export class Unreadable extends Error {
+export class UnreadableStore extends Error {
   constructor() {
     super(
       t(
@@ -36,7 +36,7 @@ function scratchOf(value: unknown): Scratch {
     typeof value.at !== "number" ||
     (value.name !== undefined && typeof value.name !== "string")
   )
-    throw new Unreadable();
+    throw new UnreadableStore();
   const { id, name, text, at, untouched } = value;
   return {
     id,
@@ -47,7 +47,7 @@ function scratchOf(value: unknown): Scratch {
   };
 }
 
-function keptOf(raw: string): Kept {
+function keptOf(raw: string): Contents {
   let value: unknown;
   try {
     value = JSON.parse(raw);
@@ -59,7 +59,7 @@ function keptOf(raw: string): Kept {
     typeof value.count !== "number" ||
     !Array.isArray(value.scratches)
   )
-    throw new Unreadable();
+    throw new UnreadableStore();
   return {
     count: value.count,
     ...(typeof value.last === "string" && { last: value.last }),
@@ -94,12 +94,12 @@ export function scratchStore(
   const atStart = written();
   let told = false;
 
-  async function readOnce(): Promise<Kept> {
+  async function readOnce(): Promise<Contents> {
     const raw = await secrets.get(key);
     return raw === undefined ? { count: 0, scratches: [] } : keptOf(raw);
   }
 
-  async function read(): Promise<Kept> {
+  async function read(): Promise<Contents> {
     const first = await readOnce();
     if (first.count >= written()) return first;
     await new Promise((resolve) => setTimeout(resolve, patience));
@@ -107,14 +107,15 @@ export function scratchStore(
     const count = written();
     if (kept.count >= count) return kept;
     // Another tab wrote since this one started, and that is still there.
-    if (count !== atStart) throw new Unreadable();
+    if (count !== atStart) throw new UnreadableStore();
 
     if (!told) onLost();
     told = true;
     return { ...kept, count };
   }
 
-  // One change at a time, so a slow write never brings back older text.
+  // One change at a time, so a slow write never brings back older text. The
+  // caller hears that one failed, and the next one still runs.
   let queue: Promise<unknown> = Promise.resolve();
   function inTurn<T>(work: () => Promise<T>): Promise<T> {
     const result = queue.then(work);
@@ -122,13 +123,13 @@ export function scratchStore(
     return result;
   }
 
-  async function write(kept: Kept) {
+  async function write(kept: Contents) {
     const count = kept.count + 1;
     await secrets.store(key, JSON.stringify({ ...kept, count }));
     await state.update(countKey, count);
   }
 
-  function change<T>(work: (kept: Kept) => T): Promise<T> {
+  function change<T>(work: (kept: Contents) => T): Promise<T> {
     return inTurn(async () => {
       const kept = await read();
       const before = JSON.stringify(kept);
@@ -138,10 +139,10 @@ export function scratchStore(
     });
   }
 
-  const find = (kept: Kept, id: string) =>
+  const find = (kept: Contents, id: string) =>
     kept.scratches.find((one) => one.id === id);
 
-  function add(kept: Kept, scratch: Omit<Scratch, "id" | "at">): Scratch {
+  function add(kept: Contents, scratch: Omit<Scratch, "id" | "at">): Scratch {
     const added = { id: crypto.randomUUID(), ...scratch, at: now() };
     kept.scratches.push(added);
     return added;
@@ -163,8 +164,8 @@ export function scratchStore(
         return kept.last === undefined ? undefined : find(kept, kept.last);
       }),
 
-    // A scratch that nobody changed makes place for the next one, unless it is
-    // still open. Everything somebody wrote stays.
+    // An untouched or empty scratch makes place for the next one, unless it has
+    // a name or is still open. Everything else stays.
     add: (
       scratch: Omit<Scratch, "id" | "at">,
       isOpen: (id: string) => boolean = () => false,
@@ -191,7 +192,7 @@ export function scratchStore(
         const scratch = find(kept, id);
         kept.last = id;
         if (!scratch) {
-          // It was deleted, and somebody went on writing in it.
+          // It was deleted, but its tab was still open and is saved now.
           const again = { id, text, at: now() };
           kept.scratches.push(again);
           return { scratch: again };
@@ -237,7 +238,7 @@ export function scratchStore(
       change((kept) => {
         if (find(kept, scratch.id)) return;
         const { name } = scratch;
-        // Somebody may have used the name again.
+        // Another scratch may have the name by now.
         const taken =
           name !== undefined &&
           kept.scratches.some(

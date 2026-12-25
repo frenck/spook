@@ -111,9 +111,9 @@ test("redaction is idempotent and strips control characters", () => {
 });
 
 test("headline is the first non empty line, redacted and clipped", () => {
-  assert.equal(headline("\n  \n token=abc\nmore"), `token=${redacted}`);
+  assert.equal(headline("\n  \n token=abc\nmore", 120), `token=${redacted}`);
   assert.equal(headline("x".repeat(300), 10), "x".repeat(10) + "…");
-  assert.equal(headline(""), "");
+  assert.equal(headline("", 120), "");
 });
 
 test("only web links without credentials are followed, and secrets are dropped", () => {

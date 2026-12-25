@@ -61,14 +61,73 @@ async function filterFor(
   return data && stepFilter(data, step).catch(() => undefined);
 }
 
+type Inventory = Awaited<ReturnType<HomeData["inventory"]>> | undefined;
+
+// How the target, or a part of it, is called in this home.
+function sourceName({ type, id }: Source, inventory: Inventory) {
+  const target = inventory?.registry.lookup(type, id);
+  if (inventory && !target && !(type === "entity" && inventory.states.has(id)))
+    return t("{0} {1} (missing)", t(type), id);
+  return (
+    t(type) + " " + (target?.name ? display(target.name) + " (" + id + ")" : id)
+  );
+}
+
+// A home that does not know an entity has no name for it either.
+function entityRow(id: string, inventory: Inventory) {
+  const entity = inventory?.states.get(id);
+  const target = inventory?.registry.lookup("entity", id);
+  const title = entity?.name ?? target?.name ?? id;
+  // Without the inventory, nothing can be called missing.
+  const missing = !!inventory && !entity && !target;
+  const item: Item = {
+    label: display(title),
+    description: [title !== id && id, target?.disabled && t("Disabled")]
+      .filter(Boolean)
+      .join(" · "),
+    entityId: missing ? undefined : id,
+  };
+  return { missing, item };
+}
+
+function templateRows(
+  unresolved: NonNullable<ReturnType<typeof targetPreview>>["unresolved"],
+  text: string,
+  lineOffset: number,
+) {
+  // They are in the order of the text, so count on from the one before.
+  let line = lineOffset + 1;
+  let counted = 0;
+  return unresolved.map((location): Item => {
+    line += text.slice(counted, location.start).split("\n").length - 1;
+    counted = location.start;
+    return {
+      label: t(
+        location.exclude ? "Exclude {0}" : "Include {0}",
+        t(location.field.replace("_id", "")),
+      ),
+      description: t("Template · Line {0}", line),
+      location,
+    };
+  });
+}
+
+// Shows what the target at the cursor reaches, and gives the entity that was
+// selected.
 export async function explainTarget(
   remote: Remote,
-  text: string,
-  offset: number,
+  { text, offset }: { text: string; offset: number },
   current: () => boolean,
-  data?: HomeData,
-  reveal?: (start: number, end: number) => void,
-  lineOffset = 0,
+  {
+    data,
+    reveal,
+    lineOffset = 0,
+  }: {
+    data?: HomeData;
+    reveal?: (start: number, end: number) => void;
+    // The text can be a part of a file, that starts at this line.
+    lineOffset?: number;
+  } = {},
 ): Promise<string | undefined> {
   if (!current()) return;
   const preview = targetPreview(text, offset);
@@ -79,85 +138,83 @@ export async function explainTarget(
       ),
     );
   const { target, unresolved, step } = preview;
-  const lines = [0];
-  if (unresolved.length)
-    for (const match of text.matchAll(/\n/g)) lines.push(match.index + 1);
-  let line = 0;
-  const pending: Item[] = unresolved.map((location) => {
-    while (lines[line + 1] <= location.start) line++;
-    const field = location.field.replace("_id", "");
-    return {
-      label: t(location.exclude ? "Exclude {0}" : "Include {0}", t(field)),
-      description: t("Template · Line {0}", lineOffset + line + 1),
-      location,
-    };
-  });
+  const pending = templateRows(unresolved, text, lineOffset);
   const filter = await filterFor(data, step);
   if (!current()) return;
+  // Without the inventory the explanation shows IDs instead of names.
   const [raw, inventory] = await Promise.all([
     target && request(remote, target, current, filter),
     target && data?.inventory().catch(() => undefined),
   ]);
   if (!current()) return;
+
   const { entities, empty, ineffective } = target
     ? explanation(raw)
     : { entities: [], empty: [], ineffective: [] };
-  function name({ type, id }: Source) {
-    const target = inventory?.registry.lookup(type, id);
-    if (
-      inventory &&
-      !target &&
-      !(type === "entity" && inventory.states.has(id))
-    )
-      return t("{0} {1} (missing)", t(type), id);
-    return (
-      t(type) +
-      " " +
-      (target?.name ? display(target.name) + " (" + id + ")" : id)
-    );
-  }
+  const names = (sources: Source[]) =>
+    sources.map((source) => sourceName(source, inventory)).join(", ");
   const takes = usable(inventory && filter, inventory);
   const included: Item[] = [];
   const excluded: Item[] = [];
   const unused: Item[] = [];
   const missing: Item[] = [];
-  for (const [id, reasons] of entities) {
-    const entity = inventory?.states.get(id);
-    const target = inventory?.registry.lookup("entity", id);
-    const absent = inventory && !entity && !target;
-    const removed = reasons.excludes.length > 0;
-    const detail = [
-      t("Included by {0}", reasons.includes.map(name).join(", ")),
-    ];
-    if (removed)
-      detail.push(t("Removed by {0}", reasons.excludes.map(name).join(", ")));
-    const title = entity?.name ?? target?.name ?? id;
-    const destination = absent
-      ? missing
-      : removed
-        ? excluded
-        : takes(id)
-          ? included
-          : unused;
-    destination.push({
-      label: display(title),
-      description: [title !== id && id, target?.disabled && t("Disabled")]
-        .filter(Boolean)
-        .join(" · "),
-      detail: display(detail.join(" · "), 360),
-      entityId: absent ? undefined : id,
+  function rowsFor(id: string, isMissing: boolean, isExcluded: boolean) {
+    if (isMissing) return missing;
+    if (isExcluded) return excluded;
+    return takes(id) ? included : unused;
+  }
+
+  for (const [id, { includes, excludes }] of entities) {
+    const { missing: isMissing, item } = entityRow(id, inventory);
+    const isExcluded = excludes.length > 0;
+    rowsFor(id, isMissing, isExcluded).push({
+      ...item,
+      detail: display(
+        [
+          t("Included by {0}", names(includes)),
+          isExcluded && t("Removed by {0}", names(excludes)),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        360,
+      ),
     });
   }
   const unmatched = [
-    ...empty.map((item) => ({
-      label: name(item),
+    ...empty.map((source) => ({
+      label: sourceName(source, inventory),
       description: t("No visible entities"),
     })),
-    ...ineffective.map((item) => ({
-      label: name(item),
+    ...ineffective.map((source) => ({
+      label: sourceName(source, inventory),
       description: t("Exclusion removed nothing visible"),
     })),
   ];
+
+  const complete = {
+    title: t(
+      "Target on {0} · {1} included · {2} excluded",
+      homeName(remote),
+      included.length,
+      excluded.length,
+    ),
+    placeHolder:
+      inventory && filter
+        ? t("Select an entity to inspect it.")
+        : t(
+            "Before action-specific filtering. Select an entity to inspect it.",
+          ),
+  };
+  const partial = {
+    title: t(
+      "Partial target on {0} · {1} unresolved",
+      homeName(remote),
+      pending.length,
+    ),
+    placeHolder: t(
+      "Templates can add or remove matches. Select a template to find it in YAML.",
+    ),
+  };
   const result = await window.showQuickPick(
     [
       ...group(t("Unresolved"), pending),
@@ -171,27 +228,7 @@ export async function explainTarget(
       ...group(t("No effect"), unmatched),
     ],
     {
-      title: pending.length
-        ? t(
-            "Partial target on {0} · {1} unresolved",
-            homeName(remote),
-            pending.length,
-          )
-        : t(
-            "Target on {0} · {1} included · {2} excluded",
-            homeName(remote),
-            included.length,
-            excluded.length,
-          ),
-      placeHolder: pending.length
-        ? t(
-            "Templates can add or remove matches. Select a template to find it in YAML.",
-          )
-        : inventory && filter
-          ? t("Select an entity to inspect it.")
-          : t(
-              "Before action-specific filtering. Select an entity to inspect it.",
-            ),
+      ...(pending.length ? partial : complete),
       matchOnDetail: true,
       matchOnDescription: true,
     },
@@ -216,9 +253,7 @@ const refusals = {
 // Compare what the target reaches in the saved version and in the draft.
 export async function compareTarget(
   remote: Remote,
-  saved: string,
-  text: string,
-  offset: number,
+  { saved, text, offset }: { saved: string; text: string; offset: number },
   current: () => boolean,
   data?: HomeData,
 ): Promise<string | undefined> {
@@ -229,6 +264,7 @@ export async function compareTarget(
   const { before, after, step } = comparison;
   const filter = await filterFor(data, step);
   if (!current()) return;
+  // Without the inventory the comparison shows IDs instead of names.
   const [previous, next, inventory] = await Promise.all([
     before && request(remote, before, current, filter),
     request(remote, after, current, filter),
@@ -252,28 +288,15 @@ export async function compareTarget(
     return;
   }
 
-  function item(id: string): Item {
-    const entity = inventory?.states.get(id);
-    const target = inventory?.registry.lookup("entity", id);
-    const absent = inventory && !entity && !target;
-    const title = entity?.name ?? target?.name ?? id;
-    return {
-      label: display(title),
-      description: [
-        title !== id && id,
-        absent && t("Missing"),
-        target?.disabled && t("Disabled"),
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      entityId: absent ? undefined : id,
-    };
+  function row(id: string): Item {
+    const { missing, item } = entityRow(id, inventory);
+    return missing ? { ...item, description: t("Missing") } : item;
   }
 
   const result = await window.showQuickPick(
     [
-      ...group(t("Added"), added.map(item)),
-      ...group(t("Removed"), removed.map(item)),
+      ...group(t("Added"), added.map(row)),
+      ...group(t("Removed"), removed.map(row)),
     ],
     {
       title: t(

@@ -17,6 +17,16 @@ function section(row: YAMLMap, ...keys: string[]) {
   return found.length === 1 ? row.get(found[0], true) : undefined;
 }
 
+const groups = ["and", "or", "not"];
+
+// The conditions in a group of them, however the group is written.
+function groupedConditions(row: YAMLMap) {
+  const type = row.get("condition");
+  if (type === undefined) return section(row, ...groups);
+  if (typeof type === "string" && groups.includes(type))
+    return row.get("conditions", true);
+}
+
 export function traceRanges(
   text: string,
   kind: "automation" | "script",
@@ -27,15 +37,6 @@ export function traceRanges(
 
 // A path is positional. Checking only its leaf could point at an identical
 // entity in a different condition or an action under a changed branch.
-export function draftStep(
-  recorded: string,
-  draft: string,
-  kind: "automation" | "script",
-  path: string,
-): Span | undefined {
-  return draftSteps(recorded, draft, kind, [path]).get(path);
-}
-
 export function draftSteps(
   recorded: string,
   draft: string,
@@ -126,14 +127,7 @@ function indexSteps(
     if (isScalar(node) && typeof node.value === "string") record(path, node);
     if (!isMap(node)) return;
     record(path, node);
-    const type = node.get("condition");
-    const nested =
-      type === undefined
-        ? section(node, "and", "or", "not")
-        : ["and", "or", "not"].includes(String(type))
-          ? node.get("conditions", true)
-          : undefined;
-    conditions(path + "/conditions", nested);
+    conditions(path + "/conditions", groupedConditions(node));
     list(node.get("entity_id", true)).forEach((entity, i) => {
       if (isScalar(entity)) record(path + "/entity_id/" + i, entity);
     });
@@ -148,12 +142,7 @@ function indexSteps(
       if (!isMap(step)) return;
       const at = path + "/" + i;
       record(at, step);
-      if (
-        step.has("condition") ||
-        step.has("and") ||
-        step.has("or") ||
-        step.has("not")
-      )
+      if (step.has("condition") || groups.some((group) => step.has(group)))
         condition(at, step);
       if (step.has("if")) {
         const checks = step.get("if", true);

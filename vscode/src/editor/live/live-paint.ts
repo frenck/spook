@@ -11,6 +11,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { rangeOf } from "../yaml/ranges.ts";
 import type { LineEnds } from "./line-ends.ts";
@@ -102,11 +103,12 @@ export function livePainter(context: ExtensionContext, ends: LineEnds) {
     kind: TextEditorDecorationType,
     options: DecorationOptions[],
   ) {
-    const known = drawn.get(editor) ?? new Map();
+    const known =
+      drawn.get(editor) ?? new Map<TextEditorDecorationType, string>();
     drawn.set(editor, known);
     // A MarkdownString keeps its text out of JSON.
-    const next = JSON.stringify(options, (key, value) =>
-      key === "hoverMessage" ? value?.value : value,
+    const next = JSON.stringify(options, (key, value: unknown) =>
+      key === "hoverMessage" && mapping(value) ? value.value : value,
     );
     if ((known.get(kind) ?? "[]") === next) return;
     known.set(kind, next);

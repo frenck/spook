@@ -1,6 +1,6 @@
 // Long enough to draw a burst in one go, short enough to feel at once.
 const batch = 150;
-// A power sensor can change many times a second. Nobody reads that fast.
+// A power sensor can change many times a second. That is too fast to read.
 const rest = 2000;
 
 // Draws rows together, and gives every row some rest in between.

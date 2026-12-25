@@ -40,7 +40,6 @@ export function currentScope(raw: unknown) {
         return;
       if (!(
         isSafeVariableName(name) ||
-        name === "sleeping" ||
         (depth && /^(?:Field \d{1,2}|\[\d{1,2}\])$/.test(name))
       ))
         return;

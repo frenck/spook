@@ -21,20 +21,39 @@ type Mistake = {
   // Home Assistant says what is wrong with the template, instead of Spook
   // saying why there is no answer.
   template?: true;
-  // Only during a run, or only in somebody's head: this name has no value.
+  // This name has no value here. It can be one that only exists during a run.
   missing?: string;
 };
 
 type Client = Pick<EditorClient, "subscribe">;
 
-// How long somebody has to stop typing. A template that takes long gets more
+// How long the typing has to stop. A template that takes long gets more
 // time, so it is not asked for every word.
 const pause = 500;
 const longPause = 2000;
 
 const isMissing = /^UndefinedError: '([^']+)' is undefined$/;
 
-// The result of one text, for as long as somebody looks at it. There is never
+// Why Home Assistant gave no result, after so many milliseconds.
+function refusal(
+  code: string | undefined,
+  message: string | undefined,
+  waited: number,
+) {
+  if (code === "unauthorized" && message) return message;
+  if (code === "timeout")
+    return t("Home Assistant did not return a result in time.");
+  if (waited >= limit * 1000 - 100)
+    return t(
+      "Home Assistant stopped this template, because it was not done after {0} seconds.",
+      limit,
+    );
+  return t(
+    "Home Assistant could not render this template. Check its syntax and your connection.",
+  );
+}
+
+// The result of one text, for as long as its page is in view. There is never
 // more than one subscription: the next one waits for the last one to end, also
 // when Home Assistant is still busy with it.
 export function liveResult(changed: () => void) {
@@ -45,7 +64,7 @@ export function liveResult(changed: () => void) {
 
   let good: Good | undefined;
   let mistake: Mistake | undefined;
-  // Somebody waits for this one. A rerun by the clock is not worth a word.
+  // The page says that this one is on its way. A rerun by the clock is quiet.
   let asking = false;
   let took: number | undefined;
 
@@ -140,19 +159,7 @@ export function liveResult(changed: () => void) {
     if (code !== "disconnected")
       mistake = {
         question: asked,
-        message:
-          code === "unauthorized" && message
-            ? message
-            : code === "timeout"
-              ? t("Home Assistant did not return a result in time.")
-              : waited >= limit * 1000 - 100
-                ? t(
-                    "Home Assistant stopped this template, because it was not done after {0} seconds.",
-                    limit,
-                  )
-                : t(
-                    "Home Assistant could not render this template. Check its syntax and your connection.",
-                  ),
+        message: refusal(code, message, waited),
       };
     changed();
   }
@@ -203,7 +210,7 @@ export function liveResult(changed: () => void) {
         changed();
       }
     },
-    // A result that nobody can see is not worth asking for.
+    // A result out of view is not worth asking for.
     watch(visible: boolean) {
       if (visible === watched) return;
       watched = visible;

@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
 
 // What the scratchpad opens with the very first time. It works in every home,
-// also in one without lights, and it changes when somebody switches one.
+// also in one without lights, and it changes when a light switches.
 export function example() {
   return `{# ${t("Change anything here. Switch a light and see the result change.")} #}
 {% set on = states.light | selectattr("state", "eq", "on") | list %}

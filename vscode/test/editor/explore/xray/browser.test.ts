@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { Remote } from "../../../../src/connection/session.ts";
 import type { Relationship } from "../../../../src/editor/explore/xray/relationships.ts";
 import { fakeRemote } from "../../../home.ts";
 import { answerLists, type List } from "../quick-pick.ts";
@@ -23,6 +24,23 @@ const remote = fakeRemote({
   },
 });
 
+type Options = Parameters<typeof browseXray>[3];
+
+function browse(
+  home: Remote,
+  id: string,
+  current: () => boolean,
+  options: Partial<Options> = {},
+) {
+  return browseXray(home, id, current, {
+    data: undefined,
+    openDashboard: async () => assert.fail("This opens no dashboard"),
+    explain: undefined,
+    interrupted: () => assert.fail("The home is still there"),
+    ...options,
+  });
+}
+
 type Item = { action?: string; link?: Relationship };
 
 test("follow dependencies in either direction, return to a previous focus and inspect it", async () => {
@@ -38,7 +56,7 @@ test("follow dependencies in either direction, return to a previous focus and in
     assert.ok(selected);
     return selected;
   });
-  assert.equal(await browseXray(remote, lamp, () => true), automation);
+  assert.equal(await browse(remote, lamp, () => true), automation);
   assert.deepEqual(
     titles.map((t) => t.split(" · ").at(-1)),
     [lamp, automation, lamp, automation],
@@ -47,13 +65,13 @@ test("follow dependencies in either direction, return to a previous focus and in
 
 test("cancel and stale home changes cannot hand off a selection", async () => {
   answerLists(window, () => undefined);
-  assert.equal(await browseXray(remote, lamp, () => true), undefined);
+  assert.equal(await browse(remote, lamp, () => true), undefined);
   let current = true;
   answerLists(window, (items: Item[]) => {
     current = false;
     return items.find((item) => item.action === "inspect");
   });
-  assert.equal(await browseXray(remote, lamp, () => current), undefined);
+  assert.equal(await browse(remote, lamp, () => current), undefined);
 });
 
 test("open a dashboard consumer by its URL path only", async () => {
@@ -61,13 +79,9 @@ test("open a dashboard consumer by its URL path only", async () => {
     items.find((item) => item.link?.target.kind === "dashboard"),
   );
   const paths: string[] = [];
-  await browseXray(
-    remote,
-    lamp,
-    () => true,
-    undefined,
-    async (path) => paths.push(path),
-  );
+  await browse(remote, lamp, () => true, {
+    openDashboard: async (path) => paths.push(path),
+  });
   assert.deepEqual(paths, ["hall-overview"]);
 });
 
@@ -76,16 +90,11 @@ test("X-ray passes only relationship counts to the chat draft", async () => {
     items.find((row) => row.action === "explain"),
   );
   const summary: string[] = [];
-  await browseXray(
-    remote,
-    lamp,
-    () => true,
-    undefined,
-    undefined,
-    async (counts) => {
+  await browse(remote, lamp, () => true, {
+    async explain(counts) {
       summary.push(...counts);
     },
-  );
+  });
   assert.deepEqual(summary, ["Entity", "Used by ×2"]);
 });
 
@@ -109,7 +118,7 @@ test("browsing offers to try again and only says none after a complete answer", 
     seen.push(placeholder!);
     return items.find((item) => item.action === "again");
   });
-  await browseXray(home, automation, () => true);
+  await browse(home, automation, () => true);
   assert.deepEqual(seen, [
     "Spook could not read what uses this.",
     "Nothing found in what Spook could read.",
@@ -128,15 +137,7 @@ test("browsing says it when the connection is lost while reading", async () => {
       throw new Error("disconnected");
     },
   });
-  await browseXray(
-    home,
-    lamp,
-    () => current,
-    undefined,
-    undefined,
-    undefined,
-    () => told++,
-  );
+  await browse(home, lamp, () => current, { interrupted: () => told++ });
   assert.equal(told, 1);
 });
 
@@ -156,7 +157,7 @@ test("browsing shows what something uses before what uses it", async () => {
   answerLists(window, (items: Item[]) => {
     ids = items.flatMap(({ link }) => (link ? [link.target.id] : []));
   });
-  await browseXray(home, automation, () => true);
+  await browse(home, automation, () => true);
   assert.deepEqual(ids, [lamp, "script.dawn"]);
 });
 
@@ -171,7 +172,7 @@ test("browsing does not say that a light needs nothing", async () => {
     // Asking again gives the same answer.
     assert.ok(!items.some(({ action }) => action === "again"));
   });
-  await browseXray(home, lamp, () => true);
+  await browse(home, lamp, () => true);
   assert.equal(said, "Nothing found in what Spook could read.");
 });
 
@@ -207,7 +208,7 @@ test("Back finds the row and the search as they were left", async () => {
           return items.find(({ action }) => action === "back");
       }
     });
-    await browseXray(home, lamp, () => true);
+    await browse(home, lamp, () => true);
     assert.deepEqual(starts, [
       ["", undefined],
       ["", undefined],

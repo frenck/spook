@@ -1,4 +1,5 @@
 import { countText, t } from "../../i18n.ts";
+import { notesFor } from "../answer/notes.ts";
 import type { Fact } from "./facts.ts";
 import type { Piece, Speaker } from "./speaker.ts";
 
@@ -34,7 +35,7 @@ export type Story<Line = Place> = {
 
 // What a limit in the answer means for how much of it is known.
 export function limitNotes(limits: string[]) {
-  const notes: Record<string, () => string> = {
+  return notesFor(limits, {
     no_recorder: () =>
       t(
         "The recorder is off or busy. This is only from how it is now and from kept runs.",
@@ -54,10 +55,7 @@ export function limitNotes(limits: string[]) {
       t("The recorder keeps nothing from before that, so it starts there."),
     findings_cut: () => t("Only the most recent ones are shown."),
     triggers_cut: () => t("Not every trigger is shown."),
-  };
-  return limits.flatMap((limit) =>
-    Object.hasOwn(notes, limit) ? [notes[limit]()] : [],
-  );
+  });
 }
 
 // Nothing to tell is not the same as not being able to look, so each has its

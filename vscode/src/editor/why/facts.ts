@@ -6,7 +6,7 @@ import { mapping, mappings } from "../../protocol/values.ts";
 // language of who reads them.
 export type Fact = Record<string, unknown>;
 
-export type Named = {
+export type NamedEntity = {
   name: string;
   state?: string;
   deviceClass?: string;
@@ -20,7 +20,7 @@ type Answer = {
   keepDays?: number;
   leftOut: boolean;
   limits: string[];
-  entities: Map<string, Named>;
+  entities: Map<string, NamedEntity>;
   problem?: string;
 };
 
@@ -28,7 +28,6 @@ export type WhyAnswer = Answer & { chain: Fact[]; end?: Fact };
 
 export type WhyNotAnswer = Answer & {
   key?: string;
-  mode?: string;
   start: number;
   end: number;
   findings: Fact[];
@@ -58,7 +57,7 @@ export function unreadable(): never {
 }
 
 export function named(value: unknown) {
-  const entities = new Map<string, Named>();
+  const entities = new Map<string, NamedEntity>();
   if (!mapping(value)) return entities;
   for (const [id, entity] of Object.entries(value)) {
     if (!validLinkId("entity", id) || !mapping(entity)) continue;
@@ -105,7 +104,6 @@ export function whyNotAnswer(value: unknown, id: string): WhyNotAnswer {
   return {
     ...common,
     key: text(raw.item_id),
-    mode: text(raw.mode),
     start,
     end,
     findings: mappings(raw.findings),

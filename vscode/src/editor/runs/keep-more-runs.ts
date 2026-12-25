@@ -50,7 +50,7 @@ export function keepsSource() {
 
 const key = (pair: Pair) => isScalar(pair.key) && pair.key.value;
 
-// Everything else in the text stays the way somebody wrote it.
+// Everything else in the text stays the way it is written.
 function change(text: string, count: number): Edit | undefined {
   const root = parseDocument(text).contents;
   if (!isMap(root) || root.flow) return;
@@ -152,7 +152,7 @@ export async function keepMoreRuns(
   const draft = doc && lookup(doc);
   if (!doc || !draft || doc.isClosed) return;
 
-  // First on the screen: somebody can type in it until then, and the edit is
+  // First on the screen: until then the text can still change, and the edit is
   // only right for the text it was made for.
   const editor = await window.showTextDocument(doc, { preview: false });
   const edit = storedTraces(doc.getText(), domain, picked.count);

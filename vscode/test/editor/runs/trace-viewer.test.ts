@@ -71,7 +71,7 @@ async function viewer(
   current?: () =>
     import("../../../src/connection/session.ts").Remote | undefined,
   visit?: RecordedVisit,
-  choose?: Parameters<typeof registerTraceViewer>[2],
+  choose?: Parameters<typeof registerTraceViewer>[1]["choose"],
   changes?: Recording["changes"],
   home = "home",
   more: Partial<Recording> = {},
@@ -117,13 +117,15 @@ async function viewer(
     });
   const unexpected = async () =>
     assert.fail("Navigation must stay in the recorded snapshot");
-  const show = registerTraceViewer(
+  const { show, snapshot } = registerTraceViewer(
     { subscriptions: [] } as unknown as ExtensionContext,
-    unexpected,
-    choose ?? unexpected,
-    unexpected,
-    () => false,
-    current,
+    {
+      reopen: unexpected,
+      choose: choose ?? unexpected,
+      follow: unexpected,
+      matches: () => false,
+      current: current ?? (() => undefined),
+    },
   );
   const recording = {
     home,
@@ -147,6 +149,7 @@ async function viewer(
   return {
     recording,
     show,
+    snapshot,
     ends,
     repainted,
     hovers,
@@ -579,7 +582,7 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
     outcome: "Failed",
     child: { domain: "script" as const, key: "child", runId: "id" },
   };
-  const { recording, show, lines } = await viewer([step]);
+  const { recording, show, snapshot, lines } = await viewer([step]);
   const doc = window.activeTextEditor.document;
   const old = languages
     .lenses(doc)
@@ -594,7 +597,7 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
       throw new Error("failed");
     };
     await assert.rejects(show(recording));
-    assert.equal(show.snapshot(doc.uri)?.steps, recording.steps);
+    assert.equal(snapshot(doc.uri)?.steps, recording.steps);
     let fail!: (error: Error) => void;
     workspace.openTextDocument = () =>
       new Promise((_, reject) => {
@@ -606,7 +609,7 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
     await show({ ...recording, steps });
     fail(new Error("late"));
     await assert.rejects(pending);
-    assert.equal(show.snapshot(doc.uri)?.steps, steps);
+    assert.equal(snapshot(doc.uri)?.steps, steps);
     assert.ok(languages.refreshed);
     const count = lines.length;
     await commands["spook.traceStepLens"](...old.command.arguments);
@@ -615,6 +618,34 @@ test("refresh preserves a working trace on failure and invalidates obsolete lens
     workspace.openTextDocument = open;
     workspace.textDocuments = [];
   }
+});
+
+test("a run that cannot be shown leaves nothing behind", async () => {
+  const step = { path: "action/0", time: 1, failed: false, outcome: "" };
+  const { recording, show, snapshot } = await viewer([step]);
+  const showDocument = window.showTextDocument;
+  let uri!: import("vscode").Uri;
+  window.showTextDocument = (document: import("vscode").TextDocument) => {
+    ({ uri } = document);
+    return Object.assign(showDocument(document), {
+      setDecorations() {
+        throw new Error("failed");
+      },
+    });
+  };
+  try {
+    await assert.rejects(show(recording), /failed/);
+    assert.equal(snapshot(uri), undefined);
+  } finally {
+    window.showTextDocument = showDocument;
+  }
+});
+
+test("a lens without the run it belongs to does nothing", async () => {
+  const step = { path: "action/0", time: 1, failed: false, outcome: "" };
+  await viewer([step]);
+  window.activeTextEditor.document = { uri: "file:///test.yaml" };
+  await commands["spook.traceStepLens"]("file:///test.yaml", 0, "source");
 });
 
 type Lens = import("vscode").CodeLens;
@@ -714,9 +745,9 @@ test("the full error is read when somebody asks, with a warning, and copied only
   assert.match(shown[0].detail!, /token hunter2$/);
   assert.equal(env.copied, undefined);
   assert.ok(
-    !JSON.stringify(
-      h.show.snapshot(window.activeTextEditor.document.uri),
-    ).includes("hunter2"),
+    !JSON.stringify(h.snapshot(window.activeTextEditor.document.uri)).includes(
+      "hunter2",
+    ),
   );
 
   choice = "Copy";

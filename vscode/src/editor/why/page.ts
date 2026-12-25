@@ -35,8 +35,8 @@ function asking(piece){
   button.title=piece.id;
   return button;
 }
-// Back to the name or button somebody left from, as they left it. Not there any
-// more, then the answer starts at its top.
+// Back to the name or button that opened the next answer, scrolled the same way.
+// When it is no longer there, the answer starts at its top.
 function comeBack({action,target,scroll}){
   const left=[...document.querySelectorAll("button")].find(button=>
     !button.hidden&&(action?button.dataset.action===action:button.dataset.target===String(target)));

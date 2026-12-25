@@ -55,6 +55,7 @@ export function outlineStates(
     if (run.source.current()) changed(run.source, states);
   }
 
+  // Without states the outline shows what the YAML says.
   async function snapshot(run: Session) {
     const list = await run.source.data?.entities().catch(() => undefined);
     if (!list) return;
@@ -100,7 +101,6 @@ export function outlineStates(
     stop();
     const run: Session = { remote, source, linked, ids: new Set(ids) };
     session = run;
-    if (!remote.client?.subscribe) return fallback(run);
 
     // Only send strings from local YAML that this home already advertised.
     if (linked) {

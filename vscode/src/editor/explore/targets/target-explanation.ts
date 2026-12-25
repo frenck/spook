@@ -36,6 +36,8 @@ function dynamic(node: unknown) {
     : undefined;
 }
 
+// Reconstruct the request from whitelisted scalar IDs. Never serialize a YAML
+// node or silently drop a dynamic exclusion from a larger selection.
 export function readTarget(block: YAMLMap): Target | undefined {
   return collect(block, false);
 }
@@ -172,14 +174,6 @@ function selectedOwner(root: YAMLMap, offset: number) {
   }
 }
 
-// Reconstruct the request from whitelisted scalar IDs. Never serialize a YAML
-// node or silently drop a dynamic exclusion from a larger selection.
-export function targetAt(text: string, offset: number) {
-  const root = parseTargetDocument(text);
-  const selected = root && selectedOwner(root, offset);
-  if (selected && isMap(selected.target)) return readTarget(selected.target);
-}
-
 export function targetPreview(text: string, offset: number) {
   const root = parseTargetDocument(text);
   const selected = root && selectedOwner(root, offset);
@@ -272,16 +266,19 @@ export function compareTargetsAt(
   return target ? { before: target, after, step } : { reason: "saved" };
 }
 
+function isTargetKind(type: unknown): type is TargetKind {
+  return (
+    typeof type === "string" &&
+    targetFields.some((field) => field === type + "_id")
+  );
+}
+
 function source(item: unknown): Source {
-  if (
-    mapping(item) &&
-    typeof item.type === "string" &&
-    targetFields.some((field) => field === item.type + "_id") &&
-    typeof item.id === "string" &&
-    validTargetId(item.type as TargetKind, item.id)
-  )
-    return { type: item.type as TargetKind, id: item.id };
-  throw invalid();
+  if (!mapping(item)) throw invalid();
+  const { type, id } = item;
+  if (!isTargetKind(type) || typeof id !== "string" || !validTargetId(type, id))
+    throw invalid();
+  return { type, id };
 }
 
 function invalid() {

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { TextDocument } from "vscode";
-
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Recording } from "../../../src/editor/runs/recording.ts";
 import type { Step } from "../../../src/editor/runs/trace-data.ts";
@@ -13,8 +11,7 @@ fakeVscode({
   window: { showInformationMessage() {} },
 });
 
-const { chooseLinkedRun } =
-  await import("../../../src/editor/runs/run-links.ts");
+const { calledRun } = await import("../../../src/editor/runs/run-links.ts");
 
 test("follow uses the retained child without requiring the parent or searching callers", async () => {
   const start = "2026-01-02T00:00:00Z";
@@ -32,7 +29,6 @@ test("follow uses the retained child without requiring the parent or searching c
     run: { id: "expired" },
     steps: [step],
   } as Recording;
-  const doc = {} as TextDocument;
   const child = {
     domain: "script",
     item_id: "lamp",
@@ -40,13 +36,12 @@ test("follow uses the retained child without requiring the parent or searching c
     timestamp: { start },
     entity_id: "script.lamp",
   };
-  const capabilities = ["linked.runs", "linked.run_summary"];
   const requests: unknown[] = [];
   let response: unknown[] = [child];
   let disconnect = false;
   const remote = fakeRemote({
     home: "demo",
-    capabilities,
+    capabilities: ["linked.runs"],
     async request(command: string, fields: unknown) {
       assert.equal(command, "spook/editor/linked_runs");
       requests.push(fields);
@@ -56,7 +51,7 @@ test("follow uses the retained child without requiring the parent or searching c
   });
   let current: Remote | undefined = remote;
   const follow = (selected = step) =>
-    chooseLinkedRun(remote, doc, source, selected, () => current, true);
+    calledRun({ remote, source, stale: () => current !== remote }, selected);
   assert.equal(await follow({ ...step }), undefined);
   assert.equal((await follow())?.run.id, "second");
   assert.deepEqual(requests, [
@@ -74,16 +69,4 @@ test("follow uses the retained child without requiring the parent or searching c
   response = [child];
   disconnect = true;
   assert.equal(await follow(), undefined);
-  current = remote;
-  disconnect = false;
-  capabilities.pop();
-  response = [
-    { ...child, relation: "child", path: step.path, step_time: start },
-  ];
-  assert.equal((await follow())?.run.id, "second");
-  assert.deepEqual(requests.at(-1), {
-    domain: "automation",
-    item_id: "parent",
-    run_id: "expired",
-  });
 });

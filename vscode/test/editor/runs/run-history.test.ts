@@ -21,11 +21,13 @@ const { window, commands, QuickPickItemKind, Uri } = fakeVscode({
   },
 });
 fakeModule((name) => name.endsWith("/trace-viewer.ts"), {
-  registerTraceViewer(_context, _reopen, choose) {
+  registerTraceViewer(_context, { choose }) {
     window.compare = choose;
-    return (recording: { run: Run }, visit: unknown) => {
-      window.recording = recording;
-      window.shown.push([recording.run.id, visit]);
+    return {
+      show(recording: { run: Run }, visit: unknown) {
+        window.recording = recording;
+        window.shown.push([recording.run.id, visit]);
+      },
     };
   },
 });

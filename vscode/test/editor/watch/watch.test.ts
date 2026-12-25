@@ -16,7 +16,7 @@ const { window, commands, workspace, Uri } = fakeVscode();
 const { registerWatch } = await import("../../../src/editor/watch/watch.ts");
 const { clearHomePins } =
   await import("../../../src/editor/workspace/clear-pins.ts");
-const { entityTree } =
+const { EntityTree } =
   await import("../../../src/editor/explore/tree/entity-tree.ts");
 
 function selection(start: number, end = start) {
@@ -85,7 +85,11 @@ function host(
     handlers[name] = run;
   };
   commands.executeCommand = () => {};
-  const tree = entityTree(context);
+  const tree = new EntityTree(context, {
+    visible: undefined,
+    async move() {},
+    loaded() {},
+  });
   const feeds: {
     send: (event: unknown) => void;
     stopped: boolean;
@@ -574,6 +578,21 @@ test("watches belong to one home, and come back with it", async () => {
   await h.reconnect("apartment");
   await h.reconnect("house");
   assert.deepEqual(h.rows(), []);
+});
+
+test("a template that is still being added does not bring back the list of a home that went", async () => {
+  for (const leave of ["connect", "disconnect"] as const) {
+    const h = host();
+    await h.add("{{ states('light.old') }}");
+    const adding = h.add("{{ now() }}");
+    await Promise.resolve();
+    if (leave === "connect") h.connect("apartment", undefined, "a2");
+    else h.disconnect();
+    await adding;
+    h.visible(true);
+    await settled();
+    assert.deepEqual(h.rows(), [], leave);
+  }
 });
 
 test("another account on the same home has to resume a template first", async () => {

@@ -50,6 +50,8 @@ export async function attach(
   let ambiguous = false;
   let ready = false;
 
+  // One at a time. Whoever queued a task hears that it failed, and the next one
+  // still runs.
   function queue(task: () => Promise<void>) {
     const next = tail.then(task);
     tail = next.catch(() => {});

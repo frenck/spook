@@ -57,7 +57,91 @@ function duration(value: unknown) {
   return ruleList(parts, "unit") || timeUnit(0, "second");
 }
 
-function condition(config: unknown) {
+type Rule = {
+  ids: string[];
+  attribute?: string;
+  match?: "all" | "any";
+  // Other entities whose value the condition compares with.
+  limits: string[];
+  requirements: string[];
+  display: (id: string, friendly?: string) => string;
+};
+
+// A sensor and its threshold helper often share the same object name.
+// Keep the domain when "Room must be above Room" would be ambiguous.
+function displayNames(ids: string[]): Rule["display"] {
+  const owners = new Map<string, string | undefined>();
+  for (const id of new Set(ids)) {
+    const label = name(id);
+    owners.set(label, owners.has(label) ? undefined : id);
+  }
+  return (id, friendly) => {
+    const label = name(id);
+    return owners.get(label) === id ? friendly || label : id;
+  };
+}
+
+// The rules below add what the condition asks for to a rule. They say false
+// for a condition they cannot put into words exactly.
+function addStates(rule: Rule, config: Record<string, unknown>) {
+  const states = Array.isArray(config.state) ? config.state : [config.state];
+  if (!states.length) return false;
+
+  const choices: string[] = [];
+  for (const state of states) {
+    if (stateReference(state)) {
+      rule.limits.push(state);
+      choices.push(t("the current value of {0}", rule.display(state)));
+    } else if (typeof state === "string" && !/[{}\r\n]/.test(state))
+      choices.push("“" + state + "”");
+    else if (
+      rule.attribute &&
+      (typeof state === "boolean" || Number.isFinite(state))
+    )
+      choices.push(String(state));
+    else return false;
+  }
+
+  const wanted = ruleList(choices, "disjunction");
+  if (config.for === undefined) {
+    rule.requirements.push(wanted);
+    return true;
+  }
+  const period = duration(config.for);
+  if (!period) return false;
+  rule.requirements.push(t("{0} for {1}", wanted, period));
+  return true;
+}
+
+function addBounds(rule: Rule, config: Record<string, unknown>) {
+  if (config.for !== undefined || config.value_template !== undefined)
+    return false;
+
+  for (const bound of ["above", "below"]) {
+    const value = config[bound];
+    if (value === undefined) continue;
+    const threshold = bound === "above" ? "above {0}" : "below {0}";
+    // First, because a quoted decimal also looks like the ID of an entity.
+    const amount = decimal(value);
+    if (amount !== undefined) {
+      rule.requirements.push(
+        t(
+          threshold,
+          amount.toLocaleString(locale, {
+            maximumSignificantDigits: 17,
+            useGrouping: false,
+          }),
+        ),
+      );
+    } else if (isEntityId(value)) {
+      rule.limits.push(value);
+      rule.requirements.push(t(threshold, rule.display(value)));
+    } else return false;
+  }
+  return true;
+}
+
+function condition(config: unknown): Rule | undefined {
   if (!mapping(config)) return;
   const ids = Array.isArray(config.entity_id)
     ? config.entity_id
@@ -70,73 +154,22 @@ function condition(config: unknown) {
   )
     return;
   if (match !== undefined && match !== "all" && match !== "any") return;
-  // A sensor and its threshold helper often share the same object name.
-  // Keep the domain when "Room must be above Room" would be ambiguous.
-  const references =
-    config.condition === "state"
-      ? [config.state].flat().filter(stateReference)
-      : [config.above, config.below].filter(isEntityId);
-  const owners = new Map<string, string | undefined>();
-  for (const id of new Set([...ids, ...references])) {
-    const label = name(id);
-    owners.set(label, owners.has(label) ? undefined : id);
-  }
-  function display(id: string, friendly?: string) {
-    const label = name(id);
-    return owners.get(label) === id ? friendly || label : id;
-  }
-  const limits: string[] = [];
-  const requirements: string[] = [];
-  if (config.condition === "state") {
-    const states = Array.isArray(config.state) ? config.state : [config.state];
-    if (!states.length) return;
-    const choices: string[] = [];
-    for (const state of states) {
-      if (stateReference(state)) {
-        limits.push(state);
-        choices.push(t("the current value of {0}", display(state)));
-      } else if (typeof state === "string" && !/[{}\r\n]/.test(state))
-        choices.push("“" + state + "”");
-      else if (
-        attribute &&
-        (typeof state === "boolean" || Number.isFinite(state))
-      )
-        choices.push(String(state));
-      else return;
-    }
-    let result = ruleList(choices, "disjunction");
-    if (config.for !== undefined) {
-      const period = duration(config.for);
-      if (!period) return;
-      result = t("{0} for {1}", result, period);
-    }
-    requirements.push(result);
-  } else if (config.condition === "numeric_state") {
-    if (config.for !== undefined || config.value_template !== undefined) return;
-    for (const bound of ["above", "below"]) {
-      const value = config[bound];
-      if (value === undefined) continue;
-      const threshold = bound === "above" ? "above {0}" : "below {0}";
-      // First, because a quoted decimal also looks like the ID of an entity.
-      const amount = decimal(value);
-      if (amount !== undefined) {
-        requirements.push(
-          t(
-            threshold,
-            amount.toLocaleString(locale, {
-              maximumSignificantDigits: 17,
-              useGrouping: false,
-            }),
-          ),
-        );
-      } else if (isEntityId(value)) {
-        limits.push(value);
-        requirements.push(t(threshold, display(value)));
-      } else return;
-    }
-  }
-  if (requirements.length)
-    return { ids, attribute, match, limits, requirements, display };
+
+  const isState = config.condition === "state";
+  if (!isState && config.condition !== "numeric_state") return;
+  const references = isState
+    ? [config.state].flat().filter(stateReference)
+    : [config.above, config.below].filter(isEntityId);
+  const rule: Rule = {
+    ids,
+    attribute,
+    match,
+    limits: [],
+    requirements: [],
+    display: displayNames([...ids, ...references]),
+  };
+  const clear = isState ? addStates(rule, config) : addBounds(rule, config);
+  return clear && rule.requirements.length ? rule : undefined;
 }
 
 export function conditionEntities(config: unknown) {
@@ -144,21 +177,27 @@ export function conditionEntities(config: unknown) {
   return rule ? [...rule.ids, ...rule.limits] : [];
 }
 
+// Who the condition is about: one entity by its name, or how many there are.
+function subjectOf({ ids, match, display }: Rule) {
+  if (ids.length === 1) return display(ids[0]);
+
+  const count = ids.length.toLocaleString(locale);
+  if (match === "any") return t("At least one of {0} entities", count);
+  if (ids.length === 2) return t("Both entities");
+  return t("All {0} entities", count);
+}
+
 // Describe the exact subscription. Home Assistant alone decides its result.
 export function conditionRule(config: unknown) {
   const rule = condition(config);
   if (!rule) return;
-  const { ids, attribute, match, requirements } = rule;
-  const subject =
-    ids.length === 1
-      ? rule.display(ids[0])
-      : match === "any"
-        ? t("At least one of {0} entities", ids.length.toLocaleString(locale))
-        : ids.length === 2
-          ? t("Both entities")
-          : t("All {0} entities", ids.length.toLocaleString(locale));
-  const property = attribute ? " · " + readableKey(attribute) : "";
-  return t("{0} must be {1}.", subject + property, ruleList(requirements));
+
+  const property = rule.attribute ? " · " + readableKey(rule.attribute) : "";
+  return t(
+    "{0} must be {1}.",
+    subjectOf(rule) + property,
+    ruleList(rule.requirements),
+  );
 }
 
 // Compare in the units used by the condition, including raw light brightness.

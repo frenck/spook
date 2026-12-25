@@ -20,6 +20,8 @@ const leaf: Leaf = {
   entity: { id, state: "18.00", unit: "°C" },
 };
 
+const unpinned = { current: () => true, pinned: false };
+
 function host(...steps: (string | undefined)[]) {
   const calls: string[][] = [];
   const copied: string[] = [];
@@ -49,7 +51,11 @@ function host(...steps: (string | undefined)[]) {
 test("reference choices follow the local context and server capabilities independently", async () => {
   const { remote, calls } = host("reveal", "localReferences", "references");
   const inspect = (local = false) =>
-    inspectEntity(remote, leaf, () => true, false, local);
+    inspectEntity(remote, leaf, {
+      current: () => true,
+      pinned: false,
+      local,
+    });
   assert.equal(await inspect(), "reveal");
   assert.ok(
     !calls[0].includes("references") && !calls[0].includes("localReferences"),
@@ -63,8 +69,7 @@ test("reference choices follow the local context and server capabilities indepen
 
 test("copy explicit raw state and Jinja expression, cancel without copying", async () => {
   const { remote, copied } = host("copyState", "copyTemplate", undefined);
-  for (let i = 0; i < 3; i++)
-    await inspectEntity(remote, leaf, () => true, false);
+  for (let i = 0; i < 3; i++) await inspectEntity(remote, leaf, unpinned);
   assert.deepEqual(copied, ["18.00", "{{ states('sensor.hall') }}"]);
 });
 
@@ -76,7 +81,7 @@ test("cancel a drilldown to return to the inspector, cancel the inspector to clo
     undefined,
     undefined,
   );
-  assert.equal(await inspectEntity(remote, leaf, () => true, false), undefined);
+  assert.equal(await inspectEntity(remote, leaf, unpinned), undefined);
   assert.equal(calls.length, 5);
   assert.deepEqual(copied, []);
 });
@@ -88,14 +93,17 @@ test("a home switch during the picker prevents a stale copy", async () => {
     active = false;
     return { action: "copyState" };
   });
-  await inspectEntity(remote, leaf, () => active, false);
+  await inspectEntity(remote, leaf, {
+    current: () => active,
+    pinned: false,
+  });
   assert.deepEqual(copied, []);
 });
 
 test("open entity search and expose device navigation only for a valid device", async () => {
   const { remote, calls } = host("openEntity", "openDevice", "openDevice");
   const inspect = (device?: string) =>
-    inspectEntity(remote, { ...leaf, device }, () => true, false);
+    inspectEntity(remote, { ...leaf, device }, unpinned);
   assert.equal(await inspect(), "openEntity");
   assert.ok(!calls[0].includes("openDevice"));
   assert.equal(await inspect("../invalid"), undefined);
@@ -114,10 +122,7 @@ test("open definitions only for managed entities or explicit local matches", asy
     const result = await inspectEntity(
       remote,
       { ...leaf, id },
-      () => true,
-      false,
-      true,
-      canOpen,
+      { ...unpinned, local: true, canOpen },
     );
     assert.equal(result, expected ? "definition" : undefined);
     assert.equal(
@@ -143,16 +148,14 @@ test("show the owning integration alongside location even without a current stat
       entity: undefined,
       disabled: true,
     },
-    () => true,
-    false,
+    unpinned,
   );
   await inspectEntity(
     remote,
     { ...room, integrations: ["custom_weather"] },
-    () => true,
-    false,
+    unpinned,
   );
-  await inspectEntity(remote, room, () => true, false);
+  await inspectEntity(remote, room, unpinned);
   assert.match(
     details[0],
     /Integration · Home Assistant \(homeassistant\) · Weather station · Patio/,
@@ -187,17 +190,14 @@ test("distinguish a same-name device from the entity and its assigned area", asy
     assert.equal(open?.description, "Hall · Sensor");
     return open;
   });
-  assert.equal(
-    await inspectEntity(remote, selected, () => true, false),
-    "openDevice",
-  );
+  assert.equal(await inspectEntity(remote, selected, unpinned), "openDevice");
 });
 
 test("the entity inspector offers Copilot only when enabled", async () => {
   const { remote } = host("explain", "explain");
-  assert.equal(await inspectEntity(remote, leaf, () => true, false), undefined);
+  assert.equal(await inspectEntity(remote, leaf, unpinned), undefined);
   assert.equal(
-    await inspectEntity(remote, leaf, () => true, false, false, false, true),
+    await inspectEntity(remote, leaf, { ...unpinned, copilot: true }),
     "explain",
   );
 });
@@ -219,7 +219,7 @@ test("Escape goes back to the action it came from, with the same search", async 
       label = row.label;
       return row;
     });
-    await inspectEntity(remote, leaf, () => true, false);
+    await inspectEntity(remote, leaf, unpinned);
     assert.deepEqual(starts, [
       ["", undefined],
       ["sta", label],
@@ -248,7 +248,7 @@ test("Escape from what to copy goes back to the same attribute", async () => {
     return items.find((item) => item.name === "temperature");
   });
   window.showQuickPick = () => undefined;
-  await inspectEntity(remote, leaf, () => true, false);
+  await inspectEntity(remote, leaf, unpinned);
   assert.deepEqual(starts, [
     ["", undefined],
     ["temp", "temperature"],

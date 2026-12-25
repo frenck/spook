@@ -1,15 +1,20 @@
-import { commands, type ExtensionContext, type Uri, window } from "vscode";
+import { commands, type ExtensionContext, Uri, window } from "vscode";
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { locale, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
-import { type HomeClock, homeFormat } from "../home-time.ts";
+import type { HomeClock } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { requireSpook } from "../too-old.ts";
 import { type EntityMatch, entityRuns, type RunMatch } from "./run-matches.ts";
-import { type RecordedVisit, runDuration, runTimestamp } from "./trace-data.ts";
+import {
+  preciseClock,
+  type RecordedVisit,
+  runDuration,
+  runTimestamp,
+} from "./trace-data.ts";
 
 function evidence(kind: EntityMatch["evidence"]) {
   switch (kind) {
@@ -23,21 +28,12 @@ function evidence(kind: EntityMatch["evidence"]) {
 }
 
 function visitChoices(home: HomeClock, visits: RecordedVisit[]) {
-  const clock = homeFormat(home, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    fractionalSecondDigits: 3,
-  });
+  const clock = preciseClock(home);
   const digits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 3 });
-  const totals = new Map<string, number>();
-  const seen = new Map<string, number>();
-  for (const { path } of visits) totals.set(path, (totals.get(path) ?? 0) + 1);
   return visits.map((visit, index) => {
     const { path, time } = visit;
-    const occurrence = (seen.get(path) ?? 0) + 1;
-    seen.set(path, occurrence);
-    const total = totals.get(path)!;
+    const again = visits.filter((other) => other.path === path);
+    const occurrence = again.indexOf(visit) + 1;
     // Intl formats milliseconds. Keep Home Assistant's remaining three
     // digits next to them, before any localized day period.
     const ms = Math.floor(time);
@@ -53,8 +49,8 @@ function visitChoices(home: HomeClock, visits: RecordedVisit[]) {
     return {
       label: t("Visit {0}", index + 1) + " · " + stamp,
       description:
-        total > 1
-          ? path + " · " + t("Occurrence {0} of {1}", occurrence, total)
+        again.length > 1
+          ? path + " · " + t("Occurrence {0} of {1}", occurrence, again.length)
           : path,
       visit,
     };
@@ -66,14 +62,13 @@ export function registerEntityInvestigation(
   current: () => Remote | undefined,
   entities: () => Promise<Entity[]> | undefined,
   draftHome: (uri: Uri) => string | undefined,
-
   open: (
     remote: Remote,
     target: RunMatch,
     visit?: RecordedVisit,
   ) => Promise<void>,
-  selected?: (node: unknown) => string | undefined,
-  nameOf?: (id: string) => string | undefined,
+  selected: (node: unknown) => string | undefined,
+  nameOf: (id: string) => string | undefined,
 ) {
   async function investigate(remote: Remote, id: string) {
     if (remote !== current()) return;
@@ -99,7 +94,7 @@ export function registerEntityInvestigation(
     }
     const picked = await window.showQuickPick(
       matches.map((match) => {
-        const name = nameOf?.(match.id);
+        const name = nameOf(match.id);
         const count = match.visits?.length ?? 0;
         const description = [
           t(match.run.outcome),
@@ -157,15 +152,9 @@ export function registerEntityInvestigation(
         const doc = editor?.document;
         if (
           node !== undefined &&
-          !(
-            doc &&
-            typeof node === "object" &&
-            node &&
-            "scheme" in node &&
-            node.toString() === doc.uri.toString()
-          )
+          !(node instanceof Uri && node.toString() === doc?.uri.toString())
         ) {
-          const id = selected?.(node);
+          const id = selected(node);
           if (id) await investigate(remote, id);
           return;
         }

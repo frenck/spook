@@ -15,8 +15,8 @@ import { reportError } from "../workspace/document-commands.ts";
 import { registerTryPanel } from "./panel.ts";
 import { type Editor, subjectAt, suggestedSubject } from "./subject.ts";
 
-// The question about the automation or script somebody is in, or whose alias
-// they point at.
+// The question about the automation or script at the cursor, or at the pointer
+// when that is on its alias.
 export function registerTry(
   current: () => Remote | undefined,
   data: () => HomeData | undefined,
@@ -66,7 +66,7 @@ export function registerTry(
   );
 
   // Asked from the summary above a difference, about its new version. That is
-  // the draft, or a change somebody suggested for it.
+  // the draft, or a change the chat suggested for it.
   async function compare(
     doc: TextDocument,
     suggested?: { uri: Uri; text: () => string | undefined },

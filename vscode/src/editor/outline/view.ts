@@ -36,27 +36,22 @@ function entityIcon(entity: Entity | undefined, known: boolean) {
   return "symbol-property";
 }
 
+// What a screen reader says after "State".
+function spokenState(entity: Entity) {
+  if (entity.state === "unknown") return t("Unknown");
+  if (entity.state === "unavailable") return t("unavailable");
+  return display(reading(entity));
+}
+
 function entityRow(item: TreeItem, id: string, uses: number, states: States) {
   const entity = states?.get(id);
-  const value = entity
-    ? display(reading(entity))
-    : states
-      ? t("No state")
-      : undefined;
+  let value = states && t("No state");
+  if (entity) value = display(reading(entity));
   const name = entity?.name && display(entity.name);
   const count = uses > 1 ? countText(uses, "{0} use", "{0} uses") : undefined;
   item.description = [value, name, count].filter(Boolean).join(" · ");
   if (value || count) {
-    const state = entity
-      ? t(
-          "State {0}",
-          entity.state === "unknown"
-            ? t("Unknown")
-            : entity.state === "unavailable"
-              ? t("unavailable")
-              : (value ?? ""),
-        )
-      : value;
+    const state = entity ? t("State {0}", spokenState(entity)) : value;
     item.accessibilityInformation = {
       label: [id, name !== id && name, state, count].filter(Boolean).join(", "),
     };
@@ -65,24 +60,22 @@ function entityRow(item: TreeItem, id: string, uses: number, states: States) {
   item.iconPath = new ThemeIcon(entityIcon(entity, !!states));
 }
 
+// The groups at the top start open, except those that come from the home.
+function collapsible({ id, children }: Node, atTop: boolean) {
+  if (!children.length) return TreeItemCollapsibleState.None;
+  return atTop && id !== "runs" && id !== "resolved-targets"
+    ? TreeItemCollapsibleState.Expanded
+    : TreeItemCollapsibleState.Collapsed;
+}
+
 export function createOutlineView() {
   const changes = new EventEmitter<undefined>();
   let shown: Model | undefined;
   let states: States;
 
   function getTreeItem(node: Node) {
-    const open =
-      node.id !== "runs" &&
-      node.id !== "resolved-targets" &&
-      shown?.nodes.includes(node);
-    const item = new TreeItem(
-      node.label,
-      !node.children.length
-        ? TreeItemCollapsibleState.None
-        : open
-          ? TreeItemCollapsibleState.Expanded
-          : TreeItemCollapsibleState.Collapsed,
-    );
+    const atTop = !!shown?.nodes.includes(node);
+    const item = new TreeItem(node.label, collapsible(node, atTop));
     item.id = node.id;
     item.description = node.description;
     item.iconPath = new ThemeIcon(node.icon);

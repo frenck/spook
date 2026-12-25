@@ -1,7 +1,7 @@
 import type { Remote } from "../../connection/session.ts";
 import type { Leaf } from "../explore/tree/inventory.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { RunMatch } from "../runs/run-matches.ts";
+import { foundRun, type RunMatch } from "../runs/run-matches.ts";
 import { registerWhyPanel } from "./panel.ts";
 import { lastDay } from "./period.ts";
 import type { Place } from "./story.ts";
@@ -17,18 +17,12 @@ export function registerWhy(
   const panel = registerWhyPanel(current, {
     data: actions.data,
     line: actions.line,
-    // The run itself is read when it opens. This is only what finds it.
     run: (remote, { id, key, runId, at }) =>
       actions.open(remote, {
         domain: "automation",
         id,
         key,
-        run: {
-          id: runId,
-          start: at,
-          outcome: "Unknown outcome",
-          failed: false,
-        },
+        run: foundRun({ id: runId, start: at }),
       }),
   });
 

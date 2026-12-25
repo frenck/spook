@@ -59,6 +59,7 @@ test("repairs and logs load side by side, with translations for the issue domain
 test("a failing half is unavailable while the other half still loads", async () => {
   const snapshot = await loadDiagnostics(
     client({ "system_log/list": () => logs }),
+    "en",
   );
   assert.deepEqual(snapshot.repairs, {
     status: "unavailable",
@@ -73,6 +74,7 @@ test("missing translations only cost the nice titles", async () => {
       "repairs/list_issues": () => issues,
       "system_log/list": () => [],
     }),
+    "en",
   );
   assert.equal(snapshot.repairs.status, "ready");
   assert.equal(
@@ -91,6 +93,7 @@ test("error codes are explained without echoing Home Assistant's message", async
         "repairs/list_issues": () => issues,
         "system_log/list": failing(code),
       }),
+      "en",
     );
     return section.status === "unavailable" ? section.reason : undefined;
   };
@@ -116,6 +119,7 @@ test("unexpected shapes are unavailable, not empty", async () => {
       "repairs/list_issues": () => ({ unexpected: true }),
       "system_log/list": () => ({ not: "a list" }),
     }),
+    "en",
   );
   assert.equal(snapshot.repairs.status, "unavailable");
   assert.equal(snapshot.logs.status, "unavailable");

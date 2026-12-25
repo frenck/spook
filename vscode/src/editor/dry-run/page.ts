@@ -107,7 +107,7 @@ function valueRow(value,shape){
   root.append(row.notes);
   return row;
 }
-// The rows stay the ones they are, so nobody loses their place while typing.
+// The rows stay the same elements, so typing in one goes on after an answer.
 function drawValues(values){
   const next=new Map();
   for(const value of values){

@@ -3,7 +3,8 @@ import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { can } from "../../../protocol/capabilities.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { mapping, mappings } from "../../../protocol/values.ts";
+import { consumerIds, consumerKinds, roleNames } from "./relationships.ts";
 import { unreadParts } from "./unread.ts";
 
 type Hit = {
@@ -15,25 +16,13 @@ type Hit = {
   possible: boolean;
 };
 
-const roles = {
-  starts: "Trigger",
-  checks: "Condition",
-  does: "Action",
-  shows: "Display",
-};
-
 function routes(through: unknown) {
   const paths = new Set<string>();
-  if (Array.isArray(through))
-    for (const way of through) {
-      if (
-        !mapping(way) ||
-        (way.kind !== "area" && way.kind !== "floor" && way.kind !== "label")
-      )
-        continue;
-      const label = displayName(way.name, displayName(way.id, ""));
-      if (label) paths.add(t(way.kind) + " " + label);
-    }
+  for (const { kind, name, id } of mappings(through)) {
+    if (kind !== "area" && kind !== "floor" && kind !== "label") continue;
+    const label = displayName(name, displayName(id, ""));
+    if (label) paths.add(t(kind) + " " + label);
+  }
   return [...paths];
 }
 
@@ -54,6 +43,7 @@ export async function xrayReferences(
   const hits: Hit[] = [];
   if (!validLinkId("entity", id) || !can(remote, "xray.browse"))
     return { hits, truncated: true };
+  // Without an answer the result says that it failed.
   const impact = await remote.client
     .request("spook/xray/impact", { entity_id: id })
     .catch(() => undefined);
@@ -67,19 +57,8 @@ export async function xrayReferences(
 
   const unread = unreadParts(impact.not_read);
   const seen = new Set<string>();
-  for (const group of [
-    "automation",
-    "script",
-    "scene",
-    "group",
-    "helper",
-    "template",
-    "dashboard",
-  ]) {
-    const rows = impact.uses[group];
-    if (!Array.isArray(rows)) continue;
-    for (const row of rows) {
-      if (!mapping(row) || typeof row.id !== "string") continue;
+  for (const group of consumerKinds)
+    for (const row of mappings(impact.uses[group])) {
       const direct = Array.isArray(row.entities) && row.entities.includes(id);
       const via = direct ? [] : routes(row.through);
       // A device target can act on a different entity of the same device.
@@ -90,30 +69,19 @@ export async function xrayReferences(
       )
         continue;
       if (possible) via.push(t("device"));
-      const role =
-        Object.entries(roles)
-          .filter(
-            ([key]) => Array.isArray(row.roles) && row.roles.includes(key),
-          )
-          .map(([, label]) => t(label))
-          .join(", ") || t("Reference");
-      const kind = group === "dashboard" ? "dashboard" : "entity";
-      const ids = group === "helper" ? row.id.split(", ") : [row.id];
-      for (const target of ids) {
-        if (
-          kind === "dashboard"
-            ? !/^[a-z0-9_-]+$/.test(target)
-            : !validLinkId("entity", target) || target === id
-        )
-          continue;
-        const key = kind + "/" + target;
-        if (seen.has(key)) continue;
+
+      const role = roleNames(row.roles) || t("Reference");
+      const consumers = consumerIds(group, row.id);
+      for (const { kind, id: consumer } of consumers) {
+        const key = kind + "/" + consumer;
+        if (consumer === id || seen.has(key)) continue;
         if (hits.length >= 500)
           return { hits, truncated: true, limited: true, unread };
         seen.add(key);
         hits.push({
-          name: ids.length === 1 ? displayName(row.name, target) : target,
-          id: target,
+          name:
+            consumers.length === 1 ? displayName(row.name, consumer) : consumer,
+          id: consumer,
           kind,
           role,
           ...(via.length ? { via: via.join(", ") } : {}),
@@ -121,6 +89,5 @@ export async function xrayReferences(
         });
       }
     }
-  }
   return { hits, truncated: unread.length > 0, unread };
 }

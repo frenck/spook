@@ -28,16 +28,15 @@ export type LocationDrop = (
 export function entityDrag(
   current: () => Remote | undefined,
   selected: (node: unknown) => string | undefined,
-  move?: LocationDrop,
+  move: LocationDrop,
 ): TreeDragAndDropController<unknown> {
   let drag: { handle: string; source: unknown; remote: Remote } | undefined;
   return {
-    dragMimeTypes: move ? [mime, locationMime] : [mime],
-    dropMimeTypes: move ? [locationMime] : [],
+    dragMimeTypes: [mime, locationMime],
+    dropMimeTypes: [locationMime],
     async handleDrop(target, transfer, token) {
       const expected = drag;
-      if (!move || !expected || !target || token.isCancellationRequested)
-        return;
+      if (!expected || !target || token.isCancellationRequested) return;
       const item = transfer.get(locationMime);
       if (
         !item ||
@@ -57,7 +56,7 @@ export function entityDrag(
       if (!remote) return;
       transfers.delete(remote);
       if (token.isCancellationRequested || !nodes.length) return;
-      if (move && nodes.length === 1) {
+      if (nodes.length === 1) {
         drag = { handle: crypto.randomUUID(), source: nodes[0], remote };
         transfer.set(locationMime, new DataTransferItem(drag.handle));
       }
@@ -80,8 +79,8 @@ export function multipleIds(text: string, offset: number, ids: string[]) {
   if (!/^[ \t]*(?:\r?\n|$)/.test(text.slice(offset))) return;
   const key = /^ *(?:- +)?(entity_id|entities): *$/.exec(before);
   const marker = /^( *)- +$/.exec(before);
-  if (!key && !marker) return;
-  const indent = key ? before.indexOf(key[1]) + 2 : marker![1].length;
+  const indent = key ? before.indexOf(key[1]) + 2 : marker?.[1].length;
+  if (indent === undefined) return;
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const prefix = newline + " ".repeat(indent) + "- ";
   const insert = (key ? prefix : "") + ids.join(prefix);

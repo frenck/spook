@@ -53,8 +53,10 @@ export function registerRunTimeline(
   let next = 0;
   let ids = new WeakMap<object, number>();
   function identity(value: object) {
-    if (!ids.has(value)) ids.set(value, ++next);
-    return ids.get(value)!;
+    const known = ids.get(value);
+    if (known !== undefined) return known;
+    ids.set(value, ++next);
+    return next;
   }
   // The host keeps command arguments for the visible timeline. An opaque
   // handle must never pin the remote client, draft text or a trace payload.
@@ -191,9 +193,9 @@ export function registerRunTimeline(
       },
     },
   );
-  return (uri?: Uri) => {
+  return () => {
     if (disposed) return;
-    if (!uri) ids = new WeakMap();
-    change.fire(uri);
+    ids = new WeakMap();
+    change.fire(undefined);
   };
 }

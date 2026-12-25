@@ -70,7 +70,7 @@ const actions: [key: string, label: string][] = [
 
 function action(row: Data) {
   const call = only(row, "action", "service");
-  if (typeof call === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(call))
+  if (typeof call === "string" && entityPattern.test(call))
     return call + entities(row, call);
   if (
     Object.hasOwn(row, "condition") ||

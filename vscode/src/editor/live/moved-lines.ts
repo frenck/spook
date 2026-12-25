@@ -8,7 +8,7 @@ type Change = Pick<
   "range" | "rangeOffset" | "rangeLength" | "text"
 >;
 
-const indentation = (text: string) => /^\s*/.exec(text)![0].length;
+const indentation = (text: string) => text.length - text.trimStart().length;
 
 const addedLines = ({ range: { start, end }, text }: Change) =>
   text.split("\n").length - 1 - (end.line - start.line);

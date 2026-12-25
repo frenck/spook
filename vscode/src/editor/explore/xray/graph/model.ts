@@ -17,7 +17,7 @@ export type GraphSide = {
   retry: boolean;
 };
 
-// How somebody left a page, for when they come back to it.
+// How a page was left, for when Back returns to it.
 export type GraphView = { query: string; scroll: number; key?: string };
 
 export type GraphModel = Record<SideName, GraphSide> & {

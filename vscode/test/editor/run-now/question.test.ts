@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { dryRunAnswer } from "../../../src/editor/dry-run/read-answer.ts";
-import { question, type Told } from "../../../src/editor/run-now/question.ts";
+import type { RunAnswer } from "../../../src/editor/dry-run/story.ts";
+import { question } from "../../../src/editor/run-now/question.ts";
 
 type Raw = Record<string, unknown>;
 
@@ -61,7 +62,7 @@ function told(
 }
 
 const ask = (
-  answer: Told | undefined,
+  answer: RunAnswer | undefined,
   more: Partial<Parameters<typeof question>[0]> = {},
 ) => question({ kind: "automation", answer, ...more });
 
@@ -756,7 +757,7 @@ test("reads the real answers of a home, and leaves no door out", async () => {
       "utf8",
     ),
   ) as { answers: Record<string, Raw> };
-  const answer = dryRunAnswer(answers.everything, "automation") as Told;
+  const answer = dryRunAnswer(answers.everything, "automation") as RunAnswer;
   const text = ask(answer);
 
   const doors = [...answer.run.doors, ...answer.run.mayReach];

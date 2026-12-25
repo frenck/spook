@@ -6,8 +6,8 @@ import type { RepairStep } from "../../../src/editor/diagnostics/repair-flow.ts"
 import { pageScript } from "../page-script.ts";
 
 test("repair prose renders lists and inline code without trusting integration markup", () => {
-  const html = detailHtml(
-    {
+  const html = detailHtml({
+    row: {
       type: "repair",
       item: {
         key: "test",
@@ -22,9 +22,8 @@ test("repair prose renders lists and inline code without trusting integration ma
         link: "https://example.org/help",
       },
     },
-    false,
-    1,
-  );
+    version: 1,
+  });
   assert.match(html, /<h1 dir="auto">Check <code>\/local\/<\/code>/);
   assert.ok(html.includes("<strong>Trace example</strong>"));
   assert.ok(!html.includes("/config/script"));
@@ -37,8 +36,8 @@ test("repair prose renders lists and inline code without trusting integration ma
 });
 
 test("multiline log messages and tracebacks remain literal and selectable", () => {
-  const html = detailHtml(
-    {
+  const html = detailHtml({
+    row: {
       type: "log",
       item: {
         key: "a",
@@ -49,9 +48,9 @@ test("multiline log messages and tracebacks remain literal and selectable", () =
         exception: "<button>error</button>",
       },
     },
-    true,
-    2,
-  );
+    version: 2,
+    canOpenYaml: true,
+  });
   assert.match(html, /<h1 dir="auto">test.logger<\/h1>/);
   assert.match(html, /<pre>first\n&lt;iframe&gt;<\/pre>/);
   assert.match(html, /&lt;button&gt;error/);
@@ -70,16 +69,12 @@ test("a repair goes on where somebody was, without taking the focus from elsewhe
     ignored: false,
   };
   function focused(flow: RepairStep, answered: boolean, inFront: boolean) {
-    const html = detailHtml(
-      { type: "repair", item },
-      false,
-      1,
-      false,
-      false,
-      undefined,
-      flow,
+    const html = detailHtml({
+      row: { type: "repair", item },
+      version: 1,
+      step: flow,
       answered,
-    );
+    });
     const went: string[] = [];
     let later: (() => void) | undefined;
     new Function(

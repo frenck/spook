@@ -1,16 +1,18 @@
 import { ViewColumn, type WebviewPanel, window, workspace } from "vscode";
 
-import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder } from "../../pages/ghost.ts";
+import { mapping } from "../../protocol/values.ts";
 import { tellAway } from "../away-notice.ts";
 import { chatEnabled } from "../copilot/chat.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import { helpFix } from "./chat.ts";
 import { detailHtml } from "./detail.ts";
+import type { DiagnosticLinks } from "./diagnostic-links.ts";
 import { repairTargets } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
+import type { DiagnosticsView } from "./diagnostics-view.ts";
 import { repairFlow, type RepairStep } from "./repair-flow.ts";
 
 export type OpenDocument = (
@@ -19,28 +21,14 @@ export type OpenDocument = (
   current: () => boolean,
 ) => Promise<void>;
 
-// What the panel needs of the list next to it, as it is at that moment.
-type List = {
-  readonly remote: Remote | undefined;
-  readonly away: Away | undefined;
-  find(generation: number, id: string): Node | undefined;
-  refresh(): Promise<void>;
-  openInHome(node?: Node): Promise<unknown>;
-  openLink(node: Node): Promise<unknown>;
-  openYaml?: (node: Node) => Promise<void>;
-  openDocument?: OpenDocument;
-};
-
 type Message = { version: unknown; action: unknown; values?: unknown };
 
 function isMessage(value: unknown): value is Message {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    "version" in value &&
-    "action" in value
-  );
+  return mapping(value) && "version" in value && "action" in value;
 }
+
+// What only the home can do. The rest also works while it is away.
+const needsHome = new Set<unknown>(["repair", "submit", "document", "home"]);
 
 function tellGone() {
   void window.showInformationMessage(
@@ -74,7 +62,11 @@ function sameRepair(before: Node, now: Node) {
 }
 
 // The details of one repair or log entry, and the steps to fix it.
-export function detailPanel(list: List) {
+export function detailPanel(
+  list: DiagnosticsView,
+  links: DiagnosticLinks,
+  openDocument: OpenDocument,
+) {
   let panel: WebviewPanel | undefined;
   let selection: Node | undefined;
   // Each paint has its own number. A button of an older one does nothing.
@@ -126,19 +118,20 @@ export function detailPanel(list: List) {
 
     selection = leaf;
     const { locations } = leaf;
-    panel.webview.html = detailHtml(
-      leaf.row,
-      !!(list.openYaml && locations && workspace.isTrusted),
-      ++sequence,
-      !!list.openDocument && workspace.isTrusted,
-      chatEnabled() && !welcome(leaf),
-      locations?.length === 1 && locations[0].line !== 1
-        ? locations[0].path + " · " + t("Line {0}", locations[0].line)
-        : undefined,
-      step ?? (ready(leaf) ? {} : undefined),
+    panel.webview.html = detailHtml({
+      row: leaf.row,
+      version: ++sequence,
+      canOpenYaml: !!locations && workspace.isTrusted,
+      canOpenDocument: workspace.isTrusted,
+      canAskCopilot: chatEnabled() && !welcome(leaf),
+      location:
+        locations?.length === 1 && locations[0].line !== 1
+          ? locations[0].path + " · " + t("Line {0}", locations[0].line)
+          : undefined,
+      step: step ?? (ready(leaf) ? {} : undefined),
       answered,
-      panel.webview,
-    );
+      webview: panel.webview,
+    });
   }
 
   function repair(selected: Node, live: Node, message: Message) {
@@ -165,8 +158,8 @@ export function detailPanel(list: List) {
 
   async function openSource(selected: Node, version: unknown) {
     const ref = selected.row?.type === "repair" && selected.row.item.document;
-    const { remote, openDocument } = list;
-    if (!ref || !remote || !openDocument || !workspace.isTrusted) return;
+    const { remote } = list;
+    if (!ref || !remote || !workspace.isTrusted) return;
 
     const matches = () => {
       const row = list.find(selected.generation, selected.id)?.row;
@@ -201,16 +194,12 @@ export function detailPanel(list: List) {
     // A repair that is done has left the list already.
     const selected = selection;
     const { action } = message;
-    if (step?.finished && action === "home") return list.openInHome();
+    if (step?.finished && action === "home") return links.openInHome();
 
     const live = list.find(selected.generation, selected.id);
     if (!live) return tellGone();
 
-    if (
-      list.away &&
-      ["repair", "submit", "document", "home"].includes(String(action))
-    )
-      return tellAway(list.away);
+    if (list.away && needsHome.has(action)) return tellAway(list.away);
 
     switch (action) {
       case "cancel":
@@ -228,11 +217,11 @@ export function detailPanel(list: List) {
         return openSource(selected, message.version);
       case "yaml":
         if (!workspace.isTrusted || !sameRow(live, selected)) return;
-        return list.openYaml?.(live);
+        return links.openYaml(live);
       case "home":
-        return list.openInHome(live);
+        return links.openInHome(live);
       case "learn":
-        return list.openLink(live);
+        return links.openLink(live);
     }
   }
 
@@ -246,10 +235,7 @@ export function detailPanel(list: List) {
     const view = window.createWebviewPanel(
       "spook.diagnostic",
       title,
-      {
-        viewColumn: ViewColumn.Active,
-        preserveFocus: false,
-      },
+      ViewColumn.Active,
       { enableScripts: true, localResourceRoots: ghostFolder() },
     );
     panel = view;

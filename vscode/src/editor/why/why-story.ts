@@ -90,8 +90,12 @@ function runRow(link: Fact, newer: Fact, speak: Speaker): Row {
   const name = id
     ? speak.entity(id)
     : display(text(link.called) ?? t("Unknown"), 80);
-  const row: Row = { text: speak.say(runWords(link, newer, name)), more: [] };
-  const more = (sentence: string) => row.more!.push(speak.say(sentence));
+  const details: Row["text"][] = [];
+  const row: Row = {
+    text: speak.say(runWords(link, newer, name)),
+    more: details,
+  };
+  const more = (sentence: string) => details.push(speak.say(sentence));
   if (!id)
     more(
       link.step === "script"
@@ -186,12 +190,12 @@ function triggerPlace(run: Fact) {
 }
 
 // Where it stops, and whether that is an answer or the end of the records.
-function endWords(answer: WhyAnswer, end: Fact, speak: Speaker) {
-  const last = answer.chain.at(-1)!;
+function endWords(chain: Fact[], end: Fact, speak: Speaker) {
   const at = moment(end.when);
   switch (end.kind) {
     case "trigger": {
-      const platform = mapping(last.trigger) && text(last.trigger.platform);
+      const { trigger } = chain[chain.length - 1];
+      const platform = mapping(trigger) && text(trigger.platform);
       return platform
         ? t(
             "That automation ran on its own trigger, of the type {0}.",
@@ -212,7 +216,7 @@ function endWords(answer: WhyAnswer, end: Fact, speak: Speaker) {
         : t("{0} asked for it.", display(called, 80));
     }
     case "device": {
-      const own = [...answer.chain]
+      const own = [...chain]
         .reverse()
         .find((link) => link.entity_id === end.entity_id && "to" in link);
       if (own?.to === "unavailable")
@@ -288,8 +292,11 @@ export function whyStory(answer: WhyAnswer, speak: Speaker): Story {
   });
   if (end)
     rows.push({
-      text: [endWords(answer, end, speak)],
-      line: end.kind === "trigger" ? triggerPlace(chain.at(-1)!) : undefined,
+      text: [endWords(chain, end, speak)],
+      line:
+        end.kind === "trigger"
+          ? triggerPlace(chain[chain.length - 1])
+          : undefined,
     });
 
   const notes = limitNotes(limits);

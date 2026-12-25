@@ -8,7 +8,7 @@ import { text, texts } from "../why/facts.ts";
 import type { Speaker } from "../why/speaker.ts";
 import { nodeAt } from "./config-path.ts";
 import type { Condition, Reason, Run } from "./facts.ts";
-import { mark, type Pretended, type Told, told } from "./told.ts";
+import { mark, type Pretence, type StepRow, stepRow } from "./step-row.ts";
 import { written } from "./words.ts";
 
 // Words a condition: whether it passes, what it saw, and what it has to be.
@@ -16,14 +16,14 @@ export function conditionWords({
   speak,
   config,
   run,
-  pretended,
+  pretence,
   words,
   stateAt,
 }: {
   speak: Speaker;
   config: Record<string, unknown>;
   run: Run;
-  pretended: Pretended;
+  pretence: Pretence;
   words: (reason: Reason) => string;
   // What the walk saw of an entity, at the step of a path.
   stateAt: (id: string, path: string) => string | undefined;
@@ -82,7 +82,7 @@ export function conditionWords({
         if (value && value.known !== "all") return [];
         const name = speak.entity(id) + " · " + display(attribute, 60);
         const held = value
-          ? mark(written(value.value), pretended.attribute(id, attribute))
+          ? mark(written(value.value), pretence.attribute(id, attribute))
           : t("(empty)");
         return [t("{0}: {1}", name, held) + "."];
       }
@@ -92,7 +92,7 @@ export function conditionWords({
         row.condition === "numeric_state"
           ? speak.measured(id, state)
           : speak.state(id, state);
-      const held = mark(shown, pretended.state(id));
+      const held = mark(shown, pretence.state(id));
       return [t("{0}: {1}", speak.entity(id), held) + "."];
     });
   }
@@ -141,9 +141,7 @@ export function conditionWords({
         ? text(checked.saw.value.now_time)
         : undefined;
     if (clock)
-      lines.push(
-        t("The time is {0}.", mark(clock.slice(0, 5), pretended.time)),
-      );
+      lines.push(t("The time is {0}.", mark(clock.slice(0, 5), pretence.time)));
     const rule =
       node === inFile &&
       scheduleRule(
@@ -161,19 +159,19 @@ export function conditionWords({
     return lines;
   }
 
-  function condition(checked: Condition): Told {
+  function condition(checked: Condition): StepRow {
     const rows = checked.parts.map(condition);
     const base = { rows, path: checked.path };
     const errors = checked.templateErrors.map(words);
     switch (checked.says) {
       case "yes":
         return {
-          ...told(t("Condition passes."), ...detail(checked), ...errors),
+          ...stepRow(t("Condition passes."), ...detail(checked), ...errors),
           ...base,
         };
       case "no":
         return {
-          ...told(
+          ...stepRow(
             checked.error
               ? t("Condition does not pass, because it goes wrong.")
               : t("Condition does not pass."),
@@ -185,7 +183,7 @@ export function conditionWords({
         };
       case "unknown":
         return {
-          ...told(
+          ...stepRow(
             t("Whether this condition passes is not known."),
             words(checked.why),
           ),
@@ -193,7 +191,7 @@ export function conditionWords({
         };
       case "skipped":
         return {
-          ...told(
+          ...stepRow(
             checked.because === "disabled"
               ? t("Condition is disabled, so it counts as passed.")
               : t("Condition is not looked at: the ones before it decide."),

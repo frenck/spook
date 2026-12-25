@@ -1,27 +1,25 @@
 import {
   commands,
+  Disposable,
   EventEmitter,
   type ExtensionContext,
-  ThemeIcon,
-  TreeItem,
-  TreeItemCollapsibleState,
+  type TreeView,
   window,
 } from "vscode";
 
-import { type Away, wasState } from "../../connection/away.ts";
+import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { countText, listText, locale, t } from "../../i18n.ts";
+import { t } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
 import { listenTo } from "../../protocol/events.ts";
-import { accessible } from "../accessibility.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
-import { homeClockNotice, homeMoment } from "../home-time.ts";
+import { homeClockNotice } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { tooOldMessage } from "../too-old.ts";
 import { askOwnership, type Ownership } from "../workspace/ownership.ts";
-import { canKeepMore, keepsSource, keepsText } from "./keep-more-runs.ts";
+import { canKeepMore } from "./keep-more-runs.ts";
 import {
   type Fold,
   foldRuns,
@@ -29,20 +27,12 @@ import {
   itemRuns,
   limitedText,
   type RunFilter,
-  runIcon,
   type RunItem,
   type RunList,
   type RunRow,
 } from "./run-list.ts";
 import type { RunMatch } from "./run-matches.ts";
-import { runDuration, runTimestamp } from "./trace-data.ts";
-
-type Row =
-  | Fold
-  | RunRow
-  | { kind: "note"; label: string }
-  // Below the oldest run of one item. Not every item is ours to change.
-  | { kind: "keeps"; item: RunItem; key: string; keeps: number; ours: boolean };
+import { type KeepsRow, type Row, rowItem } from "./run-rows.ts";
 
 const filters: Record<RunFilter, string> = {
   all: "Everything",
@@ -57,10 +47,367 @@ const nothing: Record<RunFilter, string> = {
     "None of the runs that Home Assistant still keeps was stopped by a condition.",
 };
 
-// A run that is still going says when it is done to nobody. Look at a few of
-// them at a time.
+// Home Assistant sends no event when a run is done. Look at a few of the ones
+// that are still going at a time.
 const recheck = 30_000;
 const together = 5;
+
+const note = (label: string): Row => ({ kind: "note", label });
+
+function rowsOf({ matches, limited }: RunList): Row[] {
+  return [
+    ...foldRuns(matches),
+    ...(limited ? [note(limitedText(matches.length))] : []),
+    ...(matches.length
+      ? [note(t("Home Assistant only has the runs it still keeps."))]
+      : []),
+  ];
+}
+
+// The runs of a home in the sidebar. The list is read when it comes on screen,
+// and stands still while it is there: only a refresh, or how a run ended,
+// changes it.
+class RecentRuns {
+  private readonly current: () => Remote | undefined;
+  private readonly nameOf: (id: string) => string | undefined;
+  private readonly change = new EventEmitter<Row | undefined>();
+  private readonly view: TreeView<Row>;
+  private readonly voice: ReturnType<typeof sidebarVoice>;
+
+  private remote?: Remote;
+  private away?: Away;
+  private filter: RunFilter = "all";
+  private list?: RunList;
+  private rows: Row[] = [];
+  // The rows of the home that is on screen. Two homes can have the same key, so
+  // a row of the one before opens nothing in this one.
+  private issued = new WeakSet<Row>();
+  private readonly opened = new Set<string>();
+  // What was read last, or tried to. A home that answers late is too late.
+  private reading?: object;
+  // Runs started since the list was read.
+  private newer = false;
+  private owners?: Promise<Map<string, Ownership>>;
+  private stopWatching?: () => void;
+  private timer?: ReturnType<typeof setTimeout>;
+  // Which of the runs that are still going to look at next.
+  private turn = 0;
+
+  constructor(
+    current: () => Remote | undefined,
+    nameOf: (id: string) => string | undefined,
+  ) {
+    this.current = current;
+    this.nameOf = nameOf;
+    this.view = window.createTreeView<Row>("spook.recentRuns", {
+      treeDataProvider: {
+        onDidChangeTreeData: this.change.event,
+        getTreeItem: (row) => this.treeItem(row),
+        getChildren: (row) => {
+          if (!row) return this.rows;
+          return row.kind === "fold" ? this.children(row) : [];
+        },
+      },
+    });
+    this.voice = sidebarVoice(this.view, 3, () => this.rows.length > 0);
+  }
+
+  // Everything that has to go with the extension, in the order it goes.
+  listen(): Disposable[] {
+    const { view } = this;
+    return [
+      view,
+      this.voice,
+      onHomeNames(() => this.describe()),
+      this.change,
+      view.onDidChangeVisibility(() => this.start()),
+      view.onDidExpandElement(({ element }) => {
+        if (element.kind === "fold") this.opened.add(element.item.id);
+      }),
+      view.onDidCollapseElement(({ element }) => {
+        if (element.kind === "fold") this.opened.delete(element.item.id);
+      }),
+      new Disposable(() => this.stop()),
+    ];
+  }
+
+  async refresh() {
+    if (this.away) return commands.executeCommand("spook.tryAgain");
+    this.stopTimer();
+    const home = this.remote;
+    const attempt = (this.reading = {});
+    this.describe();
+    if (!home || home !== this.current() || !this.view.visible) return;
+    if (!can(home, "recent.runs")) {
+      this.voice.say(tooOldMessage("recentRuns"));
+      return;
+    }
+
+    const answer = await homeRuns(home, this.filter).catch(() => undefined);
+    // Hidden, away or another home. What is there now stays as it is.
+    if (attempt !== this.reading || home !== this.current()) return;
+    if (!answer) {
+      this.voice.say(t("Could not load the runs. Refresh to retry."));
+      return;
+    }
+    this.list = answer;
+    this.owners = undefined;
+    this.newer = false;
+    this.rows = this.issue(rowsOf(answer));
+    this.describe();
+    this.voice.say(
+      this.rows.length ? homeClockNotice(home) : t(nothing[this.filter]),
+    );
+    this.change.fire(undefined);
+    this.recheckLater();
+  }
+
+  async chooseFilter() {
+    if (this.away) return tellAway(this.away);
+    const home = this.remote;
+    if (!home || home !== this.current()) return;
+    const picked = await window.showQuickPick(
+      (Object.keys(filters) as RunFilter[]).map((choice) => ({
+        label: t(filters[choice]),
+        description: choice === this.filter ? t("Current") : undefined,
+        choice,
+      })),
+      { title: t("Filter Recent Runs") },
+    );
+    if (!picked || picked.choice === this.filter) return;
+    if (home !== this.current() || home !== this.remote || this.away) return;
+    this.filter = picked.choice;
+    await this.refresh();
+  }
+
+  // Does something with a row, over the connection of now. A row can outlive
+  // the connection it came over, and still belongs to the same home.
+  async act(row: Row, work: (home: Remote) => Promise<unknown>) {
+    if (this.away) {
+      void tellAway(this.away);
+      return;
+    }
+    const home = this.remote;
+    if (!home || home !== this.current() || !this.issued.has(row)) return;
+    try {
+      await takingItsTime(work(home));
+    } catch (error) {
+      if (home === this.current())
+        showFailure(error, t("Could not open this automation or script."));
+    }
+  }
+
+  ownersOf(home: Remote) {
+    const asked = (this.owners ??= askOwnership(home).catch((error) => {
+      // No answer is not the same as a home where everything can be changed.
+      if (this.owners === asked) this.owners = undefined;
+      throw error;
+    }));
+    return asked;
+  }
+
+  // Another connection, the same one with other names, or none for a while.
+  connect(lost?: Away) {
+    if (lost && this.remote?.home === lost.home) {
+      this.away = lost;
+      this.stop();
+      this.change.fire(undefined);
+      return;
+    }
+
+    const next = this.current();
+    const isBack = !!this.away && next?.home === this.remote?.home;
+    this.away = undefined;
+    if (next?.home !== this.remote?.home) {
+      this.forget();
+      this.change.fire(undefined);
+    }
+    const isSame = next === this.remote && !isBack;
+    this.remote = next;
+    if (isBack && this.list && next) {
+      this.resume(next);
+      return;
+    }
+    // Names come in while a home starts. The rows stay where they are.
+    if (isSame) this.change.fire(undefined);
+    if (!isSame || !this.stopWatching) this.start();
+    this.describe();
+  }
+
+  // The rows are as they were before the home was away. What happened since is
+  // a refresh away, except for how the runs that were still going ended.
+  private resume(home: Remote) {
+    this.stop();
+    this.newer = true;
+    this.describe();
+    this.change.fire(undefined);
+    if (!this.view.visible) return;
+    this.reading = {};
+    this.watch(home);
+    void this.finish().then(() => this.recheckLater());
+  }
+
+  // Runs are only read while the list is on screen.
+  private start() {
+    if (this.away) return;
+    this.stop();
+    const { remote } = this;
+    if (!remote || remote !== this.current() || !this.view.visible) return;
+    this.watch(remote);
+    void this.refresh();
+  }
+
+  private stop() {
+    this.reading = undefined;
+    this.stopTimer();
+    this.stopWatching?.();
+    this.stopWatching = undefined;
+  }
+
+  private stopTimer() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  private forget() {
+    this.stop();
+    this.rows = [];
+    this.list = undefined;
+    this.owners = undefined;
+    this.newer = false;
+    this.filter = "all";
+    this.opened.clear();
+    this.issued = new WeakSet();
+    this.voice.say();
+  }
+
+  private watch(home: Remote) {
+    const started = ["automation_triggered", "script_started"];
+    this.stopWatching = listenTo(home.client, started, () => {
+      if (this.newer || !this.list || home !== this.current()) return;
+      this.newer = true;
+      this.describe();
+    });
+  }
+
+  private describe() {
+    const { remote, filter } = this;
+    this.view.description =
+      [
+        remote && homeName(remote),
+        filter !== "all" && t(filters[filter]),
+        this.newer && t("Refresh for newer runs"),
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined;
+  }
+
+  private treeItem(row: Row) {
+    const { remote, away } = this;
+    return rowItem(
+      row,
+      remote && {
+        home: remote,
+        away,
+        nameOf: ({ id }) => this.nameOf(id) ?? id,
+        isOpen: ({ item }) => this.opened.has(item.id),
+      },
+    );
+  }
+
+  private issue(rows: Row[]) {
+    for (const row of rows) this.issued.add(row);
+    return rows;
+  }
+
+  private async children(fold: Fold): Promise<Row[]> {
+    if (!this.issued.has(fold)) return [];
+    const runs = this.issue(
+      fold.runs.map((match) => ({ kind: "run", match, folded: true })),
+    );
+    const last = await this.keepsRow(fold);
+    if (!this.issued.has(fold)) return [];
+    return last ? [...runs, ...this.issue([last])] : runs;
+  }
+
+  private async keepsRow(fold: Fold): Promise<KeepsRow | undefined> {
+    const { list, remote } = this;
+    const { item, runs } = fold;
+    // Runs that are not in here can be older than the last one that is.
+    if (this.away || !remote || !list || list.limited || this.filter !== "all")
+      return;
+    const keeps = list.keeps.get(item.id);
+    if (keeps === undefined || !canKeepMore(keeps)) return;
+
+    // Without the owners there is no row to offer, and the runs are all there.
+    const owners = await this.ownersOf(remote).catch(() => undefined);
+    const source = owners?.get(item.id)?.source;
+    if (!source) return;
+    const managed = source === "managed";
+    return { kind: "keeps", item, key: runs[0].key, keeps, managed };
+  }
+
+  private unfinished() {
+    return this.rows.filter(
+      (row): row is RunRow =>
+        row.kind === "run" && row.match.run.outcome === "Running",
+    );
+  }
+
+  private recheckLater() {
+    // Without a reading, this stopped while an answer was on its way.
+    if (this.timer || !this.reading || this.away || !this.view.visible) return;
+    if (!this.unfinished().length) return;
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      void this.finish().then(() => this.recheckLater());
+    }, recheck);
+  }
+
+  // Only says what became of a run, on the line it already has.
+  private async finish() {
+    const home = this.remote;
+    if (!home || home !== this.current()) return;
+
+    // One answer has every run of an item.
+    const items = new Map<string, RunRow[]>();
+    for (const row of this.unfinished()) {
+      const item = row.match.domain + "." + row.match.key;
+      items.set(item, [...(items.get(item) ?? []), row]);
+    }
+    const open = [...items.values()];
+    const batch = Array.from(
+      { length: Math.min(together, open.length) },
+      (_, index) => open[(this.turn + index) % open.length],
+    );
+    this.turn += together;
+    await Promise.all(batch.map((rows) => this.finishItem(home, rows)));
+  }
+
+  private async finishItem(home: Remote, rows: RunRow[]) {
+    const attempt = this.reading;
+    const [{ match: item }] = rows;
+    // A run that cannot be read again stays in the list as it was.
+    const answer = await itemRuns(home, item, item.key).catch(() => undefined);
+    if (!answer || attempt !== this.reading) return;
+    if (this.away || home !== this.current()) return;
+
+    for (const row of rows) {
+      const { match } = row;
+      const now = answer.matches.find(({ run }) => run.id === match.run.id);
+      if (now?.run.outcome === "Running") continue;
+      // Older than what is in the answer, so it can still be there.
+      if (!now && answer.limited) continue;
+
+      // How a run ended that is no longer kept, is not known.
+      row.match = now ?? {
+        ...match,
+        run: { ...match.run, outcome: "Unknown outcome" },
+      };
+      this.change.fire(row);
+    }
+  }
+}
 
 export function registerRecentRuns(
   context: ExtensionContext,
@@ -75,452 +422,34 @@ export function registerRecentRuns(
     keeps: number,
   ) => Promise<void>,
 ) {
-  const change = new EventEmitter<Row | undefined>();
-  let remote: Remote | undefined;
-  let away: Away | undefined;
-  let filter: RunFilter = "all";
-  let rows: Row[] = [];
-  let list: RunList | undefined;
-  // What was read last, or tried to. A home that answers late is too late.
-  let reading: object | undefined;
-  // Nothing moves while somebody looks. This says that there is more.
-  let newer = false;
-  const opened = new Set<string>();
-  // The rows of the home that is on screen. Two homes can have the same key, so
-  // a row of the one before opens nothing in this one.
-  let issued = new WeakSet<Row>();
-  let owners: Promise<Map<string, Ownership>> | undefined;
-  let stopWatching: (() => void) | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const recent = new RecentRuns(current, nameOf);
 
-  function ownersOf(home: Remote) {
-    const asked = (owners ??= askOwnership(home).catch((error) => {
-      // No answer is not the answer that nobody owns anything.
-      if (owners === asked) owners = undefined;
-      throw error;
-    }));
-    return asked;
-  }
-
-  function name({ id }: RunItem) {
-    return nameOf(id) ?? id;
-  }
-
-  function outcome({ run }: RunMatch) {
-    // Every other outcome is recorded, so it stays true.
-    return wasState(t(run.outcome), run.outcome === "Running" && !!away);
-  }
-
-  function runRow(home: Remote, row: RunRow) {
-    const { match } = row;
-    const { run } = match;
-    const moment = homeMoment(home, run.start);
-    const duration = runDuration(run);
-    const item = row.folded
-      ? new TreeItem(outcome(match))
-      : new TreeItem(name(match));
-    item.id = "run/" + match.id + "/" + run.id;
-    item.contextValue = "spook.recordedRun";
-    item.description = [
-      !row.folded && outcome(match),
-      moment,
-      duration,
-      row.folded && run.trigger,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const details = [
-      name(match),
-      name(match) !== match.id && match.id,
-      outcome(match),
-      runTimestamp(home, run),
-      duration ??
-        (run.outcome === "Running" ? undefined : t("Duration unavailable")),
-      run.trigger ?? t("Trigger unavailable"),
-    ].filter(Boolean);
-    item.tooltip = details.join("\n");
-    item.accessibilityInformation = accessible(...details);
-    item.iconPath = new ThemeIcon(runIcon(match));
-    item.command = {
-      command: "spook.openRecordedRun",
-      title: t("Open Recorded Run"),
-      arguments: [row],
-    };
-    return item;
-  }
-
-  function foldRow(home: Remote, fold: Fold) {
-    const item = new TreeItem(
-      name(fold.item),
-      opened.has(fold.item.id)
-        ? TreeItemCollapsibleState.Expanded
-        : TreeItemCollapsibleState.Collapsed,
-    );
-    item.id = "fold/" + fold.item.id;
-    item.contextValue = "spook.foldedRuns";
-    item.description = countText(
-      fold.runs.length,
-      "{0} time, last at {1}",
-      "{0} times, last at {1}",
-      homeMoment(home, fold.runs[0].run.start),
-    );
-    const counts = new Map<string, number>();
-    for (const match of fold.runs)
-      counts.set(outcome(match), (counts.get(outcome(match)) ?? 0) + 1);
-    const breakdown = listText(
-      [...counts].map(
-        ([label, count]) => label + " ×" + count.toLocaleString(locale),
-      ),
-    );
-    const details = [
-      name(fold.item),
-      name(fold.item) !== fold.item.id && fold.item.id,
-      item.description,
-      breakdown,
-    ];
-    item.tooltip = details.filter(Boolean).join("\n");
-    item.accessibilityInformation = accessible(...details);
-    item.iconPath = new ThemeIcon("history");
-    return item;
-  }
-
-  function treeItem(row: Row) {
-    if (row.kind === "note") return new TreeItem(row.label);
-    if (row.kind === "keeps") {
-      const sentence = keepsText(row.item.domain, row.keeps);
-      if (row.ours) {
-        const item = new TreeItem(t("Keep More Runs…"));
-        item.description = item.tooltip = sentence;
-        item.accessibilityInformation = accessible(
-          item.label as string,
-          sentence,
-        );
-        item.iconPath = new ThemeIcon("add");
-        item.command = {
-          command: "spook.keepMoreRuns",
-          title: t("Keep More Runs…"),
-          arguments: [row],
-        };
-        return item;
-      }
-
-      const item = new TreeItem(sentence);
-      item.tooltip = keepsSource();
-      item.accessibilityInformation = accessible(sentence, item.tooltip);
-      item.command = {
-        command: "spook.editRunDocument",
-        title: t("Open YAML File"),
-        arguments: [row],
-      };
-      return item;
-    }
-    if (!remote) return new TreeItem("");
-    return row.kind === "fold" ? foldRow(remote, row) : runRow(remote, row);
-  }
-
-  function issue(given: Row[]) {
-    for (const row of given) issued.add(row);
-    return given;
-  }
-
-  async function children(fold: Fold): Promise<Row[]> {
-    if (!issued.has(fold)) return [];
-    const runs = issue(
-      fold.runs.map((match) => ({ kind: "run", match, folded: true })),
-    );
-    const keeps = list?.keeps.get(fold.item.id);
-    const home = remote;
-    // Runs that are not in here can be older than the last one that is.
-    if (away || !home || !list || list.limited || filter !== "all") return runs;
-    if (keeps === undefined || !canKeepMore(keeps)) return runs;
-
-    const known = await ownersOf(home).catch(() => undefined);
-    const source = known?.get(fold.item.id)?.source;
-    if (!issued.has(fold)) return [];
-    if (!source) return runs;
-    const last: Row = {
-      kind: "keeps",
-      item: fold.item,
-      key: fold.runs[0].key,
-      keeps,
-      ours: source === "managed",
-    };
-    return [...runs, ...issue([last])];
-  }
-
-  const view = window.createTreeView<Row>("spook.recentRuns", {
-    treeDataProvider: {
-      onDidChangeTreeData: change.event,
-      getTreeItem: treeItem,
-      getChildren: (row) =>
-        !row ? rows : row.kind === "fold" ? children(row) : [],
-    },
-  });
-  const voice = sidebarVoice(view, 3, () => rows.length > 0);
-
-  function describe() {
-    view.description =
-      [
-        remote && homeName(remote),
-        filter !== "all" && t(filters[filter]),
-        newer && t("Refresh for newer runs"),
-      ]
-        .filter(Boolean)
-        .join(" · ") || undefined;
-  }
-
-  function layOut(answer: RunList) {
-    const notes: Row[] = [];
-    if (answer.limited)
-      notes.push({
-        kind: "note",
-        label: limitedText(answer.matches.length),
-      });
-    if (answer.matches.length)
-      notes.push({
-        kind: "note",
-        label: t("Home Assistant only has the runs it still keeps."),
-      });
-    return [...foldRuns(answer.matches), ...notes];
-  }
-
-  async function refresh() {
-    if (away) return commands.executeCommand("spook.tryAgain");
-    clearTimeout(timer);
-    timer = undefined;
-    const home = remote;
-    const attempt = (reading = {});
-    describe();
-    if (!home || home !== current() || !view.visible) return;
-    if (!can(home, "recent.runs")) {
-      voice.say(tooOldMessage("recentRuns"));
-      return;
-    }
-
-    const answer = await homeRuns(home, filter).catch(() => undefined);
-    // Hidden, away or another home. What is there now stays as it is.
-    if (attempt !== reading || home !== current()) return;
-    if (!answer) {
-      voice.say(t("Could not load the runs. Refresh to retry."));
-      return;
-    }
-    list = answer;
-    owners = undefined;
-    newer = false;
-    rows = issue(layOut(answer));
-    describe();
-    voice.say(rows.length ? homeClockNotice(home) : t(nothing[filter]));
-    change.fire(undefined);
-    recheckLater();
-  }
-
-  function unfinished() {
-    return rows.filter(
-      (row): row is RunRow =>
-        row.kind === "run" && row.match.run.outcome === "Running",
-    );
-  }
-
-  function recheckLater() {
-    // Without a reading, this stopped while an answer was on its way.
-    if (timer || !reading || away || !view.visible || !unfinished().length)
-      return;
-    timer = setTimeout(() => {
-      timer = undefined;
-      void finish().then(recheckLater);
-    }, recheck);
-  }
-
-  // Only says what became of a run, on the line it already has.
-  let turn = 0;
-  async function finish() {
-    const home = remote;
-    const attempt = reading;
-    if (!home || home !== current()) return;
-
-    // One answer has every run of an item.
-    const items = new Map<string, RunRow[]>();
-    for (const row of unfinished()) {
-      const item = row.match.domain + "." + row.match.key;
-      items.set(item, [...(items.get(item) ?? []), row]);
-    }
-    const open = [...items.values()];
-    const batch = Array.from(
-      { length: Math.min(together, open.length) },
-      (_, index) => open[(turn + index) % open.length],
-    );
-    turn += together;
-    await Promise.all(
-      batch.map(async (going) => {
-        const [{ match: item }] = going;
-        const answer = await itemRuns(home, item, item.key).catch(
-          () => undefined,
-        );
-        if (!answer || attempt !== reading || away || home !== current())
-          return;
-        for (const row of going) {
-          const { match } = row;
-          const now = answer.matches.find(({ run }) => run.id === match.run.id);
-          if (now?.run.outcome === "Running") continue;
-          // Older than what is in the answer, so it can still be there.
-          if (!now && answer.limited) continue;
-
-          // No longer kept, so nobody can say how it ended.
-          row.match = now ?? {
-            ...match,
-            run: { ...match.run, outcome: "Unknown outcome" },
-          };
-          change.fire(row);
-        }
-      }),
-    );
-  }
-
-  function watch(home: Remote) {
-    const started = ["automation_triggered", "script_started"];
-    return listenTo(home.client, started, () => {
-      if (newer || !list || home !== current()) return;
-      newer = true;
-      describe();
-    });
-  }
-
-  function rest() {
-    reading = undefined;
-    clearTimeout(timer);
-    timer = undefined;
-    stopWatching?.();
-    stopWatching = undefined;
-  }
-
-  function forget() {
-    rest();
-    rows = [];
-    list = undefined;
-    owners = undefined;
-    newer = false;
-    filter = "all";
-    opened.clear();
-    issued = new WeakSet();
-    voice.say();
-  }
-
-  // Nothing reads runs for a list that nobody sees.
-  function visibility() {
-    if (away) return;
-    rest();
-    if (!remote || remote !== current() || !view.visible) return;
-    stopWatching = watch(remote);
-    void refresh();
-  }
-
-  async function filterRuns() {
-    if (away) return tellAway(away);
-    const home = remote;
-    if (!home || home !== current()) return;
-    const picked = await window.showQuickPick(
-      (Object.keys(filters) as RunFilter[]).map((choice) => ({
-        label: t(filters[choice]),
-        description: choice === filter ? t("Current") : undefined,
-        choice,
-      })),
-      { title: t("Filter Recent Runs") },
-    );
-    if (!picked || picked.choice === filter) return;
-    if (home !== current() || home !== remote || away) return;
-    filter = picked.choice;
-    await refresh();
-  }
-
-  // A row can outlive its connection. It still belongs to the same home.
-  function usable() {
-    if (away) {
-      void tellAway(away);
-      return;
-    }
-    return remote === current() ? remote : undefined;
-  }
-
-  async function act(row: Row, work: (home: Remote) => Promise<unknown>) {
-    const home = usable();
-    if (!home || !issued.has(row)) return;
-    try {
-      await takingItsTime(work(home));
-    } catch (error) {
-      if (home === current())
-        showFailure(error, t("Could not open this automation or script."));
-    }
+  async function editItem(home: Remote, item: RunItem) {
+    const source = (await recent.ownersOf(home)).get(item.id)?.source;
+    if (home === current()) await edit(home, item, source === "file");
   }
 
   context.subscriptions.push(
-    view,
-    voice,
-    onHomeNames(describe),
-    change,
-    view.onDidChangeVisibility(visibility),
-    view.onDidExpandElement(({ element }) => {
-      if (element.kind === "fold") opened.add(element.item.id);
-    }),
-    view.onDidCollapseElement(({ element }) => {
-      if (element.kind === "fold") opened.delete(element.item.id);
-    }),
-    commands.registerCommand("spook.refreshRecentRuns", refresh),
-    commands.registerCommand("spook.filterRecentRuns", filterRuns),
-    commands.registerCommand("spook.openRecordedRun", (row?: Row) =>
-      row?.kind === "run"
-        ? act(row, (home) => open(home, row.match))
-        : undefined,
+    ...recent.listen(),
+    commands.registerCommand("spook.refreshRecentRuns", () => recent.refresh()),
+    commands.registerCommand("spook.filterRecentRuns", () =>
+      recent.chooseFilter(),
     ),
+    commands.registerCommand("spook.openRecordedRun", (row?: Row) => {
+      if (row?.kind !== "run") return;
+      return recent.act(row, (home) => open(home, row.match));
+    }),
     commands.registerCommand("spook.editRunDocument", (row?: Row) => {
       if (!row || row.kind === "note") return;
-      return act(row, async (home) => {
-        const item = row.kind === "run" ? row.match : row.item;
-        const source = (await ownersOf(home)).get(item.id)?.source;
-        if (home === current()) await edit(home, item, source === "file");
-      });
+      const item = row.kind === "run" ? row.match : row.item;
+      return recent.act(row, (home) => editItem(home, item));
     }),
     // Not contributed: the line below the oldest run has it.
-    commands.registerCommand("spook.keepMoreRuns", (row?: Row) =>
-      row?.kind === "keeps" && row.ours
-        ? act(row, (home) => keepMore(home, row.item, row.key, row.keeps))
-        : undefined,
-    ),
-    { dispose: rest },
+    commands.registerCommand("spook.keepMoreRuns", (row?: Row) => {
+      if (row?.kind !== "keeps" || !row.managed) return;
+      const { item, key, keeps } = row;
+      return recent.act(row, (home) => keepMore(home, item, key, keeps));
+    }),
   );
-
-  return (lost?: Away) => {
-    if (lost && remote?.home === lost.home) {
-      away = lost;
-      rest();
-      change.fire(undefined);
-      return;
-    }
-
-    const next = current();
-    const back = !!away && next?.home === remote?.home;
-    away = undefined;
-    if (next?.home !== remote?.home) {
-      forget();
-      change.fire(undefined);
-    }
-    const same = next === remote && !back;
-    remote = next;
-    if (back && list && next) {
-      // The rows are as somebody left them. What happened since is a refresh
-      // away, except for how the runs that were still going ended.
-      rest();
-      newer = true;
-      describe();
-      change.fire(undefined);
-      if (!view.visible) return;
-      reading = {};
-      stopWatching = watch(next);
-      void finish().then(recheckLater);
-      return;
-    }
-    // Names come in while a home starts. The rows stay where they are.
-    if (same) change.fire(undefined);
-    if (!same || !stopWatching) visibility();
-    describe();
-  };
+  return (lost?: Away) => recent.connect(lost);
 }

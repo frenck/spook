@@ -104,7 +104,10 @@ test("inspector pairs translated integration and domain names with literal IDs",
     capabilities: [] as string[],
   });
 
-  await inspectEntity(remote, lamp, () => true, false);
+  await inspectEntity(remote, lamp, {
+    current: () => true,
+    pinned: false,
+  });
 
   const copy = items.find((item) => item.action === "copy");
   assert.equal(copy?.description, "light.keuken_plafond");

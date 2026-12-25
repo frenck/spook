@@ -11,6 +11,15 @@ export function around(path: string) {
     .filter((step) => step.includes("/"));
 }
 
+// Of the first step that has one. With the steps of around(), that is the step
+// itself, or the smallest one around it that is in the text.
+export function closestSpan(spans: Map<string, Span>, steps: string[]) {
+  for (const step of steps) {
+    const span = spans.get(step);
+    if (span) return span;
+  }
+}
+
 // Where a step of the answer is in the text of now. A path only counts steps,
 // so when the text changed, the whole step has to be the same one still.
 export function stepSpan(asked: string, now: string, kind: Kind, path: string) {
@@ -27,10 +36,7 @@ export function stepSpan(asked: string, now: string, kind: Kind, path: string) {
     )
       return;
   }
-  for (const step of steps) {
-    const span = spans.get(step);
-    if (span) return span;
-  }
+  return closestSpan(spans, steps);
 }
 
 // Home Assistant names them the way they are written today.
@@ -48,6 +54,7 @@ export function problemSpan(
   try {
     locate = validationLocations(text);
   } catch {
+    // A draft can be halfway a change. The problem then has no line.
     return;
   }
   const [first, ...rest] = path;

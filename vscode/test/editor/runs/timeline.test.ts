@@ -9,8 +9,10 @@ import { fakeRemote } from "../../home.ts";
 
 const { workspace, commands, window } = fakeVscode();
 fakeModule((name) => name.endsWith("/trace-viewer.ts"), {
-  registerTraceViewer: () => (recording: { run: { id: string } }) =>
-    window.shown.push(recording.run.id),
+  registerTraceViewer: () => ({
+    show: (recording: { run: { id: string } }) =>
+      window.shown.push(recording.run.id),
+  }),
 });
 const { registerRunTimeline } =
   await import("../../../src/editor/runs/timeline.ts");

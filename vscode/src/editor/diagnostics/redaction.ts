@@ -42,6 +42,7 @@ function secretQueryKey(key: string) {
   try {
     return sensitiveQuery.test(decodeURIComponent(key));
   } catch {
+    // A name that cannot be read can be the name of a secret.
     return true;
   }
 }
@@ -108,7 +109,7 @@ export function clip(text: string, limit: number) {
 }
 
 // One line for a tree row: the first line with something on it.
-export function headline(text: string, limit = 120) {
+export function headline(text: string, limit: number) {
   const line = redact(text)
     .split(/\r?\n/)
     .map((part) => part.trim())

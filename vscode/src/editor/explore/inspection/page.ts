@@ -9,16 +9,28 @@ import type { Leaf } from "../tree/inventory.ts";
 import { chartScript, chartStyles } from "./chart.ts";
 import { inspectionStyles, interactions } from "./page-ui.ts";
 
-export function page(
-  home: string,
-  title: string,
-  id: string,
-  leaves: Leaf[],
-  device: boolean,
-  folders: boolean,
-  location: string,
-  webview?: Webview,
-) {
+// Until the page has the icon of an entity, and when there is none.
+const fallbackSymbol = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12" fill-rule="evenodd"/></svg>`;
+
+export function page({
+  home,
+  title,
+  id,
+  leaves,
+  device,
+  folders,
+  location,
+  webview,
+}: {
+  home: string;
+  title: string;
+  id: string;
+  leaves: Leaf[];
+  device: boolean;
+  folders: boolean;
+  location: string;
+  webview?: Webview;
+}) {
   const nonce = crypto.randomUUID();
   const leaf = leaves[0];
   const copy = device ? htmlText("Copy device ID") : htmlText("Copy entity ID");
@@ -35,7 +47,7 @@ export function page(
       ? drawGhost(webview, ["asleep"], "asleep")
       : undefined;
   return `<!doctype html>
-<html lang="${locale}">${pageHead({ nonce, title, style: inspectionStyles + chartStyles, policy: ghost?.policy })}
+<html lang="${locale}">${pageHead({ nonce, title, style: device ? inspectionStyles : inspectionStyles + chartStyles, policy: ghost?.policy })}
 <body><main>
 <header><div class="kicker">${device ? htmlText("Device") : htmlText("Entity")} · <span id="home-name">${escape(home)}</span></div><div role="status" id="status">${htmlText("Connecting…")}</div></header>
 <div class="hero"><div class="identity"><h1>${escape(title)}</h1>
@@ -49,12 +61,12 @@ ${device ? "" : '<strong id="state"></strong>'}</div>
 <span></span>
 ${device ? "" : `<button data-action="watch" id="watch">${htmlText("Watch")}</button>`}
 <button data-action="home">Home Assistant</button></nav>
-<template id="logo">${homeAssistantLogo}</template><template id="fallback"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12" fill-rule="evenodd"/></svg></template>
+<template id="logo">${homeAssistantLogo}</template><template id="fallback">${fallbackSymbol}</template>
 <section id="overview" role="tabpanel" aria-labelledby="overview-tab">
 ${
   device
     ? `<h2>${htmlText("Entities")} · ${leaves.length}</h2>
-${leaves.map((item, i) => `<button class="row member" data-index="${i}"><i class="symbol" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12" fill-rule="evenodd"/></svg></i><span>${escape(item.name)}<small>${escape(item.id)}</small></span><b></b></button>`).join("") || `<div class="nothing"><p>${htmlText("No entities registered.")}</p>${ghost?.html}</div>`}`
+${leaves.map((item, i) => `<button class="row member" data-index="${i}"><i class="symbol" aria-hidden="true">${fallbackSymbol}</i><span>${escape(item.name)}<small>${escape(item.id)}</small></span><b></b></button>`).join("") || `<div class="nothing"><p>${htmlText("No entities registered.")}</p>${ghost?.html}</div>`}`
     : `
 <header><h2>${htmlText("History")}</h2><div class="range" role="group" aria-label="${htmlText("History period")}">
 ${[1, 3, 24].map((h) => `<button class="small pick" data-hours="${h}" aria-pressed="${h === 3}">${h}h</button>`).join("")}</div></header>

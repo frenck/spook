@@ -221,10 +221,12 @@ test("rows read well in a tree", () => {
 });
 
 test("clock shows the time today and the date otherwise", () => {
-  const now = Date.parse("2026-12-19T12:00:00Z");
-  const utc = (time: string) => clock(Date.parse(time), now, "en-GB", "UTC");
-  assert.equal(utc("2026-12-19T09:05:00Z"), "09:05");
-  assert.equal(utc("2026-12-18T09:05:00Z"), "18 Dec, 09:05");
+  // The clock of the person looking, so these are local times.
+  const now = new Date(2026, 11, 19, 12).getTime();
+  const at = (day: number) =>
+    clock(new Date(2026, 11, day, 9, 5).getTime(), now);
+  assert.match(at(19), /^0?9:05\sAM$/);
+  assert.match(at(18), /^Dec 18, 0?9:05\sAM$/);
   assert.equal(clock(undefined, now), "");
 });
 

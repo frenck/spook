@@ -1,7 +1,13 @@
 import { listText, t } from "../../i18n.ts";
 import { plain, type Speaker } from "../why/speaker.ts";
 import type { Row } from "../why/story.ts";
-import { type Compared, type Difference, placeOf, type Step } from "./facts.ts";
+import {
+  type Comparison,
+  type Difference,
+  placeOf,
+  type Step,
+} from "./facts.ts";
+import type { Pretence } from "./step-row.ts";
 import {
   type DryRunStory,
   endWords,
@@ -10,7 +16,6 @@ import {
   wordsOf,
 } from "./story.ts";
 import type { Where } from "./subject.ts";
-import type { Pretended } from "./told.ts";
 
 type Config = Record<string, unknown>;
 type Sides = { saved: Config; now: Config };
@@ -26,17 +31,22 @@ function nowText(where: Where, text: string) {
   }
 }
 
+function conditions(passed: boolean | null) {
+  if (passed === null) return t("Whether the conditions pass is not known.");
+  return passed ? t("The conditions pass.") : t("The conditions do not pass.");
+}
+
 // The two versions, with only what differs between them.
 export function compareStory(
   answer: RunAnswer,
   configs: Sides,
   speak: Speaker,
-  pretended: Pretended,
+  pretence: Pretence,
   where: Where,
 ): DryRunStory {
   const { compared, savedRun, run } = answer;
   if (!compared || !savedRun || compared.how === "not_compared") {
-    const words = wordsOf(run, answer, configs.now, speak, pretended);
+    const words = wordsOf(run, answer, configs.now, speak, pretence);
     return {
       result: t("Spook could not compare it with the saved version."),
       rows: [],
@@ -49,11 +59,11 @@ export function compareStory(
 
   const saved = {
     run: savedRun,
-    words: wordsOf(savedRun, answer, configs.saved, speak, pretended),
+    words: wordsOf(savedRun, answer, configs.saved, speak, pretence),
   };
   const now = {
     run,
-    words: wordsOf(run, answer, configs.now, speak, pretended),
+    words: wordsOf(run, answer, configs.now, speak, pretence),
   };
 
   const inSaved = (text: string) => speak.say(t("Saved: {0}", text));
@@ -103,12 +113,6 @@ export function compareStory(
     return { does: step(side, rows[0]), other: t("Does this less often.") };
   }
 
-  const conditions = (passed: boolean | null) =>
-    passed === null
-      ? t("Whether the conditions pass is not known.")
-      : passed
-        ? t("The conditions pass.")
-        : t("The conditions do not pass.");
   const ends = ({ run, words }: typeof now) =>
     endWords(run, words).join(" ") || t("It goes on to the last step.");
 
@@ -164,7 +168,7 @@ export function compareStory(
   };
 }
 
-type Done = Exclude<Compared, { how: "not_compared" }>;
+type Done = Exclude<Comparison, { how: "not_compared" }>;
 
 function comparedText({ how, identical }: Done) {
   if (how === "different")
@@ -189,7 +193,7 @@ function notesOf(
     notes.push(
       t(
         "Whether these steps differ is not known: {0}.",
-        listText(notKnown.map(({ draft }) => stepName(draft))),
+        listText(notKnown.map(stepName)),
       ),
     );
   if (until?.draft)

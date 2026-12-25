@@ -6,39 +6,56 @@ export const historyHours = 3;
 export const historyLimit = 100;
 const chartLimit = 2000;
 
+type Sample = { state: string; timestamp: number };
+
+// What Recorder has of an entity, oldest first.
+async function recordedRows(
+  client: Pick<EditorClient, "request">,
+  entity: string,
+  start: number,
+  end: number,
+  withStart: boolean,
+) {
+  const answer = await client.request("history/history_during_period", {
+    entity_ids: [entity],
+    start_time: new Date(start).toISOString(),
+    end_time: new Date(end).toISOString(),
+    include_start_time_state: withStart,
+    significant_changes_only: true,
+    minimal_response: true,
+    no_attributes: true,
+  });
+  const rows = mapping(answer) && answer[entity];
+  return Array.isArray(rows) ? (rows as unknown[]) : [];
+}
+
+function sampleOf(row: unknown) {
+  if (!mapping(row)) return;
+  const { s: state, lu: updated, lc: changed } = row;
+  if (typeof state !== "string" || typeof updated !== "number") return;
+  return {
+    state,
+    timestamp: updated * 1000,
+    // Home Assistant only adds when the state changed if that was earlier, so
+    // after an update of nothing but the attributes.
+    changed: changed == null || changed === updated,
+  };
+}
+
 export async function recentStates(
   client: Pick<EditorClient, "request">,
   entity: string,
   now = Date.now(),
 ) {
   const start = now - historyHours * 3_600_000;
-  const raw = await client.request("history/history_during_period", {
-    entity_ids: [entity],
-    start_time: new Date(start).toISOString(),
-    end_time: new Date(now).toISOString(),
-    include_start_time_state: false,
-    significant_changes_only: true,
-    minimal_response: true,
-    no_attributes: true,
-  });
-  const rows = mapping(raw) && raw[entity];
-  const items: { state: string; timestamp: number }[] = [];
-  if (Array.isArray(rows)) {
-    // Recorder returns compressed states in chronological order. Ignore
-    // attribute-only updates, which carry a distinct last-change timestamp.
-    for (let i = rows.length - 1; i >= 0 && items.length <= historyLimit; i--) {
-      const row = rows[i];
-      if (
-        !mapping(row) ||
-        typeof row.s !== "string" ||
-        typeof row.lu !== "number"
-      )
-        continue;
-      if (row.lc != null && row.lc !== row.lu) continue;
-      const timestamp = row.lu * 1000;
-      if (timestamp >= start && timestamp <= now)
-        items.push({ state: row.s, timestamp });
-    }
+  const rows = await recordedRows(client, entity, start, now, false);
+  const items: Sample[] = [];
+  for (let i = rows.length - 1; i >= 0 && items.length <= historyLimit; i--) {
+    const sample = sampleOf(rows[i]);
+    if (!sample?.changed) continue;
+    const { state, timestamp } = sample;
+    if (timestamp >= start && timestamp <= now)
+      items.push({ state, timestamp });
   }
   return {
     items: items.slice(0, historyLimit),
@@ -55,51 +72,33 @@ export async function chartStates(
   end = Date.now(),
 ) {
   const start = end - hours * 3_600_000;
-  const raw = await client.request("history/history_during_period", {
-    entity_ids: [entity],
-    start_time: new Date(start).toISOString(),
-    end_time: new Date(end).toISOString(),
-    include_start_time_state: true,
-    significant_changes_only: true,
-    minimal_response: true,
-    no_attributes: true,
-  });
-  const rows = mapping(raw) && raw[entity];
-  const items: { state: string; timestamp: number }[] = [];
-  if (Array.isArray(rows)) {
-    for (let i = rows.length - 1; i >= 0; i--) {
-      const row = rows[i];
-      if (
-        !mapping(row) ||
-        typeof row.s !== "string" ||
-        typeof row.lu !== "number" ||
-        !Number.isFinite(row.lu)
-      )
-        continue;
-      if (i && row.lc != null && row.lc !== row.lu) continue;
-      const timestamp = row.lu * 1000;
-      if (timestamp > end || (i && timestamp < start)) continue;
-      if (items.length === chartLimit)
-        return {
-          start: items.at(-1)!.timestamp,
-          end,
-          items: items.reverse(),
-          limited: true,
-        };
-      items.push({
-        state: row.s.slice(0, 120),
-        timestamp: Math.max(timestamp, start),
-      });
+  const rows = await recordedRows(client, entity, start, end, true);
+  const items: Sample[] = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const sample = sampleOf(rows[i]);
+    if (!sample || !Number.isFinite(sample.timestamp)) continue;
+    const { state, timestamp, changed } = sample;
+    if (timestamp > end) continue;
+    if (i && (!changed || timestamp < start)) continue;
+
+    if (items.length === chartLimit) {
+      items.reverse();
+      return { start: items[0].timestamp, end, items, limited: true };
     }
+    items.push({
+      state: state.slice(0, 120),
+      timestamp: Math.max(timestamp, start),
+    });
   }
   return { start, end, items: items.reverse(), limited: false };
 }
 
+type Chart = Awaited<ReturnType<typeof chartStates>>;
+
 // Keep the event stream independent of the webview render interval.
 export function liveHistory() {
-  let chart: Awaited<ReturnType<typeof chartStates>> | undefined;
+  let chart: Chart | undefined;
   let dirtyChart = false;
-  type Sample = { state: string; timestamp: number };
   // Live changes can arrive before Recorder answers, including when switching periods.
   const pendingSamples: Sample[] = [];
   let present: boolean | undefined;
@@ -170,7 +169,7 @@ export function liveHistory() {
       chart = undefined;
       capture(entity);
     },
-    merge(result: Awaited<ReturnType<typeof chartStates>>) {
+    merge(result: Chart) {
       chart = result;
       for (const sample of pendingSamples) append(sample);
       pendingSamples.length = 0;

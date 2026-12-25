@@ -52,6 +52,7 @@ async function issueTranslations(
     );
     return mapping(result?.resources) ? result.resources : {};
   } catch {
+    // A repair without its texts still shows its own name.
     return {};
   }
 }
@@ -90,7 +91,7 @@ export async function loadLogs(client: Client): Promise<Section<LogEntry>> {
 // logs, and the other way around. This never rejects.
 export async function loadDiagnostics(
   client: Client,
-  language = "en",
+  language: string,
 ): Promise<Snapshot> {
   const [repairs, logs] = await Promise.all([
     loadRepairs(client, language),

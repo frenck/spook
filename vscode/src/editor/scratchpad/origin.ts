@@ -17,7 +17,7 @@ import { tabUri } from "./files.ts";
 import { lookFor, type Place, writeAt } from "./place.ts";
 
 // Where the template of a scratch comes from. Only in memory: it holds a piece
-// of somebody's configuration.
+// of the configuration of the home.
 export type Origin = {
   uri: Uri;
   // What the tab of it is called.
@@ -101,50 +101,43 @@ export function origins() {
   }
 
   // Write the scratch where it came from. It is one change, and saves nothing.
+  // `agreed` is what the YAML said when "Put It Back Anyway" was chosen for it.
   async function putBack(id: string, scratch: TextDocument, agreed?: string) {
-    const origin = known.get(id);
     const template = scratch.getText().replaceAll("\r\n", "\n");
-    if (!origin) {
-      await offerCopy(
+    const refuse = async (message: string) => {
+      await offerCopy(message, template);
+    };
+
+    const origin = known.get(id);
+    if (!origin)
+      return refuse(
         t(
           "Spook does not know where this scratch came from. That is only remembered while its tab is open.",
         ),
-        template,
       );
-      return;
-    }
 
     const { name } = origin;
     const doc = await workspace
       .openTextDocument(origin.uri)
       .then(undefined, () => undefined);
-    if (!doc) {
-      await offerCopy(
+    if (!doc)
+      return refuse(
         t("Could not open {0}. Your template is still here.", name),
-        template,
       );
-      return;
-    }
 
     const text = doc.getText();
     const look = lookFor(text, origin.place);
-    if ("unreadable" in look) {
-      await offerCopy(
+    if ("unreadable" in look)
+      return refuse(
         t(
           "There is a mistake in the YAML of {0}, so Spook cannot tell where this goes. Correct it first.",
           name,
         ),
-        template,
       );
-      return;
-    }
-    if ("gone" in look) {
-      await offerCopy(
+    if ("gone" in look)
+      return refuse(
         t("The place in {0} where this template came from is gone.", name),
-        template,
       );
-      return;
-    }
     if ("changed" in look && look.changed.raw !== agreed) {
       const { value, raw } = look.changed;
       await compare(id, scratch, value.replaceAll("\r\n", "\n"));
@@ -173,22 +166,16 @@ export function origins() {
     }
 
     const edit = writeAt(text, place, template);
-    if (!edit) {
-      await offerCopy(
+    if (!edit)
+      return refuse(
         t("Spook cannot write this template back in {0} safely.", name),
-        template,
       );
-      return;
-    }
     const change = new WorkspaceEdit();
     change.replace(doc.uri, rangeOf(doc, edit), edit.text);
-    if (!(await workspace.applyEdit(change))) {
-      await offerCopy(
+    if (!(await workspace.applyEdit(change)))
+      return refuse(
         t("Could not change {0}. Your template is still here.", name),
-        template,
       );
-      return;
-    }
 
     // From here on it is about what was written just now.
     const { start } = edit;

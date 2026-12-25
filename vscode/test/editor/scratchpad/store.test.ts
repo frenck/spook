@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   nameProblem,
   scratchStore,
-  Unreadable,
+  UnreadableStore,
 } from "../../../src/editor/scratchpad/store.ts";
 import { fakeMemento, fakeSecrets } from "../../storage.ts";
 import { EventEmitter } from "../../vscode.ts";
@@ -91,8 +91,8 @@ test("a tab of a browser that is behind writes nothing", async () => {
   const behind = window(new Map(secrets));
   assert.equal((await behind.read(id))?.text, "one");
   await first.write(id, "two", "one");
-  await assert.rejects(behind.write(id, "three", "one"), Unreadable);
-  await assert.rejects(behind.list(), Unreadable);
+  await assert.rejects(behind.write(id, "three", "one"), UnreadableStore);
+  await assert.rejects(behind.list(), UnreadableStore);
   assert.equal((await first.read(id))?.text, "two");
 
   // After a reload it reads what is there.
@@ -105,9 +105,9 @@ test("what cannot be read is not called empty", async () => {
   const store = window();
   await store.add({ text: "one" });
   secrets.set("spook.scratches", "{ broken");
-  await assert.rejects(store.last(), Unreadable);
+  await assert.rejects(store.last(), UnreadableStore);
   secrets.clear();
-  await assert.rejects(store.last(), Unreadable);
+  await assert.rejects(store.last(), UnreadableStore);
   await store.startOver();
   assert.equal(await store.last(), undefined);
 });

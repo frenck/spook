@@ -68,7 +68,7 @@ function sentence({ trace, config, run, ending, lines = {} }: Options) {
     clock: { timeZone: "UTC" },
     run: settledRun(runs([value], "automation", "42")[0], known),
     steps,
-    story: runStory(value, recorded.config, steps, labels, known, nameOf),
+    story: runStory(value, recorded, { labels, ending: known, nameOf }),
   } as unknown as Recording;
   return runSentence(recording, ({ path }) => lines[path])
     .replace(/Mar 1, 2026, /, "")

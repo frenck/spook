@@ -36,9 +36,15 @@ export const webview = {
   asWebviewUri: ({ path }: Uri) => ({ toString: () => host + path }),
 } as unknown as Webview;
 
-const lamp = { id: "light.hall", name: "Hall" } as Parameters<
-  typeof entityPage
->[3][number];
+type EntityPage = Parameters<typeof entityPage>[0];
+const lamp = { id: "light.hall", name: "Hall" } as EntityPage["leaves"][number];
+const hall: Omit<EntityPage, "id" | "leaves" | "device"> = {
+  home: "Home",
+  title: "Hall",
+  folders: true,
+  location: "",
+  webview,
+};
 
 const remark = { lines: [2], where: "Line 2", text: "Look here." };
 
@@ -75,8 +81,8 @@ export function savedBlueprintPage() {
 }
 
 export function repairPage(flow?: RepairStep, linked = false) {
-  return detailHtml(
-    {
+  return detailHtml({
+    row: {
       type: "repair",
       item: {
         key: "test",
@@ -89,15 +95,13 @@ export function repairPage(flow?: RepairStep, linked = false) {
         document: { kind: "automation", id: "hall", key: "1" },
       } as never,
     },
-    linked,
-    1,
-    linked,
-    true,
-    undefined,
-    flow,
-    false,
+    version: 1,
+    canOpenYaml: linked,
+    canOpenDocument: linked,
+    canAskCopilot: true,
+    step: flow,
     webview,
-  );
+  });
 }
 
 export function graphPage(coverage: "read" | "partial" = "read") {
@@ -120,7 +124,7 @@ export function graphPage(coverage: "read" | "partial" = "read") {
 }
 
 export const devicePage = (...lamps: (typeof lamp)[]) =>
-  entityPage("Home", "Hall", "a", lamps, true, true, "", webview);
+  entityPage({ ...hall, id: "a", leaves: lamps, device: true });
 
 // Every page Spook draws in VS Code, by the file that draws it.
 export async function everyPage() {
@@ -161,7 +165,7 @@ export async function everyPage() {
     ["editor/answer/page.ts", scratchPage("Home", webview)],
     [
       "editor/explore/inspection/page.ts",
-      entityPage("Home", "Hall", lamp.id, [lamp], false, true, "", webview),
+      entityPage({ ...hall, id: lamp.id, leaves: [lamp], device: false }),
     ],
     ["editor/explore/inspection/page.ts", devicePage()],
     ["editor/explore/xray/graph/layout.ts", graphPage()],

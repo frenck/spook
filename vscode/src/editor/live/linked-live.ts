@@ -154,6 +154,7 @@ export function registerLinkedLive(
       return;
     ++generation;
     clearTimeout(timer);
+    // The person typing did not ask for this one, so it fails without a word.
     timer = setTimeout(() => void start(true).catch(() => {}), 250);
   }
 

@@ -163,6 +163,25 @@ test("what is pretended keeps the value it really has, also when it is not neede
   );
 });
 
+test("what was filled in still counts when the real one became a list", () => {
+  const key = "attribute sensor.weather forecast";
+  const { one, asks } = shown(
+    looked({
+      entity_id: "sensor.weather",
+      attribute: "forecast",
+      value: 12,
+      pretended: true,
+      now: [{ temp: 8 }],
+    }),
+    {},
+    new Map([[key, "12"]]),
+  );
+  assert.equal(one(key).input, undefined);
+  assert.deepEqual(asks({ [key]: "12" }), {
+    assume: { "sensor.weather": { attributes: { forecast: 12 } } },
+  });
+});
+
 test("something that is not in the home is not the same as a value of nothing", () => {
   const { one } = shown(looked({ entity_id: "light.gone", missing: true }));
   const gone = one("missing light.gone");

@@ -1,5 +1,5 @@
 import { compareText } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { mapping, mappings } from "../../../protocol/values.ts";
 import { compact } from "../../hover/hover-card.ts";
 
 // A Quick Pick label can contain VS Code icons. Keep home-supplied names literal.
@@ -28,9 +28,8 @@ export function attributePreview(name: string, value: unknown): string {
 }
 
 export function attributes(states: unknown, id: string) {
-  if (!Array.isArray(states)) return [];
-  const state = states.find((item) => mapping(item) && item.entity_id === id);
-  if (!mapping(state) || !mapping(state.attributes)) return [];
+  const state = mappings(states).find((item) => item.entity_id === id);
+  if (!mapping(state?.attributes)) return [];
   return Object.entries(state.attributes)
     .sort(([a], [b]) => compareText(a, b))
     .map(([name, value]) => ({

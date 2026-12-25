@@ -3,7 +3,7 @@ import { locale, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeMoment } from "../home-time.ts";
-import type { Named } from "./facts.ts";
+import type { NamedEntity } from "./facts.ts";
 
 export type Labels = Awaited<ReturnType<HomeData["stateLabels"]>>;
 
@@ -15,13 +15,13 @@ export const plain = (pieces: Piece[]) =>
     .map((piece) => (typeof piece === "string" ? piece : piece.name))
     .join("");
 
-// Two characters nobody types, so no name or sentence holds one.
+// Two characters that no keyboard types, so no name or sentence holds one.
 const slot = /\uE000(\d+)\uE001/;
 
 // Words what the home answered, in its own names, states and times.
 export function speaker(
   remote: Pick<Remote, "timeZone">,
-  entities: Map<string, Named>,
+  entities: Map<string, NamedEntity>,
   labels: Labels | undefined,
   now: number,
 ) {

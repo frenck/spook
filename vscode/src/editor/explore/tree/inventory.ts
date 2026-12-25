@@ -79,6 +79,8 @@ function branch(
   };
 }
 
+export type Catalog = ReturnType<typeof inventory>;
+
 export function inventory(
   registry: ReturnType<typeof targetRegistry> | undefined,
   states: readonly Entity[],
@@ -100,8 +102,9 @@ export function inventory(
     const area = branch("area", target);
     areas.set(area.id, area);
     const floor = registry?.membership("area", area.id)?.floor;
-    (floor ? floors.get(floor)! : noFloor).members.push(area);
+    (floors.get(floor ?? "") ?? noFloor).members.push(area);
   }
+  const areaBranch = (id = "") => areas.get(id) ?? unassigned;
 
   // Entities on a single device can be assigned to different rooms.
   function deviceIn(target: Target, area?: string) {
@@ -111,7 +114,7 @@ export function inventory(
       device = branch("device", target);
       if (target.integrations?.includes("esphome")) device.esphome = true;
       devices.set(key, device);
-      (area ? areas.get(area)! : unassigned).members.push(device);
+      areaBranch(area).members.push(device);
     }
     return device;
   }
@@ -158,11 +161,7 @@ export function inventory(
     if (device) leaf.deviceName = device.name ?? device.id;
     if (leaf.area) leaf.areaName = areas.get(leaf.area)?.name;
     if (leaf.floor) leaf.floorName = floors.get(leaf.floor)?.name;
-    const parent = device
-      ? deviceIn(device, leaf.area)
-      : leaf.area
-        ? areas.get(leaf.area)!
-        : unassigned;
+    const parent = device ? deviceIn(device, leaf.area) : areaBranch(leaf.area);
     parent.members.push(leaf);
   }
   for (const target of registry?.targets("entity") ?? [])

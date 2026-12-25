@@ -1,11 +1,12 @@
 import { countText, listText, t } from "../../i18n.ts";
+import { notesFor } from "../answer/notes.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { plain, type Speaker } from "../why/speaker.ts";
 import type { Row, Story } from "../why/story.ts";
 import { type DryRunAnswer, placeOf, type Reason, type Run } from "./facts.ts";
 import { effects, runRows } from "./rows.ts";
+import { type Pretence, type StepRow, stepRow } from "./step-row.ts";
 import { stepWords } from "./step-words.ts";
-import type { Pretended, Told } from "./told.ts";
 import { reasonWords } from "./words.ts";
 
 export type RunAnswer = Extract<DryRunAnswer, { told: "run" }>;
@@ -16,7 +17,7 @@ export type Spot = { step: string } | { yaml: (string | number)[] };
 
 export type DryRunStory = Omit<Story<Spot>, "heading"> & { result: string };
 
-// How many names fit in one sentence somebody still reads.
+// How many names fit in a sentence that is still easy to read.
 const few = 3;
 
 export function shortList(names: string[]) {
@@ -24,8 +25,10 @@ export function shortList(names: string[]) {
   return listText([...names.slice(0, few), t("{0} more", names.length - few)]);
 }
 
-function changesText(run: Run, speak: Speaker) {
-  const { entities, actions } = effects(run.steps);
+function changedText(
+  { entities, actions }: ReturnType<typeof effects>,
+  speak: Speaker,
+) {
   const changed = shortList(entities.map(speak.name));
   const does = shortList(actions.map((action) => display(action)));
   if (entities.length && actions.length)
@@ -59,24 +62,31 @@ function nothingText(run: Run) {
   return t("This would change nothing, because no step changes something.");
 }
 
+function changesText(run: Run, speak: Speaker): string[] {
+  switch (run.changes) {
+    case "nothing":
+      return [nothingText(run)];
+    case "unknown":
+      return [t("Whether this would change something is not known.")];
+    case "something": {
+      const found = effects(run.steps);
+      const changed = changedText(found, speak);
+      if (!found.unknown.length) return [changed];
+      return [
+        changed,
+        t(
+          "Whether this would change {0} is not known.",
+          shortList(found.unknown.map(speak.name)),
+        ),
+      ];
+    }
+  }
+}
+
 // The answer in one sentence, and how the run ends when that is not simply at
 // its last step.
 function resultText(run: Run, speak: Speaker) {
-  const parts = [
-    run.changes === "something"
-      ? changesText(run, speak)
-      : run.changes === "nothing"
-        ? nothingText(run)
-        : t("Whether this would change something is not known."),
-  ];
-  const { unknown } = effects(run.steps);
-  if (run.changes === "something" && unknown.length)
-    parts.push(
-      t(
-        "Whether this would change {0} is not known.",
-        shortList(unknown.map(speak.name)),
-      ),
-    );
+  const parts = changesText(run, speak);
   if (run.end.how === "error") parts.push(t("It would stop with an error."));
   else if (run.end.how === "cannot_tell" && run.changes === "something")
     parts.push(t("What it does after that is not known."));
@@ -86,15 +96,12 @@ function resultText(run: Run, speak: Speaker) {
 }
 
 function limitNotes(limits: string[]) {
-  const notes: Record<string, () => string> = {
+  return notesFor(limits, {
     steps_cut: () => t("There are more steps than Spook can show."),
     entities_cut: () =>
       t("Some actions have more entities than Spook can show."),
     looked_at_cut: () => t("It looked at more values than Spook can show."),
-  };
-  return limits.flatMap((limit) =>
-    Object.hasOwn(notes, limit) ? [notes[limit]()] : [],
-  );
+  });
 }
 
 // The words for one of the versions, with the YAML it was walked from.
@@ -103,14 +110,14 @@ export function wordsOf(
   answer: Pick<DryRunAnswer, "entities">,
   config: Record<string, unknown>,
   speak: Speaker,
-  pretended: Pretended,
+  pretence: Pretence,
 ) {
   return stepWords({
     speak,
     config,
     run,
     entities: answer.entities,
-    pretended,
+    pretence,
   });
 }
 
@@ -142,20 +149,16 @@ export function runStory(
   answer: RunAnswer,
   config: Record<string, unknown>,
   speak: Speaker,
-  pretended: Pretended,
+  pretence: Pretence,
 ): DryRunStory {
   const { run } = answer;
-  const words = wordsOf(run, answer, config, speak, pretended);
-  const told: Told[] = [];
+  const words = wordsOf(run, answer, config, speak, pretence);
+  const steps: StepRow[] = [];
   if (run.conditions?.says === "skipped")
-    told.push({
-      text: t("Its conditions are left out."),
-      more: [],
-      rows: [],
-    });
+    steps.push(stepRow(t("Its conditions are left out.")));
   else if (run.conditions)
-    told.push(...run.conditions.checked.map(words.condition));
-  told.push(...runRows(run, words, speak, endWords(run, words)));
+    steps.push(...run.conditions.checked.map(words.condition));
+  steps.push(...runRows(run, words, speak, endWords(run, words)));
 
   // In a blueprint there is no step to go to. A step in a script is not in this
   // file, but the one that calls it is.
@@ -165,7 +168,7 @@ export function runStory(
       : undefined;
   const said: string[] = [];
   const explained = new Set<string>();
-  function rowOf({ text, more, rows, path }: Told): Row<Spot> {
+  function rowOf({ text, more, rows, path }: StepRow): Row<Spot> {
     said.push(...more.map((line) => plain(speak.say(line))));
     const lines = more.filter((line) => {
       const again = explained.has(line);
@@ -179,7 +182,7 @@ export function runStory(
       line: place(path),
     };
   }
-  const rows = told.map(rowOf);
+  const rows = steps.map(rowOf);
 
   const inText = reasonWords({
     entity: speak.name,
@@ -206,29 +209,29 @@ export function runStory(
   return { result: resultText(run, speak), rows, notes };
 }
 
-// What the answer is about: the home of when, and what of it is not real.
-export function aboutText(
-  moment: string,
-  changed: number,
-  at: string | undefined,
-) {
-  const home = changed
-    ? countText(
-        changed,
-        "With your home as it is at {1}, and {0} pretended value.",
-        "With your home as it is at {1}, and {0} pretended values.",
+// What the answer is about: the home of when, how many values of it are
+// pretended, and the time that is.
+export function aboutText(moment: string, pretended: number, at?: string) {
+  return [homeText(moment, pretended, at), t("Nothing was switched.")].join(
+    " ",
+  );
+}
+
+function homeText(moment: string, pretended: number, at?: string) {
+  if (pretended) {
+    const home = countText(
+      pretended,
+      "With your home as it is at {1}, and {0} pretended value.",
+      "With your home as it is at {1}, and {0} pretended values.",
+      moment,
+    );
+    return at ? home + " " + t("The time is pretended to be {0}.", at) : home;
+  }
+  return at
+    ? t(
+        "With your home as it is at {0}, and a pretended time: {1}.",
         moment,
+        at,
       )
-    : at
-      ? t(
-          "With your home as it is at {0}, and a pretended time: {1}.",
-          moment,
-          at,
-        )
-      : t("With your home as it is at {0}.", moment);
-  return [
-    home,
-    ...(changed && at ? [t("The time is pretended to be {0}.", at)] : []),
-    t("Nothing was switched."),
-  ].join(" ");
+    : t("With your home as it is at {0}.", moment);
 }

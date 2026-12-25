@@ -9,16 +9,18 @@ import type { Entity } from "../home/entities.ts";
 import { measures, statesOf } from "../target-insertion/entity-first/states.ts";
 import { text } from "../why/facts.ts";
 import type { Labels, Speaker } from "../why/speaker.ts";
-import type { DryRunQuestion, Field, LookedAt, Run, Trigger } from "./facts.ts";
+import type { DryRunQuestion, Field, Reading, Run, Trigger } from "./facts.ts";
+import type { Pretence } from "./step-row.ts";
 import type { RunAnswer } from "./story.ts";
-import type { Pretended } from "./told.ts";
-import { written } from "./words.ts";
+import { asText, written } from "./words.ts";
 
-// Everything somebody can fill in, by its key, the way it was typed.
-type Changed = ReadonlyMap<string, string>;
+// What the person asking filled in, by the key of the value, as it was typed.
+export type TypedValues = ReadonlyMap<string, string>;
+
+type Option = { value: string; label: string };
 
 type Input =
-  | { as: "choice"; options: { value: string; label: string }[] }
+  | { as: "choice"; options: Option[] }
   | { as: "text"; unit?: string }
   | { as: "password" | "time" | "date" };
 
@@ -29,7 +31,7 @@ export type Value = {
   id?: string;
   // Not there for what can only be looked at.
   input?: Input;
-  // What the input holds when nobody changed it.
+  // What the input holds before it is changed.
   really: string;
   notes: string[];
   // What a changed one is called: it is only pretended when it is about how
@@ -42,6 +44,15 @@ const yesNo = () => [
   { value: "true", label: t("Yes") },
   { value: "false", label: t("No") },
 ];
+
+// In front of the choices of a value that is not known, or not needed.
+const withNothing = (options: Option[]): Input => ({
+  as: "choice",
+  options: [{ value: "", label: t("Not filled in") }, ...options],
+});
+
+const orNothing = (input: Input): Input =>
+  input.as === "choice" ? withNothing(input.options) : input;
 
 // Many languages write 20,5. Home Assistant never does. With three digits it
 // can also mean thousands, so that one stays as it is.
@@ -59,7 +70,7 @@ function assumed(question: DryRunQuestion, id: string) {
   return made;
 }
 
-function given(question: DryRunQuestion) {
+function triggerData(question: DryRunQuestion) {
   const trigger = question.trigger;
   if (trigger && "index" in trigger) return (trigger.data ??= {});
 }
@@ -75,28 +86,26 @@ function stateInput(
   if (measures(entity)) return { as: "text", unit: entity.unit };
   const known = statesOf(entity);
   if (known.length < 2) return { as: "text" };
+
+  const label = (value: string) => {
+    if (value === "unavailable") return t("Unavailable");
+    if (value === "unknown") return t("Unknown");
+    return labels?.({ ...entity, state: value }, value) || display(value);
+  };
+  const values = new Set([...known, state, "unavailable", "unknown"]);
   return {
     as: "choice",
-    options: [...new Set([...known, state, "unavailable", "unknown"])].map(
-      (value) => ({
-        value,
-        label:
-          value === "unavailable"
-            ? t("Unavailable")
-            : value === "unknown"
-              ? t("Unknown")
-              : labels?.({ ...entity, state: value }, value) || display(value),
-      }),
-    ),
+    options: Array.from(values, (value) => ({ value, label: label(value) })),
   };
 }
 
-type Looked<About extends LookedAt["about"]> = Extract<
-  LookedAt,
+type ReadingOf<About extends Reading["about"]> = Extract<
+  Reading,
   { about: About }
 >;
 
-export type Known = {
+// What it takes to name a value and to say how it can be.
+export type Wording = {
   speak: Speaker;
   entities: ReadonlyMap<string, Entity>;
   labels?: Labels;
@@ -105,7 +114,7 @@ export type Known = {
 function stateValue(
   id: string,
   state: string,
-  { speak, entities, labels }: Known,
+  { speak, entities, labels }: Wording,
 ): Value {
   return {
     key: "state " + id,
@@ -123,75 +132,71 @@ function stateValue(
 
 // One that follows the clock is not known at another time. It starts empty, so
 // how it is now can be filled in as well.
-function followsClock(id: string, state: string, known: Known): Value {
-  const value = stateValue(id, state, known);
+function followsClock(id: string, state: string, wording: Wording): Value {
+  const value = stateValue(id, state, wording);
   const { input } = value;
   return {
     ...value,
-    input:
-      input?.as === "choice"
-        ? {
-            as: "choice",
-            options: [
-              { value: "", label: t("Not filled in") },
-              ...input.options,
-            ],
-          }
-        : input,
+    input: input && orNothing(input),
     really: "",
     notes: [
       t(
         "This follows the clock. Fill in how it is at the time you chose. Now: {0}.",
-        known.speak.state(id, state),
+        wording.speak.state(id, state),
       ),
     ],
   };
 }
 
-function attributeValue(look: Looked<"attribute">, speak: Speaker): Value {
+function attributeValue(look: ReadingOf<"attribute">, speak: Speaker): Value {
   const { id, attribute, value, pretended } = look;
+  const seen = value?.known === "all" ? value.value : undefined;
   // What was pretended and is not there now, has nothing that it really is.
-  const held = pretended
-    ? look.really
-    : value?.known === "all"
-      ? value.value
-      : undefined;
-  const none = held === undefined || held === null;
-  const fixed =
-    (!none && typeof held === "object") ||
-    (!pretended && !!value && (value.known !== "all" || value.cut));
-  // The one that people know as a percentage, and Home Assistant does not.
-  const isBrightness = attribute === "brightness" && id.startsWith("light.");
-  return {
+  const really = pretended ? look.really : seen;
+  const none = really === undefined || really === null;
+  const base: Omit<Value, "really" | "notes"> = {
     key: `attribute ${id} ${attribute}`,
     label: speak.name(id) + " · " + display(attribute.replaceAll("_", " "), 60),
     id,
-    input: fixed
-      ? undefined
-      : typeof held === "boolean"
-        ? { as: "choice", options: yesNo() }
-        : { as: "text" },
-    really: none ? "" : fixed ? written(held) : String(held),
-    notes: fixed
-      ? [t("This one cannot be changed here.")]
-      : [
-          ...(none ? [t("It does not have this now.")] : []),
-          ...(isBrightness ? [t("It goes from 0 to 255.")] : []),
-        ],
     filledIn: false,
+    // Also for one that cannot be changed now. What was filled in before that
+    // still counts.
     give(question, typed) {
       const asked = assumed(question, id);
       asked.attributes = {
         ...asked.attributes,
         // Text stays text. Only what is a number or a yes or no now, or is not
         // there, is read as one.
-        [attribute]: typeof held === "string" ? typed : scalar(typed),
+        [attribute]: typeof really === "string" ? typed : scalar(typed),
       };
     },
   };
+  const isPartial =
+    !pretended && !!value && (value.known !== "all" || value.cut);
+  if (isPartial || (!none && typeof really === "object"))
+    return {
+      ...base,
+      really: none ? "" : written(really),
+      notes: [t("This one cannot be changed here.")],
+    };
+
+  // The one that people know as a percentage, and Home Assistant does not.
+  const isBrightness = attribute === "brightness" && id.startsWith("light.");
+  return {
+    ...base,
+    input:
+      typeof really === "boolean"
+        ? { as: "choice", options: yesNo() }
+        : { as: "text" },
+    really: none ? "" : asText(really),
+    notes: [
+      ...(none ? [t("It does not have this now.")] : []),
+      ...(isBrightness ? [t("It goes from 0 to 255.")] : []),
+    ],
+  };
 }
 
-// What somebody would mean with it in YAML.
+// What the same text would be in YAML.
 function scalar(typed: string): unknown {
   const number = decimal(typed);
   if (/^-?\d+(?:\.\d+)?$/.test(number)) return Number(number);
@@ -247,13 +252,7 @@ function fieldValue(field: Field): Value {
       !(mapping(settings) && settings.multiple === true));
   const input: Input =
     kind === "boolean" || options
-      ? {
-          as: "choice",
-          options: [
-            { value: "", label: t("Not filled in") },
-            ...(options ?? yesNo()),
-          ],
-        }
+      ? withNothing(options ?? yesNo())
       : { as: secret ? "password" : "text" };
   const suggested =
     !secret && field.default?.known === "all"
@@ -276,6 +275,7 @@ function fieldValue(field: Field): Value {
   };
 }
 
+// What does not read as YAML is meant as text.
 function fromYaml(typed: string): unknown {
   try {
     return parse(typed, { logLevel: "error", maxAliasCount: 0 });
@@ -323,16 +323,15 @@ function triggerChoice(triggers: Trigger[], speak: Speaker): Value {
   };
 }
 
-// What the run read of its trigger, and nobody gave. A state can be given as
+// What the run read of its trigger, and was not filled in. A state can be given as
 // the state itself. Of anything else Spook does not know what it looks like.
 function triggerValues(
   run: Run,
   trigger: Trigger,
-  known: Known,
+  { speak, entities, labels }: Wording,
   chosen: string | undefined,
 ): Value[] {
-  const missing = run.trigger?.notGiven ?? [];
-  const states = missing.filter(
+  const states = run.triggerNotGiven.filter(
     (name) => name === "to_state" || name === "from_state",
   );
   if (!states.length) return [];
@@ -343,53 +342,39 @@ function triggerValues(
     values.push({
       key: `trigger ${index} entity_id`,
       label: t("Entity that starts it"),
-      input: {
-        as: "choice",
-        options: [
-          { value: "", label: t("Not filled in") },
-          ...watches.map((id) => ({ value: id, label: known.speak.name(id) })),
-        ],
-      },
+      input: withNothing(
+        watches.map((id) => ({ value: id, label: speak.name(id) })),
+      ),
       really: "",
       notes: [],
       filledIn: true,
       give(question, typed) {
-        const data = given(question);
+        const data = triggerData(question);
         if (data) data.entity_id = typed;
       },
     });
 
   const id = several ? chosen : watches[0];
   if (!id) return values;
-  for (const name of states) {
-    const state = known.entities.get(id)?.state ?? "";
-    const input = stateInput(state, known.entities.get(id), known.labels);
+  const entity = entities.get(id);
+  const input = orNothing(stateInput(entity?.state ?? "", entity, labels));
+  for (const name of states)
     values.push({
       key: `trigger ${index} ${name}`,
       label:
         name === "to_state"
-          ? t("{0}, when it starts this", known.speak.name(id))
-          : t("{0}, before it starts this", known.speak.name(id)),
+          ? t("{0}, when it starts this", speak.name(id))
+          : t("{0}, before it starts this", speak.name(id)),
       id,
-      input:
-        input.as === "choice"
-          ? {
-              as: "choice",
-              options: [
-                { value: "", label: t("Not filled in") },
-                ...input.options,
-              ],
-            }
-          : input,
+      input,
       really: "",
       notes: [],
       filledIn: true,
       give(question, typed) {
-        const data = given(question);
+        const data = triggerData(question);
         if (data) data[name] = decimal(typed);
       },
     });
-  }
   return values;
 }
 
@@ -448,15 +433,15 @@ export function clockOf(timeZone: string, at: number) {
 }
 
 // What the walk read, each thing once, and what else there is to fill in. The
-// ones somebody changed before stay, also when this walk did not need them.
+// ones that were changed before stay, also when this walk did not need them.
 export function valuesOf(
   answer: RunAnswer,
-  known: Known,
-  changed: Changed,
+  wording: Wording,
+  changed: TypedValues,
   before: Value[],
 ): Value[] {
   const { run, triggers } = answer;
-  const { speak } = known;
+  const { speak } = wording;
   const values = new Map<string, Value>();
   const add = (value: Value) => {
     const same = values.get(value.key);
@@ -478,7 +463,7 @@ export function valuesOf(
       .filter(({ key }) => key.startsWith(prefix) && changed.has(key))
       .forEach(add);
     const about = changed.get(prefix + "entity_id");
-    triggerValues(run, chosen, known, about).forEach(add);
+    triggerValues(run, chosen, wording, about).forEach(add);
   }
 
   answer.fields.map(fieldValue).forEach(add);
@@ -520,7 +505,7 @@ export function valuesOf(
     const follows =
       (look.about === "state" || look.about === "since") && look.ofNow;
     const value = add(
-      follows ? followsClock(id, now, known) : stateValue(id, now, known),
+      follows ? followsClock(id, now, wording) : stateValue(id, now, wording),
     );
     if (look.about === "since" && !look.pretended) {
       const since = t("It is like this since {0}.", speak.moment(look.since));
@@ -544,11 +529,11 @@ export function valuesOf(
   ];
 }
 
-// Puts what somebody filled in into the question.
+// Puts what was filled in into the question.
 export function fillIn(
   question: DryRunQuestion,
   values: Value[],
-  changed: Changed,
+  changed: TypedValues,
 ) {
   for (const value of values) {
     const typed = changed.get(value.key);
@@ -557,7 +542,7 @@ export function fillIn(
 }
 
 // What of the answer rests on something that is not really so.
-export function pretendedIn(question: DryRunQuestion): Pretended {
+export function pretendedIn(question: DryRunQuestion): Pretence {
   function about(id: string) {
     const asked = question.assume?.[id];
     return typeof asked === "string" ? { state: asked } : asked;

@@ -211,8 +211,9 @@ function host(
   const disposables: ExtensionContext["subscriptions"] = [];
   const { update, showLogs } = registerDiagnostics(
     { subscriptions: disposables } as ExtensionContext,
-    openLocation,
-    openDocument,
+    openLocation ?? (async () => {}),
+    openDocument ?? (async () => {}),
+    () => {},
   );
   const command = (id: string) => vscode.commands[id];
   return {
@@ -465,11 +466,11 @@ test("click commands from before a home switch do nothing", async () => {
   h.show(true);
   await h.settle();
   const row = h.rows(h.roots()[0])[0];
-  const [generation, kind, id] = h.describe(row).command!.arguments;
+  const [generation, id] = h.describe(row).command!.arguments;
 
   h.update(h.remote("second"));
   await h.settle();
-  await h.command("spook.showDiagnostic")(generation, kind, id);
+  await h.command("spook.showDiagnostic")(generation, id);
   assert.deepEqual(h.opened, []);
   assert.match(h.messages[0], /no longer in the list/);
   // The message sends people to a command, so that command has to exist.
@@ -579,9 +580,9 @@ test("details omit retired actions and the tree can still copy a masked report",
   await h.settle();
   const [, recent] = h.roots();
   const row = h.rows(recent)[0];
-  const [generation, kind, id] = h.describe(row).command!.arguments;
+  const [generation, id] = h.describe(row).command!.arguments;
 
-  await h.command("spook.showDiagnostic")(generation, kind, id);
+  await h.command("spook.showDiagnostic")(generation, id);
   assert.deepEqual(h.opened, []);
   assert.match(h.panel.webview.html, /<summary>Traceback/);
   assert.match(h.panel.webview.html, /3 occurrences/);

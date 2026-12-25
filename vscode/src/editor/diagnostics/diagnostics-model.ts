@@ -511,30 +511,17 @@ function sameDay(a: Date, b: Date) {
 }
 
 // A clock time does not go stale while the view stays open, unlike "5 min ago".
-export function clock(
-  time: number | undefined,
-  now: number,
-  locale = displayLocale,
-  timeZone?: string,
-) {
+export function clock(time: number | undefined, now: number) {
   if (time === undefined) return "";
   const when = new Date(time);
-  const today = timeZone
-    ? new Intl.DateTimeFormat("en-CA", { timeZone }).format(when) ===
-      new Intl.DateTimeFormat("en-CA", { timeZone }).format(now)
-    : sameDay(when, new Date(now));
-  return new Intl.DateTimeFormat(
-    locale,
-    today
-      ? { hour: "2-digit", minute: "2-digit", timeZone }
-      : {
-          day: "numeric",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone,
-        },
-  ).format(when);
+  const day = sameDay(when, new Date(now))
+    ? {}
+    : ({ day: "numeric", month: "short" } as const);
+  return new Intl.DateTimeFormat(displayLocale, {
+    ...day,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(when);
 }
 
 export function stamp(time: number | undefined) {
@@ -570,13 +557,16 @@ export function logDescription(entry: LogEntry, now: number, spoken = false) {
 }
 
 export function severityLabel(severity: Severity) {
-  return severity === "critical"
-    ? t("Critical")
-    : severity === "error"
-      ? t("Error")
-      : severity === "warning"
-        ? t("Warning")
-        : t("Note");
+  switch (severity) {
+    case "critical":
+      return t("Critical");
+    case "error":
+      return t("Error");
+    case "warning":
+      return t("Warning");
+    case "note":
+      return t("Note");
+  }
 }
 
 // Only translate known log levels. A custom logger can supply arbitrary text.

@@ -1,5 +1,6 @@
 import {
   commands,
+  type Disposable,
   env,
   type TextDocument,
   ViewColumn,
@@ -8,422 +9,303 @@ import {
   workspace,
 } from "vscode";
 
-import type { Away } from "../../connection/away.ts";
-import { homeName, onHomeNames } from "../../connection/home-name.ts";
-import type { Remote } from "../../connection/session.ts";
-import { momentText, t } from "../../i18n.ts";
+import { onHomeNames } from "../../connection/home-name.ts";
+import { t } from "../../i18n.ts";
 import { ghostFolder } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
 import { liveFeedback } from "../live/live-marks.ts";
 import { liveResult } from "./live.ts";
-import { scratchPage, type ScratchView } from "./page.ts";
-import { listensTo, shownResult, standsStill, wholeText } from "./result.ts";
+import { scratchPage } from "./page.ts";
+import { wholeText } from "./result.ts";
+import { maxSamples, readSamples, samplesText, withName } from "./samples.ts";
 import {
-  maxSamples,
-  readSamples,
-  type Samples,
-  samplesText,
-  withName,
-} from "./samples.ts";
+  type Home,
+  type SampleInput,
+  scratchView,
+  shownHome,
+  type Subject,
+  templateOf,
+} from "./scratch-view.ts";
 
-// A sensor can change many times a second. Nobody reads that fast.
+// A sensor can change many times a second, faster than a person can read.
 const calm = 250;
-// Most answers come before anybody needs to know that they are coming.
+// Most answers come before it is worth saying that they are coming.
 const patience = 400;
 
-// A scratch as the page needs it.
-export type Subject = {
-  id: string;
-  doc: TextDocument;
-  label: string;
-  // Only a template from an automation or script has runs to take values from.
-  take?: () => Promise<{ samples: Samples; note: string } | undefined>;
+const noInput: SampleInput = { text: "", values: {}, note: "", wrong: false };
+
+const mayFollow = () =>
+  liveFeedback(workspace.getConfiguration("spook.live").get("feedback")) !==
+  "off";
+
+type PanelEvents = {
+  // The panel opened or closed.
+  onVisible: () => void;
+  // Other sample values have a name now.
+  onNames: (doc: TextDocument) => void;
 };
 
-type Given = { text: string; values: Samples; note: string; wrong: boolean };
-
-const nothingGiven = (): Given => ({
-  text: "",
-  values: {},
-  note: "",
-  wrong: false,
-});
-
-export type Home = {
-  current: () => Remote | undefined;
-  away: () => Away | undefined;
-};
-
-// The result beside a scratch. One page follows the scratch somebody is in.
-export function resultPanel(
-  { current, away }: Home,
-  onVisible: () => void,
-  onNames: (doc: TextDocument) => void,
-) {
-  let panel: WebviewPanel | undefined;
-  let subject: Subject | undefined;
-  // What somebody filled in goes when the tab of the scratch closes. It can be
-  // private, so it is never written down anywhere.
-  const given = new Map<string, Given>();
+// The result beside a scratch. There is one panel, about the scratch that was
+// active last.
+export class ResultPanel implements Disposable {
+  private readonly home: Home;
+  private readonly events: PanelEvents;
+  private panel?: WebviewPanel;
+  private subject?: Subject;
+  // Sample values go when the tab of their scratch closes. They can be private,
+  // so they are never written down anywhere.
+  private readonly inputs = new Map<string, SampleInput>();
   // Another scratch and another home have a number of their own, so the page
-  // cannot give one what somebody typed for the other.
-  let about = 0;
-  let goto = false;
-  let ready = false;
+  // cannot give one what was typed for the other.
+  private about = 0;
+  private goto = false;
+  private ready = false;
 
-  const live = liveResult(() => draw(live.asking ? patience : 0));
-  const allowed = () =>
-    liveFeedback(workspace.getConfiguration("spook.live").get("feedback")) !==
-    "off";
+  private readonly live = liveResult(() =>
+    this.draw(this.live.asking ? patience : 0),
+  );
+  private readonly names = onHomeNames(() => this.draw());
+  private timer?: ReturnType<typeof setTimeout>;
+  private due = 0;
+  private last = 0;
 
-  const names = onHomeNames(() => draw());
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let due = 0;
-  let last = 0;
-  function draw(delay = 0) {
-    if (!panel) return;
-    const at = Math.max(Date.now() + delay, last + calm);
+  constructor(home: Home, events: PanelEvents) {
+    this.home = home;
+    this.events = events;
+  }
+
+  get open() {
+    return !!this.panel;
+  }
+
+  samples(id: string) {
+    return this.inputOf(id).values;
+  }
+
+  show(next: Subject) {
+    const other = this.subject?.id !== next.id;
+    this.subject = next;
+    const panel = this.panel ?? this.create();
+
+    this.live.keep(mayFollow());
+    if (other) {
+      this.about++;
+      this.live.clear();
+    }
+    this.live.watch(panel.visible);
+    this.connect();
+    this.ask(other || !this.live.good);
+    this.draw();
+  }
+
+  // Another scratch got the attention.
+  follow(next: Subject) {
+    if (this.panel) this.show(next);
+  }
+
+  reveal() {
+    this.panel?.reveal(undefined, true);
+  }
+
+  edited(doc: TextDocument) {
+    if (this.panel && this.subject?.doc === doc) this.ask();
+  }
+
+  // The tab of this scratch is gone, and its sample values go with it.
+  closed(id: string) {
+    this.inputs.delete(id);
+    if (this.subject?.id !== id) return;
+    this.subject = undefined;
+    this.panel?.dispose();
+  }
+
+  connect() {
+    this.live.connect(
+      workspace.isTrusted ? this.home.current()?.client : undefined,
+    );
+    this.draw();
+  }
+
+  settings() {
+    this.live.keep(mayFollow());
+    this.draw();
+  }
+
+  // Signing out and another home take what is private along.
+  goodbye() {
+    this.inputs.clear();
+    this.about++;
+    this.live.clear();
+    this.ask(true);
+    this.draw();
+  }
+
+  dispose() {
+    this.names.dispose();
+    this.live.dispose();
+    this.panel?.dispose();
+  }
+
+  private create() {
+    const panel = window.createWebviewPanel(
+      "spook.scratchpad",
+      t("Template Result"),
+      { viewColumn: ViewColumn.Beside, preserveFocus: true },
+      { enableScripts: true, localResourceRoots: ghostFolder() },
+    );
+    this.panel = panel;
+    this.ready = false;
+    panel.onDidDispose(() => {
+      if (this.panel !== panel) return;
+      this.panel = undefined;
+      clearTimeout(this.timer);
+      this.timer = undefined;
+      this.live.watch(false);
+      this.live.clear();
+      this.events.onVisible();
+    });
+    panel.onDidChangeViewState(() => {
+      // A page that comes back starts over, and says when it is ready.
+      if (!panel.visible) this.ready = false;
+      this.live.watch(panel.visible);
+    });
+    panel.webview.onDidReceiveMessage(
+      (message: unknown) => void this.run(message),
+    );
+    panel.webview.html = scratchPage(shownHome(this.home), panel.webview);
+    this.events.onVisible();
+    return panel;
+  }
+
+  private draw(delay = 0) {
+    if (!this.panel) return;
+    const at = Math.max(Date.now() + delay, this.last + calm);
     // Something that is due sooner does not wait for this.
-    if (timer && due <= at) return;
-    clearTimeout(timer);
-    due = at;
-    timer = setTimeout(tell, Math.max(0, at - Date.now()));
+    if (this.timer && this.due <= at) return;
+    clearTimeout(this.timer);
+    this.due = at;
+    this.timer = setTimeout(() => this.tell(), Math.max(0, at - Date.now()));
   }
 
-  function tell() {
-    clearTimeout(timer);
-    timer = undefined;
-    if (!panel || !subject || !ready) return;
-    last = Date.now();
-    void panel.webview.postMessage(view(subject));
-    goto = false;
+  private tell() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const { panel, subject, about, goto, home, live } = this;
+    if (!panel || !subject || !this.ready) return;
+
+    this.last = Date.now();
+    void panel.webview.postMessage(
+      scratchView({
+        about,
+        goto,
+        home,
+        live,
+        mayFollow: mayFollow(),
+        subject,
+        input: this.inputOf(subject.id),
+      }),
+    );
+    this.goto = false;
   }
 
-  const samplesOf = (id: string) => given.get(id) ?? nothingGiven();
-  const templateOf = ({ doc }: Subject) =>
-    doc.getText().replaceAll("\r\n", "\n");
-
-  function ask(soon = false) {
-    if (subject)
-      live.ask(
-        {
-          text: templateOf(subject),
-          variables: samplesOf(subject.id).values,
-        },
-        soon,
-      );
+  private inputOf(id: string) {
+    return this.inputs.get(id) ?? noInput;
   }
 
-  // Why nothing comes from a home now, and what helps.
-  function blocked(): Pick<ScratchView, "status" | "say" | "help"> | undefined {
-    if (!workspace.isTrusted)
-      return {
-        status: t("Restricted Mode"),
-        say: t(
-          "Spook only sends a template to your home from a workspace you trust. What you write here is kept.",
-        ),
-        help: t("Manage Workspace Trust"),
-      };
-    if (current()) return;
-    const lost = away();
-    return {
-      status: t("Disconnected"),
-      say: lost
-        ? t(
-            "{0} is not connected. You can go on writing. The result comes back with your home.",
-            homeName(lost),
-          )
-        : t("Connect to a home to see what this template gives."),
-      help: lost ? t("Try Again") : t("Connect to Home Assistant"),
-    };
+  private ask(soon = false) {
+    if (!this.subject) return;
+    const text = templateOf(this.subject);
+    this.live.ask({ text, variables: this.samples(this.subject.id) }, soon);
   }
 
-  // What to say about a result, and how often it runs.
-  function course(): Pick<ScratchView, "status" | "say"> {
-    const { good } = live;
-    if (!allowed())
-      return {
-        status: good ? t("Ran at {0}", momentText(good.at)) : "",
-        say: t(
-          "Live feedback is off in your settings, so this runs when you select Run Now.",
-        ),
-      };
-    if (!good) return { status: "", say: "" };
-    if (live.slow)
-      return {
-        status: t("Once a minute"),
-        say: t("This template takes long, so it runs once a minute."),
-      };
-    if (good.listeners?.all)
-      return {
-        status: t("Once a minute"),
-        say: t(
-          "This template listens to everything, so it runs once a minute at most.",
-        ),
-      };
-    if (good.listeners && standsStill(good.listeners))
-      return {
-        status: t("Ran at {0}", momentText(good.at)),
-        say: t(
-          "This template listens to nothing. It runs again when you change it, or select Run Now.",
-        ),
-      };
-    return { status: t("Live"), say: t("This follows your home.") };
-  }
-
-  function trouble(): Partial<ScratchView> {
-    const { mistake } = live;
-    if (!mistake) return course();
-    const status = t("Mistake");
-    if (mistake.missing !== undefined)
-      return {
-        status,
-        say: t(
-          "“{0}” has no value here. If it only exists during a run, give it a sample value.",
-          mistake.missing,
-        ),
-        fill: t("Fill In {0}", mistake.missing),
-      };
-    return mistake.template
-      ? {
-          status,
-          say: t("There is a mistake in this template."),
-          mistake: mistake.message,
-        }
-      : { status: t("No answer"), say: mistake.message };
-  }
-
-  function shownHome() {
-    const home = current() ?? away();
-    return home ? homeName(home) : "";
-  }
-
-  function view(subject: Subject): ScratchView {
-    const samples = samplesOf(subject.id);
-    const blank = !templateOf(subject).trim();
-    const block = blocked();
-    const { good } = live;
-    const old = !live.answered || !!live.mistake || !!block;
-    const count = Object.keys(samples.values).length;
-    return {
-      about,
-      home: shownHome(),
-      heading: subject.label,
-      status: "",
-      say: "",
-      mistake: "",
-      help: "",
-      fill: "",
-      ...(block ?? (blank ? {} : trouble())),
-      ...(live.asking && !block && { say: t("Your home is working on it…") }),
-      blank,
-      // He sleeps next to an empty page, never next to a problem.
-      mood: blank && !block ? "asleep" : undefined,
-      ...(good &&
-        !blank && {
-          result: {
-            ...shownResult(good.result),
-            from: old
-              ? t("From before, at {0}", momentText(good.at))
-              : t("From {0}", momentText(good.at)),
-            old,
-            listens: good.listeners ? listensTo(good.listeners) : [],
-            samples: Object.keys(good.question.variables).length
-              ? t(
-                  "With your sample values. States and the time are those of now.",
-                )
-              : "",
-          },
-        }),
-      canRun: !block && !blank,
-      samples: {
-        text: samples.text,
-        title: count ? t("Sample Values ({0})", count) : t("Sample Values"),
-        note: samples.note,
-        wrong: samples.wrong,
-        take: !!subject.take && !!current(),
-      },
-      goto,
-    };
-  }
-
-  function fillIn(id: string, text: string, note = "") {
-    const before = samplesOf(id);
+  private fillIn(id: string, text: string, note = "") {
+    const before = this.inputOf(id);
     try {
-      given.set(id, { text, values: readSamples(text), note, wrong: false });
+      const values = readSamples(text);
+      this.inputs.set(id, { text, values, note, wrong: false });
     } catch (error) {
       // The last values that could be read stay in use.
-      given.set(id, {
-        ...before,
+      this.inputs.set(id, {
         text,
+        values: before.values,
         note: (error as Error).message,
         wrong: true,
       });
     }
-    if (subject?.id === id) {
-      ask();
+
+    if (this.subject?.id === id) {
+      this.ask();
       // The checks only want to know which names there are.
-      const names = Object.keys(samplesOf(id).values);
+      const names = Object.keys(this.samples(id));
       if (String(names) !== String(Object.keys(before.values)))
-        onNames(subject.doc);
+        this.events.onNames(this.subject.doc);
     }
-    draw();
+    this.draw();
   }
 
-  async function take() {
-    const from = subject;
+  private async take() {
+    const from = this.subject;
     if (!from?.take) return;
-    if (samplesOf(from.id).wrong) {
+    if (this.inputOf(from.id).wrong) {
       void window.showInformationMessage(
         t("Correct or empty the sample values first."),
       );
       return;
     }
+
     const taken = await from.take();
-    if (!taken || subject?.id !== from.id) return;
-    const text = samplesText({
-      ...samplesOf(from.id).values,
-      ...taken.samples,
-    });
+    if (!taken || this.subject?.id !== from.id) return;
+    const text = samplesText({ ...this.samples(from.id), ...taken.samples });
     if (text.length > maxSamples) {
       void window.showInformationMessage(
         t("Recorded inputs are too large. Enter a smaller sample."),
       );
       return;
     }
-    goto = true;
-    fillIn(from.id, text, taken.note);
+    this.goto = true;
+    this.fillIn(from.id, text, taken.note);
   }
 
-  function help() {
+  private help() {
     if (!workspace.isTrusted)
       return commands.executeCommand("workbench.trust.manage");
-    return commands.executeCommand(away() ? "spook.tryAgain" : "spook.connect");
+    return commands.executeCommand(
+      this.home.away() ? "spook.tryAgain" : "spook.connect",
+    );
   }
 
-  async function copy() {
-    if (!live.good) return;
-    await env.clipboard.writeText(wholeText(live.good.result));
+  private async copy() {
+    if (!this.live.good) return;
+    await env.clipboard.writeText(wholeText(this.live.good.result));
     window.setStatusBarMessage(t("Copied the whole result."), 4000);
   }
 
-  async function run(message: unknown) {
+  // What the page asks for.
+  private async run(message: unknown) {
+    const { panel, subject } = this;
     if (!mapping(message) || !panel || !subject) return;
     switch (message.action) {
       case "ready":
-        ready = true;
-        return tell();
+        this.ready = true;
+        return this.tell();
       case "run":
-        return live.now();
+        return this.live.now();
       case "copy":
-        return copy();
+        return this.copy();
       case "help":
-        return help();
+        return this.help();
       case "take":
-        return take();
+        return this.take();
       case "fill": {
-        const missing = live.mistake?.missing;
+        const missing = this.live.mistake?.missing;
         if (missing === undefined) return;
-        const { text, note } = samplesOf(subject.id);
-        goto = true;
-        return fillIn(subject.id, withName(text, missing), note);
+        const { text, note } = this.inputOf(subject.id);
+        this.goto = true;
+        return this.fillIn(subject.id, withName(text, missing), note);
       }
       case "samples":
-        if (typeof message.text === "string" && message.about === about)
-          fillIn(subject.id, message.text);
+        if (typeof message.text === "string" && message.about === this.about)
+          this.fillIn(subject.id, message.text);
     }
   }
-
-  function connect() {
-    live.connect(workspace.isTrusted ? current()?.client : undefined);
-    draw();
-  }
-
-  function show(next: Subject) {
-    const other = subject?.id !== next.id;
-    subject = next;
-    if (!panel) {
-      const made = window.createWebviewPanel(
-        "spook.scratchpad",
-        t("Template Result"),
-        { viewColumn: ViewColumn.Beside, preserveFocus: true },
-        {
-          enableScripts: true,
-          enableCommandUris: false,
-          localResourceRoots: ghostFolder(),
-        },
-      );
-      panel = made;
-      ready = false;
-      made.onDidDispose(() => {
-        if (panel !== made) return;
-        panel = undefined;
-        clearTimeout(timer);
-        timer = undefined;
-        live.watch(false);
-        live.clear();
-        onVisible();
-      });
-      made.onDidChangeViewState(() => {
-        // A page that comes back starts over, and says when it is ready.
-        if (!made.visible) ready = false;
-        live.watch(made.visible);
-      });
-      made.webview.onDidReceiveMessage((message: unknown) => void run(message));
-      made.webview.html = scratchPage(shownHome(), made.webview);
-      onVisible();
-    }
-    live.keep(allowed());
-    if (other) {
-      about++;
-      live.clear();
-    }
-    live.watch(panel.visible);
-    connect();
-    ask(other || !live.good);
-    draw();
-  }
-
-  return {
-    get open() {
-      return !!panel;
-    },
-    show,
-    // Another scratch got the attention.
-    follow(next: Subject) {
-      if (panel) show(next);
-    },
-    reveal() {
-      panel?.reveal(undefined, true);
-    },
-    edited(doc: TextDocument) {
-      if (panel && subject?.doc === doc) ask();
-    },
-    // The tab of this scratch is gone, and what was filled in with it.
-    closed(id: string) {
-      given.delete(id);
-      if (subject?.id !== id) return;
-      subject = undefined;
-      panel?.dispose();
-    },
-    samples: (id: string) => samplesOf(id).values,
-    connect,
-    settings() {
-      live.keep(allowed());
-      draw();
-    },
-    // Signing out and another home take what is private along.
-    goodbye() {
-      given.clear();
-      about++;
-      live.clear();
-      ask(true);
-      draw();
-    },
-    dispose() {
-      names.dispose();
-      live.dispose();
-      panel?.dispose();
-    },
-  };
 }

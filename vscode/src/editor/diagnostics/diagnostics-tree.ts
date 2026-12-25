@@ -53,6 +53,10 @@ const groupLabels: Record<Kind, string> = {
   repairs: "Repairs",
   logs: "Recent logs",
 };
+const collapsibleStates: Record<Kind, TreeItemCollapsibleState> = {
+  repairs: TreeItemCollapsibleState.Expanded,
+  logs: TreeItemCollapsibleState.Collapsed,
+};
 const severityLabels: Record<Severity, string> = {
   critical: "Critical",
   error: "Errors",
@@ -96,116 +100,109 @@ export function rowIntegration(row: Row) {
   return integrationPage(row.item.integration);
 }
 
-export function diagnosticNodes(
-  snapshot: Snapshot,
-  filters: Filters,
-  generation: number,
-  now = Date.now(),
-  grouping: RepairGrouping = "flat",
+type Look = { filters: Filters; grouping: RepairGrouping; now: number };
+type MakeNode = (value: Omit<Node, "generation">) => Node;
+
+function reportedYaml({ type, item }: Row) {
+  return type === "log"
+    ? yamlLocations([...item.messages, item.exception])
+    : yamlLocations([item.title, item.description ?? ""], item.location);
+}
+
+function repairRows(
+  repairs: Repair[],
+  grouping: RepairGrouping,
+  node: MakeNode,
 ) {
-  const roots: Node[] = [];
-  function node(value: Omit<Node, "generation">) {
-    const result: Node = { ...value, generation };
+  const row = (item: Repair) =>
+    node({
+      kind: "repairs",
+      id: "repairs/" + item.key,
+      row: { type: "repair", item },
+    });
+  if (grouping === "flat") return repairs.map(row);
 
-    const row = value.row;
-    if (row) {
-      const locations =
-        row.type === "log"
-          ? yamlLocations([...row.item.messages, row.item.exception])
-          : yamlLocations(
-              [row.item.title, row.item.description ?? ""],
-              row.item.location,
-            );
-      if (locations.length) result.locations = locations;
+  // The highest severity in each group determines its position, because
+  // visibleRepairs has already sorted the leaves by severity.
+  const groups = new Map<string, Node[]>();
+  const nodes: Node[] = [];
+  for (const item of repairs) {
+    const severity = grouping === "severity" ? item.severity : undefined;
+    const label = severity ? t(severityLabels[severity]) : objectLabel(item);
+    const key = severity ?? label;
+    const group = groups.get(key);
+    if (group) {
+      group.push(row(item));
+      continue;
     }
-    return result;
+    const rows = [row(item)];
+    groups.set(key, rows);
+    const id = "group/" + grouping + "/" + key;
+    nodes.push(node({ kind: "repairs", id, label, severity, rows }));
   }
+  return nodes;
+}
 
-  const { repairs, logs } = snapshot;
-  if (repairs.status === "ready") {
-    const shown = visibleRepairs(repairs.items, filters);
-    const rows: Node[] = [];
-    // The highest severity in each group determines its position, because
-    // visibleRepairs has already sorted the leaves by severity.
-    const groups = new Map<string, Node[]>();
-    for (const item of shown) {
-      let children = rows;
-      if (grouping !== "flat") {
-        const severity = grouping === "severity" ? item.severity : undefined;
-        const label = severity
-          ? t(severityLabels[severity])
-          : objectLabel(item);
-        const key = severity ?? label;
-        const existing = groups.get(key);
-        if (existing) children = existing;
-        else {
-          children = [];
-          groups.set(key, children);
-          rows.push(
-            node({
-              kind: "repairs",
-              id: "group/" + grouping + "/" + key,
-              label,
-              severity,
-              rows: children,
-            }),
-          );
-        }
-      }
-      children.push(
-        node({
-          kind: "repairs",
-          id: "repairs/" + item.key,
-          row: { type: "repair", item },
-        }),
-      );
-    }
-    // Not when something is only hidden: then there is something after all.
-    if (!repairs.items.length && !filtered(filters))
-      rows.push(
-        node({
-          kind: "repairs",
-          id: "repairs/quiet",
-          quiet: t("Nothing haunting you right now"),
-        }),
-      );
-    roots.push(
+function repairsNode(
+  repairs: Snapshot["repairs"],
+  { filters, grouping }: Look,
+  node: MakeNode,
+) {
+  const root = { kind: "repairs", id: "repairs" } as const;
+  if (repairs.status === "unavailable")
+    return node({ ...root, unavailable: repairs.reason });
+
+  const shown = visibleRepairs(repairs.items, filters);
+  const rows = repairRows(shown, grouping, node);
+  // Not when something is only hidden: then there is something after all.
+  if (!repairs.items.length && !filtered(filters))
+    rows.push(
       node({
         kind: "repairs",
-        id: "repairs",
-        summary: repairsSummary(repairs.items, shown, filters),
-        rows,
+        id: "repairs/quiet",
+        quiet: t("Nothing haunting you right now"),
       }),
     );
-  } else {
-    roots.push(
-      node({
-        kind: "repairs",
-        id: "repairs",
-        unavailable: repairs.reason,
-      }),
-    );
-  }
-  if (logs.status === "ready") {
-    const shown = visibleLogs(logs.items, filters, now);
-    roots.push(
+  const summary = repairsSummary(repairs.items, shown, filters);
+  return node({ ...root, summary, rows });
+}
+
+function logsNode(
+  logs: Snapshot["logs"],
+  { filters, now }: Look,
+  node: MakeNode,
+) {
+  const root = { kind: "logs", id: "logs" } as const;
+  if (logs.status === "unavailable")
+    return node({ ...root, unavailable: logs.reason });
+
+  const shown = visibleLogs(logs.items, filters, now);
+  return node({
+    ...root,
+    summary: logsSummary(logs.items, shown.length),
+    rows: shown.map((item) =>
       node({
         kind: "logs",
-        id: "logs",
-        summary: logsSummary(logs.items, shown.length),
-        rows: shown.map((item) =>
-          node({
-            kind: "logs",
-            id: "logs/" + item.key,
-            row: { type: "log", item },
-          }),
-        ),
+        id: "logs/" + item.key,
+        row: { type: "log", item },
       }),
-    );
-  } else {
-    roots.push(node({ kind: "logs", id: "logs", unavailable: logs.reason }));
-  }
-  return roots;
+    ),
+  });
+}
+
+export function diagnosticNodes(
+  { repairs, logs }: Snapshot,
+  look: Look & { generation: number },
+) {
+  const node: MakeNode = (value) => {
+    const locations = value.row ? reportedYaml(value.row) : [];
+    return {
+      ...value,
+      generation: look.generation,
+      ...(locations.length && { locations }),
+    };
+  };
+  return [repairsNode(repairs, look, node), logsNode(logs, look, node)];
 }
 
 export function groupItem(group: Node, filters: Filters) {
@@ -215,11 +212,7 @@ export function groupItem(group: Node, filters: Filters) {
     group.kind === "repairs" && !!group.rows?.every(({ quiet }) => quiet);
   const item = new TreeItem(
     label,
-    empty
-      ? TreeItemCollapsibleState.None
-      : group.kind === "repairs"
-        ? TreeItemCollapsibleState.Expanded
-        : TreeItemCollapsibleState.Collapsed,
+    empty ? TreeItemCollapsibleState.None : collapsibleStates[group.kind],
   );
   item.id = group.id;
   if (group.label) {
@@ -248,13 +241,10 @@ export function groupItem(group: Node, filters: Filters) {
   item.iconPath = new ThemeIcon(
     empty || clear ? "pass" : group.kind === "repairs" ? "tools" : "output",
   );
-  item.description = empty
-    ? filtered(filters)
-      ? t("Nothing matches")
-      : group.kind === "repairs"
-        ? group.summary
-        : t("Nothing to report")
-    : group.summary;
+  item.description = group.summary;
+  if (empty && filtered(filters)) item.description = t("Nothing matches");
+  else if (empty && group.kind === "logs")
+    item.description = t("Nothing to report");
   item.accessibilityInformation = accessible(label, item.description);
   return item;
 }
@@ -274,7 +264,7 @@ export function rowItem(leaf: Node) {
   item.command = {
     command: "spook.showDiagnostic",
     title: t("Show Details"),
-    arguments: [leaf.generation, leaf.kind, leaf.id],
+    arguments: [leaf.generation, leaf.id],
   };
   const suffix =
     (leaf.locations ? ".yaml" : "") +

@@ -11,7 +11,7 @@ export type Mood =
   | "happy"
   // The home was asked, and there is no answer yet.
   | "looking"
-  // It answered, and nobody knows.
+  // The home answered, and could not tell.
   | "puzzled"
   // There is nothing here, and that is fine.
   | "asleep";
@@ -55,21 +55,13 @@ export function drawGhost(
     return `<img class="${className}" alt="" loading="lazy" src="${escape(url)}">`;
   }
 
+  const themed = (face: Mood, theme: string) =>
+    `<div class="${theme}">${image(`${face}-${theme}.gif`, "moving")}${image(`${face}-${theme}.svg`, "still")}</div>`;
+  const drawFace = (face: Mood) =>
+    `<div data-mood="${face}"${face === mood ? "" : " hidden"}>${themed(face, "dark")}${themed(face, "light")}</div>`;
+
   const faces = media && webview ? moods : [];
-  const html = `<div class="ghost" id="ghost" aria-hidden="true">${faces
-    .map(
-      (face) =>
-        `<div data-mood="${face}"${face === mood ? "" : " hidden"}>${[
-          "dark",
-          "light",
-        ]
-          .map(
-            (theme) =>
-              `<div class="${theme}">${image(`${face}-${theme}.gif`, "moving")}${image(`${face}-${theme}.svg`, "still")}</div>`,
-          )
-          .join("")}</div>`,
-    )
-    .join("")}</div>`;
+  const html = `<div class="ghost" id="ghost" aria-hidden="true">${faces.map(drawFace).join("")}</div>`;
   const files = escape(sources.join(" "));
   return { html, files, policy: files && ` img-src ${files};` };
 }

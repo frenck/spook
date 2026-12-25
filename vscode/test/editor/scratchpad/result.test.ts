@@ -3,7 +3,7 @@ import test from "node:test";
 
 import {
   listensTo,
-  shownResult,
+  resultText,
   wholeText,
 } from "../../../src/editor/scratchpad/result.ts";
 import {
@@ -23,25 +23,25 @@ test("every type has a name, and text is not a number", () => {
     ["  a\nb ", "Text · 6 characters · 2 lines", "  a\nb "],
     ["照明💡", "Text · 3 characters", "照明💡"],
   ] as const) {
-    const shown = shownResult(value);
+    const shown = resultText(value);
     assert.equal(shown.type, type);
     assert.equal(shown.text, text);
     assert.equal(shown.cut, "");
     assert.equal(shown.empty, false);
   }
-  assert.equal(shownResult("").empty, true);
+  assert.equal(resultText("").empty, true);
 });
 
 test("a very long result is cut with a count, and whole for the clipboard", () => {
   const long = Array.from({ length: 10_000 }, (_, at) => "line " + at).join(
     "\n",
   );
-  const shown = shownResult(long);
+  const shown = resultText(long);
   assert.equal(shown.text.split("\n").length, 500);
   assert.equal(shown.cut, "Cut here. 9,500 more lines.");
   assert.equal(wholeText(long), long);
 
-  const wide = shownResult("a".repeat(19_999) + "💡💡");
+  const wide = resultText("a".repeat(19_999) + "💡💡");
   assert.equal(wide.text.length, 19_999);
   assert.equal(wide.cut, "Cut here. 4 more characters.");
 });

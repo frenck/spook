@@ -1,15 +1,17 @@
 import { t } from "../../i18n.ts";
 import type { Speaker } from "../why/speaker.ts";
-import type { Condition, End, Run, ScriptRun, Step } from "./facts.ts";
+import { type CallStep, onlyScript } from "./call-words.ts";
+import type { End, Run, ScriptRun, Step } from "./facts.ts";
+import type { RepeatStep } from "./flow-words.ts";
+import { type StepRow, stepRow } from "./step-row.ts";
 import type { stepWords } from "./step-words.ts";
-import type { Told } from "./told.ts";
 
 type Words = ReturnType<typeof stepWords>;
 
 // A step with what it runs: the rounds of a loop, or the scripts it calls.
-type Nested = { step: Step; rounds: Round[]; scripts: Called[] };
-type Round = { number: number; steps: Nested[] };
-type Called = { script: ScriptRun; steps: Nested[] };
+type StepNode = { step: Step; rounds: Round[]; scripts: ScriptNode[] };
+type Round = { number: number; steps: StepNode[] };
+type ScriptNode = { script: ScriptRun; steps: StepNode[] };
 
 // Where a run or a script stops, and what there is to say about it.
 type Stops = { at?: string; rounds?: number[]; lines: string[] };
@@ -28,8 +30,8 @@ function sameRounds(one: number[] = [], other: number[] = []) {
 
 // The steps come one after another. A path says which of them are inside
 // another one, and the same path is there again for the next round.
-function nest(steps: Step[]): Nested[] {
-  const nested: Nested[] = [];
+function nest(steps: Step[]): StepNode[] {
+  const nested: StepNode[] = [];
   let index = 0;
   while (index < steps.length) {
     const step = steps[index++];
@@ -104,7 +106,7 @@ export function effects(steps: Step[]) {
   };
 }
 
-const flat = (nested: Nested[]): Step[] =>
+const flat = (nested: StepNode[]): Step[] =>
   nested.flatMap(({ step, rounds, scripts }) => [
     step,
     ...[...rounds, ...scripts].flatMap(({ steps }) => flat(steps)),
@@ -112,7 +114,7 @@ const flat = (nested: Nested[]): Step[] =>
 
 // What kind of thing the steps do, whatever they do it with. A round for the
 // next lamp is no surprise. One that takes another branch, or goes wrong, is.
-function shapeOf(steps: Nested[]) {
+function shapeOf(steps: StepNode[]) {
   const shapes = flat(steps).map((step) => [
     step.path,
     step.disabled,
@@ -141,25 +143,25 @@ export function runRows(
   words: Words,
   speak: Speaker,
   ended: string[],
-): Told[] {
+): StepRow[] {
   // The entities in a sentence are only placeholders, so what is the same is
   // what reads the same.
   const readable = (line: string) => JSON.stringify(speak.say(line));
-  const reading = (rows: Told[]): string =>
+  const reading = (rows: StepRow[]): string =>
     JSON.stringify(
       rows.map(({ text, more, rows: inside }) => [
         [text, ...more].map(readable),
         reading(inside),
       ]),
     );
-  const linesOf = (rows: Told[]): string[] =>
+  const linesOf = (rows: StepRow[]): string[] =>
     rows.flatMap(({ text, more, rows: inside }) => [
       ...[text, ...more].map(readable),
       ...linesOf(inside),
     ]);
 
   // Why it stops is often what the step before it says already.
-  function stopRow({ at, lines }: Stops, before: Told[]): Told {
+  function stopRow({ at, lines }: Stops, before: StepRow[]): StepRow {
     const said = new Set(linesOf(before));
     const [text, ...more] = lines;
     return {
@@ -170,7 +172,7 @@ export function runRows(
     };
   }
 
-  function tellSteps(steps: Nested[], stops?: Stops): Told[] {
+  function tellSteps(steps: StepNode[], stops?: Stops): StepRow[] {
     const last = steps.at(-1);
     // The walk could not take the step it stops at, unless it is the last one.
     const isLast =
@@ -179,58 +181,57 @@ export function runRows(
       (stops.at === last.step.path ||
         stops.at.startsWith(last.step.path + "/")) &&
       sameRounds(last.step.rounds, stops.rounds?.slice(0, depth(last.step)));
-    const told = steps.map((nested) =>
+    const rows = steps.map((nested) =>
       tellStep(nested, isLast && nested === last ? stops : undefined),
     );
-    return stops && !isLast ? [...told, stopRow(stops, [])] : told;
+    return stops && !isLast ? [...rows, stopRow(stops, [])] : rows;
   }
 
-  function tellStep(nested: Nested, stops?: Stops): Told {
+  function tellStep(nested: StepNode, stops?: Stops): StepRow {
     const { step, scripts } = nested;
     if (step.kind === "repeat") return tellLoop(step, nested.rounds, stops);
-    const told = words.step(step);
+    const row = words.step(step);
     if (step.kind !== "call_service" || !scripts.length)
-      return stops ? stopsAt(told, stops) : told;
+      return stops ? stopsAt(row, stops) : row;
 
     // Inside one of the scripts, or at the step that calls them.
     const inside = (id: string) =>
       stops?.at?.startsWith(`${step.path}/${id}/`) ? stops : undefined;
-    const rows = words.onlyScript(step)
+    const rows = onlyScript(step)
       ? tellScript(scripts[0], step, inside(scripts[0].script.id)).rows
       : scripts.map((called) =>
           tellScript(called, step, inside(called.script.id)),
         );
-    const whole = { ...told, rows };
+    const whole = { ...row, rows };
     return stops && !scripts.some(({ script }) => inside(script.id))
       ? stopsAt(whole, stops)
       : whole;
   }
 
-  function stopsAt(told: Told, stops: Stops): Told {
-    const row = stopRow(stops, [told]);
-    return told.rows.length
-      ? { ...told, rows: [...told.rows, row] }
-      : { ...told, more: [...told.more, row.text, ...row.more] };
+  function stopsAt(row: StepRow, stops: Stops): StepRow {
+    const stop = stopRow(stops, [row]);
+    return row.rows.length
+      ? { ...row, rows: [...row.rows, stop] }
+      : { ...row, more: [...row.more, stop.text, ...stop.more] };
   }
 
   function tellScript(
-    { script, steps }: Called,
-    { path, action }: Extract<Step, { kind: "call_service" }>,
+    { script, steps }: ScriptNode,
+    { path, action }: CallStep,
     stops?: Stops,
-  ): Told {
-    const told = { ...words.script(script, action), path };
-    if (stops || !script.runs)
-      return { ...told, rows: tellSteps(steps, stops) };
+  ): StepRow {
+    const row = { ...words.script(script, action), path };
+    if (stops || !script.runs) return { ...row, rows: tellSteps(steps, stops) };
 
     const { end } = script;
     const lines = isEndOfRun(end) ? [] : words.scriptEnd(end);
     if (!lines.length || end.how === "finished")
-      return { ...told, rows: tellSteps(steps) };
+      return { ...row, rows: tellSteps(steps) };
     const own = { at: end.at, rounds: end.rounds, lines };
     // It stops before its first step.
     if (!steps.length && end.at === path)
-      return { ...told, rows: [stopRow(own, [told])] };
-    return { ...told, rows: tellSteps(steps, own) };
+      return { ...row, rows: [stopRow(own, [row])] };
+    return { ...row, rows: tellSteps(steps, own) };
   }
 
   function isEndOfRun(end: End) {
@@ -242,12 +243,8 @@ export function runRows(
     );
   }
 
-  function tellLoop(
-    step: Extract<Step, { kind: "repeat" }>,
-    found: Round[],
-    stops?: Stops,
-  ): Told {
-    const told = words.step(step);
+  function tellLoop(step: RepeatStep, found: Round[], stops?: Stops): StepRow {
+    const row = words.step(step);
     const atLoop = stops?.at === step.path;
     const cut = run.limits.includes("steps_cut") && holdsLast(found);
     // The last one there is can miss some of its steps.
@@ -266,25 +263,15 @@ export function runRows(
       : shown(groups).map((part) =>
           part.length === 1 ? groupRow(part[0]) : restRow(part),
         );
-    if (cut)
-      rows.push({
-        text: t("The rest is too much to show."),
-        more: [],
-        rows: [],
-      });
+    if (cut) rows.push(stepRow(t("The rest is too much to show.")));
 
     // What it checked last is only about the end of the loop when it got there.
     if (step.times !== undefined || atLoop) rows.push(...checks(step));
-    const whole = {
-      ...told,
-      more: [
-        ...told.more,
-        ...(alike && only.to > only.from
-          ? [t("Every round does the same.")]
-          : []),
-      ],
-      rows,
-    };
+    const more =
+      alike && only.to > only.from
+        ? [...row.more, t("Every round does the same.")]
+        : row.more;
+    const whole = { ...row, more, rows };
     return stops && stopsIn === undefined ? stopsAt(whole, stops) : whole;
   }
 
@@ -297,12 +284,15 @@ export function runRows(
   type Group = Round & {
     from: number;
     to: number;
-    rows: Told[];
+    rows: StepRow[];
     isNew: boolean;
   };
 
   // Rounds after each other that read the same are told once.
-  function grouped(rounds: Round[], tell: (round: Round) => Told[]): Group[] {
+  function grouped(
+    rounds: Round[],
+    tell: (round: Round) => StepRow[],
+  ): Group[] {
     const groups: Group[] = [];
     const shapes = new Set<string>();
     let before: string | undefined;
@@ -334,55 +324,48 @@ export function runRows(
   // others are together in the place where they are.
   function shown(groups: Group[]): Group[][] {
     const parts: Group[][] = [];
-    let open = false;
+    let together: Group[] | undefined;
     groups.forEach((group, index) => {
       const apart = index < first || index === groups.length - 1 || group.isNew;
-      if (!apart && open) parts.at(-1)!.push(group);
-      else parts.push([group]);
-      open = !apart;
+      if (!apart && together) {
+        together.push(group);
+        return;
+      }
+      const part = [group];
+      parts.push(part);
+      together = apart ? undefined : part;
     });
     return parts;
   }
 
-  function groupRow({ from, to, rows }: Group): Told {
-    return {
-      text:
-        from === to
-          ? t("In round {0}:", from)
-          : t("In rounds {0} to {1}, the same every time:", from, to),
-      more: [],
-      rows,
-    };
+  function groupRow({ from, to, rows }: Group): StepRow {
+    const text =
+      from === to
+        ? t("In round {0}:", from)
+        : t("In rounds {0} to {1}, the same every time:", from, to);
+    return { ...stepRow(text), rows };
   }
 
-  function restRow(groups: Group[]): Told {
+  function restRow(groups: Group[]): StepRow {
     const { entities, actions } = effects(
       flat(groups.flatMap(({ steps }) => steps)),
     );
-    return {
-      text: t(
+    const last = groups[groups.length - 1];
+    return stepRow(
+      t(
         "Rounds {0} to {1} do the same kind of thing, and are not shown one by one.",
         groups[0].from,
-        groups.at(-1)!.to,
+        last.to,
       ),
-      more: words.together(entities, actions),
-      rows: [],
-    };
+      ...words.together(entities, actions),
+    );
   }
 
-  function checks({
-    walked,
-    checked,
-  }: Extract<Step, { kind: "repeat" }>): Told[] {
-    const conditions = checked.map((one: Condition) => words.condition(one));
+  function checks({ walked, checked }: RepeatStep): StepRow[] {
+    const conditions = checked.map(words.condition);
     if (!conditions.length || !walked) return conditions;
-    return [
-      {
-        text: t("After that it checks whether to go round again."),
-        more: [],
-        rows: conditions,
-      },
-    ];
+    const text = t("After that it checks whether to go round again.");
+    return [{ ...stepRow(text), rows: conditions }];
   }
 
   const { end } = run;

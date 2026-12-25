@@ -1,404 +1,463 @@
 import {
+  type Event,
   EventEmitter,
   type ExtensionContext,
   ThemeIcon,
-  TreeItem,
-  TreeItemCollapsibleState,
+  type TreeItem,
+  type TreeView,
   window,
 } from "vscode";
 
 import { type Away, wasState } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { countText, listText, locale, t } from "../../../i18n.ts";
-import { accessible } from "../../accessibility.ts";
+import { listText, locale, t } from "../../../i18n.ts";
 import { sidebarVoice } from "../../away-notice.ts";
 import { focusedTreeItem } from "../../focused-tree-item.ts";
-import type { DomainTitles } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { targetCard } from "../../hover/hover-card.ts";
-import { cardMarkdown } from "../../hover/hover-markdown.ts";
 import { definitionSource } from "../../navigation/entities/identity.ts";
-import {
-  spokenReading,
-  type StateLabel,
-  watchReading,
-} from "../../watch/reading.ts";
+import { spokenReading, watchReading } from "../../watch/reading.ts";
 import { documentIcons } from "../../workspace/icons/document-icons.ts";
 import { entityIcon } from "../entity-icon.ts";
-import { display } from "../inspection/attributes.ts";
+import { CatalogLoader, type Registry } from "./catalog-loader.ts";
 import { entityDrag, type LocationDrop } from "./entity-drop.ts";
 import {
-  type Branch,
-  type Grouping,
-  inventory,
-  type Leaf,
-} from "./inventory.ts";
+  branchIcons,
+  branchItem,
+  entityFallbackIcon,
+  entityItem,
+  goneItem,
+} from "./entity-items.ts";
+import { hierarchy, type TreeNode } from "./hierarchy.ts";
+import type { Branch, Catalog, Leaf } from "./inventory.ts";
 import { liveLimit, openRows } from "./open-rows.ts";
 import { rowPace } from "./row-pace.ts";
+import { type Filter, TreeSettings } from "./tree-settings.ts";
 import { watchList } from "./watch.ts";
 
-type Catalog = ReturnType<typeof inventory>;
-type Node = {
-  path: string;
-  value: Branch | Leaf;
-  parent?: Node;
-  children?: Node[];
-  filteredCount?: number;
-};
-const icons = {
-  floor: "layers",
-  area: "location",
-  device: "device-desktop",
-  group: "folder",
-  domain: "symbol-namespace",
-  label: "tag",
+type Listeners = {
+  visible: ((visible: boolean) => void) | undefined;
+  move: LocationDrop;
+  loaded: (catalog: Catalog) => void;
 };
 
-const filterKey = "spook.entityFilters";
-const filters = [
-  {
-    key: "hidden",
-    label: t("Hidden"),
-    description: t("Hidden in Home Assistant"),
-  },
-  {
-    key: "disabled",
-    label: t("Disabled"),
-    description: t("Disabled in the entity registry"),
-  },
-  {
-    key: "unavailable",
-    label: t("Unavailable"),
-    description: t("Current state is unavailable"),
-  },
-] as const;
-const groupingKey = "spook.entityGrouping";
-const groupings = [
-  {
-    mode: "location",
-    label: t("Location"),
-    description: t("Floor, area and device"),
-  },
-  {
-    mode: "domain",
-    label: t("Domain"),
-    description: t("light, sensor, switch and more"),
-  },
-  {
-    mode: "label",
-    label: t("Label"),
-    description: t("Includes labels inherited from devices and areas"),
-  },
-] as const;
-
-// A device may span several areas, and an entity can appear under many labels.
-// Each appearance needs a stable path and must receive watch updates.
-function hierarchy(roots: Branch[], include?: (entry: Leaf) => boolean) {
-  const nodes = new WeakSet<Node>();
-  const leaves = new Map<string, Node[]>();
-  // Filter counts must include collapsed branches. Keep membership separate
-  // from the live-update index, which only contains rows requested by VS Code.
-  const visible = new Set<string>();
-  const counts = new Map<Branch, number>();
-  function count(branch: Branch, accepts: (entry: Leaf) => boolean) {
-    let total = 0;
-    for (const child of branch.members) {
-      if (child.kind !== "entity") total += count(child, accepts);
-      else if (accepts(child)) {
-        visible.add(child.id);
-        total++;
-      }
-    }
-    counts.set(branch, total);
-    return total;
-  }
-  if (include) for (const root of roots) count(root, include);
-
-  function rows(values: (Branch | Leaf)[], parent?: Node) {
-    const result: Node[] = [];
-    for (const value of values) {
-      const total = value.kind === "entity" ? undefined : counts.get(value);
-      if (
-        total === 0 ||
-        (include && value.kind === "entity" && !visible.has(value.id))
-      )
-        continue;
-      const path = (parent?.path ?? "home") + "/" + value.kind + "/" + value.id;
-      const node: Node = { path, value, parent };
-      nodes.add(node);
-      if (value.kind === "entity") {
-        const copies = leaves.get(value.id);
-        if (copies) copies.push(node);
-        else leaves.set(value.id, [node]);
-      } else if (total !== undefined) node.filteredCount = total;
-      result.push(node);
-    }
-    return result;
-  }
-
-  const top = rows(roots);
-  function children(node: Node) {
-    if (node.value.kind === "entity") return [];
-    return (node.children ??= rows(node.value.children, node));
-  }
-
-  // Reveal the first appearance in display order, even if a different label
-  // was expanded first. Find its branch without allocating unrelated rows.
-  function find(id: string) {
-    if (include && !visible.has(id)) return;
-    function contains(value: Branch | Leaf): boolean {
-      return value.kind === "entity"
-        ? value.id === id
-        : value.members.some(contains);
-    }
-    let node = top.find((row) => contains(row.value));
-    while (node && node.value.kind !== "entity")
-      node = children(node).find((row) => contains(row.value));
-    return node;
-  }
-
-  // What VS Code asked for and did not close since, from top to bottom.
-  const open = new Set<Node>();
-  function shown() {
-    const ids = new Set<string>();
-    function walk(rows: Node[]) {
-      for (const node of rows) {
-        const { value } = node;
-        if (value.kind !== "entity") {
-          if (open.has(node)) walk(children(node));
-        } else if (!value.disabled) ids.add(value.id);
-      }
-    }
-    walk(top);
-    return ids;
-  }
-
-  return { roots: top, leaves, nodes, children, find, visible, open, shown };
-}
-
-// Translation responses expire independently of the entity and registry caches.
-function sameTitles(before: DomainTitles, after: DomainTitles) {
-  if (before === after) return true;
-  if (!before || !after) return false;
-  const keys = Object.keys(before);
-  return (
-    keys.length === Object.keys(after).length &&
-    keys.every((key) => before[key] === after[key])
-  );
-}
-
-export function entityTree(
-  context: ExtensionContext,
-  welcomeVisible?: (visible: boolean) => void,
-  move?: LocationDrop,
-  onCatalog?: (catalog: Catalog) => void,
-) {
-  const changes = new EventEmitter<Node | Node[] | undefined>();
-  const excluded = context.globalState.get(filterKey);
-  let exclusions = new Set(
-    filters
-      .filter(({ key }) => Array.isArray(excluded) && excluded.includes(key))
-      .map(({ key }) => key),
-  );
-  const saved = context.globalState.get(groupingKey);
-  let grouping: Grouping =
-    groupings.find((g) => g.mode === saved)?.mode ?? "location";
-  let resolveIcon = documentIcons(undefined);
-  let catalog: Catalog | undefined;
-  let watchRegistry: Awaited<ReturnType<HomeData["targets"]>>;
-  let watchRequest: ReturnType<HomeData["targets"]> | undefined;
-  let tree = hierarchy([]);
-  // While the home is away, this is still the connection that filled the rows.
-  let active: Remote | undefined;
-  let away: Away | undefined;
-  // The states are from before a lost connection, until fresh ones are in.
-  let past = false;
-  let data: HomeData | undefined;
-  let generation = 0;
-  let label: StateLabel | undefined;
-  // What the last read of the home had to say, if anything.
-  let trouble: string | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const pace = rowPace((ids) => {
-    if (!view.visible) return;
-    const rows = ids.flatMap((id) => tree.leaves.get(id) ?? []);
-    if (rows.length) changes.fire(rows);
+// The view Devices and Entities, and the rows of entities in Watch.
+export class EntityTree {
+  readonly watched: ReturnType<typeof watchList>;
+  readonly watchChanges: Event<void>;
+  private readonly listeners: Listeners;
+  private readonly settings: TreeSettings;
+  private readonly view: TreeView<TreeNode>;
+  private readonly voice: ReturnType<typeof sidebarVoice>;
+  private readonly changes = new EventEmitter<
+    TreeNode | TreeNode[] | undefined
+  >();
+  private readonly loader = new CatalogLoader({
+    visible: () => this.view.visible,
+    loaded: (catalog, registry) => this.replace(catalog, registry),
+    settled: () => this.tellNews(),
   });
-  const rows = openRows(
-    () => tree.shown(),
-    (id) => catalog?.entities.get(id)?.entity,
-    touch,
-    tell,
+  private readonly pace = rowPace((ids) => {
+    if (!this.view.visible) return;
+    const rows = ids.flatMap((id) => this.tree.leaves.get(id) ?? []);
+    if (rows.length) this.changes.fire(rows);
+  });
+  private readonly rows = openRows(
+    () => this.tree.shown(),
+    (id) => this.loader.catalog?.entities.get(id)?.entity,
+    (ids) => this.touch(ids),
+    () => this.tellNews(),
   );
-  const watched = watchList(context.globalState, redraw);
-  const watchChanges = new EventEmitter<void>();
-  let watchVisible = false;
-  const pins = new Map<string, Node>();
+  private tree = hierarchy([]);
+  private resolveIcon = documentIcons(undefined);
+  // While the home is away, this is still the connection that filled the rows.
+  private active?: Remote;
+  private data?: HomeData;
+  // Rows of another home, or a question about them, are from an older one.
+  private generation = 0;
 
-  function selected(value: unknown) {
-    const node = value as Node;
-    if (node?.value?.kind !== "entity") return;
-    const id = node.value.id;
-    if (valid(node)) return id;
+  private readonly pins = new Map<string, TreeNode>();
+  private readonly pinChanges = new EventEmitter<void>();
+  private pinTimer?: ReturnType<typeof setTimeout>;
+  private pinsVisible = false;
+  private pinRegistry: Registry;
+  private pinRequest?: ReturnType<HomeData["targets"]>;
+
+  constructor(context: ExtensionContext, listeners: Listeners) {
+    this.listeners = listeners;
+    this.settings = new TreeSettings(context.globalState);
+    this.watched = watchList(context.globalState, (ids) => this.redraw(ids));
+    this.watchChanges = this.pinChanges.event;
+    this.view = window.createTreeView<TreeNode>("spook.entities", {
+      canSelectMany: true,
+      dragAndDropController: entityDrag(
+        () => this.active,
+        this.selected,
+        listeners.move,
+      ),
+      treeDataProvider: {
+        onDidChangeTreeData: this.changes.event,
+        getTreeItem: (node) => this.item(node),
+        getParent: (node) => (this.valid(node) ? node.parent : undefined),
+        getChildren: (node) => {
+          if (!node) return this.tree.roots;
+          if (!this.valid(node)) return [];
+          this.openBranch(node, true);
+          return this.tree.children(node);
+        },
+      },
+    });
+    this.voice = sidebarVoice(this.view, 1, () => this.tree.roots.length > 0);
+
+    context.subscriptions.push(
+      this.view,
+      this.voice,
+      onHomeNames(() => this.describe()),
+      this.changes,
+      this.watched,
+      this.pinChanges,
+      this.view.onDidChangeVisibility(() => this.visibilityChanged()),
+      this.view.onDidExpandElement(({ element }) =>
+        this.openBranch(element, true),
+      ),
+      this.view.onDidCollapseElement(({ element }) =>
+        this.openBranch(element, false),
+      ),
+      this,
+    );
+  }
+
+  load() {
+    return this.loader.load(true);
+  }
+
+  // Also of a row in Watch. Commands get it from VS Code, so it can be anything.
+  readonly selected = (value: unknown) => {
+    const node = value as TreeNode | undefined;
+    if (node?.value?.kind === "entity" && this.valid(node))
+      return node.value.id;
+  };
+
+  selectedDevice(value: unknown) {
+    const node = value as TreeNode | undefined;
+    if (node?.value?.kind === "device" && this.valid(node))
+      return { id: node.value.id, name: node.value.name };
+  }
+
+  location(value: unknown, includePins = false) {
+    const node = value as TreeNode;
+    if (
+      this.tree.nodes.has(node) ||
+      (includePins && this.pinsVisible && this.selected(node))
+    )
+      return node.value;
+  }
+
+  homeData() {
+    return this.data;
+  }
+
+  leaf(id: string): Leaf | undefined {
+    const entry = this.loader.catalog?.entities.get(id);
+    if (!this.watched.ids().includes(id)) return entry && this.withState(entry);
+    return this.watchedLeaf(id, entry);
+  }
+
+  clicked(expected: number, id: string) {
+    return this.generation === expected ? this.leaf(id) : undefined;
+  }
+
+  async renameTarget(value?: unknown) {
+    // Watch supplies its own pin even if Devices and Entities is collapsed.
+    const id = this.selected(value);
+    const pin = id && this.pinsVisible ? this.pins.get(id) : undefined;
+    if (id && pin && pin === value) {
+      // A pin can outlive its original state and friendly name.
+      pin.value = this.leaf(id) ?? pin.value;
+      return pin;
+    }
+
+    // A context menu supplies its node. F2 must follow keyboard focus.
+    const { view } = this;
+    if (!view.visible || view.selection.length > 1) return;
+    const node =
+      value === undefined ? await focusedTreeItem(view) : (value as TreeNode);
+    if (
+      node &&
+      this.tree.nodes.has(node) &&
+      view.visible &&
+      view.selection.length <= 1
+    )
+      return node;
+  }
+
+  // A local registry write also schedules a delayed event refresh. The
+  // immediate reload may already have the same snapshot. Keep node
+  // identities in that case so a new move is not cancelled mid-picker.
+  async refresh(explicit = false) {
+    this.loader.startOver();
+    this.pinRequest = undefined;
+    this.pinRegistry = undefined;
+    if (this.pinsVisible && this.pins.size) this.pinChanges.fire();
+    await this.read(explicit);
+  }
+
+  async reload() {
+    this.data?.invalidateTargets();
+    this.loader.startOver();
+    await this.read();
+  }
+
+  async filter() {
+    const { generation, settings } = this;
+    const entities = this.loader.catalog?.entities;
+    const hidden = await settings.askHidden((filter) => {
+      if (!entities) return;
+      // Count each entity once even when listed under several labels.
+      let count = 0;
+      for (const entry of entities.values())
+        if (this.matches(entry, filter)) count++;
+      return count;
+    });
+    if (!hidden || generation !== this.generation) return;
+    settings.hidden = hidden;
+    this.regroup();
+    await settings.storeHidden();
+  }
+
+  async group() {
+    const { generation, settings } = this;
+    const grouping = await settings.askGrouping();
+    if (
+      !grouping ||
+      generation !== this.generation ||
+      grouping === settings.grouping
+    )
+      return;
+    settings.grouping = grouping;
+    this.regroup();
+    await settings.storeGrouping();
+  }
+
+  async reveal(id: string) {
+    const entry = this.loader.catalog?.entities.get(id);
+    const filtered = this.settings.hidden.size > 0;
+    // Watch updates can precede their debounced tree refresh.
+    if (entry && filtered && this.include(entry) !== this.tree.visible.has(id))
+      this.regroup();
+    if (entry && filtered && !this.tree.visible.has(id)) {
+      const { generation } = this;
+      const reasons = this.settings.labels((filter) =>
+        this.matches(entry, filter),
+      );
+      const choice = await window.showInformationMessage(
+        t(
+          reasons.length === 1
+            ? "{0} matches the {1} filter."
+            : "{0} matches the {1} filters.",
+          id,
+          listText(reasons),
+        ),
+        t("Filter Entities…"),
+      );
+      if (!choice || generation !== this.generation) return;
+      await this.filter();
+      if (generation !== this.generation) return;
+    }
+    const node = this.tree.find(id);
+    if (node) await this.view.reveal(node, { select: true, focus: true });
+  }
+
+  watchPins() {
+    return this.watched.ids().flatMap((id) => this.pins.get(id) ?? []);
+  }
+
+  watchVisible(visible: boolean) {
+    this.pinsVisible = visible;
+    if (!visible) this.pinRequest = undefined;
+    this.watched.visible(visible);
+  }
+
+  // Watch can be visible without Entities. Its live feed already has the
+  // pinned states, so only fetch the registry to identify YAML platforms.
+  async watchItem(node: TreeNode, linked: boolean) {
+    const id = this.selected(node);
+    if (
+      linked &&
+      this.pinsVisible &&
+      this.data &&
+      id &&
+      definitionSource(id) !== "managed" &&
+      !this.pinRegistry
+    ) {
+      // Only for which integration an entity is from. The row does without it.
+      const request = (this.pinRequest ??= this.data
+        .targets()
+        .catch(() => undefined));
+      const registry = await request;
+      if (request === this.pinRequest) this.pinRegistry = registry;
+    }
+    return this.item(node);
+  }
+
+  connect(remote?: Remote, source?: HomeData, lost?: Away) {
+    if (lost && this.active?.home === lost.home) return this.lose();
+    if (remote === this.active) return;
+
+    const returned = !!remote && remote.home === this.active?.home;
+    this.active = remote;
+    this.data = source;
+    this.resolveIcon = documentIcons(source?.icons);
+    this.pinRequest = undefined;
+    this.pinRegistry = undefined;
+    this.loader.connect(source, returned);
+    if (returned) {
+      this.watched.connect(remote);
+      this.rows.connect(remote, true);
+      void this.read();
+      return;
+    }
+
+    this.generation++;
+    this.pace.clear();
+    this.rows.connect(remote, false);
+    this.tree = hierarchy([]);
+    this.pins.clear();
+    this.describe();
+    this.voice.say();
+    this.watched.connect(remote);
+    this.changes.fire(undefined);
+    this.visibilityChanged();
+  }
+
+  dispose() {
+    clearTimeout(this.pinTimer);
+    this.pace.clear();
+    this.rows.connect(undefined, false);
+    this.loader.dispose();
+    this.data = undefined;
+    this.active = undefined;
+    this.pinRequest = undefined;
+    this.pinRegistry = undefined;
+    this.generation++;
+    this.tree = hierarchy([]);
+    this.pins.clear();
+  }
+
+  private lose() {
+    this.loader.lose();
+    this.pinRequest = undefined;
+    this.watched.lose();
+    this.rows.lose();
+    // Only the text of the states changes. The rows stay where they are.
+    this.changes.fire(undefined);
+    this.pinChanges.fire();
+  }
+
+  private valid(node: TreeNode) {
+    return this.tree.nodes.has(node) || this.pins.get(node.value.id) === node;
   }
 
   // Rows on the screen and watched rows are newer than the last read.
-  function current(id: string) {
-    const states = watched.states();
+  private heard(id: string) {
+    return this.watched.states().has(id) || this.rows.has(id);
+  }
+
+  private newest(id: string) {
+    const states = this.watched.states();
     if (states.has(id)) return states.get(id);
-    return rows.has(id) ? rows.entity(id) : catalog?.entities.get(id)?.entity;
+    return this.rows.has(id)
+      ? this.rows.entity(id)
+      : this.loader.catalog?.entities.get(id)?.entity;
   }
 
-  function heard(id: string) {
-    return watched.states().has(id) || rows.has(id);
+  private withState(entry: Leaf): Leaf {
+    if (!this.heard(entry.id)) return entry;
+    const entity = this.newest(entry.id);
+    return { ...entry, entity, name: entity?.name ?? entry.name };
   }
 
-  function withState(item: Leaf): Leaf {
-    if (!heard(item.id)) return item;
-    const entity = current(item.id);
-    return { ...item, entity, name: entity?.name ?? item.name };
-  }
-
-  function leaf(id: string): Leaf | undefined {
-    const item = catalog?.entities.get(id);
-    if (!watched.ids().includes(id)) return item && withState(item);
-    const integrations = watchRegistry?.lookup("entity", id)?.integrations;
-    return withState({
-      ...(item ?? { id, kind: "entity", name: id, search: id, labels: [] }),
+  private watchedLeaf(id: string, entry?: Leaf) {
+    const integrations = this.pinRegistry?.lookup("entity", id)?.integrations;
+    return this.withState({
+      ...(entry ?? { id, kind: "entity", name: id, search: id, labels: [] }),
       source: definitionSource(id, integrations),
       integrations,
     });
   }
 
-  // Watch can be visible without Entities. Its live feed already has the
-  // pinned states, so only fetch the registry to identify YAML platforms.
-  async function watchItem(node: Node, linked: boolean) {
-    const id = selected(node);
-    if (
-      linked &&
-      watchVisible &&
-      data &&
-      id &&
-      definitionSource(id) !== "managed" &&
-      !watchRegistry
-    ) {
-      const request = (watchRequest ??= data.targets().catch(() => undefined));
-      const registry = await request;
-      if (request === watchRequest) watchRegistry = registry;
-    }
-    return item(node);
+  private item(node: TreeNode): TreeItem | Promise<TreeItem> {
+    if (!this.valid(node)) return goneItem();
+    const { value } = node;
+    return value.kind === "entity"
+      ? this.entityRow(node, this.leaf(value.id) ?? value)
+      : this.branchRow(node, value);
   }
 
-  function valid(node: Node) {
-    return tree.nodes.has(node) || pins.get(node.value.id) === node;
-  }
-
-  function item(node: Node) {
-    if (!valid(node)) return new TreeItem(t("Disconnected"));
-    const { value, path } = node;
-    if (value.kind !== "entity") {
-      const name = display(value.name);
-      const root = new TreeItem(name, TreeItemCollapsibleState.Collapsed);
-      root.id = path;
-      if (
-        value.kind === "floor" ||
-        value.kind === "area" ||
-        value.kind === "label"
-      )
-        root.contextValue = "spook." + value.kind;
-      if (value.kind === "device" && valid(node))
-        root.command = {
-          command: "spook.inspectTreeDevice",
-          title: t("Inspect Device"),
-          arguments: [node],
-        };
-      if (value.kind === "device")
-        root.contextValue = value.esphome
-          ? "spook.esphomeDevice"
-          : "spook.device";
-      if (value.kind === "domain")
-        root.tooltip = value.name + " (" + value.id + ")";
-      const count = node.filteredCount ?? value.count;
-      root.description = String(count);
-      root.accessibilityInformation = accessible(
-        name,
-        value.kind !== "group" &&
-          (value.esphome ? "ESPHome device" : value.kind),
-        value.kind === "domain" && name !== value.id && value.id,
-        countText(count, "{0} entity", "{0} entities"),
-      );
-      return withIcon(node, root, value.icon, icons[value.kind]);
-    }
-    const entry = leaf(value.id) ?? value;
-    const pinned = pins.has(entry.id);
-    const name = display(entry.name);
-    const row = new TreeItem(name);
-    row.id = path;
-    row.contextValue = pinned ? "spook.watched" : "spook.entity";
-    if (entry.source === "managed") row.contextValue += ".managed";
-    else if (
-      entry.source &&
-      (entry.source !== "helper" || entry.entity?.editable === false)
-    )
-      row.contextValue += ".yaml";
-    const state =
-      pins.get(entry.id) === node
-        ? wasState(
-            watchReading(entry, label),
-            !!entry.entity && watched.status() === "past",
-          )
-        : wasState(
-            spokenReading(entry, label),
-            past && !!entry.entity && !entry.disabled,
-          );
-    row.description = entry.hidden ? t("{0} · Hidden", state) : state;
-    row.accessibilityInformation = accessible(
-      name,
-      name !== entry.id && entry.id,
-      row.description,
-      pinned && t("Watched"),
+  private branchRow(node: TreeNode, branch: Branch) {
+    return this.withIcon(
+      node,
+      branchItem(node, branch),
+      branch.icon,
+      branchIcons[branch.kind],
     );
-    const fallback = entry.disabled
-      ? "circle-slash"
-      : !entry.entity || entry.entity.state === "unavailable"
-        ? "warning"
-        : pinned
-          ? "eye"
-          : "symbol-property";
-    row.tooltip = cardMarkdown(targetCard("entity", entry, entry.entity));
-    if (selected(node))
-      row.command = {
-        command: "spook.inspectTreeEntity",
-        title: t("Inspect Entity"),
-        arguments: [generation, entry.id, pins.get(entry.id) === node],
-      };
-    if (
-      data?.icons &&
-      !entry.disabled &&
-      entry.entity &&
-      entry.entity.state !== "unavailable"
-    ) {
-      return entityIcon(data, entry)
-        .catch(() => undefined)
-        .then((name) =>
-          valid(node)
-            ? withIcon(node, row, name, fallback)
-            : new TreeItem(t("Disconnected")),
-        );
-    }
-    return withIcon(node, row, entry.entity?.icon, fallback);
   }
 
-  function withIcon(
-    node: Node,
+  private entityRow(node: TreeNode, entry: Leaf) {
+    const { id, entity } = entry;
+    const { data } = this;
+    const watched = this.pins.has(id);
+    const inWatch = this.pins.get(id) === node;
+    const row = entityItem(node.path, entry, {
+      state: this.stateText(entry, inWatch),
+      watched,
+    });
+    row.command = {
+      command: "spook.inspectTreeEntity",
+      title: t("Inspect Entity"),
+      arguments: [this.generation, id, inWatch],
+    };
+
+    const fallback = entityFallbackIcon(entry, watched);
+    if (
+      !data?.icons ||
+      entry.disabled ||
+      !entity ||
+      entity.state === "unavailable"
+    )
+      return this.withIcon(node, row, entity?.icon, fallback);
+    // Without an answer the row keeps the icon of its domain.
+    return entityIcon(data, entry)
+      .catch(() => undefined)
+      .then((icon) =>
+        this.valid(node)
+          ? this.withIcon(node, row, icon, fallback)
+          : goneItem(),
+      );
+  }
+
+  private stateText(entry: Leaf, inWatch: boolean) {
+    const { label, past } = this.loader;
+    if (inWatch)
+      return wasState(
+        watchReading(entry, label),
+        !!entry.entity && this.watched.status() === "past",
+      );
+    return wasState(
+      spokenReading(entry, label),
+      past && !!entry.entity && !entry.disabled,
+    );
+  }
+
+  private withIcon(
+    node: TreeNode,
     row: TreeItem,
     name: string | undefined,
     fallback: string,
   ) {
-    if (name && data?.icons)
-      return resolveIcon(name, fallback).then((icon) => {
-        if (!valid(node)) return new TreeItem(t("Disconnected"));
+    if (name && this.data?.icons)
+      return this.resolveIcon(name, fallback).then((icon) => {
+        if (!this.valid(node)) return goneItem();
         row.iconPath = icon;
         return row;
       });
@@ -406,415 +465,131 @@ export function entityTree(
     return row;
   }
 
-  const view = window.createTreeView<Node>("spook.entities", {
-    canSelectMany: true,
-    dragAndDropController: entityDrag(() => active, selected, move),
-    treeDataProvider: {
-      onDidChangeTreeData: changes.event,
-      getTreeItem: item,
-      getParent: (node) => (valid(node) ? node.parent : undefined),
-      getChildren(node) {
-        if (!node) return tree.roots;
-        if (!valid(node)) return [];
-        openBranch(node, true);
-        return tree.children(node);
-      },
-    },
-  });
-
-  const voice = sidebarVoice(view, 1, () => tree.roots.length > 0);
-
-  function tell() {
+  private tellNews() {
     const news = [
-      trouble,
-      rows.limited() &&
+      this.loader.trouble,
+      this.rows.limited() &&
         t(
           "The first {0} open entities are live. The rest is from the last refresh.",
           liveLimit.toLocaleString(locale),
         ),
-      rows.failed() &&
+      this.rows.failed() &&
         t("Could not follow the states. Refresh to see new ones."),
     ];
-    voice.say(news.filter(Boolean).join(" ") || undefined);
+    this.voice.say(news.filter(Boolean).join(" ") || undefined);
   }
 
-  function openBranch(node: Node, open: boolean) {
-    if (!tree.nodes.has(node) || node.value.kind === "entity") return;
-    if (tree.open.has(node) === open) return;
-    if (open) tree.open.add(node);
-    else tree.open.delete(node);
-    rows.moved();
-  }
-
-  // Refresh only rows that changed during a burst of state changes. A full
-  // refresh would disturb expansion, selection and drag operations.
-  function redraw(ids: readonly string[] = watched.ids()) {
-    redrawPins();
-    touch(ids);
-  }
-
-  function touch(ids: readonly string[]) {
-    if (view.visible) pace.touch(ids.filter((id) => tree.leaves.has(id)));
-  }
-
-  function redrawPins() {
-    const ids = watched.ids();
-    if (ids.length !== pins.size || ids.some((id) => !pins.has(id))) {
-      pins.clear();
-      for (const id of ids)
-        pins.set(id, {
-          path: "watch/" + id,
-          value: leaf(id)!,
-        });
-      if (exclusions.has("unavailable") && catalog) regroup();
-      else changes.fire(undefined);
-      watchChanges.fire();
-      return;
-    }
-    if ((!watchVisible && !exclusions.has("unavailable")) || timer) return;
-    timer = setTimeout(() => {
-      timer = undefined;
-      watchChanges.fire();
-      if (exclusions.has("unavailable")) {
-        for (const id of pins.keys()) {
-          const entry = catalog?.entities.get(id);
-          if (entry && include(entry) !== tree.visible.has(id))
-            return regroup();
-        }
-      }
-    }, 150);
-  }
-
-  function matches(entry: Leaf, key: (typeof filters)[number]["key"]) {
-    if (key !== "unavailable") return !!entry[key];
-    return current(entry.id)?.state === "unavailable";
-  }
-
-  function include(entry: Leaf) {
-    for (const key of exclusions) if (matches(entry, key)) return false;
-    return true;
-  }
-
-  function describe() {
-    const home = active && homeName(active);
-    view.description =
-      exclusions.size && catalog && home
+  private describe() {
+    const { catalog } = this.loader;
+    const home = this.active && homeName(this.active);
+    this.view.description =
+      this.settings.hidden.size && catalog && home
         ? t(
             "{0} · Filtered · {1} of {2}",
             home,
-            tree.visible.size.toLocaleString(locale),
+            this.tree.visible.size.toLocaleString(locale),
             catalog.entities.size.toLocaleString(locale),
           )
         : home;
   }
 
-  function regroup() {
-    tree = hierarchy(
-      catalog?.groupedBy(grouping) ?? [],
-      exclusions.size ? include : undefined,
-    );
-    describe();
-    changes.fire(undefined);
-    rows.moved();
+  private openBranch(node: TreeNode, open: boolean) {
+    const { nodes, open: opened } = this.tree;
+    if (!nodes.has(node) || node.value.kind === "entity") return;
+    if (opened.has(node) === open) return;
+    if (open) opened.add(node);
+    else opened.delete(node);
+    this.rows.moved();
   }
 
-  async function filter() {
-    const expected = generation;
-    const result = await window.showQuickPick(
-      filters.map((option) => {
-        // Count each entity once even when listed under several labels.
-        let count = 0;
-        if (catalog)
-          for (const entry of catalog.entities.values())
-            if (matches(entry, option.key)) count++;
-        return {
-          ...option,
-          description: catalog
-            ? countText(count, "{0} entity", "{0} entities")
-            : undefined,
-          detail: option.description,
-          picked: exclusions.has(option.key),
-        };
-      }),
-      {
-        title: t("Hide in Entity Tree"),
-        placeHolder: t(
-          "Select which entities to hide. Clear all to show every entity. Watch is unchanged.",
-        ),
-        canPickMany: true,
-      },
-    );
-    if (!result || expected !== generation) return;
-    exclusions = new Set(result.map(({ key }) => key));
-    regroup();
-    await context.globalState.update(filterKey, [...exclusions]);
+  // Refresh only rows that changed during a burst of state changes. A full
+  // refresh would disturb expansion, selection and drag operations.
+  private redraw(ids: readonly string[] = this.watched.ids()) {
+    this.redrawPins();
+    this.touch(ids);
   }
 
-  async function group() {
-    const expected = generation;
-    const result = await window.showQuickPick(
-      groupings.map((option) => ({
-        ...option,
-        description:
-          option.mode === grouping
-            ? t("Current · {0}", option.description)
-            : option.description,
-      })),
-      { title: t("Group Entities By") },
-    );
-    if (!result || expected !== generation || result.mode === grouping) return;
-    grouping = result.mode;
-    regroup();
-    await context.globalState.update(groupingKey, grouping);
+  private touch(ids: readonly string[]) {
+    if (this.view.visible)
+      this.pace.touch(ids.filter((id) => this.tree.leaves.has(id)));
   }
 
-  type Load = { result: Promise<Catalog | undefined>; explicit: boolean };
-  let pending: Load | undefined;
-  let previous: Awaited<ReturnType<HomeData["entities"]>> | undefined;
-  let previousRegistry: Awaited<ReturnType<HomeData["targets"]>>;
-  let previousTitles: DomainTitles;
-  function load(explicit: boolean): Load["result"] | undefined {
-    const source = data;
-    if (!source) return;
-    if (away) return Promise.resolve(catalog);
-    if (pending) {
-      // Commands such as Find Entity may need the catalog even if Home closes.
-      pending.explicit ||= explicit;
-      return pending.result;
-    }
-    const request = Promise.all([
-      source.targets(),
-      source.entities(),
-      source.domainTitles(),
-      source.stateLabels?.(),
-    ])
-      .then(([registry, states, titles, labels]) => {
-        if (source !== data) return;
-        // A registry event replaced this load. A command that waits for it
-        // still gets its answer, also when nothing else asks for a new one.
-        if (pending !== own) return own.explicit ? load(true) : undefined;
-        if (!view.visible && !own.explicit) {
-          // A reveal can join before finally runs. Never share a skipped load.
-          pending = undefined;
-          return;
-        }
-        if (
-          past ||
-          previous !== states ||
-          previousRegistry !== registry ||
-          !sameTitles(previousTitles, titles)
-        ) {
-          watchRegistry = registry;
-          watchRequest = undefined;
-          previousRegistry = registry;
-          previous = states;
-          past = false;
-          label = labels;
-          catalog = inventory(registry, states, titles);
-          rows.reread();
-          regroup();
-          if (registry?.complete) onCatalog?.(catalog);
-          if (watchVisible && pins.size) watchChanges.fire();
-        }
-        previousTitles = titles;
-        trouble = registry?.complete
-          ? undefined
-          : t("Entity registry information is incomplete.");
-        tell();
-        return catalog;
-      })
-      .catch((error) => {
-        if (pending === own && view.visible) {
-          trouble = t("Could not load entities. Refresh to try again.");
-          tell();
-        }
-        throw error;
-      })
-      .finally(() => {
-        if (pending === own) pending = undefined;
-      });
-    const own: Load = { result: request, explicit };
-    pending = own;
-    return request;
-  }
-
-  async function refresh(explicit = false) {
-    if ((!view.visible && !explicit) || !data || away) return;
-    // The request reports failures to the view. Explicit callers still reject.
-    await load(explicit)?.catch(() => undefined);
-  }
-  function visibility() {
-    welcomeVisible?.(view.visible);
-    rows.show(view.visible);
-    if (view.visible) void refresh();
-  }
-  context.subscriptions.push(
-    view,
-    voice,
-    onHomeNames(describe),
-    changes,
-    watched,
-    watchChanges,
-    view.onDidChangeVisibility(visibility),
-    view.onDidExpandElement(({ element }) => openBranch(element, true)),
-    view.onDidCollapseElement(({ element }) => openBranch(element, false)),
-    {
-      dispose() {
-        clearTimeout(timer);
-        pace.clear();
-        rows.connect(undefined, false);
-        data = undefined;
-        active = away = undefined;
-        pending = undefined;
-        watchRequest = undefined;
-        watchRegistry = undefined;
-        generation++;
-        tree = hierarchy([]);
-        pins.clear();
-      },
-    },
-  );
-  return {
-    load: () => load(true),
-    group,
-    filter,
-    leaf,
-    watched,
-    watchChanges: watchChanges.event,
-    watchPins: () => watched.ids().flatMap((id) => pins.get(id) ?? []),
-    watchItem,
-    watchVisible(value: boolean) {
-      watchVisible = value;
-      if (!value) watchRequest = undefined;
-      watched.visible(value);
-    },
-    selected,
-    async renameTarget(value?: unknown) {
-      // Watch supplies its own pin even if Devices and Entities is collapsed.
-      const id = selected(value);
-      if (id && watchVisible && pins.get(id) === value) {
-        const pin = pins.get(id)!;
-        // A pin can outlive its original state and friendly name.
-        pin.value = leaf(id) ?? pin.value;
-        return pin;
-      }
-      // A context menu supplies its node. F2 must follow keyboard focus.
-      if (!view.visible || view.selection.length > 1) return;
-      const node =
-        value === undefined ? await focusedTreeItem(view) : (value as Node);
-      if (
-        node &&
-        tree.nodes.has(node) &&
-        view.visible &&
-        view.selection.length <= 1
-      )
-        return node;
-    },
-    location(value: unknown, includePins = false) {
-      const node = value as Node;
-      if (
-        tree.nodes.has(node) ||
-        (includePins && watchVisible && selected(node))
-      )
-        return node.value;
-    },
-    homeData: () => data,
-    selectedDevice(value: unknown) {
-      const node = value as Node;
-      if (node?.value?.kind === "device" && valid(node))
-        return { id: node.value.id, name: node.value.name };
-    },
-    refresh(explicit = false) {
-      // A local registry write also schedules a delayed event refresh. The
-      // immediate reload may already have the same snapshot. Keep node
-      // identities in that case so a new move is not cancelled mid-picker.
-      pending = undefined;
-      watchRequest = undefined;
-      watchRegistry = undefined;
-      if (watchVisible && pins.size) watchChanges.fire();
-      return refresh(explicit);
-    },
-    reload() {
-      data?.invalidateTargets();
-      pending = undefined;
-      return refresh();
-    },
-    async reveal(id: string) {
-      const entry = catalog?.entities.get(id);
-      // Watch updates can precede their debounced tree refresh.
-      if (entry && exclusions.size && include(entry) !== tree.visible.has(id))
-        regroup();
-      if (entry && exclusions.size && !tree.visible.has(id)) {
-        const expected = generation;
-        const reasons = filters
-          .filter(({ key }) => exclusions.has(key) && matches(entry, key))
-          .map(({ label }) => label);
-        const choice = await window.showInformationMessage(
-          t(
-            reasons.length === 1
-              ? "{0} matches the {1} filter."
-              : "{0} matches the {1} filters.",
-            id,
-            listText(reasons),
-          ),
-          t("Filter Entities…"),
-        );
-        if (!choice || expected !== generation) return;
-        await filter();
-        if (expected !== generation) return;
-      }
-      const node = tree.find(id);
-      if (node) await view.reveal(node, { select: true, focus: true });
-    },
-    clicked(expected: number, id: string) {
-      return generation === expected ? leaf(id) : undefined;
-    },
-    connect(remote?: Remote, source?: HomeData, lost?: Away) {
-      if (lost && active?.home === lost.home) {
-        away = lost;
-        past = true;
-        pending = undefined;
-        watchRequest = undefined;
-        watched.lose();
-        rows.lose();
-        // Only the text of the states changes. The rows stay where they are.
-        changes.fire(undefined);
-        watchChanges.fire();
-        return;
-      }
-      if (remote === active) return;
-      const returned = !!remote && remote.home === active?.home;
-      away = undefined;
-      active = remote;
-      data = source;
-      resolveIcon = documentIcons(source?.icons);
-      watchRequest = undefined;
-      watchRegistry = undefined;
-      previousRegistry = undefined;
-      previousTitles = undefined;
-      previous = undefined;
-      pending = undefined;
-      if (returned) {
-        // The rows wait for the fresh ones to take over.
-        past = true;
-        watched.connect(remote);
-        rows.connect(remote, true);
-        void refresh();
-        return;
-      }
-      past = false;
-      generation++;
-      pace.clear();
-      rows.connect(remote, false);
-      label = trouble = undefined;
-      catalog = undefined;
-      tree = hierarchy([]);
+  private redrawPins() {
+    const { pins } = this;
+    const { catalog } = this.loader;
+    const hidesUnavailable = this.settings.hidden.has("unavailable");
+    const ids = this.watched.ids();
+    if (ids.length !== pins.size || ids.some((id) => !pins.has(id))) {
       pins.clear();
-      describe();
-      voice.say();
-      watched.connect(remote);
-      changes.fire(undefined);
-      visibility();
-    },
-  };
+      for (const id of ids) {
+        const value = this.watchedLeaf(id, catalog?.entities.get(id));
+        pins.set(id, { path: "watch/" + id, value });
+      }
+      if (hidesUnavailable && catalog) this.regroup();
+      else this.changes.fire(undefined);
+      this.pinChanges.fire();
+      return;
+    }
+
+    if ((!this.pinsVisible && !hidesUnavailable) || this.pinTimer) return;
+    this.pinTimer = setTimeout(() => {
+      this.pinTimer = undefined;
+      this.pinChanges.fire();
+      this.refilterPins();
+    }, 150);
+  }
+
+  // A watched entity can become unavailable, or come back.
+  private refilterPins() {
+    if (!this.settings.hidden.has("unavailable")) return;
+    const entities = this.loader.catalog?.entities;
+    for (const id of this.pins.keys()) {
+      const entry = entities?.get(id);
+      if (entry && this.include(entry) !== this.tree.visible.has(id))
+        return this.regroup();
+    }
+  }
+
+  private matches(entry: Leaf, filter: Filter) {
+    if (filter !== "unavailable") return !!entry[filter];
+    return this.newest(entry.id)?.state === "unavailable";
+  }
+
+  private include(entry: Leaf) {
+    for (const filter of this.settings.hidden)
+      if (this.matches(entry, filter)) return false;
+    return true;
+  }
+
+  private regroup() {
+    const { hidden, grouping } = this.settings;
+    this.tree = hierarchy(
+      this.loader.catalog?.groupedBy(grouping) ?? [],
+      hidden.size ? (entry) => this.include(entry) : undefined,
+    );
+    this.describe();
+    this.changes.fire(undefined);
+    this.rows.moved();
+  }
+
+  private replace(catalog: Catalog, registry: Registry) {
+    this.pinRegistry = registry;
+    this.pinRequest = undefined;
+    this.rows.reread();
+    this.regroup();
+    if (registry?.complete) this.listeners.loaded(catalog);
+    if (this.pinsVisible && this.pins.size) this.pinChanges.fire();
+  }
+
+  private async read(explicit = false) {
+    if (!this.view.visible && !explicit) return;
+    // The request reports failures to the view. Explicit callers still reject.
+    await this.loader.load(explicit)?.catch(() => undefined);
+  }
+
+  private visibilityChanged() {
+    this.listeners.visible?.(this.view.visible);
+    this.rows.show(this.view.visible);
+    if (this.view.visible) void this.read();
+  }
 }

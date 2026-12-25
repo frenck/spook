@@ -32,6 +32,16 @@ export function runTimestamp(home: HomeClock, run: Run) {
   }).format(run.start);
 }
 
+// The time of day down to the millisecond, to tell visits of a step apart.
+export function preciseClock(home: HomeClock) {
+  return homeFormat(home, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
+}
+
 export type RecordedVisit = { path: string; time: number };
 
 export type RunId = {
@@ -233,6 +243,10 @@ function askedFor(result: unknown) {
   if (/^[a-z0-9_]+\.[a-z0-9_]+$/.test(name)) return name;
 }
 
+function isNumber(value: unknown): value is number {
+  return Number.isFinite(value);
+}
+
 function comparison(value: unknown, path: string) {
   if (!mapping(value) || typeof value.result !== "boolean") return;
   const entityCheck = /(?:^|\/)entity_id\/\d+$/.test(path);
@@ -259,13 +273,13 @@ function comparison(value: unknown, path: string) {
       return state ? state + " · " + reason : reason;
     }
     if ("wanted_state" in value) return state;
-    if (Number.isFinite(value.state)) return "Value " + value.state;
+    if (isNumber(value.state)) return "Value " + value.state;
   }
-  if (!Number.isFinite(value.state)) return;
+  if (!isNumber(value.state)) return;
   const limits = [];
-  if (Number.isFinite(value.wanted_state_above))
+  if (isNumber(value.wanted_state_above))
     limits.push("above " + value.wanted_state_above);
-  if (Number.isFinite(value.wanted_state_below))
+  if (isNumber(value.wanted_state_below))
     limits.push("below " + value.wanted_state_below);
   if (limits.length)
     return "Value " + value.state + " · expected " + limits.join(" and ");

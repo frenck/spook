@@ -10,9 +10,11 @@ import {
   selectorKind,
   selectorOptions,
 } from "../completion/action-fields.ts";
+import { asText } from "../dry-run/words.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { oneLine } from "./lines.ts";
 
-// The fields of a script, for somebody who is about to run it. What can be
+// The fields of a script, for who is about to run it. What can be
 // picked is picked, and everything else is typed. Nothing in here is kept.
 
 export type Way = "pick" | "text" | "number" | "time" | "yaml";
@@ -24,7 +26,7 @@ export type ScriptField = {
   required: boolean;
   way: Way;
   multiple: boolean;
-  // Typed without anybody seeing it, and never shown.
+  // The box hides what is typed, and it is never shown.
   secret: boolean;
   selector: Record<string, unknown>;
   // The default of the script, or else its example.
@@ -42,17 +44,13 @@ export type Choice = {
 // home that could not be read.
 type Choices = { choices: Choice[] } | { none: "nothing" | "unread" };
 
-// What somebody gave for one field. Without a value it is not sent.
-export type Given = { value?: unknown; shown?: string };
+// What was filled in for one field. Without a value it is not sent.
+export type FieldValue = { value?: unknown; shown?: string };
 
 const templated = /\{[{%#]/;
 
 export function isTemplate(value: unknown) {
   return typeof value === "string" && templated.test(value);
-}
-
-function oneLine(value: unknown) {
-  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
 
 function wayOf(
@@ -75,20 +73,19 @@ function wayOf(
   return settings.multiple === true || lines ? "yaml" : "text";
 }
 
+function startOf({ default: initial, example }: Record<string, unknown>) {
+  if (initial != null) return { value: initial, example: false };
+  if (example != null && example !== "")
+    return { value: example, example: true };
+}
+
 export function scriptField(
   key: string,
   metadata: Record<string, unknown>,
 ): ScriptField {
-  const { selector: found, example } = metadata;
-  const initial = metadata.default;
-  const selector = mapping(found) ? found : {};
+  const selector = mapping(metadata.selector) ? metadata.selector : {};
   const { type, settings } = settingsOf(selector);
-  const start =
-    initial != null
-      ? { value: initial, example: false }
-      : example != null && example !== ""
-        ? { value: example, example: true }
-        : undefined;
+  const start = startOf(metadata);
   return {
     key,
     name: oneLine(metadata.name) || key,
@@ -106,8 +103,7 @@ export function scriptField(
 export function startText({ way, start }: ScriptField): string {
   if (!start) return "";
   const { value, example } = start;
-  if (way !== "yaml")
-    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  if (way !== "yaml") return asText(value);
   // An example is always a text, and it shows how to write the value.
   if (example && typeof value === "string" && !/[\r\n]/.test(value))
     return value;
@@ -136,14 +132,11 @@ function numberOf(typed: string, settings: Record<string, unknown>) {
   return value;
 }
 
-// Everything somebody reads of a value is on one line. The value itself is
-// never cut.
+// A value is shown on one line, and cut when it is long. What is sent is not.
 const longest = 120;
 
 function shownAs(value: unknown) {
-  const text = oneLine(
-    typeof value === "string" ? value : JSON.stringify(value),
-  );
+  const text = oneLine(asText(value));
   return text.length > longest ? text.slice(0, longest) + "…" : text;
 }
 
@@ -171,7 +164,7 @@ function problemIn(selector: Record<string, unknown>, value: unknown) {
 export function readField(
   field: ScriptField,
   typed: string,
-): { given: Given } | { problem: string } {
+): { given: FieldValue } | { problem: string } {
   const { way, required, secret, selector } = field;
   const nothing = way === "text" ? !typed : !typed.trim();
   if (nothing)
@@ -264,8 +257,8 @@ export async function fieldChoices(
   };
 }
 
-// A value somebody picked. Two things with the same name get their ID too.
-export function pickedChoice(choices: Choice[], multiple: boolean): Given {
+// What was picked, as a value. Two things with the same name get their ID too.
+export function pickedChoice(choices: Choice[], multiple: boolean): FieldValue {
   if (!choices.length) return {};
   const shown = choices.map(({ label, description }) =>
     description ? `${label} (${description})` : label,
@@ -289,7 +282,10 @@ export function fieldHint(field: ScriptField): string {
 
 // What the script gets, for the question before it runs. A line for each
 // value, in the order of the script, and what was left empty.
-export function valueLines(fields: ScriptField[], given: Map<string, Given>) {
+export function valueLines(
+  fields: ScriptField[],
+  given: Map<string, FieldValue>,
+) {
   const lines: string[] = [];
   const empty: string[] = [];
   for (const { key, name, secret } of fields) {

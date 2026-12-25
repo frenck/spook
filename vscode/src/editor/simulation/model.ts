@@ -22,7 +22,6 @@ const concurrency = {
     "Stop the active run and begin again. Later steps from the old run can be skipped.",
   queued: "Queue the next run behind the current run if capacity permits.",
   parallel: "Start an independent overlapping run if capacity permits.",
-  unknown: "Cannot determine the concurrency mode.",
 };
 
 function seconds(value: unknown) {

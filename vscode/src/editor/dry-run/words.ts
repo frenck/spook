@@ -2,7 +2,7 @@ import { listText, locale, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { readableKey } from "../home/domain-names.ts";
 import { ruleList, timeUnit } from "../live/rule-format.ts";
-import type { Code, FactsOf, Reason, Worded } from "./facts.ts";
+import type { Code, FactsOf, Reason, ReasonTexts } from "./facts.ts";
 
 // How the one who asks writes a name in a sentence.
 type Naming = {
@@ -12,13 +12,14 @@ type Naming = {
   step: (path: string) => string;
 };
 
-// A value somebody wrote, or that a template gave. Never more than a line.
+// A value from the YAML, or that a template gave. Never more than a line.
+// The way it is in YAML or in the states: text as it is, the rest as JSON.
+export function asText(value: unknown) {
+  return typeof value === "string" ? value : (JSON.stringify(value) ?? "");
+}
+
 export function written(value: unknown) {
-  if (value === "") return t("(empty)");
-  return display(
-    typeof value === "string" ? value : (JSON.stringify(value) ?? ""),
-    160,
-  );
+  return value === "" ? t("(empty)") : display(asText(value), 160);
 }
 
 // How long something takes, in the two or three units that matter.
@@ -48,8 +49,13 @@ const number = (value: number) => value.toLocaleString(locale);
 export function reasonWords(naming: Naming) {
   const { entity, state, step } = naming;
 
-  const words = <C extends Code>({ code, facts }: { code: C } & Told<C>) =>
-    (worded[code] as (facts: FactsOf<C>) => string)(facts);
+  const words = <C extends Code>({
+    code,
+    facts,
+  }: {
+    code: C;
+    facts: FactsOf<C>;
+  }) => (texts[code] as (facts: FactsOf<C>) => string)(facts);
   const and = (sentence: string, because: Reason) =>
     sentence + " " + words(because);
 
@@ -73,7 +79,7 @@ export function reasonWords(naming: Naming) {
     );
   }
 
-  const worded: Worded = {
+  const texts: ReasonTexts = {
     not_told: () => t("Spook cannot tell from here on."),
     home_assistant: ({ said }) =>
       t("Home Assistant says: “{0}”", display(said, 500)),
@@ -592,8 +598,6 @@ export function reasonWords(naming: Naming) {
 
   return (reason: Reason): string => words(reason);
 }
-
-type Told<C extends Code> = { facts: FactsOf<C> };
 
 // The type of a step or a condition, the way the documentation writes it.
 function kindName(kind: string) {

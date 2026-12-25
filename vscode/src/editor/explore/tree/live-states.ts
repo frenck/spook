@@ -12,7 +12,7 @@ function touched(event: unknown, ids: readonly string[]) {
     : ids;
 }
 
-// Follows some entities of one home, for as long as somebody looks at them.
+// Follows some entities of one home, for as long as they are in sight.
 // `changed` gets the entities in the message that just came in.
 export function liveStates(changed: (ids: readonly string[]) => void) {
   let status: LiveStatus = "paused";

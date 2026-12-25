@@ -51,7 +51,11 @@ const mixed = `actions:
 
 test("a mixed selection explains only the static area and never leaks template text", async () => {
   const { remote, calls, picks } = session();
-  await explainTarget(remote, mixed, mixed.indexOf("hall"), () => true);
+  await explainTarget(
+    remote,
+    { text: mixed, offset: mixed.indexOf("hall") },
+    () => true,
+  );
   assert.deepEqual(calls, [{ target: { area_id: ["hall"] } }]);
   assert.equal(picks.length, 1);
   assert.match(picks[0].title, /partial/i);
@@ -67,7 +71,11 @@ test("an all-dynamic target sends no request and shows Unresolved", async () => 
       area_id: '{{ area }}'
 `;
   const { remote, calls, picks } = session();
-  await explainTarget(remote, text, text.indexOf("light.turn_on"), () => true);
+  await explainTarget(
+    remote,
+    { text, offset: text.indexOf("light.turn_on") },
+    () => true,
+  );
   assert.equal(calls.length, 0);
   assert.equal(picks.length, 1);
   assert.ok(
@@ -77,10 +85,31 @@ test("an all-dynamic target sends no request and shows Unresolved", async () => 
   assert.ok(!JSON.stringify(picks[0]).includes("{{"));
 });
 
+test("every template says on which line of the file it is", async () => {
+  const { remote, picks } = session();
+  const text = mixed.replace("]\n", ", '{{ more }}']\n");
+  await explainTarget(
+    remote,
+    { text, offset: text.indexOf("hall") },
+    () => true,
+    { lineOffset: 10 },
+  );
+  assert.deepEqual(
+    (picks[0].items as { description?: string }[]).flatMap(({ description }) =>
+      description?.startsWith("Template") ? [description] : [],
+    ),
+    ["Template · Line 14", "Template · Line 14", "Template · Line 16"],
+  );
+});
+
 test("compareTarget refuses a dynamic selection without sending a request", async () => {
   const { remote, calls } = session();
   await assert.rejects(
-    compareTarget(remote, mixed, mixed, mixed.indexOf("hall"), () => true),
+    compareTarget(
+      remote,
+      { saved: mixed, text: mixed, offset: mixed.indexOf("hall") },
+      () => true,
+    ),
     /cannot be compared/,
   );
   assert.equal(calls.length, 0);
@@ -94,11 +123,9 @@ test("selecting a dynamic exclusion reveals only the expression in the draft", a
   const selections: string[] = [];
   await explainTarget(
     remote,
-    text,
-    text.indexOf("hall"),
+    { text, offset: text.indexOf("hall") },
     () => true,
-    undefined,
-    (start, end) => selections.push(text.slice(start, end)),
+    { reveal: (start, end) => selections.push(text.slice(start, end)) },
   );
   assert.deepEqual(selections, ["'{{ excluded }}'"]);
 });
@@ -112,11 +139,9 @@ test("cancelled or stale template picks do not move the cursor", async () => {
   };
   await explainTarget(
     remote,
-    mixed,
-    mixed.indexOf("hall"),
+    { text: mixed, offset: mixed.indexOf("hall") },
     () => active,
-    undefined,
-    () => assert.fail("stale selection"),
+    { reveal: () => assert.fail("stale selection") },
   );
 });
 
@@ -137,10 +162,9 @@ test("only what the step can use is included, the rest says it is not for this s
     "sequence: [{action: light.turn_off, target: {area_id: living_room}}]";
   await explainTarget(
     remote,
-    text,
-    text.indexOf("living_room"),
+    { text, offset: text.indexOf("living_room") },
     () => true,
-    home().data,
+    { data: home().data },
   );
   const [{ items, title, placeHolder }] = picks;
   assert.deepEqual(labels(items), [
@@ -158,10 +182,9 @@ test("only what the step can use is included, the rest says it is not for this s
   const unknown = text.replace("light.turn_off", "custom.quiet");
   await explainTarget(
     remote,
-    unknown,
-    unknown.indexOf("living_room"),
+    { text: unknown, offset: unknown.indexOf("living_room") },
     () => true,
-    home().data,
+    { data: home().data },
   );
   assert.match(picks[1].title, /4 included/);
   assert.match(picks[1].placeHolder, /^Before action-specific filtering/);
@@ -173,10 +196,9 @@ test("a step that is about settings asks for those as well", async () => {
 actions: []`;
   await explainTarget(
     remote,
-    text,
-    text.indexOf("hall"),
+    { text, offset: text.indexOf("hall") },
     () => true,
-    home().data,
+    { data: home().data },
   );
   assert.deepEqual(calls, [
     { target: { area_id: ["hall"] }, primary_entities_only: false },
@@ -199,9 +221,7 @@ test("a change of a target only counts what the step can use", async () => {
   const text = saved.replace("living_room", "[living_room, kitchen]");
   await compareTarget(
     remote,
-    saved,
-    text,
-    text.indexOf("kitchen"),
+    { saved, text, offset: text.indexOf("kitchen") },
     () => true,
     home().data,
   );

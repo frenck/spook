@@ -18,6 +18,9 @@ const { languages } = fakeVscode();
 const { entityDrag, registerEntityDrop } =
   await import("../../../../src/editor/explore/tree/entity-drop.ts");
 
+const entities = "application/vnd.spook.entities";
+const locations = "application/vnd.spook.location";
+
 function host() {
   let remote = { home: "https://house.test/" } as Remote;
   let provider: DocumentDropEditProvider;
@@ -30,6 +33,7 @@ function host() {
   const controller = entityDrag(
     () => remote,
     (node) => (typeof node === "string" ? node : undefined),
+    async () => {},
   );
   const state = { linked: true, active: true, isCancellationRequested: false };
   registerEntityDrop(
@@ -73,15 +77,14 @@ function host() {
 test("single IDs travel by one-use handles scoped to this home session", async () => {
   const h = host();
   const transfer = h.drag("light.hall");
-  assert.equal(transfer.size, 1);
-  assert.ok(!transfer.has("text/plain"));
+  assert.deepEqual([...transfer.keys()], [locations, entities]);
   assert.ok(!JSON.stringify([...transfer]).includes("light.hall"));
   assert.equal(await h.drop(transfer, "entity_id: "), "light.hall");
   assert.equal(await h.drop(transfer, "entity_id: "), undefined);
   const stale = h.drag("light.hall");
   h.reconnect();
   assert.equal(await h.drop(stale, "entity_id: "), undefined);
-  assert.equal(h.drag("bad id").size, 0);
+  assert.deepEqual([...h.drag("bad id").keys()], [locations]);
   assert.equal(h.drag("light.hall", null).size, 0);
 });
 

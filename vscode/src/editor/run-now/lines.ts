@@ -1,14 +1,16 @@
 import { countText, listText, locale, t } from "../../i18n.ts";
+import type { CallStep } from "../dry-run/call-words.ts";
 import type {
-  DoorMaybe,
-  DoorReached,
+  PossibleDoor,
+  ReachedDoor,
   Run,
   ScriptRun,
   Step,
 } from "../dry-run/facts.ts";
+import { startsScripts } from "../dry-run/script-words.ts";
 
 // The short lines of the question before a real run. Only what matters to
-// somebody about to say yes: what it does, to what. What has no line of its
+// who is about to say yes: what it does, to what. What has no line of its
 // own is counted, or told by its action. It is never left out in silence.
 
 export type NameOf = (id: string) => string;
@@ -20,7 +22,7 @@ type VerbOf = (action: string, position?: number) => Verb;
 type Words = { nameOf: NameOf; verbOf: VerbOf };
 
 // How many names go on one line, before the rest is a number.
-const named = 3;
+const namesPerLine = 3;
 
 type Verb = [sure: (name: string) => string, maybe: (name: string) => string];
 
@@ -108,6 +110,10 @@ const verbs: Record<string, Verb> = {
   set_temperature: changes,
 };
 
+export function oneLine(value: unknown) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
 export function called(action: string): Verb {
   return [
     (name) => t("Calls {0} for {1}", action, name),
@@ -167,8 +173,8 @@ function duration(seconds: number) {
   }).format(amount);
 }
 
-// How far into the run something is. Nobody knows how long a wait takes that
-// waits for the home.
+// How far into the run something is. How long a wait for the home takes is
+// not known.
 type Moment = { seconds: number; waited: boolean };
 
 export function later({ seconds, waited }: Moment, line: string) {
@@ -181,71 +187,72 @@ export function later({ seconds, waited }: Moment, line: string) {
 type Moments = {
   at: Moment[];
   end: Moment;
-  // Where a script stopped that nobody waits for, by the path of that step.
+  // Where a script stopped that the run does not wait for, by the path of the
+  // step.
   stopped: Map<string, Moment>;
 };
 
-// Called by its name, a script is waited for. Started with this, it is not.
-const startsScripts = "script.turn_on";
+// When the next step starts, after a step that can hold up the run.
+function momentAfter(step: Step, now: Moment, clock: boolean): Moment {
+  switch (step.kind) {
+    case "delay":
+      if (step.seconds === undefined) return { ...now, waited: true };
+      return { ...now, seconds: now.seconds + (clock ? step.seconds : 1) };
+    case "wait_template":
+    case "wait_for_trigger":
+      return step.waits === false ? now : { ...now, waited: true };
+    default:
+      return now;
+  }
+}
 
 export function moments(steps: Step[], clock = true): Moments {
-  // A script that nobody waits for has a time of its own, from the moment it
-  // starts. What it waits for does not hold up the run.
+  // A script that the run does not wait for has a clock of its own, from the
+  // moment it starts. Its steps have paths that start with the key of that
+  // clock. Every path starts with the one of the run itself.
   const run = "";
   const clocks = new Map<string, Moment>([
     [run, { seconds: 0, waited: false }],
   ]);
+  const clockOf = (path: string) =>
+    [...clocks]
+      .filter(([start]) => path.startsWith(start))
+      .reduce((one, other) => (other[0].length > one[0].length ? other : one));
+
   const ends = new Map<string, string>();
+  function startScript(step: CallStep, script: ScriptRun, now: Moment) {
+    if (!script.runs) return;
+    const start = `${step.path}/${script.id}/`;
+    const from = script.waits ? { ...now, waited: true } : now;
+    if (step.action !== startsScripts) {
+      // Another round can have started this one instead.
+      clocks.delete(start);
+      clocks.set(clockOf(step.path)[0], from);
+      return;
+    }
+
+    clocks.set(start, from);
+    const { end } = script;
+    // In a loop it can stop there in more than one round.
+    if (end.how === "cannot_tell" && end.at?.startsWith(start) && !end.rounds)
+      ends.set(end.at, start);
+  }
+
   const at = steps.map((step) => {
-    let inside = run;
-    for (const start of clocks.keys())
-      if (start.length > inside.length && step.path.startsWith(start))
-        inside = start;
-    const now = clocks.get(inside)!;
+    const [key, now] = clockOf(step.path);
     if (step.disabled) return now;
-
-    if (step.kind === "delay" && step.seconds !== undefined)
-      clocks.set(inside, {
-        ...now,
-        seconds: now.seconds + (clock ? step.seconds : 1),
-      });
-    else if (
-      step.kind === "delay" ||
-      ((step.kind === "wait_template" || step.kind === "wait_for_trigger") &&
-        step.waits !== false)
-    )
-      clocks.set(inside, { ...now, waited: true });
-
+    clocks.set(key, momentAfter(step, now, clock));
     if (step.kind === "call_service")
-      for (const script of step.scripts ?? []) {
-        if (!script.runs) continue;
-        const start = `${step.path}/${script.id}/`;
-        const from = script.waits ? { ...now, waited: true } : now;
-        if (step.action !== startsScripts) {
-          // Another round can have started this one instead.
-          clocks.delete(start);
-          clocks.set(inside, from);
-          continue;
-        }
-        clocks.set(start, from);
-        const { end } = script;
-        // In a loop it can stop there in more than one round.
-        if (
-          end.how === "cannot_tell" &&
-          end.at?.startsWith(start) &&
-          !end.rounds
-        )
-          ends.set(end.at, start);
-      }
+      for (const script of step.scripts ?? []) startScript(step, script, now);
     return now;
   });
-  return {
-    at,
-    end: clocks.get(run)!,
-    stopped: new Map(
-      [...ends].map(([path, start]) => [path, clocks.get(start)!]),
-    ),
-  };
+
+  const stopped = new Map<string, Moment>();
+  for (const [path, start] of ends) {
+    const moment = clocks.get(start);
+    if (moment) stopped.set(path, moment);
+  }
+  return { at, end: clockOf(run)[1], stopped };
 }
 
 // How long each of the waits takes, wherever it is.
@@ -277,7 +284,7 @@ function through(line: string, group: string | undefined, nameOf: NameOf) {
   return group ? t("{0}, through {1}", line, nameOf(group)) : line;
 }
 
-function doorLine(door: DoorReached, words: Words, step?: Step) {
+function doorLine(door: ReachedDoor, words: Words, step?: Step) {
   const { nameOf } = words;
   const [sure] = doorVerb(door.action, door.id, words, positionOf(step));
   const line = through(sure(nameOf(door.id)), door.through, nameOf);
@@ -286,18 +293,20 @@ function doorLine(door: DoorReached, words: Words, step?: Step) {
     : line;
 }
 
-// All of them, each with its moment, or that Spook does not know when. The same
-// step does the same to one in every round, or not: that is a line of its own.
-export function doorLines(
-  { doors, steps, limits }: Run,
-  { at }: Moments,
-  words: Words,
-) {
-  const found = new Map<string, { line: string; steps: Set<number> }>();
-  // Steps or entities that were too many to send are missing in the count.
-  const cut = limits.some(
+// Whether there were more steps or entities than Spook sends.
+export function isCut({ limits }: Run) {
+  return limits.some(
     (limit) => limit === "steps_cut" || limit === "entities_cut",
   );
+}
+
+// All of them, each with its moment, or that Spook does not know when. The same
+// step does the same to one in every round, or not: that is a line of its own.
+export function doorLines(run: Run, { at }: Moments, words: Words) {
+  const { doors, steps } = run;
+  const found = new Map<string, { line: string; steps: Set<number> }>();
+  // What was too much to send is missing in the count.
+  const cut = isCut(run);
   for (const door of doors) {
     const first = steps.findIndex(
       ({ path, rounds }) =>
@@ -335,7 +344,7 @@ export function doorLines(
 }
 
 // What a step does to a door, or to the group it is in.
-const reaches = (step: Step, { id, through, action }: DoorReached) =>
+const reaches = (step: Step, { id, through, action }: ReachedDoor) =>
   step.kind === "call_service" && step.action === action
     ? step.entities.find((entity) => entity.id === (through ?? id))?.is
     : undefined;
@@ -347,7 +356,7 @@ const ofDoors = /^(?:alarm_control_panel|cover|lock|valve)\./;
 // When one that may be reached is, as far as that is known. Another round of a
 // loop can come later, and so can everything after the place where Spook stops.
 function whenMaybe(
-  { at: path, action, id }: DoorMaybe,
+  { at: path, action, id }: PossibleDoor,
   { steps, end }: Run,
   moments: Moments,
 ): Moment | undefined {
@@ -362,34 +371,37 @@ function whenMaybe(
 }
 
 export function maybeLine(
-  door: DoorMaybe,
+  door: PossibleDoor,
   run: Run,
   moments: Moments,
   words: Words,
 ) {
+  const { action, id } = door;
   const when = whenMaybe(door, run, moments);
-  if (!door.action && !door.id)
+  if (id) {
+    const line = maybeText(door, id, words);
+    return when ? later(when, line) : noMoment(line);
+  }
+
+  if (!action)
     return t(
       "May open, unlock, arm or disarm anything. Spook cannot tell what, or when.",
     );
-  if (!door.id)
-    return when
-      ? later(
-          when,
-          t(
-            "May call {0} for any door, valve, lock or alarm. Spook cannot tell which.",
-            door.action!,
-          ),
-        )
-      : t(
-          "May call {0} for any door, valve, lock or alarm. Spook cannot tell which, or when.",
-          door.action!,
-        );
-  const line = maybeText(door, door.id, words);
-  return when ? later(when, line) : noMoment(line);
+  return when
+    ? later(
+        when,
+        t(
+          "May call {0} for any door, valve, lock or alarm. Spook cannot tell which.",
+          action,
+        ),
+      )
+    : t(
+        "May call {0} for any door, valve, lock or alarm. Spook cannot tell which, or when.",
+        action,
+      );
 }
 
-function maybeText(door: DoorMaybe, id: string, words: Words) {
+function maybeText(door: PossibleDoor, id: string, words: Words) {
   const { nameOf } = words;
   const name = nameOf(id);
   const line = door.action
@@ -400,9 +412,7 @@ function maybeText(door: DoorMaybe, id: string, words: Words) {
 
 const notReached = new Set(["missing", "refuses", "skipped_unavailable"]);
 
-type Call = Extract<Step, { kind: "call_service" }>;
-
-function notifies({ action = "", disabled }: Call) {
+function notifies({ action = "", disabled }: CallStep) {
   return (
     !disabled &&
     (action.startsWith("notify.") ||
@@ -412,7 +422,11 @@ function notifies({ action = "", disabled }: Call) {
 
 // What a call does to what it reaches, the doors aside: those have a line of
 // their own.
-function callLine(step: Call, doors: Set<string>, { nameOf, verbOf }: Words) {
+function callLine(
+  step: CallStep,
+  doors: Set<string>,
+  { nameOf, verbOf }: Words,
+) {
   const { action = "", entities } = step;
   const acts = entities.filter(
     ({ id, is }) =>
@@ -422,7 +436,7 @@ function callLine(step: Call, doors: Set<string>, { nameOf, verbOf }: Words) {
       !doors.has(id),
   );
   if (acts.length) {
-    const names = acts.slice(0, named).map(({ id }) => nameOf(id));
+    const names = acts.slice(0, namesPerLine).map(({ id }) => nameOf(id));
     const rest = acts.length - names.length;
     if (rest) names.push(countText(rest, "{0} more", "{0} more"));
     return verbOf(action, positionOf(step))[0](listText(names));
@@ -468,7 +482,7 @@ export function restLines(
   const sends = (count: number) =>
     countText(count, "Sends {0} notification", "Sends {0} notifications");
 
-  function scriptLine({ path, action }: Call, script: ScriptRun) {
+  function scriptLine({ path, action }: CallStep, script: ScriptRun) {
     const name = nameOf(script.id);
     if (!script.runs) return t("Does not start the script {0}", name);
     const { end } = script;
@@ -482,9 +496,9 @@ export function restLines(
       : t("Runs the script {0}", name);
   }
 
-  function tellCall(step: Call, when: Moment) {
+  function tellCall(step: CallStep, when: Moment) {
     if (notifies(step)) {
-      if (!atOnce(sent.get(step.path)!)) return tell(step, when, sends(1));
+      if (!atOnce(sent.get(step.path) ?? [])) return tell(step, when, sends(1));
       const key = JSON.stringify(when);
       const count = together.get(key);
       together.delete(key);
