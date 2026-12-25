@@ -19,6 +19,7 @@ import {
 import { firstOf } from "../../first-of.ts";
 import { affectedFiles } from "./affected.ts";
 import type { Finding } from "./audit.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 type Site = Finding["locations"][number];
 
@@ -51,7 +52,7 @@ export function includeDiagnostics(
     if (!errors?.length) continue;
     const first = errors[0];
     const diagnostic = new Diagnostic(
-      new Range(doc.positionAt(link.start), doc.positionAt(link.end)),
+      rangeOf(doc, link),
       t("{0} in {1}. {2}", first.label, first.path, first.message),
       DiagnosticSeverity.Error,
     );
@@ -70,7 +71,7 @@ export function includeDiagnostics(
     for (const site of sites) {
       if (site.path !== source.path) continue;
       const diagnostic = new Diagnostic(
-        new Range(doc.positionAt(site.start), doc.positionAt(site.end)),
+        rangeOf(doc, site),
         site === parent
           ? issue.message +
               " " +
@@ -213,7 +214,7 @@ export function registerIncludeCheck(
       const doc = await workspace.openTextDocument(projectUri(folder, path));
       if (!source.current() || window.activeTextEditor !== editor) return;
       await window.showTextDocument(doc, {
-        selection: new Range(doc.positionAt(start), doc.positionAt(end)),
+        selection: rangeOf(doc, { start, end }),
       });
     } catch {
       void window.showWarningMessage(

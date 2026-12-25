@@ -11,8 +11,8 @@ import {
 } from "yaml";
 import { displayName } from "../../../connection/home.ts";
 import { selectorConfig } from "./selector.ts";
+import type { Span } from "../../yaml/spans.ts";
 
-type Span = { start: number; end: number };
 export type BlueprintProblem = Span & {
   message: string;
   kind?: "unused" | "missing" | "duplicate";

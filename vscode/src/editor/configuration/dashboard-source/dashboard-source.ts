@@ -9,7 +9,7 @@ import {
 
 // Why a lookup gave no file. Never carries text from the configuration: a
 // YAML error message or a value preview can contain anything.
-export type DashboardSourceProblem =
+type DashboardSourceProblem =
   | "invalid-url-path"
   | "unreadable"
   | "too-large"
@@ -174,10 +174,6 @@ export function dashboardDeclarations(text: string): Declaration[] {
     });
   }
   return result;
-}
-
-export function dashboardFiles(text: string): string[] {
-  return [...new Set(dashboardDeclarations(text).map(({ file }) => file))];
 }
 
 // Read configuration.yaml from `files`, look up `urlPath`, and confirm the

@@ -12,8 +12,8 @@ import {
   mayChange,
   quotedStates,
   WrittenQuotes,
-  type Edit,
 } from "./values.ts";
+import type { Edit } from "../spans.ts";
 
 // Write what Home Assistant expects once a line is done. Doing it any earlier
 // would get in the way of someone still typing.

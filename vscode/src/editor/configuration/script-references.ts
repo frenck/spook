@@ -7,8 +7,7 @@ import type { Project } from "./project.ts";
 import { scriptBody } from "./script-field.ts";
 import { readSources } from "./source-reads.ts";
 import { sections } from "./sections.ts";
-
-type Span = { start: number; end: number };
+import type { Span } from "../yaml/spans.ts";
 
 function owner(data: Project, path: string, offset: number) {
   const parent = data.parents(path)[0];

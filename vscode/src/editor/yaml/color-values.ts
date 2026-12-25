@@ -5,9 +5,9 @@ import {
   type ConfigurationDocument,
 } from "../configuration/sections.ts";
 import { isNode, isScalar, isSeq, visit } from "yaml";
+import type { Span } from "./spans.ts";
 
 export type RGB = [number, number, number];
-type Span = { start: number; end: number };
 export type ColorValue = Span & {
   rgb: RGB;
   channels?: Span[];

@@ -24,6 +24,7 @@ import {
 } from "./configuration-key.ts";
 import { hoverContents } from "../../hover/hover-markdown.ts";
 import { authoring } from "./analysis.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 function context({ data, path }: ConfigurationSource) {
   return data.area(path) ?? "fragment";
@@ -68,10 +69,7 @@ export function registerAuthoring(
           if (values) {
             return values.items.map(({ label, insert }) => {
               const item = new CompletionItem(label, CompletionItemKind.Value);
-              item.range = new Range(
-                doc.positionAt(values.start),
-                doc.positionAt(values.end),
-              );
+              item.range = rangeOf(doc, values);
               item.insertText = insert;
               item.filterText = values.quote + label;
               item.detail = "Home Assistant · " + values.key;
@@ -146,10 +144,7 @@ export function registerAuthoring(
           configurationTag(text, offset) ??
           configurationKey(text, offset, context(source));
         if (field)
-          return new Hover(
-            hoverContents(field.card),
-            new Range(doc.positionAt(field.start), doc.positionAt(field.end)),
-          );
+          return new Hover(hoverContents(field.card), rangeOf(doc, field));
         const target = await customizeHelp(
           doc,
           offset,
@@ -176,10 +171,7 @@ export function registerAuthoring(
             .appendText(field.label)
             .appendMarkdown("**\n\n")
             .appendText(field.description);
-          return new Hover(
-            body,
-            new Range(doc.positionAt(field.start), doc.positionAt(field.end)),
-          );
+          return new Hover(body, rangeOf(doc, field));
         }
       },
     }),

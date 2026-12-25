@@ -12,7 +12,6 @@ import { rewrites } from "../rewrite/plan.ts";
 import {
   aliasTargets,
   applyEdits,
-  column,
   contentLines,
   hasAnchors,
   isMerge,
@@ -24,9 +23,9 @@ import {
   resolved,
   sourceOf,
   withoutAnchors,
-  type Edit,
   type Place,
 } from "./content.ts";
+import { column, type Edit } from "../spans.ts";
 
 type Doc = ReturnType<typeof read>;
 type Found = {

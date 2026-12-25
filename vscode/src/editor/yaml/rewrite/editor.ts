@@ -15,6 +15,7 @@ import { yamlSelector } from "../../completion/source.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
 import { rewrites, type Form } from "./plan.ts";
 import { tabInLead, withoutTabs } from "./tabs.ts";
+import { rangeOf } from "../ranges.ts";
 
 function title(form: Form) {
   switch (form) {
@@ -84,7 +85,7 @@ function conversions(
   return rewrites(doc.getText(), from, to).map(({ form, start, end, text }) => {
     const action = new CodeAction(title(form), kind);
     action.edit = new WorkspaceEdit();
-    const range = new Range(doc.positionAt(start), doc.positionAt(end));
+    const range = rangeOf(doc, { start, end });
     action.edit.replace(doc.uri, range, text);
     return action;
   });

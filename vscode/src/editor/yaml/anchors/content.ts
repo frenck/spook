@@ -12,8 +12,7 @@ import {
   type Node,
 } from "yaml";
 import { homeReads } from "../home-reads.ts";
-
-export type Edit = { start: number; end: number; text: string };
+import { column, type Edit } from "../spans.ts";
 
 export function read(text: string) {
   return parseDocument(text, {
@@ -31,10 +30,6 @@ export function applyEdits(text: string, edits: Edit[]) {
   ))
     result = result.slice(0, start) + changed + result.slice(end);
   return result;
-}
-
-export function column(text: string, offset: number) {
-  return offset - (text.lastIndexOf("\n", offset - 1) + 1);
 }
 
 // The way a value is written, without the empty lines behind it.

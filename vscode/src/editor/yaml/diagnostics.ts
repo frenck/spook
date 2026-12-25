@@ -1,41 +1,43 @@
-import { yamlMistakes } from "./mistakes/mistakes.ts";
+import { yamlMistakes, type Mistake } from "./mistakes/mistakes.ts";
 import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { Span } from "./spans.ts";
 
-type Problem = {
-  start: number;
-  end: number;
+export type Problem = Span & {
   message: string;
   code?: string;
   original?: string;
   evidence?: number;
 };
 
+// At EOF the YAML parser may point one character past the document.
+function within(text: string, { start, end }: Span): Span {
+  const first = Math.max(0, Math.min(start, text.length - 1));
+  return { start: first, end: Math.min(text.length, Math.max(first + 1, end)) };
+}
+
+export function syntaxProblem(text: string, mistake: Mistake): Problem {
+  const { message, original, evidence } = mistake;
+  return {
+    ...within(text, mistake),
+    message,
+    code: "yaml.syntax",
+    ...(original && { original }),
+    ...(evidence && { evidence }),
+  };
+}
+
 export function diagnostics(
   text: string,
   kind: DocumentKind,
   doc = parseDocument(text, { stringKeys: true, prettyErrors: false }),
 ): Problem[] {
-  const problems: Problem[] = [];
-  function report(
-    start: number,
-    end: number,
-    message: string,
-    more: Partial<Problem> = {},
-  ) {
-    // At EOF the YAML parser may point one character past the document.
-    start = Math.max(0, Math.min(start, text.length - 1));
-    end = Math.min(text.length, Math.max(start + 1, end));
-    problems.push({ start, end, message, ...more });
-  }
-  for (const mistake of yamlMistakes(text, kind, doc)) {
-    const { start, end, message, original, evidence } = mistake;
-    report(start, end, message, {
-      code: "yaml.syntax",
-      ...(original && { original }),
-      ...(evidence && { evidence }),
-    });
+  const problems = yamlMistakes(text, kind, doc).map((mistake) =>
+    syntaxProblem(text, mistake),
+  );
+  function report(start: number, end: number, message: string) {
+    problems.push({ ...within(text, { start, end }), message });
   }
   for (const { pos, message } of doc.warnings) report(pos[0], pos[1], message);
   if (problems.length) return problems;

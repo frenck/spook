@@ -11,6 +11,7 @@ import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { configurationYaml } from "../../configuration/sections.ts";
 import { aliasAnalysis } from "./aliases.ts";
 import { read } from "./content.ts";
+import { rangeOf } from "../ranges.ts";
 
 // Where a new key starts, with or without the first part of a merge.
 const mergeStart = /^ *(?:- +)*(<{0,2}|<<: ?)$/;
@@ -73,7 +74,7 @@ export function registerAliasCompletion(local: ConfigurationFile) {
         return aliasAnalysis(syntax, offset).choices.map(
           ({ name, kind, start, end }) => {
             const item = new CompletionItem(name, CompletionItemKind.Reference);
-            item.range = new Range(doc.positionAt(start), doc.positionAt(end));
+            item.range = rangeOf(doc, { start, end });
             item.detail = t("YAML anchor") + " · " + t(kind);
             return item;
           },

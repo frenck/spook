@@ -7,14 +7,8 @@ import {
   visit,
   type Node,
 } from "yaml";
-import {
-  applyEdits,
-  column,
-  read,
-  resolved,
-  sourceOf,
-  type Edit,
-} from "./content.ts";
+import { applyEdits, read, resolved, sourceOf } from "./content.ts";
+import { column, type Edit } from "../spans.ts";
 
 type Place = {
   node: Node;

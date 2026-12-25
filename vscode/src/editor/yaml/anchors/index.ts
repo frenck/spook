@@ -1,8 +1,8 @@
 import { t } from "../../../i18n.ts";
 import { Composer, CST, isAlias, isMap, Parser, visit } from "yaml";
 import { cachedAnalysis } from "../../configuration/sections.ts";
+import type { Span } from "../spans.ts";
 
-type Span = { start: number; end: number };
 export type Anchor = Span & {
   name: string;
   uses: Span[];

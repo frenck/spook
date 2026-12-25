@@ -16,6 +16,7 @@ import type { ConfigurationFile } from "../file-providers.ts";
 import { firstOf } from "../../first-of.ts";
 import { projectUri } from "../workspace.ts";
 import { phraseContext, phraseOptions } from "./phrases.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 export function registerPhrases(local: ConfigurationFile) {
   async function lookup(
@@ -37,10 +38,7 @@ export function registerPhrases(local: ConfigurationFile) {
     const { files, limited } = await source.data.sentenceFiles(source.path);
     if (!current()) return;
     const options = phraseOptions(context, source.path, files);
-    const range = new Range(
-      doc.positionAt(context.start),
-      doc.positionAt(context.end),
-    );
+    const range = rangeOf(doc, context);
     const selected =
       context.closed && context.name ? options.get(context.name) : undefined;
     return {

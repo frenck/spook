@@ -1,3 +1,4 @@
+import type { Span } from "../../yaml/spans.ts";
 export type Section = {
   domain: string;
   node: unknown;
@@ -5,7 +6,6 @@ export type Section = {
   named?: string;
 };
 
-type Span = { start: number; end: number };
 export type Analysis = {
   symbols: (Span & { label: string; detail?: string })[];
   issues: (Span & { message: string; replacement?: string })[];

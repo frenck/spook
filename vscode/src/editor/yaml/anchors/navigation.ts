@@ -8,7 +8,6 @@ import {
   languages,
   Location,
   MarkdownString,
-  Range,
   workspace,
   WorkspaceEdit,
   type CancellationToken,
@@ -19,12 +18,9 @@ import { isAlias, visit } from "yaml";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { contentLines, read } from "./content.ts";
 import { documentAnchors, renameAnchor, type Anchor } from "./index.ts";
+import { rangeOf } from "../ranges.ts";
 
 type Span = Anchor["uses"][number];
-
-function range(doc: TextDocument, span: Span) {
-  return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
-}
 
 // Whether the YAML extension of Red Hat looks at this document.
 export function hasYamlExtension(doc: TextDocument) {
@@ -98,7 +94,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
       async provideDefinition(doc, position, token) {
         const match = await at(doc, position, token);
         if (match && match.anchor !== match.span)
-          return new Location(doc.uri, range(doc, match.anchor));
+          return new Location(doc.uri, rangeOf(doc, match.anchor));
       },
     }),
     languages.registerReferenceProvider(local.selector, {
@@ -109,7 +105,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         const refs = options.includeDeclaration
           ? [anchor, ...anchor.uses]
           : anchor.uses;
-        return refs.map((span) => new Location(doc.uri, range(doc, span)));
+        return refs.map((span) => new Location(doc.uri, rangeOf(doc, span)));
       },
     }),
     languages.registerDocumentHighlightProvider(local.selector, {
@@ -119,13 +115,13 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         const { anchor } = match;
         return [
           new DocumentHighlight(
-            range(doc, anchor),
+            rangeOf(doc, anchor),
             DocumentHighlightKind.Write,
           ),
           ...anchor.uses.map(
             (use) =>
               new DocumentHighlight(
-                range(doc, use),
+                rangeOf(doc, use),
                 DocumentHighlightKind.Read,
               ),
           ),
@@ -137,7 +133,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         const match = await at(doc, position, token);
         if (match)
           return {
-            range: range(doc, match.span),
+            range: rangeOf(doc, match.span),
             placeholder: match.anchor.name,
           };
       },
@@ -152,7 +148,8 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
             ),
           );
         const edit = new WorkspaceEdit();
-        for (const span of edits) edit.replace(doc.uri, range(doc, span), name);
+        for (const span of edits)
+          edit.replace(doc.uri, rangeOf(doc, span), name);
         return edit;
       },
     }),
@@ -176,7 +173,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
         if (lines) body.appendCodeblock(lines.join("\n"), "yaml");
         return new Hover(
           body,
-          range(doc, { start: span.start - 1, end: span.end }),
+          rangeOf(doc, { start: span.start - 1, end: span.end }),
         );
       },
     }),

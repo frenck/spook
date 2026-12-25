@@ -51,6 +51,30 @@ export async function formattedTemplate(remote: Remote, template: string) {
     return reply.formatted;
 }
 
+function formatsTemplates() {
+  return (
+    workspace.isTrusted &&
+    workspace.getConfiguration("spook.yaml").get<string>("format", "all") ===
+      "all"
+  );
+}
+
+// A slow home should not hold up local formatting or format-on-save. The
+// templates stay as they are then.
+async function inTime(formatted: Promise<string>, original: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      formatted,
+      new Promise<string>((resolve) => {
+        timer = setTimeout(() => resolve(original), 1500);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function registerFormatting(
   lookup: (uri: Uri) => Draft | undefined,
   current: () => Remote | undefined,
@@ -123,27 +147,15 @@ export function registerFormatting(
       remote &&
       remote.home === draft.home &&
       remote.client.result.capabilities.includes("template.format") &&
-      workspace.isTrusted &&
-      workspace.getConfiguration("spook.yaml").get<string>("format", "all") ===
-        "all"
+      formatsTemplates()
     ) {
-      // A slow home should not hold up local formatting or format-on-save.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        output = await Promise.race([
-          formatTemplates(
-            text,
-            (value) => formattedTemplate(remote, value),
-            selection,
-            draft.kind === "dashboard",
-          ),
-          new Promise<string>((resolve) => {
-            timer = setTimeout(() => resolve(text), 1500);
-          }),
-        ]);
-      } finally {
-        clearTimeout(timer);
-      }
+      const formatted = formatTemplates(
+        text,
+        (value) => formattedTemplate(remote, value),
+        selection,
+        draft.kind === "dashboard",
+      );
+      output = await inTime(formatted, text);
     }
     if (
       token.isCancellationRequested ||
@@ -262,37 +274,31 @@ export function registerConfigurationFormatting(
       !doc.isClosed &&
       !token.isCancellationRequested;
     let input = text;
-    const enabled = () =>
-      workspace.isTrusted &&
-      workspace.getConfiguration("spook.yaml").get<string>("format", "all") ===
-        "all";
     if (
       remote &&
       live &&
       current?.() === remote &&
       /\{[{%]/.test(text.slice(start, end)) &&
       remote.client.result.capabilities.includes("template.format") &&
-      enabled()
+      formatsTemplates()
     ) {
       const linked = await live(doc);
       if (!valid()) return [];
       if (linked?.current()) {
         const ready = () =>
-          valid() && enabled() && current?.() === remote && linked.current();
+          valid() &&
+          formatsTemplates() &&
+          current?.() === remote &&
+          linked.current();
         if (!ready()) return [];
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          input = await Promise.race([
-            fileTemplates(doc, source, text, { start, end }, (value) =>
-              formattedTemplate(remote, value),
-            ),
-            new Promise<string>((resolve) => {
-              timer = setTimeout(() => resolve(text), 1500);
-            }),
-          ]);
-        } finally {
-          clearTimeout(timer);
-        }
+        const formatted = fileTemplates(
+          doc,
+          source,
+          text,
+          { start, end },
+          (value) => formattedTemplate(remote, value),
+        );
+        input = await inTime(formatted, text);
         if (!ready()) return [];
       }
     }

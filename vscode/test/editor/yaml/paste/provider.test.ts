@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
-import type {
-  Edit,
-  OwnChanges,
-} from "../../../../src/editor/yaml/typing/own-changes.ts";
+import type { Edit } from "../../../../src/editor/yaml/spans.ts";
+import type { OwnChanges } from "../../../../src/editor/yaml/typing/own-changes.ts";
 
 const api =
   "data:text/javascript," +

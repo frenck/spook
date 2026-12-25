@@ -10,7 +10,6 @@ import {
   DiagnosticSeverity,
   Hover,
   MarkdownString,
-  Range,
   window,
   workspace,
   type DocumentSelector,
@@ -25,10 +24,7 @@ import {
 } from "./workspace.ts";
 import { scalarText, type SecretRef } from "./tags.ts";
 import { secretKeys } from "./secrets.ts";
-
-function range(doc: TextDocument, ref: { start: number; end: number }) {
-  return new Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
-}
+import { rangeOf } from "../yaml/ranges.ts";
 
 const incomplete =
   "Could not check the secret key. A secrets file is unavailable or invalid.";
@@ -45,7 +41,7 @@ export async function secretDiagnostics(
     .filter((ref) => !catalog.keys.has(ref.name))
     .map((ref) => {
       const item = new Diagnostic(
-        range(doc, ref),
+        rangeOf(doc, ref),
         t(catalog.incomplete ? incomplete : missing),
         catalog.incomplete
           ? DiagnosticSeverity.Information
@@ -70,7 +66,7 @@ export async function secretSuggestions(
   return [...keys].map(([name, key]) => {
     const item = new CompletionItem(name, CompletionItemKind.Reference);
     item.detail = key.path;
-    item.range = range(doc, ref);
+    item.range = rangeOf(doc, ref);
     item.insertText = prefix + scalarText(name, text[ref.start]);
     item.filterText = item.insertText;
     return item;
@@ -92,7 +88,7 @@ export async function secretHover(
       "\n\n$(go-to-file) **Spook: Go to Secret Key** opens the file containing the value.",
     );
   } else card.appendText(t(catalog.incomplete ? incomplete : missing));
-  return new Hover(card, range(doc, ref));
+  return new Hover(card, rangeOf(doc, ref));
 }
 
 // A normal definition provider can show the target line on hover, including
@@ -120,7 +116,7 @@ async function goToSecret(source: ConfigurationSource, ref: SecretRef) {
       return;
     }
     await window.showTextDocument(target, {
-      selection: range(target, selection),
+      selection: rangeOf(target, selection),
       preview: false,
     });
   } catch {
@@ -161,7 +157,7 @@ async function chooseSecret(
   const quote = doc.getText()[ref.start];
   if (
     !(await editor.edit((edit) =>
-      edit.replace(range(doc, ref), scalarText(picked.label, quote)),
+      edit.replace(rangeOf(doc, ref), scalarText(picked.label, quote)),
     ))
   )
     void window.showWarningMessage(t("Could not replace the secret key."));
@@ -192,7 +188,7 @@ export function registerSecretCommands(
       : selection.active;
     const source = await projects.get(document);
     const ref = source?.secretRefs.find((item) =>
-      range(document, item).contains(position),
+      rangeOf(document, item).contains(position),
     );
     if (!source || !ref || editor !== window.activeTextEditor) {
       void window.showInformationMessage(

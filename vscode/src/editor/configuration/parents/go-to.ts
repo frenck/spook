@@ -1,6 +1,7 @@
 import { t } from "../../../i18n.ts";
-import { commands, Range, window, workspace } from "vscode";
+import { commands, window, workspace } from "vscode";
 import { projectUri, type configurationProjects } from "../workspace.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 function stale() {
   void window.showWarningMessage(
@@ -114,10 +115,7 @@ export function registerGoToIncludingFile(
       )
         return stale();
       await window.showTextDocument(document, {
-        selection: new Range(
-          document.positionAt(link.start),
-          document.positionAt(link.end),
-        ),
+        selection: rangeOf(document, link),
       });
     } catch {
       if (unchanged())

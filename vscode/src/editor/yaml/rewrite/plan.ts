@@ -12,9 +12,10 @@ import {
 } from "yaml";
 import { flowLines } from "./lines.ts";
 import { blockText, foldedText, isProse, quotedText } from "./text.ts";
+import { column } from "../spans.ts";
 
 export type Form = "literal" | "folded" | "quoted" | "lines";
-export type Rewrite = { form: Form; start: number; end: number; text: string };
+type Rewrite = { form: Form; start: number; end: number; text: string };
 
 type Target = {
   node: Node;
@@ -184,10 +185,6 @@ function lineRest(text: string, end: number) {
 
 function written(text: string, { range }: Node) {
   return text.slice(range![0], range![1]);
-}
-
-function column(text: string, offset: number) {
-  return offset - (text.lastIndexOf("\n", offset - 1) + 1);
 }
 
 // Everything Home Assistant reads, to compare before and after. Unquoted text

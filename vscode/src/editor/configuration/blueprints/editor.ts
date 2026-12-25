@@ -64,15 +64,12 @@ import {
   instancePosition,
   resolveBlueprint,
 } from "./usage.ts";
+import type { Span } from "../../yaml/spans.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 export type BlueprintHome = (
   doc: TextDocument,
 ) => Promise<{ data: HomeData; current: () => boolean } | undefined>;
-type Span = { start: number; end: number };
-function range(doc: TextDocument, span: Span) {
-  return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
-}
-
 function filterText(key: string, input: BlueprintInput) {
   return [key, input.name !== key && input.name, input.section]
     .filter(Boolean)
@@ -127,7 +124,7 @@ export async function blueprintDiagnostics(
   if (!source.current()) return [];
   const diagnostics = issues.map((issue) => {
     const diagnostic = new Diagnostic(
-      range(doc, issue),
+      rangeOf(doc, issue),
       issue.message,
       issue.kind === "unused"
         ? DiagnosticSeverity.Hint
@@ -141,7 +138,7 @@ export async function blueprintDiagnostics(
   if (blueprintDomain(source.path))
     for (const issue of selectorProblems(doc.getText())) {
       const diagnostic = new Diagnostic(
-        range(doc, issue),
+        rangeOf(doc, issue),
         issue.message,
         issue.uncertain ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
       );
@@ -218,7 +215,7 @@ async function suggestions(
       const item = new CompletionItem(name, CompletionItemKind.Variable);
       item.documentation = card(name, input);
       item.detail = [input.section, input.name].filter(Boolean).join(" · ");
-      item.range = range(doc, ref);
+      item.range = rangeOf(doc, ref);
       const missingSpace =
         ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
       item.insertText =
@@ -344,7 +341,7 @@ export function registerBlueprints(
             const reviews: CodeAction[] = [];
             for (const problem of selectorProblems(doc.getText())) {
               if (!problem.replacements?.length) continue;
-              const span = range(doc, problem);
+              const span = rangeOf(doc, problem);
               const diagnostic = selectors.find((item) =>
                 item.range.isEqual(span),
               );
@@ -392,7 +389,7 @@ export function registerBlueprints(
           const item = source.data
             .instanceIndex(source.path)
             ?.items.find((i) =>
-              range(doc, i.missingInputSpan).isEqual(issues[0].range),
+              rangeOf(doc, i.missingInputSpan).isEqual(issues[0].range),
             );
           if (!item || item.inputInclude !== undefined) return;
           const target = await resolveBlueprint(source, item);
@@ -472,10 +469,10 @@ export function registerBlueprints(
         if (!target || !source.current() || token.isCancellationRequested)
           return;
         if (options.includeDeclaration)
-          result.push(new Location(uri, range(target, hit.input)));
+          result.push(new Location(uri, rangeOf(target, hit.input)));
         for (const ref of blueprint(target.getText())?.refs ?? [])
           if (ref.name === hit.name)
-            result.push(new Location(uri, range(target, ref)));
+            result.push(new Location(uri, rangeOf(target, ref)));
         return result;
       },
     }),
@@ -489,7 +486,7 @@ export function registerBlueprints(
         if (!hit.input) return new Location(uri, new Position(0, 0));
         const target = await definitionDocument(doc, uri);
         if (target && source.current())
-          return new Location(uri, range(target, hit.input));
+          return new Location(uri, rangeOf(target, hit.input));
       },
     }),
     languages.registerHoverProvider(selector, {
@@ -523,7 +520,7 @@ export function registerBlueprints(
         const body = hit.input
           ? card(hit.name, hit.input)
           : pathCard(hit.path, hit.model);
-        return new Hover(body, range(doc, hit.span));
+        return new Hover(body, rangeOf(doc, hit.span));
       },
     }),
     languages.registerCompletionItemProvider(

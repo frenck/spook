@@ -3,7 +3,6 @@ import {
   ColorInformation,
   ColorPresentation,
   languages,
-  Range,
   TextEdit,
   workspace,
   type Disposable,
@@ -14,6 +13,7 @@ import {
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { cachedAnalysis } from "../configuration/sections.ts";
 import { colorText, colorValues, type RGB } from "./color-values.ts";
+import { rangeOf } from "./ranges.ts";
 
 // VS Code asks for presentations repeatedly as the picker moves.
 const colorsOf = cachedAnalysis(colorValues);
@@ -44,7 +44,7 @@ export function registerColors(local?: ConfigurationFile): Disposable {
       return (await colors(doc, token)).map(
         ({ start, end, rgb: [r, g, b], alpha = 1 }) =>
           new ColorInformation(
-            new Range(doc.positionAt(start), doc.positionAt(end)),
+            rangeOf(doc, { start, end }),
             new Color(r / 255, g / 255, b / 255, alpha),
           ),
       );

@@ -11,8 +11,9 @@ import { managedLossWarnings } from "../roundtrip/losses.ts";
 import { noteProblems } from "../roundtrip/keep-notes.ts";
 import { registerNotes } from "../roundtrip/note-provider.ts";
 import { callProblems } from "../templates/calls/problems.ts";
-import { originalMessages, syntaxProblems } from "./syntax-problems.ts";
-import { calmProblems, evidence } from "../validation/calm/calm-problems.ts";
+import { problemDiagnostic } from "./problem-diagnostic.ts";
+import { syntaxProblems } from "./syntax-problems.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
 import { visibleCapabilities } from "../validation/capabilities/visible.ts";
@@ -26,15 +27,14 @@ import { checkBlueprint } from "../blueprints/instance.ts";
 import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
-  Diagnostic,
   DiagnosticSeverity,
   languages,
-  Range,
-  Uri,
   window,
   workspace,
+  type Diagnostic,
   type ExtensionContext,
   type TextDocument,
+  type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import {
@@ -51,7 +51,7 @@ import { registerSelection } from "../navigation/selection-provider.ts";
 import { registerDocumentSymbols } from "../navigation/outline-provider.ts";
 import { registerMistakeFixes } from "./mistakes/fixes.ts";
 import { yamlMistakes } from "./mistakes/mistakes.ts";
-import { diagnostics, isFieldError } from "./diagnostics.ts";
+import { diagnostics, isFieldError, type Problem } from "./diagnostics.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { sayMissing, type Missing } from "../targets/ignore/missing.ts";
@@ -450,37 +450,13 @@ async function liveDiagnostics(
 
 function diagnosticsFor(doc: TextDocument) {
   return (
-    {
-      start,
-      end,
-      message,
-      original,
-      evidence: below,
-      code,
-      gone,
-    }: {
-      start: number;
-      end: number;
-      message: string;
-      code?: string;
-      original?: string;
-      evidence?: number;
-      gone?: Missing;
-    },
+    { gone, ...problem }: Problem & { gone?: Missing },
     severity: DiagnosticSeverity,
   ) => {
-    const issue = new Diagnostic(
-      new Range(doc.positionAt(start), doc.positionAt(end)),
-      message,
-      severity,
-    );
-    if (original) originalMessages.set(issue, original);
-    if (below) evidence.set(issue, below);
-    issue.source = "Spook";
-    if (gone) sayMissing(issue, gone);
-    if (code) issue.code = code;
-    else if (severity === DiagnosticSeverity.Warning)
-      issue.code = "input.value";
-    return issue;
+    const item = problemDiagnostic(doc, problem, severity);
+    if (gone) sayMissing(item, gone);
+    if (!problem.code && severity === DiagnosticSeverity.Warning)
+      item.code = "input.value";
+    return item;
   };
 }

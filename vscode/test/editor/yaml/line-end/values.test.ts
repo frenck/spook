@@ -7,8 +7,8 @@ import {
   mayChange,
   quotedStates,
   WrittenQuotes,
-  type Edit,
 } from "../../../../src/editor/yaml/line-end/values.ts";
+import type { Edit } from "../../../../src/editor/yaml/spans.ts";
 
 type Read = (
   document: { text: string; kind?: DocumentKind },

@@ -1,5 +1,4 @@
 import {
-  Range,
   SnippetString,
   TextDocumentChangeReason,
   window,
@@ -9,9 +8,8 @@ import {
   type TextEditor,
 } from "vscode";
 import { t } from "../../../i18n.ts";
-
-export type Span = { start: number; end: number };
-export type Edit = Span & { text: string };
+import type { Edit, Span } from "../spans.ts";
+import { rangeOf } from "../ranges.ts";
 
 // Every kind of help while typing, and what to say the first time.
 const messages = {
@@ -144,12 +142,10 @@ export function ownChanges(state: Pick<Memento, "get" | "update">) {
     async apply(editor: TextEditor, changes: Change[]) {
       const { document: doc } = editor;
       const before = doc.getText();
-      const range = ({ start, end }: Span) =>
-        new Range(doc.positionAt(start), doc.positionAt(end));
       const helps = changes.flatMap(({ help }) => help ?? []);
       const edits = changes.flatMap(({ edits }) => edits);
       const around = changes.find((change) => change.around)?.around;
-      const place = around && range(around);
+      const place = around && rangeOf(doc, around);
 
       if (edits.length) {
         const applied = await editor.edit(
@@ -158,8 +154,9 @@ export function ownChanges(state: Pick<Memento, "get" | "update">) {
               // Text that goes in at the cursor pushes the cursor along.
               if (edit.start === edit.end)
                 builder.insert(doc.positionAt(edit.start), edit.text);
-              else if (edit.text) builder.replace(range(edit), edit.text);
-              else builder.delete(range(edit));
+              else if (edit.text)
+                builder.replace(rangeOf(doc, edit), edit.text);
+              else builder.delete(rangeOf(doc, edit));
           },
           {
             undoStopBefore: !!helps.length,

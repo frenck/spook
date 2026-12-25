@@ -27,7 +27,7 @@ const sixties =
 const date =
   /^\d{4}-(?:\d\d-\d\d|\d\d?-\d\d?(?:[Tt]|[ \t]+)\d\d?:\d\d:\d\d(?:\.\d*)?(?:[ \t]*(?:Z|[-+]\d\d?(?::\d\d)?))?)$/;
 
-export type HomeReading =
+type HomeReading =
   | { type: "text" }
   | { type: "nothing" }
   | { type: "boolean"; value: boolean }

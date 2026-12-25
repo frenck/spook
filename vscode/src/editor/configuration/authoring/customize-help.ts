@@ -3,7 +3,6 @@ import {
   CompletionItem,
   CompletionItemKind,
   Hover,
-  Range,
   workspace,
   type TextDocument,
   type CancellationToken,
@@ -13,6 +12,7 @@ import { hoverContents } from "../../hover/hover-markdown.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import { customizeKey } from "./customize-key.ts";
 import { customizeTargets } from "./customize-targets.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 
 const containers = new Set([
   "root",
@@ -50,7 +50,7 @@ export async function customizeHelp(
   const entities = await home.data.entities().catch(() => undefined);
   if (!entities || !valid() || !home.current()) return;
   const targets = customizeTargets(entities, key.domain, key.existing);
-  const range = new Range(doc.positionAt(key.start), doc.positionAt(key.end));
+  const range = rangeOf(doc, key);
 
   if (hover) {
     const id = text.slice(key.start, key.end).toLowerCase();

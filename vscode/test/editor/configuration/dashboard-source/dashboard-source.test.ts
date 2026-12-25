@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { project } from "../../../../src/editor/configuration/project.ts";
 import {
-  dashboardFiles,
+  dashboardDeclarations,
   dashboardSource,
   findDashboardSource,
 } from "../../../../src/editor/configuration/dashboard-source/dashboard-source.ts";
@@ -256,8 +256,12 @@ test("do not touch the files for a URL path that can not be a dashboard key", as
   assert.deepEqual(read, []);
 });
 
+const declaredFiles = (text: string) => [
+  ...new Set(dashboardDeclarations(text).map(({ file }) => file)),
+];
+
 test("list every safe declared YAML dashboard file", () => {
-  assert.deepEqual(dashboardFiles(declared), [
+  assert.deepEqual(declaredFiles(declared), [
     "dashboards/living-room.yaml",
     "ui-lovelace.yaml",
     "energy.yml",
@@ -293,7 +297,7 @@ lovelace:
       mode: yaml
       filename: good.yaml
 `;
-  assert.deepEqual(dashboardFiles(text), ["good.yaml"]);
+  assert.deepEqual(declaredFiles(text), ["good.yaml"]);
 });
 
 test("list nothing when the declarations can not be read exactly", () => {
@@ -307,7 +311,7 @@ test("list nothing when the declarations can not be read exactly", () => {
     "lovelace:\n  dashboards:\n    a-b: {mode: yaml, filename: a.yaml}\n    !tag c-d: {mode: yaml, filename: c.yaml}",
     "base: &base {mode: yaml, filename: a.yaml}\nlovelace:\n  dashboards:\n    a-b: *base",
   ])
-    assert.deepEqual(dashboardFiles(text), [], text);
+    assert.deepEqual(declaredFiles(text), [], text);
 });
 
 const rooms = `lovelace:

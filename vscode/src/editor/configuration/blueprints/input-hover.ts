@@ -44,7 +44,7 @@ export function inBlueprintInput(source: ConfigurationSource, offset: number) {
   );
 }
 
-export async function localInputTarget(
+async function localInputTarget(
   doc: TextDocument,
   position: Position,
   source: ConfigurationSource,

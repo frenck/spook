@@ -9,6 +9,7 @@ import {
   type Node,
   type Pair,
 } from "yaml";
+import { column } from "../spans.ts";
 
 export type Next = {
   indent: number;
@@ -27,10 +28,6 @@ function parsed(text: string) {
 function lineOf(text: string, start: number) {
   const newline = text.indexOf("\n", start);
   return text.slice(start, newline < 0 ? undefined : newline);
-}
-
-function column(text: string, offset: number) {
-  return offset - (text.lastIndexOf("\n", offset - 1) + 1);
 }
 
 // Text that is there already may have an indentation of its own.

@@ -10,8 +10,8 @@ import {
 } from "yaml";
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { CompletionSource } from "../../completion/source.ts";
+import type { Edit } from "../spans.ts";
 
-export type Edit = { start: number; end: number; text: string };
 type Document = Pick<CompletionSource, "text" | "kind">;
 type Line = { start: number; end: number };
 type TextChange = { rangeOffset: number; rangeLength: number; text: string };

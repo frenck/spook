@@ -1,7 +1,7 @@
 import { selectorHelp } from "./selector-help.ts";
 import { nestedOption } from "./selector-nested.ts";
 
-export type SelectorSnippet = { text: string; suggest: boolean };
+type SelectorSnippet = { text: string; suggest: boolean };
 
 // What a chosen key leaves behind. A key that holds more opens its block, so
 // the next suggestions are the ones that belong inside.

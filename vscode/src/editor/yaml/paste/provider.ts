@@ -2,7 +2,6 @@ import {
   DocumentDropOrPasteEditKind,
   DocumentPasteEdit,
   languages,
-  Range,
   workspace,
   WorkspaceEdit,
 } from "vscode";
@@ -11,6 +10,7 @@ import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
 import { checkSectionEdit } from "../../configuration/sections.ts";
 import type { OwnChanges } from "../typing/own-changes.ts";
 import { pastedYaml } from "./plan.ts";
+import { rangeOf } from "../ranges.ts";
 
 // Pasting YAML puts it where it fits. VS Code still offers the plain text
 // right after, and undo takes the whole paste back. Pasting there again then
@@ -72,11 +72,7 @@ export function registerYamlPaste(resolve: ResolveSource, own: OwnChanges) {
         // here by using an edit of the document instead.
         const edit = new DocumentPasteEdit("", t("Paste as Spook YAML"), kind);
         edit.additionalEdit = new WorkspaceEdit();
-        edit.additionalEdit.replace(
-          doc.uri,
-          new Range(doc.positionAt(placed.start), doc.positionAt(placed.end)),
-          placed.text,
-        );
+        edit.additionalEdit.replace(doc.uri, rangeOf(doc, placed), placed.text);
         return [edit];
       },
     },
