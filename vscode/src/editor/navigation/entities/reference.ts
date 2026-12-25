@@ -1,4 +1,5 @@
 import { isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+
 import { placeholders } from "../../configuration/tags.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { entityUnderCursor } from "../../explore/entity-at.ts";

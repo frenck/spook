@@ -1,4 +1,5 @@
 import type { Disposable, TextDocument, Uri } from "vscode";
+
 import { registerTriggerBranches } from "./automations/branches/editor.ts";
 import { registerStepReshaping } from "./automations/reshape/editor.ts";
 import { registerRowEditing } from "./automations/rows/editor.ts";

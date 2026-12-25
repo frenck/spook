@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
-  suggestions,
   describe,
+  suggestions,
 } from "../../../src/editor/completion/suggestions.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 
 function cursor(draft: string) {
   const offset = draft.indexOf("|");

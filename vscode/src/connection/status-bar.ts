@@ -1,11 +1,12 @@
 import { StatusBarAlignment, window } from "vscode";
+
 import {
   configurationScheme,
-  sameLabel,
   type HomeWorkspace,
+  sameLabel,
 } from "../editor/workspace/home-workspace.ts";
 import { t } from "../i18n.ts";
-import { awayNotice, awayState, type Away } from "./away.ts";
+import { type Away, awayNotice, awayState } from "./away.ts";
 import { studioHome } from "./home.ts";
 import { homeName } from "./home-name.ts";
 import type { Remote } from "./session.ts";

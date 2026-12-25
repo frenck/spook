@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { QuickPickItem, QuickPickOptions } from "vscode";
+
 import {
+  type Run,
   runs,
   runTimestamp,
-  type Run,
 } from "../../../src/editor/runs/trace-data.ts";
 import { useDutch } from "../../dutch.ts";
 

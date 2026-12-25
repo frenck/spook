@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as flush } from "node:timers/promises";
+
 import type { Remote } from "../../../src/connection/session.ts";
-import { Draft, type DocumentKind } from "../../../src/editor/drafts/draft.ts";
+import { type DocumentKind, Draft } from "../../../src/editor/drafts/draft.ts";
 import {
+  type RecentRun,
   recentRuns,
   watchRuns,
-  type RecentRun,
 } from "../../../src/editor/outline/recent-runs.ts";
 import { runTimestamp } from "../../../src/editor/runs/trace-data.ts";
 

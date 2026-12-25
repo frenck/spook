@@ -1,10 +1,10 @@
 import {
   EventEmitter,
+  type ExtensionContext,
   Uri,
   ViewColumn,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
 
 const scheme = "spook-blueprint-preview";

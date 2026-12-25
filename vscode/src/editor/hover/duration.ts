@@ -1,5 +1,6 @@
-import { locale, t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+
+import { locale, t } from "../../i18n.ts";
 import { durationKeys, durationPosition } from "../completion/duration.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";

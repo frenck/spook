@@ -1,15 +1,16 @@
-import { checkOverlay } from "./overlay.mjs";
-import { checkEntityRuns } from "./entity-runs.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+
+import { runCommand } from "../palette.mjs";
+import { checkEntityRuns } from "./entity-runs.mjs";
 import { hallwayHome } from "./hallway-home.mjs";
 import {
   checkCondition,
-  checkTriggered,
   checkTemplate,
+  checkTriggered,
 } from "./hallway-marks.mjs";
+import { checkOverlay } from "./overlay.mjs";
 import { checkRunNow, checkTryNow } from "./try-now.mjs";
-import { runCommand } from "../palette.mjs";
 
 export async function checkHallway(page, home) {
   await page
@@ -49,7 +50,7 @@ export async function checkHallway(page, home) {
     const prefix = (await brightness.innerText()).trimStart().split("100")[0];
     assert.match(prefix, /^brightness_pct:/);
     await page.keyboard.press("Home");
-    for (const char of prefix + "10") await page.keyboard.press("ArrowRight");
+    for (const _ of prefix + "10") await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Delete");
     await checkTemplate(page, 10);
     await hallway.stored(100);

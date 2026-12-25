@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { assistant } from "../web/home/assistant.mjs";
+
+import { findCommand, runCommand } from "../palette.mjs";
 import { install } from "../studio/install.mjs";
 import { server } from "../studio/server.mjs";
+import { assistant } from "../web/home/assistant.mjs";
 import { checkFormatters } from "./formatters.mjs";
-import { findCommand, runCommand } from "../palette.mjs";
 
 async function checkDraft(page, redhat) {
   await page

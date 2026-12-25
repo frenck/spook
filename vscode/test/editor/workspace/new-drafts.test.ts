@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Uri } from "vscode";
+
 import {
-  identity,
-  render,
   type EditorAPI,
+  identity,
   type ManagedDocument,
+  render,
 } from "../../../src/editor/drafts/draft.ts";
 import { home, languages, storage, workspace } from "../drafts/draft-window.ts";
 

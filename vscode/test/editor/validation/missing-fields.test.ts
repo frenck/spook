@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationInputProblems,

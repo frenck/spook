@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
+import { once } from "node:events";
 import {
   createServer,
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
 import { pipeline } from "node:stream/promises";
-import { once } from "node:events";
-import type { Remote } from "../connection/session.ts";
+
 import { mcpAddress } from "../connection/mcp/endpoint.ts";
+import type { Remote } from "../connection/session.ts";
 import { desktopMcpGrant, mcpReady, onMcpReady } from "./session-watch.ts";
 
 // One private, stateless HTTP endpoint per desktop connection. VS Code

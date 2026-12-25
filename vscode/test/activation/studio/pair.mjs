@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+
 import { expect } from "playwright/test";
+
 import { runCommand } from "../palette.mjs";
 
 export async function checkPair(
@@ -28,7 +30,7 @@ export async function checkPair(
   await expect(description).toHaveText("description: " + expected);
   await description.click();
   await page.keyboard.press("End");
-  for (const char of expected) await page.keyboard.press("Shift+ArrowLeft");
+  for (const _ of expected) await page.keyboard.press("Shift+ArrowLeft");
   await page.keyboard.insertText(updated);
   await expect(description).toHaveText("description: " + updated);
   await page.keyboard.press("ControlOrMeta+s");

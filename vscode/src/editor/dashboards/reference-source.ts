@@ -1,11 +1,11 @@
 import {
+  type Document,
   isAlias,
   isCollection,
   isMap,
   isScalar,
   parseDocument,
   visit,
-  type Document,
   type YAMLMap,
 } from "yaml";
 

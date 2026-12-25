@@ -1,5 +1,5 @@
 import { compareText } from "../../i18n.ts";
-import { iconChoices, type IconChoice } from "./icon-catalog.ts";
+import { type IconChoice, iconChoices } from "./icon-catalog.ts";
 
 // Start with familiar Home Assistant icons. Name and keyword matches still
 // take priority when searching, including within a single custom set.

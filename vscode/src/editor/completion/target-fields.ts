@@ -1,12 +1,12 @@
 import { t } from "../../i18n.ts";
-import { numberTarget } from "./number-target.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldMatch } from "../targets/entity-filter.ts";
+import { type Field, fieldsOf, numberValue } from "./action-fields.ts";
 import { actionTargets } from "./action-targets.ts";
-import { entityOptions, hasEntityOptions } from "./entity-options.ts";
-import { fieldsOf, numberValue, type Field } from "./action-fields.ts";
 import { fieldItem, type Suggestion } from "./completion-items.ts";
+import { entityOptions, hasEntityOptions } from "./entity-options.ts";
+import { numberTarget } from "./number-target.ts";
 
 export type Source = { text: string; offset: number };
 

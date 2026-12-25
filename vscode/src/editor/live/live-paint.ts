@@ -1,19 +1,20 @@
 import {
   ColorThemeKind,
-  Range,
-  ThemeColor,
-  Uri,
-  window,
   type DecorationOptions,
   type ExtensionContext,
+  Range,
   type TextDocument,
   type TextEditor,
   type TextEditorDecorationType,
+  ThemeColor,
+  Uri,
+  window,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { LineEnds } from "./line-ends.ts";
-import type { liveMarks, LineMark } from "./live-marks.ts";
+import type { LineMark, liveMarks } from "./live-marks.ts";
 
 const colors = {
   quiet: "descriptionForeground",

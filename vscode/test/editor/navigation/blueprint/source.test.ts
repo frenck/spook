@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { blueprintSource } from "../../../../src/editor/navigation/blueprint/source.ts";
 
 const text = "# 👻\nuse_blueprint:\n  path: 'author/example.yaml' # source";

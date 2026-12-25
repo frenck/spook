@@ -1,8 +1,9 @@
 import type { Memento } from "vscode";
+
 import { hex } from "../../protocol/values.ts";
-import { identity, parseDraft, type Draft } from "../drafts/draft.ts";
-import { noteOffers, type NoteOffer } from "./notes.ts";
-import { reviewRoundTrip, summarize, type RoundTripReview } from "./review.ts";
+import { type Draft, identity, parseDraft } from "../drafts/draft.ts";
+import { type NoteOffer, noteOffers } from "./notes.ts";
+import { reviewRoundTrip, type RoundTripReview, summarize } from "./review.ts";
 
 // "publish" goes ahead once, "remember" goes ahead and stops asking about these
 // exact losses for this object. "notes" first moves the comments that have a

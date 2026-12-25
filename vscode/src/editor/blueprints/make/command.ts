@@ -1,43 +1,44 @@
 import {
   commands,
-  Range,
-  window,
-  workspace,
   type ExtensionContext,
+  Range,
   type TextDocument,
   type TextEditor,
   type Uri,
   type WebviewPanel,
+  window,
+  workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { ghostFolder } from "../../../pages/ghost.ts";
 import { mapping } from "../../../protocol/values.ts";
-import { checkSectionEdit } from "../../configuration/sections.ts";
 import type { ResolveSource } from "../../completion/source.ts";
+import { checkSectionEdit } from "../../configuration/sections.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { reportError } from "../../workspace/document-commands.ts";
 import type { BlueprintKind } from "../catalog.ts";
-import { makeBlueprint, type Made } from "./blueprint.ts";
-import { candidatesIn, canBeInput, type Candidate } from "./candidates.ts";
+import { type Made, makeBlueprint } from "./blueprint.ts";
+import { canBeInput, type Candidate, candidatesIn } from "./candidates.ts";
 import { detailsOf } from "./details.ts";
 import { fixedIn } from "./fixed.ts";
 import { suggestedInputs, takenNames } from "./inputs.ts";
 import { isInFolder, localFolder, writeInFolder } from "./local.ts";
 import {
-  makePage,
   type MakeAction,
   type MakePage,
+  makePage,
   type Remark,
 } from "./page.ts";
 import { doesOther, doesTheSame, filledIn, useOf } from "./proof.ts";
 import { askInputs, askNames } from "./questions.ts";
 import { saveAtHome, saveNew, suggestedPath, whyNotSaved } from "./save.ts";
-import { outdented, sourceOf, type Source } from "./source.ts";
+import { outdented, type Source, sourceOf } from "./source.ts";
 import { useEdit } from "./use.ts";
 import { fixedText, folderOf, leftText, linesText } from "./words.ts";
 

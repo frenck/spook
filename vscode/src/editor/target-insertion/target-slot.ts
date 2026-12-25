@@ -1,4 +1,5 @@
 import { isMap, parseDocument, visit } from "yaml";
+
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { CompletionSource } from "../completion/source.ts";
 

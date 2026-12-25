@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import {
   planConfigurationRename,

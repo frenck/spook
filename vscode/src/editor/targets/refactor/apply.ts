@@ -1,5 +1,6 @@
+import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { Range, workspace, WorkspaceEdit, type TextDocument } from "vscode";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import type { Proposal } from "./changes.ts";
 

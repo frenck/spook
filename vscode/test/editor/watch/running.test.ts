@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
+
 import {
-  templateRunner,
   type Running,
+  templateRunner,
 } from "../../../src/editor/watch/running.ts";
 
 function fixture(t: TestContext, refusal: { code: string }, after = 0) {

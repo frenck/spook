@@ -1,22 +1,23 @@
-import { scriptLookup } from "./script-lookup.ts";
-import { scriptFieldReferences } from "../configuration/script-references.ts";
-import { flowContext } from "../configuration/package-scope.ts";
-import { documentSections } from "../configuration/sections.ts";
 import {
+  type CancellationToken,
   CompletionItem,
   CompletionItemKind,
   Disposable,
   languages,
   Location,
-  Range,
-  type CancellationToken,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
+
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import { scriptFieldReferences } from "../configuration/script-references.ts";
+import { documentSections } from "../configuration/sections.ts";
 import { projectUri } from "../configuration/workspace.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { mayNameScript, scriptPosition } from "./script-links.ts";
+import { scriptLookup } from "./script-lookup.ts";
 
 type Live = (doc: TextDocument) => Promise<HomeData | undefined>;
 

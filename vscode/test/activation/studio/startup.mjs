@@ -34,7 +34,7 @@ export async function checkStartup(app, originalSettingsFile, profile) {
     "utf8",
   );
   const hashes = init.match(
-    /^readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=\(\n(?:    [a-f0-9]{128}\n)+\)$/gm,
+    /^readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=\(\n(?: {4}[a-f0-9]{128}\n)+\)$/gm,
   );
   assert.equal(hashes?.length, 1, "Unexpected Studio settings hash list");
   assert.ok(

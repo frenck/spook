@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { calledScripts } from "../../../../src/editor/automations/wrap/calls.ts";
 
 const ids = (text: string) => calledScripts(text).map(({ id }) => id);

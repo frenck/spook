@@ -1,21 +1,22 @@
-import { locale, momentText, t } from "../../../i18n.ts";
+import { env, type WebviewPanel, window } from "vscode";
+
 import type { Destination } from "../../../connection/entity-link.ts";
-import { env, window, type WebviewPanel } from "vscode";
-import { ghostFolder } from "../../../pages/ghost.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { locale, momentText, t } from "../../../i18n.ts";
+import { ghostFolder } from "../../../pages/ghost.ts";
+import { mapping } from "../../../protocol/values.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { followEntities, type LiveEntities } from "../../home/entity-feed.ts";
+import type { HomeData } from "../../home/home-data.ts";
 import { targetCard } from "../../hover/hover-card.ts";
-import type { Leaf, inventory } from "../tree/inventory.ts";
+import type { inventory, Leaf } from "../tree/inventory.ts";
 import { display } from "./attributes.ts";
 import { liveAttributes } from "./live-attributes.ts";
-import type { Usage } from "./usage.ts";
-import { mapping } from "../../../protocol/values.ts";
-import type { HomeData } from "../../home/home-data.ts";
 import { memberIcons } from "./member-icons.ts";
-import { pageTimeline } from "./page-timeline.ts";
 import { page } from "./page.ts";
+import { pageTimeline } from "./page-timeline.ts";
+import type { Usage } from "./usage.ts";
 import { usageSearch } from "./usage-search.ts";
 
 function details(leaf: Leaf) {

@@ -1,4 +1,4 @@
-import { isPair, isScalar, visit, type Scalar, type YAMLMap } from "yaml";
+import { isPair, isScalar, type Scalar, visit, type YAMLMap } from "yaml";
 
 // A scalar somewhere in an automation or script, and the settings it is in.
 export type Spot = {
@@ -28,7 +28,7 @@ export function spotsIn(root: YAMLMap): Spot[] {
   return spots;
 }
 
-export function keysOf(parents: readonly unknown[]) {
+function keysOf(parents: readonly unknown[]) {
   return parents.flatMap((parent) =>
     isPair(parent) && isScalar(parent.key) ? [String(parent.key.value)] : [],
   );

@@ -1,10 +1,11 @@
-import { t } from "../../../i18n.ts";
 import { isAlias, isNode, isSeq, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
+import { literal, type Problem } from "../dashboard-problem.ts";
 import { referenceSource } from "../reference-source.ts";
 import { conditionFields, conditionTypes } from "./catalog.ts";
 import { visibilityRows } from "./rows.ts";
-import { literal, type Problem } from "../dashboard-problem.ts";
 import { valueProblems } from "./values.ts";
 
 function correction(

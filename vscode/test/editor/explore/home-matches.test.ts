@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
+  type HomeMatch,
   homeMatches,
   members,
-  type HomeMatch,
 } from "../../../src/editor/explore/home-matches.ts";
 import { inventory } from "../../../src/editor/explore/tree/inventory.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";

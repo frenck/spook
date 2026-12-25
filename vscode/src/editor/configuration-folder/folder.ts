@@ -1,23 +1,24 @@
 import {
   Disposable,
   env,
+  type EventEmitter,
+  type ExtensionContext,
+  type FileChangeEvent,
   FileChangeType,
   FilePermission,
+  type FileStat,
   FileSystemError,
   FileType,
   TabInputCustom,
   TabInputText,
   TabInputTextDiff,
+  type TextDocument,
   UIKind,
   Uri,
   window,
   workspace,
-  type EventEmitter,
-  type ExtensionContext,
-  type FileChangeEvent,
-  type FileStat,
-  type TextDocument,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -31,26 +32,26 @@ import { editorBases } from "./bases.ts";
 import { droppedText } from "./dropped-text.ts";
 import { editorSaves, shows } from "./editor-saves.ts";
 import {
+  type Difference,
   folderListings,
   isBelow,
   isSystemFile,
   join,
   nameOf,
   parentOf,
-  type Difference,
 } from "./listings.ts";
 import {
+  type Change,
   changePath,
   digest,
+  type Entry,
+  type Expected,
   listed as mostListed,
   listFolders,
   lookAt,
   readPart,
   Refused,
   restoreDeleted,
-  type Change,
-  type Entry,
-  type Expected,
   type Written,
 } from "./protocol.ts";
 import { closedReason, fileError } from "./reasons.ts";
@@ -70,7 +71,7 @@ const mostRereads = 3;
 // The home keeps a deleted file a little longer than this.
 const keptFor = 110_000;
 
-export interface FolderHost {
+type FolderHost = {
   current(): Remote | undefined;
   startup?: () => Promise<unknown>;
   events: EventEmitter<FileChangeEvent[]>;
@@ -79,7 +80,7 @@ export interface FolderHost {
   hidesSystemFiles(): boolean;
   // Somebody saved over a version of the home that they did not see.
   compare(folder: ConfigurationFolder, uri: Uri): void;
-}
+};
 
 // The connection something was prepared on. It is sent over that one or not at
 // all: the next one can be of somebody else.
@@ -333,18 +334,20 @@ export function configurationFolder(
   function schedule(delay = pollEvery) {
     clearTimeout(timer);
     if (!watched() || polling) return;
-    timer = setTimeout(async () => {
-      const started = Date.now();
-      polling = true;
-      try {
-        await lookAgain();
-      } catch {
-        // No answer does not mean that something is gone.
-      } finally {
-        polling = false;
-        schedule(Math.max(pollEvery, (Date.now() - started) * rest));
-      }
-    }, delay);
+    timer = setTimeout(() => void poll(), delay);
+  }
+
+  async function poll() {
+    const started = Date.now();
+    polling = true;
+    try {
+      await lookAgain();
+    } catch {
+      // No answer does not mean that something is gone.
+    } finally {
+      polling = false;
+      schedule(Math.max(pollEvery, (Date.now() - started) * rest));
+    }
   }
 
   // One question about every folder somebody looked in, not about their files.

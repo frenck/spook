@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { fakeVscode } from "../../fake-vscode.ts";
-import { turns } from "../../wait-for.ts";
 import { Range as SharedRange } from "../../vscode.ts";
+import { turns } from "../../wait-for.ts";
 
 // The checks reach many modules, and each of them loads something from VS Code.
 class Unused {}

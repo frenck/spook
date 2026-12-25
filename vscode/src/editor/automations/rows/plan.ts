@@ -1,16 +1,17 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import {
   rowLines,
+  type Rows,
   rowsAtIndent,
   selectedRows,
-  type Rows,
 } from "../../yaml/selected-rows.ts";
 import { automationSlots } from "../automation-rows.ts";
 import { flowIn } from "../flow-root.ts";
-import { lineStart } from "../../yaml/lines.ts";
 
-export type RowEdit = {
+type RowEdit = {
   start: number;
   end: number;
   text: string;

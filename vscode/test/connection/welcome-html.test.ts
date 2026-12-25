@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
 import { pageScript } from "../editor/page-script.ts";
 

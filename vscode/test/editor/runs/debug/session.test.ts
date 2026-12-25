@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { Session } from "../../../../src/connection/session.ts";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
+import { Session } from "../../../../src/connection/session.ts";
 import { attach } from "../../../../src/editor/runs/debug/session.ts";
 
 const domain = "automation";

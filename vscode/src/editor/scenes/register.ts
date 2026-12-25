@@ -2,14 +2,15 @@ import {
   CodeAction,
   CodeActionKind,
   commands,
+  type ExtensionContext,
   languages,
   Range,
-  window,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { momentText, t } from "../../i18n.ts";

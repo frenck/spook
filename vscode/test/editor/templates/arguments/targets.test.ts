@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { targetKinds } from "../../../../src/editor/templates/arguments/targets.ts";
 import type { Callable } from "../../../../src/editor/templates/template-functions.ts";
 

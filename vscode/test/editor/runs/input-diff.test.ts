@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { inputDiff } from "../../../src/editor/runs/input-diff.ts";
 
 function inputs(values: Record<string, number | boolean | string>) {

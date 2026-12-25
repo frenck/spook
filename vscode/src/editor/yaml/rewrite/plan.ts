@@ -4,15 +4,14 @@ import {
   isMap,
   isPair,
   isScalar,
+  type Node,
   parseDocument,
   visit,
-  type Node,
-  type YAMLMap,
-  type YAMLSeq,
 } from "yaml";
+
+import { column } from "../spans.ts";
 import { flowLines } from "./lines.ts";
 import { blockText, foldedText, isProse, quotedText } from "./text.ts";
-import { column } from "../spans.ts";
 
 export type Form = "literal" | "folded" | "quoted" | "lines";
 type Rewrite = { form: Form; start: number; end: number; text: string };
@@ -202,7 +201,7 @@ function meaning(doc: ReturnType<typeof read>) {
       else if (isScalar(node)) {
         const value = String(node.value ?? "");
         nodes.push(node.type === "PLAIN" && !isProse(value), value);
-      } else nodes.push(isMap(node), (node as YAMLMap | YAMLSeq).items.length);
+      } else nodes.push(isMap(node), node.items.length);
     },
   });
   return JSON.stringify(nodes);

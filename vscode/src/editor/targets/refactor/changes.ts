@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
-import { isMap, isScalar, parseDocument } from "yaml";
-import { displayName } from "../../../connection/home.ts";
 import type { Uri } from "vscode";
+import { isMap, isScalar, parseDocument } from "yaml";
+
+import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import {
   overlayFiles,
   savedFiles,
   type SearchFile,
 } from "../../search/home-search.ts";
-import { documentFilename } from "../../workspace/explorer-model.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { documentFilename } from "../../workspace/explorer-model.ts";
 import type { TargetReference } from "../target-references.ts";
-import { planChanges, type Input, type Change } from "./plan.ts";
+import { type Change, type Input, planChanges } from "./plan.ts";
 
 export type Candidate = Input & {
   label: string;

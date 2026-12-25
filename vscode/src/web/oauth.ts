@@ -1,13 +1,13 @@
-import { t } from "../i18n.ts";
 import type { Address } from "../connection/home.ts";
+import { t } from "../i18n.ts";
 import { SignInProblem } from "./problem.ts";
 
 // Home Assistant sign-in with IndieAuth and PKCE (S256). Protocol only: this
 // file knows nothing about the editor, so it runs in a test without one.
 
-export type Tokens = { accessToken: string; refreshToken: string };
+type Tokens = { accessToken: string; refreshToken: string };
 
-export type Random = Pick<Crypto, "getRandomValues" | "subtle">;
+type Random = Pick<Crypto, "getRandomValues" | "subtle">;
 
 type Options = { fetch?: typeof fetch; signal?: AbortSignal };
 

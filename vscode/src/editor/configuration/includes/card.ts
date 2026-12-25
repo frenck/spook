@@ -1,4 +1,5 @@
 import { MarkdownString } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import { firstOf } from "../../first-of.ts";
 import type { Link, Project } from "../project.ts";

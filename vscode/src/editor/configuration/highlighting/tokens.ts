@@ -1,6 +1,7 @@
-import { markdownFields, markdownTokens, markdownTypes } from "./markdown.ts";
 import { visit } from "yaml";
-import { configurationYaml, type ConfigurationDocument } from "../sections.ts";
+
+import { type ConfigurationDocument, configurationYaml } from "../sections.ts";
+import { markdownFields, markdownTokens, markdownTypes } from "./markdown.ts";
 
 export const tokenTypes = [
   "comment",

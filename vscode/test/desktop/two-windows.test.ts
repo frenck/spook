@@ -1,14 +1,17 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
-import type { Remote } from "../../src/connection/session.ts";
+
 import { homeName, knowSavedHomes } from "../../src/connection/home-name.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
-import { at, dialogs } from "./street.ts";
 import { turns as flush } from "../wait-for.ts";
+import { at, dialogs } from "./street.ts";
 
 // The real desktop entry of a window, up to where it hands over its host.
 const stub =
@@ -154,7 +157,7 @@ test("two windows can use one home through different addresses", async () => {
   }));
   for (const remote of windows)
     await sessionWatch(
-      secrets as never,
+      secrets,
       homes,
       local,
       "local",

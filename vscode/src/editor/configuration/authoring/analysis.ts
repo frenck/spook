@@ -1,8 +1,9 @@
 import { isNode } from "yaml";
+
 import {
   cachedAnalysis,
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../sections.ts";
 import { appearance } from "./appearance.ts";
 import { configurationSections } from "./domains.ts";

@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isScalar, parseDocument } from "yaml";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { blueprints, type BlueprintKind } from "./catalog.ts";
+import { type BlueprintKind, blueprints } from "./catalog.ts";
 import { resolvedInputs } from "./visibility.ts";
 
 // Only for first save. An existing instance may intentionally override a

@@ -2,7 +2,7 @@ import { displayName } from "../../connection/home.ts";
 import { readableKey } from "../home/domain-names.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
-import { actionGroups, type Action } from "./action-model.ts";
+import { type Action, actionGroups } from "./action-model.ts";
 
 export async function platformGroups(
   data: HomeData,

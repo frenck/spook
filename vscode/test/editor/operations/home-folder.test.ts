@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { fakeRemote } from "./fixtures.ts";
 

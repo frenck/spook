@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationInputProblems,
   inputProblems,
 } from "../../../src/editor/validation/input-problems.ts";
+import { inputFields } from "../../../src/editor/validation/input-schema.ts";
 
 const fields = new Map([
   ["brightness_pct", { required: false, minimum: 0, maximum: 100 }],

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ExtensionContext, WorkspaceFolder } from "vscode";
+
 import manifest from "../../../package.json" with { type: "json" };
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";

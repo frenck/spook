@@ -2,7 +2,7 @@ import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
 
-export type Dashboard = {
+type Dashboard = {
   path: string;
   title: string;
   icon?: string;

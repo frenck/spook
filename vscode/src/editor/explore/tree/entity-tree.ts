@@ -1,38 +1,39 @@
-import { countText, locale, t } from "../../../i18n.ts";
-import { sidebarVoice } from "../../away-notice.ts";
-import { focusedTreeItem } from "../../focused-tree-item.ts";
-import { entityIcon } from "../entity-icon.ts";
-import { accessible } from "../../accessibility.ts";
 import {
   EventEmitter,
+  type ExtensionContext,
   ThemeIcon,
   TreeItem,
   TreeItemCollapsibleState,
   window,
-  type ExtensionContext,
 } from "vscode";
-import { wasState, type Away } from "../../../connection/away.ts";
+
+import { type Away, wasState } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { countText, locale, t } from "../../../i18n.ts";
+import { accessible } from "../../accessibility.ts";
+import { sidebarVoice } from "../../away-notice.ts";
+import { focusedTreeItem } from "../../focused-tree-item.ts";
 import type { DomainTitles } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
-import { display } from "../inspection/attributes.ts";
+import { definitionSource } from "../../navigation/entities/identity.ts";
 import {
   spokenReading,
-  watchReading,
   type StateLabel,
+  watchReading,
 } from "../../watch/reading.ts";
-import { definitionSource } from "../../navigation/entities/identity.ts";
 import { documentIcons } from "../../workspace/icons/document-icons.ts";
-import {
-  inventory,
-  type Branch,
-  type Leaf,
-  type Grouping,
-} from "./inventory.ts";
+import { entityIcon } from "../entity-icon.ts";
+import { display } from "../inspection/attributes.ts";
 import { entityDrag, type LocationDrop } from "./entity-drop.ts";
+import {
+  type Branch,
+  type Grouping,
+  inventory,
+  type Leaf,
+} from "./inventory.ts";
 import { liveLimit, openRows } from "./open-rows.ts";
 import { rowPace } from "./row-pace.ts";
 import { watchList } from "./watch.ts";

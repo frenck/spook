@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+
 import * as values from "./vscode.ts";
 
 type Added = Record<string, unknown>;
@@ -6,7 +7,9 @@ type Added = Record<string, unknown>;
 // Gives this test file a VS Code: the values that all tests share, and what this
 // test adds to them or has another idea of. Import what is tested after calling
 // it, as that is when it looks for VS Code. A name nobody gave is an error there.
-export function fakeVscode<Own extends Added = {}>(own?: Own) {
+export function fakeVscode<Own extends Added = Record<never, never>>(
+  own?: Own,
+) {
   const all = { ...values, ...own };
   Object.assign(globalThis, { fakeVscode: all });
   const url =

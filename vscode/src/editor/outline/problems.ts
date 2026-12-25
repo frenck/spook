@@ -1,12 +1,13 @@
+import type { Diagnostic, DiagnosticSeverity, TextDocument } from "vscode";
+
 import { compareText, t } from "../../i18n.ts";
-import type { Diagnostic, TextDocument } from "vscode";
 import type { CompletionSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Node } from "./nodes.ts";
 
 // DiagnosticSeverity values in the VS Code API.
-const error = 0;
-const warning = 1;
+const error: DiagnosticSeverity.Error = 0;
+const warning: DiagnosticSeverity.Warning = 1;
 const limit = 50;
 
 export function problemGroup(

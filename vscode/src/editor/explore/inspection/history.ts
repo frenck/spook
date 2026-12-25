@@ -1,6 +1,6 @@
-import type { Entity } from "../../home/entities.ts";
 import type { EditorClient } from "../../../protocol/client.ts";
 import { mapping } from "../../../protocol/values.ts";
+import type { Entity } from "../../home/entities.ts";
 
 export const historyHours = 3;
 export const historyLimit = 100;

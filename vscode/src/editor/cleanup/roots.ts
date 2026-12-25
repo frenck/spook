@@ -1,4 +1,5 @@
 import type { YAMLMap } from "yaml";
+
 import {
   cachedAnalysis,
   documentSections,

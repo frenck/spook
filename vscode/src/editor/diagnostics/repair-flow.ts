@@ -4,8 +4,8 @@ import { mapping } from "../../protocol/values.ts";
 import {
   fill,
   placeholders,
-  repairTargets,
   type Repair,
+  repairTargets,
 } from "./diagnostics-model.ts";
 import { redact } from "./redaction.ts";
 

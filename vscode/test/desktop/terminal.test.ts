@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { WebSocketServer } from "ws";
+
 import type {
   CancellationToken,
   ExtensionContext,
   ExtensionTerminalOptions,
 } from "vscode";
-import type { Remote } from "../../src/connection/session.ts";
+import { WebSocketServer } from "ws";
+
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import { terminals } from "../../src/desktop/terminal/ingress.ts";
 
 const api =

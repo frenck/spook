@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { diagnoseSetup } from "../../src/protocol/setup.ts";
 
 function diagnose(entry: object) {

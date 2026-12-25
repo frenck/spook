@@ -1,12 +1,13 @@
-import { t } from "../../../i18n.ts";
 import {
   commands,
   Range,
+  type Uri,
   window,
   workspace,
   WorkspaceEdit,
-  type Uri,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import { validTargetId } from "../../targets/target-references.ts";

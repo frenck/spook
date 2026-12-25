@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
+
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
+import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
 import { fakePage, focus } from "../answer/fake-page.ts";
 import { editor } from "./window.ts";
 
@@ -83,7 +84,7 @@ test("a mistake is above the last good result, which says it is older", async (t
   assert.match(view.mistake, /unexpected end/);
   assert.equal(view.result?.text, "5");
   assert.equal(view.result?.old, true);
-  assert.match(view.result!.from, /From before/);
+  assert.match(view.result.from, /From before/);
   assert.equal(running(h), 1);
 });
 

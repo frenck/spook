@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   compareTargetsAt,
   explanation,
   targetAt,
-  targetPreview,
   targetChange,
+  targetPreview,
 } from "../../../../src/editor/explore/targets/target-explanation.ts";
 
 test("the selected step sends only static target fields and exclusions", () => {

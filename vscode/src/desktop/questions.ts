@@ -1,11 +1,12 @@
 import { commands, window } from "vscode";
-import { t } from "../i18n.ts";
+
+import type { Address } from "../connection/home.ts";
 import {
   homeName,
   homeNameAndAddress,
   nameBesideAddress,
 } from "../connection/home-name.ts";
-import type { Address } from "../connection/home.ts";
+import { t } from "../i18n.ts";
 
 // What Spook asks when it cannot be sure which home answers. Every one of these
 // stops the connection until somebody chooses, and closing it changes nothing.
@@ -93,7 +94,7 @@ export function askOther(home: string, address: Address) {
   );
 }
 
-export type Meeting = {
+type Meeting = {
   // The home that is saved here already.
   home: string;
   // Where the same home answers as well.

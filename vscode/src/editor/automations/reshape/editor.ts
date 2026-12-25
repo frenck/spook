@@ -6,18 +6,19 @@ import {
   Range,
   SnippetString,
   SnippetTextEdit,
-  WorkspaceEdit,
   type TextDocument,
+  WorkspaceEdit,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import {
+  type ResolveSource,
   selectedSpan,
   yamlSelector,
-  type ResolveSource,
 } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import { selectedSteps } from "../wrap/steps.ts";
-import { reshapes, type Reshaped, type Shape } from "./plan.ts";
+import { type Reshaped, reshapes, type Shape } from "./plan.ts";
 
 function title(shape: Shape, { waitsFor }: Reshaped) {
   switch (shape) {

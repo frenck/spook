@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
 import { window, workspace } from "vscode";
+
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";
 import { visitDashboard } from "./dashboard-browser.ts";

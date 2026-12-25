@@ -3,7 +3,9 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+
 import { stringify } from "yaml";
+
 import { checkRollbackStartup } from "./rollback.mjs";
 
 const launcher = "rootfs/etc/s6-overlay/s6-rc.d/code-server";

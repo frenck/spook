@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+
 import {
   needsRepair,
   targetIssues,
 } from "../../../src/editor/targets/target-health.ts";
+import { targetReferences } from "../../../src/editor/targets/target-references.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
 // The snapshot and restore pattern from the Home Assistant scene documentation.

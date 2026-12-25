@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { templateEntityReferences } from "../../../src/editor/targets/template-references.ts";
 
 test("locates just the ID in decoded calls through folding and escaped YAML quotes", () => {

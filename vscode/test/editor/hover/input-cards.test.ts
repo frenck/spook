@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { inputCard } from "../../../src/editor/hover/input-cards.ts";
 
 test("field and value hovers distinguish typed form defaults from the selected value", () => {

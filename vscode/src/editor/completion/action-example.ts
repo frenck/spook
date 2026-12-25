@@ -1,6 +1,6 @@
 import { mapping } from "../../protocol/values.ts";
 import { redact } from "../diagnostics/redaction.ts";
-import { inputProblem, type InputField } from "../validation/input-schema.ts";
+import { type InputField, inputProblem } from "../validation/input-schema.ts";
 
 type Example = string | number | boolean;
 
@@ -18,7 +18,7 @@ function scalar(value: unknown): value is Example {
     value.length > 0 &&
     value.length <= 120 &&
     value.trim() === value &&
-    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}{}\[\]<>$`@]|!(?:secret|include)|\bbearer\s|\/\/|\b(?:www\.|[a-z][a-z0-9+.-]*:)/iu.test(
+    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}{}[\]<>$`@]|!(?:secret|include)|\bbearer\s|\/\/|\b(?:www\.|[a-z][a-z0-9+.-]*:)/iu.test(
       value,
     ) &&
     redact(value) === value

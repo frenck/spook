@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { editor } from "./window.ts";
 
 const unknown = {
@@ -37,9 +38,9 @@ test("a scratch has the checks of a template, and knows its sample values", asyn
 
 test("other sample names are checked again, other values are not", async (t) => {
   const h = editor(t);
+  type Check = { context: { variables: string[] } };
   const checks = () =>
-    h.requests.map(([, fields]) => (fields as typeof check).context.variables);
-  const check = { context: { variables: [] as string[] } };
+    h.requests.map(([, fields]) => (fields as Check).context.variables);
   await h.run("openScratchpad");
   await h.pass(750);
   assert.deepEqual(checks(), [[]]);
@@ -61,7 +62,7 @@ test("an answer that is no longer asked for shows nothing", async (t) => {
     (h.replies["spook/template/check"] = new Promise((resolve) => {
       tell = resolve;
     }));
-  later();
+  void later();
   await h.run("openScratchpad");
   await h.write(h.active, "{{ states('light.nobody') }}");
   await h.pass(750);
@@ -70,7 +71,7 @@ test("an answer that is no longer asked for shows nothing", async (t) => {
   await h.pass();
   assert.equal(h.problems.size, 0);
 
-  later();
+  void later();
   await h.pass(750);
   assert.equal(h.requests.length, 2);
   await h.askHome(false);

@@ -1,8 +1,9 @@
-import { Range, workspace, WorkspaceEdit, type TextDocument } from "vscode";
+import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { noteCode } from "./losses.ts";
-import { keepAsNotes, noteOffers, type NoteOffer } from "./notes.ts";
+import { keepAsNotes, type NoteOffer, noteOffers } from "./notes.ts";
 
 // The comments that became a note. One that is back was put back with undo, so
 // its writer wants it where it is.

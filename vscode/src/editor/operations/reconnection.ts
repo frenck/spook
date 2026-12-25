@@ -10,7 +10,7 @@ export type RestartOutcome =
   | "stopped-trying"
   | "cancelled";
 
-export interface Waiting {
+type Waiting = {
   // The connection that asked for the restart.
   original: Remote;
   current: () => Remote | undefined;
@@ -25,7 +25,7 @@ export interface Waiting {
   stopTimeoutMs?: number;
   // How long it gets to come back after that.
   returnTimeoutMs?: number;
-}
+};
 
 // A restart is done when the same home answers on a new connection, and has
 // finished starting. The reconnect itself belongs to the session: this only

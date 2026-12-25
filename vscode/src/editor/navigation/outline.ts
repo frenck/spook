@@ -1,6 +1,7 @@
 import { isMap, parseDocument } from "yaml";
-import { dashboardOutline } from "./dashboard-outline.ts";
+
 import type { DocumentKind } from "../drafts/draft.ts";
+import { dashboardOutline } from "./dashboard-outline.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
 

@@ -1,12 +1,12 @@
 import { t } from "../../i18n.ts";
 import {
   cachedAnalysis,
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../configuration/sections.ts";
 import { configurationSyntaxFixes } from "../validation/modern-syntax.ts";
-import { cleanupRoots } from "./roots.ts";
 import { deviceCleanup } from "./devices.ts";
+import { cleanupRoots } from "./roots.ts";
 
 export const suggestions = cachedAnalysis(configurationSyntaxFixes);
 

@@ -2,10 +2,10 @@ import { homeAssistantLanguage, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
+  type LogEntry,
   parseLogs,
   parseRepairs,
   type Repair,
-  type LogEntry,
   type Section,
   type Snapshot,
 } from "./diagnostics-model.ts";

@@ -5,22 +5,23 @@ import {
   commands,
   Disposable,
   languages,
+  type Position,
   Range,
+  type TextDocument,
   window,
   WorkspaceEdit,
-  type Position,
-  type TextDocument,
 } from "vscode";
+
 import { countText, t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import {
   fixedValue,
   missingInput,
   namedValue,
+  type Section,
   suggestedName,
   validName,
-  type Section,
 } from "./plan.ts";
 
 const nameCommand = "spook.nameValue";

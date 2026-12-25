@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { entityOptions } from "../../../src/editor/completion/entity-options.ts";
+import type { Entity } from "../../../src/editor/home/entities.ts";
 import {
   entityFeed,
   followEntities,
 } from "../../../src/editor/home/entity-feed.ts";
-import type { Entity } from "../../../src/editor/home/entities.ts";
-import { entityOptions } from "../../../src/editor/completion/entity-options.ts";
 
 test("device choices and feature masks follow partial updates and standalone removals", () => {
   const id = "light.hall";

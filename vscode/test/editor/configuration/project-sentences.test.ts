@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { project } from "../../../src/editor/configuration/project.ts";
 
 const source = "custom_sentences/en/queries.yaml";

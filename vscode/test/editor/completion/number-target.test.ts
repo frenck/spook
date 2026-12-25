@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { numberTarget } from "../../../src/editor/completion/number-target.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 

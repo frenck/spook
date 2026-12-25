@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { literalMaps } from "../../../src/editor/configuration/literal-maps.ts";
 
 test("ambiguous containers hide descendants but preserve independent siblings", () => {

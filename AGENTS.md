@@ -38,6 +38,11 @@ The frontends, from `frontend/`:
 - `npm run build`: build both into `custom_components/spook/static/`, which git ignores.
 - `npm run home-assistant`: a Home Assistant in Docker with Spook from this checkout, on `http://127.0.0.1:18125`.
 
+The VS Code extension, from `vscode/`:
+
+- `npm ci`: install.
+- `npm run lint`, `npm run unused`, `npm test`: what CI runs. `npm run format` fixes what it can.
+
 ## Rules
 
 - A new module goes in the package of what it is about (`custom_components/spook/<package>/`), its test in `tests/<package>/test_<module>.py`. The root holds only what Home Assistant loads by name. `tests/test_layout.py` enforces it. To move modules, list them in `MOVES` of `script/move_modules.py` and run it.

@@ -1,21 +1,22 @@
-import { t } from "../../i18n.ts";
 import {
+  type CancellationToken,
   CancellationTokenSource,
   EventEmitter,
+  type ExtensionContext,
+  type TerminalDimensions,
   TerminalProfile,
   window,
   workspace,
-  type ExtensionContext,
-  type TerminalDimensions,
-  type CancellationToken,
 } from "vscode";
-import type { Remote } from "../../connection/session.ts";
-import { studioHome, plainLAN } from "../../connection/home.ts";
+
+import { plainLAN, studioHome } from "../../connection/home.ts";
 import {
   homeName,
   homeNameAndAddress,
   onHomeNames,
 } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { openShell, terminals } from "./ingress.ts";
 
 export function registerTerminal(

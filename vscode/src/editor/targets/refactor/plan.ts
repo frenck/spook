@@ -8,6 +8,7 @@ import {
   parseDocument,
   visit,
 } from "yaml";
+
 import { placeholders } from "../../configuration/tags.ts";
 import { scanTargets, type TargetReference } from "../target-references.ts";
 import {

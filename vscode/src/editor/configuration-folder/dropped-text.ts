@@ -1,4 +1,5 @@
-import { Range, workspace, WorkspaceEdit, type TextDocument } from "vscode";
+import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
+
 import { isBelow, nameOf } from "./listings.ts";
 
 // Right before VS Code deletes a file, or puts another one over it, it stops

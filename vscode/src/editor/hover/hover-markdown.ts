@@ -1,18 +1,19 @@
-import { locale, t } from "../../i18n.ts";
-import { attributeHandle } from "./attribute-link.ts";
-import { documentationUrl } from "../home/documentation.ts";
 import {
   ColorThemeKind,
-  MarkdownString,
-  window,
   commands,
   env,
+  MarkdownString,
   Uri,
+  window,
   workspace,
 } from "vscode";
-import { cardIcon, compact, type HoverCard } from "./hover-card.ts";
+
+import { locale, t } from "../../i18n.ts";
+import { documentationUrl } from "../home/documentation.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconImage } from "../icons/icon-drawings.ts";
+import { attributeHandle } from "./attribute-link.ts";
+import { cardIcon, compact, type HoverCard } from "./hover-card.ts";
 
 export async function cardImage(data: HomeData, name?: string, size = 16) {
   if (!name || !data.icons) return;

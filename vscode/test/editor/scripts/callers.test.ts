@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { mayCallScript } from "../../../src/editor/scripts/callers.ts";
 
 const script = { key: "hall", ref: { id: "script.renamed" } };

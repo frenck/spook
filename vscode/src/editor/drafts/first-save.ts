@@ -1,10 +1,10 @@
-import { errorCode } from "../../protocol/values.ts";
-import { t } from "../../i18n.ts";
-import { SpookTooOld } from "../too-old.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { errorCode } from "../../protocol/values.ts";
 import { blueprintInputs } from "../blueprints/submission.ts";
+import { SpookTooOld } from "../too-old.ts";
 import { canCreate, createDocument } from "./create.ts";
-import { parseDraft, type Draft } from "./draft.ts";
+import { type Draft, parseDraft } from "./draft.ts";
 
 type DashboardDetails = { name: string; path: string };
 type Submission = {

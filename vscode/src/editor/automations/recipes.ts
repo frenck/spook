@@ -1,4 +1,5 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
 import { integrationMaps } from "../configuration/package-scope.ts";
 import { automationSlots, rows } from "./automation-rows.ts";
 

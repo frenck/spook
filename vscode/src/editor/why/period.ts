@@ -1,4 +1,5 @@
 import { window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
 import { homeMoment, typedMoment } from "../home-time.ts";

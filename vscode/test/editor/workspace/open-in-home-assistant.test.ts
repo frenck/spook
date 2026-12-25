@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test from "node:test";
 import type { TestContext } from "node:test";
+import test from "node:test";
+
 import { studioHome } from "../../../src/connection/home.ts";
 
 const stub =

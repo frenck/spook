@@ -2,7 +2,7 @@ import { inputEntities } from "../../blueprints/entity-inputs.ts";
 import type { ParsedFile } from "../project.ts";
 import type { inputFiles } from "./input-files.ts";
 import type { BlueprintInstance } from "./inputs.ts";
-import { resolveBlueprint, type BlueprintReader } from "./usage.ts";
+import { type BlueprintReader, resolveBlueprint } from "./usage.ts";
 
 // A cached YAML file can acquire a different owner or selector without
 // changing its own text. Keep resolved IDs specific to this project snapshot.

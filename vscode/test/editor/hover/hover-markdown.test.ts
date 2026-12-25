@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { entityCatalog } from "../../../src/editor/home/entities.ts";
-import {
-  attributeTarget,
-  attributeHandle,
-} from "../../../src/editor/hover/attribute-link.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import {
+  attributeHandle,
+  attributeTarget,
+} from "../../../src/editor/hover/attribute-link.ts";
 import { targetCard } from "../../../src/editor/hover/hover-card.ts";
 
 const api =
@@ -161,7 +162,7 @@ test("an entity hover links to where it is used and its runs, and trusts nothing
     supportsEntityRuns: true,
   });
   assert.ok(row);
-  assert.match(row.value, /^\[Where Used\]\(.+\) {2}·  \[Runs\]\(.+\)$/);
+  assert.match(row.value, /^\[Where Used\]\(.+\) {2}· {2}\[Runs\]\(.+\)$/);
   assert.deepEqual(row.isTrusted, {
     enabledCommands: ["spook.entityReferences", "spook.entityRuns"],
   });

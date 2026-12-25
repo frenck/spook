@@ -1,7 +1,7 @@
 import { t } from "../../../i18n.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
 import type { ConfigurationDocument } from "../sections.ts";
-import { plainWords, textPlaces, type TextPlace } from "./places.ts";
+import { plainWords, type TextPlace, textPlaces } from "./places.ts";
 
 export const quotesCode = "yaml.quotes";
 

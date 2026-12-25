@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  scriptIdentities,
   directScript,
+  scriptIdentities,
 } from "../../../src/editor/scripts/identities.ts";
 
 test("script actions follow the saved key even if two entities traded names", () => {

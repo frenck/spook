@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   Draft,
-  parseDraft,
   type EditorAPI,
   type ManagedDocument,
+  parseDraft,
 } from "../../../src/editor/drafts/draft.ts";
 import {
+  deleteDocument,
   renameAlias,
   renameDashboard,
   requireSaved,
-  deleteDocument,
   savedName,
 } from "../../../src/editor/drafts/manage.ts";
 

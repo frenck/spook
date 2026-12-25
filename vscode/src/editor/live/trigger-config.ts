@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
-import { scheduleTrigger } from "./schedule-trigger.ts";
-import { mapping } from "../../protocol/values.ts";
 import type { YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
+import { scheduleTrigger } from "./schedule-trigger.ts";
 import {
   duration,
   entity,

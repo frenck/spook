@@ -1,10 +1,11 @@
 import {
+  type ExtensionContext,
   StatusBarAlignment,
+  type TextDocument,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { longAgoText, t } from "../../../i18n.ts";

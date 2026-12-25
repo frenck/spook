@@ -1,51 +1,52 @@
-import { t } from "../../i18n.ts";
-import { showFailure } from "../open-update.ts";
 import {
-  EventEmitter,
   commands,
+  EventEmitter,
+  type ExtensionContext,
   languages,
   Range,
   Selection,
   StatusBarAlignment,
+  type TextEditor,
   TextEditorRevealType,
   ThemeColor,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type TextEditor,
 } from "vscode";
-import { stepOutcome, detailLabel } from "./presentation.ts";
+
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import { homeFormat } from "../home-time.ts";
-import {
-  registerTraceNavigation,
-  type MatchesDraft,
-  type ReopenDraft,
-} from "./trace-navigation.ts";
-import type { Remote } from "../../connection/session.ts";
-import { stepChanges } from "./step-changes.ts";
-import { registerRunDiff } from "./run-diff.ts";
-import { fatalStep, fullError, runSentence } from "./run-story.ts";
+import { showFailure } from "../open-update.ts";
 import { showFullError } from "./full-error.ts";
+import { detailLabel, stepOutcome } from "./presentation.ts";
 import {
   elapsed,
   errorHere,
   lineOf,
-  stepName,
   type Recording,
   type RunSource,
   type Snapshot,
+  stepName,
 } from "./recording.ts";
+import { registerRunDiff } from "./run-diff.ts";
+import { fatalStep, fullError, runSentence } from "./run-story.ts";
+import { stepChanges } from "./step-changes.ts";
+import {
+  initialStep,
+  type RecordedVisit,
+  type Run,
+  runTimestamp,
+  type Step,
+} from "./trace-data.ts";
 import { traceLenses } from "./trace-lenses.ts";
 import { traceMarks } from "./trace-marks.ts";
 import {
-  initialStep,
-  runTimestamp,
-  type Run,
-  type Step,
-  type RecordedVisit,
-} from "./trace-data.ts";
+  type MatchesDraft,
+  registerTraceNavigation,
+  type ReopenDraft,
+} from "./trace-navigation.ts";
 
 function stepIcon(step: Step) {
   if (step.failed) return "$(error) ";

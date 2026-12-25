@@ -1,15 +1,16 @@
-import { t } from "../../i18n.ts";
 import {
   isAlias,
   isMap,
   isNode,
   isScalar,
   isSeq,
+  type Node,
   parseDocument,
   visit,
-  type Node,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { BlueprintInput, InstalledBlueprint } from "./catalog.ts";
 

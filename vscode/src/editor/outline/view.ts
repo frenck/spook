@@ -1,4 +1,3 @@
-import { countText, t } from "../../i18n.ts";
 import {
   EventEmitter,
   ThemeIcon,
@@ -6,14 +5,16 @@ import {
   TreeItemCollapsibleState,
   window,
 } from "vscode";
-import type { Entity } from "../home/entities.ts";
+
+import { countText, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
+import type { Entity } from "../home/entities.ts";
 import type { Node } from "./nodes.ts";
 
 const outlineView = "spook.documentOutline";
 export const revealCommand = "spook.revealOutline";
 
-export type Model = {
+type Model = {
   // What was read. Lets a late click on an old row find out that the outline
   // moved on to something else.
   key: string;

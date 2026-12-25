@@ -1,66 +1,67 @@
+import {
+  type ExtensionContext,
+  type FileChangeEvent,
+  Hover,
+  languages,
+  Location,
+  Position,
+  Range,
+  type TextDocument,
+  type Uri,
+  workspace,
+  type WorkspaceFolder,
+} from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
+import { registerPathCommands } from "../navigation/path-commands.ts";
+import { scriptLookup } from "../navigation/script-lookup.ts";
+import { registerScriptNavigation } from "../navigation/script-navigation.ts";
+import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
+import { registerTemplateImports } from "../templates/import-navigation.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { rangeOf } from "../yaml/ranges.ts";
+import { syntaxProblems } from "../yaml/syntax-problems.ts";
+import { registerConfigurationFolder } from "./add-folder.ts";
 import { migrationsAt } from "./authoring/migration-check.ts";
 import {
   migrationDiagnostic,
   migrationNotes,
 } from "./authoring/migration-notes.ts";
-import { registerScriptNavigation } from "../navigation/script-navigation.ts";
-import { registerTemplateImports } from "../templates/import-navigation.ts";
-import { scriptLookup } from "../navigation/script-lookup.ts";
-import { registerConfigurationFolder } from "./add-folder.ts";
-import { registerDashboardLinks } from "../dashboards/route-references.ts";
+import {
+  blueprintDiagnostics,
+  type BlueprintHome,
+  registerBlueprints,
+} from "./blueprints/editor.ts";
 import {
   anchorChecks,
   contentChecks,
   includeChecks,
   syntaxChecks,
 } from "./file-checks.ts";
-import { rangeOf } from "../yaml/ranges.ts";
-import { syntaxProblems } from "../yaml/syntax-problems.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { fileProviders } from "./file-providers.ts";
 import { includeCard } from "./includes/card.ts";
 import { registerIncludeCheck } from "./includes/report.ts";
-import {
-  Hover,
-  languages,
-  Location,
-  Position,
-  Range,
-  workspace,
-  type ExtensionContext,
-  type FileChangeEvent,
-  type WorkspaceFolder,
-  type TextDocument,
-  type Uri,
-} from "vscode";
-import {
-  registerSecretCommands,
-  secretDiagnostics,
-  secretHover,
-} from "./secret-editor.ts";
-import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
-import {
-  blueprintDiagnostics,
-  registerBlueprints,
-  type BlueprintHome,
-} from "./blueprints/editor.ts";
-import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
-import {
-  configurationBuffers,
-  configurationWatchers,
-  remoteConfigurationChanges,
-} from "./watchers.ts";
-import { fileProviders } from "./file-providers.ts";
 import { registerGoToIncludingFile } from "./parents/go-to.ts";
 import {
   registerIncludeReferences,
   registerIncludingFiles,
 } from "./parents/references.ts";
-import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
-import { registerPathCommands } from "../navigation/path-commands.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
+import {
+  registerSecretCommands,
+  secretDiagnostics,
+  secretHover,
+} from "./secret-editor.ts";
 import { tagCompletion } from "./tag-completion.ts";
+import {
+  configurationBuffers,
+  configurationWatchers,
+  remoteConfigurationChanges,
+} from "./watchers.ts";
+import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
 
 export function registerConfiguration(
   context: ExtensionContext,

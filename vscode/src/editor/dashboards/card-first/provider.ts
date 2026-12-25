@@ -5,8 +5,9 @@ import {
   languages,
   Range,
 } from "vscode";
+
 import { countText, t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { cardTypes } from "../card-types.ts";
 import { partChoices } from "./choices.ts";

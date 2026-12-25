@@ -6,7 +6,7 @@ export type Contract = {
   homeassistant_min: string;
 };
 
-export type CompatibilityRequest = {
+type CompatibilityRequest = {
   type: "spook/editor/compatibility";
   version: string;
   protocol_min: number;
@@ -20,7 +20,7 @@ export type CompatibilitySuccess = {
   capabilities: string[];
 };
 
-export type CompatibilityFailure = {
+type CompatibilityFailure = {
   minimum?: string;
   reason:
     | "unauthorized"
@@ -32,7 +32,7 @@ export type CompatibilityFailure = {
     | "server_too_old";
 };
 
-export type CompatibilityResult = CompatibilitySuccess | CompatibilityFailure;
+type CompatibilityResult = CompatibilitySuccess | CompatibilityFailure;
 
 export function request(
   version: string,

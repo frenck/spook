@@ -1,9 +1,10 @@
 import { isScalar } from "yaml";
+
 import { rows } from "../../automations/automation-rows.ts";
 import { platforms } from "../../configuration/authoring/template-keys.ts";
 import type { ConfigurationDocument } from "../../configuration/sections.ts";
 import { templateBlocks } from "../../configuration/template-flows.ts";
-import { literalId, type Definition } from "./literal-id.ts";
+import { type Definition, literalId } from "./literal-id.ts";
 
 export function templateDefinitions(
   doc: ConfigurationDocument,

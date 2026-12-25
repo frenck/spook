@@ -1,16 +1,18 @@
 import "../own-lock.ts";
+
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HomeProblem } from "../../../src/connection/home-problem.ts";
+
 import type { Address } from "../../../src/connection/home.ts";
+import { HomeProblem } from "../../../src/connection/home-problem.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type {
   AddressAction,
   AddressChoice,
 } from "../../../src/desktop/connections/addresses.ts";
 import {
-  manageHomes,
   type ConnectionDeps,
+  manageHomes,
 } from "../../../src/desktop/connections/manage.ts";
 import { Homes, type Saved } from "../../../src/desktop/homes.ts";
 import { at, secretStorage } from "../street.ts";

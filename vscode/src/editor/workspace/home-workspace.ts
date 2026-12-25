@@ -1,11 +1,12 @@
-import { t } from "../../i18n.ts";
-import { FileSystemError, Uri, workspace, type ExtensionContext } from "vscode";
+import { type ExtensionContext, FileSystemError, Uri, workspace } from "vscode";
+
 import {
   homeAddress,
   nameBesideAddress,
   sameNamed,
 } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { writeDown } from "../../written.ts";
 
 export type HomeWorkspace = { home: string; root: Uri };

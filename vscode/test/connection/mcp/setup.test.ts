@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import type { McpStatus } from "../../../src/connection/mcp/status.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 
 const api =
   "data:text/javascript," +

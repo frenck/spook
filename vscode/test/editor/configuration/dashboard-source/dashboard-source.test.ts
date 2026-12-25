@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { project } from "../../../../src/editor/configuration/project.ts";
 import {
   dashboardDeclarations,
   dashboardSource,
   findDashboardSource,
 } from "../../../../src/editor/configuration/dashboard-source/dashboard-source.ts";
+import { project } from "../../../../src/editor/configuration/project.ts";
 
 const declared = `
 lovelace:

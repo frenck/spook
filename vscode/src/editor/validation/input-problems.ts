@@ -1,24 +1,24 @@
 import { t } from "../../i18n.ts";
+import { fieldKey, optionItem } from "../completion/completion-items.ts";
 import type { Parsed, ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { requiredFields } from "./required-fields.ts";
-import {
-  literalInputs,
-  type Group,
-  type Mode,
-  type Source,
-  type Key,
-} from "./input-sites.ts";
-import { fieldKey, optionItem } from "../completion/completion-items.ts";
 import {
   boundary,
   enumCorrections,
   excludedFields,
+  type InputFields,
   inputProblem,
   listProblem,
-  type InputFields,
   typo,
 } from "./input-schema.ts";
+import {
+  type Group,
+  type Key,
+  literalInputs,
+  type Mode,
+  type Source,
+} from "./input-sites.ts";
+import { requiredFields } from "./required-fields.ts";
 
 const batchSize = 4;
 

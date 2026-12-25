@@ -1,38 +1,39 @@
-import { templateSource, templateBinding } from "./template-scope.ts";
-import { flowContext } from "../configuration/package-scope.ts";
 import {
   CompletionItem,
   CompletionItemKind,
-  WorkspaceEdit,
   Disposable,
   DocumentHighlight,
   DocumentHighlightKind,
+  type DocumentSelector,
+  type ExtensionContext,
   Hover,
   languages,
   Location,
-  Range,
-  type DocumentSelector,
-  type ExtensionContext,
   type Position,
+  Range,
   type TextDocument,
   type Uri,
+  WorkspaceEdit,
 } from "vscode";
-import { cachedAnalysis, documentSections } from "../configuration/sections.ts";
+
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import {
-  planConfigurationRename,
-  planVariableRename,
-} from "./variable-rename.ts";
-import { responsePosition } from "./response-variable.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import { cachedAnalysis, documentSections } from "../configuration/sections.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { responsePosition } from "./response-variable.ts";
+import { templateBinding, templateSource } from "./template-scope.ts";
 import {
+  type Binding,
   configurationVariables,
   variableAt,
   variableBindings,
   variableCard,
-  type Binding,
 } from "./variable-references.ts";
+import {
+  planConfigurationRename,
+  planVariableRename,
+} from "./variable-rename.ts";
 
 export function registerVariableTools(
   context: ExtensionContext,

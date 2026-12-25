@@ -1,12 +1,13 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { typo } from "../validation/input-schema.ts";
 import { textRange } from "../yaml/text-range.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
 import { isWrittenOut, parseDashboard } from "./reference-source.ts";
 
 type Span = { start: number; end: number };
-export type NavigationProblem = Span & {
+type NavigationProblem = Span & {
   code: "dashboard.missing_view" | "dashboard.duplicate_path";
   message: string;
   replacement?: string;

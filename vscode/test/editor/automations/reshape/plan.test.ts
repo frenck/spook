@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import {
   reshapes,
   type Shape,
@@ -167,7 +169,7 @@ test("a choose with one option becomes an if, and back", () => {
     else: []
 `,
   );
-  assert.equal(apply("choose", result!.replace("if:", "i¦f:")), choose);
+  assert.equal(apply("choose", result.replace("if:", "i¦f:")), choose);
 });
 
 test("more options, and what happens otherwise", () => {

@@ -1,4 +1,5 @@
-import { commands, window, workspace, type TextDocument } from "vscode";
+import { commands, type TextDocument, window, workspace } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -6,16 +7,16 @@ import { t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
-  identity,
-  render,
   type Draft,
   type EditorAPI,
+  identity,
   type ManagedDocument,
+  render,
 } from "./draft.ts";
 import { editedSince } from "./edited-since.ts";
 import type { Saved } from "./history/keeper.ts";
 import type { HistoryItem } from "./history/versions.ts";
-import { savedName, type Landed } from "./landing.ts";
+import { type Landed, savedName } from "./landing.ts";
 import { sameContent } from "./merge-plan.ts";
 import { historyItem } from "./previous.ts";
 

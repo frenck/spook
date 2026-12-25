@@ -1,8 +1,9 @@
-import { commands, workspace, type ExtensionContext } from "vscode";
+import { commands, type ExtensionContext, workspace } from "vscode";
+
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import {
-  mountedHome,
   type HomeWorkspace,
+  mountedHome,
 } from "../editor/workspace/home-workspace.ts";
 import type { ConnectionHost } from "./controller.ts";
 import { studioHome } from "./home.ts";

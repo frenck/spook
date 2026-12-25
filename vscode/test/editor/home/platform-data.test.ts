@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { platformData } from "../../../src/editor/home/platform-data.ts";
 
 test("merge classic IDs with per-scope snapshots and later additions", async () => {

@@ -1,12 +1,13 @@
 import {
   commands,
-  ProgressLocation,
-  window,
-  workspace,
   type ExtensionContext,
+  ProgressLocation,
   type Range,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";

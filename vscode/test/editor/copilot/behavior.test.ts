@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  behaviorDiff,
   automationScenario,
+  behaviorDiff,
 } from "../../../src/editor/copilot/behavior.ts";
 
 const yaml = `id: private_entry

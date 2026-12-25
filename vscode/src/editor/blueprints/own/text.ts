@@ -1,16 +1,17 @@
 import { isMap, isScalar, parseDocument } from "yaml";
+
 import {
-  parseDraft,
-  render,
   type DocumentKind,
   type ManagedDocument,
+  parseDraft,
+  render,
 } from "../../drafts/draft.ts";
 import { sameContent } from "../../drafts/merge-plan.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
 
 type Config = ManagedDocument["config"];
 
-export type OwnText = {
+type OwnText = {
   // What takes the place of what, in the text of the draft.
   start: number;
   end: number;

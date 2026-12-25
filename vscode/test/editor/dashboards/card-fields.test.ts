@@ -1,7 +1,8 @@
-import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { cardFields } from "../../../src/editor/dashboards/card-fields.ts";
+import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 
 test("known card fields include contextual help and common layout keys", () => {
   for (const [type, keys] of Object.entries({

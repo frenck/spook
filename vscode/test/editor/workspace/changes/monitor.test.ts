@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { monitorDrafts } from "../../../../src/editor/workspace/changes/monitor.ts";
 
 const empty = { found: [], unreadable: false };

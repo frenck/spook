@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
+
 import { runCommand } from "../palette.mjs";
 
 export async function checkOptionalObserver(page, home, journal, open) {

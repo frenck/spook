@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ValidationSection } from "../../../src/editor/configuration/sections.ts";
 import { responseProblems } from "../../../src/editor/validation/response-values.ts";
 

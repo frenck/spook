@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { runCommand } from "../palette.mjs";
 
 // Install once in the disposable user profile, outside the app's built-ins.

@@ -3,8 +3,8 @@ import type { EditorClient } from "../../protocol/client.ts";
 import {
   answerOf,
   listenerRows,
-  renderRequest,
   type Rendered,
+  renderRequest,
 } from "./answer.ts";
 
 // Home Assistant can send an event before acknowledging the subscription.
@@ -17,7 +17,7 @@ export function renderOnce(
   variables?: Record<string, unknown>,
 ): Promise<Rendered> {
   return new Promise((resolve) => {
-    let stop: (() => void) | undefined;
+    let stop: (() => void | Promise<void>) | undefined;
     let done = false;
     const timer = setTimeout(
       () =>

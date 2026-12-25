@@ -1,6 +1,3 @@
-import { t } from "../../i18n.ts";
-import { display } from "../explore/inspection/attributes.ts";
-import { flowContext } from "../configuration/package-scope.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -8,33 +5,37 @@ import {
   DiagnosticSeverity,
   Disposable,
   type DocumentSelector,
+  type ExtensionContext,
   Hover,
   languages,
   Location,
-  Range,
-  WorkspaceEdit,
-  type ExtensionContext,
   type Position,
+  Range,
   type TextDocument,
   type Uri,
+  WorkspaceEdit,
 } from "vscode";
-import type { Draft } from "../drafts/draft.ts";
-import { sayMissing } from "../targets/ignore/missing.ts";
-import { cardMarkdown } from "../hover/hover-markdown.ts";
+
+import { t } from "../../i18n.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import { flowContext } from "../configuration/package-scope.ts";
 import {
   cachedAnalysis,
   checkSectionEdit,
-  sectionEditable,
   documentSections,
+  sectionEditable,
 } from "../configuration/sections.ts";
-import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { display } from "../explore/inspection/attributes.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { sayMissing } from "../targets/ignore/missing.ts";
 import {
-  triggerCard,
   configurationTriggers,
   triggerAlternatives,
   triggerAt,
-  triggerScope,
+  triggerCard,
   triggerProblem,
+  triggerScope,
   triggerSummary,
 } from "./trigger-groups.ts";
 import { triggerLocations } from "./trigger-navigation.ts";

@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isMap, parseDocument, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
 

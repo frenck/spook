@@ -1,7 +1,7 @@
-import { t } from "../../i18n.ts";
 import { homeURL } from "../../connection/home.ts";
+import { t } from "../../i18n.ts";
+import { type Draft, type EditorAPI, render } from "../drafts/draft.ts";
 import { savedViewPath } from "./dashboard-routes.ts";
-import { render, type Draft, type EditorAPI } from "../drafts/draft.ts";
 
 // The URL always belongs to the home that owns the draft. Only use a view
 // segment after matching it against the current saved configuration.

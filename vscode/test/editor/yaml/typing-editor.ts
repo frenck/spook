@@ -2,6 +2,7 @@
 // typing. Load the code under test with loadTyping, which supplies the API.
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+
 import type { Memento } from "vscode";
 
 const stub =

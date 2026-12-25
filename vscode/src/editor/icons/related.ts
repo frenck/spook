@@ -1,4 +1,4 @@
-import { canonicalIcon, iconId, type IconChoice } from "./icon-catalog.ts";
+import { canonicalIcon, type IconChoice, iconId } from "./icon-catalog.ts";
 
 // Stay one word away so a broad family like "home" doesn't fill the hover.
 export function relatedIcons(

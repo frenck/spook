@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { insideQuotes, textRange } from "../../yaml/text-range.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 import { isWrittenOut } from "../reference-source.ts";

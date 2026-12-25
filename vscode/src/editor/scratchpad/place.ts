@@ -1,16 +1,17 @@
 import {
+  type Document,
   isAlias,
   isCollection,
   isMap,
   isPair,
   isScalar,
   isSeq,
-  parseDocument,
-  visit,
-  type Document,
   type Node,
   type ParsedNode,
+  parseDocument,
+  visit,
 } from "yaml";
+
 import { templateValue } from "../templates/decoded.ts";
 import { needsQuotes } from "../yaml/home-reads.ts";
 import { blockText, foldedText } from "../yaml/rewrite/text.ts";
@@ -131,7 +132,7 @@ export function onInput(text: string, offset: number) {
   return on;
 }
 
-export type Look =
+type Look =
   | { place: Place }
   | { changed: Place }
   // There is a mistake in the YAML, so nobody can tell.

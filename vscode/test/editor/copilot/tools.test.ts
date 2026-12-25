@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, LanguageModelTool } from "vscode";
-import { settings } from "../../settings.ts";
+
 import manifest from "../../../package.json" with { type: "json" };
+import { settings } from "../../settings.ts";
 
 const api =
   "data:text/javascript," +

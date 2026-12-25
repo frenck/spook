@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Memento } from "vscode";
+
 import { homeURL } from "../../src/connection/home.ts";
 import {
   homeAddress,

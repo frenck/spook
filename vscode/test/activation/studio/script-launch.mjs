@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { openFile, runCommand } from "../palette.mjs";
 
 const receiver = "porch_receiver.yaml";

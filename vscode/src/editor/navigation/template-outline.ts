@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { platforms } from "../configuration/authoring/template-keys.ts";
 import { flowOutline } from "./flow-outline.ts";
-import { outlineItem, type OutlineItem } from "./outline-item.ts";
+import { type OutlineItem, outlineItem } from "./outline-item.ts";
 
 function literal(node: unknown) {
   if (

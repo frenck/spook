@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { gesturePosition } from "../../../../src/editor/dashboards/gestures/position.ts";
 
 function inspect(source: string) {

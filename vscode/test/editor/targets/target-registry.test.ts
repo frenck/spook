@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
 const registry = targetRegistry({

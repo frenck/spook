@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isMap, parseDocument } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { parseDraft } from "./draft.ts";
 import { documentText } from "../yaml/write.ts";
+import { parseDraft } from "./draft.ts";
 
 // Lights often report several conversions of one color. Home Assistant
 // reproduces only the attribute corresponding to the active color mode.

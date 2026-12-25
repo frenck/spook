@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   recordedRun,
-  runs,
   runDuration,
+  runs,
 } from "../../../src/editor/runs/trace-data.ts";
 
 const start = "2026-01-03T13:00:00+01:00";

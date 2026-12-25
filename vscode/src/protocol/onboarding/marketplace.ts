@@ -5,11 +5,11 @@ import { mapping } from "../values.ts";
 
 type Request = EditorClient["request"];
 
-export interface Offer {
+type Offer = {
   readonly id: string;
   readonly version: string;
   readonly homeassistant: string;
-}
+};
 
 function available(item: Record<string, unknown>, tag: string) {
   return (

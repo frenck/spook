@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import type { SearchFile } from "../../../src/editor/search/home-search.ts";
+import { readAnswers } from "../../../src/editor/targets/ignore/ignored.ts";
 import { auditTargets } from "../../../src/editor/targets/target-audit.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
-import { readAnswers } from "../../../src/editor/targets/ignore/ignored.ts";
-import type { SearchFile } from "../../../src/editor/search/home-search.ts";
 
 const inventory = {
   registry: targetRegistry({ entities: [{ id: "sensor.idle" }] }),

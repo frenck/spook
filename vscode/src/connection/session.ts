@@ -1,11 +1,11 @@
-import type { RepairRequest } from "../protocol/repair-flow.ts";
 import {
   connectEditor,
-  editorError,
   type EditorClient,
+  editorError,
   type Opening,
 } from "../protocol/client.ts";
-import { endpoint, type Address } from "./home.ts";
+import type { RepairRequest } from "../protocol/repair-flow.ts";
+import { type Address, endpoint } from "./home.ts";
 import { cleanName } from "./home-name.ts";
 export type Remote = {
   // What this home is known by on this device. Never where to send something.
@@ -103,7 +103,7 @@ type Subscription = { dispose(): void };
 export type SessionWatch = (remote: Remote) => Promise<Subscription>;
 
 // A connection that ended by itself, and why.
-export type Lost = { remote: Remote; reason: string };
+type Lost = { remote: Remote; reason: string };
 type Changed = (remote?: Remote, lost?: Lost) => void;
 type Open = (closed: (reason?: string) => void) => Promise<Remote>;
 type Guard = (candidate: Remote, current: () => boolean) => Promise<void>;
@@ -139,6 +139,8 @@ export class Session {
     const current = () =>
       !signal?.aborted && !failure && generation === this.generation;
     let remote: Remote | undefined;
+    // The connection can drop before it is handed over here.
+    // eslint-disable-next-line prefer-const
     remote = await open((reason = "disconnected") => {
       failure = editorError(reason);
       interrupt?.(failure);

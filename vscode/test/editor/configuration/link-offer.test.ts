@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import type { ExtensionContext, WorkspaceFolder } from "vscode";
 
-import { workspace, window, folder, linkOffer } from "./configuration-host.ts";
+import { folder, linkOffer, window, workspace } from "./configuration-host.ts";
 
 function host(...roots: WorkspaceFolder[]) {
   const stats: string[] = [];

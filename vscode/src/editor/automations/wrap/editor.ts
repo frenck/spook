@@ -8,27 +8,28 @@ import {
   Range,
   SnippetString,
   SnippetTextEdit,
+  type TextDocument,
   ViewColumn,
   window,
   WorkspaceEdit,
-  type TextDocument,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import {
+  type ResolveSource,
   selectedSpan,
   yamlSelector,
-  type ResolveSource,
 } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import {
   movedToScript,
+  type Reason,
   scriptId,
   scriptInputs,
-  type Reason,
 } from "./script.ts";
-import { selectedSteps, wrapSteps, type Block } from "./steps.ts";
+import { type Block, selectedSteps, wrapSteps } from "./steps.ts";
 
 const extractCommand = "spook.moveStepsToScript";
 

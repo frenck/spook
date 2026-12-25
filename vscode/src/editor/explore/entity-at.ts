@@ -1,6 +1,7 @@
 import { isMap, LineCounter, parseDocument, visit } from "yaml";
-import { placeholders } from "../configuration/tags.ts";
+
 import type { CompletionSource } from "../completion/source.ts";
+import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { collectScriptLinks } from "../navigation/script-links.ts";
 import { targetsInMap } from "../targets/target-references.ts";

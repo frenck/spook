@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
-import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 import {
   homeBlueprint,
   readDefinition,
 } from "../../../../src/editor/blueprints/preview/source.ts";
+import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 
 const source: CompletionSource = {
   kind: "automation",

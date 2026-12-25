@@ -1,9 +1,10 @@
-import { t } from "../../i18n.ts";
-import { integrationMaps } from "./package-scope.ts";
-import { placeholders } from "./tags.ts";
 import type { TextDocument } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { rows } from "../automations/automation-rows.ts";
+import { integrationMaps } from "./package-scope.ts";
+import { placeholders } from "./tags.ts";
 
 type Kind = "automation" | "script";
 export type Section = { kind: Kind; start: number; end: number; text: string };

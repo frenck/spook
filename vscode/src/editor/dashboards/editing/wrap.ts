@@ -1,9 +1,10 @@
 import { isMap, isScalar, isSeq } from "yaml";
+
 import {
   rowLines,
+  type Rows,
   rowsAtIndent,
   selectedRows,
-  type Rows,
 } from "../../yaml/selected-rows.ts";
 import { cardSlots, stack } from "../card-position.ts";
 import { commentsIn } from "../live-preview/check.ts";
@@ -13,7 +14,7 @@ import { viewLayout } from "./cards.ts";
 export const stacks = ["horizontal-stack", "vertical-stack", "grid"] as const;
 export type Stack = (typeof stacks)[number];
 
-export type Cards = Rows & {
+type Cards = Rows & {
   // A panel view has room for exactly one card.
   single: boolean;
 };

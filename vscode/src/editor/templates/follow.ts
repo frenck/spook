@@ -1,5 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { answerOf, renderRequest, type Answer } from "./answer.ts";
+import { type Answer, answerOf, renderRequest } from "./answer.ts";
 
 // From here on, a template takes long, and gets a rest before it runs again.
 export const slow = 1000;

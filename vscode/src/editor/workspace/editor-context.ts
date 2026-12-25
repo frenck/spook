@@ -1,10 +1,11 @@
 import {
   commands,
-  window,
-  workspace,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Draft } from "../drafts/draft.ts";
 
 function setContext(name: string, value: unknown) {

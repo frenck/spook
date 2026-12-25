@@ -2,9 +2,9 @@ import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { sameContent } from "../../drafts/merge-plan.ts";
 import type { BlueprintKind } from "../catalog.ts";
+import type { Made } from "./blueprint.ts";
 import { writtenOut } from "./jinja.ts";
 import { variablesAt } from "./scope.ts";
-import type { Made } from "./blueprint.ts";
 import { blueprintConfig, type Source } from "./source.ts";
 
 type Config = Record<string, unknown>;

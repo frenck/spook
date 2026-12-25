@@ -1,9 +1,10 @@
 // Pull the plug on a home, a few times in a row, with ten tabs open. Every tab
 // stays, and so does what somebody was typing.
 import assert from "node:assert/strict";
-import { createServer, connect } from "node:net";
 import { once } from "node:events";
+import { connect, createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
+
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { assistant } from "./home/assistant.mjs";
 import { workbench } from "./workbench.mjs";

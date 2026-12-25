@@ -1,17 +1,17 @@
+import { overlayFiles, type SearchFile } from "../search/home-search.ts";
 import {
+  type Answer,
+  type Item,
   itemId,
   itemKinds,
   uses,
   verdict,
-  type Answer,
-  type Item,
 } from "./ignore/ignored.ts";
-import { overlayFiles, type SearchFile } from "../search/home-search.ts";
 import {
-  needsRepair,
-  targetIssues,
   type Inventory,
+  needsRepair,
   type TargetIssue,
+  targetIssues,
 } from "./target-health.ts";
 import { scanTargets } from "./target-references.ts";
 

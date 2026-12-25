@@ -1,18 +1,19 @@
-import { pluralKey, t } from "../../i18n.ts";
-import { tellTooOld } from "../open-update.ts";
 import {
   commands,
   ProgressLocation,
   TabInputText,
   TabInputTextDiff,
-  window,
-  workspace,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { pluralKey, t } from "../../i18n.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { tellTooOld } from "../open-update.ts";
 import { mayCheck } from "./needed.ts";
 import type { Needed } from "./validation.ts";
 

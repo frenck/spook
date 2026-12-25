@@ -279,7 +279,7 @@ export function line<Name extends EntryName>(
 }
 
 // The output channel, or whatever stands in for it.
-export type LogSink = Record<"info" | "warn", (text: string) => void>;
+type LogSink = Record<"info" | "warn", (text: string) => void>;
 
 type Kept = { time: string; text: string; same: string; repeats: number };
 const keptLines = 40;

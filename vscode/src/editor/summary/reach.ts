@@ -1,6 +1,6 @@
 import type { Entity } from "../home/entities.ts";
-import type { Inventory } from "../targets/target-health.ts";
 import { isGroup, leftOut } from "../targets/reach/count.ts";
+import type { Inventory } from "../targets/target-health.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { anything, type Use } from "./uses.ts";
 

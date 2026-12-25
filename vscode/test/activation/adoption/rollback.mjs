@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
 import { runCommand } from "../palette.mjs";
 
 function controls(page) {

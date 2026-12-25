@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { generateId } from "../../../src/editor/automations/generate-id.ts";
 
 function insert(

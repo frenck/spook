@@ -1,13 +1,14 @@
-import { t } from "../../../i18n.ts";
-import { tellTooOld } from "../../open-update.ts";
-import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
+import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
+
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { tellTooOld } from "../../open-update.ts";
 import { pickFrom, type Spot } from "../spot-picker.ts";
 import {
-  readXray,
   type Focus,
+  readXray,
   type Relationship,
   type Side,
 } from "./relationships.ts";

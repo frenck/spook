@@ -1,4 +1,5 @@
-import { QuickPickItemKind, Range, type QuickPickItem } from "vscode";
+import { type QuickPickItem, QuickPickItemKind, Range } from "vscode";
+
 import { documentFilename } from "../workspace/explorer-model.ts";
 import type { SearchFile, SearchResults } from "./home-search.ts";
 import type { SearchMatch } from "./search-matches.ts";

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
   describe,
   suggestions,
 } from "../../../src/editor/completion/suggestions.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 
 function fixture() {
   const effects = ["off", "Sunset", "Alice's scene", "001"];

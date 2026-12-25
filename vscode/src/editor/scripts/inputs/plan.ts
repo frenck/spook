@@ -2,19 +2,20 @@ import {
   isMap,
   isScalar,
   parseDocument,
-  visit,
   type Scalar,
+  visit,
   type YAMLMap,
 } from "yaml";
+
 import { actionName, actionSteps } from "../../automations/automation-rows.ts";
 import { flowIn } from "../../automations/flow-root.ts";
 import { inputKey } from "../../configuration/blueprints/usage.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
-import { scalarAt } from "../../templates/template-position.ts";
 import {
   possibleNames,
   templateNames,
 } from "../../templates/template-names.ts";
+import { scalarAt } from "../../templates/template-position.ts";
 import {
   variableDeclarations,
   variablesIn,
@@ -26,7 +27,7 @@ import { column, type Edit, type Span } from "../../yaml/spans.ts";
 // automation or script itself.
 export type Section = "fields" | "variables";
 
-export type FixedValue = {
+type FixedValue = {
   root: YAMLMap;
   key: string;
   value: string | number | boolean;

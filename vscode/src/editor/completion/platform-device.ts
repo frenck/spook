@@ -1,7 +1,8 @@
 import { isMap, isScalar, visit, type YAMLMap } from "yaml";
+
 import { mapping } from "../../protocol/values.ts";
-import { optionItem } from "./completion-items.ts";
 import type { Scope } from "../home/platform-data.ts";
+import { optionItem } from "./completion-items.ts";
 
 type Device = {
   device_id: string;

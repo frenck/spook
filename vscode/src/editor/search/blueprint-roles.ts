@@ -1,8 +1,8 @@
 import type { BlueprintKind } from "../blueprints/catalog.ts";
 import { managedInputEntities } from "../blueprints/entity-inputs.ts";
 import {
-  instance,
   type BlueprintInstance,
+  instance,
 } from "../configuration/blueprints/inputs.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SearchFile, SearchResults } from "./home-search.ts";

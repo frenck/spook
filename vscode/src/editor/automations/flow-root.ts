@@ -1,10 +1,11 @@
 import {
-  isMap,
-  parseDocument,
   type Document,
+  isMap,
   type ParsedNode,
+  parseDocument,
   type YAMLMap,
 } from "yaml";
+
 import type { DocumentKind } from "../drafts/draft.ts";
 
 // The mapping of an automation or script whose steps are in this document. Not

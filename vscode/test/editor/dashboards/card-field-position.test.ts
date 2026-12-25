@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { cardFieldPosition } from "../../../src/editor/dashboards/card-field-position.ts";
 
 function slot(text: string) {

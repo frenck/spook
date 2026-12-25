@@ -1,32 +1,33 @@
-import { countText, t } from "../../../i18n.ts";
-import { tellTooOld } from "../../open-update.ts";
-import { SpookTooOld } from "../../too-old.ts";
 import {
   commands,
+  type ExtensionContext,
   ProgressLocation,
+  type Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type Uri,
 } from "vscode";
+
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { countText, t } from "../../../i18n.ts";
 import type { registerLinkedEditor } from "../../configuration/linked-editor.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
+import { tellTooOld } from "../../open-update.ts";
 import type { registerSearch } from "../../search/search-editor.ts";
+import { SpookTooOld } from "../../too-old.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { registerPreviews } from "../../yaml/diff-preview.ts";
 import {
   availableReplacement,
-  targetIssues,
   type Inventory,
+  targetIssues,
 } from "../target-health.ts";
 import { pickReplacement } from "../target-picker.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
 import { appliedText } from "../text-edits.ts";
 import { applyChanges } from "./apply.ts";
-import { type Proposal, managedFiles, proposals } from "./changes.ts";
+import { managedFiles, type Proposal, proposals } from "./changes.ts";
 import { linkedFiles } from "./linked.ts";
-import { registerPreviews } from "../../yaml/diff-preview.ts";
 import { reviewChanges } from "./review.ts";
 
 type Sources = {

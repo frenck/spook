@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { tagPosition } from "../../../../src/editor/configuration/authoring/tag-position.ts";
 
 function position(example: string) {

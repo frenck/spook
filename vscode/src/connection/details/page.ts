@@ -1,6 +1,7 @@
-import { escape, htmlText as local } from "../../webview-text.ts";
-import { locale, t } from "../../i18n.ts";
 import { homeAssistantLogo } from "../../home-assistant-logo.ts";
+import { locale, t } from "../../i18n.ts";
+import { styles } from "../../pages/styles.ts";
+import { escape, htmlText as local } from "../../webview-text.ts";
 import { displayName, studioHome } from "../home.ts";
 import { nameBesideAddress } from "../home-name.ts";
 import type { Remote } from "../session.ts";
@@ -9,7 +10,6 @@ import {
   type connectionReport,
   featureGroups,
 } from "./report.ts";
-import { styles } from "../../pages/styles.ts";
 import { connectionStyles } from "./styles.ts";
 
 type Row = { label: string; description: string };

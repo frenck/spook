@@ -1,9 +1,10 @@
 import type { Webview } from "vscode";
+
+import { locale, t } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
 import { styles } from "../../pages/styles.ts";
-import { iconStyles } from "./styles.ts";
 import { htmlText } from "../../webview-text.ts";
-import { locale, t } from "../../i18n.ts";
+import { iconStyles } from "./styles.ts";
 export function iconPage(script: string, expanded: boolean, webview?: Webview) {
   // The side bar has no room to spare for him.
   const ghost = expanded

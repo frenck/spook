@@ -1,4 +1,5 @@
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
 import { mapping } from "../../../protocol/values.ts";
 
 type Check = (value: unknown) => boolean;

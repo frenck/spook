@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { Uri } from "vscode";
+
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { Texts } from "../../../src/editor/summary/above.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";

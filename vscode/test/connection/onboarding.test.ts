@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
+import type { Address } from "../../src/connection/home.ts";
 import type { EditorClient } from "../../src/protocol/client.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
 import {
+  homeassistant,
   marketplace,
   version,
-  homeassistant,
 } from "../protocol/onboarding/catalog.ts";
 
 const api =

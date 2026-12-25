@@ -1,10 +1,10 @@
 import {
-  memoryLimits,
-  overLimit,
-  versionLimit,
   type HistoryItem,
   type Limits,
+  memoryLimits,
+  overLimit,
   type Version,
+  versionLimit,
   type VersionStore,
 } from "./versions.ts";
 

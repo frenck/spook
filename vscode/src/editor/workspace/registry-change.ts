@@ -1,4 +1,5 @@
-import { window, type Uri } from "vscode";
+import { type Uri, window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";

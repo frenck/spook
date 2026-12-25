@@ -6,7 +6,7 @@ const maxLines = 500;
 const maxLength = 20_000;
 const maxNames = 20;
 
-export type Shown = {
+type Shown = {
   // What kind of value it is, and how much of it.
   type: string;
   text: string;

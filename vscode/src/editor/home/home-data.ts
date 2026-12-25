@@ -1,30 +1,30 @@
-import { migrationImports } from "./migration-evidence.ts";
-import { blueprints, type BlueprintKind } from "../blueprints/catalog.ts";
-import { scriptIdentities } from "../scripts/identities.ts";
-import { actionDocumentation, platformPage } from "./documentation.ts";
-import {
-  stateLabels,
-  translations,
-  translatedServices,
-} from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import { type BlueprintKind, blueprints } from "../blueprints/catalog.ts";
+import { structureCatalog } from "../completion/structure.ts";
 import { dashboardData } from "../dashboards/dashboard-data.ts";
-import { iconPaths } from "../icons/icon-drawings.ts";
 import {
   domainIcons,
   loadCatalog,
   operationIcons,
 } from "../icons/icon-catalog.ts";
-import { cached, schemaCache } from "./cache.ts";
-import { platformData } from "./platform-data.ts";
-import { structureCatalog } from "../completion/structure.ts";
+import { iconPaths } from "../icons/icon-drawings.ts";
+import { scriptIdentities } from "../scripts/identities.ts";
+import { targetRegistry } from "../targets/target-registry.ts";
 import { functionCatalog } from "../templates/template-functions.ts";
 import type { InputField } from "../validation/input-schema.ts";
 import { actionCatalog, knownActions } from "./action-catalog.ts";
-import { targetRegistry } from "../targets/target-registry.ts";
+import { cached, schemaCache } from "./cache.ts";
 import { configEntries } from "./config-entries.ts";
+import { actionDocumentation, platformPage } from "./documentation.ts";
 import { entityCatalog } from "./entities.ts";
+import { migrationImports } from "./migration-evidence.ts";
+import { platformData } from "./platform-data.ts";
 import { noteReader } from "./thing-notes.ts";
+import {
+  stateLabels,
+  translatedServices,
+  translations,
+} from "./translations.ts";
 
 export function homeData(
   client: Pick<EditorClient, "request"> &

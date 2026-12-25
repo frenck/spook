@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { marketplace, summary, homeassistant, version } from "./catalog.ts";
+
 import {
   install,
   lookup,
 } from "../../../src/protocol/onboarding/marketplace.ts";
+import { homeassistant, marketplace, summary, version } from "./catalog.ts";
 
 test("lookup only reads, install rechecks and pins the offered release", async () => {
   const { calls, request } = marketplace();

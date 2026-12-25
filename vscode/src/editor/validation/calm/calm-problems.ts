@@ -1,15 +1,16 @@
 import {
-  languages,
-  window,
-  workspace,
   type Diagnostic,
   type Disposable,
+  languages,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { helperCode } from "../../helpers/helper-code.ts";
 import { noteCode } from "../../roundtrip/losses.ts";
-import { movedRange, sameRange, type Change } from "./moved-range.ts";
+import { type Change, movedRange, sameRange } from "./moved-range.ts";
 import { writtenLines } from "./written-lines.ts";
 
 // How long nobody types before an unfinished line counts as finished.

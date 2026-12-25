@@ -1,9 +1,10 @@
 import {
-  workspace,
   type TextDocument,
   type Uri,
+  workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import { flowContext } from "../configuration/package-scope.ts";
 import {
   configurationYaml,
@@ -11,12 +12,12 @@ import {
   sections,
 } from "../configuration/sections.ts";
 import {
-  projectUri,
   type configurationProjects,
+  projectUri,
 } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
-import { macroPath, type macroFiles } from "../templates/macros/files.ts";
+import { type macroFiles, macroPath } from "../templates/macros/files.ts";
 import { isJinjaFile } from "../templates/source.ts";
 import { readsToTheEnd } from "../templates/tags.ts";
 import type { Folder } from "./files.ts";
@@ -44,7 +45,7 @@ export type Page = {
   current(): boolean;
 };
 
-export type PageSources = {
+type PageSources = {
   lookup(uri: Uri): Draft | undefined;
   projects: ReturnType<typeof configurationProjects>;
   macros: ReturnType<typeof macroFiles>;

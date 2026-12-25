@@ -1,4 +1,5 @@
 import type { Memento, TextDocument } from "vscode";
+
 import { editorBytes, savedAs } from "./editor-saves.ts";
 import { isBelow } from "./listings.ts";
 import { digest } from "./protocol.ts";

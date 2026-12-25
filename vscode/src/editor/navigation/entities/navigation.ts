@@ -1,26 +1,27 @@
-import { directScript } from "../../scripts/identities.ts";
-import type { Entity } from "../../home/entities.ts";
 import {
   languages,
   Location,
-  Range,
-  workspace,
   type Position,
+  Range,
   type TextDocument,
+  workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
 import {
-  yamlSelector,
   type CompletionSource,
   type ResolveSource,
+  yamlSelector,
 } from "../../completion/source.ts";
 import {
-  projectUri,
   type configurationProjects,
+  projectUri,
 } from "../../configuration/workspace.ts";
+import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { registryIdentity, definitionSource } from "./identity.ts";
+import { directScript } from "../../scripts/identities.ts";
+import { definitionSource, registryIdentity } from "./identity.ts";
 import { entityReferenceAt } from "./reference.ts";
 
 export type ResolveInput = (

@@ -1,19 +1,19 @@
-import { t } from "../../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
   commands,
+  type Diagnostic,
   env,
+  type ExtensionContext,
   Hover,
   languages,
   MarkdownString,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type Diagnostic,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
 import { browserHome } from "../../../connection/browser.ts";
 import {
   hasPanel,
@@ -21,6 +21,7 @@ import {
   type PanelPlace,
 } from "../../../connection/panel-link.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import type { Draft } from "../../drafts/draft.ts";
@@ -32,16 +33,16 @@ import {
 } from "../../validation/calm/calm-problems.ts";
 import { names, question, quietCard } from "./ignore-words.ts";
 import {
-  itemId,
-  uses,
-  verdict,
   type Answer,
   type Finding,
   type Item,
+  itemId,
+  uses,
   type Verdict,
+  verdict,
 } from "./ignored.ts";
 import { draftItem, type fileItems, type Named } from "./items.ts";
-import { missingIn, type Missing } from "./missing.ts";
+import { type Missing, missingIn } from "./missing.ts";
 import { knowsIgnored, readIgnored } from "./read-ignored.ts";
 
 // A look of Spook at the home can change thousands of issues, one by one.

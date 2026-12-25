@@ -3,16 +3,18 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
+
+import { type Remote, Session } from "../../../src/connection/session.ts";
 import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
-import { Session, type Remote } from "../../../src/connection/session.ts";
 import {
   commands,
-  workspace,
   lm,
-  registerMcp,
   mcpProviderId,
+  registerMcp,
+  workspace,
 } from "./mcp-host.ts";
 
 type Definition = {
@@ -635,7 +637,7 @@ test("desktop editing stays available while a new login is saved, MCP waits for 
   const target = remote("https://home.example.org/");
   target.client.close = () => {};
   t.after(() => {
-    session.disconnect();
+    void session.disconnect();
     mcp.dispose();
   });
   await session.switchTo(async () => target);

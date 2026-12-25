@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
-import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import { commands, type ExtensionContext, type Uri, window } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { Draft, DocumentRef } from "../drafts/draft.ts";
-import { pinLimit, type recentDocuments } from "./recent.ts";
+import { t } from "../../i18n.ts";
+import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import {
-  pinnedFiles,
   type ExplorerFile,
   type ExplorerFolder,
+  pinnedFiles,
 } from "./explorer-model.ts";
+import { pinLimit, type recentDocuments } from "./recent.ts";
 
 export type FilePins = Pick<
   ReturnType<typeof recentDocuments>,

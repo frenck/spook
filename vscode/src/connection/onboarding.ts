@@ -1,5 +1,6 @@
-import { t } from "../i18n.ts";
 import { window, workspace } from "vscode";
+
+import { t } from "../i18n.ts";
 import type { EditorClient } from "../protocol/client.ts";
 import {
   configure,
@@ -8,10 +9,10 @@ import {
 import { install, lookup } from "../protocol/onboarding/marketplace.ts";
 import {
   diagnoseSetup,
-  SetupRequired,
   type SetupHandler,
+  SetupRequired,
 } from "../protocol/setup.ts";
-import { displayName, studioHome, type Address } from "./home.ts";
+import { type Address, displayName, studioHome } from "./home.ts";
 
 // The home of the app has no address to show, so its own name has to do.
 async function destination(address: Address, request: EditorClient["request"]) {

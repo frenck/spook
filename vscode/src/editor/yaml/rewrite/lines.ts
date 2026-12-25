@@ -5,8 +5,8 @@ import {
   isPair,
   isScalar,
   isSeq,
-  visit,
   type Node,
+  visit,
 } from "yaml";
 
 // The lines of {a: 1} or [a, b] without its brackets.

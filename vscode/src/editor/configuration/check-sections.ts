@@ -1,10 +1,11 @@
-import { possibleCredential } from "./credentials.ts";
 import { isAlias, isMap, isScalar, visit, type YAMLMap } from "yaml";
+
+import { possibleCredential } from "./credentials.ts";
 import {
-  configurationYaml,
-  sectionMapping,
   type ConfigurationDocument,
+  configurationYaml,
   type Section,
+  sectionMapping,
 } from "./sections.ts";
 
 // Only send actual flow mappings from this document revision. A synthetic

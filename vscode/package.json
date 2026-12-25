@@ -4135,6 +4135,10 @@
     }
   },
   "scripts": {
+    "lint": "eslint . --max-warnings 0 && prettier --check . --ignore-path ../.prettierignore --ignore-path .gitignore",
+    "format": "eslint --fix . && prettier --write . --ignore-path ../.prettierignore --ignore-path .gitignore",
+    "typecheck": "tsc --noEmit",
+    "unused": "knip",
     "l10n:unused": "node script/localization.mjs --unused",
     "l10n:pending": "node script/catalogs.mjs pending",
     "l10n:merge": "node script/catalogs.mjs merge",
@@ -4157,6 +4161,7 @@
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/multicast-dns": "^7.2.4",
     "@types/node": "^26.6.12",
     "@types/vscode": "1.100.0",
@@ -4165,9 +4170,14 @@
     "@vscode/test-web": "0.0.81",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-simple-import-sort": "14.0.0",
+    "knip": "5.88.1",
     "ovsx": "1.5.0",
     "playwright": "1.66.1",
-    "typescript": "^7.1.2"
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
   },
   "overrides": {
     "@vscode/vsce": {

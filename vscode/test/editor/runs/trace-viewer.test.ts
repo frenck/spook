@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { CodeLensProvider, ExtensionContext } from "vscode";
+
+import type { Recording } from "../../../src/editor/runs/recording.ts";
 import type {
   RecordedVisit,
   Step,
 } from "../../../src/editor/runs/trace-data.ts";
-import type { Recording } from "../../../src/editor/runs/recording.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { MarkdownString } from "../../vscode.ts";
 
@@ -26,7 +28,7 @@ const { commands, env, languages, window, workspace } = fakeVscode({
   },
   // Only what is said, without the marks around it.
   MarkdownString: class extends MarkdownString {
-    appendMarkdown() {
+    override appendMarkdown() {
       return this;
     }
   },
@@ -747,7 +749,7 @@ test("the full error is read when somebody asks, with a warning, and copied only
   const { detail } = shown.at(-1)!;
   assert.match(detail!, /^This is the first part of what Home Assistant wrote/);
   assert.ok(detail!.endsWith("\n\n" + env.copied));
-  assert.doesNotMatch(env.copied!, /hunter3/);
+  assert.doesNotMatch(env.copied, /hunter3/);
 
   answer = { trace: {} };
   await commands["spook.showFullError"]();

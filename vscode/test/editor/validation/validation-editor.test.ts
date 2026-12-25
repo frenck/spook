@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type {
   CodeAction,
   Diagnostic,
@@ -7,11 +8,11 @@ import type {
   Range as EditorRange,
   TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
+import { suggestions } from "../../../src/editor/cleanup/analysis.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
-
-import { suggestions } from "../../../src/editor/cleanup/analysis.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { Range as SharedRange } from "../../vscode.ts";
 

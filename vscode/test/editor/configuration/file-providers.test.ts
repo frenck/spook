@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 
 // Exercise the real document and range formatter registrations. Keep the

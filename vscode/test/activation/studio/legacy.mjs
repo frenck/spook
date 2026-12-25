@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { openFile, runCommand } from "../palette.mjs";
 import { assistant } from "../web/home/assistant.mjs";
 import { checkPair } from "./pair.mjs";
 import { server } from "./server.mjs";
-import { openFile, runCommand } from "../palette.mjs";
 
 // The last pre-editor release has no spook/editor handshake or matching VSIX.
 // Check its published digest before extracting or loading the integration.

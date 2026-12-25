@@ -1,10 +1,10 @@
 import { optionItem } from "../../completion/completion-items.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { fold } from "../target-blocks.ts";
-import { spokenStates, type SpokenState } from "./states.ts";
+import { type SpokenState, spokenStates } from "./states.ts";
 import { rowKeys, type Spoken } from "./steps.ts";
 
-export type SpokenStateRow = {
+type SpokenStateRow = {
   entity: string;
   name: string;
   state: string;

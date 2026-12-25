@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { inspect } from "node:util";
 import test from "node:test";
+import { inspect } from "node:util";
+
 import {
   secretCatalog,
   secretKeys,

@@ -1,4 +1,5 @@
 import { ProgressLocation, window } from "vscode";
+
 import { t } from "../i18n.ts";
 
 // Only for something that somebody selected and is now waiting for. Work in

@@ -1,46 +1,47 @@
 import {
-  moreVariables,
-  summarizeChanges,
-  type ChangeRow,
-} from "./step-changes.ts";
-import { t } from "../../i18n.ts";
-import {
   commands,
+  type ExtensionContext,
+  type QuickPickItem,
   QuickPickItemKind,
+  type TextDocument,
   Uri,
   window,
-  type QuickPickItem,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
-import { render, type Draft } from "../drafts/draft.ts";
-import { homeClockNotice, homeFormat, type HomeClock } from "../home-time.ts";
+import { t } from "../../i18n.ts";
+import { type Draft, render } from "../drafts/draft.ts";
+import { type HomeClock, homeClockNotice, homeFormat } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import { documentOwnership } from "../workspace/ownership.ts";
 import { canKeepMore, keepsSource, keepsText } from "./keep-more-runs.ts";
 import { tellNoRuns } from "./no-runs.ts";
+import { recordedInputs } from "./recorded-inputs.ts";
+import type { Recording, RunSource } from "./recording.ts";
+import { chooseLinkedRun } from "./run-links.ts";
 import { itemRuns, limitedText, runIcon, type RunItem } from "./run-list.ts";
+import { calls, type RunMatch } from "./run-matches.ts";
 import { runEnding, runStory, settledRun, stepError } from "./run-story.ts";
 import { anotherVersion } from "./run-version.ts";
 import {
-  recordedRun,
-  runs,
-  runDuration,
-  runTimestamp,
-  type Run,
-  type Step,
-  type RecordedVisit,
-} from "./trace-data.ts";
-import { chooseLinkedRun } from "./run-links.ts";
-import { calls, type RunMatch } from "./run-matches.ts";
-import type { MatchesDraft, ReopenDraft } from "./trace-navigation.ts";
+  type ChangeRow,
+  moreVariables,
+  summarizeChanges,
+} from "./step-changes.ts";
 import { stepLabels } from "./step-labels.ts";
-import { recordedInputs } from "./recorded-inputs.ts";
+import {
+  recordedRun,
+  type RecordedVisit,
+  type Run,
+  runDuration,
+  runs,
+  runTimestamp,
+  type Step,
+} from "./trace-data.ts";
+import type { MatchesDraft, ReopenDraft } from "./trace-navigation.ts";
 import { traceRanges } from "./trace-paths.ts";
-import type { Recording, RunSource } from "./recording.ts";
 import { registerTraceViewer } from "./trace-viewer.ts";
 
 type Item = RunItem & { home: string; key?: string };

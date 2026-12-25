@@ -1,4 +1,5 @@
 import { window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -10,14 +11,14 @@ import type { HomeData } from "../home/home-data.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import {
   askFields,
-  forgetOthers,
   type Before,
   type Filled,
+  forgetOthers,
 } from "./ask-fields.ts";
-import { scriptField, type ScriptField } from "./fields.ts";
+import { type ScriptField, scriptField } from "./fields.ts";
 import { delaysOf } from "./lines.ts";
 import { openInHomeAssistant, refuse } from "./not-run.ts";
-import { effects, question, type Conditions, type Told } from "./question.ts";
+import { type Conditions, effects, question, type Told } from "./question.ts";
 import type { Host } from "./register.ts";
 
 export type Item = { home: string; ref: DocumentRef; key: string; kind: Kind };
@@ -30,7 +31,7 @@ export type FileItem = Item & {
 };
 
 // What there is to ask about: the version that runs, and what it does now.
-export type Asked = {
+type Asked = {
   revision: string;
   detail: string;
   // The same with the exact actions and IDs.

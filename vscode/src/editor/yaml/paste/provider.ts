@@ -5,12 +5,13 @@ import {
   workspace,
   WorkspaceEdit,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
+import { rangeOf } from "../ranges.ts";
 import type { OwnChanges } from "../typing/own-changes.ts";
 import { pastedYaml } from "./plan.ts";
-import { rangeOf } from "../ranges.ts";
 
 // Pasting YAML puts it where it fits. VS Code still offers the plain text
 // right after, and undo takes the whole paste back. Pasting there again then

@@ -1,11 +1,11 @@
 import { locale, t } from "../../i18n.ts";
+import type { EditorClient } from "../../protocol/client.ts";
+import { conditionRule } from "./condition-rule.ts";
+import { movedBlock } from "./moved-lines.ts";
+import { type Observer, observers, type SourceLines } from "./observers.ts";
 import { scheduleRule } from "./schedule-condition.ts";
 import { scheduleTriggerRule } from "./schedule-trigger.ts";
 import { stateTriggerRule } from "./trigger-config.ts";
-import { conditionRule } from "./condition-rule.ts";
-import type { EditorClient } from "../../protocol/client.ts";
-import { movedBlock } from "./moved-lines.ts";
-import { observers, type Observer, type SourceLines } from "./observers.ts";
 
 type Section = {
   text: string;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { movedBlock } from "../../../src/editor/live/moved-lines.ts";
 
 const text = `conditions:

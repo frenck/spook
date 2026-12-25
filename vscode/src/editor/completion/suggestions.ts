@@ -1,38 +1,37 @@
 import { t } from "../../i18n.ts";
-import { actionMetadata } from "../home/action-catalog.ts";
-import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import {
-  fieldExample,
-  fieldSuggestions,
-  fieldsOf,
-  selectorKind,
-  optionSuggestions,
-} from "./action-fields.ts";
-import {
-  dashboardSuggestions,
   type DashboardReference,
+  dashboardSuggestions,
 } from "../dashboards/dashboard-suggestions.ts";
-import { actionTarget, type Context } from "./action-position.ts";
-import {
-  fieldSupport,
-  selectedEntities,
-  sharedOptions,
-  targetFields,
-  targetMetadata,
-  type Source,
-} from "./target-fields.ts";
-import { hasEntityOptions } from "./entity-options.ts";
-import { directScript } from "../scripts/identities.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
-import type { PlatformContext } from "./platform-position.ts";
-import { platformSuggestions } from "./platform-suggestions.ts";
-
+import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
+import { directScript } from "../scripts/identities.ts";
 import type { TargetContext } from "../targets/target-position.ts";
 import {
   targetItems,
   targetSuggestions,
 } from "../targets/target-suggestions.ts";
+import {
+  fieldExample,
+  fieldsOf,
+  fieldSuggestions,
+  optionSuggestions,
+  selectorKind,
+} from "./action-fields.ts";
+import { actionTarget, type Context } from "./action-position.ts";
+import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
+import { hasEntityOptions } from "./entity-options.ts";
+import type { PlatformContext } from "./platform-position.ts";
+import { platformSuggestions } from "./platform-suggestions.ts";
+import {
+  fieldSupport,
+  selectedEntities,
+  sharedOptions,
+  type Source,
+  targetFields,
+  targetMetadata,
+} from "./target-fields.ts";
 
 type EditorContext =
   Context | PlatformContext | TargetContext | DashboardReference;

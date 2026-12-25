@@ -1,10 +1,11 @@
 import {
   commands,
-  window,
-  workspace,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -12,7 +13,7 @@ import { docOfLink } from "../hover/linked-doc.ts";
 import { requireSpook } from "../too-old.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { registerTryPanel } from "./panel.ts";
-import { subjectAt, suggestedSubject, type Editor } from "./subject.ts";
+import { type Editor, subjectAt, suggestedSubject } from "./subject.ts";
 
 // The question about the automation or script somebody is in, or whose alias
 // they point at.

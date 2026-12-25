@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 import { energyFields } from "../../../src/editor/dashboards/energy-fields.ts";
 

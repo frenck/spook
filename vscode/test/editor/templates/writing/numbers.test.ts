@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { numberComparisons } from "../../../../src/editor/templates/writing/numbers.ts";
 
 function written(line: string) {

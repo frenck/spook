@@ -1,18 +1,18 @@
 import { t } from "../../i18n.ts";
-import { durationUnits } from "./duration-options.ts";
-import { safeActionExample, safeFormDefault } from "./action-example.ts";
-import { hasEntityOptions } from "./entity-options.ts";
 import { mapping } from "../../protocol/values.ts";
-import { directScript } from "../scripts/identities.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
+import { directScript } from "../scripts/identities.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import {
   excludedFields,
-  inputHint,
-  inputKey,
   type InputField,
   type InputFields,
+  inputHint,
+  inputKey,
 } from "../validation/input-schema.ts";
+import { safeActionExample, safeFormDefault } from "./action-example.ts";
+import { durationUnits } from "./duration-options.ts";
+import { hasEntityOptions } from "./entity-options.ts";
 
 export type Field = {
   id: string;

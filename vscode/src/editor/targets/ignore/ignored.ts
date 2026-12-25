@@ -1,6 +1,6 @@
 import { mapping } from "../../../protocol/values.ts";
 import { mentions } from "../text-edits.ts";
-import { finds, type Finds, type Missing } from "./missing.ts";
+import { type Finds, finds, type Missing } from "./missing.ts";
 
 export const itemKinds = ["automation", "script", "dashboard"] as const;
 export type Item = { kind: (typeof itemKinds)[number]; key: string };

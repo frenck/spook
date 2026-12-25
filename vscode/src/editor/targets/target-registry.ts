@@ -246,6 +246,9 @@ function buildRegistry(raw: unknown) {
         for (const { target } of under("device", "label", id))
           device(target.id);
         for (const { target } of under("area", "label", id)) area(target.id);
+        break;
+      case "entity":
+        break;
     }
     return [...found];
   }

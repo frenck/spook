@@ -1,10 +1,11 @@
 import {
+  type ExtensionContext,
   Hover,
   languages,
   Range,
-  type ExtensionContext,
   type Uri,
 } from "vscode";
+
 import type { Draft } from "../drafts/draft.ts";
 import { aliasPlace } from "../hover/note-hover.ts";
 import type { registerTargetProblems } from "../targets/target-problems.ts";

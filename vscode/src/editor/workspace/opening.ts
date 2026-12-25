@@ -1,14 +1,15 @@
 import { commands, window, workspace } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { showGeneratedDashboard } from "../dashboards/dashboard-browser.ts";
 import {
-  entityReference,
   type DocumentKind,
   type DocumentRef,
   type EditorAPI,
+  entityReference,
 } from "../drafts/draft.ts";
 import type { RunSource } from "../runs/recording.ts";
 import { takingItsTime } from "../taking-its-time.ts";

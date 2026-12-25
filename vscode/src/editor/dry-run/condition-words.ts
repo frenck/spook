@@ -8,7 +8,7 @@ import { text, texts } from "../why/facts.ts";
 import type { Speaker } from "../why/speaker.ts";
 import { nodeAt } from "./config-path.ts";
 import type { Condition, Reason, Run } from "./facts.ts";
-import { mark, told, type Pretended, type Told } from "./told.ts";
+import { mark, type Pretended, type Told, told } from "./told.ts";
 import { written } from "./words.ts";
 
 // Words a condition: whether it passes, what it saw, and what it has to be.

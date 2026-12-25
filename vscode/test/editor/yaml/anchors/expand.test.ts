@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Place } from "../../../../src/editor/yaml/anchors/content.ts";
 import {
   expandAlias,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 const api =

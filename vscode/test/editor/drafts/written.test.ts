@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { writerSince } from "../../../src/editor/drafts/written.ts";
 
 test("a writer counts only for a change that was all theirs", () => {

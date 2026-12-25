@@ -7,17 +7,18 @@ import {
   languages,
   Range,
   Selection,
-  window,
   type TextDocument,
+  window,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import {
+  type ResolveSource,
   selectedSpan,
   yamlSelector,
-  type ResolveSource,
 } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
-import { disabledRows, editableRows, rowEdit, type Operation } from "./plan.ts";
+import { disabledRows, editableRows, type Operation, rowEdit } from "./plan.ts";
 
 const ids: Record<Operation, string> = {
   up: "spook.moveRowUp",

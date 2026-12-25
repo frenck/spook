@@ -8,19 +8,21 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
+
 import { mapping } from "../../../protocol/values.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { commentsIn, type Range } from "./check.ts";
-import { joined, type Edit } from "./edits.ts";
+import { type Edit, joined } from "./edits.ts";
 import {
   fieldLines,
   flowText,
   indented,
   itemLines,
   linesText,
+  type Piece,
   scalarInFlow,
   scalarLines,
   step,
-  type Piece,
 } from "./lines.ts";
 import {
   flowPlaces,
@@ -29,15 +31,14 @@ import {
   listIndentIn,
   placesIn,
   trimmedEnd,
-  valueStart,
   type Unit,
+  valueStart,
 } from "./places.ts";
-import { planChange, type Entry, type Plan } from "./plan.ts";
+import { type Entry, type Plan, planChange } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import { dropFields, flowEdits, itemEdits, type Row } from "./row-edits.ts";
 import type { Part, Shown } from "./shown.ts";
 import { pieceOf, sourcesIn } from "./sources.ts";
-import { lineStart } from "../../yaml/lines.ts";
 
 export type TextChange = {
   edits: Edit[];

@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { automationSlots } from "../automations/automation-rows.ts";
 import {
   automations,

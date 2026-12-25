@@ -1,7 +1,7 @@
-import { t } from "../../../i18n.ts";
 import type { Remote } from "../../../connection/session.ts";
-import type { Flow } from "../../navigation/script-calls.ts";
+import { t } from "../../../i18n.ts";
 import { editorError } from "../../../protocol/client.ts";
+import type { Flow } from "../../navigation/script-calls.ts";
 import { WorkspaceIndex } from "../../workspace/workspace-model.ts";
 
 // The one definition around the cursor, and whether its ID says which one it is.

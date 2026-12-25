@@ -1,8 +1,9 @@
-import { t } from "../i18n.ts";
 import * as vscode from "vscode";
+
+import { t } from "../i18n.ts";
+import { manualAddress } from "./address.ts";
 import { homeURL, IngressAddressError, studioHome } from "./home.ts";
 import { whereIs } from "./home-name.ts";
-import { manualAddress } from "./address.ts";
 
 // Browser navigation and Supervisor authentication have separate destinations.
 // Only a user setting may provide the app's public browser address.

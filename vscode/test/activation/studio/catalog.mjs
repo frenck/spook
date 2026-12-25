@@ -1,7 +1,8 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chooseFix, reviewFix } from "../review.mjs";
+
 import { openFile } from "../palette.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 
 const file = "offline-catalog.yaml";
 

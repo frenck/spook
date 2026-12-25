@@ -6,7 +6,8 @@ import {
   Range,
   WorkspaceEdit,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+
+import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import { sectionEditable } from "../configuration/sections.ts";
 import { scriptCallFix } from "./call-style.ts";
 

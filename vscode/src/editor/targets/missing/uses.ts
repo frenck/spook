@@ -1,12 +1,13 @@
 import { isMap, isNode, parseDocument, visit, type YAMLMap } from "yaml";
+
 import { countText, listText, t } from "../../../i18n.ts";
 import { automationSlots } from "../../automations/automation-rows.ts";
-import { placeholders } from "../../configuration/tags.ts";
 import {
+  type Section,
   sections,
   sectionYaml,
-  type Section,
 } from "../../configuration/sections.ts";
+import { placeholders } from "../../configuration/tags.ts";
 import { cardSlots } from "../../dashboards/card-position.ts";
 import { safeMaps } from "../../dashboards/reference-source.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";

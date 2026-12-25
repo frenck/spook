@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
+
 import manifest from "../../package.json" with { type: "json" };
 import { buildFileIcons } from "../../themes/file-icons.mjs";
 

@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { isPlain } from "../yaml/plain.ts";

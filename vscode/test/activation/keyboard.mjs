@@ -1,5 +1,4 @@
 import manifest from "../../package.json" with { type: "json" };
-
 import messages from "../../package.nls.json" with { type: "json" };
 import { runCommand } from "./palette.mjs";
 

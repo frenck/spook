@@ -1,8 +1,9 @@
-import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import { xrayReferences } from "../../../../src/editor/explore/xray/references.ts";
+import { useDutch } from "../../../dutch.ts";
 
 const id = "script.lights";
 const thing = { entity_id: id, device_id: "a".repeat(32) };

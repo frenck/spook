@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { planChanges } from "../../../../src/editor/targets/refactor/plan.ts";
 
 const ref = { kind: "entity", id: "light.old", start: 0, end: 9 } as const;

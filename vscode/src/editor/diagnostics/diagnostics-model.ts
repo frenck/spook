@@ -1,20 +1,20 @@
+import { validLinkId } from "../../connection/entity-link.ts";
 import {
   compareText,
   countText,
   locale as displayLocale,
   t,
 } from "../../i18n.ts";
-import type { DocumentRef } from "../drafts/draft.ts";
-import { validLinkId } from "../../connection/entity-link.ts";
+import { mapping } from "../../protocol/values.ts";
 import { configuration } from "../configuration/paths.ts";
+import type { DocumentRef } from "../drafts/draft.ts";
 import {
   locationLabel,
   repairFile,
-  yamlLocations,
-  yamlLocation,
   type YamlLocation,
+  yamlLocation,
+  yamlLocations,
 } from "./locations.ts";
-import { mapping } from "../../protocol/values.ts";
 import { clip, headline, redact, safeLink } from "./redaction.ts";
 
 // Home Assistant keeps at most 50 log entries by default and can be told to
@@ -28,7 +28,7 @@ const exceptionLimit = 12_000;
 // Home Assistant has nothing below a warning. A note is only there to be read.
 export type Severity = "critical" | "error" | "warning" | "note";
 
-export interface Repair {
+export type Repair = {
   key: string;
   domain: string;
   issueId: string;
@@ -45,9 +45,9 @@ export interface Repair {
   link?: string;
   // The integration the repair is about, only when it is a real domain.
   integration?: string;
-}
+};
 
-export interface LogEntry {
+export type LogEntry = {
   key: string;
   level: string;
   logger: string;
@@ -58,15 +58,15 @@ export interface LogEntry {
   count: number;
   first?: number;
   last?: number;
-}
+};
 
 export type Section<T> =
   { status: "ready"; items: T[] } | { status: "unavailable"; reason: string };
 
-export interface Snapshot {
+export type Snapshot = {
   repairs: Section<Repair>;
   logs: Section<LogEntry>;
-}
+};
 
 // How far back a log entry may have last happened and still be shown.
 // Repairs have no such filter: one from last month is as broken as today's.
@@ -79,7 +79,7 @@ export const logPeriods: Record<LogPeriod, { label: string; span: number }> = {
   "24h": { label: "Last 24 hours", span: 24 * 60 * 60_000 },
 };
 
-export interface Filters {
+export type Filters = {
   // Hides warnings in both repairs and logs.
   errorsOnly: boolean;
   ignored: boolean;
@@ -87,7 +87,7 @@ export interface Filters {
   // Absent means any time.
   period?: LogPeriod;
   integration?: string;
-}
+};
 
 export const noFilters: Filters = {
   errorsOnly: false,

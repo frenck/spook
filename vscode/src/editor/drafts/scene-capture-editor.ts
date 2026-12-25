@@ -1,15 +1,16 @@
-import { t } from "../../i18n.ts";
-import { SpookTooOld } from "../too-old.ts";
-import { window, Selection } from "vscode";
+import { Selection, window } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import type { DraftFiles } from "../workspace/draft-files.ts";
+import { t } from "../../i18n.ts";
 import { entityCatalog } from "../home/entities.ts";
 import { leftOut } from "../scenes/left-out.ts";
 import { roomNow } from "../scenes/room.ts";
+import { SpookTooOld } from "../too-old.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import { canCreate } from "./create.ts";
 import { mergeScene, sceneStates } from "./scene-capture.ts";
 import { starter } from "./starter.ts";
-import { canCreate } from "./create.ts";
 
 export async function captureScene(
   remote: Remote,

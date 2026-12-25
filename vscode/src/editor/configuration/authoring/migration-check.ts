@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
-import { isMap, isScalar, isSeq } from "yaml";
-import type { HomeData } from "../../home/home-data.ts";
 import type { TextDocument } from "vscode";
+import { isMap, isScalar, isSeq } from "yaml";
+
+import { t } from "../../../i18n.ts";
+import type { HomeData } from "../../home/home-data.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
-import type { ConfigurationSource } from "../workspace.ts";
 import { configurationYaml } from "../sections.ts";
+import type { ConfigurationSource } from "../workspace.ts";
 import {
   catalogVersion,
   integrationRoots,
   platformDomains,
 } from "./integration-scopes.ts";
-import platforms from "./platform-migrations.json" with { type: "json" };
 import history from "./migrations.json" with { type: "json" };
+import platforms from "./platform-migrations.json" with { type: "json" };
 
 type Migration = {
   version: string;

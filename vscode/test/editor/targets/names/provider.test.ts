@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { InlayHint, TextDocument } from "vscode";
+
 import type { Away } from "../../../../src/connection/away.ts";
 import { lineEnds } from "../../../../src/editor/live/line-ends.ts";
 import type { registerTargetProblems } from "../../../../src/editor/targets/target-problems.ts";

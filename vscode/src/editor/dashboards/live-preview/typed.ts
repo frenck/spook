@@ -1,4 +1,5 @@
-import { isMap, isNode, isScalar, isSeq, type Document } from "yaml";
+import { type Document, isMap, isNode, isScalar, isSeq } from "yaml";
+
 import type { Edit } from "./edits.ts";
 
 // An edit that puts back what was there before.
@@ -6,7 +7,7 @@ export type Back = Edit & { isBack?: true };
 
 // What somebody typed, one after the other. Each one counts in the text that
 // the ones before it left behind.
-export type Typed = readonly Edit[];
+type Typed = readonly Edit[];
 
 // The same edit in the text of now. Nothing when somebody typed in it, or
 // right against it: only they know what it has to be then.

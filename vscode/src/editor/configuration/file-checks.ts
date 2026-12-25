@@ -5,13 +5,14 @@ import {
   Range,
   type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { configurationTriggerIssues } from "../automations/trigger-tools.ts";
 import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
 import { documentAnchors } from "../yaml/anchors/index.ts";
 import { hasYamlExtension } from "../yaml/anchors/navigation.ts";
-import { syntaxProblem, type Problem } from "../yaml/diagnostics.ts";
+import { type Problem, syntaxProblem } from "../yaml/diagnostics.ts";
 import { problemDiagnostic } from "../yaml/problem-diagnostic.ts";
 import { authoring } from "./authoring/analysis.ts";
 import { integrationProblems } from "./authoring/integration-problems.ts";

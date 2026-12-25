@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate as flush } from "node:timers/promises";
+
 import type { ExtensionContext, TreeItem } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
@@ -748,7 +750,7 @@ test("an answer that went stale while states loaded is dropped", async (t) => {
         return [];
       }),
       current: () => doc.version === version,
-    } as CompletionSource;
+    };
   });
   h.activate(doc);
   await h.ready();
@@ -767,16 +769,12 @@ test("an answer that is already stale keeps the outline on screen", async (t) =>
   h.activate(doc);
   await h.ready();
 
-  h.sources.set(
-    doc,
-    () =>
-      ({
-        text: doc.getText(),
-        start: 0,
-        kind: "automation",
-        current: () => false,
-      }) as CompletionSource,
-  );
+  h.sources.set(doc, () => ({
+    text: doc.getText(),
+    start: 0,
+    kind: "automation",
+    current: () => false,
+  }));
   h.emit("edit", { document: doc, contentChanges: [{}] });
   await h.settle();
 
@@ -1394,7 +1392,7 @@ test("open the exact recent run, follow a resolved target and discard stale rows
   await h.ready();
   assert.ok(stopped > 0);
   assert.equal(h.find("Recent runs"), undefined);
-  await h.registered.get(old.command)!(...old.arguments!);
+  await h.registered.get(old.command)!(...old.arguments);
   assert.deepEqual(opened, ["123"]);
 });
 

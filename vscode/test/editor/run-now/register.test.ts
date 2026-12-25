@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
+
 import { waitFor } from "../../wait-for.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 

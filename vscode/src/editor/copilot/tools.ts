@@ -1,15 +1,11 @@
-import { editorToolsEnabled } from "./chat.ts";
-import { prepareReplacement } from "./replacement.ts";
-import { impact, projectHealth } from "./impact.ts";
-import { automationScenario, behaviorDiff } from "./behavior.ts";
-import { projectSummary } from "./project.ts";
-import { isMap, isSeq, LineCounter } from "yaml";
 import * as vscode from "vscode";
+import { isMap, isSeq, LineCounter } from "yaml";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { cleanupProblems } from "../cleanup/analysis.ts";
-import { isPrivateFile } from "../configuration/private-file.ts";
 import { flowContext } from "../configuration/package-scope.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
 import {
   configurationYaml,
   documentSections,
@@ -17,12 +13,16 @@ import {
 import type { ConfigurationSource } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { diagnostics } from "../yaml/diagnostics.ts";
-
+import { automationScenario, behaviorDiff } from "./behavior.ts";
+import { editorToolsEnabled } from "./chat.ts";
+import { impact, projectHealth } from "./impact.ts";
+import { projectSummary } from "./project.ts";
+import { prepareReplacement } from "./replacement.ts";
 import {
   draftDiff,
   selection,
-  traceSummary,
   type Snapshot,
+  traceSummary,
 } from "./summaries.ts";
 
 type Editor = {

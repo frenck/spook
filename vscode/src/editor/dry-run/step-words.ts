@@ -17,7 +17,7 @@ import {
   type Value,
   type Verdict,
 } from "./facts.ts";
-import { mark, told, type Pretended, type Told } from "./told.ts";
+import { mark, type Pretended, type Told, told } from "./told.ts";
 import { lasting, reasonWords, written } from "./words.ts";
 
 type Entity = Verdict & { id: string };
@@ -100,8 +100,9 @@ export function stepWords({
         return t("Would lock {0}.", targets);
       case "unlocked":
         return t("Would unlock {0}.", targets);
+      default:
+        return t("Would change {0} to {1}.", targets, speak.state(id, state));
     }
-    return t("Would change {0} to {1}.", targets, speak.state(id, state));
   }
 
   function isNow(id: string, state: string | undefined) {
@@ -120,8 +121,9 @@ export function stepWords({
         return t("It is locked now.");
       case "unlocked":
         return t("It is unlocked now.");
+      default:
+        return t("Now: {0}.", speak.state(id, state));
     }
-    return t("Now: {0}.", speak.state(id, state));
   }
 
   function isAlready(id: string, state: string | undefined) {
@@ -140,6 +142,8 @@ export function stepWords({
           return t("{0} is locked already.", speak.entity(id));
         case "unlocked":
           return t("{0} is unlocked already.", speak.entity(id));
+        default:
+          break;
       }
     return t(
       "Nothing changes for {0}. Already so: {1}.",
@@ -437,12 +441,13 @@ export function stepWords({
           "Would repeat this until its conditions pass: {0} time.",
           "Would repeat this until its conditions pass: {0} times.",
         );
+      default:
+        return countText(
+          times,
+          "Would do this {0} time.",
+          "Would do this {0} times.",
+        );
     }
-    return countText(
-      times,
-      "Would do this {0} time.",
-      "Would do this {0} times.",
-    );
   }
 
   function loop(step: Loop): Told {

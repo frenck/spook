@@ -1,4 +1,4 @@
-import { studioHome, type Address } from "../connection/home.ts";
+import { type Address, studioHome } from "../connection/home.ts";
 
 type Grant = { accessToken: string; invalidate(): void };
 export type RepairRequest = (

@@ -1,8 +1,9 @@
-import { window, type TextDocument, Range } from "vscode";
+import { Range, type TextDocument, window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { parseDraft, render, type Draft } from "../drafts/draft.ts";
+import { type Draft, parseDraft, render } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
 import { around, type Span } from "../dry-run/lines.ts";
 import { listOf } from "../runs/list-of.ts";

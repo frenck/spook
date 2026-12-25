@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { linkedData } from "../../../src/editor/configuration/linked-data.ts";
-import { homeData } from "../../../src/editor/home/home-data.ts";
-import { sections } from "../../../src/editor/configuration/sections.ts";
+
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import { suggestions } from "../../../src/editor/completion/suggestions.ts";
+import { linkedData } from "../../../src/editor/configuration/linked-data.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 
 function fixture() {
   const calls: unknown[] = [];

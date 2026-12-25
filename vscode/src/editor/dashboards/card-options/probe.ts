@@ -1,4 +1,5 @@
 import { isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { referenceSource } from "../reference-source.ts";
 // A card value can also occur in a flow list, or before the card's type.
 // Probe the exact scalar, leaving sibling values intact for deduplication.
@@ -11,12 +12,12 @@ export function probeOption<Slot extends { map: YAMLMap }>(
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
   const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
   const match =
-    /(?:^ *(?:- +)?|[{,\[] *)(?:(["']?)([\w-]+)\1 *:( *))?(["']?)([\w.-]*)$/.exec(
+    /(?:^ *(?:- +)?|[{,[] *)(?:(["']?)([\w-]+)\1 *:( *))?(["']?)([\w.-]*)$/.exec(
       before,
     );
   if (!match) return;
   const [, , field, gap, quote, left] = match;
-  if (field ? !keys.has(field) : !/(?:- +|[\[,] *)["']?[\w.-]*$/.test(before))
+  if (field ? !keys.has(field) : !/(?:- +|[[,] *)["']?[\w.-]*$/.test(before))
     return;
   if (quote && gap === "") return;
   const start = offset - left.length;

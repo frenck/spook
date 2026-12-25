@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
+
+import type { Address } from "../../../src/connection/home.ts";
+import { type Remote, Session } from "../../../src/connection/session.ts";
 import { documentItems, editorAPI } from "../../../src/editor/drafts/api.ts";
 import { Draft, entityReference } from "../../../src/editor/drafts/draft.ts";
-import { Session, type Remote } from "../../../src/connection/session.ts";
 
 function fixture(
   home: string,
@@ -74,7 +75,7 @@ test("a draft cannot follow the connection to another home", async () => {
       fields: { key: "same-id", revision: "base", config: { alias: "Hall" } },
     },
   ]);
-  session.disconnect();
+  void session.disconnect();
   assert.throws(() => save(second.remote.home), /Connect to/);
 });
 
@@ -87,7 +88,7 @@ test("failed switches and unrelated sign-outs keep the active connection", async
       throw new Error("offline");
     }),
   );
-  session.disconnect("https://two.example/");
+  void session.disconnect("https://two.example/");
   assert.equal(session.current, remote);
   assert.equal(closed(), false);
 });

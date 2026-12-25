@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { themeColorOffsets } from "../../../src/editor/yaml/theme-colors.ts";
 
 function check(text: string, area: string | undefined, values: string[]) {

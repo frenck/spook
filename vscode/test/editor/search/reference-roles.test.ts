@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import { referenceRoles } from "../../../src/editor/search/reference-roles.ts";
 

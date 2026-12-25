@@ -8,7 +8,7 @@ import { entityMatch, type Match } from "../entity-filter.ts";
 import type { Inventory } from "../target-health.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { MissingItem } from "./items.ts";
-import { inField, placeOf, type Place } from "./uses.ts";
+import { inField, type Place, placeOf } from "./uses.ts";
 
 // What a place takes: an entity filter like the one of an action, a number,
 // or a device with triggers, conditions or actions of an integration.
@@ -97,6 +97,8 @@ function needOf(
       return row.has("attribute") || row.has("value_template")
         ? undefined
         : { number: true };
+    default:
+      return;
   }
 }
 

@@ -1,8 +1,9 @@
-import { useDutch } from "../../dutch.ts";
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { useDutch } from "../../dutch.ts";
 import { pickEntity, window } from "./quick-pick-host.ts";
 
 const script: Leaf = {

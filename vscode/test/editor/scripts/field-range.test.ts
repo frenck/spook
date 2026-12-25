@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { scriptFieldRange } from "../../../src/editor/scripts/field-range.ts";
 
 test("scriptFieldRange finds the exact key inside root fields", () => {

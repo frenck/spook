@@ -5,8 +5,9 @@ import {
   SemanticTokensLegend,
   workspace,
 } from "vscode";
-import { flowContext } from "../package-scope.ts";
+
 import type { ConfigurationFile } from "../file-providers.ts";
+import { flowContext } from "../package-scope.ts";
 import { templateTokens, tokenTypes } from "./tokens.ts";
 
 export function registerConfigurationHighlighting(local?: ConfigurationFile) {

@@ -1,4 +1,3 @@
-import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -8,6 +7,8 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import type { Analysis, Section } from "./types.ts";
 
 const vocabulary = {

@@ -1,8 +1,9 @@
-import { t } from "../i18n.ts";
-import { homeAddress, homeName } from "./home-name.ts";
-import { browserHome } from "./browser.ts";
 import { env, Uri, window } from "vscode";
+
+import { t } from "../i18n.ts";
 import type { SetupIssue } from "../protocol/setup.ts";
+import { browserHome } from "./browser.ts";
+import { homeAddress, homeName } from "./home-name.ts";
 
 const integration = "config/integrations/integration?domain=spook";
 const steps = {

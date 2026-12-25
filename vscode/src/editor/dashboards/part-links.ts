@@ -1,9 +1,10 @@
 import { isMap, isScalar, isSeq } from "yaml";
-import { navigationPath } from "./dashboard-routes.ts";
-import { referenceSource } from "./reference-source.ts";
+
 import { dashboardCalls } from "./dashboard-calls.ts";
 import { navigationSlots } from "./dashboard-position.ts";
+import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardCards, opaque } from "./layout.ts";
+import { referenceSource } from "./reference-source.ts";
 
 type PartLink = {
   kind: "action" | "navigation" | "theme";

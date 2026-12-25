@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
-import { ruleList, timeUnit, weekdays, weekdayNames } from "./rule-format.ts";
 import type { YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { ruleList, timeUnit, weekdayNames, weekdays } from "./rule-format.ts";
 import { entity, literal, scalar, validKeys, values } from "./state-config.ts";
 
 export const clock = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;

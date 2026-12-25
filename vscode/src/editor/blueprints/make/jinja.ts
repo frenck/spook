@@ -3,7 +3,7 @@ import { everyTag, identifier } from "../../templates/tags.ts";
 // The words of a template, as far as Spook needs them to put a variable where
 // an ID was written.
 
-export type Word = {
+type Word = {
   kind: "string" | "name" | "number" | "sign";
   start: number;
   end: number;
@@ -39,7 +39,7 @@ function kindOf(text: string): Word["kind"] {
   return /^\d/.test(text) ? "number" : "sign";
 }
 
-export type Literal = {
+type Literal = {
   value: string;
   start: number;
   end: number;

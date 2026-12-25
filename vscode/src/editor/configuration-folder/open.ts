@@ -1,12 +1,13 @@
 import {
   commands,
   env,
+  type ExtensionContext,
   TabInputWebview,
   UIKind,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
 import { studioHome } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -14,8 +15,8 @@ import { t } from "../../i18n.ts";
 import { showFailure } from "../open-update.ts";
 import {
   configurationRoot,
-  mountedFolder,
   keepFolder,
+  mountedFolder,
 } from "../workspace/home-workspace.ts";
 import { listFolders, Refused } from "./protocol.ts";
 import { fileError } from "./reasons.ts";

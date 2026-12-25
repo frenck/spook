@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { detailHtml } from "../../../src/editor/diagnostics/detail.ts";
 import type { RepairStep } from "../../../src/editor/diagnostics/repair-flow.ts";
 import { pageScript } from "../page-script.ts";

@@ -1,8 +1,9 @@
+import { window, workspace, type WorkspaceFolder } from "vscode";
+
+import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
 import { tellTooOld } from "../open-update.ts";
-import { window, workspace, type WorkspaceFolder } from "vscode";
 import { devices } from "./devices.ts";
-import type { Remote } from "../../connection/session.ts";
 import { findFirmware, firmwareName } from "./files.ts";
 import { nodeName } from "./identity.ts";
 

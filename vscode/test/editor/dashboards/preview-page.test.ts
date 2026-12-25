@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { pageScript } from "../page-script.ts";
+
 import { previewPage } from "../../../src/editor/dashboards/preview-page.ts";
+import { pageScript } from "../page-script.ts";
 
 test("dashboard live packets write only changed labels, values and status", () => {
   const writes: string[] = [];

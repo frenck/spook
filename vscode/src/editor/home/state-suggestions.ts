@@ -1,4 +1,4 @@
-import { stateChoices, stateList, type Entity } from "./entities.ts";
+import { type Entity, stateChoices, stateList } from "./entities.ts";
 import type { HomeData } from "./home-data.ts";
 
 // Different device classes can use the same raw state for different meanings.

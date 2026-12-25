@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+
 import { runCommand } from "../palette.mjs";
 
 export async function checkLostReply(page, home, journal, kind) {

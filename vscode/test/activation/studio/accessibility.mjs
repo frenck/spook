@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
 import { menuAction } from "../keyboard.mjs";
 import { runCommand } from "../palette.mjs";
 

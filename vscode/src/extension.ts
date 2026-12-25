@@ -1,51 +1,53 @@
 import "./initialize-i18n.ts";
-import { t } from "./i18n.ts";
-import { note, openLog } from "./log.ts";
-import { initializeGhosts } from "./pages/ghost.ts";
-import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
-import { welcomePage } from "./connection/welcome.ts";
-import { manualAddress } from "./connection/address.ts";
+
+import { commands, type ExtensionContext, Uri, window } from "vscode";
+
 import { accountGuard } from "./connection/account.ts";
 import { askAccount } from "./connection/account-question.ts";
+import { manualAddress } from "./connection/address.ts";
+import { showAgentTools, showAssistance } from "./connection/assistance.ts";
 import type { Away } from "./connection/away.ts";
-import { connectionStatus } from "./connection/status-bar.ts";
-import { registerWebHandoff } from "./web/handoff.ts";
-import { registerWebSignIn } from "./web/sign-in.ts";
-import { homeMenu } from "./connection/menu.ts";
-import { recentDocuments } from "./editor/workspace/recent.ts";
-import { showAssistance, showAgentTools } from "./connection/assistance.ts";
-import { showMcpStatus, firstMcpSetup } from "./connection/mcp/status.ts";
-import { registerMcp } from "./connection/mcp/provider.ts";
-import { openHomeTab } from "./connection/integrated-browser.ts";
 import { openHome } from "./connection/browser.ts";
+import {
+  connectionController,
+  type ConnectionHost,
+} from "./connection/controller.ts";
 import { registerConnectionDetails } from "./connection/details/commands.ts";
 import {
   connectionFacts,
   registerProblemReport,
   whereItRuns,
 } from "./connection/details/problem.ts";
-import {
-  connectionController,
-  type ConnectionHost,
-} from "./connection/controller.ts";
-import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
-import { commands, Uri, window, type ExtensionContext } from "vscode";
-import type { Remote } from "./connection/session.ts";
-import { studioHome, type Home } from "./connection/home.ts";
+import { type Home, studioHome } from "./connection/home.ts";
 import { homeName, onHomeNames } from "./connection/home-name.ts";
+import { openHomeTab } from "./connection/integrated-browser.ts";
 import { joinedHomes } from "./connection/joined.ts";
+import { registerMcp } from "./connection/mcp/provider.ts";
+import { firstMcpSetup, showMcpStatus } from "./connection/mcp/status.ts";
+import { homeMenu } from "./connection/menu.ts";
+import type { Remote } from "./connection/session.ts";
+import { connectionStatus } from "./connection/status-bar.ts";
+import { welcomePage } from "./connection/welcome.ts";
+import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
 import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
+import { registerDocuments } from "./editor/documents.ts";
+import { editorAPI } from "./editor/drafts/api.ts";
+import type { DocumentKind } from "./editor/drafts/draft.ts";
+import { versionKeeper } from "./editor/drafts/history/keeper.ts";
+import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
+import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
 import { chooseDocument } from "./editor/workspace/choose-document.ts";
 import {
   configurationScheme,
   workspaceHome,
 } from "./editor/workspace/home-workspace.ts";
-import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
-import { registerDocuments } from "./editor/documents.ts";
-import type { DocumentKind } from "./editor/drafts/draft.ts";
-import { versionKeeper } from "./editor/drafts/history/keeper.ts";
-import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
-import { editorAPI } from "./editor/drafts/api.ts";
+import { recentDocuments } from "./editor/workspace/recent.ts";
+import { t } from "./i18n.ts";
+import { note, openLog } from "./log.ts";
+import { initializeGhosts } from "./pages/ghost.ts";
+import { registerWebHandoff } from "./web/handoff.ts";
+import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
+import { registerWebSignIn } from "./web/sign-in.ts";
 
 // What a menu or a button can offer, and what the Spook of the home has to know
 // for that.

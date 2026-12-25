@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -7,10 +6,12 @@ import {
   languages,
   Range,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import {
-  yamlSelector,
-  type ResolveSource,
   type CompletionSource,
+  type ResolveSource,
+  yamlSelector,
 } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { cardImage } from "../hover/hover-markdown.ts";

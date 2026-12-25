@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { InputBoxOptions, QuickPickItem } from "vscode";
-import { homeURL, type Home } from "../../src/connection/home.ts";
+
+import { type Home, homeURL } from "../../src/connection/home.ts";
 
 const stub =
   "data:text/javascript," +

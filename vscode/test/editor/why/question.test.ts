@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { whyQuestion } from "../../../src/editor/why/question.ts";
 
 test("the question follows what it is and how it is", () => {

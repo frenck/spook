@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   FileType,
   Range,
@@ -8,13 +7,15 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 import { isMap, isScalar } from "yaml";
+
+import { t } from "../../i18n.ts";
 import type { YamlLocation } from "../diagnostics/locations.ts";
-import { configurationYaml } from "./sections.ts";
 import { resolvePath } from "./paths.ts";
+import { configurationYaml } from "./sections.ts";
 import {
+  type configurationProjects,
   folderOf,
   projectUri,
-  type configurationProjects,
 } from "./workspace.ts";
 
 export async function openReportedLocation(

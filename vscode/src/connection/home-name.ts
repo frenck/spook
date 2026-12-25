@@ -1,12 +1,12 @@
 import { shorten } from "../editor/drafts/shorten.ts";
 import { t } from "../i18n.ts";
 import {
+  type Address,
   confirmationAddress,
   displayName,
+  type Home,
   homeHost,
   homeURL,
-  type Address,
-  type Home,
 } from "./home.ts";
 
 // What a home is called. There is one rule, and every text uses it: the name,

@@ -1,7 +1,8 @@
-import { syntaxMessage } from "../../yaml/syntax-message.ts";
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
-import { referenceTags } from "../tags.ts";
+
 import type { Span } from "../../yaml/spans.ts";
+import { syntaxMessage } from "../../yaml/syntax-message.ts";
+import { referenceTags } from "../tags.ts";
 
 export type Shape = Span & {
   kind: "mapping" | "list" | "scalar" | "empty" | "unknown" | "include";

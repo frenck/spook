@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { withoutTabs } from "../../../../src/editor/yaml/rewrite/tabs.ts";
 
 test("tabs become spaces, also when one hides the next", () => {

@@ -1,6 +1,6 @@
 import { fieldKey } from "../completion/completion-items.ts";
-import { targetSlot } from "../target-insertion/target-slot.ts";
 import type { CompletionSource } from "../completion/source.ts";
+import { targetSlot } from "../target-insertion/target-slot.ts";
 import type { Details } from "./action-model.ts";
 
 type Inputs = Omit<Details, "card">;
@@ -40,7 +40,7 @@ export function actionInputs(
     for (const { id } of required)
       lines.push("  " + fieldKey(id) + ": $" + ++index);
   }
-  if (details.response) lines.push("response_variable: $" + ++index);
+  if (details.response) lines.push("response_variable: $" + (index + 1));
   return lines;
 }
 

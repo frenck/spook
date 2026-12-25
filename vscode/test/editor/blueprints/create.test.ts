@@ -1,11 +1,13 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { QuickPickItem } from "vscode";
+import { parse } from "yaml";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { BlueprintKind } from "../../../src/editor/blueprints/catalog.ts";
-import { parse } from "yaml";
+import { useDutch } from "../../dutch.ts";
 
 const stub =
   "data:text/javascript," + encodeURIComponent("export const window={};");
@@ -129,7 +131,7 @@ test("without required inputs, leave an empty map and focus the alias", async ()
   });
   const draft = await run();
   assert.ok(draft);
-  assert.match(draft.text, /\n  input: \{\}\n$/);
+  assert.match(draft.text, /\n {2}input: \{\}\n$/);
   assert.equal(draft.offset, draft.text.indexOf("\n"));
   assert.deepEqual(parse(draft.text), {
     alias: name,

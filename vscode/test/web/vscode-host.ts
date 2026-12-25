@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+
 import type { ExtensionContext } from "vscode";
 
 // A stand-in for the editor, just enough for the web sign-in. The module the

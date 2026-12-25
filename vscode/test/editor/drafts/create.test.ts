@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   createDocument,
   dashboardPath,
-  suggestedPath,
   newConfig,
+  suggestedPath,
 } from "../../../src/editor/drafts/create.ts";
 
 function fixture(kind: string, ...results: unknown[]) {

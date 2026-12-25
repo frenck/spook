@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, Pair, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { cardAt, matchesDashboardYaml, span, viewLayout } from "./cards.ts";
 
 type Source = NonNullable<ReturnType<typeof cardAt>>;

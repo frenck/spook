@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { initializeTranslations } from "../../../../src/i18n.ts";
 
 test("selector documentation localizes labels and keeps YAML identifiers", async () => {

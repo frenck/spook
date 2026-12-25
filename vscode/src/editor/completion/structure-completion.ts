@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -6,14 +5,16 @@ import {
   SnippetString,
   type TextDocument,
 } from "vscode";
-import type { DocumentKind } from "../drafts/draft.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { structurePosition } from "./structure-position.ts";
-import { fieldHelp, fieldKeys, noteHelp } from "../hover/structure-hover.ts";
+
+import { t } from "../../i18n.ts";
 import { selectorHelp } from "../configuration/blueprints/selector-help.ts";
 import { selectorCard } from "../configuration/blueprints/selector-items.ts";
 import { offersValues } from "../configuration/blueprints/selector-values.ts";
+import type { DocumentKind } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { fieldHelp, fieldKeys, noteHelp } from "../hover/structure-hover.ts";
 import { structureCatalog, structureSuggestions } from "./structure.ts";
+import { structurePosition } from "./structure-position.ts";
 
 let offlineCatalog: ReturnType<typeof structureCatalog>;
 

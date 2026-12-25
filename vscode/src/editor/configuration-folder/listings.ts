@@ -16,7 +16,7 @@ const systemNames = new Set([".HA_VERSION", ".ha_run.lock"]);
 export const isSystemFile = (path: string, { closed }: Entry) =>
   closed === "settings" || closed === "database" || systemNames.has(path);
 
-export type Known = {
+type Known = {
   marker: string;
   entries: Map<string, Entry>;
   // More than the home lists.

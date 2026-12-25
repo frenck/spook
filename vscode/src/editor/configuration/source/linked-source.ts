@@ -1,11 +1,12 @@
 import { Location, Range, workspace, type WorkspaceFolder } from "vscode";
-import { registryIdentity } from "../../navigation/entities/identity.ts";
+
 import type { Remote } from "../../../connection/session.ts";
 import type { DocumentRef } from "../../drafts/draft.ts";
+import { registryIdentity } from "../../navigation/entities/identity.ts";
 import {
+  type configurationProjects,
   folderOf,
   projectUri,
-  type configurationProjects,
 } from "../workspace.ts";
 
 export function linkedSource(
@@ -54,7 +55,9 @@ export function linkedSource(
     const dashboards =
       ref.kind === "dashboard"
         ? await Promise.all(
-            loaded.map((project) => project?.data.dashboardSource(ref.id)),
+            loaded.map(async (project) =>
+              project?.data.dashboardSource(ref.id),
+            ),
           )
         : [];
     if (!workspace.isTrusted || current() !== remote) return;

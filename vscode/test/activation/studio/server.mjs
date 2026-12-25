@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
-import { join, resolve } from "node:path";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { setTimeout as delay } from "node:timers/promises";
-import { availablePort } from "../web/home/assistant.mjs";
-import { captureFailure } from "../failure.mjs";
-import { ingress } from "./ingress.mjs";
-import { mixedSecret } from "../adoption/mixed.mjs";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+import { mixedSecret } from "../adoption/mixed.mjs";
+import { captureFailure } from "../failure.mjs";
+import { availablePort } from "../web/home/assistant.mjs";
+import { ingress } from "./ingress.mjs";
 
 // Check every destination, including transient redirects and popup fragments.
 // Retain only the outcome so a failure cannot print the offending URL.

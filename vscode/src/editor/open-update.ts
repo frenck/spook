@@ -1,8 +1,9 @@
-import { t } from "../i18n.ts";
 import * as vscode from "vscode";
+
 import { browserHome } from "../connection/browser.ts";
 import type { Remote } from "../connection/session.ts";
-import { SpookTooOld, tooOldMessage, type Feature } from "./too-old.ts";
+import { t } from "../i18n.ts";
+import { type Feature, SpookTooOld, tooOldMessage } from "./too-old.ts";
 
 const told = new WeakSet<Remote["client"]>();
 

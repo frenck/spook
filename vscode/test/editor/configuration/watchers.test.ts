@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import type { TextDocument, WorkspaceFolder } from "vscode";
 
 const api =

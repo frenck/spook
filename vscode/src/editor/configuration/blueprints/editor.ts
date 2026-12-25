@@ -1,71 +1,72 @@
-import { t } from "../../../i18n.ts";
-import { display } from "../../explore/inspection/attributes.ts";
-import {
-  selectorHover,
-  selectorKeyItems,
-  selectorValueItems,
-} from "./selector-items.ts";
-import { selectorProblems } from "./selector-problems.ts";
-import { inputHover } from "./input-hover.ts";
 import {
   CodeAction,
   CodeActionKind,
   CodeActionTriggerKind,
-  SnippetTextEdit,
-  SnippetString,
-  WorkspaceEdit,
   CompletionItem,
   CompletionItemKind,
   Diagnostic,
   DiagnosticSeverity,
+  type DocumentSelector,
+  type ExtensionContext,
   Hover,
   languages,
   Location,
   MarkdownString,
   Position,
   Range,
-  workspace,
-  type ExtensionContext,
+  SnippetString,
+  SnippetTextEdit,
   type TextDocument,
-  type DocumentSelector,
   type Uri,
+  workspace,
+  WorkspaceEdit,
 } from "vscode";
-import {
-  projectUri,
-  type ConfigurationSource,
-  type configurationProjects,
-} from "../workspace.ts";
+
+import { t } from "../../../i18n.ts";
 import { localPathCompletions } from "../../blueprints/authoring.ts";
 import {
   inventoryKind,
   valueCompletions,
 } from "../../blueprints/value-suggestions.ts";
+import { display } from "../../explore/inspection/attributes.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import type { Span } from "../../yaml/spans.ts";
 import { flowContext } from "../package-scope.ts";
-import {
-  localPosition,
-  includedPosition,
-  outsideInstances,
-} from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
 import { scalarText } from "../tags.ts";
 import {
-  blueprint,
-  includedInputs,
+  type configurationProjects,
+  type ConfigurationSource,
+  projectUri,
+} from "../workspace.ts";
+import { inputHover } from "./input-hover.ts";
+import {
   type Blueprint,
+  blueprint,
   type BlueprintInput,
+  includedInputs,
 } from "./inputs.ts";
 import {
-  selectorField,
-  inputKey,
-  requiredInputs,
-  instanceReferences,
+  includedPosition,
+  localPosition,
+  outsideInstances,
+} from "./position.ts";
+import {
+  selectorHover,
+  selectorKeyItems,
+  selectorValueItems,
+} from "./selector-items.ts";
+import { selectorProblems } from "./selector-problems.ts";
+import {
   blueprintProblems,
+  inputKey,
   instancePosition,
+  instanceReferences,
+  requiredInputs,
   resolveBlueprint,
+  selectorField,
 } from "./usage.ts";
-import type { Span } from "../../yaml/spans.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
 
 export type BlueprintHome = (
   doc: TextDocument,

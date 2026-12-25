@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 

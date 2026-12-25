@@ -1,5 +1,5 @@
+import { type CompletionSource, yamlSelector } from "../completion/source.ts";
 import { scratchFolder, scratchScheme } from "../scratchpad/address.ts";
-import { yamlSelector, type CompletionSource } from "../completion/source.ts";
 import { jinjaPosition, scalarAt } from "./template-position.ts";
 
 // Macros other templates import. Home Assistant reads them from this folder.

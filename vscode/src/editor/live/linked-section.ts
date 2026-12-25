@@ -4,15 +4,16 @@ import {
   isPair,
   isScalar,
   isSeq,
-  visit,
   type Scalar,
+  visit,
   type YAMLMap,
 } from "yaml";
+
 import {
-  configurationYaml,
-  sectionMapping,
   type ConfigurationDocument,
+  configurationYaml,
   type Section,
+  sectionMapping,
 } from "../configuration/sections.ts";
 
 const slots = ["trigger", "condition", "action"];

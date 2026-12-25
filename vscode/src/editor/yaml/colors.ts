@@ -1,15 +1,16 @@
 import {
+  type CancellationToken,
   Color,
   ColorInformation,
   ColorPresentation,
-  languages,
-  TextEdit,
-  workspace,
   type Disposable,
   type DocumentColorProvider,
-  type CancellationToken,
+  languages,
   type TextDocument,
+  TextEdit,
+  workspace,
 } from "vscode";
+
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { cachedAnalysis } from "../configuration/sections.ts";
 import { colorText, colorValues, type RGB } from "./color-values.ts";

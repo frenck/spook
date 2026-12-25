@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+
 import { runCommand } from "../palette.mjs";
 
 const entity = "input_number.hallway_lux";

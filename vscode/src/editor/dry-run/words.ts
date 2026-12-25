@@ -5,7 +5,7 @@ import { ruleList, timeUnit } from "../live/rule-format.ts";
 import type { Code, FactsOf, Reason, Worded } from "./facts.ts";
 
 // How the one who asks writes a name in a sentence.
-export type Naming = {
+type Naming = {
   entity: (id: string) => string;
   state: (id: string, value: unknown) => string;
   // An earlier step of the run, by its path.

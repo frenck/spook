@@ -1,4 +1,5 @@
 import { isScalar, type YAMLMap } from "yaml";
+
 import { dashboardActions } from "./dashboard-position.ts";
 
 // Only resolve literal service calls in Home Assistant's gesture slots.

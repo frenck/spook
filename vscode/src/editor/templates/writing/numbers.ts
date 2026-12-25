@@ -1,7 +1,7 @@
 import type { CompletionSource } from "../../completion/source.ts";
-import { templatePosition, templateAround } from "../source.ts";
+import { templateAround, templatePosition } from "../source.ts";
 
-export type NumberEdit = { start: number; end: number; text: string };
+type NumberEdit = { start: number; end: number; text: string };
 
 const quote = String.raw`(?:\\?"|''?)`;
 const state = String.raw`states\(\s*${quote}[a-z0-9_]+\.[a-z0-9_]+${quote}\s*\)`;

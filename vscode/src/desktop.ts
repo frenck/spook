@@ -1,27 +1,17 @@
-import { t } from "./i18n.ts";
 import "./initialize-i18n.ts";
-import { registerTerminal } from "./desktop/terminal/profile.ts";
-import { desktopSocket } from "./desktop/socket.ts";
-import type { SessionWatch } from "./connection/session.ts";
-import { registerHandoff } from "./desktop/handoff/receiver.ts";
-import { studioSignIn } from "./desktop/studio-sign-in.ts";
-import { studioConnection, studioFlow, studioHost } from "./desktop/studio.ts";
-import { desktopMcp } from "./desktop/mcp-proxy.ts";
-import { sessionWatch } from "./desktop/session-watch.ts";
-import { Homes, sessionKey } from "./desktop/homes.ts";
-import { savedSignIn } from "./desktop/sign-in.ts";
-import { finishJoins, offerJoin } from "./desktop/join.ts";
-import { probeWebSocket } from "./desktop/diagnosis.ts";
+
 import {
-  manageHomes,
-  renameSavedHome,
-  signOutHome,
-  signOutForRemote,
-  type ConnectionDeps,
-} from "./desktop/connections/manage.ts";
-import { connectionUI } from "./desktop/connections/ui.ts";
-import { discover } from "./desktop/discovery.ts";
-import { pickHome } from "./desktop/picker.ts";
+  commands,
+  env,
+  type ExtensionContext,
+  UIKind,
+  Uri,
+  window,
+  workspace,
+} from "vscode";
+
+import { manualAddress } from "./connection/address.ts";
+import { ownContract } from "./connection/controller.ts";
 import { homeURL, studioHome } from "./connection/home.ts";
 import {
   homeName,
@@ -33,23 +23,35 @@ import {
   joinedHomes,
   moveWorkspaceLinks,
 } from "./connection/joined.ts";
-import { ownContract } from "./connection/controller.ts";
+import type { SessionWatch } from "./connection/session.ts";
 import { connectHome } from "./connection/session.ts";
-import { manualAddress } from "./connection/address.ts";
 import {
-  commands,
-  env,
-  UIKind,
-  Uri,
-  window,
-  workspace,
-  type ExtensionContext,
-} from "vscode";
-import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
-import { beside, versionFiles } from "./desktop/version-files.ts";
-import { register } from "./extension.ts";
-import { clearHomePins } from "./editor/workspace/clear-pins.ts";
+  type ConnectionDeps,
+  manageHomes,
+  renameSavedHome,
+  signOutForRemote,
+  signOutHome,
+} from "./desktop/connections/manage.ts";
+import { connectionUI } from "./desktop/connections/ui.ts";
+import { probeWebSocket } from "./desktop/diagnosis.ts";
+import { discover } from "./desktop/discovery.ts";
+import { registerHandoff } from "./desktop/handoff/receiver.ts";
+import { Homes, sessionKey } from "./desktop/homes.ts";
+import { finishJoins, offerJoin } from "./desktop/join.ts";
+import { desktopMcp } from "./desktop/mcp-proxy.ts";
+import { pickHome } from "./desktop/picker.ts";
 import { prove } from "./desktop/proof.ts";
+import { sessionWatch } from "./desktop/session-watch.ts";
+import { savedSignIn } from "./desktop/sign-in.ts";
+import { desktopSocket } from "./desktop/socket.ts";
+import { studioConnection, studioFlow, studioHost } from "./desktop/studio.ts";
+import { studioSignIn } from "./desktop/studio-sign-in.ts";
+import { registerTerminal } from "./desktop/terminal/profile.ts";
+import { beside, versionFiles } from "./desktop/version-files.ts";
+import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
+import { clearHomePins } from "./editor/workspace/clear-pins.ts";
+import { register } from "./extension.ts";
+import { t } from "./i18n.ts";
 
 const proveNow: ConnectionDeps["prove"] = (address, { refreshToken }) =>
   prove(address, refreshToken, AbortSignal.timeout(10_000));

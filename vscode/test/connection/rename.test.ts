@@ -1,7 +1,9 @@
 import "../desktop/own-lock.ts";
+
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { beforeEach } from "node:test";
+
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import { nameProblem } from "../../src/connection/rename.ts";
 import { Homes } from "../../src/desktop/homes.ts";

@@ -1,12 +1,12 @@
-import type { ConfigurationSource } from "./workspace.ts";
 import type { Shape } from "../yaml/mistakes/fits.ts";
 import { yamlMistakes } from "../yaml/mistakes/mistakes.ts";
 import { flowContext } from "./package-scope.ts";
 import {
   cachedAnalysis,
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "./sections.ts";
+import type { ConfigurationSource } from "./workspace.ts";
 
 // What a whole file is, by the place it has in the configuration.
 const shapes: Record<string, Shape> = {

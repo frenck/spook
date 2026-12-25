@@ -1,6 +1,6 @@
-import { countText, locale } from "../i18n.ts";
-import { documentCatalog } from "../editor/workspace/document-picker.ts";
 import type { DocumentKind } from "../editor/drafts/draft.ts";
+import { documentCatalog } from "../editor/workspace/document-picker.ts";
+import { countText, locale } from "../i18n.ts";
 import type { Remote } from "./session.ts";
 
 function kindText(kind: DocumentKind, count: number) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   pathAt,
   resolvePath,
@@ -48,7 +49,7 @@ test("dotted, numeric, escaped and bracket-like keys stay literal", () => {
     assert.equal(selected(source, path), "two");
   }
   assert.equal(
-    selected('fields: { "a\\\"b": test }', `data['fields']['a"b']`),
+    selected('fields: { "a\\"b": test }', `data['fields']['a"b']`),
     "test",
   );
 });

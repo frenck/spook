@@ -1,9 +1,10 @@
 import { isScalar, type YAMLMap } from "yaml";
+
+import { actionInputs } from "../actions/action-insertion.ts";
 import {
   actionDetails,
   type Details as ActionDetails,
 } from "../actions/action-model.ts";
-import { actionInputs } from "../actions/action-insertion.ts";
 import {
   platformDetails,
   platformInputs,
@@ -16,8 +17,8 @@ import {
 import { resolvedInputs } from "../blueprints/visibility.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
-import { missingFields } from "../dashboards/card-requirements.ts";
 import { cardSlots } from "../dashboards/card-position.ts";
+import { missingFields } from "../dashboards/card-requirements.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { requiredRowFields } from "../dashboards/entity-rows/fields.ts";
 import { rowSlots } from "../dashboards/entity-rows/slots.ts";
@@ -27,7 +28,7 @@ import type { Scope } from "../home/platform-data.ts";
 import { selectorKind } from "./action-fields.ts";
 import type { CompletionSource } from "./source.ts";
 
-export type RequiredInputs = {
+type RequiredInputs = {
   start: number;
   snippet: string;
   // Whether the first input has values to choose from.

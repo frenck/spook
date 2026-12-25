@@ -1,11 +1,14 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import { sessionKey } from "../../src/desktop/homes.ts";
 import { historyKey } from "../../src/desktop/version-files.ts";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { structureHover } from "../../../src/editor/hover/structure-hover.ts";
 
 function hover(source: string, kind: "automation" | "script" = "automation") {

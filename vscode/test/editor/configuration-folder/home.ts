@@ -1,6 +1,7 @@
 // A home with a configuration folder in memory. It answers the way
 // writing/config_folder*.py does, so a test here is about the extension.
 import { createHash } from "node:crypto";
+
 import type { Remote } from "../../../src/connection/session.ts";
 
 type Request = Record<string, any>;

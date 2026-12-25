@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { Relationship } from "../../../../src/editor/explore/xray/relationships.ts";
-import { browseXray, window } from "../quick-pick-host.ts";
 import { answerLists, type List } from "../quick-pick.ts";
+import { browseXray, window } from "../quick-pick-host.ts";
 
 const lamp = "light.hall";
 const automation = "automation.hall";

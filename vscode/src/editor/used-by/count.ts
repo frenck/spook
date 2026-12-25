@@ -2,18 +2,18 @@ import { countText, t } from "../../i18n.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import { registeredScripts } from "../scripts/identities.ts";
 import { savedFiles, type SearchFile } from "../search/home-search.ts";
-import { ownershipRows, type Ownership } from "../workspace/ownership.ts";
+import { type Ownership, ownershipRows } from "../workspace/ownership.ts";
 import type { HomeReader, Known } from "./home.ts";
-import { blueprintPlace, type Subject } from "./subjects.ts";
 import type { ScriptName } from "./script-uses.ts";
+import { blueprintPlace, type Subject } from "./subjects.ts";
 import {
-  instanceInDocument,
-  usersOf,
-  usesInDocument,
   type Found,
   type Instance,
+  instanceInDocument,
   type Target,
+  usersOf,
   type Uses,
+  usesInDocument,
 } from "./users.ts";
 
 export type User = Found & {
@@ -26,7 +26,7 @@ export type User = Found & {
   unsaved?: boolean;
 };
 
-export type Sources = {
+type Sources = {
   users: User[];
   gaps: string[];
   reading: boolean;

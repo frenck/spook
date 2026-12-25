@@ -1,24 +1,25 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   env,
-  window,
   type ExtensionContext,
   type WebviewPanel,
+  window,
 } from "vscode";
-import { awayState, type Away } from "../away.ts";
+
+import { t } from "../../i18n.ts";
+import { type Away, awayState } from "../away.ts";
+import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import { studioHome } from "../home.ts";
 import { nameBesideAddress, onHomeNames } from "../home-name.ts";
-import type { ConnectionHost, SavedSignOut } from "../controller.ts";
 import type { Remote } from "../session.ts";
-import { activityRows, connectionReport, reportOf } from "./report.ts";
 import { detailsPage } from "./page.ts";
+import { activityRows, connectionReport, reportOf } from "./report.ts";
 
 export function registerConnectionDetails(
   context: ExtensionContext,
   current: () => Remote | undefined,
   desktop: boolean,
-  disconnect: (home: string) => void,
+  disconnect: (home: string) => void | Promise<void>,
   savedSignOut?: ConnectionHost["savedSignOut"],
 ) {
   let active:

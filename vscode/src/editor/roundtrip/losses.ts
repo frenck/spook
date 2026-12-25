@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { CST, Lexer } from "yaml";
+
+import { t } from "../../i18n.ts";
 
 // Home Assistant receives a managed object as plain data and renders it again
 // when anyone opens it. Values survive that round trip; anything that is not

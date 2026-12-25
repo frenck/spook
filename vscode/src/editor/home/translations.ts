@@ -1,8 +1,8 @@
 import { homeAssistantLanguage } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import type { Entity } from "./entities.ts";
+import { mapping } from "../../protocol/values.ts";
 import { cached } from "./cache.ts";
+import type { Entity } from "./entities.ts";
 
 type Metadata = Record<string, unknown>;
 type Category =

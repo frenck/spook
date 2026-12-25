@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { l10n } from "vscode";
-import { initializeTranslations } from "../../../src/i18n.ts";
-import { styles } from "../../../src/pages/styles.ts";
-import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
-import { welcomeHtml } from "../../../src/connection/welcome-html.ts";
+
 import { detailsPage } from "../../../src/connection/details/page.ts";
 import { connectionReport } from "../../../src/connection/details/report.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { welcomeHtml } from "../../../src/connection/welcome-html.ts";
+import { scratchPage } from "../../../src/editor/scratchpad/page.ts";
+import { initializeTranslations } from "../../../src/i18n.ts";
+import { styles } from "../../../src/pages/styles.ts";
 
 test("translated webviews keep messages out of scripts and preserve numeric stats", async () => {
   const labels: Record<string, string> = {
@@ -44,9 +46,7 @@ test("translated webviews keep messages out of scripts and preserve numeric stat
   );
   for (const html of [welcome, details]) {
     assert.match(html, /lang="ja"/);
-    assert.ok(
-      html.includes("&quot;&gt;&lt;script&gt;injected&lt;\/script&gt;"),
-    );
+    assert.ok(html.includes("&quot;&gt;&lt;script&gt;injected&lt;/script&gt;"));
     assert.ok(!html.includes("<script>injected"));
   }
   assert.ok(details.includes("<strong>9</strong>リクエスト"));

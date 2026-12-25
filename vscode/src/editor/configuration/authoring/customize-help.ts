@@ -1,18 +1,19 @@
-import { countText, t } from "../../../i18n.ts";
 import {
+  type CancellationToken,
   CompletionItem,
   CompletionItemKind,
   Hover,
-  workspace,
   type TextDocument,
-  type CancellationToken,
+  workspace,
 } from "vscode";
+
+import { countText, t } from "../../../i18n.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { hoverContents } from "../../hover/hover-markdown.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import { customizeKey } from "./customize-key.ts";
 import { customizeTargets } from "./customize-targets.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
 
 const containers = new Set([
   "root",

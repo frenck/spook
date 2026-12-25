@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { energyFields } from "../../../../src/editor/dashboards/energy-fields.ts";
+
 import {
-  energyOptions,
   energyLists,
+  energyOptions,
 } from "../../../../src/editor/dashboards/card-options/energy.ts";
+import { energyFields } from "../../../../src/editor/dashboards/energy-fields.ts";
 
 test("energy options only cover documented card fields and separate list items", () => {
   for (const [type, fields] of Object.entries(energyFields)) {

@@ -1,17 +1,18 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
+
+import { t } from "../../i18n.ts";
 import {
   checkSectionEdit,
   type ConfigurationDocument,
   documentSections,
 } from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
-import { returnedVariables } from "./response-variable.ts";
 import { scanTemplateNames } from "../templates/template-names.ts";
+import { returnedVariables } from "./response-variable.ts";
 import {
+  type Binding,
   variableAt,
   variableBindings,
-  type Binding,
 } from "./variable-references.ts";
 
 const reserved =

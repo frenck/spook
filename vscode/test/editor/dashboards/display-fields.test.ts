@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { displayFields } from "../../../src/editor/dashboards/display-fields.ts";
 
 test("display cards expose direct settings with help and leave shared layout keys to the caller", () => {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { requiredInputs } from "../../../src/editor/validation/required-inputs.ts";

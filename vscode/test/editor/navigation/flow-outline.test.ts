@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { flowOutline } from "../../../src/editor/navigation/flow-outline.ts";
 import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
 

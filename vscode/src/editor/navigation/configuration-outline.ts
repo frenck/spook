@@ -1,5 +1,3 @@
-import { t } from "../../i18n.ts";
-import { templateOutline } from "./template-outline.ts";
 import {
   isMap,
   isNode,
@@ -8,10 +6,13 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { placeholders } from "../configuration/tags.ts";
-import { trimOutline } from "./outline.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
-import { outlineItem, type OutlineItem } from "./outline-item.ts";
+import { trimOutline } from "./outline.ts";
+import { type OutlineItem, outlineItem } from "./outline-item.ts";
+import { templateOutline } from "./template-outline.ts";
 
 function label(node: unknown) {
   if (

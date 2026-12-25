@@ -8,15 +8,17 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { setTimeout as delay } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
 import { chromium } from "playwright";
+
+import { openFile, runCommand } from "../palette.mjs";
 import { install } from "../studio/install.mjs";
 import { server } from "../studio/server.mjs";
 import { checkFormatters } from "./formatters.mjs";
 import { managedCoexistence } from "./managed.mjs";
-import { openFile, runCommand } from "../palette.mjs";
 
 const required = new Set([
   "redhat.vscode-yaml",

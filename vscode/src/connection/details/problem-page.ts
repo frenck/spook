@@ -1,6 +1,6 @@
-import { escape, htmlText as local } from "../../webview-text.ts";
 import { locale } from "../../i18n.ts";
 import { styles } from "../../pages/styles.ts";
+import { escape, htmlText as local } from "../../webview-text.ts";
 
 export function problemPage(report: string) {
   const nonce = crypto.randomUUID();

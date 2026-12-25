@@ -1,4 +1,5 @@
 import { isMap, isScalar, parseDocument } from "yaml";
+
 import { configurationSections } from "./domains.ts";
 
 type Position = {

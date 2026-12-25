@@ -1,8 +1,8 @@
-import { homeURL, type Home } from "../connection/home.ts";
+import { type Home, homeURL } from "../connection/home.ts";
 import { cleanName, knowSavedHomes } from "../connection/home-name.ts";
 import type { SessionWatch } from "../connection/session.ts";
-import { repairRequests } from "../protocol/repair-flow.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
+import { repairRequests } from "../protocol/repair-flow.ts";
 import { refreshAccessToken, revokeToken } from "./oauth.ts";
 import { SignInProblem } from "./problem.ts";
 

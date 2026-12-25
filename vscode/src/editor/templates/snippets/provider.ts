@@ -1,12 +1,13 @@
-import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
+  type Disposable,
+  languages,
   Range,
   SnippetString,
-  languages,
-  type Disposable,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import type {
   CompletionSource,
   ResolveSource,

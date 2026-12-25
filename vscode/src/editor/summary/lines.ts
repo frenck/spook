@@ -3,14 +3,14 @@ import { changesText } from "../drafts/history/changes.ts";
 import type { Inventory } from "../targets/target-health.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import {
+  type Door,
   doorOf,
   keyOf,
   reach,
-  starts,
-  type Door,
   type Reached,
+  starts,
 } from "./reach.ts";
-import { usesOf, type Use, type Uses } from "./uses.ts";
+import { type Use, type Uses, usesOf } from "./uses.ts";
 import { changesOf, type Version } from "./version.ts";
 
 // What is known of the home. Without an inventory, why there is none.

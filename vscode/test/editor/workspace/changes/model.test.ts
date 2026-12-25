@@ -1,10 +1,11 @@
-import { useDutch } from "../../../dutch.ts";
-import type { RevisionState } from "../../../../src/editor/workspace/changes/revisions.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { studioHome } from "../../../../src/connection/home.ts";
 import type { LocalDraft } from "../../../../src/editor/drafts/restore.ts";
 import { draftGroups } from "../../../../src/editor/workspace/changes/model.ts";
+import type { RevisionState } from "../../../../src/editor/workspace/changes/revisions.ts";
+import { useDutch } from "../../../dutch.ts";
 
 function draft(fields: Partial<LocalDraft> = {}): LocalDraft {
   return {

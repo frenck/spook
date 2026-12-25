@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { noSummary } from "../summary/none.ts";
+
 import type { QuickPickItem, TextDocument } from "vscode";
-import type { DraftFiles } from "../../../src/editor/workspace/draft-files.ts";
+
 import { Draft } from "../../../src/editor/drafts/draft.ts";
+import type { DraftFiles } from "../../../src/editor/workspace/draft-files.ts";
+import { noSummary } from "../summary/none.ts";
 const stub =
   "data:text/javascript," +
   encodeURIComponent(`

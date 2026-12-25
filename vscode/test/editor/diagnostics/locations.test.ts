@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../dutch.ts";
+
 import {
   locationLabel,
   yamlLocations,
 } from "../../../src/editor/diagnostics/locations.ts";
+import { useDutch } from "../../dutch.ts";
 
 test("preserve one-based configuration marks in report order and deduplicate parser context", () => {
   assert.deepEqual(

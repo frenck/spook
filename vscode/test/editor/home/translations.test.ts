@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+
 import { fieldsOf } from "../../../src/editor/completion/action-fields.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 import { translatedServices } from "../../../src/editor/home/translations.ts";
 
 test("translated action metadata labels grouped fields without adding services or mutating the schema", () => {

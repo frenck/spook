@@ -2,7 +2,7 @@ import { countText, listText, t } from "../../../i18n.ts";
 import { readableKey } from "../../home/domain-names.ts";
 import type { BlueprintKind } from "../catalog.ts";
 import type { Left } from "./blueprint.ts";
-import { isThing, type Candidate } from "./candidates.ts";
+import { type Candidate, isThing } from "./candidates.ts";
 import type { Fixed } from "./fixed.ts";
 import type { Details } from "./inputs.ts";
 

@@ -2,20 +2,21 @@ import {
   commands,
   Position,
   Range,
-  TextDocumentChangeReason,
-  window,
-  workspace,
   type TextDocument,
   type TextDocumentChangeEvent,
+  TextDocumentChangeReason,
   type TextEditorEdit,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Help, OwnChanges } from "../typing/own-changes.ts";
 import {
   commaMove,
   listMove,
+  type Move,
   templateMove,
   textMove,
-  type Move,
 } from "./value.ts";
 
 type Rule = {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { VersionKeeper } from "../../../src/editor/drafts/history/keeper.ts";
 import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";

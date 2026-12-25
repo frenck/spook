@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { safeActionExample } from "../../../src/editor/completion/action-example.ts";
 
 test("preserve primitive values and never infer an example from defaults or limits", () => {

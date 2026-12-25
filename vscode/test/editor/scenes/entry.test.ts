@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { entityAt, entryEdit } from "../../../src/editor/scenes/entry.ts";
 

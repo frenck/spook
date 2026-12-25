@@ -1,8 +1,9 @@
-import { t } from "../i18n.ts";
 import { commands, window, workspace } from "vscode";
+
+import { t } from "../i18n.ts";
 import { hex } from "../protocol/values.ts";
-import { entityLink, type Destination } from "./entity-link.ts";
 import { browserHome } from "./browser.ts";
+import { type Destination, entityLink } from "./entity-link.ts";
 import { studioHome } from "./home.ts";
 import type { Remote } from "./session.ts";
 

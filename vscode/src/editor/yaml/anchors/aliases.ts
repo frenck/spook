@@ -1,14 +1,15 @@
-import { t } from "../../../i18n.ts";
 import {
+  type Document,
   isAlias,
   isMap,
   isPair,
   isScalar,
   isSeq,
-  visit,
-  type Document,
   type Node,
+  visit,
 } from "yaml";
+
+import { t } from "../../../i18n.ts";
 
 // Home Assistant loads each include as its own document. Track the nodes
 // in source order without expanding an alias or reading a referenced value.

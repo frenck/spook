@@ -1,25 +1,25 @@
 import { displayName } from "../../../connection/home.ts";
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
-import { domainName, readableKey } from "../../home/domain-names.ts";
-import type { Entity } from "../../home/entities.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import { whileTyping } from "../../home/cache.ts";
+import { domainName, readableKey } from "../../home/domain-names.ts";
+import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";
-import { namedEntities, type Named } from "./named.ts";
+import { type Named, namedEntities } from "./named.ts";
 import { plainText } from "./rows.ts";
 import {
   operationsOf,
+  type Spoken,
+  type SpokenChoice,
   spokenChoices,
   spokenWords,
   stepSnippet,
-  type Spoken,
-  type SpokenChoice,
 } from "./steps.ts";
-import { settingsFor, withoutValue, type Setting } from "./values.ts";
+import { type Setting, settingsFor, withoutValue } from "./values.ts";
 
 const entityLimit = 12;
 const choiceLimit = 40;

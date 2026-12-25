@@ -1,15 +1,15 @@
 import { displayName } from "../../../connection/home.ts";
 import { compareText } from "../../../i18n.ts";
-import type { Entity } from "../../home/entities.ts";
 import { whileTyping } from "../../home/cache.ts";
+import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { fold } from "../../target-insertion/target-blocks.ts";
 import { namedEntities } from "../../target-insertion/entity-first/named.ts";
 import { measures } from "../../target-insertion/entity-first/states.ts";
+import { fold } from "../../target-insertion/target-blocks.ts";
 import { cardTypes } from "../card-types.ts";
 import type { PartSlot } from "./slot.ts";
 
-export type PartChoice = {
+type PartChoice = {
   name: string;
   // An entity or area ID.
   id: string;

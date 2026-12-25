@@ -1,10 +1,11 @@
 import { isMap, isSeq } from "yaml";
+
 import { mapping } from "../../../protocol/values.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import type { Range } from "./check.ts";
 import { applyEdits, type Edit } from "./edits.ts";
 import type { Piece } from "./lines.ts";
-import { flowStart, trimmedEnd, type placesIn } from "./places.ts";
-import { lineStart } from "../../yaml/lines.ts";
+import { flowStart, type placesIn, trimmedEnd } from "./places.ts";
 import { canonical } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import { nameOf, type Part, type Shown } from "./shown.ts";

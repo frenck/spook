@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+
 import { runCommand } from "../palette.mjs";
 import { workbench } from "./workbench.mjs";
 

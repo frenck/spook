@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { audit } from "../../../../src/editor/configuration/includes/audit.ts";
 import type { Shape } from "../../../../src/editor/configuration/includes/shape.ts";
 import type { Link } from "../../../../src/editor/configuration/project.ts";

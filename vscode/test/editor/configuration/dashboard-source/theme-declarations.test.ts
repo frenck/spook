@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { themeDeclarations } from "../../../../src/editor/configuration/dashboard-source/theme-declarations.ts";
 
 function read(text: string, area?: string, path = "configuration.yaml") {

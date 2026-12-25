@@ -1,12 +1,13 @@
 import { window } from "vscode";
+
 import { t } from "../i18n.ts";
+import type { Home } from "./home.ts";
 import {
   cleanName,
   homeNameAndAddress,
   nameBesideAddress,
   sameNamed,
 } from "./home-name.ts";
-import type { Home } from "./home.ts";
 import { nameProblem } from "./rename.ts";
 
 export type RenameHost = {

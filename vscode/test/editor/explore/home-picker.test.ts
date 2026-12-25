@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
 import { searchHome, window } from "./quick-pick-host.ts";
@@ -134,7 +135,7 @@ test("send only submitted phrases and use the clicked result for shortcuts", asy
   );
   picker.type("lamp");
   picker.activeItems = [area];
-  picker.click({ item, button: item.buttons![0] });
+  picker.click({ item, button: item.buttons[0] });
   assert.deepEqual(await result, { leaf: lamp, action: "references" });
   assert.deepEqual(requests, [
     { type: "spook/editor/find", fields: { query: "hall lamp" } },

@@ -1,12 +1,13 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+import test from "node:test";
+
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   configurationInputProblems,
-  inputProblems,
   fieldProblems,
+  inputProblems,
 } from "../../../src/editor/validation/input-problems.ts";
-import { sections } from "../../../src/editor/configuration/sections.ts";
+import { inputFields } from "../../../src/editor/validation/input-schema.ts";
 
 const active = () => false;
 const light = {

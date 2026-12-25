@@ -1,6 +1,7 @@
 import { isMap, isScalar, parseDocument, YAMLMap } from "yaml";
-import { reservedActionFields } from "../completion/action-fields.ts";
+
 import { actionSteps } from "../automations/automation-rows.ts";
+import { reservedActionFields } from "../completion/action-fields.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import { isPlain } from "../yaml/plain.ts";
 import { column } from "../yaml/spans.ts";

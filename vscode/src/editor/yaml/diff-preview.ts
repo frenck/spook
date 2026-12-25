@@ -1,10 +1,10 @@
 import {
   commands,
   EventEmitter,
-  Uri,
-  workspace,
   type ExtensionContext,
   type TextDocumentShowOptions,
+  Uri,
+  workspace,
 } from "vscode";
 
 // A handful of reviews at once is plenty. Older ones go first, so a long

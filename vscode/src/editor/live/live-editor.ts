@@ -1,24 +1,25 @@
-import { t } from "../../i18n.ts";
-import { registerLinkedLive } from "./linked-live.ts";
-import { conditionFeed } from "./condition-feed.ts";
-import { conditionValues } from "./condition-rule.ts";
 import {
   commands,
-  window,
-  workspace,
   type ExtensionContext,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { Entity } from "../home/entities.ts";
 import { practiceRemote, practiceScheme } from "../practice/hallway.ts";
 import { pickCheck } from "./checks-picker.ts";
-import { LiveDraft } from "./live-draft.ts";
+import { conditionFeed } from "./condition-feed.ts";
+import { conditionValues } from "./condition-rule.ts";
 import type { LineEnds } from "./line-ends.ts";
-import { liveFeedback, liveMarks, type LineMark } from "./live-marks.ts";
-import { highContrast, livePainter, type About } from "./live-paint.ts";
+import { registerLinkedLive } from "./linked-live.ts";
+import { LiveDraft } from "./live-draft.ts";
+import { type LineMark, liveFeedback, liveMarks } from "./live-marks.ts";
+import { type About, highContrast, livePainter } from "./live-paint.ts";
 
 const verdictSource = () =>
   t("Evaluated by Home Assistant. No actions are run.");

@@ -2,7 +2,7 @@ import { t } from "../i18n.ts";
 import { SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import { networkMayPass } from "./diagnosis.ts";
-import { homeURL, plainLAN, type Home } from "./home.ts";
+import { type Home, homeURL, plainLAN } from "./home.ts";
 import { passes } from "./reasons.ts";
 import type { Remote } from "./session.ts";
 

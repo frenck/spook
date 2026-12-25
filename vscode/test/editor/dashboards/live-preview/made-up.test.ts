@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import { openSync, writeSync } from "node:fs";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
+
 import {
   applyEdits,
   type Edit,
 } from "../../../../src/editor/dashboards/live-preview/edits.ts";
+import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import { draftVersions } from "../../../../src/editor/dashboards/live-preview/versions.ts";
 import {
   asShown,
@@ -19,8 +20,8 @@ import {
   madeUpStep,
   notesIn,
   randomFrom,
-  take,
   type Step,
+  take,
 } from "./made-up.ts";
 
 const count = Number(process.env.SPOOK_DASHBOARD_CHANGES ?? 3000);

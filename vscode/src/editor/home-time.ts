@@ -1,5 +1,5 @@
-import { locale, momentText, t } from "../i18n.ts";
 import type { Remote } from "../connection/session.ts";
+import { locale, momentText, t } from "../i18n.ts";
 
 // What happened in a home happened at the time of that home, also when you read
 // about it in another time zone. A home that did not say where it is gets the

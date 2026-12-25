@@ -1,4 +1,4 @@
-export type ProblemCode =
+type ProblemCode =
   | "unavailable"
   | "unsuitable_callback"
   | "unreachable"

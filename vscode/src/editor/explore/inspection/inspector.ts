@@ -1,14 +1,15 @@
-import { locale, t } from "../../../i18n.ts";
-import { env, window, type QuickPickItem } from "vscode";
+import { env, type QuickPickItem, window } from "vscode";
+
 import { validLinkId } from "../../../connection/entity-link.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { locale, t } from "../../../i18n.ts";
 import { domainName } from "../../home/domain-names.ts";
-import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
-import { attributes, attributeTemplate, display } from "./attributes.ts";
-import { recentStates, historyHours } from "./history.ts";
-import type { Leaf } from "../tree/inventory.ts";
+import { type HoverCard, targetCard } from "../../hover/hover-card.ts";
 import { pickFrom, type Spot } from "../spot-picker.ts";
+import type { Leaf } from "../tree/inventory.ts";
+import { attributes, attributeTemplate, display } from "./attributes.ts";
+import { historyHours, recentStates } from "./history.ts";
 
 type Action =
   | "explain"

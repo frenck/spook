@@ -1,4 +1,4 @@
-import { inputFields, type InputField } from "../validation/input-schema.ts";
+import { type InputField, inputFields } from "../validation/input-schema.ts";
 
 // The age of the states for what runs all the time while somebody types. That
 // asks which entities there are and what they can do, which hardly changes. All

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { chromium } from "playwright";
+
 import {
   fillFullPanel,
   fullPages,

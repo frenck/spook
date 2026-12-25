@@ -1,11 +1,13 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, TextDocument } from "vscode";
+
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
+import { useDutch } from "../../dutch.ts";
 
 const mock =
   "data:text/javascript," +

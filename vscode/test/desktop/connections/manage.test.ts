@@ -1,20 +1,22 @@
 import "../own-lock.ts";
+
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Remote } from "../../../src/connection/session.ts";
-import { sessionWatch } from "../../../src/desktop/session-watch.ts";
+
 import type { Home } from "../../../src/connection/home.ts";
-import { Homes } from "../../../src/desktop/homes.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 import {
+  type Action,
+  type ConnectionDeps,
   forgetHome,
   manageHomes,
   renameHome,
   renameSavedHome,
-  signOutHome,
   signOutForRemote,
-  type Action,
-  type ConnectionDeps,
+  signOutHome,
 } from "../../../src/desktop/connections/manage.ts";
+import { Homes } from "../../../src/desktop/homes.ts";
+import { sessionWatch } from "../../../src/desktop/session-watch.ts";
 
 const address = "https://home.example/";
 const session = { clientId: "client", refreshToken: "secret-token" };

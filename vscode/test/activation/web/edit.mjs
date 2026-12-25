@@ -1,10 +1,27 @@
+import assert from "node:assert/strict";
+import { appendFileSync, readFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
+
+import { checkBlueprint } from "../hallway/blueprint.mjs";
+import { installBlueprint } from "../hallway/blueprint-home.mjs";
+import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
+import { checkRepeatVisits } from "../hallway/entity-runs.mjs";
+import { checkFindEntity } from "../hallway/find-entity.mjs";
+import { checkHallway } from "../hallway/hallway.mjs";
+import { installHallway } from "../hallway/hallway-fixture.mjs";
+import { checkMovieNight } from "../hallway/movie-night.mjs";
+import { openHomeEditor } from "../home-editor.mjs";
 import { focusSidebarViews, menuAction } from "../keyboard.mjs";
+import { renameView } from "../rename-view.mjs";
 import { reviewFix } from "../review.mjs";
 import { checkCardReview } from "./card-review.mjs";
-import { checkSubscriptions } from "./subscriptions.mjs";
-import { installBlueprint } from "../hallway/blueprint-home.mjs";
-import { checkBlueprint } from "../hallway/blueprint.mjs";
-import { checkMovieNight } from "../hallway/movie-night.mjs";
+import { assistant } from "./home/assistant.mjs";
+import {
+  createCategory,
+  labelAutomation,
+  setSpookEnabled,
+  verifyCategory,
+} from "./home/categories.mjs";
 import {
   browserDashboard,
   checkCustomCard,
@@ -12,24 +29,8 @@ import {
   withDashboardTypes,
   withSiblingEdit,
 } from "./home/dashboard.mjs";
-import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
-import { checkFindEntity } from "../hallway/find-entity.mjs";
-import { checkHallway } from "../hallway/hallway.mjs";
-import { installHallway } from "../hallway/hallway-fixture.mjs";
-import { openHomeEditor } from "../home-editor.mjs";
-import { renameView } from "../rename-view.mjs";
-import {
-  setSpookEnabled,
-  createCategory,
-  labelAutomation,
-  verifyCategory,
-} from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
-import assert from "node:assert/strict";
-import { checkRepeatVisits } from "../hallway/entity-runs.mjs";
-import { appendFileSync, readFileSync } from "node:fs";
-import { setTimeout as delay } from "node:timers/promises";
-import { assistant } from "./home/assistant.mjs";
+import { checkSubscriptions } from "./subscriptions.mjs";
 import { workbench } from "./workbench.mjs";
 
 // Check the packaged extension and loaded integration on the same connection.
@@ -459,7 +460,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     async function expectSuggestion(expression, suffix, expected) {
       await line.filter({ hasText: expression }).first().click();
       await page.keyboard.press("End");
-      for (const char of suffix) await page.keyboard.press("ArrowLeft");
+      for (const _ of suffix) await page.keyboard.press("ArrowLeft");
       await page.keyboard.press("Control+Space");
       await page
         .locator(".suggest-widget .monaco-list-row:visible")
@@ -471,7 +472,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     if (kind === "Script") {
       await line.filter({ hasText: "states('automation." }).first().click();
       await page.keyboard.press("End");
-      for (const char of `smoke') }}"`) await page.keyboard.press("ArrowLeft");
+      for (const _ of `smoke') }}"`) await page.keyboard.press("ArrowLeft");
       await command("Find Where an Entity Is Used");
       const hit = picker
         .locator(".monaco-list-row:visible")
@@ -498,8 +499,8 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       const state = line.filter({ hasText: "states('automation." }).first();
       await state.click();
       await page.keyboard.press("End");
-      for (const char of `') }}"`) await page.keyboard.press("ArrowLeft");
-      for (const char of "automation.browser_smoke")
+      for (const _ of `') }}"`) await page.keyboard.press("ArrowLeft");
+      for (const _ of "automation.browser_smoke")
         await page.keyboard.press("Shift+ArrowLeft");
       await page.keyboard.insertText("sun.sun");
       const sun = line.filter({ hasText: "states('sun.sun')" }).first();
@@ -551,7 +552,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
       const misspelled = line.filter({ hasText: "namee: Kitchen" }).first();
       await originalName.click();
       await page.keyboard.press("End");
-      for (const char of ": Kitchen") await page.keyboard.press("ArrowLeft");
+      for (const _ of ": Kitchen") await page.keyboard.press("ArrowLeft");
       await page.keyboard.insertText("e");
       await misspelled.waitFor();
       await page.keyboard.press("ArrowLeft");

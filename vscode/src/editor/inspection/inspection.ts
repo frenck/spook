@@ -3,12 +3,13 @@ import {
   isNode,
   isScalar,
   isSeq,
+  type Node,
   parseDocument,
   visit,
-  type Node,
 } from "yaml";
-import { dashboardOutline } from "../navigation/dashboard-outline.ts";
+
 import type { DocumentKind } from "../drafts/draft.ts";
+import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { flowOutline } from "../navigation/flow-outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 

@@ -1,37 +1,38 @@
-import { countText, t } from "../../i18n.ts";
-import { pickReplacement } from "./target-picker.ts";
 import {
+  type CancellationToken,
   CodeAction,
+  type CodeActionContext,
   CodeActionKind,
   CodeActionTriggerKind,
   commands,
+  type Diagnostic,
   Disposable,
   languages,
   Range,
+  type TextDocument,
+  type Uri,
   window,
   workspace,
   WorkspaceEdit,
-  type CancellationToken,
-  type CodeActionContext,
-  type Diagnostic,
-  type TextDocument,
-  type Uri,
 } from "vscode";
+
+import { countText, t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { inProtectedYaml, type Section } from "../configuration/sections.ts";
-import type { HomeData } from "../home/home-data.ts";
-import {
-  needsRepair,
-  availableReplacement,
-  replacements,
-  targetIssues,
-  type EntityRenames,
-  type Inventory,
-} from "./target-health.ts";
 import type { OfferHelper } from "../helpers/create.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
 import { independent, missingItems } from "./missing/items.ts";
 import { placesOf } from "./missing/uses.ts";
+import {
+  availableReplacement,
+  type EntityRenames,
+  type Inventory,
+  needsRepair,
+  replacements,
+  targetIssues,
+} from "./target-health.ts";
+import { pickReplacement } from "./target-picker.ts";
 import { type TargetReference } from "./target-references.ts";
 import { repairEdits, type TargetDocument } from "./target-repairs.ts";
 import type { TextEdit } from "./text-edits.ts";

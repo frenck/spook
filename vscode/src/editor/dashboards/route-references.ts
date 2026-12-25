@@ -1,24 +1,25 @@
-import { t } from "../../i18n.ts";
 import {
+  type CancellationToken,
   Disposable,
   languages,
   Location,
-  Range,
   Position,
-  type CancellationToken,
-  type Uri,
+  Range,
   type TextDocument,
+  type Uri,
   window,
 } from "vscode";
+import { LineCounter } from "yaml";
+
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { projectUri } from "../configuration/workspace.ts";
-import { LineCounter } from "yaml";
-import type { Remote } from "../../connection/session.ts";
+import { type EditorAPI, render } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { render, type EditorAPI } from "../drafts/draft.ts";
-import { savedLinks } from "./saved-links.ts";
 import { openDashboards } from "./dashboard-navigation.ts";
 import { dashboardIndex, type Route } from "./dashboard-routes.ts";
+import { savedLinks } from "./saved-links.ts";
 
 type Site = Pick<Route, "start" | "end" | "path"> & { file: string };
 type Declaration = Route & { file: string };

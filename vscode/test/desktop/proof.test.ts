@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import crypto, { createHmac } from "node:crypto";
 import { syncBuiltinESMExports } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import { mcpGrant, refresh, revoke } from "../../src/desktop/oauth.ts";
 import { prove } from "../../src/desktop/proof.ts";
 import { at, house, impostor, street } from "./street.ts";
@@ -56,7 +57,7 @@ test("the home signs the same", async (t) => {
   const bodies = reply(t, () => Response.json({ proof: answer }));
   await prove(address, token, soon());
   assert.equal(
-    JSON.parse(bodies[0]!).proof,
+    JSON.parse(bodies[0]).proof,
     "f60bdca5df5daaa7ce1e194ee728137c283d7621355ebf3fa1e1f4f3d8d8f522",
   );
 });

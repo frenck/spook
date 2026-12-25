@@ -1,9 +1,9 @@
 import {
+  type Fact,
   whyAnswer,
   whyNotAnswer,
-  type Fact,
 } from "../../../src/editor/why/facts.ts";
-import { speaker, type Labels } from "../../../src/editor/why/speaker.ts";
+import { type Labels, speaker } from "../../../src/editor/why/speaker.ts";
 import type { Row, Story } from "../../../src/editor/why/story.ts";
 import { whyNotStory } from "../../../src/editor/why/why-not-story.ts";
 import { whyStory } from "../../../src/editor/why/why-story.ts";

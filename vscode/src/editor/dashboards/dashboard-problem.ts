@@ -1,4 +1,5 @@
 import { isScalar } from "yaml";
+
 import { textRange } from "../yaml/text-range.ts";
 
 export type Problem = {

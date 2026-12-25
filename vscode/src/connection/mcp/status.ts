@@ -1,16 +1,17 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   env,
+  type ExtensionContext,
   extensions,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
+import { browserHome } from "../browser.ts";
 import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
-import { browserHome } from "../browser.ts";
 import type { Remote } from "../session.ts";
 import type { Skipped } from "./endpoint.ts";
 
@@ -109,6 +110,9 @@ export async function showMcpStatus(
     case "duplicate":
       actions.push("list", "integration");
       if (inspectTools) actions.push("tools");
+      break;
+    case "outdated":
+    case "unsupported":
       break;
   }
   const message =

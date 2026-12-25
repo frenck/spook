@@ -1,6 +1,8 @@
-import { arrowDownTo, focusSidebarViews, menuAction } from "../keyboard.mjs";
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
+import { arrowDownTo, focusSidebarViews, menuAction } from "../keyboard.mjs";
 import { runCommand } from "../palette.mjs";
 
 // The command palette takes the focus away from the view, and VS Code then hides

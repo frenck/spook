@@ -1,18 +1,18 @@
-import { compareText, t } from "../../i18n.ts";
-import { SpookTooOld } from "../too-old.ts";
-import {
-  dashboardSources,
-  type DashboardSource,
-  documentOwnership,
-  type Ownership,
-} from "./ownership.ts";
-import { activityWord, runsReported, type Activity } from "./activity.ts";
-import { documentIcon } from "./icons/document-icon.ts";
-import { documentCategories } from "./document-categories.ts";
 import type { Remote } from "../../connection/session.ts";
+import { compareText, t } from "../../i18n.ts";
 import { documentItems } from "../drafts/api.ts";
 import { canCreate } from "../drafts/create.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
+import { SpookTooOld } from "../too-old.ts";
+import { type Activity, activityWord, runsReported } from "./activity.ts";
+import { documentCategories } from "./document-categories.ts";
+import { documentIcon } from "./icons/document-icon.ts";
+import {
+  type DashboardSource,
+  dashboardSources,
+  documentOwnership,
+  type Ownership,
+} from "./ownership.ts";
 
 const names = {
   automation: "Automation",

@@ -1,4 +1,5 @@
-import { commands, window, type TextDocument, type Uri } from "vscode";
+import { commands, type TextDocument, type Uri, window } from "vscode";
+
 import { homeName } from "../../../connection/home-name.ts";
 import { t } from "../../../i18n.ts";
 import { showFailure } from "../../open-update.ts";
@@ -23,7 +24,7 @@ type Options = {
 };
 
 // A version that somebody looks at, next to what Home Assistant has now.
-export type Shown = {
+type Shown = {
   item: HistoryItem;
   text: string;
   // What the version was compared with. Not there without a connection.
@@ -32,7 +33,7 @@ export type Shown = {
   open: () => Promise<TextDocument | undefined>;
 };
 
-export type Review = Shown & {
+type Review = Shown & {
   uri: Uri;
   // What the version is called in the title of the comparison.
   name: string;

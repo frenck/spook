@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { visibleVariables } from "../../../src/editor/variables/template-scope.ts";
+
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { visibleVariables } from "../../../src/editor/variables/template-scope.ts";
 
 test("the names of the sample values are the variables of a scratch", () => {
   const source = {

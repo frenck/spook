@@ -1,5 +1,6 @@
-import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { languages, Range, SelectionRange } from "vscode";
+
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { selectionRanges } from "./selection.ts";
 
 export function registerSelection(local?: ConfigurationFile) {

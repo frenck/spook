@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   isMap,
   isNode,
@@ -7,6 +6,8 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../i18n.ts";
 import {
   actionName,
   automationSlots,

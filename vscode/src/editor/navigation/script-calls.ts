@@ -1,6 +1,6 @@
+import type { scriptIdentities } from "../scripts/identities.ts";
 import type { ConfigurationSymbol } from "./configuration-symbols.ts";
 import type { IndexedLink } from "./script-links.ts";
-import type { scriptIdentities } from "../scripts/identities.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;
 

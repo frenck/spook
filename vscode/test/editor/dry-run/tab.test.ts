@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { editor, type View } from "./tab.ts";
-import { rawAnswer, read, turnsOn, walk, type Raw } from "./told.ts";
+import { type Raw, rawAnswer, read, turnsOn, walk } from "./told.ts";
 
 const text = `alias: Hallway light on motion
 triggers: []
@@ -328,7 +329,7 @@ test("a trigger that is no longer there is not asked for again", async (context)
 
 test("what changes compared to saved is only there when it differs", async (context) => {
   const h = editor(context);
-  await h.ask(h.draft(text, { revision: "1", original: text } as object));
+  await h.ask(h.draft(text, { revision: "1", original: text }));
   const saved = { there: true, same: false, loaded: true, revision: "1" };
   await h.answer(lights({}, { saved: { ...saved, same: true } }));
   assert.equal(h.view().other, "");

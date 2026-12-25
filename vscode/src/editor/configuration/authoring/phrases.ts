@@ -1,4 +1,3 @@
-import { countText, t } from "../../../i18n.ts";
 import {
   isMap,
   isScalar,
@@ -7,6 +6,8 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
+
+import { countText, t } from "../../../i18n.ts";
 import { phraseToken } from "./phrase-token.ts";
 
 export type PhraseDeclaration = {

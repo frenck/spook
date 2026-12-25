@@ -1,15 +1,16 @@
 import {
   Position,
+  type TextDocument,
+  type TextDocumentChangeEvent,
   TextDocumentChangeReason,
   window,
   workspace,
-  type TextDocument,
-  type TextDocumentChangeEvent,
 } from "vscode";
+
 import {
-  hasUnsavedText,
   type Enter,
   type EnterHelp,
+  hasUnsavedText,
 } from "../typing/after-enter.ts";
 import type { Change, OwnChanges } from "../typing/own-changes.ts";
 import { dashColumn, nextLine } from "./enter.ts";

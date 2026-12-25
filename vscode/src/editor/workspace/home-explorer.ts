@@ -1,32 +1,43 @@
-import { t } from "../../i18n.ts";
-import type { Away } from "../../connection/away.ts";
-import { sidebarVoice, tellAway } from "../away-notice.ts";
-import { focusedTreeItem } from "../focused-tree-item.ts";
-import { groupByLabel } from "./labels/groups.ts";
-import { registerFilePins, type FilePins } from "./file-pins.ts";
-import { categoryDrag } from "./categories/drag.ts";
-import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
 import {
   commands,
   EventEmitter,
-  TreeItem,
-  window,
-  workspace,
   type ExtensionContext,
+  TreeItem,
   type TreeViewOptions,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
+import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
+import { focusedTreeItem } from "../focused-tree-item.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { documentIcons } from "./icons/document-icons.ts";
+import { activityText } from "./activity.ts";
+import { categoryDrag } from "./categories/drag.ts";
+import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
 import {
   canReadCategories,
   documentCategories,
 } from "./document-categories.ts";
-import { activityText } from "./activity.ts";
-import { rowPreview } from "./preview.ts";
+import {
+  affectsCategories,
+  applyExplorerStates,
+  type ExplorerFile,
+  explorerFiles,
+  type ExplorerFolder,
+  explorerFolders,
+  type ExplorerStates,
+  filterExplorer,
+  pinnedFiles,
+  recentFiles,
+  searchableStatus,
+  subscribeExplorerStates,
+} from "./explorer-model.ts";
 import {
   emptyHint,
   explorerRow,
@@ -34,20 +45,10 @@ import {
   type Root,
   type Shortcuts,
 } from "./explorer-rows.ts";
-import {
-  affectsCategories,
-  applyExplorerStates,
-  subscribeExplorerStates,
-  explorerFiles,
-  explorerFolders,
-  filterExplorer,
-  pinnedFiles,
-  recentFiles,
-  searchableStatus,
-  type ExplorerFile,
-  type ExplorerFolder,
-  type ExplorerStates,
-} from "./explorer-model.ts";
+import { type FilePins, registerFilePins } from "./file-pins.ts";
+import { documentIcons } from "./icons/document-icons.ts";
+import { groupByLabel } from "./labels/groups.ts";
+import { rowPreview } from "./preview.ts";
 
 async function loadCategories(remote: Remote) {
   const [assignments, automation, script] = await Promise.all([
@@ -355,7 +356,7 @@ export function registerExplorer(
     const active = () => !stopped && remote === current && view.visible;
     function schedule() {
       clearTimeout(timer);
-      timer = setTimeout(refresh, 400);
+      timer = setTimeout(() => void refresh(), 400);
     }
     const events = ["lovelace_updated"];
     if (remote.client.result.capabilities.includes("dashboard.sources"))

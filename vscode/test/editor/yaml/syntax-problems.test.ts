@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Diagnostic, Uri } from "vscode";
-import {
-  syntaxProblems,
-  originalMessages,
-} from "../../../src/editor/yaml/syntax-problems.ts";
+
 import { diagnostics } from "../../../src/editor/yaml/diagnostics.ts";
+import {
+  originalMessages,
+  syntaxProblems,
+} from "../../../src/editor/yaml/syntax-problems.ts";
 
 const uri = {
   toString: () => "spook://fixture/automation/example.yaml",

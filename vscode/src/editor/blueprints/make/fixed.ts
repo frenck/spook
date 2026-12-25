@@ -1,6 +1,6 @@
 import { possibleCredential } from "../../configuration/credentials.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
-import { isThing, type Candidate } from "./candidates.ts";
+import { type Candidate, isThing } from "./candidates.ts";
 import type { Input } from "./inputs.ts";
 import type { Mention } from "./mentions.ts";
 import { spotsIn } from "./scope.ts";

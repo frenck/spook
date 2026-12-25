@@ -1,16 +1,17 @@
 import {
+  type Alias,
+  CST,
   isAlias,
   isMap,
   isNode,
   isScalar,
   isSeq,
-  Parser,
-  parseDocument,
-  visit,
-  CST,
-  type Alias,
   type Node,
+  parseDocument,
+  Parser,
+  visit,
 } from "yaml";
+
 import { homeReads } from "../home-reads.ts";
 import { column, type Edit } from "../spans.ts";
 

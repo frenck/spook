@@ -2,7 +2,7 @@ import { clockTime } from "../../yaml/line-end/values.ts";
 import { fold } from "../target-blocks.ts";
 import type { TargetSlot } from "../target-slot.ts";
 
-export type SpokenRow = {
+type SpokenRow = {
   label: string;
   // The lines of the row, without its dash.
   lines: string[];

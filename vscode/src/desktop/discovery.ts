@@ -1,9 +1,10 @@
 import mdns from "multicast-dns";
+
 import {
-  displayName,
-  homeURL,
   type Address,
+  displayName,
   type Home,
+  homeURL,
 } from "../connection/home.ts";
 
 const service = "_home-assistant._tcp.local";

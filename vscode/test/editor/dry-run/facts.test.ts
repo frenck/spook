@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { traceRanges } from "../../../src/editor/runs/trace-paths.ts";
+
 import {
-  placeOf,
   type Code,
   type DryRunAnswer,
   type Kind,
+  placeOf,
   type Step,
   type Value,
   type Worded,
@@ -15,6 +15,7 @@ import {
   dryRunAnswer,
   reason,
 } from "../../../src/editor/dry-run/read-answer.ts";
+import { traceRanges } from "../../../src/editor/runs/trace-paths.ts";
 
 // Real answers of a home. tests/dry_run/test_facts_extension.py writes them,
 // and fails when a home would answer otherwise.

@@ -1,48 +1,19 @@
-import { reportHost } from "../host-report.mjs";
-import { checkTranslated } from "./translated.mjs";
-import { checkAccessibleChecks } from "./accessibility.mjs";
-import { checkIconPages } from "./icon-pages.mjs";
+import assert from "node:assert/strict";
 import {
-  installCatalog,
-  checkCatalog,
-  checkLinkedCatalog,
-} from "./catalog.mjs";
-import { checkScriptBack, installScriptBack } from "./script-back.mjs";
-import { checkStateFix } from "./state-fix.mjs";
-import { checkCleanup } from "./cleanup.mjs";
-import { checkFileScript, installFileScript } from "./script-definition.mjs";
-import {
-  checkAutomationDefinition,
-  installAutomationDefinition,
-} from "./automation-definition.mjs";
-import { checkScriptLaunch, installScriptLaunch } from "./script-launch.mjs";
-import { checkScriptReferences } from "./script-references.mjs";
-import { checkScriptDiagnostics } from "./script-diagnostics.mjs";
-import { checkScriptDefault } from "./script-default.mjs";
-import {
-  installBlueprintInputs,
-  checkBlueprintInputs,
-} from "./blueprint-inputs.mjs";
-import { installSentences, checkSentences } from "./sentences.mjs";
-import { checkRevert } from "./revert.mjs";
-import { checkScriptSelector } from "./script-selector.mjs";
-import { checkUpgrade } from "../adoption/upgrade.mjs";
-import { checkUnrelated } from "./unrelated.mjs";
-import { checkMount } from "./mount.mjs";
-import { checkGit } from "./git.mjs";
-import { checkDetails, checkStudioSignIn } from "./browse.mjs";
-import { checkWelcome, checkOrganize } from "./sidebar-review.mjs";
-import { checkLayout, layoutKeys } from "./layout.mjs";
-import { checkLegacyUpgrade } from "./legacy.mjs";
-import { checkNested, installNested } from "./nested.mjs";
-import { checkRestart } from "./recovery.mjs";
-import { server } from "./server.mjs";
-import { installBlueprint } from "../hallway/blueprint-home.mjs";
-import { checkBlueprint } from "../hallway/blueprint.mjs";
-import { checkMovieNight } from "../hallway/movie-night.mjs";
-import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
-import { checkFindEntity } from "../hallway/find-entity.mjs";
-import { checkPair, checkIntegrationRestart } from "./pair.mjs";
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { chromium } from "playwright";
+
+import { checkIntegration } from "../adoption/actions.mjs";
+import { installIntegration } from "../adoption/integration.mjs";
 import { checkListing } from "../adoption/listing.mjs";
 import {
   checkMixed,
@@ -50,55 +21,86 @@ import {
   installMixed,
 } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";
-import { checkIntegration } from "../adoption/actions.mjs";
-import { installIntegration } from "../adoption/integration.mjs";
-import { checkLateReply } from "./late-reply.mjs";
-import { checkLostReply } from "./lost-reply.mjs";
-import { checkEditors } from "./two-editors.mjs";
-import { checkAutoSave } from "./auto-save.mjs";
+import { checkUpgrade } from "../adoption/upgrade.mjs";
+import { checkDebugger } from "../debug/studio.mjs";
+import { checkBlueprint } from "../hallway/blueprint.mjs";
+import { installBlueprint } from "../hallway/blueprint-home.mjs";
+import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
+import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
+import { checkMovieNight } from "../hallway/movie-night.mjs";
+import { reportHost } from "../host-report.mjs";
+import { runCommand } from "../palette.mjs";
+import { assistant } from "../web/home/assistant.mjs";
+import { checkAccessibleChecks } from "./accessibility.mjs";
+import { checkAutoSave } from "./auto-save.mjs";
+import {
+  checkAutomationDefinition,
+  installAutomationDefinition,
+} from "./automation-definition.mjs";
+import {
+  checkBlueprintInputs,
+  installBlueprintInputs,
+} from "./blueprint-inputs.mjs";
+import { checkDetails, checkStudioSignIn } from "./browse.mjs";
+import {
+  checkCatalog,
+  checkLinkedCatalog,
+  installCatalog,
+} from "./catalog.mjs";
+import { checkCleanup } from "./cleanup.mjs";
 import { checkCompeting } from "./competing.mjs";
-import { checkPaste } from "./paste.mjs";
-import { checkRequiredInputs } from "./required-inputs.mjs";
-import { checkNewLines } from "./new-lines.mjs";
-import { checkSmartYaml } from "./smart-yaml.mjs";
-import { checkManagedEditor } from "./managed-editor.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
-import { checkDebugger } from "../debug/studio.mjs";
-import { checkRuns } from "./runs.mjs";
-import { seedRename, checkRename, restoreRename } from "./entity-rename.mjs";
-import {
-  checkLinkedReferences,
-  openLinkedFolder,
-} from "./linked-references.mjs";
-import {
-  checkDashboardOutline,
-  installDashboardOutline,
-} from "./outline-dashboard.mjs";
-import { checkLive } from "./live.mjs";
-import { checkUnlinkedSources } from "./unlinked-sources.mjs";
+import { checkRename, restoreRename, seedRename } from "./entity-rename.mjs";
+import { checkGit } from "./git.mjs";
+import { checkIconPages } from "./icon-pages.mjs";
+import { install } from "./install.mjs";
+import { checkLateReply } from "./late-reply.mjs";
+import { checkLayout, layoutKeys } from "./layout.mjs";
+import { checkLegacyUpgrade } from "./legacy.mjs";
 import {
   checkLinkedDashboard,
   installLinkedDashboard,
 } from "./linked-dashboard.mjs";
-import assert from "node:assert/strict";
 import {
-  appendFileSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { checkOptionalObserver } from "./optional-observer.mjs";
-import { chromium } from "playwright";
-import { assistant } from "../web/home/assistant.mjs";
+  checkLinkedReferences,
+  openLinkedFolder,
+} from "./linked-references.mjs";
+import { checkLive } from "./live.mjs";
+import { checkLostReply } from "./lost-reply.mjs";
+import { checkManagedEditor } from "./managed-editor.mjs";
+import { checkMount } from "./mount.mjs";
+import { checkNested, installNested } from "./nested.mjs";
+import { checkNewLines } from "./new-lines.mjs";
 import { offline } from "./offline.mjs";
-import { install } from "./install.mjs";
-import { runCommand } from "../palette.mjs";
+import { checkOptionalObserver } from "./optional-observer.mjs";
+import {
+  checkDashboardOutline,
+  installDashboardOutline,
+} from "./outline-dashboard.mjs";
+import { checkIntegrationRestart, checkPair } from "./pair.mjs";
+import { checkPaste } from "./paste.mjs";
+import { checkRestart } from "./recovery.mjs";
+import { checkRequiredInputs } from "./required-inputs.mjs";
+import { checkRevert } from "./revert.mjs";
+import { checkRuns } from "./runs.mjs";
+import { checkScriptBack, installScriptBack } from "./script-back.mjs";
+import { checkScriptDefault } from "./script-default.mjs";
+import { checkFileScript, installFileScript } from "./script-definition.mjs";
+import { checkScriptDiagnostics } from "./script-diagnostics.mjs";
+import { checkScriptLaunch, installScriptLaunch } from "./script-launch.mjs";
+import { checkScriptReferences } from "./script-references.mjs";
+import { checkScriptSelector } from "./script-selector.mjs";
+import { checkSentences, installSentences } from "./sentences.mjs";
+import { server } from "./server.mjs";
+import { checkOrganize, checkWelcome } from "./sidebar-review.mjs";
+import { checkSmartYaml } from "./smart-yaml.mjs";
+import { checkStateFix } from "./state-fix.mjs";
+import { checkTranslated } from "./translated.mjs";
+import { checkEditors } from "./two-editors.mjs";
+import { checkUnlinkedSources } from "./unlinked-sources.mjs";
+import { checkUnrelated } from "./unrelated.mjs";
 
 if (!process.env.SPOOK_CODE_SERVER_ROOT)
   throw new Error(

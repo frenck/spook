@@ -1,27 +1,28 @@
-import { t } from "../../i18n.ts";
 import {
-  Range,
-  window,
-  workspace,
   type Diagnostic,
   type ExtensionContext,
+  Range,
   type TextDocument,
+  window,
+  workspace,
 } from "vscode";
+
 import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import { flowPlaces } from "../configuration/quotes/places.ts";
 import { problemsAt } from "../configuration/quotes/problems.ts";
 import {
   configurationYaml,
-  sectionMapping,
   type Section,
+  sectionMapping,
 } from "../configuration/sections.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { diagnosticFor, firstProblem, goTo } from "./home-findings.ts";
 import { legacyKey } from "./modern-syntax.ts";
 import { checkAfterAsking } from "./needed.ts";
-import { validateSection, type Finding } from "./validation.ts";
+import { type Finding, validateSection } from "./validation.ts";
 
 type Quotes = ReturnType<typeof problemsAt>;
 type Source = {

@@ -4,7 +4,7 @@ import {
   entityOptions,
   hasEntityOptions,
 } from "../../completion/entity-options.ts";
-import { optionValues, type Entity } from "../../home/entities.ts";
+import { type Entity, optionValues } from "../../home/entities.ts";
 import { typo } from "../input-schema.ts";
 
 function replacement(value: string, quote: string) {

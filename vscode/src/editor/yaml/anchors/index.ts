@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { Composer, CST, isAlias, isMap, Parser, visit } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
 import type { Span } from "../spans.ts";
 

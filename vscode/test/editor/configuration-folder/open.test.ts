@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { studioHome } from "../../../src/connection/home.ts";
-import type { Remote } from "../../../src/connection/session.ts";
 import { fakeHome } from "./home.ts";
 import {
   configurationHome,
@@ -109,7 +109,7 @@ test("a window without trust, and a home that says no, open nothing", async () =
 
 test("Studio Code Server has the folder itself, so nothing opens", async () => {
   const h = start();
-  await h.open({ remote: { ...h.view.remote, home: studioHome } as Remote });
+  await h.open({ remote: { ...h.view.remote, home: studioHome } });
   assert.deepEqual([...h.opened(), ...h.added()], []);
 });
 

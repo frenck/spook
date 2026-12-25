@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { inferOwnership } from "../../../../src/editor/configuration/includes/ownership.ts";
 import { shape } from "../../../../src/editor/configuration/includes/shape.ts";
 import {
-  project,
   type Link,
+  project,
 } from "../../../../src/editor/configuration/project.ts";
 import { readTags } from "../../../../src/editor/configuration/tags.ts";
 

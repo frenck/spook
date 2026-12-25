@@ -1,13 +1,15 @@
-import { detailsHost } from "./panel.ts";
-import { pageScript } from "../../editor/page-script.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+
 import type { ExtensionContext } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import { studioHome } from "../../../src/connection/home.ts";
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
+import type { Remote } from "../../../src/connection/session.ts";
+import { pageScript } from "../../editor/page-script.ts";
+import { detailsHost } from "./panel.ts";
 
 const api =
   "data:text/javascript," +
@@ -66,7 +68,7 @@ function host(home = "https://home.example/", desktop = true, saved = true) {
     } as unknown as ExtensionContext,
     () => state.current,
     desktop,
-    (home) => disconnected.push(home),
+    (home) => void disconnected.push(home),
     (target) =>
       saved
         ? async (active) => {

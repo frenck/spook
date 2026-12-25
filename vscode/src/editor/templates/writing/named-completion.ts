@@ -5,6 +5,7 @@ import {
   languages,
   Range,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { templateSelector } from "../source.ts";

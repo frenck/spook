@@ -6,8 +6,9 @@ import {
   Range,
   WorkspaceEdit,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import { triggerBranches } from "./plan.ts";
 

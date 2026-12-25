@@ -1,7 +1,7 @@
 import { locale, t } from "../../i18n.ts";
 import type { Entity } from "../home/entities.ts";
-import { whyQuestion } from "../why/question.ts";
 import type { Target, TargetKind } from "../targets/target-registry.ts";
+import { whyQuestion } from "../why/question.ts";
 
 const symbols = {
   history: "history",
@@ -171,6 +171,8 @@ function entityFacts(entity: Entity) {
               : String(sample.runs),
         });
       }
+      break;
+    default:
       break;
   }
   return facts.length ? facts.slice(0, 3) : undefined;

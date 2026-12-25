@@ -1,12 +1,13 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
 import { actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
 import {
-  sectionYaml,
   type Parsed,
+  sectionYaml,
   type ValidationSection,
 } from "../configuration/sections.ts";
-import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";

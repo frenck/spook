@@ -1,13 +1,13 @@
-import { t } from "../../../i18n.ts";
-import { parallelSibling } from "./parallel.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
-import { parseDraft, type Draft } from "../../drafts/draft.ts";
+import { type Draft, parseDraft } from "../../drafts/draft.ts";
 import { listOf } from "../list-of.ts";
-import { stepChanges, type ChangeRow } from "../step-changes.ts";
-import { recordedRun, timestamp, type RecordedVisit } from "../trace-data.ts";
+import { type ChangeRow, stepChanges } from "../step-changes.ts";
+import { recordedRun, type RecordedVisit, timestamp } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
+import { parallelSibling } from "./parallel.ts";
 import type { Variable } from "./scope.ts";
 
 type Domain = "automation" | "script";

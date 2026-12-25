@@ -1,13 +1,14 @@
-import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
   Range,
   type TextDocument,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import { optionItem } from "../../completion/completion-items.ts";
-import { stateSuggestions } from "../../home/state-suggestions.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { stateSuggestions } from "../../home/state-suggestions.ts";
 import { visibilityChoices } from "./catalog.ts";
 import { visibilityPosition } from "./position.ts";
 

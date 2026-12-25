@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, QuickPickItem } from "vscode";
-import type { Remote } from "../../src/connection/session.ts";
+
 import manifest from "../../package.json" with { type: "json" };
 import messages from "../../package.nls.json" with { type: "json" };
+import type { Remote } from "../../src/connection/session.ts";
 
 const stub =
   "data:text/javascript," +

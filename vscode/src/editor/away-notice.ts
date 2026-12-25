@@ -1,5 +1,6 @@
-import { commands, window, type Disposable, type TreeView } from "vscode";
-import { awayNotice, type Away } from "../connection/away.ts";
+import { commands, type Disposable, type TreeView, window } from "vscode";
+
+import { type Away, awayNotice } from "../connection/away.ts";
 import { homeName, onHomeNames } from "../connection/home-name.ts";
 import { t } from "../i18n.ts";
 

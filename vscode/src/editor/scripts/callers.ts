@@ -1,8 +1,9 @@
 import { visit } from "yaml";
+
 import {
   cachedAnalysis,
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../configuration/sections.ts";
 import { scriptTarget } from "./target.ts";
 

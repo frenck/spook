@@ -1,25 +1,28 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { joinedHomes } from "../../src/connection/joined.ts";
 import { Homes, type Saved } from "../../src/desktop/homes.ts";
 import { versionFiles } from "../../src/desktop/version-files.ts";
 import type { VersionStore } from "../../src/editor/drafts/history/versions.ts";
-import { recentDocuments } from "../../src/editor/workspace/recent.ts";
 import { templatePins } from "../../src/editor/watch/storage.ts";
+import { recentDocuments } from "../../src/editor/workspace/recent.ts";
 import {
   at,
   dialogs,
+  type House,
   house,
   impostor,
   secretStorage,
   street,
-  type House,
 } from "./street.ts";
 
 const stub =

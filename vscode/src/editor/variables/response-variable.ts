@@ -1,4 +1,5 @@
 import { isScalar, type YAMLMap } from "yaml";
+
 import { actionSteps } from "../automations/automation-rows.ts";
 import { positionAt } from "../completion/action-position.ts";
 import type { DocumentKind } from "../drafts/draft.ts";

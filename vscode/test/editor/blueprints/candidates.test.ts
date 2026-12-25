@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { selectorCandidates } from "../../../src/editor/blueprints/candidates.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";

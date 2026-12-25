@@ -1,14 +1,15 @@
-import { compareText, t } from "../../../i18n.ts";
-import { showFailure } from "../../open-update.ts";
-import { requireSpook } from "../../too-old.ts";
-import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import { commands, type ExtensionContext, type Uri, window } from "vscode";
+
 import { displayName } from "../../../connection/home.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { compareText, t } from "../../../i18n.ts";
 import type { Draft } from "../../drafts/draft.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
 import type { ExplorerFile } from "../explorer-model.ts";
 import { registryChangeError, registryTarget } from "../registry-change.ts";
-import { labelOptions, labelsConfirmed, type Label } from "./label-options.ts";
+import { type Label, labelOptions, labelsConfirmed } from "./label-options.ts";
 
 type Expected = NonNullable<ReturnType<typeof labelOptions>>["expected"];
 

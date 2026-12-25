@@ -5,6 +5,7 @@ import {
   workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import { nodeName } from "./identity.ts";
 
 const maxSize = 256_000;

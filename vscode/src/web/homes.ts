@@ -1,11 +1,12 @@
-import { t } from "../i18n.ts";
-import { clearHomePins } from "../editor/workspace/clear-pins.ts";
-import { commands, window, type ExtensionContext } from "vscode";
+import { commands, type ExtensionContext, window } from "vscode";
+
 import { manualAddress } from "../connection/address.ts";
-import { homeName, nameBesideAddress } from "../connection/home-name.ts";
 import type { Home } from "../connection/home.ts";
+import { homeName, nameBesideAddress } from "../connection/home-name.ts";
 import { chosenName, renamedNotice } from "../connection/rename.ts";
 import { askHomeName } from "../connection/rename-prompt.ts";
+import { clearHomePins } from "../editor/workspace/clear-pins.ts";
+import { t } from "../i18n.ts";
 import type { WebSessions } from "./sessions.ts";
 
 function homeItem(entry: Home) {
@@ -47,7 +48,7 @@ export async function pickWebHome(sessions: WebSessions) {
 export function registerWebSignOut(
   context: ExtensionContext,
   sessions: WebSessions,
-  disconnect: (home: string) => void,
+  disconnect: (home: string) => void | Promise<void>,
   depart: (
     home: string,
     action: "signOut",
@@ -81,7 +82,7 @@ export function registerWebSignOut(
       try {
         await depart(home, "signOut", async () => {
           if (sessions.signal(home) !== session) return;
-          disconnect(home);
+          void disconnect(home);
           // Detach this session before yielding to storage. A new login
           // at the same address must never be revoked by this command.
           const [revoked, cleared] = await Promise.allSettled([

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   configurationTriggers,
   triggerScope,
@@ -56,7 +57,7 @@ test("linked packages use original offsets and keep identical IDs isolated", () 
   const scopes = configurationTriggers(sections(text, undefined));
   const result = triggerLocations(scopes, text.lastIndexOf("door"), "all");
   assert.equal(result?.length, 5);
-  for (const entry of result!) {
+  for (const entry of result) {
     assert.ok(entry.start > text.lastIndexOf("triggers:"));
     assert.equal(text.slice(entry.start, entry.end), "door");
   }
@@ -113,7 +114,7 @@ actions:
       {{ trigger.id == 'door' }}
 `;
   const scopes = [triggerScope(text)];
-  const hits = [...text.matchAll(/door/g)].map((match) => match.index!);
+  const hits = [...text.matchAll(/door/g)].map((match) => match.index);
   for (const at of hits.slice(1, 3))
     assert.equal(triggerLocations(scopes, at, "definition"), undefined);
   assert.equal(

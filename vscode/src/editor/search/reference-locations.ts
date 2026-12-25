@@ -1,4 +1,5 @@
-import { Location, Range, workspace, type Uri } from "vscode";
+import { Location, Range, type Uri, workspace } from "vscode";
+
 import type { Draft } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import type { SearchFile, SearchResults } from "./home-search.ts";

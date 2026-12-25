@@ -1,8 +1,9 @@
 import type { Webview } from "vscode";
+
 import { locale, t } from "../../../../i18n.ts";
-import { htmlText, scriptValue } from "../../../../webview-text.ts";
 import { drawGhost } from "../../../../pages/ghost.ts";
 import { styles } from "../../../../pages/styles.ts";
+import { htmlText, scriptValue } from "../../../../webview-text.ts";
 import type { SideName } from "../relationships.ts";
 import type { GraphModel, GraphRow, GraphSide } from "./model.ts";
 

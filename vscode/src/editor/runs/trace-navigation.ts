@@ -1,17 +1,18 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   languages,
   Location,
   Range,
-  window,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
   type TextEditor,
+  window,
+  workspace,
 } from "vscode";
-import { draftSteps } from "./trace-paths.ts";
+
+import { t } from "../../i18n.ts";
 import type { Recording, RunSource } from "./recording.ts";
+import { draftSteps } from "./trace-paths.ts";
 
 export type MatchesDraft = (doc: TextDocument, source: RunSource) => boolean;
 export type ReopenDraft = (source: RunSource) => Promise<TextDocument>;

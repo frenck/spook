@@ -1,8 +1,8 @@
+import { mapping } from "../../protocol/values.ts";
+import { type HomeClock, homeFormat } from "../home-time.ts";
+import { elapsedDuration } from "./elapsed.ts";
 import { durationLabel } from "./presentation.ts";
 import { waitDetail } from "./wait-detail.ts";
-import { elapsedDuration } from "./elapsed.ts";
-import { mapping } from "../../protocol/values.ts";
-import { homeFormat, type HomeClock } from "../home-time.ts";
 
 export type Run = {
   id: string;

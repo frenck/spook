@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+
 import {
-  inventory,
   type Branch,
+  inventory,
   type Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 
 function paths(nodes: (Branch | Leaf)[], prefix = ""): string[] {
   return nodes.flatMap((node) => {

@@ -1,7 +1,8 @@
 import { isMap, isNode, isSeq, parseDocument, visit } from "yaml";
+
 import { lineStart } from "../yaml/lines.ts";
 
-export type Span = { start: number; end: number };
+type Span = { start: number; end: number };
 
 // The first item's comments may belong to the sequence in the syntax tree.
 // Include only contiguous comment lines at the same indentation as the dash.

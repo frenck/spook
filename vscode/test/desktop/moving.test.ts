@@ -3,15 +3,17 @@ import { hash } from "node:crypto";
 import { get } from "node:http";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
+import { fingerprint } from "../../src/connection/account.ts";
 import type { Away } from "../../src/connection/away.ts";
 import type { Address, Home } from "../../src/connection/home.ts";
-import type { Remote } from "../../src/connection/session.ts";
-import { turns as flush, waitFor } from "../wait-for.ts";
-import { fingerprint } from "../../src/connection/account.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
 import type { Saved } from "../../src/desktop/homes.ts";
+import { turns as flush, waitFor } from "../wait-for.ts";
 import {
   at,
   contract,

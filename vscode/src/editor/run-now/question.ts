@@ -7,9 +7,9 @@ import {
   later,
   maybeLine,
   moments,
+  type NameOf,
   restLines,
   verbOf,
-  type NameOf,
 } from "./lines.ts";
 
 // What a home that was asked says, where there is something to ask about.

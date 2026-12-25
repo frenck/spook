@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   clock,
   filtered,
@@ -8,9 +9,9 @@ import {
   integrationPage,
   logDescription,
   logDetails,
+  logsSummary,
   logTitle,
   logTooltip,
-  logsSummary,
   noFilters,
   parseLogs,
   parseRepairs,

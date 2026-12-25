@@ -1,6 +1,7 @@
 // A rejected first save must not overwrite newer staged edits of a reopened tab.
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { waitFor } from "../../wait-for.ts";
 import { draftHouse, home, workspace } from "./draft-window.ts";
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+
 import manifest from "../../../package.json" with { type: "json" };
 
 const read = (file: string) =>

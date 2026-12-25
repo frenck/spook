@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { LiveDraft } from "../../../src/editor/live/live-draft.ts";
 
 const condition =

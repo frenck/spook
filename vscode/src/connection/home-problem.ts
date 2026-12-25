@@ -1,6 +1,6 @@
 import type { Home } from "./home.ts";
 
-export type ProblemCode =
+type ProblemCode =
   // Something answers there, and cannot show that it is this home.
   | "unproven"
   // One of the addresses of a home did not take the sign-in.

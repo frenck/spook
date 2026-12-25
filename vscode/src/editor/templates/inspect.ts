@@ -1,19 +1,20 @@
-import { t } from "../../i18n.ts";
-import { matchesInspection } from "./inspection-target.ts";
 import {
   commands,
   EventEmitter,
+  type ExtensionContext,
   Uri,
   ViewColumn,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { decodedTemplate, selectedTemplate, sectionText } from "./decoded.ts";
-import { renderOnce, renderedText } from "./render.ts";
+import { decodedTemplate, sectionText, selectedTemplate } from "./decoded.ts";
+import { matchesInspection } from "./inspection-target.ts";
+import { renderedText, renderOnce } from "./render.ts";
 
 // A selected expression is worth a look too, without its brackets.
 function scratchPart(text: string, start: number, end: number) {

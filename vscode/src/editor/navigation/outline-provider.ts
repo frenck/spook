@@ -1,5 +1,3 @@
-import { flowContext } from "../configuration/package-scope.ts";
-import { authoring } from "../configuration/authoring/analysis.ts";
 import {
   DocumentSymbol,
   languages,
@@ -8,9 +6,12 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { configurationOutline } from "./configuration-outline.ts";
+
+import { authoring } from "../configuration/authoring/analysis.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import { flowContext } from "../configuration/package-scope.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { configurationOutline } from "./configuration-outline.ts";
 import { outline } from "./outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
 

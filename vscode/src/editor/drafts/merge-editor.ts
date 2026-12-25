@@ -1,23 +1,24 @@
-import { t } from "../../i18n.ts";
-import { homeName } from "../../connection/home-name.ts";
 import {
   commands,
-  TabInputTextDiff,
-  window,
-  workspace,
   type ExtensionContext,
+  TabInputTextDiff,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { lineEndsLike } from "../workspace/editor-text.ts";
 import {
-  parseDraft,
-  render,
   type Draft,
   type EditorAPI,
   type ManagedDocument,
+  parseDraft,
+  render,
 } from "./draft.ts";
 import { planMerge, sameContent } from "./merge-plan.ts";
 import { mergeYaml } from "./merge-yaml.ts";

@@ -1,10 +1,11 @@
 import { isAlias, isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+
 import { rows } from "../automations/automation-rows.ts";
 import { integrationMaps } from "./package-scope.ts";
 import {
   cachedAnalysis,
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
   type Section,
 } from "./sections.ts";
 

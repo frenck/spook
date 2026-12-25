@@ -1,5 +1,5 @@
 import type { HomeData } from "../home/home-data.ts";
-import { ownershipRows, type Ownership } from "../workspace/ownership.ts";
+import { type Ownership, ownershipRows } from "../workspace/ownership.ts";
 
 const controls = new Set([
   "script.turn_on",

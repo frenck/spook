@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument, visit } from "yaml";
+
 import { markdownTemplates } from "../../../src/editor/dashboards/markdown-templates.ts";
 
 function templates(text: string) {

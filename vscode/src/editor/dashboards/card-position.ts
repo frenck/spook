@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { referenceSource } from "./reference-source.ts";
 
 export function stack(type: unknown) {

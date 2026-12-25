@@ -3,19 +3,20 @@ import {
   commands,
   Disposable,
   EventEmitter,
+  type ExtensionContext,
   Hover,
   languages,
+  type QuickInputButton,
   QuickInputButtons,
+  type QuickPickItem,
   Range,
+  type TextDocument,
   ThemeIcon,
   ViewColumn,
   window,
   workspace,
-  type ExtensionContext,
-  type QuickInputButton,
-  type QuickPickItem,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { agoText, t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -27,20 +28,20 @@ import { isScratch, scratchScheme } from "./address.ts";
 import { scratchChecks } from "./checks.ts";
 import { example } from "./example.ts";
 import { scratchFiles, scratchTabs, scratchUri, tabUri } from "./files.ts";
-import { origins, type Origin } from "./origin.ts";
-import { resultPanel, type Home, type Subject } from "./panel.ts";
+import { type Origin, origins } from "./origin.ts";
+import { type Home, resultPanel, type Subject } from "./panel.ts";
 import { recordedSamples, type Sample } from "./samples.ts";
 import {
   nameProblem,
+  type Scratch,
   scratchStore,
   Unreadable,
-  type Scratch,
 } from "./store.ts";
 import { templateToTry } from "./try.ts";
 
 // Lets somebody choose a recorded run of the automation or script that a
 // template is in.
-export type PickRun = (
+type PickRun = (
   remote: Remote,
   doc: TextDocument,
   offset: number,

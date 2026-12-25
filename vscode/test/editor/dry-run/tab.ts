@@ -1,12 +1,14 @@
 import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
+
 import type { Position, TextDocument, Uri } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
-import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { Editor } from "../../../src/editor/dry-run/subject.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { Piece } from "../../../src/editor/why/speaker.ts";
 import { entityList, type Raw } from "./told.ts";
 
@@ -257,7 +259,7 @@ export function editor(
         key: "187",
         isNew: false,
         ...more,
-      } as Partial<Draft>);
+      });
       return doc;
     },
     file(text: string, domain = "automation") {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { draftTitle } from "../../../../src/editor/workspace/changes/title.ts";
 
 test("read only the root display field for each document kind", () => {

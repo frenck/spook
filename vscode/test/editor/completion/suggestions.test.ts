@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { completionPosition } from "../../../src/editor/completion/action-position.ts";
-import { numberRange } from "../../../src/editor/hover/number-range.ts";
-import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
 import {
   describe,
   suggestions,
 } from "../../../src/editor/completion/suggestions.ts";
+import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
+import { numberRange } from "../../../src/editor/hover/number-range.ts";
 
 const services = {
   custom: {
@@ -382,7 +384,7 @@ test("action examples stay typed, optional and labeled in completion and hover",
   const amount = items.find((item) => item.label === "amount");
   assert.equal(amount?.insertText, "amount: ");
   assert.equal(amount?.suggestValues, true);
-  assert.match(amount!.description!, /Example: 0/);
+  assert.match(amount.description!, /Example: 0/);
   const enabled = await describe(data, field, "enabled");
   assert.ok(
     enabled?.card?.facts?.some(
@@ -674,7 +676,7 @@ test("action hovers prioritize a safe required example and verified target optio
     { label: "Required", value: "mode" },
     { label: "Example", value: 'mode: "off"' },
   ]);
-  assert.deepEqual(parse(facts![2].value), { mode: "off" });
+  assert.deepEqual(parse(facts[2].value), { mode: "off" });
   assert.deepEqual(facts?.[3], {
     label: "Supported by target",
     value: "speed",

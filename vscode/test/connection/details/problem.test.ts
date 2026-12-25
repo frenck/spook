@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
 import { parse } from "yaml";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { note, openLog } from "../../../src/log.ts";
 

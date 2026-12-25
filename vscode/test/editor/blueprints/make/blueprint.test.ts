@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { sourceOf } from "../../../../src/editor/blueprints/make/source.ts";
 import { emptyHome, make, readSource } from "./making.ts";
 

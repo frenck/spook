@@ -1,12 +1,13 @@
 import type { Webview } from "vscode";
-import { locale } from "../../../i18n.ts";
-import { escape, htmlText } from "../../../webview-text.ts";
+
 import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
+import { locale } from "../../../i18n.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
 import { styles } from "../../../pages/styles.ts";
+import { escape, htmlText } from "../../../webview-text.ts";
 import type { Leaf } from "../tree/inventory.ts";
 import { chartScript, chartStyles } from "./chart.ts";
-import { interactions, inspectionStyles } from "./page-ui.ts";
+import { inspectionStyles, interactions } from "./page-ui.ts";
 
 export function page(
   home: string,

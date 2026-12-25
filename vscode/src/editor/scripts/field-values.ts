@@ -1,10 +1,11 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
 import type { BlueprintInput } from "../blueprints/catalog.ts";
-import { isPlain } from "../yaml/plain.ts";
-import { selectorProbe } from "./selector-position.ts";
 import { selectorOptions } from "../completion/action-fields.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { selectorConfig } from "../configuration/blueprints/selector.ts";
+import { isPlain } from "../yaml/plain.ts";
+import { selectorProbe } from "./selector-position.ts";
 
 function block(node: unknown): node is YAMLMap {
   return (

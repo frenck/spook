@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument, Uri } from "vscode";
+
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { draftCatalog } from "../../../src/editor/scripts/draft-catalog.ts";

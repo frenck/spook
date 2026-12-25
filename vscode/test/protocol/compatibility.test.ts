@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+
 import {
   check,
-  request,
   type Contract,
+  request,
 } from "../../src/protocol/compatibility.ts";
 
 type Fixture = {

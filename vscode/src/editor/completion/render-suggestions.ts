@@ -1,10 +1,11 @@
 import {
   CompletionItem,
   CompletionItemKind,
-  Range,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { Suggestion } from "./completion-items.ts";

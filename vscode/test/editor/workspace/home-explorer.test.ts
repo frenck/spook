@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { afterEach } from "node:test";
-import { useDutch } from "../../dutch.ts";
 import { setImmediate } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 import { recentDocuments } from "../../../src/editor/workspace/recent.ts";
+import { useDutch } from "../../dutch.ts";
 
 const api =
   "data:text/javascript," +

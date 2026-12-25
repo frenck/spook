@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { gestureProblems } from "../../../../src/editor/dashboards/gestures/problems.ts";
 
 function card(fields: string) {

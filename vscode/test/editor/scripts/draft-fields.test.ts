@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { scriptDraftFields } from "../../../src/editor/scripts/draft-fields.ts";
 
 test("expose only script call metadata and literal selector choices", () => {

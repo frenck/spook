@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
 import {
+  type DecorationOptions,
   DiagnosticSeverity,
   Disposable,
   extensions,
   languages,
   Range,
+  type TextDocument,
+  type TextEditor,
   ThemeColor,
   window,
   workspace,
-  type DecorationOptions,
-  type TextDocument,
-  type TextEditor,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import { compact } from "../../hover/hover-card.ts";
 import type { LineEnds } from "../../live/line-ends.ts";
 import { noteCode } from "../../roundtrip/losses.ts";

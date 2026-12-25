@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import { configurationIndex } from "../../../../src/editor/navigation/configuration-symbols.ts";
 import { managedCounterpart } from "../../../../src/editor/runs/debug/counterpart.ts";

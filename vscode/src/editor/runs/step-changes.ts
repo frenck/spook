@@ -1,8 +1,8 @@
 import { countText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { redact } from "../diagnostics/redaction.ts";
-import { timestamp, type RecordedVisit } from "./trace-data.ts";
 import { stepResponse } from "./step-labels.ts";
+import { type RecordedVisit, timestamp } from "./trace-data.ts";
 
 type Source = { domain: string; key: string; run: { id: string } };
 export type ChangeRow = {
@@ -61,6 +61,8 @@ function collection(
     return;
   const rows: ChangeRow[] = [];
   let scanned = 0;
+  // Stops after a few keys, without a list of all of them first.
+  // eslint-disable-next-line @typescript-eslint/no-for-in-array
   for (const key in data) {
     if (!Object.hasOwn(data, key)) continue;
     if (!budget.remaining || ++scanned > 50) break;

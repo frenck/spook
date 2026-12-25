@@ -3,10 +3,11 @@ import {
   Disposable,
   Position,
   Range,
-  window,
   type TextDocument,
   type TextEditor,
+  window,
 } from "vscode";
+
 import { cachedAnalysis } from "../../configuration/sections.ts";
 import { textBlock, toggleComment } from "./comment.ts";
 

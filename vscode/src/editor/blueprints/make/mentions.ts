@@ -1,9 +1,8 @@
-import type { TargetKind } from "../../targets/target-registry.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
-import type { Span } from "../../yaml/spans.ts";
 import { scalarOffsets } from "../../templates/decoded.ts";
+import type { Span } from "../../yaml/spans.ts";
 import { dottedOf, isTemplate, literalsOf, wordsOf } from "./jinja.ts";
-import { isOnlyText, variablesAt, type Spot } from "./scope.ts";
+import { isOnlyText, type Spot, variablesAt } from "./scope.ts";
 import { isSecret, type Source } from "./source.ts";
 
 // Why a place stays the way it is.
@@ -33,7 +32,7 @@ export type Mention = Span &
   );
 
 type Wanted = {
-  kind: TargetKind | string;
+  kind: string;
   value: unknown;
   // Where a value is. An ID is what it is everywhere.
   places: Span[];

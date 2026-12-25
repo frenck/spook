@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import { studioHome } from "../../../src/connection/home.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 
 const api =
   "data:text/javascript," +

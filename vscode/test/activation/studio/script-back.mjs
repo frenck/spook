@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { openFile, revertFile, runCommand } from "../palette.mjs";
 
 export function installScriptBack(project) {

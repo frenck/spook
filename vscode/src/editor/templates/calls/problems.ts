@@ -1,4 +1,5 @@
 import { isMap, isSeq, visit } from "yaml";
+
 import {
   sectionYaml,
   type ValidationSection,
@@ -6,7 +7,7 @@ import {
 import type { HomeData } from "../../home/home-data.ts";
 import { variableLookup } from "../../variables/variable-scope.ts";
 import { scalarOffsets } from "../decoded.ts";
-import { checkCall, type CallProblem } from "./check.ts";
+import { type CallProblem, checkCall } from "./check.ts";
 import { scanCalls } from "./scan.ts";
 
 export async function callProblems(

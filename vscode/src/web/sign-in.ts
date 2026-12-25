@@ -1,21 +1,22 @@
-import { parseCallback } from "../connection/oauth-callback.ts";
-import { t } from "../i18n.ts";
 import {
   env,
+  type ExtensionContext,
   ProgressLocation,
   Uri,
   window,
-  type ExtensionContext,
 } from "vscode";
+
 import type { PendingLogin } from "../connection/controller.ts";
 import {
-  homeURL,
-  plainLAN,
   type Address,
   type Home,
+  homeURL,
+  plainLAN,
 } from "../connection/home.ts";
-import { callbackFor } from "./callback.ts";
 import { manualToken } from "../connection/manual-token.ts";
+import { parseCallback } from "../connection/oauth-callback.ts";
+import { t } from "../i18n.ts";
+import { callbackFor } from "./callback.ts";
 import {
   authorizeUrl,
   challengeFor,
@@ -24,7 +25,6 @@ import {
   refreshAccessToken,
 } from "./oauth.ts";
 import { Cancelled, SignInProblem } from "./problem.ts";
-
 import { WebSessions } from "./sessions.ts";
 
 type Pending = {

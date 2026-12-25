@@ -1,10 +1,11 @@
-import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
   Range,
   type TextDocument,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import { gestureActions, gestureFields } from "./catalog.ts";
 import { gesturePosition } from "./position.ts";
 

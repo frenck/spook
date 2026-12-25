@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Remote } from "../../../../../src/connection/session.ts";
 
 const lamp = "light.hall";

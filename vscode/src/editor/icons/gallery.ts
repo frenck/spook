@@ -1,9 +1,9 @@
 import { countText, t } from "../../i18n.ts";
-import { tooOldMessage } from "../too-old.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { tooOldMessage } from "../too-old.ts";
 import { iconBrowser } from "./icon-browser.ts";
-import { iconId, type IconChoice } from "./icon-catalog.ts";
+import { type IconChoice, iconId } from "./icon-catalog.ts";
 import { iconImage } from "./icon-drawings.ts";
 
 type Action = { type: "copy" | "insert"; id: string };

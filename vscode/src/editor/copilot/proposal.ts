@@ -1,16 +1,17 @@
 import * as vscode from "vscode";
+
 import { countText, t } from "../../i18n.ts";
-import { editorToolsEnabled } from "./chat.ts";
-import { prepareReplacement } from "./replacement.ts";
-import { blocks, validate, validateProposalText } from "./tools.ts";
-import { isPrivateFile } from "../configuration/private-file.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import { flowContext } from "../configuration/package-scope.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
 import type { ConfigurationSource } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { registerYamlReview } from "../yaml/review.ts";
+import { editorToolsEnabled } from "./chat.ts";
+import { prepareReplacement } from "./replacement.ts";
+import { blocks, validate, validateProposalText } from "./tools.ts";
 
 type Editor = {
   // Whether it is still the same home, also while it is away.

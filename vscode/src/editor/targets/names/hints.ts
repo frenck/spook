@@ -3,7 +3,7 @@ import { countWords, type Reached } from "../reach/words.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { Target, TargetKind } from "../target-registry.ts";
 
-export type NameHint = {
+type NameHint = {
   end: number;
   label: string;
   reached?: Reached;

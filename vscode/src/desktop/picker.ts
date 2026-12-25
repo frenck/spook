@@ -1,7 +1,5 @@
-import { t } from "../i18n.ts";
-import { window, QuickPickItemKind, type QuickPickItem } from "vscode";
-import { sameHome, studioHome, type Home } from "../connection/home.ts";
-import type { discover } from "./discovery.ts";
+import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
+
 import {
   addressProblem,
   chooseAddress,
@@ -9,7 +7,10 @@ import {
   manualAddress,
   type Place,
 } from "../connection/address.ts";
+import { type Home, sameHome, studioHome } from "../connection/home.ts";
 import { nameBesideAddress } from "../connection/home-name.ts";
+import { t } from "../i18n.ts";
+import type { discover } from "./discovery.ts";
 
 export function homeItem(entry: Home) {
   return {

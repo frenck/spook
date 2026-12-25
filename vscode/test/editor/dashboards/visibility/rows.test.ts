@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { visibilityRows } from "../../../../src/editor/dashboards/visibility/rows.ts";
 
 function names(text: string) {

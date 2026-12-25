@@ -4,10 +4,11 @@ import {
   Disposable,
   languages,
   Range,
+  type TextDocument,
   TextEdit,
   workspace,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { checkTemplate } from "../templates/template-check.ts";
 import { formattedTemplate } from "../yaml/format-provider.ts";
@@ -29,8 +30,7 @@ export function scratchChecks(
   const waiting = new Map<TextDocument, ReturnType<typeof setTimeout>>();
 
   const able = (remote: Remote | undefined, what: string) =>
-    workspace.isTrusted &&
-    !!remote?.client.result.capabilities.includes(what as never);
+    workspace.isTrusted && !!remote?.client.result.capabilities.includes(what);
 
   const asks = () =>
     workspace.getConfiguration("spook.checks").get("askHome", true);

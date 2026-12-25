@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
-import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import {
   inventory,
   type Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
-import { env, window, inspectEntity } from "../quick-pick-host.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import { answerLists, type List } from "../quick-pick.ts";
+import { env, inspectEntity, window } from "../quick-pick-host.ts";
 
 const id = "sensor.hall";
 const leaf: Leaf = {
@@ -234,10 +235,10 @@ test("Escape from what to copy goes back to the same attribute", async () => {
   const asked: string[] = [];
   const { client } = remote;
   const request = client.request.bind(client);
-  client.request = ((type: string) => {
+  client.request = (type: string) => {
     asked.push(type);
     return request(type as never, undefined as never);
-  }) as typeof client.request;
+  };
   const starts: unknown[] = [];
   answerLists(window, (items: { action?: string; name?: string }[], list) => {
     if (items[0].action)

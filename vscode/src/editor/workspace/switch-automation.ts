@@ -1,11 +1,12 @@
 import {
   commands,
-  StatusBarAlignment,
-  window,
   type ExtensionContext,
+  StatusBarAlignment,
   type TextDocument,
   type Uri,
+  window,
 } from "vscode";
+
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";

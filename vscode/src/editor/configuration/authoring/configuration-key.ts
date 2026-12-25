@@ -1,11 +1,12 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import {
   catalogDomain,
   hasIntegrations,
-  integrationScopes,
   integrationFields,
+  integrationScopes,
   integrationSections,
 } from "./integration-scopes.ts";
 import { templateKeys } from "./template-keys.ts";

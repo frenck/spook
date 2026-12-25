@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
+  type Found,
   originsIn,
   outsideTexts,
-  type Found,
 } from "../../../../src/editor/dashboards/live-preview/outside.ts";
 
 const all = (card: object): Found[] => [...outsideTexts(card)];

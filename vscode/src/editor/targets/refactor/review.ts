@@ -1,5 +1,6 @@
+import { type QuickPickItem, ThemeIcon, window } from "vscode";
+
 import { countText, t } from "../../../i18n.ts";
-import { ThemeIcon, window, type QuickPickItem } from "vscode";
 
 type FileChanges = {
   label: string;

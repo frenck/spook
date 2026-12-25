@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { visibilityProblems } from "../../../../src/editor/dashboards/visibility/problems.ts";
 
 const base =

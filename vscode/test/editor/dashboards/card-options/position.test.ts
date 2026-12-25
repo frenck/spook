@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { cardOptionPosition } from "../../../../src/editor/dashboards/card-options/position.ts";
 
 function find(card: string) {

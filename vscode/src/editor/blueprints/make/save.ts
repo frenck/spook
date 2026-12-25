@@ -1,4 +1,5 @@
 import { window, type WorkspaceFolder } from "vscode";
+
 import { studioHome } from "../../../connection/home.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -10,7 +11,7 @@ import {
 } from "../../configuration-folder/protocol.ts";
 import { reasonText } from "../../configuration-folder/reasons.ts";
 import { studioPath } from "../../operations/home-folder.ts";
-import { validPath, type BlueprintKind } from "../catalog.ts";
+import { type BlueprintKind, validPath } from "../catalog.ts";
 import { idOf } from "./inputs.ts";
 import { folderOf } from "./words.ts";
 

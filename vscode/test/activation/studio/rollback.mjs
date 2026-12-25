@@ -2,6 +2,7 @@ import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+
 import { parse } from "yaml";
 
 const init = "rootfs/etc/s6-overlay/s6-rc.d/init-code-server/run";
@@ -54,7 +55,7 @@ export async function checkRollbackStartup(current, previous) {
   const expected = await stagedFile(current, init);
   const normalize = (text) =>
     text.replace(
-      /^readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=\(\n(?:    [a-f0-9]{128}\n)+\)$/m,
+      /^readonly -a PREVIOUS_DEFAULT_CONFIG_HASHES=\(\n(?: {4}[a-f0-9]{128}\n)+\)$/m,
       "# settings hashes",
     );
   if (

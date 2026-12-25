@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { deviceCleanup } from "../../../src/editor/cleanup/devices.ts";
 
 function review(text: string, kind: "automation" | "script" = "automation") {

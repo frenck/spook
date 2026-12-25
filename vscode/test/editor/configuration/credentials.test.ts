@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { possibleCredential } from "../../../src/editor/configuration/credentials.ts";
 
 test("finds a credential on the line of its key or below it", () => {

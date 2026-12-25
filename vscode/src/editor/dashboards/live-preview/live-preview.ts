@@ -1,22 +1,23 @@
 import {
   commands,
   env,
-  Uri,
-  window,
   type ExtensionContext,
   type Tab,
   type TextDocument,
   type TextEditor,
+  Uri,
+  window,
 } from "vscode";
+
 import { browserHome } from "../../../connection/browser.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { mapping } from "../../../protocol/values.ts";
 import { t } from "../../../i18n.ts";
+import { mapping } from "../../../protocol/values.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { tooOldMessage } from "../../too-old.ts";
 import { dashboardSketch, type SketchReason } from "../preview.ts";
-import { isFile, isTooLarge, previewSession, type End } from "./session.ts";
-import { readShown, trustIn, type Trusted } from "./shown.ts";
+import { type End, isFile, isTooLarge, previewSession } from "./session.ts";
+import { readShown, type Trusted, trustIn } from "./shown.ts";
 
 const browser = "workbench.action.browser.open";
 const capability = "editor.preview_dashboard";

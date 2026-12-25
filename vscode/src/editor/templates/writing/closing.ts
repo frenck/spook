@@ -1,7 +1,7 @@
 import type { CompletionSource } from "../../completion/source.ts";
 import { templateAround } from "../source.ts";
 import { everyTag } from "../tags.ts";
-import { setsAtOnce, statements, type BlockTag } from "./blocks.ts";
+import { type BlockTag, setsAtOnce, statements } from "./blocks.ts";
 
 // The blocks that people write all the time.
 const closed = new Set(["if", "for", "macro", "call", "filter", "set"]);

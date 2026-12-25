@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import { configurationIndex } from "../../../../src/editor/navigation/configuration-symbols.ts";
 import {

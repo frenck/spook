@@ -1,18 +1,19 @@
-import { t } from "../../i18n.ts";
 import {
-  StatusBarAlignment,
-  window,
   type ExtensionContext,
+  StatusBarAlignment,
   type TextDocument,
   type Uri,
+  window,
 } from "vscode";
+
 import { validLinkId } from "../../connection/entity-link.ts";
 import { displayName } from "../../connection/home.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import { followEntities } from "../home/entity-feed.ts";
-import { parseDraft, type DocumentRef, type Draft } from "./draft.ts";
+import { type DocumentRef, type Draft, parseDraft } from "./draft.ts";
 import { shorten } from "./shorten.ts";
 
 export type Landed = {

@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
+
 import type { ExtensionContext, TreeItem } from "vscode";
+
 import titles from "../../../package.nls.json" with { type: "json" };
 import type { Remote } from "../../../src/connection/session.ts";
 import { useDutch } from "../../dutch.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
-import { issues, logs, translations } from "./fixtures.ts";
 import { Uri } from "../../vscode.ts";
 import { turns } from "../../wait-for.ts";
+import { issues, logs, translations } from "./fixtures.ts";
 
 const vscode = fakeVscode({
   // An address of the web stays exactly as it was given.
@@ -581,7 +583,7 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   h.picks.push("Change text filter…");
   h.inputs.push(undefined);
   await filter();
-  assert.match(h.view.message!, /zzz/);
+  assert.match(h.view.message, /zzz/);
 
   h.picks.push("Clear filters");
   await filter();

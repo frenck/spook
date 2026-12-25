@@ -1,21 +1,22 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   TabInputText,
   TabInputTextDiff,
+  type TextDocument,
   window,
   workspace,
-  type TextDocument,
 } from "vscode";
-import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
+
+import { displayName } from "../../connection/home.ts";
+import { homeName } from "../../connection/home-name.ts";
+import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
 import { fromTheTop } from "../summary/top.ts";
+import { draftHomeLabels, editedText } from "../workspace/changes/model.ts";
 import { nameField } from "../workspace/changes/title.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { displayName } from "../../connection/home.ts";
-import { homeName } from "../../connection/home-name.ts";
-import { parseDraft, type Draft } from "./draft.ts";
+import { type Draft, parseDraft } from "./draft.ts";
 import { replaceText } from "./replace-text.ts";
 import type { LocalDraft } from "./restore.ts";
 import { stage } from "./stage.ts";

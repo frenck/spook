@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { partEntities } from "../../../src/editor/dashboards/part-entities.ts";
 
 test("part references retain source order, repeated IDs and exact unquoted spans", () => {

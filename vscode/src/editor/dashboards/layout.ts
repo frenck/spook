@@ -1,4 +1,5 @@
 import { isMap, type YAMLMap } from "yaml";
+
 import { rows } from "../automations/automation-rows.ts";
 
 // Only follow layout slots. A custom card's other settings and action

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { DryRunQuestion } from "../../../src/editor/dry-run/facts.ts";
 import {
   clockOf,
   fillIn,
   triggerKey,
-  valuesOf,
   type Value,
+  valuesOf,
 } from "../../../src/editor/dry-run/values.ts";
-import { known, runAnswer, type Raw } from "./told.ts";
+import { known, type Raw, runAnswer } from "./told.ts";
 
 function shown(
   run: Raw,

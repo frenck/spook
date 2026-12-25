@@ -1,4 +1,5 @@
 import { isScalar } from "yaml";
+
 import {
   themeBodies,
   themeEntries,

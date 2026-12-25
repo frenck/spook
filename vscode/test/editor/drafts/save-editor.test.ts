@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { noSummary } from "../summary/none.ts";
-import { useDutch } from "../../dutch.ts";
+
 import type { TextDocument } from "vscode";
-import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+
 import {
-  Draft,
   type DocumentRef,
+  Draft,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
-
-import type { SummaryAbove, Texts } from "../../../src/editor/summary/above.ts";
-import type { Landed } from "../../../src/editor/drafts/landing.ts";
 import type { Saved } from "../../../src/editor/drafts/history/keeper.ts";
 import type { HistoryItem } from "../../../src/editor/drafts/history/versions.ts";
+import type { Landed } from "../../../src/editor/drafts/landing.ts";
 import type {
   LostSave,
   SaveOutcome,
 } from "../../../src/editor/drafts/lost-save.ts";
+import type { Texts } from "../../../src/editor/summary/above.ts";
+import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+import { useDutch } from "../../dutch.ts";
+import { noSummary } from "../summary/none.ts";
 
 const stub =
   "data:text/javascript," +
@@ -203,7 +204,7 @@ function fixture(
     adopted: () => {},
     stopInspection: () => {},
     paint: () => {},
-    summary: noSummary as SummaryAbove,
+    summary: noSummary,
     tryNow: async () => {},
     compareOriginal: async () => {
       calls.push("original");

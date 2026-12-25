@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   mkdtemp,
   readdir,
@@ -11,7 +12,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { randomUUID } from "node:crypto";
 
 // VS Code 1.100 cannot enumerate secrets or compare and swap. Publish a
 // non-empty directory atomically so another extension host sees its owner

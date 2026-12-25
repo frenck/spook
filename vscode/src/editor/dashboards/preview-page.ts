@@ -1,8 +1,9 @@
 import type { Webview } from "vscode";
+
+import { locale, t } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
 import { styles } from "../../pages/styles.ts";
 import { escape, htmlText, scriptValue } from "../../webview-text.ts";
-import { t, locale } from "../../i18n.ts";
 import type { SketchReason } from "./preview.ts";
 
 // A card keeps room for its words. In a narrow panel the last ones of a row go

@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { env, window } from "vscode";
+
+import { t } from "../../i18n.ts";
 
 const longest = 4000;
 

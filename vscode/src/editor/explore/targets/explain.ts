@@ -1,21 +1,22 @@
-import { countText, t } from "../../../i18n.ts";
-import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
+import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
+
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { countText, t } from "../../../i18n.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import {
+  type StepFilter,
   stepFilter,
   usable,
-  type StepFilter,
 } from "../../targets/reach/step-filter.ts";
 import type { TargetStep } from "../../targets/target-references.ts";
 import { display } from "../inspection/attributes.ts";
 import {
   compareTargetsAt,
   explanation,
-  targetPreview,
-  targetChange,
   type Source,
+  targetChange,
+  targetPreview,
 } from "./target-explanation.ts";
 
 type Item = QuickPickItem & {

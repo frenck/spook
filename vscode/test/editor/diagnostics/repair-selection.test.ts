@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { repairSelection } from "../../../src/editor/diagnostics/repair-selection.ts";
 

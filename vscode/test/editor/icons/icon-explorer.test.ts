@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { gallery } from "../../../src/editor/icons/gallery.ts";
@@ -160,7 +162,7 @@ async function host() {
     messages,
     receive,
     connect(data: Partial<HomeData>, home = "https://home.example/") {
-      view.connect({ home, name: "Home" } as Remote, data as HomeData);
+      void view.connect({ home, name: "Home" } as Remote, data as HomeData);
     },
     link(data: Partial<HomeData>) {
       linked = data as HomeData;

@@ -1,4 +1,5 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
 import {
   automationSlots,
   type Section,

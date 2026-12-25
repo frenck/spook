@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { window } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { RunItem, WhyNone } from "./run-list.ts";
 
 type Reasons = Record<WhyNone["reason"], string>;

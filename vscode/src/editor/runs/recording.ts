@@ -1,4 +1,5 @@
 import type { TextDocument, Uri } from "vscode";
+
 import { locale } from "../../i18n.ts";
 import type { HomeClock } from "../home-time.ts";
 import type { RecordedInputs } from "./input-diff.ts";

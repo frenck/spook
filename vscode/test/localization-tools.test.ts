@@ -9,8 +9,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 test("the scanner catches hardcoded titles, tooltips and computed messages", (ctx) => {
   const cwd = mkdtempSync(join(tmpdir(), "spook-scanner-"));

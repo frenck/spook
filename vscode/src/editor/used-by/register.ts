@@ -3,17 +3,18 @@ import {
   commands,
   Diagnostic,
   DiagnosticSeverity,
+  type Disposable,
   EventEmitter,
   languages,
   Range,
-  window,
-  workspace,
-  type Disposable,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
   type WorkspaceFolder,
 } from "vscode";
-import { awayNotice, type Away } from "../../connection/away.ts";
+
+import { type Away, awayNotice } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";
@@ -23,23 +24,23 @@ import type { SearchFile } from "../search/home-search.ts";
 import { macroFiles } from "../templates/macros/files.ts";
 import { templateSelector } from "../templates/source.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
-import { lineBreaks, type Change } from "../validation/calm/moved-range.ts";
+import { type Change, lineBreaks } from "../validation/calm/moved-range.ts";
 import type { Asked, User } from "./count.ts";
 import {
+  type Counted,
   countUsers,
+  type Findings,
   findingsOf,
   keptFindings,
   targetOf,
-  type Counted,
-  type Findings,
 } from "./gather.ts";
 import { homeReader } from "./home.ts";
-import { showUsers, type Shown } from "./list.ts";
-import { mayHaveUsers, pages, type Page } from "./pages.ts";
+import { type Shown, showUsers } from "./list.ts";
+import { mayHaveUsers, type Page, pages } from "./pages.ts";
 import { savedTexts } from "./saved-texts.ts";
 import type { Subject } from "./subjects.ts";
 import type { Target } from "./users.ts";
-import { neverCounted, usedByLine, misfitText } from "./words.ts";
+import { misfitText, neverCounted, usedByLine } from "./words.ts";
 
 // Nobody reads the line while typing, and a count is not free.
 const pause = 300;

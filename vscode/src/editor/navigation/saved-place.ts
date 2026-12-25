@@ -1,4 +1,5 @@
-import { Range, TabInputText, window, type TextDocument } from "vscode";
+import { Range, TabInputText, type TextDocument, window } from "vscode";
+
 import type { SavedPlace } from "../../connection/handoff.ts";
 import { validationLocations } from "./yaml-path.ts";
 

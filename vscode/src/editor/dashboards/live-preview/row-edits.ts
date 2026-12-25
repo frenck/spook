@@ -1,9 +1,10 @@
 import type { YAMLMap, YAMLSeq } from "yaml";
+
+import { lineStart } from "../../yaml/lines.ts";
 import type { Range } from "./check.ts";
 import type { Edit } from "./edits.ts";
 import { itemLines, linesText, type Piece } from "./lines.ts";
 import { hasComment, trimmedEnd, type Unit } from "./places.ts";
-import { lineStart } from "../../yaml/lines.ts";
 import { Refusal } from "./refusal.ts";
 
 // One of the items a list gets: the one that was at an index, or a new one.

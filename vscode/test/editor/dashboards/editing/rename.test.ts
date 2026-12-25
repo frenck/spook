@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  viewNameAt,
-  renameView,
-  renameLinks,
   type Change,
+  renameLinks,
+  renameView,
+  viewNameAt,
 } from "../../../../src/editor/dashboards/editing/rename.ts";
 
 function apply(text: string, changes: Change[]) {

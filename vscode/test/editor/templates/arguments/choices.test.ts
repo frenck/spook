@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { homeData } from "../../../../src/editor/home/home-data.ts";
 import { argumentChoices } from "../../../../src/editor/templates/arguments/choices.ts";
-import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";
 import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
+import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";
 
 function fixture(extra: unknown[] = [], language?: string) {
   const requests: string[] = [];
@@ -198,7 +199,7 @@ test("hover matches the argument or helper, respects the current source, and pre
     const hover = await templateHover(section, section.offset);
     assert.equal(hover?.card.title, title);
     assert.equal(
-      section.text.slice(hover!.start, hover!.end),
+      section.text.slice(hover.start, hover.end),
       title.startsWith("area_name") ? "area_name" : "office",
     );
     assert.equal(

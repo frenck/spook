@@ -1,5 +1,5 @@
-import { mapping } from "../../protocol/values.ts";
 import { meetsMin } from "../../protocol/compatibility.ts";
+import { mapping } from "../../protocol/values.ts";
 import { type Address, homeURL, IngressAddressError } from "../home.ts";
 
 // The first Home Assistant the documentation of Spook's MCP tools covers.

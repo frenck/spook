@@ -3,9 +3,10 @@ import {
   DiagnosticSeverity,
   Range,
   Selection,
-  window,
   type TextDocument,
+  window,
 } from "vscode";
+
 import { syntaxCode } from "./syntax-code.ts";
 import type { Finding } from "./validation.ts";
 

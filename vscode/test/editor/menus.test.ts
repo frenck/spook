@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import manifest from "../../package.json" with { type: "json" };
 
-import { settings } from "../settings.ts";
+import manifest from "../../package.json" with { type: "json" };
 import messages from "../../package.nls.json" with { type: "json" };
+import { settings } from "../settings.ts";
 import { applies, type Context } from "./when.ts";
 
 function english(value: string) {

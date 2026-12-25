@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { whyNotAnswer, type Fact } from "../../../src/editor/why/facts.ts";
+
+import { type Fact, whyNotAnswer } from "../../../src/editor/why/facts.ts";
 import { at, read, tellWhyNot, whyNotFacts } from "./answers.ts";
 
 const saidNo = {

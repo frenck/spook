@@ -1,21 +1,22 @@
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
 import { t } from "../../i18n.ts";
-import {
-  cardOptionPosition,
-  cardChoices,
-} from "../dashboards/card-options/position.ts";
 import { cardFields } from "../dashboards/card-fields.ts";
+import {
+  cardChoices,
+  cardOptionPosition,
+} from "../dashboards/card-options/position.ts";
 import { cardPosition, stack } from "../dashboards/card-position.ts";
 import { cardTypes } from "../dashboards/card-types.ts";
-import { visibilityChoices } from "../dashboards/visibility/catalog.ts";
-import { visibilityPosition } from "../dashboards/visibility/position.ts";
 import {
   gestureAction,
   gestureDocs as actions,
   gestureFields,
 } from "../dashboards/gestures/catalog.ts";
 import { gesturePosition } from "../dashboards/gestures/position.ts";
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { overKey, type HoverCard } from "./hover-card.ts";
+import { visibilityChoices } from "../dashboards/visibility/catalog.ts";
+import { visibilityPosition } from "../dashboards/visibility/position.ts";
+import { type HoverCard, overKey } from "./hover-card.ts";
 
 type Slot =
   "dashboard" | "view" | "section" | "sidebar" | "header" | "card" | "gesture";

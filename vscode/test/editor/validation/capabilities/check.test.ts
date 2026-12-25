@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { homeData } from "../../../../src/editor/home/home-data.ts";
 import { checkCapabilities } from "../../../../src/editor/validation/capabilities/check.ts";
 
@@ -196,6 +197,8 @@ function numbers(onRead?: () => void) {
               target: { entity: { domain: "input_number" } },
               fields: {
                 value: {
+                  // What Home Assistant sends, although JavaScript rounds it.
+                  // eslint-disable-next-line no-loss-of-precision
                   selector: { number: { min: 0, max: 9223372036854775807 } },
                 },
               },

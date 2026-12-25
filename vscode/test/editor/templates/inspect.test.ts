@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   decodedTemplate,
   selectedTemplate,
 } from "../../../src/editor/templates/decoded.ts";
 import {
-  renderOnce,
   renderedText,
+  renderOnce,
 } from "../../../src/editor/templates/render.ts";
 
 for (const [raw, value] of [
@@ -104,7 +105,7 @@ test("distinguish null, empty text, zero, false and structured values", () => {
     new Set(values.map((result) => renderedText({ result }))).size,
     values.length,
   );
-  assert.match(renderedText({ result: { a: [1] } }), /Mapping\n\n\{\n  "a"/);
+  assert.match(renderedText({ result: { a: [1] } }), /Mapping\n\n\{\n {2}"a"/);
 });
 
 test("pre-cancelled renders never subscribe", async () => {

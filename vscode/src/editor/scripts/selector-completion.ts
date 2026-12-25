@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { valueCompletions } from "../blueprints/value-suggestions.ts";

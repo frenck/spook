@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
-import { changeText } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
-import { namesIn } from "../../../../src/editor/dashboards/live-preview/sources.ts";
 import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import { readShown } from "../../../../src/editor/dashboards/live-preview/shown.ts";
+import { namesIn } from "../../../../src/editor/dashboards/live-preview/sources.ts";
+import { changeText } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
 
 const read = (text: string) => readShown(text, { file: false });
 
@@ -391,7 +391,7 @@ test("only the earlier version with the card in it is read again, once", () => {
     without,
     changeText(without, read, config, [later, earlier]).edits,
   );
-  assert.match(after, /'light\.couch'  # the big one/);
+  assert.match(after, /'light\.couch' {2}# the big one/);
   assert.match(after, /# By the door/);
   assert.equal(reads, 1);
 });

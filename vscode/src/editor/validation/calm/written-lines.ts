@@ -1,5 +1,6 @@
 import type { TextEditor } from "vscode";
-import { sizeOf, type Change } from "./moved-range.ts";
+
+import { type Change, sizeOf } from "./moved-range.ts";
 
 // The lines somebody is writing after this edit: where the text around a
 // cursor ended up. An edit away from every cursor, like a fix or a formatter,

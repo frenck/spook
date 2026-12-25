@@ -1,4 +1,5 @@
 import type { Webview } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { Mood } from "../../pages/ghost.ts";
 import { htmlText } from "../../webview-text.ts";

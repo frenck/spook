@@ -1,10 +1,11 @@
+import { type TextDocument, window } from "vscode";
+
 import { t } from "../../i18n.ts";
-import { window, type TextDocument } from "vscode";
 import type { CompletionSource } from "../completion/source.ts";
-import { referenceSource } from "./reference-source.ts";
 import { dashboardParts, partAt } from "./dashboard-parts.ts";
 import { partEntities } from "./part-entities.ts";
 import { partLinks } from "./part-links.ts";
+import { referenceSource } from "./reference-source.ts";
 
 const kinds = {
   entity: ["symbol-field", "Entity"],

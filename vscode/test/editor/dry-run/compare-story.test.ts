@@ -1,16 +1,17 @@
-import type { Where } from "../../../src/editor/dry-run/subject.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { compareStory } from "../../../src/editor/dry-run/compare-story.ts";
+import type { Where } from "../../../src/editor/dry-run/subject.ts";
 import {
   home,
   known,
   lines,
   pretending,
+  type Raw,
   runAnswer,
   turnsOn,
   walk,
-  type Raw,
 } from "./told.ts";
 
 function compared(

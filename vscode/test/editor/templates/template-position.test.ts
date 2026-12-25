@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jinjaPosition } from "../../../src/editor/templates/template-position.ts";
 
-import { argumentChoices } from "../../../src/editor/templates/arguments/choices.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { argumentChoices } from "../../../src/editor/templates/arguments/choices.ts";
 import type { Callable } from "../../../src/editor/templates/template-functions.ts";
+import { jinjaPosition } from "../../../src/editor/templates/template-position.ts";
 
 async function entityChoice(
   text: string,

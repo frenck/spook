@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
   CodeActionTriggerKind,
+  type Disposable,
   languages,
   workspace,
-  type Disposable,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../completion/source.ts";
-import { decodedTemplate, selectedTemplate, sectionText } from "./decoded.ts";
+
+import { t } from "../../i18n.ts";
+import { type ResolveSource, yamlSelector } from "../completion/source.ts";
+import { decodedTemplate, sectionText, selectedTemplate } from "./decoded.ts";
 
 export function registerInspectionActions(resolve: ResolveSource): Disposable {
   const kind = CodeActionKind.Refactor;

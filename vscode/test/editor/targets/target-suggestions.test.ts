@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
-import { targetItems } from "../../../src/editor/targets/target-suggestions.ts";
+
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
   describe,
   suggestions,
 } from "../../../src/editor/completion/suggestions.ts";
+import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
+import { targetItems } from "../../../src/editor/targets/target-suggestions.ts";
 
 const action = "sequence:\n  - action: light.turn_on\n    ";
 const target = action + "target:\n      ";

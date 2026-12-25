@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../dutch.ts";
+
 import {
   activityText,
   activityWord,
   lastRunText,
   runsReported,
 } from "../../../src/editor/workspace/activity.ts";
+import { useDutch } from "../../dutch.ts";
 
 const now = Date.parse("2025-06-01T12:00:00Z");
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();

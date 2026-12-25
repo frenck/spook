@@ -1,20 +1,21 @@
-import { watchMcp } from "./availability.ts";
-import type { McpStatus } from "./status.ts";
 import * as vscode from "vscode";
 import {
-  commands,
-  EventEmitter,
-  Uri,
-  workspace,
   type CancellationToken,
+  commands,
   type Disposable,
   type Event,
+  EventEmitter,
   type ExtensionContext,
+  Uri,
+  workspace,
 } from "vscode";
+
 import { type Address, studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
+import { watchMcp } from "./availability.ts";
 import { mcpAddress, mentionsEndpoint } from "./endpoint.ts";
+import type { McpStatus } from "./status.ts";
 
 // Declared under contributes.mcpServerDefinitionProviders in package.json.
 export const mcpProviderId = "spook.homeAssistant";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { actionTargets } from "../../../src/editor/completion/action-targets.ts";
 
 function targets(draft: string, action = "light.turn_on") {

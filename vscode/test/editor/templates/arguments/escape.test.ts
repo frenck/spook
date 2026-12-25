@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { argumentText } from "../../../../src/editor/templates/arguments/escape.ts";
 
 test("escape the Jinja delimiter and literal backslashes before YAML quoting", () => {

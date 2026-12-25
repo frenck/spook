@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { settings } from "../../../settings.ts";
+
 import { templateTokens } from "../../../../src/editor/configuration/highlighting/tokens.ts";
+import { settings } from "../../../settings.ts";
 
 function tokens(text: string, domain?: string) {
   return templateTokens({ version: 1, getText: () => text }, domain).map(

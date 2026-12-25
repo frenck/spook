@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Memento } from "vscode";
+
 import { homeURL } from "../src/connection/home.ts";
 import {
   forgetJoined,
@@ -57,7 +59,7 @@ test("joined homes, and what was pinned and watched there, survive that", async 
   await rememberJoined(state, local, outside);
   assert.deepEqual(joinedHomes(state), { [local]: outside });
 
-  const recent = recentDocuments({ globalState: state } as never);
+  const recent = recentDocuments({ globalState: state });
   await recent.adopt(local, outside);
   assert.deepEqual(recent.pins(outside), [hall]);
 

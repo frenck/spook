@@ -1,4 +1,5 @@
 import { isNode, isScalar, parseDocument, visit } from "yaml";
+
 import { iconId } from "./icon-catalog.ts";
 
 type Yaml = ReturnType<typeof parseDocument>;

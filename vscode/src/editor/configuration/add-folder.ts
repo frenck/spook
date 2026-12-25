@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
@@ -8,6 +7,8 @@ import {
   window,
   workspace,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { configurationParent } from "./nested-folder.ts";
 
 export function registerConfigurationFolder(): Disposable {

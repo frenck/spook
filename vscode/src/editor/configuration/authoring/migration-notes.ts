@@ -1,9 +1,10 @@
 import {
   DiagnosticSeverity,
   MarkdownString,
-  Uri,
   type TextDocument,
+  Uri,
 } from "vscode";
+
 import { referral } from "../../../referral.ts";
 import { problemDiagnostic } from "../../yaml/problem-diagnostic.ts";
 import type { migrationsAt } from "./migration-check.ts";

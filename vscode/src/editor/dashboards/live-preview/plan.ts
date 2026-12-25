@@ -23,7 +23,7 @@ export type Entry =
   | { kind: "new"; value: unknown };
 
 // What the page does not see of a part.
-export type Behind = (part: Part) => {
+type Behind = (part: Part) => {
   // What the YAML says, with everything that was left out.
   meaning: string;
   // Only what was left out of its own options.

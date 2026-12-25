@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../../dutch.ts";
+
 import { parseDocument } from "yaml";
+
 import { sentences } from "../../../../src/editor/configuration/authoring/sentences.ts";
+import { useDutch } from "../../../dutch.ts";
 
 function analyze(text: string) {
   return sentences({

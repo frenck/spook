@@ -1,10 +1,11 @@
+import { type TextDocument, window } from "vscode";
+
+import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { requireSpook } from "../too-old.ts";
-import { window, type TextDocument } from "vscode";
-import type { Remote } from "../../connection/session.ts";
-import { childSummary, linkedRuns, calls, stepCall } from "./run-matches.ts";
-import { runTimestamp, type Step } from "./trace-data.ts";
 import type { Recording } from "./recording.ts";
+import { calls, childSummary, linkedRuns, stepCall } from "./run-matches.ts";
+import { runTimestamp, type Step } from "./trace-data.ts";
 
 export async function chooseLinkedRun(
   remote: Remote,

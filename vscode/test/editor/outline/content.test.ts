@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
-import { covers, readContent } from "../../../src/editor/outline/content.ts";
 import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
+import { covers, readContent } from "../../../src/editor/outline/content.ts";
 
 function source(overrides: Partial<CompletionSource>): CompletionSource {
   return { text: "", start: 0, current: () => true, ...overrides };
@@ -35,7 +36,7 @@ test("a managed automation reads structure and entities", () => {
     "script.welcome",
   ]);
 
-  const [door] = content.uses!.filter(({ id }) => id === "binary_sensor.door");
+  const [door] = content.uses.filter(({ id }) => id === "binary_sensor.door");
   assert.equal(
     automation.slice(door.start, door.start + door.id.length),
     door.id,
@@ -54,10 +55,10 @@ use_blueprint:
 
   assert.equal(content.blueprint?.path, "frenck/arrival.yaml");
   assert.equal(
-    text.slice(content.blueprint!.start, content.blueprint!.end),
+    text.slice(content.blueprint.start, content.blueprint.end),
     "frenck/arrival.yaml",
   );
-  const [door] = content.blueprint!.inputs;
+  const [door] = content.blueprint.inputs;
   assert.equal(door.name, "door");
   assert.equal(door.value, "binary_sensor.door");
   assert.equal(text.slice(door.start, door.end), "door");

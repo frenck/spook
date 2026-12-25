@@ -4,8 +4,7 @@ import { followEntities, type LiveEntities } from "../../home/entity-feed.ts";
 
 // Past means that these are the states from before the connection was lost,
 // or from before the last change in what is followed.
-export type LiveStatus =
-  "paused" | "connecting" | "live" | "unavailable" | "past";
+type LiveStatus = "paused" | "connecting" | "live" | "unavailable" | "past";
 
 function touched(event: unknown, ids: readonly string[]) {
   return mapping(event) && mapping(event.c) && !event.a && !event.r

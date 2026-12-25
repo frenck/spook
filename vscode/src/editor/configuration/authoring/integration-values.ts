@@ -1,8 +1,9 @@
 import { isScalar, parseDocument } from "yaml";
+
 import { fieldKey } from "../../completion/completion-items.ts";
 import { hasIntegrations, integrationScopes } from "./integration-scopes.ts";
-import { unitValues } from "./unit-values.ts";
 import type { Analysis } from "./types.ts";
+import { unitValues } from "./unit-values.ts";
 
 export function integrationValues(
   text: string,

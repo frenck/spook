@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
-import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft, type EditorAPI } from "../../../src/editor/drafts/draft.ts";
+import type { Removal } from "../../../src/editor/drafts/manage-editor.ts";
 
 const stub =
   "data:text/javascript," +

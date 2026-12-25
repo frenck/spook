@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
   languages,
-  Range,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
 import { configurationYaml } from "../../configuration/sections.ts";
+import { rangeOf } from "../ranges.ts";
 import { aliasAnalysis } from "./aliases.ts";
 import { read } from "./content.ts";
-import { rangeOf } from "../ranges.ts";
 
 // Where a new key starts, with or without the first part of a merge.
 const mergeStart = /^ *(?:- +)*(<{0,2}|<<: ?)$/;

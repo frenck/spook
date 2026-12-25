@@ -1,11 +1,11 @@
-import { listText, serverText, t } from "../../i18n.ts";
-import { requireSpook } from "../too-old.ts";
 import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
-import { syntaxFixes } from "./modern-syntax.ts";
+import { listText, serverText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { parseDraft, parseMapping, type Draft } from "../drafts/draft.ts";
+import { type Draft, parseDraft, parseMapping } from "../drafts/draft.ts";
 import { validationLocations } from "../navigation/yaml-path.ts";
+import { requireSpook } from "../too-old.ts";
+import { syntaxFixes } from "./modern-syntax.ts";
 
 type Issue = {
   code: string;

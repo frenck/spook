@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   Draft,
+  type EditorAPI,
   entityReference,
   identity,
+  type ManagedDocument,
   parseDraft,
   render,
-  type ManagedDocument,
-  type EditorAPI,
 } from "../../../src/editor/drafts/draft.ts";
 
 const home = "https://one.example/";

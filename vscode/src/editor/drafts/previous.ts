@@ -1,11 +1,12 @@
 import {
   TabInputText,
-  window,
-  workspace,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
-import { parseDraft, type Draft, type ManagedDocument } from "./draft.ts";
+
+import { type Draft, type ManagedDocument, parseDraft } from "./draft.ts";
 import { configName } from "./history/changes.ts";
 import type { Saved, VersionKeeper } from "./history/keeper.ts";
 import type { HistoryItem } from "./history/versions.ts";

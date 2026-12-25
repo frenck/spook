@@ -1,15 +1,16 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   CompletionItem,
   CompletionItemKind,
+  type ExtensionContext,
   languages,
   Range,
   SnippetString,
-  window,
-  type ExtensionContext,
   type TextDocument,
+  window,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import type { EntityFile } from "./entity-id.ts";
 import { generateId } from "./generate-id.ts";

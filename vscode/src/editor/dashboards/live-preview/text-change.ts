@@ -5,7 +5,7 @@ import { canonical } from "./plan.ts";
 import { nameOf, type Shown } from "./shown.ts";
 import { sourcesIn } from "./sources.ts";
 import { atEnd, wholeOf, withItsBreaks, withoutSign } from "./whole-text.ts";
-import { writeChange, type TextChange } from "./writer.ts";
+import { type TextChange, writeChange } from "./writer.ts";
 
 // A dashboard as it was before. A card that comes back gets its own YAML back.
 export type Older = {

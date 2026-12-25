@@ -1,4 +1,5 @@
-import { workspace, type TextDocument } from "vscode";
+import { type TextDocument, workspace } from "vscode";
+
 import { editorText } from "../workspace/editor-text.ts";
 import { digest } from "./protocol.ts";
 

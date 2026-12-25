@@ -1,22 +1,23 @@
-import { countText, t } from "../../../i18n.ts";
 import {
+  type CancellationToken,
   FilePermission,
   languages,
+  type Position,
   Range,
+  type TextDocument,
   window,
   workspace,
   WorkspaceEdit,
-  type CancellationToken,
-  type Position,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
+import { countText, t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { localLinks } from "./local-links.ts";
 import { managedLinks } from "./managed-links.ts";
-import { renameLinks, renameView, viewNameAt, type Change } from "./rename.ts";
+import { type Change, renameLinks, renameView, viewNameAt } from "./rename.ts";
 
 type Files = Pick<DraftFiles, "lookup" | "dashboardCopies" | "referenceUri">;
 const stale = t("A dashboard or its connection changed. Try the rename again.");

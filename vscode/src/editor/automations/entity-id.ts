@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
 import { sceneDefinitions } from "../navigation/entities/scenes.ts";
 import { templateDefinitions } from "../navigation/entities/templates.ts";
 

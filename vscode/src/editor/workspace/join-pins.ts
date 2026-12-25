@@ -1,4 +1,5 @@
 import type { ExtensionContext } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { entityWatches } from "../explore/tree/watch.ts";
 import { templatePins } from "../watch/storage.ts";
@@ -13,11 +14,9 @@ export async function pinsThatDoNotFit(
   from: string,
   into: string,
 ) {
-  const [pins, entities, templates] = await Promise.all([
-    recentDocuments({ globalState }).tooMany(from, into),
-    entityWatches(globalState).tooMany(from, into),
-    templatePins(secrets).tooMany(from, into),
-  ]);
+  const pins = recentDocuments({ globalState }).tooMany(from, into);
+  const entities = entityWatches(globalState).tooMany(from, into);
+  const templates = await templatePins(secrets).tooMany(from, into);
   return [
     pins && t("Together they have {0} more pinned items than fit.", pins),
     entities && t("Together they watch {0} more entities than fit.", entities),

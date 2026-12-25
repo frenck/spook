@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext, TextDocument } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 import {
   Draft,
   type EditorAPI,

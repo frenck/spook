@@ -1,20 +1,20 @@
-import { compareText, compareNames, t } from "../../i18n.ts";
+import { displayName } from "../../connection/home.ts";
+import { compareNames, compareText, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import { actionDetails } from "../actions/action-model.ts";
 import { actionSnippet } from "../actions/action-insertion.ts";
+import { actionDetails } from "../actions/action-model.ts";
 import {
   platformFields,
   platformSnippet,
 } from "../actions/platform-insertion.ts";
-import type { HomeData } from "../home/home-data.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
+import { domainName, readableKey } from "../home/domain-names.ts";
 import type { Entity } from "../home/entities.ts";
-import type { Target as RegisteredTarget } from "../targets/target-registry.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { deviceAdvisory } from "../targets/target-health.ts";
+import type { Target as RegisteredTarget } from "../targets/target-registry.ts";
 import { targetReading } from "../targets/target-suggestions.ts";
 import type { TargetSlot } from "./target-slot.ts";
-import { displayName } from "../../connection/home.ts";
-import { domainName, readableKey } from "../home/domain-names.ts";
-import { actionMetadata } from "../home/action-catalog.ts";
 
 const kinds = ["floor", "area", "label", "device", "entity"] as const;
 type Target = { field: `${(typeof kinds)[number]}_id`; id: string };

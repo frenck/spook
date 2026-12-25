@@ -1,7 +1,8 @@
-import { yamlMistakes, type Mistake } from "./mistakes/mistakes.ts";
-import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
+
+import { t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { type Mistake, yamlMistakes } from "./mistakes/mistakes.ts";
 import type { Span } from "./spans.ts";
 
 export type Problem = Span & {

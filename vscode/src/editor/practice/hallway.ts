@@ -1,6 +1,6 @@
 import type { Address } from "../../connection/home.ts";
-import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { render } from "../drafts/draft.ts";
 

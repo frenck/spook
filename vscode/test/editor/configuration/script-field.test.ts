@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+
 import {
   configuration,
   project,
@@ -9,6 +9,7 @@ import {
   localScriptFields,
   scriptFieldDefinition,
 } from "../../../src/editor/configuration/script-field.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
 const caller = `automation:
   - alias: 🌙

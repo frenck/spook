@@ -1,4 +1,4 @@
-import { Range, workspace, WorkspaceEdit, type TextDocument } from "vscode";
+import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
 
 // Puts another text in an editor, as one edit to undo. Typing can get in between
 // the edit and its answer, so look at the text again before counting on it.

@@ -1,42 +1,53 @@
-import { t } from "../i18n.ts";
-import { note, timed } from "../log.ts";
-import type { RegisterHandoff } from "./handoff.ts";
-import { setup } from "./onboarding.ts";
 import {
   commands,
+  type ExtensionContext,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
+import type { VersionStore } from "../editor/drafts/history/versions.ts";
+import { takingItsTime } from "../editor/taking-its-time.ts";
+import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
+import { t } from "../i18n.ts";
+import { note, timed } from "../log.ts";
 import type { Opening } from "../protocol/client.ts";
+import type { Contract } from "../protocol/compatibility.ts";
 import {
-  flowRequests,
   type FlowRequest,
+  flowRequests,
 } from "../protocol/onboarding/config-flow.ts";
 import {
-  SetupRequired,
   SetupHandled,
   type SetupHandler,
+  SetupRequired,
 } from "../protocol/setup.ts";
-import type { Contract } from "../protocol/compatibility.ts";
 import { errorCode } from "../protocol/values.ts";
-import { offerSetup } from "./setup.ts";
-import { connectingNotice, type ConnectingNotice } from "./connecting.ts";
+import type { Away } from "./away.ts";
+import { type ConnectingNotice, connectingNotice } from "./connecting.ts";
 import {
   connectionFailure,
+  type ConnectionProbe,
   lookForHome,
   noAnswer,
   worthAnotherTry,
-  type ConnectionProbe,
 } from "./diagnosis.ts";
-import type { Away } from "./away.ts";
 import {
   notInstalled,
   offerAnotherTry,
   tellNotBack,
   worthTelling,
 } from "./failure-notice.ts";
+import type { RegisterHandoff } from "./handoff.ts";
+import { type Address, type Home, homeURL, studioHome } from "./home.ts";
+import {
+  homeName,
+  homeNameAndAddress,
+  knowConnectedHome,
+  knowPlace,
+} from "./home-name.ts";
+import { GoOnWith } from "./home-problem.ts";
+import { setup } from "./onboarding.ts";
 import { endsSignIn, mayBeAnotherHome, saysGoodbye } from "./reasons.ts";
 import {
   allowPlainHTTP,
@@ -45,28 +56,18 @@ import {
   Reconnect,
   resumable,
 } from "./reconnect.ts";
+import { offerRename, type RenameHost } from "./rename-prompt.ts";
 import {
-  Session,
   connectHome,
   isStarting,
   type Place,
   type Remote,
-  type StudioConnection,
+  Session,
   type SessionWatch,
+  type StudioConnection,
 } from "./session.ts";
-import { homeURL, studioHome, type Address, type Home } from "./home.ts";
-import { GoOnWith } from "./home-problem.ts";
-import {
-  homeName,
-  homeNameAndAddress,
-  knowConnectedHome,
-  knowPlace,
-} from "./home-name.ts";
-import { offerRename, type RenameHost } from "./rename-prompt.ts";
+import { offerSetup } from "./setup.ts";
 import { startupHome } from "./startup.ts";
-import type { VersionStore } from "../editor/drafts/history/versions.ts";
-import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
-import { takingItsTime } from "../editor/taking-its-time.ts";
 
 export type PendingLogin = {
   accept(): Promise<void | SessionWatch>;
@@ -207,7 +208,7 @@ function sharedTry() {
 
 // Neither a remote nor an away means there is no home, or a goodbye. The same
 // remote again means that it finished starting.
-export type Display = (remote?: Remote, away?: Away) => void;
+type Display = (remote?: Remote, away?: Away) => void;
 
 // The one connection of this window. Somebody asks for it (`select`), or it
 // comes back by itself (`resume`): at the start, and after a drop. Only one of
@@ -289,7 +290,7 @@ export function connectionController(
       };
       display(undefined, away);
       if (retries && pending) deferredDrop = home;
-      else if (retries) resume(home, false);
+      else if (retries) void resume(home, false);
       return;
     }
 

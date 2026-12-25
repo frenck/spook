@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   executed,
   loadTyping,
   memento,
   openEditor,
-  settings,
   type Options as EditorOptions,
+  settings,
 } from "../typing-editor.ts";
 
 const { registerNewLines } = await loadTyping(

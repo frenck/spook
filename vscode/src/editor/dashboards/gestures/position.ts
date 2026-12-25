@@ -1,4 +1,5 @@
 import { isMap, isScalar, parseDocument } from "yaml";
+
 import { dashboardActions } from "../dashboard-position.ts";
 
 type GesturePosition = {

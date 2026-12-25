@@ -1,4 +1,5 @@
 import type { CompletionItem, TextDocument } from "vscode";
+
 import { mapping } from "../../protocol/values.ts";
 import { selectorKind, selectorOptions } from "../completion/action-fields.ts";
 import { scalarText } from "../configuration/tags.ts";
@@ -7,21 +8,21 @@ import type { HomeData } from "../home/home-data.ts";
 import { targetFields } from "../targets/target-position.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import {
+  type Candidate,
   needsStates,
   selectorCandidates,
   targetKinds,
-  type Candidate,
 } from "./candidates.ts";
 import {
+  type BlueprintInput,
   selectorConfig,
   selectorType,
-  type BlueprintInput,
 } from "./catalog.ts";
 import type { TargetField } from "./input-position.ts";
 import type { BlueprintPosition, ValuePosition } from "./position.ts";
 import {
-  suggestionItems,
   type BlueprintSuggestion,
+  suggestionItems,
 } from "./suggestion-items.ts";
 
 export type Registry = Awaited<ReturnType<HomeData["targets"]>>;

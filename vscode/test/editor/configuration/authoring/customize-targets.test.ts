@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { customizeTargets } from "../../../../src/editor/configuration/authoring/customize-targets.ts";
 import type { Entity } from "../../../../src/editor/home/entities.ts";
 

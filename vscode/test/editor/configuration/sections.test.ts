@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import {
-  sections,
   checkSectionEdit,
-  documentSections,
   configurationYaml,
+  documentSections,
   sectionMapping,
+  sections,
 } from "../../../src/editor/configuration/sections.ts";
 
 test("automation list sections preserve columns and UTF-16 offsets across CRLF", () => {

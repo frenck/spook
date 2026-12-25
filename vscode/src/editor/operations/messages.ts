@@ -1,25 +1,25 @@
-import { t } from "../../i18n.ts";
-import { editorError } from "../../protocol/client.ts";
-import { errorCode } from "../../protocol/values.ts";
-import { awayState, type Away } from "../../connection/away.ts";
+import { type Away, awayState } from "../../connection/away.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { resumable } from "../../connection/reconnect.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { editorError } from "../../protocol/client.ts";
+import { errorCode } from "../../protocol/values.ts";
 import type { RestartOutcome } from "./reconnection.ts";
 import type { ReloadTarget } from "./reloads.ts";
 
 export type Operation = "check" | "reload" | "restart";
 
-export interface Confirmation {
+export type Confirmation = {
   message: string;
   detail: string;
   action: string;
-}
+};
 
-export interface Notice {
+export type Notice = {
   level: "info" | "warning" | "error";
   message: string;
-}
+};
 
 function unsavedNote(unsaved: number) {
   if (unsaved === 0)

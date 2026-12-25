@@ -1,8 +1,8 @@
-import { compareText, compareNames } from "../../i18n.ts";
-import { domainName, type DomainTitles } from "../home/domain-names.ts";
+import { compareNames, compareText } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { fieldSuggestions } from "../completion/action-fields.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
+import { domainName, type DomainTitles } from "../home/domain-names.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { operationCard } from "../hover/input-cards.ts";
 

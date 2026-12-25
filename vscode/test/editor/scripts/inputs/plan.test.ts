@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   fixedValue,
   missingInput,
   namedValue,
-  suggestedName,
   type Section,
+  suggestedName,
 } from "../../../../src/editor/scripts/inputs/plan.ts";
 
 type Edits = { start: number; end: number; text: string }[] | undefined;

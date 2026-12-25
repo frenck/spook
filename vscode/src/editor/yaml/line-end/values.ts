@@ -4,10 +4,11 @@ import {
   isScalar,
   isSeq,
   parseDocument,
-  visit,
   type Scalar,
+  visit,
   type YAMLMap,
 } from "yaml";
+
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { CompletionSource } from "../../completion/source.ts";
 import type { Edit } from "../spans.ts";

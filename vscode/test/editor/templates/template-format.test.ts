@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { formatTemplates } from "../../../src/editor/templates/template-format.ts";
 
 const tidy = async (value: string) => value.replaceAll("{{x}}", "{{ x }}");

@@ -1,10 +1,10 @@
 import { t } from "../../i18n.ts";
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { Theme } from "./dashboard-data.ts";
-import { navigationPath, type Route } from "./dashboard-routes.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
+import type { Theme } from "./dashboard-data.ts";
+import { navigationPath, type Route } from "./dashboard-routes.ts";
 
 export type DashboardReference =
   | { kind: "navigation"; routes: Route[]; overrides?: ReadonlySet<string> }

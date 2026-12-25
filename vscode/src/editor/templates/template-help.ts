@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -10,22 +9,24 @@ import {
   SignatureInformation,
   SnippetString,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { visibleVariables } from "../variables/template-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { members, memberCard } from "./members/catalog.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
-import { helperCard } from "./documentation/helpers.ts";
+import { visibleVariables } from "../variables/template-scope.ts";
 import { argumentChoices } from "./arguments/choices.ts";
+import { helperCard } from "./documentation/helpers.ts";
+import { memberCard, members } from "./members/catalog.ts";
 import { templatePosition, templateSelector } from "./source.ts";
-import type { TemplatePosition } from "./template-position.ts";
 import {
   activeParameter,
+  type Callable,
   keywords,
   parameterLabel,
   signature,
-  type Callable,
 } from "./template-functions.ts";
+import type { TemplatePosition } from "./template-position.ts";
 
 type Cursor = TemplatePosition;
 type Call = NonNullable<Cursor["call"]>;

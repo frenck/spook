@@ -1,37 +1,38 @@
-import { countText, listText, locale, t } from "../../i18n.ts";
 import {
   commands,
   EventEmitter,
+  type ExtensionContext,
   ThemeIcon,
   TreeItem,
   TreeItemCollapsibleState,
   window,
-  type ExtensionContext,
 } from "vscode";
-import { wasState, type Away } from "../../connection/away.ts";
+
+import { type Away, wasState } from "../../connection/away.ts";
+import { homeName, onHomeNames } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { countText, listText, locale, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { homeClockNotice, homeMoment } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { tooOldMessage } from "../too-old.ts";
-import { homeName, onHomeNames } from "../../connection/home-name.ts";
-import type { Remote } from "../../connection/session.ts";
 import { askOwnership, type Ownership } from "../workspace/ownership.ts";
 import { canKeepMore, keepsSource, keepsText } from "./keep-more-runs.ts";
-import type { RunMatch } from "./run-matches.ts";
 import {
+  type Fold,
   foldRuns,
   homeRuns,
   itemRuns,
   limitedText,
-  runIcon,
-  type Fold,
   type RunFilter,
+  runIcon,
   type RunItem,
   type RunList,
   type RunRow,
 } from "./run-list.ts";
+import type { RunMatch } from "./run-matches.ts";
 import { runDuration, runTimestamp } from "./trace-data.ts";
 
 type Row =
@@ -322,10 +323,9 @@ export function registerRecentRuns(
     // Without a reading, this stopped while an answer was on its way.
     if (timer || !reading || away || !view.visible || !unfinished().length)
       return;
-    timer = setTimeout(async () => {
+    timer = setTimeout(() => {
       timer = undefined;
-      await finish();
-      recheckLater();
+      void finish().then(recheckLater);
     }, recheck);
   }
 

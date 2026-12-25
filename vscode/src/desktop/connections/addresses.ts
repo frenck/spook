@@ -1,9 +1,9 @@
-import { HomeProblem } from "../../connection/home-problem.ts";
 import type { Address, Home } from "../../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
+import { HomeProblem } from "../../connection/home-problem.ts";
 import { t } from "../../i18n.ts";
 import { addressesOf } from "../homes.ts";
-import { sessionChanged, type Choice, type ConnectionDeps } from "./manage.ts";
+import { type Choice, type ConnectionDeps, sessionChanged } from "./manage.ts";
 
 export type AddressChoice =
   { address: Address; add?: false } | { address?: Address; add: true };

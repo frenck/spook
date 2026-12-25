@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
 import {
+  type Location,
+  type QuickPickItem,
   QuickPickItemKind,
   window,
-  type QuickPickItem,
-  type Location,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { XrayReferences } from "../explore/xray/references.ts";
 import { notChecked } from "../explore/xray/unread.ts";
-import type { SearchResults, SearchFile } from "./home-search.ts";
+import type { SearchFile, SearchResults } from "./home-search.ts";
 import { referenceRoles } from "./reference-roles.ts";
 
 type LinkedHit = {

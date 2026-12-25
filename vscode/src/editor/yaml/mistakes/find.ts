@@ -1,20 +1,21 @@
 import {
+  type Document,
   isScalar,
+  type ParsedNode,
   parseDocument,
   Scalar,
   visit,
-  type Document,
-  type ParsedNode,
   type YAMLError,
 } from "yaml";
+
 import { fits, meaning, type Shape } from "./fits.ts";
-import { below, readLines, type Line } from "./lines.ts";
+import { below, type Line, readLines } from "./lines.ts";
 import {
   counts,
   previous,
+  type Repair,
   repairs,
   stepNames,
-  type Repair,
 } from "./repairs.ts";
 
 type Parsed = Document.Parsed<ParsedNode>;

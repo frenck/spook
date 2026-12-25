@@ -1,26 +1,26 @@
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import { actionMetadata } from "../home/action-catalog.ts";
 import {
   fieldItem,
   mappingItem,
   optionItem,
   type Suggestion,
 } from "../completion/completion-items.ts";
+import { actionMetadata } from "../home/action-catalog.ts";
+import { type Entity, entityDomains } from "../home/entities.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { compact, targetCard } from "../hover/hover-card.ts";
-import { deviceAdvisory, type Inventory } from "./target-health.ts";
+import type { InputFields } from "../validation/input-schema.ts";
+import { entityMatch } from "./entity-filter.ts";
 import { used } from "./reach/count.ts";
 import {
   selectorFilter,
-  stepFilter,
   type StepFilter,
+  stepFilter,
 } from "./reach/step-filter.ts";
 import { countWords } from "./reach/words.ts";
-import { entityMatch } from "./entity-filter.ts";
-import { entityDomains, type Entity } from "../home/entities.ts";
-import type { HomeData } from "../home/home-data.ts";
-import type { InputFields } from "../validation/input-schema.ts";
-import { targetFields, type TargetContext } from "./target-position.ts";
+import { deviceAdvisory, type Inventory } from "./target-health.ts";
+import { type TargetContext, targetFields } from "./target-position.ts";
 import type { Target, TargetKind } from "./target-registry.ts";
 
 type Registry = Inventory["registry"];

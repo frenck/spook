@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { lineEnd, lineStart } from "../../../src/editor/yaml/lines.ts";
 import { column } from "../../../src/editor/yaml/spans.ts";
 

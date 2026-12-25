@@ -1,11 +1,12 @@
+import { isNode, isScalar, isSeq, visit } from "yaml";
+
+import {
+  type ConfigurationDocument,
+  configurationYaml,
+} from "../configuration/sections.ts";
+import type { Span } from "./spans.ts";
 import { themeColorOffsets } from "./theme-colors.ts";
 import { themeRgb } from "./theme-rgb.ts";
-import {
-  configurationYaml,
-  type ConfigurationDocument,
-} from "../configuration/sections.ts";
-import { isNode, isScalar, isSeq, visit } from "yaml";
-import type { Span } from "./spans.ts";
 
 export type RGB = [number, number, number];
 export type ColorValue = Span & {

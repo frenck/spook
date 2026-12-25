@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { removal } from "../../../../src/editor/configuration/authoring/remove-integration.ts";
 
 function remove(source: string, key = "obsolete") {

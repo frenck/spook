@@ -1,6 +1,6 @@
-import { t } from "../../i18n.ts";
-import { isMap, isNode, isScalar, isSeq, parseDocument, type Node } from "yaml";
+import { isMap, isNode, isScalar, isSeq, type Node, parseDocument } from "yaml";
 
+import { t } from "../../i18n.ts";
 import { sections } from "../configuration/sections.ts";
 
 type Segment = string | number;

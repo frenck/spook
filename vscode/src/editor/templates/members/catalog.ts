@@ -1,13 +1,13 @@
 import { t } from "../../../i18n.ts";
 import type { CompletionSource } from "../../completion/source.ts";
-import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
+import { type HoverCard, targetCard } from "../../hover/hover-card.ts";
 import { visibleVariables } from "../../variables/template-scope.ts";
 import { runtimeMembers } from "./runtime.ts";
 import { attributes, stateMembers } from "./states.ts";
 import {
+  templateTriggerMembers,
   triggerEntities,
   triggerMembers,
-  templateTriggerMembers,
 } from "./trigger.ts";
 
 type Member = {

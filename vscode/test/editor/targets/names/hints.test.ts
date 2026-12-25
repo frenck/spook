@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { nameHints } from "../../../../src/editor/targets/names/hints.ts";
 import { targetReferences } from "../../../../src/editor/targets/target-references.ts";
 

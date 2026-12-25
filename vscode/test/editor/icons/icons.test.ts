@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  iconReferences,
-  iconValues,
-  iconPosition,
-} from "../../../src/editor/icons/icon-position.ts";
+  domainIcons,
+  iconCatalog,
+  iconChoices,
+  operationIcons,
+} from "../../../src/editor/icons/icon-catalog.ts";
 import {
-  iconPaths,
   iconImage,
+  iconPaths,
 } from "../../../src/editor/icons/icon-drawings.ts";
 import {
-  iconCatalog,
-  domainIcons,
-  operationIcons,
-  iconChoices,
-} from "../../../src/editor/icons/icon-catalog.ts";
+  iconPosition,
+  iconReferences,
+  iconValues,
+} from "../../../src/editor/icons/icon-position.ts";
 
 test("only literal icon fields are previewed", () => {
   const text = `icon: 'mdi:lamp'

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { waitDetail } from "../../../src/editor/runs/wait-detail.ts";
 
 test("both kinds of timeout differ from a template already true at zero", () => {

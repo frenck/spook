@@ -1,4 +1,5 @@
 import { ProgressLocation, window } from "vscode";
+
 import { t } from "../i18n.ts";
 
 // Most homes answer before anybody wonders whether something happens.

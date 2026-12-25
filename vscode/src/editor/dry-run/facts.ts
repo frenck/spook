@@ -596,7 +596,7 @@ export type DryRunQuestion = {
   compare?: boolean;
 };
 
-export type Place = {
+type Place = {
   // The step of what was walked itself. That is all there is to point at in
   // the open file: for a step in a script, the one that calls it.
   here: string;

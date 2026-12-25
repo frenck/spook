@@ -1,30 +1,31 @@
-import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
   commands,
-  languages,
   CompletionItem,
   CompletionItemKind,
   Diagnostic,
   DiagnosticSeverity,
-  Hover,
-  MarkdownString,
-  window,
-  workspace,
   type DocumentSelector,
+  type ExtensionContext,
+  Hover,
+  languages,
+  MarkdownString,
   type TextDocument,
   type TextEditor,
-  type ExtensionContext,
+  window,
+  workspace,
 } from "vscode";
-import {
-  projectUri,
-  type ConfigurationSource,
-  type configurationProjects,
-} from "./workspace.ts";
-import { scalarText, type SecretRef } from "./tags.ts";
-import { secretKeys } from "./secrets.ts";
+
+import { t } from "../../i18n.ts";
 import { rangeOf } from "../yaml/ranges.ts";
+import { secretKeys } from "./secrets.ts";
+import { scalarText, type SecretRef } from "./tags.ts";
+import {
+  type configurationProjects,
+  type ConfigurationSource,
+  projectUri,
+} from "./workspace.ts";
 
 const incomplete =
   "Could not check the secret key. A secrets file is unavailable or invalid.";

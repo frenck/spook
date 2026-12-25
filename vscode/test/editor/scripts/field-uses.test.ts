@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { scriptFieldUses } from "../../../src/editor/scripts/field-uses.ts";
 
 test("field keys and scoped Jinja reads resolve to the same exact script ranges", () => {

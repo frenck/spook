@@ -5,6 +5,7 @@ import {
   workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 
 type MacroFile = { path: string; text: string };
@@ -12,7 +13,7 @@ type MacroFile = { path: string; text: string };
 const most = 128;
 const longest = 1_000_000;
 
-export const macroFolder = "custom_templates";
+const macroFolder = "custom_templates";
 
 // Where a file with macros is for a template that imports it.
 export function macroPath(folder: WorkspaceFolder, uri: Uri) {

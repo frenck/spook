@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   Disposable,
   env,
   Selection,
+  type TextEditor,
   TextEditorRevealType,
   window,
   workspace,
-  type TextEditor,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import type {
   configurationProjects,

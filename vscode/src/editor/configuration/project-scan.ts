@@ -1,7 +1,7 @@
 import { t } from "../../i18n.ts";
-import { projectPaths, resolvePath, type ProjectFiles } from "./paths.ts";
+import { type ProjectFiles, projectPaths, resolvePath } from "./paths.ts";
 import { indexFile, type ParsedFile } from "./project-file.ts";
-import { placeOf, type Place } from "./project-owners.ts";
+import { type Place, placeOf } from "./project-owners.ts";
 import type { Include } from "./tags.ts";
 
 export type Link = Include & { targets: string[]; problem?: string };

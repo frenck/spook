@@ -1,5 +1,5 @@
-import { checkCondition, readHover } from "./hallway-marks.mjs";
 import { runCommand } from "../palette.mjs";
+import { checkCondition, readHover } from "./hallway-marks.mjs";
 
 // The current draft and the finished run have the same YAML. The light
 // level changed from 12 to 30 lx, so their condition decisions must differ.

@@ -1,14 +1,15 @@
 import {
+  type ExtensionContext,
   languages,
+  type Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type Uri,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { yamlSelector, type CompletionSource } from "../completion/source.ts";
+import { type CompletionSource, yamlSelector } from "../completion/source.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { partEntities } from "../dashboards/part-entities.ts";
 import type { Draft } from "../drafts/draft.ts";

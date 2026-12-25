@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   languages,
   Range,
   Selection,
+  type TextEditor,
   TextEditorRevealType,
   window,
   workspace,
-  type TextEditor,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { inspectionIndex } from "./inspection.ts";

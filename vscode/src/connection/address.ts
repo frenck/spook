@@ -1,11 +1,12 @@
+import { type InputBoxValidationSeverity, window } from "vscode";
+
 import { t } from "../i18n.ts";
-import { window, type InputBoxValidationSeverity } from "vscode";
 import {
+  type Address,
   homeURL,
   IngressAddressError,
   loopback,
   plainLAN,
-  type Address,
 } from "./home.ts";
 
 // Where the extension runs decides which addresses it can reach. Only the
@@ -97,7 +98,7 @@ export async function chooseAddress(value: string) {
       placeHolder: t("Which address does your home have?"),
     },
   );
-  return choice?.label as Address | undefined;
+  return choice?.label;
 }
 
 export async function manualAddress(

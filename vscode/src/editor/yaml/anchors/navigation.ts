@@ -1,5 +1,5 @@
-import { countText, t } from "../../../i18n.ts";
 import {
+  type CancellationToken,
   Disposable,
   DocumentHighlight,
   DocumentHighlightKind,
@@ -8,17 +8,18 @@ import {
   languages,
   Location,
   MarkdownString,
-  workspace,
-  WorkspaceEdit,
-  type CancellationToken,
   type Position,
   type TextDocument,
+  workspace,
+  WorkspaceEdit,
 } from "vscode";
 import { isAlias, visit } from "yaml";
+
+import { countText, t } from "../../../i18n.ts";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
-import { contentLines, read } from "./content.ts";
-import { documentAnchors, renameAnchor, type Anchor } from "./index.ts";
 import { rangeOf } from "../ranges.ts";
+import { contentLines, read } from "./content.ts";
+import { type Anchor, documentAnchors, renameAnchor } from "./index.ts";
 
 type Span = Anchor["uses"][number];
 

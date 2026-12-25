@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { isPrivateFile } from "../../../src/editor/configuration/private-file.ts";
 
 test("secrets and the storage of Home Assistant are private, at any depth", () => {

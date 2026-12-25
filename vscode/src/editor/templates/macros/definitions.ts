@@ -18,7 +18,7 @@ export type Macro = {
   kwargs: boolean;
 };
 
-export function wordEnd({ start, value }: Word) {
+function wordEnd({ start, value }: Word) {
   return start + value.length;
 }
 

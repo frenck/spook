@@ -1,17 +1,18 @@
-import { t } from "../../i18n.ts";
-import { insertion } from "./required-inputs.ts";
-import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, visit } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
-import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
-import type { HomeData } from "../home/home-data.ts";
 import {
   sectionYaml,
   type ValidationSection as Section,
 } from "../configuration/sections.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
+import type { HomeData } from "../home/home-data.ts";
 import type { Missing } from "../targets/ignore/missing.ts";
 import { typo } from "./input-schema.ts";
+import { insertion } from "./required-inputs.ts";
+import { type ResponseIssue, responseIssue } from "./response-issues.ts";
 
 type ActionIssue =
   | ResponseIssue

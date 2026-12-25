@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { loadDiagnostics } from "../../../src/editor/diagnostics/diagnostics-data.ts";
 import { issues, logs, translations } from "./fixtures.ts";
 

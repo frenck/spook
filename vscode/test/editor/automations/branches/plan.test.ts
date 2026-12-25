@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { triggerBranches } from "../../../../src/editor/automations/branches/plan.ts";
 
 // ¦ marks the cursor.

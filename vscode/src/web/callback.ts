@@ -8,7 +8,7 @@ import { SignInProblem } from "./problem.ts";
 // be hosted or fetched. Everything we cannot use is refused before the
 // browser opens.
 
-export type Callback = { redirectUri: string; clientId: string };
+type Callback = { redirectUri: string; clientId: string };
 
 // Home Assistant refuses a longer redirect_uri.
 const maxLength = 2048;

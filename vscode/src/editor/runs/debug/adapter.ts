@@ -1,13 +1,14 @@
-import { t } from "../../../i18n.ts";
-import { parallelSibling } from "./parallel.ts";
 import {
-  EventEmitter,
-  window,
   type DebugAdapter,
   type DebugProtocolMessage,
+  EventEmitter,
   Uri,
+  window,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
+import { parallelSibling } from "./parallel.ts";
 import type { attach, Hit } from "./session.ts";
 import type { debugSource } from "./source.ts";
 

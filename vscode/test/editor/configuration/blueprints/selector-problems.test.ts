@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { selectorProblems } from "../../../../src/editor/configuration/blueprints/selector-problems.ts";
 
 function blueprint(selector: string) {

@@ -1,13 +1,13 @@
-import type { scriptIdentities } from "../scripts/identities.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { scriptFieldUses } from "../scripts/field-uses.ts";
+import type { scriptIdentities } from "../scripts/identities.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
+import type { Span } from "../yaml/spans.ts";
 import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
 import { scriptBody } from "./script-field.ts";
-import { readSources } from "./source-reads.ts";
 import { sections } from "./sections.ts";
-import type { Span } from "../yaml/spans.ts";
+import { readSources } from "./source-reads.ts";
 
 function owner(data: Project, path: string, offset: number) {
   const parent = data.parents(path)[0];

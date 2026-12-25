@@ -6,20 +6,21 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
-import { inputKey } from "./input-schema.ts";
-import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
-import {
-  sectionYaml,
-  type Parsed,
-  type ValidationSection,
-} from "../configuration/sections.ts";
+
 import {
   actionName,
   actionSteps,
   platformRows,
 } from "../automations/automation-rows.ts";
-import { common, usesOptions } from "./required-fields.ts";
+import {
+  type Parsed,
+  sectionYaml,
+  type ValidationSection,
+} from "../configuration/sections.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { Scope } from "../home/platform-data.ts";
+import { inputKey } from "./input-schema.ts";
+import { common, usesOptions } from "./required-fields.ts";
 export type Mode = "all" | "keys";
 
 type Literal = {

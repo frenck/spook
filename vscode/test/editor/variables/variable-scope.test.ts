@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseDocument, isMap } from "yaml";
+
+import { isMap, parseDocument } from "yaml";
+
+import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import {
   variableDeclarations,
   variableLookup,
   variablesAt,
   variablesIn,
 } from "../../../src/editor/variables/variable-scope.ts";
-import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 
 function scope(source: string, kind: DocumentKind = "script") {
   const offset = source.indexOf("⌖");

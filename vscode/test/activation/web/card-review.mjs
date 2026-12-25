@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
 import { chooseFix } from "../review.mjs";
 import { browserDashboard, dashboard } from "./home/dashboard.mjs";
 

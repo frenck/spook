@@ -1,6 +1,7 @@
-import { homeAssistantLogo } from "../src/home-assistant-logo.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+
+import { homeAssistantLogo } from "../src/home-assistant-logo.ts";
 
 // Use the same MDI symbols as the Home Assistant sidebar. VS Code matches
 // literal names, dot-separated extensions and the immediate parent directory.

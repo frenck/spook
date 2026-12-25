@@ -3,12 +3,12 @@ import type { Project } from "../configuration/project.ts";
 import type { User } from "./count.ts";
 import {
   blueprintUsers,
-  usersOf,
-  usesInFile,
-  usesInMacros,
   type Lookup,
   type Target,
+  usersOf,
   type Uses,
+  usesInFile,
+  usesInMacros,
 } from "./users.ts";
 
 export type MacroFile = { path: string; text: string };

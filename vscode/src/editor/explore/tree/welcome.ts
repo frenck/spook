@@ -1,4 +1,4 @@
-import { commands, window, workspace, type ExtensionContext } from "vscode";
+import { commands, type ExtensionContext, window, workspace } from "vscode";
 
 export function sidebarWelcome(
   context: ExtensionContext,

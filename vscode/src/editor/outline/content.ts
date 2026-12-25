@@ -1,5 +1,6 @@
-import { countText } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+
+import { countText } from "../../i18n.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import { blueprint, instance } from "../configuration/blueprints/inputs.ts";
 import { placeholders } from "../configuration/tags.ts";

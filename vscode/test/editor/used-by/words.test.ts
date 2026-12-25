@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   misfitDetail,
   misfitText,
   neverCounted,
-  usedByLine,
   type Told,
+  usedByLine,
   type UserKind,
 } from "../../../src/editor/used-by/words.ts";
 

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../src/connection/home.ts";
 import { readFile } from "node:fs/promises";
 import test, { type TestContext } from "node:test";
+
 import type { l10n } from "vscode";
-import { initializeTranslations } from "../../src/i18n.ts";
+
+import type { Address } from "../../src/connection/home.ts";
 import { authorize } from "../../src/desktop/oauth.ts";
 import { callbackPage } from "../../src/desktop/oauth-page.ts";
+import { initializeTranslations } from "../../src/i18n.ts";
 import { useDutch } from "../dutch.ts";
 
 const send = fetch;

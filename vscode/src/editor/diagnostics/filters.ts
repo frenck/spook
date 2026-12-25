@@ -1,18 +1,19 @@
-import { window, type QuickPickItem } from "vscode";
+import { type QuickPickItem, window } from "vscode";
+
 import { compareText, countText, t } from "../../i18n.ts";
 import { domainName } from "../home/domain-names.ts";
 import {
   filtered,
+  type Filters,
   filterSummary,
   integrationOptions,
+  type LogPeriod,
   logPeriodCounts,
   logPeriods,
   noFilters,
+  type Snapshot,
   visibleLogs,
   visibleRepairs,
-  type Filters,
-  type LogPeriod,
-  type Snapshot,
 } from "./diagnostics-model.ts";
 import type { RepairGrouping } from "./diagnostics-tree.ts";
 

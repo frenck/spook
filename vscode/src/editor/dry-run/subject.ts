@@ -1,25 +1,26 @@
 import {
   Range,
-  window,
-  workspace,
   type TextDocument,
   type TextDocumentContentChangeEvent,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { followAutomation } from "../simulation/follow.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import {
-  configurationYaml,
-  sectionMapping,
   type ConfigurationDocument,
+  configurationYaml,
   type Section,
+  sectionMapping,
 } from "../configuration/sections.ts";
-import { parseDraft, parseMapping, type Draft } from "../drafts/draft.ts";
+import { type Draft, parseDraft, parseMapping } from "../drafts/draft.ts";
+import { followAutomation } from "../simulation/follow.ts";
 import type { Kind } from "./facts.ts";
-import { problemSpan, stepSpan, type Span } from "./lines.ts";
+import { problemSpan, type Span, stepSpan } from "./lines.ts";
 import type { Spot } from "./story.ts";
 
 type Config = Record<string, unknown>;

@@ -1,19 +1,20 @@
-import { compareText, t } from "../../i18n.ts";
 import { parseDocument } from "yaml";
-import { documentSections } from "../configuration/sections.ts";
-import { templateFlows } from "../configuration/template-flows.ts";
-import { referenceTags } from "../configuration/tags.ts";
+
+import { compareText, t } from "../../i18n.ts";
 import { optionItem } from "../completion/completion-items.ts";
-import { parseDraft, type DocumentKind } from "../drafts/draft.ts";
+import { documentSections } from "../configuration/sections.ts";
+import { referenceTags } from "../configuration/tags.ts";
+import { templateFlows } from "../configuration/template-flows.ts";
+import { type DocumentKind, parseDraft } from "../drafts/draft.ts";
+import type { Match } from "./entity-filter.ts";
 import {
   configurationTargets,
+  type TargetReference,
   targetReferences,
   validTargetId,
-  type TargetReference,
 } from "./target-references.ts";
-import { appliedText } from "./text-edits.ts";
-import type { Match } from "./entity-filter.ts";
 import type { Target } from "./target-registry.ts";
+import { appliedText } from "./text-edits.ts";
 
 // Compare adjacent characters in linear time per candidate, even on large homes.
 function pairs(id: string) {
@@ -50,7 +51,7 @@ export type Hints = {
   deviceClass?: (id: string) => string | undefined;
 };
 
-export type RankedTarget = {
+type RankedTarget = {
   target: Target;
   best: boolean;
   misfit: boolean;

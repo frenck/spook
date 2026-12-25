@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import type { Shape } from "../../../../src/editor/yaml/mistakes/fits.ts";
+
 import { parsed } from "../../../../src/editor/yaml/mistakes/find.ts";
+import type { Shape } from "../../../../src/editor/yaml/mistakes/fits.ts";
 import {
-  yamlMistakes,
   type Mistake,
+  yamlMistakes,
 } from "../../../../src/editor/yaml/mistakes/mistakes.ts";
 
 function fixed(text: string, mistakes: Mistake[]) {

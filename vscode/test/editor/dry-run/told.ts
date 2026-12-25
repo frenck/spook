@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+
 import type {
   DryRunQuestion,
   Kind,
@@ -8,9 +9,9 @@ import type { RunAnswer } from "../../../src/editor/dry-run/story.ts";
 import { pretendedIn } from "../../../src/editor/dry-run/values.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
 import {
-  speaker,
   type Labels,
   type Piece,
+  speaker,
 } from "../../../src/editor/why/speaker.ts";
 import type { Row } from "../../../src/editor/why/story.ts";
 

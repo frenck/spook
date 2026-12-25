@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { pastedYaml } from "../../../../src/editor/yaml/paste/plan.ts";
 
 // ¦ marks the cursor, « and » a selection.

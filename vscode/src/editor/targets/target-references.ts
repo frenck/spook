@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
 import {
   actionName,
   automationSlots,
@@ -6,8 +7,8 @@ import {
 } from "../automations/automation-rows.ts";
 import {
   cachedSections,
-  sectionYaml,
   type Parsed,
+  sectionYaml,
 } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { cardTargets } from "../dashboards/card-targets.ts";

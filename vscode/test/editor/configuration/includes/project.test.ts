@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   configuration,
-  project,
   type ParsedFile,
+  project,
 } from "../../../../src/editor/configuration/project.ts";
 
 function workspace(files: Record<string, string>) {

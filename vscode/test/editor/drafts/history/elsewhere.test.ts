@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import {
-  Draft,
-  render,
   type DocumentRef,
+  Draft,
   type EditorAPI,
   type ManagedDocument,
+  render,
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import type { Written } from "../../../../src/editor/drafts/written.ts";

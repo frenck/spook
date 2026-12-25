@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type {
   QuickPickItem,
   Range,
   TextDocument,
   WorkspaceFolder,
 } from "vscode";
+
 import {
   configuration,
   project,
@@ -132,12 +134,12 @@ test("include warnings point from the include to each key and back across files"
 
   const [key] = issues(second);
   assert.equal(key.code, "include.collision");
-  assert.deepEqual(key.range, collision.relatedInformation![1].location.range);
+  assert.deepEqual(key.range, collision.relatedInformation[1].location.range);
   assert.deepEqual(
     key.relatedInformation?.map(({ location }) => location.uri.path),
     ["/home/" + configuration, "/home/" + first],
   );
-  assert.deepEqual(key.relatedInformation![0].location.range, collision.range);
+  assert.deepEqual(key.relatedInformation[0].location.range, collision.range);
   const [wrong] = issues(ignored);
   assert.equal(wrong.code, "include.shape");
   assert.deepEqual(wrong.range.end, { line: 0, character: 1 });

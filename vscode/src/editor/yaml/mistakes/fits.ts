@@ -1,4 +1,5 @@
 import { isAlias, isMap, isNode, isScalar, isSeq, type Node } from "yaml";
+
 import { integrationSections } from "../../configuration/authoring/integration-scopes.ts";
 
 // Home Assistant takes one of these without its list, so that says the same.

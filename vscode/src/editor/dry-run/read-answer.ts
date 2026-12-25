@@ -1,28 +1,27 @@
 import { mapping } from "../../protocol/values.ts";
 import {
+  type Fact,
   facts,
   moment,
   named,
   text,
   texts,
   unreadable,
-  type Fact,
 } from "../why/facts.ts";
 import {
-  codes,
-  differs,
-  doors,
-  repeats,
   type Code,
+  codes,
   type Common,
   type Compared,
   type Condition,
   type Difference,
   type Differs,
+  differs,
   type Door,
   type DoorMaybe,
   type DoorName,
   type DoorReached,
+  doors,
   type DryRunAnswer,
   type End,
   type Field,
@@ -31,6 +30,7 @@ import {
   type Loaded,
   type LookedAt,
   type Reason,
+  repeats,
   type Run,
   type Saved,
   type ScriptRun,
@@ -167,7 +167,7 @@ function maybe(value: unknown) {
 function inRounds(value: unknown): { rounds?: number[] } {
   return Array.isArray(value) &&
     value.every((round) => typeof round === "number")
-    ? { rounds: value as number[] }
+    ? { rounds: value }
     : {};
 }
 

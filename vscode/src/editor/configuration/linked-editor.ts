@@ -1,11 +1,5 @@
-import { localScriptFields } from "./script-field.ts";
-import { fileMistakes } from "./file-mistakes.ts";
-import { inBlueprintInput } from "./blueprints/input-hover.ts";
-import { templateFlows } from "./template-flows.ts";
-import { templateSource } from "../variables/template-scope.ts";
-import { flowContext } from "./package-scope.ts";
-import { linkedSource } from "./source/linked-source.ts";
-import { workspace, type ExtensionContext, type TextDocument } from "vscode";
+import { type ExtensionContext, type TextDocument, workspace } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -13,9 +7,16 @@ import {
   linkedReferences,
   showConfigurationReferences,
 } from "../navigation/configuration-references.ts";
+import { templateSource } from "../variables/template-scope.ts";
 import { registerBindings } from "./binding.ts";
+import { inBlueprintInput } from "./blueprints/input-hover.ts";
+import { fileMistakes } from "./file-mistakes.ts";
 import { linkedData } from "./linked-data.ts";
+import { flowContext } from "./package-scope.ts";
+import { localScriptFields } from "./script-field.ts";
 import { documentSections } from "./sections.ts";
+import { linkedSource } from "./source/linked-source.ts";
+import { templateFlows } from "./template-flows.ts";
 import type { configurationProjects } from "./workspace.ts";
 
 export function registerLinkedEditor(

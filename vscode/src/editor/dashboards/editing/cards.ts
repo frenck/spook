@@ -6,13 +6,14 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
+
 import { parseDraft } from "../../drafts/draft.ts";
 import { dashboardOutline } from "../../navigation/dashboard-outline.ts";
 import type { OutlineItem } from "../../navigation/outline-item.ts";
-import { isWrittenOut } from "../reference-source.ts";
 import { lineStart } from "../../yaml/lines.ts";
+import { isWrittenOut } from "../reference-source.ts";
 
-export type Operation = "duplicate" | "up" | "down" | "copy";
+type Operation = "duplicate" | "up" | "down" | "copy";
 
 function cardStarts(items: OutlineItem[], starts = new Set<number>()) {
   for (const item of items) {

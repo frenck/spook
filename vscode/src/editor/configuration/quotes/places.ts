@@ -1,14 +1,15 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+
 import {
   actionName,
   automationSlots,
 } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../authoring/domains.ts";
 import {
+  type ConfigurationDocument,
   configurationYaml,
   documentSections,
   sectionMapping,
-  type ConfigurationDocument,
 } from "../sections.ts";
 import { templateBlocks } from "../template-flows.ts";
 

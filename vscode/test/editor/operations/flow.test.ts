@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
-  createOperations,
   type Clock,
+  createOperations,
   type Interaction,
 } from "../../../src/editor/operations/flow.ts";
 import type {

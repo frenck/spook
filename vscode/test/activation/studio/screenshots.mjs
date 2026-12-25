@@ -9,17 +9,19 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+
 import { chromium } from "playwright";
+
 import { names } from "../../../../documentation/screenshots/names.ts";
 import { savePicture } from "../../../../documentation/screenshots/pictures.ts";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { hallwayHome } from "../hallway/hallway-home.mjs";
+import { runCommand } from "../palette.mjs";
 import { assistant } from "../web/home/assistant.mjs";
 import { withSocket } from "../web/home/dashboard.mjs";
 import { install } from "./install.mjs";
 import { shots } from "./screenshot-names.mjs";
 import { server } from "./server.mjs";
-import { runCommand } from "../palette.mjs";
 
 const directory = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const locales = {

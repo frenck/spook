@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardProblems } from "../../../src/editor/dashboards/card-problems.ts";
+
 import { cardFields } from "../../../src/editor/dashboards/card-fields.ts";
+import { cardProblems } from "../../../src/editor/dashboards/card-problems.ts";
 import { requiredFields } from "../../../src/editor/dashboards/card-requirements.ts";
 
 const card = (content: string) =>

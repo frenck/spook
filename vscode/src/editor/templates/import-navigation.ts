@@ -1,9 +1,10 @@
 import { FileType, languages, Location, Uri, workspace } from "vscode";
+
+import { configuration } from "../configuration/paths.ts";
 import type {
   configurationProjects,
   ConfigurationSource,
 } from "../configuration/workspace.ts";
-import { configuration } from "../configuration/paths.ts";
 import { importedTemplate, macroOffset } from "./imports.ts";
 
 export function registerTemplateImports(

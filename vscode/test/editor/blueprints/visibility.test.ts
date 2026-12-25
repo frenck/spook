@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { blueprints } from "../../../src/editor/blueprints/catalog.ts";
 import { resolvedInputs } from "../../../src/editor/blueprints/visibility.ts";
 

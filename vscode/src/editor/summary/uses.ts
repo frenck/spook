@@ -1,9 +1,10 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+
 import { actionName, automationSlots } from "../automations/automation-rows.ts";
 import {
+  type Named,
   targetsInMap,
   validTargetId,
-  type Named,
 } from "../targets/target-references.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { templateEntityReferences } from "../targets/template-references.ts";

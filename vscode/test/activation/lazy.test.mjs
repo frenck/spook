@@ -9,17 +9,19 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { createRequire, isBuiltin } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import manifest from "../../package.json" with { type: "json" };
+
 import { build } from "esbuild";
+
 import {
   integrationCatalog,
   lazyDependencies,
 } from "../../lazy-dependencies.mjs";
+import manifest from "../../package.json" with { type: "json" };
 
 test("desktop dependencies stay idle until first use and preserve their APIs", async () => {
   const { outputFiles } = await build({
@@ -127,10 +129,10 @@ test("rebuilt desktop and web bundles load without eager formatters", async (t) 
       Intl: {
         __proto__: Intl,
         get DateTimeFormat() {
-          assert.fail("Eager date formatting");
+          return assert.fail("Eager date formatting");
         },
         get ListFormat() {
-          assert.fail("Eager list formatting");
+          return assert.fail("Eager list formatting");
         },
       },
       require(name) {

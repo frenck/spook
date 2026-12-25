@@ -1,5 +1,5 @@
 import type { Remote } from "../../../connection/session.ts";
-import { itemId, readAnswers, type Answer, type Item } from "./ignored.ts";
+import { type Answer, type Item, itemId, readAnswers } from "./ignored.ts";
 
 export const knowsIgnored = ({ client }: Remote) =>
   client.result.capabilities.includes("editor.ignored");

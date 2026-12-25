@@ -3,19 +3,20 @@ import {
   Selection,
   TabInputText,
   TabInputTextDiff,
+  type TextDocument,
+  type TextEditor,
   TextEditorRevealType,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
-  type TextEditor,
 } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { applyEdits } from "./edits.ts";
 import { same } from "./plan.ts";
-import { Refusal, type Reason } from "./refusal.ts";
+import { type Reason, Refusal } from "./refusal.ts";
 import { pathAt, readShown, type Trusted } from "./shown.ts";
 import { difference } from "./typed.ts";
 import { draftVersions, type Version } from "./versions.ts";

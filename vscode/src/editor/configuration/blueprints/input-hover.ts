@@ -1,9 +1,10 @@
-import type { TextDocument, Position } from "vscode";
+import type { Position, TextDocument } from "vscode";
+
 import { renderInputTarget } from "../../blueprints/input-hover.ts";
+import { inputTargetKind, inputWord } from "../../blueprints/input-target.ts";
 import type { ConfigurationSource } from "../workspace.ts";
 import type { BlueprintHome } from "./editor.ts";
-import { localPosition, includedPosition } from "./position.ts";
-import { inputWord, inputTargetKind } from "../../blueprints/input-target.ts";
+import { includedPosition, localPosition } from "./position.ts";
 import { resolveBlueprint, selectorField } from "./usage.ts";
 
 // A string that resembles an entity ID in a text input is still just text.

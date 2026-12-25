@@ -1,20 +1,21 @@
 import {
+  type Document,
   isAlias,
   isMap,
   isNode,
   isScalar,
   isSeq,
-  parseDocument,
-  type Document,
   type Node,
   type Pair,
+  parseDocument,
   type Scalar,
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
+
 import { mapping } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
-import { originsIn, outsideTexts, type Found } from "./outside.ts";
+import { type Found, originsIn, outsideTexts } from "./outside.ts";
 
 // One value in the dashboard that the page gets, and the YAML it came from.
 export type Part = {
@@ -78,7 +79,7 @@ export function trustIn(saved: readonly string[], file = false): Trusted {
   };
 }
 
-export type StandIn = {
+type StandIn = {
   type: "custom:spook-draft-part";
   reason: "include" | "held";
   source: string;

@@ -1,13 +1,13 @@
+import { t } from "../i18n.ts";
 import type { EditorClient } from "../protocol/client.ts";
 import { mapping } from "../protocol/values.ts";
-import { t } from "../i18n.ts";
 import { linkBase, validLinkId } from "./entity-link.ts";
 
 // Where Home Assistant shows Spook's panel. Hidden from the sidebar, it is
 // still there.
 const panelPath = "spook";
 
-export type PanelItem = { kind: "entity" | "device"; id: string };
+type PanelItem = { kind: "entity" | "device"; id: string };
 
 // Where somebody switches a rule off, and where they said what to leave out.
 export type PanelPlace = { rule: string } | "skipped";

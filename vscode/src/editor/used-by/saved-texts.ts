@@ -1,8 +1,8 @@
 import {
-  TextDocumentSaveReason,
-  workspace,
   type Disposable,
   type TextDocument,
+  TextDocumentSaveReason,
+  workspace,
 } from "vscode";
 
 // A folder in the browser does not have to be made of files on this computer, so

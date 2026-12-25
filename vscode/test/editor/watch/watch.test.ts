@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
+
 import type { ExtensionContext, TreeItem } from "vscode";
-import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 
 const { window, commands, workspace, Uri } = fakeVscode({

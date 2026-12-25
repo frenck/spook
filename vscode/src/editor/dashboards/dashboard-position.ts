@@ -1,19 +1,20 @@
-import { pictureFields } from "./picture-fields.ts";
-import { cardSlots } from "./card-position.ts";
-import { dashboardCards, opaque } from "./layout.ts";
-import { visibilityRows } from "./visibility/rows.ts";
-import { referenceSource, safeMaps } from "./reference-source.ts";
 import { isMap, isScalar, isSeq, type parseDocument, type YAMLMap } from "yaml";
+
 import { rows } from "../automations/automation-rows.ts";
 import {
   actionDataContext,
   at,
-  positionAt,
   type Context,
+  positionAt,
 } from "../completion/action-position.ts";
 import { inTarget, type TargetContext } from "../targets/target-position.ts";
+import { cardSlots } from "./card-position.ts";
+import { dashboardCards, opaque } from "./layout.ts";
+import { pictureFields } from "./picture-fields.ts";
+import { referenceSource, safeMaps } from "./reference-source.ts";
+import { visibilityRows } from "./visibility/rows.ts";
 
-export type DashboardContext =
+type DashboardContext =
   | Context
   | TargetContext
   | { kind: "registry"; target: "area" | "device" | "floor" | "label" };

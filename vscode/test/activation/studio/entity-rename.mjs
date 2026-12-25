@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { renameEntity } from "../web/home/categories.mjs";
+
 import { openFile } from "../palette.mjs";
+import { renameEntity } from "../web/home/categories.mjs";
 
 const filename = "rename_check.yaml";
 const original = "script.trace_example";

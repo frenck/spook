@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializeTranslations } from "../../../src/i18n.ts";
+
 import { entitySearch } from "../../../src/editor/explore/entity-search.ts";
 import {
   inventory,
   type Leaf,
 } from "../../../src/editor/explore/tree/inventory.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+import { initializeTranslations } from "../../../src/i18n.ts";
 
 function leaf(id: string, name: string): Leaf {
   return { kind: "entity", id, name, labels: [], search: "" };

@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
 import { window } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { suggestedPath } from "../drafts/create.ts";
 
 // The dashboard registry holds these fields separately from Lovelace YAML.

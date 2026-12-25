@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { LineCounter, parseDocument } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { hex, mapping } from "../../protocol/values.ts";
 import { lineEndsLike } from "../workspace/editor-text.ts";
 import { quotesLike, yamlText } from "../yaml/write.ts";
@@ -25,7 +26,7 @@ export type ManagedDocument = {
   ownership: "managed";
   written?: Written;
 };
-export interface EditorAPI {
+export type EditorAPI = {
   choose(kind?: DocumentKind): Promise<
     | {
         home: string;
@@ -46,7 +47,7 @@ export interface EditorAPI {
   // Hears of a version that is not the one a draft knows, while the draft
   // still has the one from before. `told` means that it changed just now.
   noticed?(draft: Draft, item: ManagedDocument, told: boolean): void;
-}
+};
 
 export function render(config: ManagedDocument["config"]) {
   return yamlText(config, { lineWidth: 0 });

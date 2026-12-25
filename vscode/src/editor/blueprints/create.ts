@@ -1,11 +1,12 @@
-import { t } from "../../i18n.ts";
 import { window } from "vscode";
+
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { render } from "../drafts/draft.ts";
-import { blueprints, type BlueprintKind } from "./catalog.ts";
+import { type BlueprintKind, blueprints } from "./catalog.ts";
 import { resolvedInputs } from "./visibility.ts";
 
 export async function prepareBlueprint(

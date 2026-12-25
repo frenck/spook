@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
+import type { Recording } from "./recording.ts";
 import { comparisonPair } from "./trace-comparison.ts";
 import { runTimestamp } from "./trace-data.ts";
-import type { Recording } from "./recording.ts";
 
 function label({ clock, run }: Recording) {
   return runTimestamp(clock, run) + " · " + t(run.outcome);

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { fieldOwner } from "../../../src/editor/completion/field-owner.ts";
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
-import { inputCard } from "../../../src/editor/hover/input-cards.ts";
 import type { HoverCard } from "../../../src/editor/hover/hover-card.ts";
+import { inputCard } from "../../../src/editor/hover/input-cards.ts";
 
 function hover(text: string, card: HoverCard) {
   const span = automationPosition(text.replace("⌖", ""), text.indexOf("⌖"));

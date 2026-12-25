@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { instructionTopics } from "../../../src/editor/configuration/instruction-topics.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 

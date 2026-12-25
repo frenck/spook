@@ -14,26 +14,28 @@ import {
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+
 import { chromium } from "playwright";
 import { parse } from "yaml";
+
+import { checkSecretLogs } from "../adoption/mixed.mjs";
+import { runCommand } from "../palette.mjs";
 import { assistant, availablePort } from "../web/home/assistant.mjs";
 import { checkStudioSignIn } from "./browse.mjs";
-import {
-  checkSeparatePanel,
-  checkPreviewDrafts,
-  stagePreviewDrafts,
-  recoverPreviewDrafts,
-} from "./preview-drafts.mjs";
-import { checkPair } from "./pair.mjs";
 import { ingressAddress } from "./ingress.mjs";
-import { installProfileExtension } from "./profile-extension.mjs";
-import { checkSecretLogs } from "../adoption/mixed.mjs";
-import { checkStartup } from "./startup.mjs";
-import { checkRollbackStartup } from "./rollback.mjs";
 import { checkLauncher } from "./launcher.mjs";
 import { offlineIncludes } from "./offline.mjs";
+import { checkPair } from "./pair.mjs";
+import {
+  checkPreviewDrafts,
+  checkSeparatePanel,
+  recoverPreviewDrafts,
+  stagePreviewDrafts,
+} from "./preview-drafts.mjs";
+import { installProfileExtension } from "./profile-extension.mjs";
+import { checkRollbackStartup } from "./rollback.mjs";
 import { server } from "./server.mjs";
-import { runCommand } from "../palette.mjs";
+import { checkStartup } from "./startup.mjs";
 
 const source = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const rootfs = resolve(process.argv[2], "rootfs");

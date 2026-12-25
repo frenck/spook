@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
-import { WebSocket } from "ws";
 import type { TerminalDimensions } from "vscode";
+import { WebSocket } from "ws";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 
 const apps = [
@@ -85,14 +86,15 @@ export async function openShell(
   // Core checks the current user's app access on ingress/info. An upgraded
   // socket can outlive that permission, the app or its original route.
   let checking = false;
-  const access = setInterval(async () => {
+  async function checkAccess() {
     if (checking || signal.aborted || socket.readyState !== WebSocket.OPEN)
       return;
     checking = true;
     const info = await terminalInfo(remote, app);
     checking = false;
     if (!signal.aborted && info?.route !== app.route) abort();
-  }, 30_000);
+  }
+  const access = setInterval(() => void checkAccess(), 30_000);
   socket.on("open", () => {
     if (signal.aborted || socket.protocol !== "tty") return abort();
     socket.send(Buffer.from(JSON.stringify(size(dimensions()))));

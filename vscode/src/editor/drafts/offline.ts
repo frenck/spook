@@ -1,4 +1,5 @@
 import { commands, window } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";

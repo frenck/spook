@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { sections } from "../../../src/editor/configuration/sections.ts";
-import type { HomeData } from "../../../src/editor/home/home-data.ts";
+
 import type { ExtensionContext, QuickPickItem } from "vscode";
+
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 const api =
   "data:text/javascript," +

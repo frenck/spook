@@ -1,10 +1,11 @@
 import {
   InputBoxValidationSeverity,
+  type QuickInputButton,
   QuickInputButtons,
   ThemeIcon,
   window,
-  type QuickInputButton,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import type { Macro } from "./definitions.ts";
 import {
@@ -16,7 +17,7 @@ import {
 } from "./try-macro.ts";
 
 // Gives an expression, like `states('light.hall')`.
-export type FromEntity = (title: string) => Promise<string | undefined>;
+type FromEntity = (title: string) => Promise<string | undefined>;
 
 type Question = {
   id: string;

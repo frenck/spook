@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import {
   mergeScene,
   sceneStates,
 } from "../../../src/editor/drafts/scene-capture.ts";
-import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { starter } from "../../../src/editor/drafts/starter.ts";
 
 test("scene capture keeps only the active light color and switch states", () => {
@@ -45,7 +46,7 @@ test("scene capture keeps only the active light color and switch states", () => 
     { entity_id: "sensor.button", state: "on" },
   ]);
   const text = mergeScene(starter("scene").text, states);
-  assert.match(text, /entities:\n  light.hall:/);
+  assert.match(text, /entities:\n {2}light.hall:/);
   assert.deepEqual(parseDraft(text, "scene").entities, {
     "light.hall": {
       state: "on",

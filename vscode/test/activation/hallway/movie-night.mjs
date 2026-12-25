@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+
+import { moveTo, runCommand } from "../palette.mjs";
 import { chooseFix, reviewFix } from "../review.mjs";
 import { watchScript } from "./script-home.mjs";
-import { moveTo, runCommand } from "../palette.mjs";
 
 export async function checkMovieNight(page, home) {
   const monitor = await watchScript(home);
@@ -211,7 +212,7 @@ export async function checkMovieNight(page, home) {
     console.log("Removed an unsupported light response with Quick Fix");
     await target("light.hallway").click();
     await page.keyboard.press("End");
-    for (const char of "hallway") await page.keyboard.press("Shift+ArrowLeft");
+    for (const _ of "hallway") await page.keyboard.press("Shift+ArrowLeft");
     await page.keyboard.insertText("mo");
     await page.keyboard.press("Control+Space");
     const movie = page

@@ -1,4 +1,5 @@
 import type { Webview } from "vscode";
+
 import { locale } from "../../../i18n.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
 import { styles } from "../../../pages/styles.ts";

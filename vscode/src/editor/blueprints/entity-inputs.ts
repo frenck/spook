@@ -1,7 +1,8 @@
+import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
+import { mapping } from "../../protocol/values.ts";
 import type { BlueprintInstance } from "../configuration/blueprints/inputs.ts";
 import type { InstalledBlueprint } from "./catalog.ts";
-import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
-import { mapping } from "../../protocol/values.ts";
 
 type Hit = { id: string; start: number };
 

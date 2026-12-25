@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { scenes } from "../../../../src/editor/configuration/authoring/scenes.ts";
 
 function analyze(text: string) {

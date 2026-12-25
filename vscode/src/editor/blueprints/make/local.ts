@@ -1,10 +1,11 @@
 import {
   FileSystemError,
+  type TextDocument,
   Uri,
   workspace,
-  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
+
 import { folderOf } from "../../configuration/workspace.ts";
 import { configurationScheme } from "../../workspace/home-workspace.ts";
 

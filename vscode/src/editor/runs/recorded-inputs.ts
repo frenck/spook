@@ -1,7 +1,7 @@
-import { isSafeVariableName } from "./step-changes.ts";
 import { mapping } from "../../protocol/values.ts";
-import { safeValue, type RecordedInputs } from "./input-diff.ts";
-import { timestamp, type RecordedVisit } from "./trace-data.ts";
+import { type RecordedInputs, safeValue } from "./input-diff.ts";
+import { isSafeVariableName } from "./step-changes.ts";
+import { type RecordedVisit, timestamp } from "./trace-data.ts";
 
 // Only use a unique initial visit from the already identity-checked trace.
 // Its field values may include defaults or changes made by the first step.

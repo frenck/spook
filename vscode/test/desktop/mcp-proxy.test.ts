@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer, type ServerResponse } from "node:http";
 import test, { type TestContext } from "node:test";
+
 import type { Remote } from "../../src/connection/session.ts";
 import { desktopMcpProxy } from "../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";

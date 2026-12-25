@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { responsePosition } from "../../../src/editor/variables/response-variable.ts";
 
 test("complete existing response names at a stop, never at the declaration", () => {

@@ -1,3 +1,5 @@
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
 import {
   compareText,
   dateTimeText,
@@ -5,11 +7,9 @@ import {
   momentText,
   t,
 } from "../../../i18n.ts";
-import { displayName } from "../../../connection/home.ts";
-import { homeName } from "../../../connection/home-name.ts";
+import { type LocalDraft, newestFirst } from "../../drafts/restore.ts";
 import type { Answer } from "./answers.ts";
 import { blockedOriginal, type RevisionState } from "./revisions.ts";
-import { newestFirst, type LocalDraft } from "../../drafts/restore.ts";
 
 function homeLabel(home: string) {
   // Recovery metadata can outlive a connection. Never display what is not an

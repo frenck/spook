@@ -1,16 +1,17 @@
 import {
+  type CreateNodeOptions,
   Document,
+  type DocumentOptions,
   isPair,
   isScalar,
   isSeq,
   parseDocument,
-  visit,
-  type CreateNodeOptions,
-  type DocumentOptions,
+  Scalar,
   type SchemaOptions,
   type ToStringOptions,
-  Scalar,
+  visit,
 } from "yaml";
+
 import { needsQuotes } from "./home-reads.ts";
 
 type Options = DocumentOptions &

@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
-import type { HomeData } from "../../../src/editor/home/home-data.ts";
-import type { WorkspaceFolder } from "vscode";
-import type { configurationProjects } from "../../../src/editor/configuration/workspace.ts";
 import test from "node:test";
+
+import type { WorkspaceFolder } from "vscode";
+
 import {
-  project,
   type ParsedFile,
+  project,
 } from "../../../src/editor/configuration/project.ts";
+import type { configurationProjects } from "../../../src/editor/configuration/workspace.ts";
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
 function workspace(files: Record<string, string>) {
   const cache = new Map<string, ParsedFile>();

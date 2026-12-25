@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { conditionConfig } from "../../../src/editor/live/condition-config.ts";
 
 function config(text: string) {

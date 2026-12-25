@@ -1,13 +1,14 @@
+import { isMap, isScalar, parseDocument } from "yaml";
+
+import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { requireSpook } from "../too-old.ts";
-import { homeName } from "../../connection/home-name.ts";
-import { isMap, isScalar, parseDocument } from "yaml";
-import type { Remote } from "../../connection/session.ts";
 import {
-  parseDraft,
   type Draft,
   type EditorAPI,
   type ManagedDocument,
+  parseDraft,
 } from "./draft.ts";
 
 // Change only the root alias so a rename preserves comments and nested aliases.

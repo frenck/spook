@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { mergeYaml } from "../../../src/editor/drafts/merge-yaml.ts";
 

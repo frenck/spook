@@ -1,5 +1,5 @@
-import { energyFields } from "./energy-fields.ts";
 import { displayFields } from "./display-fields.ts";
+import { energyFields } from "./energy-fields.ts";
 import { utilityFields } from "./utility-fields.ts";
 // Home Assistant dashboard card documentation and frontend 20261125.5.
 // Only card-level options belong here. Rows, badges and features have their own keys.

@@ -1,4 +1,5 @@
 import { visit } from "yaml";
+
 import type { Range } from "./check.ts";
 import { applyEdits, type Edit } from "./edits.ts";
 import type { Shown } from "./shown.ts";
@@ -45,10 +46,10 @@ export function atEnd(
   needsBreak: boolean,
 ): Edit[] {
   const result = edits.map((edit) => ({ ...edit }));
-  let last = result.at(-1);
+  const last = result.at(-1);
   if (!last || last.end < length) {
     if (!needsBreak) return result;
-    result.push((last = { start: length, end: length, text: "\n" }));
+    result.push({ start: length, end: length, text: "\n" });
     return result;
   }
   // What starts after the end of the text needs the line break it lacked.

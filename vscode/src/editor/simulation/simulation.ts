@@ -1,18 +1,19 @@
 import * as vscode from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { readAutomations } from "../automations/written-automations.ts";
+import { flowContext } from "../configuration/package-scope.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { followAutomation, sameMoment } from "./follow.ts";
 import {
   maxScenarioSeconds,
   rowScenario,
   type ScenarioEvent,
   type ScenarioModel,
 } from "./model.ts";
-import { readAutomations } from "../automations/written-automations.ts";
-import { isPrivateFile } from "../configuration/private-file.ts";
-import { flowContext } from "../configuration/package-scope.ts";
-import type { ConfigurationSource } from "../configuration/workspace.ts";
-import type { Draft } from "../drafts/draft.ts";
-import { followAutomation, sameMoment } from "./follow.ts";
 import { simulationPage, simulationView } from "./page.ts";
 
 type Editor = {

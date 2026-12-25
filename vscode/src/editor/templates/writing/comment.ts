@@ -1,6 +1,6 @@
 import { everyTag } from "../tags.ts";
 
-export type Edit = { start: number; end: number; text: string };
+type Edit = { start: number; end: number; text: string };
 
 const header = /[:-] +(?:[!&]\S+ +)*[|>][-+\d]*[ \t]*(?:#.*)?$/;
 

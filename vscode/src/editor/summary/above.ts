@@ -1,24 +1,25 @@
 import {
-  CommentMode,
   commands,
+  type CommentController,
+  CommentMode,
   comments,
+  type CommentThread,
   CommentThreadCollapsibleState,
   CommentThreadState,
-  TabInputText,
-  TabInputTextDiff,
-  window,
-  workspace,
-  type CommentController,
-  type CommentThread,
   type Disposable,
   type Range,
+  TabInputText,
+  TabInputTextDiff,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Inventory } from "../targets/target-health.ts";
 import { reportError } from "../workspace/document-commands.ts";
-import { needsHome, summaryOf, type Known, type Told } from "./lines.ts";
+import { type Known, needsHome, summaryOf, type Told } from "./lines.ts";
 import { readVersion, type Shape, type Version } from "./version.ts";
 
 // How long to wait after the last key.

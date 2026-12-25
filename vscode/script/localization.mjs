@@ -1,10 +1,9 @@
 // Scan syntax rather than source lines so multiline calls, escaped literals and
 // both branches of a conditional have the same meaning as in the editor.
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { API } from "typescript/sync";
-import * as ts from "typescript/ast";
 
-const api = new API();
+import ts from "typescript";
+
 const properties = new Set([
   "title",
   "tooltip",
@@ -281,20 +280,12 @@ function scan(file, source) {
     }
     node.forEachChild(visit);
   }
-  const lease = api.createSourceFile(file, source);
-  try {
-    visit(lease.sourceFile);
-  } finally {
-    lease.dispose();
-  }
+  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
 }
 
-try {
-  for (const file of globSync("src/**/*.ts").sort())
-    scan(file, readFileSync(file, "utf8"));
-} finally {
-  api.close();
-}
+for (const file of globSync("src/**/*.ts").sort())
+  scan(file, readFileSync(file, "utf8"));
+
 if (literals) {
   // Include deferred tables. Server messages and composed keys still require review.
   function collect(value) {

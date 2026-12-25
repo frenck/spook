@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { project } from "../../../../src/editor/configuration/project.ts";
+
 import {
   blueprintProblems,
   instanceReferences,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
+import { project } from "../../../../src/editor/configuration/project.ts";
 
 const definition = "blueprints/automation/hall.yaml";
 const parent = "automations.yaml";

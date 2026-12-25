@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../../../src/connection/home.ts";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import test, { type TestContext } from "node:test";
+
 import {
-  WebSocketServer,
   WebSocket as NodeSocket,
   type WebSocket as WS,
+  WebSocketServer,
 } from "ws";
-import { waitFor } from "../../../wait-for.ts";
+
+import type { Address } from "../../../../src/connection/home.ts";
 import { connectSocket } from "../../../../src/connection/session.ts";
 import { attach } from "../../../../src/editor/runs/debug/session.ts";
+import { waitFor } from "../../../wait-for.ts";
 
 const contract = {
   protocol_min: 1,

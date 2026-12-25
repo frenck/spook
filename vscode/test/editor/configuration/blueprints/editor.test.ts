@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
-import type { HomeData } from "../../../../src/editor/home/home-data.ts";
-import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
-import { project } from "../../../../src/editor/configuration/project.ts";
+
 import { instances } from "../../../../src/editor/configuration/blueprints/inputs.ts";
 import {
   blueprintProblems,
@@ -11,6 +10,9 @@ import {
   requiredInputs,
   resolveBlueprint,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
+import { project } from "../../../../src/editor/configuration/project.ts";
+import type { HomeData } from "../../../../src/editor/home/home-data.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 import { fakeVscode } from "../../../fake-vscode.ts";
 import {
   Range as SharedRange,

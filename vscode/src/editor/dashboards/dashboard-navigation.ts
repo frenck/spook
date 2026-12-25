@@ -2,13 +2,14 @@ import {
   Location,
   Position,
   Range,
-  workspace,
   type TextDocument,
   type Uri,
+  workspace,
 } from "vscode";
+
+import type { Draft } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { dashboardRoutes, type Route } from "./dashboard-routes.ts";
-import type { Draft } from "../drafts/draft.ts";
 
 // A second tab may have unsaved view names. Read those buffers in place,
 // without opening every dashboard on the home for each completion.

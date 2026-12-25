@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import { lineEnds } from "../../../src/editor/live/line-ends.ts";
 
 const hall = {} as TextDocument;

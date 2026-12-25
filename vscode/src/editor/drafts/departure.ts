@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { window } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
 type Action = "signOut" | "forget";

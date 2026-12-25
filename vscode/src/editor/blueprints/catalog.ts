@@ -1,5 +1,5 @@
-import { compareText } from "../../i18n.ts";
 import { displayName } from "../../connection/home.ts";
+import { compareText } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { combineVisibility, type Visibility } from "./visibility.ts";

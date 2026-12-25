@@ -1,7 +1,7 @@
-import { t } from "../../../i18n.ts";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { notChecked, unreadParts } from "./unread.ts";
@@ -287,7 +287,7 @@ export type Side = {
   notes: string[];
   coverage: Coverage;
 };
-export type Xray = Record<SideName, Side>;
+type Xray = Record<SideName, Side>;
 
 function partial(side: Side, note: string) {
   side.notes.push(note);

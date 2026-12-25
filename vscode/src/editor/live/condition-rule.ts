@@ -1,9 +1,9 @@
 import { locale, t } from "../../i18n.ts";
-import { ruleList, timeUnit } from "./rule-format.ts";
 import { mapping } from "../../protocol/values.ts";
 import { readableKey } from "../home/domain-names.ts";
 import type { Entity } from "../home/entities.ts";
 import { compact, targetCard } from "../hover/hover-card.ts";
+import { ruleList, timeUnit } from "./rule-format.ts";
 
 function entityId(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value);
@@ -192,6 +192,8 @@ function measurement(entity: Entity, attribute: string) {
     case "fan":
       if (attribute === "percentage" && sample.speed !== undefined)
         return sample.speed + "%";
+      break;
+    default:
       break;
   }
 }

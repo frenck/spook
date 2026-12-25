@@ -8,19 +8,20 @@ import {
   SnippetTextEdit,
   WorkspaceEdit,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import {
+  type ResolveSource,
   selectedSpan,
   yamlSelector,
-  type ResolveSource,
 } from "../../completion/source.ts";
 import {
   selectedCards,
+  type Stack,
   stacks,
   unwrapCards,
   visibilityLines,
   wrapCards,
-  type Stack,
 } from "./wrap.ts";
 
 function title(type: Stack) {

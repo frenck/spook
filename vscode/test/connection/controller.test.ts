@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { useDutch } from "../dutch.ts";
+
 import type { ExtensionContext, Uri } from "vscode";
+
+import { studioHome } from "../../src/connection/home.ts";
+import type { Remote, StudioConnection } from "../../src/connection/session.ts";
+import { connectSocket } from "../../src/connection/session.ts";
 import { editorAPI } from "../../src/editor/drafts/api.ts";
 import { SetupRequired } from "../../src/protocol/setup.ts";
-import { studioHome } from "../../src/connection/home.ts";
-import { connectSocket } from "../../src/connection/session.ts";
-import type { Remote, StudioConnection } from "../../src/connection/session.ts";
+import { useDutch } from "../dutch.ts";
 
 const api =
   "data:text/javascript," +
@@ -246,7 +248,7 @@ test("Studio startup warns once about denied access and ignores a stale reconnec
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /Studio Code Server.*permission/);
   assert.doesNotMatch(warnings[0], /private|studio-code-server\.invalid/);
-  controller.disconnect();
+  void controller.disconnect();
   click("Reconnect");
   await controller.startup();
   assert.deepEqual(controller.calls, [studioHome]);
@@ -295,7 +297,7 @@ test("inactive Studio integration offers a check without blocking startup or ope
   });
   await controller.startup();
   assert.equal(notices, 1);
-  controller.disconnect();
+  void controller.disconnect();
   answer("Check Integration");
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(controller.calls, [studioHome]);
@@ -321,7 +323,7 @@ test("disconnecting lets go of a setup offer that nobody answered", async () => 
   await settle();
   assert.equal(done, false);
 
-  controller.disconnect();
+  void controller.disconnect();
   await settle();
   assert.equal(done, true);
   assert.ok(controller.disconnected());
@@ -574,7 +576,7 @@ for (const outcome of ["cancel", "success", "disconnect", "dispose"] as const) {
       await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual(controller.calls, [studioHome]);
       if (outcome === "disconnect" || outcome === "dispose")
-        controller[outcome]();
+        void controller[outcome]();
       choose(outcome === "success" ? { home: studioHome } : undefined);
       const replacement = await selection;
       t.mock.timers.tick(1000);
@@ -599,7 +601,7 @@ test("the sidebar waits out discovery, reconnects and interactive sign-in", asyn
   await controller.startup();
   assert.equal(controller.session.current?.home, studioHome);
   assert.equal(controller.disconnected(), false);
-  controller.disconnect();
+  void controller.disconnect();
   assert.equal(controller.disconnected(), true);
   const picking = controller.select();
   assert.equal(controller.disconnected(), false);
@@ -823,6 +825,6 @@ test("a home that refuses the saved sign-in ends it, one that is away does not",
     },
   });
   await controller.startup();
-  controller.disconnect();
+  void controller.disconnect();
   assert.deepEqual(controller.ended, []);
 });

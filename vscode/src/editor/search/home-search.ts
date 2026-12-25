@@ -1,5 +1,3 @@
-import { t } from "../../i18n.ts";
-import { requireSpook } from "../too-old.ts";
 import {
   isMap,
   isScalar,
@@ -7,20 +5,23 @@ import {
   parseDocument,
   type YAMLMap,
 } from "yaml";
+
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
+import { type DocumentRef, render } from "../drafts/draft.ts";
 import type { LocalDraft } from "../drafts/restore.ts";
-import type { Remote } from "../../connection/session.ts";
-import { mapping } from "../../protocol/values.ts";
-import { render, type DocumentRef } from "../drafts/draft.ts";
 import { directScript } from "../scripts/identities.ts";
+import { requireSpook } from "../too-old.ts";
+import { WorkspaceIndex } from "../workspace/workspace-model.ts";
 import {
   match,
   referenceMatches,
-  textMatches,
   type SearchMatch,
+  textMatches,
 } from "./search-matches.ts";
-import { WorkspaceIndex } from "../workspace/workspace-model.ts";
 
 export type SearchFile = {
   local?: LocalDraft;

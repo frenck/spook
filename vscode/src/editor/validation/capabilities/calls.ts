@@ -1,5 +1,6 @@
-import { platformRows } from "../../automations/automation-rows.ts";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+
+import { platformRows } from "../../automations/automation-rows.ts";
 import {
   actionCalls,
   targetEntities,

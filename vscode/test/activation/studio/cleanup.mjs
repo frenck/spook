@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { undoTo } from "./undo.mjs";
+
 import { chooseFix } from "../review.mjs";
+import { undoTo } from "./undo.mjs";
 
 export async function checkCleanup(page, home) {
   const original = await home.read("Automation");

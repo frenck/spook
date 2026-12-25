@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sections } from "../../../../src/editor/configuration/sections.ts";
+
 import {
   applied,
   outdented,
 } from "../../../../src/editor/blueprints/make/source.ts";
 import { useEdit } from "../../../../src/editor/blueprints/make/use.ts";
+import { sections } from "../../../../src/editor/configuration/sections.ts";
 import { make } from "./making.ts";
 
 const path = "my_blueprints/hall.yaml";

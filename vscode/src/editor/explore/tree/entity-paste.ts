@@ -1,21 +1,22 @@
-import { t } from "../../../i18n.ts";
 import {
   commands,
-  env,
-  window,
-  type TextDocument,
-  type Position,
   DocumentDropOrPasteEditKind,
   DocumentPasteEdit,
   DocumentPasteTriggerKind,
+  env,
   languages,
+  type Position,
+  type TextDocument,
+  window,
   WorkspaceEdit,
 } from "vscode";
 import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import {
-  yamlSelector,
   type CompletionSource,
   type ResolveSource,
+  yamlSelector,
 } from "../../completion/source.ts";
 import { scanTargets, validTargetId } from "../../targets/target-references.ts";
 import { multipleIds } from "./entity-drop.ts";
@@ -58,7 +59,7 @@ function destination({ kind, text, start }: CompletionSource, offset: number) {
   if (!kind || pos < 0 || pos > text.length) return;
   const before = text.slice(text.lastIndexOf("\n", pos - 1) + 1, pos);
   const after = text.slice(pos);
-  const slot = /^ *(?:- +)?(entity_id|entities|entity): *([\["']?) *$/.exec(
+  const slot = /^ *(?:- +)?(entity_id|entities|entity): *([["']?) *$/.exec(
     before,
   );
   const field = slot?.[1];

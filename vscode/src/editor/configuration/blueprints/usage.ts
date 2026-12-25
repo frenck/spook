@@ -1,21 +1,21 @@
 import { t } from "../../../i18n.ts";
+import type { BlueprintInput as Field } from "../../blueprints/catalog.ts";
 import { lineAround, pathPosition } from "../../blueprints/paths.ts";
 import {
-  localValueIssues,
   includedValueIssues,
+  localValueIssues,
 } from "../../blueprints/values.ts";
-import type { BlueprintInput as Field } from "../../blueprints/catalog.ts";
 import { blueprintDomain } from "../paths.ts";
 import type { Project } from "../project.ts";
 import {
-  blueprint,
-  instances,
-  instanceProblems,
-  includedInputs,
   type Blueprint,
-  type BlueprintInstance,
+  blueprint,
   type BlueprintInput,
+  type BlueprintInstance,
   type BlueprintProblem,
+  includedInputs,
+  instanceProblems,
+  instances,
 } from "./inputs.ts";
 
 export type BlueprintReader = {

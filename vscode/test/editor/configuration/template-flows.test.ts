@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
+import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
   templateBlocks,
   templateFlowAt,
   templateFlows,
 } from "../../../src/editor/configuration/template-flows.ts";
-import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 
 function document(text: string) {
   return { version: 1, getText: () => text };

@@ -1,11 +1,11 @@
-import { t } from "../i18n.ts";
-import { desktopSocket } from "./socket.ts";
-import { studioHome, type Address } from "../connection/home.ts";
+import { type Address, studioHome } from "../connection/home.ts";
 import { connectSocket, type StudioConnection } from "../connection/session.ts";
+import { t } from "../i18n.ts";
 import {
-  flowRequests,
   type FlowRequest,
+  flowRequests,
 } from "../protocol/onboarding/config-flow.ts";
+import { desktopSocket } from "./socket.ts";
 
 // App identity and credential availability are separate. A missing token
 // does not make the browser share the extension host's loopback interface.

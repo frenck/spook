@@ -4,14 +4,15 @@ import {
   isNode,
   isScalar,
   isSeq,
-  parseDocument,
-  visit,
   type Node,
   type Pair,
+  parseDocument,
+  visit,
 } from "yaml";
+
 import { column } from "../spans.ts";
 
-export type Next = {
+type Next = {
   indent: number;
   // Start the next item of a list.
   dash?: boolean;

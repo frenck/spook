@@ -1,9 +1,10 @@
 import { window } from "vscode";
+
 import { t } from "../i18n.ts";
 import { SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import { connectionFailure } from "./diagnosis.ts";
-import { studioHome, type Address, type Home } from "./home.ts";
+import { type Address, type Home, studioHome } from "./home.ts";
 import { whereIs } from "./home-name.ts";
 import { asksSignIn, needsTelling } from "./reasons.ts";
 import { offerSetup } from "./setup.ts";

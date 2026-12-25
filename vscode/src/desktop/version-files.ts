@@ -10,14 +10,16 @@ import {
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
+
 import type { SecretStorage } from "vscode";
+
 import {
   diskLimits,
-  overLimit,
-  versionLimit,
   type HistoryItem,
   type Limits,
+  overLimit,
   type Version,
+  versionLimit,
   type VersionStore,
 } from "../editor/drafts/history/versions.ts";
 import { withHomeLock } from "./home-lock.ts";

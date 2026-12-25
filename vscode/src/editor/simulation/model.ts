@@ -1,11 +1,12 @@
 import { isMap, isSeq, type YAMLMap } from "yaml";
+
+import { actionName } from "../automations/automation-rows.ts";
 import {
   automations,
   explicit,
   field,
   mode,
 } from "../automations/written-automations.ts";
-import { actionName } from "../automations/automation-rows.ts";
 import { duration, validKeys } from "../live/state-config.ts";
 
 export const unavailable = (reason: string) => ({

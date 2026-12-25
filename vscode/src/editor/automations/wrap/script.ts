@@ -1,6 +1,7 @@
 import { isScalar, visit, type YAMLMap } from "yaml";
-import type { DocumentKind } from "../../drafts/draft.ts";
+
 import { inputKey } from "../../configuration/blueprints/usage.ts";
+import type { DocumentKind } from "../../drafts/draft.ts";
 import { possibleNames } from "../../templates/template-names.ts";
 import { returnedVariables } from "../../variables/response-variable.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";

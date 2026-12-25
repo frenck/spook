@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ids, missingHost, type Home, type Row } from "./host.ts";
+
+import { type Home, ids, missingHost, type Row } from "./host.ts";
 
 function states(...list: [id: string, state?: string, attributes?: object][]) {
   return list.map(([entity_id, state = "on", attributes = {}]) => ({

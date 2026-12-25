@@ -7,6 +7,7 @@ import {
   type Uri,
 } from "vscode";
 import { isMap, isNode, isScalar, parseDocument } from "yaml";
+
 import { locale, t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
 import type { Draft } from "../drafts/draft.ts";

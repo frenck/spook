@@ -1,19 +1,19 @@
-import { t } from "../../i18n.ts";
-import { validLinkId } from "../../connection/entity-link.ts";
-import type { Remote } from "../../connection/session.ts";
-import { domainName } from "../home/domain-names.ts";
-import { entitySearch, pickerLimit } from "./entity-search.ts";
-import { pickerFeed } from "./picker-feed.ts";
 import {
-  window,
-  ThemeIcon,
   type QuickInputButton,
   type QuickPickItem,
+  ThemeIcon,
+  window,
 } from "vscode";
-import { display } from "./inspection/attributes.ts";
-import type { Leaf } from "./tree/inventory.ts";
 
+import { validLinkId } from "../../connection/entity-link.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
+import { entitySearch, pickerLimit } from "./entity-search.ts";
+import { display } from "./inspection/attributes.ts";
+import { pickerFeed } from "./picker-feed.ts";
+import type { Leaf } from "./tree/inventory.ts";
 
 type Action = "definition" | "references" | "localReferences" | "openEntity";
 export type Button = QuickInputButton & { action: Action };

@@ -1,10 +1,8 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { deviceContext } from "./platform-device.ts";
-import { actionContext, at, positionAt } from "./action-position.ts";
 
 import {
-  platformRows,
   type PlatformRow,
+  platformRows,
 } from "../automations/automation-rows.ts";
 import {
   triggerDefinitions,
@@ -12,6 +10,8 @@ import {
 } from "../automations/trigger-ids.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { targetContext } from "../targets/target-position.ts";
+import { actionContext, at, positionAt } from "./action-position.ts";
+import { deviceContext } from "./platform-device.ts";
 type Section = "options" | "target";
 export type PlatformContext = {
   scope: Scope;

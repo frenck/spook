@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import type { EditorClient } from "../../src/protocol/client.ts";
+
 import { studioHome } from "../../src/connection/home.ts";
 import {
   hasPanel,
   panelLink,
   xrayLink,
 } from "../../src/connection/panel-link.ts";
+import type { EditorClient } from "../../src/protocol/client.ts";
 
 const base = "https://home.example.test/ha";
 const device = "1234567890abcdef1234567890abcdef";

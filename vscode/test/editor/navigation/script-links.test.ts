@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import test from "node:test";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
+import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import {
   scriptNavigation,
   scriptPosition,

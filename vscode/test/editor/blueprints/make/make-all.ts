@@ -1,13 +1,15 @@
 import { text as read } from "node:stream/consumers";
+
+import type { BlueprintKind } from "../../../../src/editor/blueprints/catalog.ts";
 import { makeBlueprint } from "../../../../src/editor/blueprints/make/blueprint.ts";
 import {
-  candidatesIn,
   canBeInput,
+  candidatesIn,
 } from "../../../../src/editor/blueprints/make/candidates.ts";
 import {
+  type Details,
   suggestedInputs,
   takenNames,
-  type Details,
 } from "../../../../src/editor/blueprints/make/inputs.ts";
 import {
   doesTheSame,
@@ -18,7 +20,6 @@ import {
   sourceOf,
 } from "../../../../src/editor/blueprints/make/source.ts";
 import { useEdit } from "../../../../src/editor/blueprints/make/use.ts";
-import type { BlueprintKind } from "../../../../src/editor/blueprints/catalog.ts";
 import { sections } from "../../../../src/editor/configuration/sections.ts";
 import { render } from "../../../../src/editor/drafts/draft.ts";
 

@@ -1,29 +1,28 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initializeTranslations } from "../../src/i18n.ts";
-import { welcomeHtml } from "../../src/connection/welcome-html.ts";
-import { page as inspection } from "../../src/editor/explore/inspection/page.ts";
 
 import { detailsPage } from "../../src/connection/details/page.ts";
 import { connectionReport } from "../../src/connection/details/report.ts";
+import { welcomeHtml } from "../../src/connection/welcome-html.ts";
+import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
+import { tryPage } from "../../src/editor/dry-run/page.ts";
+import { page as inspection } from "../../src/editor/explore/inspection/page.ts";
 import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
 import { iconPage } from "../../src/editor/icons/icon-page.ts";
-import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { scratchPage } from "../../src/editor/scratchpad/page.ts";
-import { tryPage } from "../../src/editor/dry-run/page.ts";
-import { whyPage } from "../../src/editor/why/page.ts";
-import {
-  activityGroups,
-  subscriptionGroups,
-} from "../../src/protocol/activity.ts";
 import { scenarioModel } from "../../src/editor/simulation/model.ts";
 import {
   simulationPage,
   simulationView,
 } from "../../src/editor/simulation/page.ts";
-
+import { whyPage } from "../../src/editor/why/page.ts";
+import { initializeTranslations } from "../../src/i18n.ts";
 import { initializeGhosts } from "../../src/pages/ghost.ts";
+import {
+  activityGroups,
+  subscriptionGroups,
+} from "../../src/protocol/activity.ts";
 import { defaultStyles } from "./panel-themes.mjs";
 
 // The ghosts come from the media folder, like in VS Code.

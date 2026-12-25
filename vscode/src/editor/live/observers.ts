@@ -1,8 +1,3 @@
-import { t } from "../../i18n.ts";
-import { previewExpression } from "./preview-expression.ts";
-import { scalar, stateTarget, thresholds, validKeys } from "./state-config.ts";
-import { triggerConfig } from "./trigger-config.ts";
-import { conditionConfig } from "./condition-config.ts";
 import {
   isMap,
   isScalar,
@@ -12,6 +7,12 @@ import {
   type Scalar,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../i18n.ts";
+import { conditionConfig } from "./condition-config.ts";
+import { previewExpression } from "./preview-expression.ts";
+import { scalar, stateTarget, thresholds, validKeys } from "./state-config.ts";
+import { triggerConfig } from "./trigger-config.ts";
 
 export type SourceLines = {
   line: number;

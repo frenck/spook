@@ -1,18 +1,19 @@
-import { locale, t } from "../../../i18n.ts";
 import {
   CodeLens,
   commands,
   EventEmitter,
+  type ExtensionContext,
   languages,
   Location,
   Range,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { locale, t } from "../../../i18n.ts";
 import type { Entity } from "../../home/entities.ts";
 import { compact, targetCard } from "../../hover/hover-card.ts";
 

@@ -1,12 +1,12 @@
 import { t } from "../../i18n.ts";
-import { display } from "../explore/inspection/attributes.ts";
 import {
-  instance,
-  instanceProblems,
   type Blueprint,
   type BlueprintInstance,
+  instance,
+  instanceProblems,
 } from "../configuration/blueprints/inputs.ts";
 import { requiredInputs } from "../configuration/blueprints/usage.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import type { InstalledBlueprint } from "./catalog.ts";
 
 type Issue = {

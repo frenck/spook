@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { CodeAction, CodeActionKind, languages, WorkspaceEdit } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import { editsWhenSelected } from "../../yaml/problem-fixes.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import { fileFixes } from "../file-fixes.ts";

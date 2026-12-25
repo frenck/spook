@@ -1,4 +1,5 @@
 import { FileSystemError, type Uri } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { Refused } from "./protocol.ts";
 

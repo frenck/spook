@@ -1,36 +1,37 @@
-import { t } from "../../i18n.ts";
-import { possibleCredential } from "../configuration/credentials.ts";
 import {
   CodeAction,
   CodeActionKind,
   Diagnostic,
   DiagnosticSeverity,
+  type ExtensionContext,
   languages,
   Range,
+  type TextDocument,
+  type Uri,
   window,
   workspace,
   WorkspaceEdit,
-  type ExtensionContext,
-  type TextDocument,
-  type Uri,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { suggestions as localFixes } from "../cleanup/analysis.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { changedFields } from "../scripts/draft-catalog.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
-import { suggestions as localFixes } from "../cleanup/analysis.ts";
+import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
+import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { diagnosticFor, firstProblem, goTo } from "./home-findings.ts";
 import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
+import { checkAfterAsking } from "./needed.ts";
 import {
-  registerValidateOpen,
   type Batch,
   type Checked,
+  registerValidateOpen,
 } from "./validate-open.ts";
-import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
-import { checkAfterAsking } from "./needed.ts";
-import { NotLoaded, validateDraft, type Finding } from "./validation.ts";
-import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
+import { type Finding, NotLoaded, validateDraft } from "./validation.ts";
 
 type Reason = "manual" | "edit" | "rejected" | "batch";
 type Request = {

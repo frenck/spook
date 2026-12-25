@@ -1,4 +1,5 @@
 import type { TextDocumentContentChangeEvent } from "vscode";
+
 import type { AutomationRow } from "../automations/written-automations.ts";
 import type { ScenarioModel } from "./model.ts";
 

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
+import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 import {
   NotLoaded,
   validateDraft,
 } from "../../../src/editor/validation/validation.ts";
-import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 
 const draft = {
   home: "https://one.test",

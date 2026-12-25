@@ -1,11 +1,12 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../../configuration/sections.ts";
-import { literalId, type Definition } from "./literal-id.ts";
+import { type Definition, literalId } from "./literal-id.ts";
 
 function automation(row: YAMLMap) {
   if (

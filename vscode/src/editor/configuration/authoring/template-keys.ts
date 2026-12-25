@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import type { Fields } from "./configuration-key.ts";
 
 export const platforms = [

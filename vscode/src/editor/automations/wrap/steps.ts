@@ -1,7 +1,7 @@
+import type { DocumentKind } from "../../drafts/draft.ts";
+import { type Rows, selectedRows } from "../../yaml/selected-rows.ts";
 import { actionSteps } from "../automation-rows.ts";
 import { flowIn } from "../flow-root.ts";
-import type { DocumentKind } from "../../drafts/draft.ts";
-import { selectedRows, type Rows } from "../../yaml/selected-rows.ts";
 
 export type Steps = Rows;
 

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { fakeRemote } from "./fixtures.ts";
 
 const stub =

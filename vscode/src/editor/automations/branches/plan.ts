@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
 import { inputKey } from "../../configuration/blueprints/usage.ts";
 import { lineEnd, lineStart } from "../../yaml/lines.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";

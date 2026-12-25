@@ -1,49 +1,50 @@
-import { t } from "../../i18n.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
+  type ExtensionContext,
   Hover,
   languages,
   Range,
-  window,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
-import type { Draft, DocumentKind } from "../drafts/draft.ts";
-import { whileTyping } from "../home/cache.ts";
-import type { HomeData } from "../home/home-data.ts";
-import type { OfferHelper } from "../helpers/create.ts";
-import { cardMarkdown } from "../hover/hover-markdown.ts";
-import {
-  EntityRenames,
-  needsRepair,
-  targetIssues,
-  type TargetIssue,
-} from "./target-health.ts";
-import {
-  configurationTemplates,
-  templateEntityReferences,
-} from "./template-references.ts";
-import { registerTargetFixes } from "./target-fixes.ts";
-import { missingIn, sayMissing } from "./ignore/missing.ts";
+
+import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
-import { folderOf } from "../configuration/workspace.ts";
+import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import {
   cachedAnalysis,
   configurationYaml,
 } from "../configuration/sections.ts";
+import { folderOf } from "../configuration/workspace.ts";
+import type { DocumentKind, Draft } from "../drafts/draft.ts";
+import type { OfferHelper } from "../helpers/create.ts";
+import { whileTyping } from "../home/cache.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   calmProblems,
   sortedProblems,
 } from "../validation/calm/calm-problems.ts";
-import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
+import { missingIn, sayMissing } from "./ignore/missing.ts";
+import { registerTargetFixes } from "./target-fixes.ts";
+import {
+  EntityRenames,
+  needsRepair,
+  type TargetIssue,
+  targetIssues,
+} from "./target-health.ts";
 import {
   configurationTargets,
-  targetReferences,
   type TargetReference,
+  targetReferences,
 } from "./target-references.ts";
+import {
+  configurationTemplates,
+  templateEntityReferences,
+} from "./template-references.ts";
 
 // Every hover, check and light bulb on the same text asks for these.
 const targetsIn = cachedAnalysis((doc, kind) =>

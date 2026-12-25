@@ -1,5 +1,6 @@
-import type { Theme } from "../dashboards/dashboard-data.ts";
 import type { Range, TextDocument } from "vscode";
+
+import type { Theme } from "../dashboards/dashboard-data.ts";
 import type { Route } from "../dashboards/dashboard-routes.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";

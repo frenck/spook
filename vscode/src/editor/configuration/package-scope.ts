@@ -1,4 +1,5 @@
 import { isMap } from "yaml";
+
 import type { ConfigurationSource } from "./workspace.ts";
 
 // A named directory puts the package name in the filename. A merged

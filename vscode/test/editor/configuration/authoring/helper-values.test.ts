@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { authoring } from "../../../../src/editor/configuration/authoring/analysis.ts";
 
 function suggest(source: string, area = "root") {

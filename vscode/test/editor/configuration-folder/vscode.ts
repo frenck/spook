@@ -1,9 +1,11 @@
 // The part of VS Code the configuration folder needs, and the window of it.
 import { registerHooks } from "node:module";
+
 import type { ExtensionContext, Uri } from "vscode";
+
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
-import { fakeHome } from "./home.ts";
+import type { fakeHome } from "./home.ts";
 
 const api =
   "data:text/javascript," +

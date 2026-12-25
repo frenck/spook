@@ -7,11 +7,11 @@ import { scheduleRule } from "../live/schedule-condition.ts";
 import { scheduleTriggerRule } from "../live/schedule-trigger.ts";
 import {
   amount,
+  type Fact,
   facts,
   moment,
   text,
   texts,
-  type Fact,
   type WhyNotAnswer,
 } from "./facts.ts";
 import type { Speaker } from "./speaker.ts";

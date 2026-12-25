@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
-import { openHomeEditor } from "../home-editor.mjs";
+
 import { changeHomeDescription } from "../home-description.mjs";
+import { openHomeEditor } from "../home-editor.mjs";
 import { runCommand } from "../palette.mjs";
 
 export async function checkEditors(page, home) {

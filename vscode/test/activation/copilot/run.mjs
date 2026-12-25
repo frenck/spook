@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 
 const root = mkdtempSync(join(realpathSync(tmpdir()), "spook-copilot-"));

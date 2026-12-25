@@ -1,5 +1,6 @@
+import { type CancellationToken, env, Uri, window } from "vscode";
+
 import { t } from "../i18n.ts";
-import { env, Uri, window, type CancellationToken } from "vscode";
 import type { Address } from "./home.ts";
 
 // A long-lived access token is a JWT: three base64url parts.

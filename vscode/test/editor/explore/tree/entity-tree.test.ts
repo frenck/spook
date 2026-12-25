@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext, TreeItem } from "vscode";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";

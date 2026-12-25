@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   blueprint,
   includedInputs,
   instance,
-  instances,
   instanceProblems,
+  instances,
 } from "../../../../src/editor/configuration/blueprints/inputs.ts";
 
 const source = `blueprint:

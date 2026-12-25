@@ -1,15 +1,16 @@
-import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
   CodeActionTriggerKind,
-  languages,
-  WorkspaceEdit,
   type Diagnostic,
   type DiagnosticCollection,
+  languages,
+  WorkspaceEdit,
 } from "vscode";
-import { display } from "../explore/inspection/attributes.ts";
+
+import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
+import { display } from "../explore/inspection/attributes.ts";
 
 const titles = new Map([
   ["dashboard.card.field", "Change card field"],

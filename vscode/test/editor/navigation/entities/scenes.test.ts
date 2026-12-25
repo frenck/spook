@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { sceneDefinitions } from "../../../../src/editor/navigation/entities/scenes.ts";
 
 function definitions(text: string, area = "scene", path = "scenes.yaml") {

@@ -1,7 +1,7 @@
 import { t } from "../i18n.ts";
-import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { editorError } from "../protocol/client.ts";
-import { studioHome, type Address } from "./home.ts";
+import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
+import { type Address, studioHome } from "./home.ts";
 import { HomeProblem } from "./home-problem.ts";
 
 export type ConnectionProbe = (

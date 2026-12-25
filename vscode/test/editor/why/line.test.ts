@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 
@@ -49,7 +51,7 @@ const recorded = {
 function found(
   text: string,
   path: string,
-  { original = text, config = recorded as Record<string, unknown> } = {},
+  { original = text, config = recorded } = {},
 ) {
   const { span, message } = lineOf(
     text,

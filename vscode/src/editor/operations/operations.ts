@@ -1,23 +1,24 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   ProgressLocation,
+  type QuickPickItem,
   QuickPickItemKind,
+  type TextDocument,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
-  type QuickPickItem,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
-import type { Remote } from "../../connection/session.ts";
-import { createOperations, realClock, type Interaction } from "./flow.ts";
 import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import { createOperations, type Interaction, realClock } from "./flow.ts";
 import type { Notice } from "./messages.ts";
 import { reloadDomains } from "./reload-context.ts";
-import type { ConfigurationSource } from "../configuration/workspace.ts";
 import { groupReloads, type ReloadTarget } from "./reloads.ts";
-import { savedReload, type HomeFiles } from "./saved-reload.ts";
+import { type HomeFiles, savedReload } from "./saved-reload.ts";
 
 type ReloadItem = QuickPickItem & {
   target?: ReloadTarget;

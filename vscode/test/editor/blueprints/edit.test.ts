@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 
@@ -78,7 +79,7 @@ test("finds a one line value under use_blueprint input", () => {
   assert.equal(spot?.input, "motion_entity");
   assert.equal(spot?.path, "homeassistant/motion_light.yaml");
   assert.equal(spot?.source, "binary_sensor.hall");
-  assert.equal(yaml.slice(spot!.start, spot!.end), "binary_sensor.hall");
+  assert.equal(yaml.slice(spot.start, spot.end), "binary_sensor.hall");
   assert.equal(at("binary_sensor.hall")?.input, "motion_entity");
 });
 

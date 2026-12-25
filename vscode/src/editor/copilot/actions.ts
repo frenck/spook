@@ -1,20 +1,21 @@
-import { chatEnabled, prepareQuestion, stageChat } from "./chat.ts";
 import {
   CodeAction,
   CodeActionKind,
   commands,
-  languages,
-  window,
-  workspace,
   type ExtensionContext,
+  languages,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
-import { isPrivateFile } from "../configuration/private-file.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
+import { isPrivateFile } from "../configuration/private-file.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { chatEnabled, prepareQuestion, stageChat } from "./chat.ts";
 
 type Editor = {
   configuration: () => boolean;

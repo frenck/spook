@@ -1,10 +1,12 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
+import { useDutch } from "../../dutch.ts";
 
 test("connected catalog tree", async (t) => {
   const api =

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
+
 import type { BlueprintKind } from "../../../../src/editor/blueprints/catalog.ts";
 import { makeBlueprint } from "../../../../src/editor/blueprints/make/blueprint.ts";
 import {
-  candidatesIn,
   canBeInput,
   type Candidate,
+  candidatesIn,
 } from "../../../../src/editor/blueprints/make/candidates.ts";
 import {
+  type Details,
   suggestedInputs,
   takenNames,
-  type Details,
 } from "../../../../src/editor/blueprints/make/inputs.ts";
 import {
   doesTheSame,

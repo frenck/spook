@@ -1,6 +1,7 @@
-import { buildFileIcons } from "./file-icons.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+
 import { palette } from "./catalog.mjs";
+import { buildFileIcons } from "./file-icons.mjs";
 import { colorTheme } from "./theme.mjs";
 
 export async function buildThemes() {

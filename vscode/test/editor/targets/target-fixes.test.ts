@@ -1,8 +1,9 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { CodeAction } from "vscode";
+
 import {
   documentSections,
   type Section,
@@ -16,6 +17,7 @@ import {
   targetReferences,
 } from "../../../src/editor/targets/target-references.ts";
 import { templateEntityReferences } from "../../../src/editor/targets/template-references.ts";
+import { useDutch } from "../../dutch.ts";
 
 const stub =
   "data:text/javascript," +
@@ -271,7 +273,7 @@ test("a fix inside an anchor would change every alias of it, so it is refused", 
 
 test("replacing every occurrence leaves the ones inside an anchor", async () => {
   // The anchored one is last here, so the fix is about the others.
-  const [head, ...steps] = reused.split(/^(?=  - )/m);
+  const [head, ...steps] = reused.split(/^(?= {2}- )/m);
   const text = head + [steps[2], steps[0], steps[1]].join("");
   const host = await fixture(text, linked, false, Invoke);
   const all = host.actions.find(({ title }) => title.includes("all"));

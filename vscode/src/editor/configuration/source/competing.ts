@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   StatusBarAlignment,
+  type TextDocument,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
-import { firstOf } from "../../first-of.ts";
 import type { Draft } from "../../drafts/draft.ts";
+import { firstOf } from "../../first-of.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { managedEdits, managedFile } from "./managed-edits.ts";
 

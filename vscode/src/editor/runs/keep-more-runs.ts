@@ -1,16 +1,17 @@
-import { countText, locale, t } from "../../i18n.ts";
 import {
   commands,
   Selection,
+  type TextDocument,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
 } from "vscode";
-import { isAlias, isMap, isScalar, parseDocument, type Pair } from "yaml";
-import { parseDraft, type Draft } from "../drafts/draft.ts";
-import { sameContent } from "../drafts/merge-plan.ts";
+import { isAlias, isMap, isScalar, type Pair, parseDocument } from "yaml";
+
+import { countText, locale, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { type Draft, parseDraft } from "../drafts/draft.ts";
+import { sameContent } from "../drafts/merge-plan.ts";
 
 const choices = [
   [20, "Good for something that runs a few times a day."],

@@ -1,4 +1,4 @@
-import { conventions, type Conventions } from "../configuration/conventions.ts";
+import { type Conventions, conventions } from "../configuration/conventions.ts";
 import type { Project } from "../configuration/project.ts";
 
 function combine(total: Conventions, file: Conventions) {

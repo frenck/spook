@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { nodeAt, stepName } from "../../../src/editor/dry-run/config-path.ts";
 import { problemSpan, stepSpan } from "../../../src/editor/dry-run/lines.ts";
 

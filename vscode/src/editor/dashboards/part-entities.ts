@@ -1,14 +1,15 @@
-import { cardTargets } from "./card-targets.ts";
-import { visibilityRows } from "./visibility/rows.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { referenceSource } from "./reference-source.ts";
+
 import { rows } from "../automations/automation-rows.ts";
 import { validTargetId } from "../targets/target-references.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { textRange } from "../yaml/text-range.ts";
+import { cardTargets } from "./card-targets.ts";
 import { dashboardCalls } from "./dashboard-calls.ts";
 import { dashboardActions } from "./dashboard-position.ts";
 import { dashboardCards } from "./layout.ts";
+import { referenceSource } from "./reference-source.ts";
+import { visibilityRows } from "./visibility/rows.ts";
 
 type Reference = {
   kind: TargetKind;

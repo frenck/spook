@@ -6,12 +6,13 @@ import {
   Range,
   SnippetString,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stepChoices } from "./more-steps.ts";
 import { rowSnippet, spokenRows } from "./rows.ts";
-import { speaks, spokenStep, type Spoken } from "./steps.ts";
+import { speaks, type Spoken, spokenStep } from "./steps.ts";
 import { spokenTime, spokenTimes } from "./times.ts";
 
 type Choice = {

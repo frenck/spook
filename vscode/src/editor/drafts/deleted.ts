@@ -1,8 +1,9 @@
-import { homeName } from "../../connection/home-name.ts";
 import { window } from "vscode";
+
+import { homeName } from "../../connection/home-name.ts";
 import { t } from "../../i18n.ts";
-import type { DraftFiles } from "../workspace/draft-files.ts";
 import { showFailure } from "../open-update.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
 import type { DocumentKind } from "./draft.ts";
 import type { Removal } from "./manage-editor.ts";
 

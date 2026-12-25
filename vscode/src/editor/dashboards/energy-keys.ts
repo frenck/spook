@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { isScalar } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { textRange } from "../yaml/text-range.ts";
 import { cardSlots } from "./card-position.ts";
 import { literal, type Problem } from "./dashboard-problem.ts";

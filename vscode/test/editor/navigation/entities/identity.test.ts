@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { registryIdentity as lookup } from "../../../../src/editor/navigation/entities/identity.ts";
 
 const id = "binary_sensor.front_door";

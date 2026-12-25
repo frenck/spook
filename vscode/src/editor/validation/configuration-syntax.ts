@@ -1,16 +1,17 @@
-import { flowContext } from "../configuration/package-scope.ts";
 import {
   CodeActionKind,
   Diagnostic,
   DiagnosticSeverity,
-  languages,
-  workspace,
-  Range,
   type Disposable,
+  languages,
+  Range,
   type TextDocument,
+  workspace,
 } from "vscode";
-import type { ConfigurationFile } from "../configuration/file-providers.ts";
+
 import { cleanupProblems, suggestions } from "../cleanup/analysis.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import { flowContext } from "../configuration/package-scope.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { syntaxActions } from "./validation-editor.ts";
 

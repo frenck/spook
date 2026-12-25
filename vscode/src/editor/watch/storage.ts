@@ -1,4 +1,5 @@
 import type { SecretStorage } from "vscode";
+
 import { hex, mapping } from "../../protocol/values.ts";
 
 export type TemplatePin = {

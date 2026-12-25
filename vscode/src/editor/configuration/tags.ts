@@ -1,15 +1,15 @@
-import { configurationSections, forwardsSection } from "./authoring/domains.ts";
 import {
-  parseDocument,
-  visit,
+  CST,
   isMap,
+  isPair,
   isScalar,
   isSeq,
-  isPair,
+  parseDocument,
   Parser,
-  CST,
+  visit,
 } from "yaml";
 
+import { configurationSections, forwardsSection } from "./authoring/domains.ts";
 import type { Domain } from "./paths.ts";
 
 export type Include = {

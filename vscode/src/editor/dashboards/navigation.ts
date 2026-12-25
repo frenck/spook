@@ -1,21 +1,21 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
-  Selection,
-  TextEditorRevealType,
-  window,
   type ExtensionContext,
   type FoldingRange,
+  Selection,
   type TextDocument,
+  TextEditorRevealType,
+  window,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import {
+  type DashboardPart,
   dashboardPartIndex,
   focusRanges,
   partAt,
-  type DashboardPart,
 } from "./dashboard-parts.ts";
-
 import { chooseReference } from "./part-references.ts";
 
 const icons = {

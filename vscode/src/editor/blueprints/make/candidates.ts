@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { automationSlots, rows } from "../../automations/automation-rows.ts";
 import { possibleCredential } from "../../configuration/credentials.ts";
 import {
@@ -6,10 +7,10 @@ import {
   validTargetId,
 } from "../../targets/target-references.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
-import { dottedOf, isTemplate, literalsOf, wordsOf } from "./jinja.ts";
 import type { Span } from "../../yaml/spans.ts";
-import { mentionsOf, type Mention } from "./mentions.ts";
-import { isOnlyText, spotsIn, type Spot } from "./scope.ts";
+import { dottedOf, isTemplate, literalsOf, wordsOf } from "./jinja.ts";
+import { type Mention, mentionsOf } from "./mentions.ts";
+import { isOnlyText, type Spot, spotsIn } from "./scope.ts";
 import { isSecret, type Source } from "./source.ts";
 
 export type ValueKind =
@@ -70,7 +71,7 @@ const length = /^\d+:[0-5]?\d(?::[0-5]?\d(?:\.\d+)?)?$/;
 const password =
   /(?:^|[_-])(?:password|passwd|passphrase|api[_-]?key|secret|token|authorization)$|^(?:code|pin)$/i;
 
-export function looksSecret(field: string, value: unknown) {
+function looksSecret(field: string, value: unknown) {
   if (isTemplate(value) || value === "") return false;
   if (typeof value !== "string" && typeof value !== "number") return false;
   if (password.test(field)) return true;

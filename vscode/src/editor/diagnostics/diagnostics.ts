@@ -1,47 +1,48 @@
-import { t } from "../../i18n.ts";
-import { referral } from "../../referral.ts";
 import {
   commands,
   env,
   EventEmitter,
+  type ExtensionContext,
   TreeItem,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
-import { openTab } from "../../connection/integrated-browser.ts";
-import { browserHome } from "../../connection/browser.ts";
+
 import type { Away } from "../../connection/away.ts";
+import { browserHome } from "../../connection/browser.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
+import { openTab } from "../../connection/integrated-browser.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { referral } from "../../referral.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { explain } from "./chat.ts";
 import { detailPanel, type OpenDocument } from "./detail-panel.ts";
-import { chooseFilters } from "./filters.ts";
-import { headline } from "./redaction.ts";
-import type { YamlLocation } from "./locations.ts";
 import { loadDiagnostics, loadLogs, loadRepairs } from "./diagnostics-data.ts";
 import {
   filtered,
+  type Filters,
   filterSummary,
   logDetails,
   logPeriods,
   noFilters,
   repairDetails,
-  type Filters,
   type Snapshot,
 } from "./diagnostics-model.ts";
 import {
   diagnosticNodes,
   groupItem,
-  rowIntegration,
-  quietItem,
-  rowItem,
-  type Node,
   type Kind,
+  type Node,
+  quietItem,
   type RepairGrouping,
+  rowIntegration,
+  rowItem,
 } from "./diagnostics-tree.ts";
+import { chooseFilters } from "./filters.ts";
+import type { YamlLocation } from "./locations.ts";
+import { headline } from "./redaction.ts";
 
 const watchedEvents = ["repairs_issue_registry_updated", "system_log_event"];
 // A burst of log events becomes one refresh.

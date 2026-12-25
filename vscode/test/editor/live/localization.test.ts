@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializeTranslations } from "../../../src/i18n.ts";
+
 import { scheduleRule } from "../../../src/editor/live/schedule-condition.ts";
 import { scheduleTriggerRule } from "../../../src/editor/live/schedule-trigger.ts";
 import { currentScope } from "../../../src/editor/runs/debug/scope.ts";
 import { detailLabel } from "../../../src/editor/runs/presentation.ts";
+import { initializeTranslations } from "../../../src/i18n.ts";
 
 test("live rules and recorded runs localize display values after activation only", () => {
   const nl: Record<string, string> = {

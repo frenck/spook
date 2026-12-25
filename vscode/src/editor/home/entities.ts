@@ -1,7 +1,7 @@
 import { compareText } from "../../i18n.ts";
-import { iconId } from "../icons/icon-catalog.ts";
-import { optionAttributes } from "../completion/entity-options.ts";
 import { mapping } from "../../protocol/values.ts";
+import { optionAttributes } from "../completion/entity-options.ts";
+import { iconId } from "../icons/icon-catalog.ts";
 
 export type Entity = {
   id: string;

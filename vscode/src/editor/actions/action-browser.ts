@@ -1,9 +1,9 @@
-import { countText, t } from "../../i18n.ts";
-import { accessible } from "../accessibility.ts";
 import {
   commands,
   env,
   EventEmitter,
+  type ExtensionContext,
+  type QuickPickItem,
   QuickPickItemKind,
   Range,
   SnippetString,
@@ -11,30 +11,31 @@ import {
   TreeItem,
   TreeItemCollapsibleState,
   window,
-  type ExtensionContext,
-  type QuickPickItem,
 } from "vscode";
-import { readableKey } from "../home/domain-names.ts";
-import { documentIcons } from "../workspace/icons/document-icons.ts";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { countText, t } from "../../i18n.ts";
+import { accessible } from "../accessibility.ts";
 import type { ResolveSource } from "../completion/source.ts";
+import { readableKey } from "../home/domain-names.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { compact } from "../hover/hover-card.ts";
 import { cardMarkdown, hoverImage } from "../hover/hover-markdown.ts";
+import { documentIcons } from "../workspace/icons/document-icons.ts";
 import {
   catalog,
   detailsFor,
-  unavailableEntry,
-  key,
-  labels,
-  type Kind,
   type Entry,
   type Group,
+  key,
+  type Kind,
+  labels,
   type Section,
+  unavailableEntry,
 } from "./catalog.ts";
 import { catalogDragAndDrop } from "./catalog-drop.ts";
-import { planInsertion, type Details } from "./catalog-insertion.ts";
+import { type Details, planInsertion } from "./catalog-insertion.ts";
 
 type Node = Entry | Group | Section;
 type Choice = QuickPickItem & { command?: "insert" | "copy" | "docs" };

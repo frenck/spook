@@ -1,7 +1,7 @@
 import { countText, locale, t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { findLosses, type Loss, type LossKind, newLosses } from "./losses.ts";
 import type { NoteOffer } from "./notes.ts";
-import { findLosses, newLosses, type Loss, type LossKind } from "./losses.ts";
 
 export type RoundTripReview = {
   losses: Loss[];

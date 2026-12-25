@@ -1,12 +1,13 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type QuickPickItem,
   Range,
+  type TextEditor,
   Uri,
   window,
-  type QuickPickItem,
-  type TextEditor,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconBrowser } from "./icon-browser.ts";

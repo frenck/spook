@@ -1,14 +1,15 @@
 import {
+  type QuickPick,
+  type QuickPickItem,
   QuickPickItemKind,
   ThemeIcon,
   window,
-  type QuickPick,
-  type QuickPickItem,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import { placesOf, usesText } from "../../targets/missing/uses.ts";
-import { isThing, type Candidate } from "./candidates.ts";
-import { renamed, type Details, type Input } from "./inputs.ts";
+import { type Candidate, isThing } from "./candidates.ts";
+import { type Details, type Input, renamed } from "./inputs.ts";
 import type { Source } from "./source.ts";
 import { nameOf, settingName, shown } from "./words.ts";
 
@@ -38,7 +39,7 @@ function whereUsed(source: Source, candidate: Candidate) {
 
 const ticked = ({ kind }: Candidate) => isThing(kind) || kind === "secret";
 
-export function candidateRows(
+function candidateRows(
   source: Source,
   candidates: Candidate[],
   home?: Details,

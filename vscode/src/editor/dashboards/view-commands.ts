@@ -1,4 +1,5 @@
 import type { TextDocument, Uri } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";

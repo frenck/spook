@@ -110,7 +110,7 @@ export function home(registry: object = house) {
         if (type.endsWith("_platforms/subscribe")) listen(platforms);
         return () => {};
       },
-    } as Parameters<typeof homeData>[0],
+    },
     ["target.registry"],
   );
   return { data, requests, answers };

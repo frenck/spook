@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Uri } from "vscode";
+
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import {
-  proposals,
   type Candidate,
+  proposals,
 } from "../../../../src/editor/targets/refactor/changes.ts";
 import { appliedText } from "../../../../src/editor/targets/text-edits.ts";
 

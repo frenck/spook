@@ -1,22 +1,23 @@
 import {
-  CallHierarchyItem,
   CallHierarchyIncomingCall,
+  CallHierarchyItem,
   CallHierarchyOutgoingCall,
+  type CancellationToken,
   languages,
   Range,
   SymbolKind,
-  type CancellationToken,
   type TextDocument,
 } from "vscode";
+
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
-  projectUri,
   type ConfigurationSource,
+  projectUri,
 } from "../configuration/workspace.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { scriptLookup } from "./script-lookup.ts";
 import type { Flow } from "./script-calls.ts";
 import type { IndexedLink } from "./script-links.ts";
+import { scriptLookup } from "./script-lookup.ts";
 
 function range({ from, to }: Pick<IndexedLink, "from" | "to">) {
   return new Range(from.line - 1, from.col - 1, to.line - 1, to.col - 1);

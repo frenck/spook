@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import { templateFlows } from "../../../src/editor/configuration/template-flows.ts";
 import { linkedSection } from "../../../src/editor/live/linked-section.ts";

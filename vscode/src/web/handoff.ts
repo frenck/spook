@@ -1,11 +1,12 @@
-import { t } from "../i18n.ts";
-import { window, type ExtensionContext } from "vscode";
+import { type ExtensionContext, window } from "vscode";
+
 import {
-  redeem,
   type OpenSaved,
   type OpenTemplate,
+  redeem,
 } from "../connection/handoff.ts";
 import type { Remote } from "../connection/session.ts";
+import { t } from "../i18n.ts";
 import { mapping } from "../protocol/values.ts";
 
 // Web tabs receive a ticket over their existing authenticated socket. The

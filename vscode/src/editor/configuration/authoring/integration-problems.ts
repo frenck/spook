@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Node, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
 import { integrationScopes } from "./integration-scopes.ts";
 import type { Analysis } from "./types.ts";

@@ -1,9 +1,10 @@
-import { Range, Uri, window, workspace, type TextDocument } from "vscode";
+import { Range, type TextDocument, Uri, window, workspace } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { tellAway } from "../away-notice.ts";
-import type { Draft, DocumentRef } from "../drafts/draft.ts";
-import { usersIn, type User } from "./count.ts";
+import type { DocumentRef, Draft } from "../drafts/draft.ts";
+import { type User, usersIn } from "./count.ts";
 import type { Target } from "./users.ts";
 
 type Options = {

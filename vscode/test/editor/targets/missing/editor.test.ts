@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { useDutch } from "../../../dutch.ts";
 import { entities, ids, missingHost, window } from "./host.ts";
 

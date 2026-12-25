@@ -1,4 +1,4 @@
-import { window, type TextDocument } from "vscode";
+import { type TextDocument, window } from "vscode";
 
 // Like the Explorer: looking at a row opens a preview, and selecting the same
 // row again keeps the tab. An edit keeps it too, but VS Code does that.

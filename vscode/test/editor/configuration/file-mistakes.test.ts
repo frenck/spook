@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { fileMistakes } from "../../../src/editor/configuration/file-mistakes.ts";
 
 function titles(text: string, area?: string, domain?: string) {

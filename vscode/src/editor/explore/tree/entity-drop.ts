@@ -1,4 +1,3 @@
-import { t } from "../../../i18n.ts";
 import {
   DataTransferItem,
   DocumentDropEdit,
@@ -6,8 +5,10 @@ import {
   type TreeDragAndDropController,
 } from "vscode";
 import { isPair, isScalar, parseDocument, visit } from "yaml";
+
 import type { Remote } from "../../../connection/session.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { t } from "../../../i18n.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 
 const mime = "application/vnd.spook.entities";

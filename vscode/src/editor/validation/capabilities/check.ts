@@ -5,13 +5,13 @@ import { hasEntityOptions } from "../../completion/entity-options.ts";
 import { numberTarget } from "../../completion/number-target.ts";
 import type { ValidationSection } from "../../configuration/sections.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
-import type { Entity } from "../../home/entities.ts";
 import { whileTyping } from "../../home/cache.ts";
+import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, fieldMatch } from "../../targets/entity-filter.ts";
-import { collectCalls, type Call, type Comparison } from "./calls.ts";
-import { stateProblems } from "./states.ts";
+import { type Call, collectCalls, type Comparison } from "./calls.ts";
 import { optionProblem } from "./options.ts";
+import { stateProblems } from "./states.ts";
 import { targetMismatch } from "./target.ts";
 
 type Issue = {

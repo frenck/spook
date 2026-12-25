@@ -1,9 +1,9 @@
 import {
-  blueprintPosition,
   type BlueprintPosition,
+  blueprintPosition,
 } from "../../blueprints/position.ts";
-import { documentSections, type ConfigurationDocument } from "../sections.ts";
-import { instances, type BlueprintInstance } from "./inputs.ts";
+import { type ConfigurationDocument, documentSections } from "../sections.ts";
+import { type BlueprintInstance, instances } from "./inputs.ts";
 
 // Whether the cursor is in an automation or script without a blueprint. Most
 // of them are, next to a single one that has it.

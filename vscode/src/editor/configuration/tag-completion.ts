@@ -1,20 +1,21 @@
 import {
   CompletionItem,
   CompletionItemKind,
+  type CompletionItemProvider,
   MarkdownString,
   SnippetString,
-  type CompletionItemProvider,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { documentationUrl } from "../home/documentation.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { tagChoices } from "./authoring/configuration-tag.ts";
 import { tagPosition } from "./authoring/tag-position.ts";
 import { includeChoices } from "./includes/completion.ts";
 import { blueprintDomain } from "./paths.ts";
 import { secretSuggestions } from "./secret-editor.ts";
 import { readTags } from "./tags.ts";
-import { folderOf, type configurationProjects } from "./workspace.ts";
-import { rangeOf } from "../yaml/ranges.ts";
+import { type configurationProjects, folderOf } from "./workspace.ts";
 
 // A tag like !include, and after it a path or the key of a secret.
 export function tagCompletion(

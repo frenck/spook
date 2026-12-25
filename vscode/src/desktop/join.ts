@@ -1,4 +1,5 @@
-import { commands, window, type ExtensionContext } from "vscode";
+import { commands, type ExtensionContext, window } from "vscode";
+
 import type { Address } from "../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../connection/home-name.ts";
 import { HomeProblem } from "../connection/home-problem.ts";
@@ -61,7 +62,7 @@ export async function offerJoin(
 
 // The home of this connection stays. Everything of the other one is added to
 // it first, and only then does the other one go.
-export async function joinHomes(
+async function joinHomes(
   remote: Remote,
   other: Saved,
   certain: boolean,

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { helpers } from "../../../../src/editor/configuration/authoring/helpers.ts";
 
 function analyze(domain: string, text: string, named?: string) {

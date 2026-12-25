@@ -5,7 +5,7 @@ import { scalarAt } from "./template-position.ts";
 // A macro of a file, or without one the whole file.
 type Target = { path: string; macro?: string };
 
-export function templatePath(value: string) {
+function templatePath(value: string) {
   if (!/^['"]/.test(value)) return;
   const path = value.slice(1, -1);
   if (

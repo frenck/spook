@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
 
@@ -253,7 +255,7 @@ function preview(
     holdSubscription: (until: Promise<void>) => void (subscribing = until),
     async connect(next?: Remote, away?: string) {
       remote = next;
-      changeHome((next?.home ?? away) as string);
+      changeHome(next?.home ?? away);
       await settle();
     },
   };
@@ -382,7 +384,7 @@ test("a draft that opens again with other text is a newer draft", async (t) => {
   next.views[0].title = "Porch";
   await h.hears(change(version, next));
   assert.equal(h.of("answer")[0].ok, true);
-  assert.match(h.text(), /path: hall\n    title: Porch\n/);
+  assert.match(h.text(), /path: hall\n {4}title: Porch\n/);
   await h.reopen(board);
   await h.wait(300);
   assert.equal(h.of("draft").at(-1).config.views[0].title, "Hall");

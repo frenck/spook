@@ -1,9 +1,10 @@
-import { t } from "../../i18n.ts";
-import type { Remote } from "../../connection/session.ts";
+import { commands, env, type TextDocument, Uri, window } from "vscode";
+
 import { browserHome } from "../../connection/browser.ts";
-import { commands, env, Uri, window, type TextDocument } from "vscode";
-import { dashboardLink } from "./dashboard-link.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { Draft, EditorAPI } from "../drafts/draft.ts";
+import { dashboardLink } from "./dashboard-link.ts";
 
 export async function showDashboard(
   doc: TextDocument,

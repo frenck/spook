@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { connect } from "./socket.mjs";
+
 import { runCommand } from "../palette.mjs";
+import { connect } from "./socket.mjs";
 
 async function until(check) {
   const limit = Date.now() + 10000;

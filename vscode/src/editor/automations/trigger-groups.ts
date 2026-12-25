@@ -1,10 +1,10 @@
 import { countText, t } from "../../i18n.ts";
-import { sectionMapping, type Section } from "../configuration/sections.ts";
-import { mappedTriggerIds, triggerIds, type TriggerId } from "./trigger-ids.ts";
 import { optionItem } from "../completion/completion-items.ts";
+import { type Section, sectionMapping } from "../configuration/sections.ts";
 import { compact, type HoverCard } from "../hover/hover-card.ts";
+import { mappedTriggerIds, type TriggerId, triggerIds } from "./trigger-ids.ts";
 
-export type TriggerGroup = {
+type TriggerGroup = {
   id: string;
   definitions: TriggerId[];
   references: TriggerId[];

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { fakeHome } from "../configuration-folder/home.ts";
 import {
   folderRows,

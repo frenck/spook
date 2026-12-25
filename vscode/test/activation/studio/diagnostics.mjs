@@ -1,5 +1,6 @@
-import { menuAction } from "../keyboard.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
+
+import { menuAction } from "../keyboard.mjs";
 import { runCommand } from "../palette.mjs";
 
 // A failed check logs the server's reported line. Keep the local copy valid.

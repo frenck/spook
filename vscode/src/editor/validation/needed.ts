@@ -1,9 +1,10 @@
 import { window } from "vscode";
+
 import { listText, t } from "../../i18n.ts";
-import { NotLoaded, type Needed } from "./validation.ts";
+import { type Needed, NotLoaded } from "./validation.ts";
 
 // What a draft or a section needs, by what it is called.
-export type Asking = { name: string; needed: Needed[] };
+type Asking = { name: string; needed: Needed[] };
 
 // To check a device, Home Assistant can install what its integration needs.
 // That is somebody else's decision, also when it is only to look.

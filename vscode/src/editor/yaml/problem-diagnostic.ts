@@ -1,4 +1,5 @@
 import { Diagnostic, type DiagnosticSeverity, type TextDocument } from "vscode";
+
 import { evidence } from "../validation/calm/calm-problems.ts";
 import type { Problem } from "./diagnostics.ts";
 import { rangeOf } from "./ranges.ts";

@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
 import {
-  LineCounter,
   isAlias,
   isMap,
   isScalar,
   isSeq,
+  LineCounter,
   parseDocument,
   visit,
   type YAMLMap,
 } from "yaml";
+
 import { displayName } from "../../../connection/home.ts";
-import { selectorConfig } from "./selector.ts";
+import { t } from "../../../i18n.ts";
 import type { Span } from "../../yaml/spans.ts";
+import { selectorConfig } from "./selector.ts";
 
 export type BlueprintProblem = Span & {
   message: string;

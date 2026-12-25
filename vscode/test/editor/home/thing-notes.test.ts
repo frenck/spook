@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { homeData } from "../../../src/editor/home/home-data.ts";
 
 function home(answer: () => unknown, capabilities = ["editor.notes"]) {

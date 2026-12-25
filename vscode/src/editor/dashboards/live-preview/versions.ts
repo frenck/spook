@@ -1,7 +1,7 @@
 import { mapping } from "../../../protocol/values.ts";
-import { foundIn } from "./outside.ts";
 import { checkChange, commentsIn, type Range } from "./check.ts";
 import { applyEdits, type Edit } from "./edits.ts";
+import { foundIn } from "./outside.ts";
 import { canonical, same } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import {
@@ -10,13 +10,13 @@ import {
   pathAt,
   rangeOf,
   readShown,
-  trustIn,
   type Shown,
   type Trusted,
+  trustIn,
 } from "./shown.ts";
 import { namesIn } from "./sources.ts";
 import { changeText, type Older } from "./text-change.ts";
-import { keysAt, moveEdit, moveOffset, wayBack, type Back } from "./typed.ts";
+import { type Back, keysAt, moveEdit, moveOffset, wayBack } from "./typed.ts";
 
 export type Version = {
   number: number;

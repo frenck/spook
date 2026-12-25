@@ -1,9 +1,9 @@
-import { compareText, t } from "../../i18n.ts";
-import { requireSpook } from "../too-old.ts";
-import type { Remote } from "../../connection/session.ts";
-import type { DocumentKind, EditorAPI } from "./draft.ts";
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { compareText, t } from "../../i18n.ts";
+import { requireSpook } from "../too-old.ts";
+import type { DocumentKind, EditorAPI } from "./draft.ts";
 
 export function documentItems(
   result: unknown,

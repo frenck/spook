@@ -1,8 +1,11 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext, MessageItem } from "vscode";
+
 import type { ConnectionHost } from "../../src/connection/controller.ts";
 import { sessionKey } from "../../src/desktop/homes.ts";
 

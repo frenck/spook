@@ -1,6 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { fieldKey } from "../../completion/completion-items.ts";
-import { binaryState, stateList, type Entity } from "../../home/entities.ts";
+import { binaryState, type Entity, stateList } from "../../home/entities.ts";
 import { typo } from "../input-schema.ts";
 import type { Comparison } from "./calls.ts";
 

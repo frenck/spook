@@ -1,12 +1,14 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Location, QuickPickItem, QuickPickOptions } from "vscode";
+
 import {
   searchFiles,
   type SearchResults,
 } from "../../../src/editor/search/home-search.ts";
+import { useDutch } from "../../dutch.ts";
 
 const stub =
   "data:text/javascript," +

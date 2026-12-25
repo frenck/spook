@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { blueprintIssues } from "../../../src/editor/blueprints/issues.ts";
 
 const path = "home/lights.yaml";

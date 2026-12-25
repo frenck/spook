@@ -4,15 +4,15 @@ import {
   triggerGroups,
   triggerSummary,
 } from "../../automations/trigger-groups.ts";
-import { comparisonTriggers } from "../members/trigger.ts";
-import type { CompletionSource } from "../../completion/source.ts";
 import { attributeOptions } from "../../completion/entity-options.ts";
+import type { CompletionSource } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stateSuggestions } from "../../home/state-suggestions.ts";
-import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
+import { type HoverCard, targetCard } from "../../hover/hover-card.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
 import { targetItems } from "../../targets/target-suggestions.ts";
 import { variablesAt } from "../../variables/variable-scope.ts";
+import { comparisonTriggers } from "../members/trigger.ts";
 import { argumentValues } from "../template-functions.ts";
 import type { TemplatePosition } from "../template-position.ts";
 import { attributeChoices } from "./attributes.ts";

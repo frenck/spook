@@ -1,171 +1,172 @@
+import {
+  commands,
+  env,
+  type ExtensionContext,
+  type TextDocument,
+  UIKind,
+  window,
+  workspace,
+} from "vscode";
+
+import type { Away } from "../connection/away.ts";
+import type { ConnectionHost } from "../connection/controller.ts";
+import type { SavedPlace } from "../connection/handoff.ts";
+import type { Remote } from "../connection/session.ts";
+import { followTour } from "../connection/tour.ts";
+import { t } from "../i18n.ts";
+import { registerReview } from "../reviews/prompt.ts";
+import { registerActionBrowser } from "./actions/action-browser.ts";
+import { registerRecipes } from "./automations/recipe-editor.ts";
+import { tellAway, tellSidebar } from "./away-notice.ts";
+import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
+import { registerBlueprintEditing } from "./blueprints/edit.ts";
+import { renderInputTarget } from "./blueprints/input-hover.ts";
+import { managedInputTarget } from "./blueprints/input-target.ts";
+import { registerMakeBlueprint } from "./blueprints/make/command.ts";
+import { registerOwnBlueprint } from "./blueprints/own/command.ts";
+import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
+import { homeBlueprint } from "./blueprints/preview/source.ts";
+import { registerActionCompletion } from "./completion/action-completion.ts";
+import { registerRequiredInputs } from "./completion/required-editor.ts";
+import type { ResolveSource } from "./completion/source.ts";
+import { registerConfigHelperHint } from "./configuration/config-helper.ts";
+import { registerConfiguration } from "./configuration/configuration-editor.ts";
+import { registerLinkedEditor } from "./configuration/linked-editor.ts";
+import { openReportedLocation } from "./configuration/reported-location.ts";
+import { registerCompetingEdits } from "./configuration/source/competing.ts";
+import { configurationProjects, folderOf } from "./configuration/workspace.ts";
+import { registerConfigurationFolders } from "./configuration-folder/register.ts";
 import { registerCopilotActions } from "./copilot/actions.ts";
-import { registerAutomationSimulation } from "./simulation/simulation.ts";
 import { registerProposalReview } from "./copilot/proposal.ts";
 import { registerEditorTools } from "./copilot/tools.ts";
-import { t } from "../i18n.ts";
-import { registerDashboardPreview } from "./dashboards/live-preview/live-preview.ts";
-import { repairSelection } from "./diagnostics/repair-selection.ts";
-import { previousRevisions } from "./drafts/previous.ts";
-import { registerReview } from "../reviews/prompt.ts";
-import { registerConfigHelperHint } from "./configuration/config-helper.ts";
-import { draftCatalog } from "./scripts/draft-catalog.ts";
-import { scriptAction } from "./scripts/identities.ts";
-import { registerEntitySummary } from "./navigation/entities/summary.ts";
-import { registerInspectionActions } from "./templates/inspection-actions.ts";
-import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
-import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
+import { showGeneratedDashboard } from "./dashboards/dashboard-browser.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
+import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
+import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
+import { registerDashboardReview } from "./dashboards/editing/review.ts";
+import { registerDashboardPreview } from "./dashboards/live-preview/live-preview.ts";
+import { registerDashboardNavigation } from "./dashboards/navigation.ts";
+import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
-import { oldDraftNotice } from "./workspace/changes/old-draft.ts";
-import { registerLocalDrafts } from "./workspace/changes/view.ts";
+import { registerDashboardViews } from "./dashboards/view-commands.ts";
+import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
+import { repairSelection } from "./diagnostics/repair-selection.ts";
+import { registerCreation } from "./drafts/create-editor.ts";
+import { deletedItems } from "./drafts/deleted.ts";
+import { draftDeparture } from "./drafts/departure.ts";
+import { documentSync } from "./drafts/document-sync.ts";
+import { type DocumentRef, type EditorAPI } from "./drafts/draft.ts";
+import { earlierVersions } from "./drafts/history/earlier-versions.ts";
+import type { VersionKeeper } from "./drafts/history/keeper.ts";
+import { puttingBack } from "./drafts/history/put-back.ts";
+import { type Landed, saveLanding } from "./drafts/landing.ts";
+import { lostSaves } from "./drafts/lost-save.ts";
+import { documentManagement } from "./drafts/manage-editor.ts";
+import { registerMerge } from "./drafts/merge-editor.ts";
+import { offlineSaves } from "./drafts/offline.ts";
+import { previousRevisions } from "./drafts/previous.ts";
+import { draftRecovery } from "./drafts/recovery-editor.ts";
+import { draftEdits } from "./drafts/save-editor.ts";
+import { registerTryHover } from "./dry-run/alias-hover.ts";
+import { registerTry } from "./dry-run/command.ts";
+import { sourceEntity } from "./explore/entity-at.ts";
+import { registerEntities } from "./explore/entity-editor.ts";
+import { inspectAttributes } from "./explore/inspection/inspector.ts";
+import { revealEvidence } from "./explore/xray/reveal.ts";
+import { registerHelperCreation } from "./helpers/create.ts";
+import { registerHelperHints } from "./helpers/hints.ts";
+import { type HomeData, homeData, watchHome } from "./home/home-data.ts";
+import { attributeTarget } from "./hover/attribute-link.ts";
+import { registerDocumentation } from "./hover/hover-markdown.ts";
+import { registerNoteHover } from "./hover/note-hover.ts";
+import { registerIconExplorer } from "./icons/icon-explorer.ts";
+import { registerInspection } from "./inspection/inspect-editor.ts";
+import { lineEnds } from "./live/line-ends.ts";
+import { registerLiveEditor } from "./live/live-editor.ts";
+import { registerMenuNames } from "./menu-names.ts";
+import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
+import { registerDefinitions } from "./navigation/definitions.ts";
 import {
   entityNavigation,
   type ResolveInput,
 } from "./navigation/entities/navigation.ts";
-import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
-import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
-import { registerFolderEdits } from "./workspace/categories/edit.ts";
-import {
-  pickDashboardIcon,
-  registerIconChange,
-} from "./workspace/icons/change-icon.ts";
-import { registerLabelChange } from "./workspace/labels/change-labels.ts";
-import { registerReplacement } from "./targets/refactor/command.ts";
-import { registerCategoryChange } from "./workspace/change-category.ts";
-import { registerDashboardReview } from "./dashboards/editing/review.ts";
-import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
-import type { Away } from "../connection/away.ts";
-import type { ConnectionHost } from "../connection/controller.ts";
-import { tellAway, tellSidebar } from "./away-notice.ts";
-import { registerConfigurationFolders } from "./configuration-folder/register.ts";
-import { registerDashboardNavigation } from "./dashboards/navigation.ts";
-import type { recentDocuments } from "./workspace/recent.ts";
-import { registerActionBrowser } from "./actions/action-browser.ts";
-import { registerRecentRuns } from "./runs/recent-runs.ts";
-import { keepMoreRuns } from "./runs/keep-more-runs.ts";
-import type { RunItem } from "./runs/run-list.ts";
-import { registerIconExplorer } from "./icons/icon-explorer.ts";
+import { registerEntitySummary } from "./navigation/entities/summary.ts";
+import { showSaved } from "./navigation/saved-place.ts";
 import { folderOfHome, studioFolder } from "./operations/home-folder.ts";
 import { registerOperations } from "./operations/operations.ts";
-import { openReportedLocation } from "./configuration/reported-location.ts";
-import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
-import { revealEvidence } from "./explore/xray/reveal.ts";
-import { registerEntities } from "./explore/entity-editor.ts";
-import { inspectAttributes } from "./explore/inspection/inspector.ts";
-import { attributeTarget } from "./hover/attribute-link.ts";
-import { registerMenuNames } from "./menu-names.ts";
-import { registerDocumentation } from "./hover/hover-markdown.ts";
-import { registerNoteHover } from "./hover/note-hover.ts";
-import {
-  commands,
-  env,
-  UIKind,
-  window,
-  workspace,
-  type ExtensionContext,
-  type TextDocument,
-} from "vscode";
-import { followTour } from "../connection/tour.ts";
-import type { SavedPlace } from "../connection/handoff.ts";
-import type { Remote } from "../connection/session.ts";
-import { registerRecipes } from "./automations/recipe-editor.ts";
-import { configurationProjects, folderOf } from "./configuration/workspace.ts";
-import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
-import { registerCompetingEdits } from "./configuration/source/competing.ts";
-import { registerLinkedEditor } from "./configuration/linked-editor.ts";
-import type { ResolveSource } from "./completion/source.ts";
-import { registerConfiguration } from "./configuration/configuration-editor.ts";
-import { registerBlueprintPreview } from "./blueprints/preview/command.ts";
-import { homeBlueprint } from "./blueprints/preview/source.ts";
-import { registerBlueprintEditing } from "./blueprints/edit.ts";
-import { registerMakeBlueprint } from "./blueprints/make/command.ts";
-import { registerOwnBlueprint } from "./blueprints/own/command.ts";
-import { renderInputTarget } from "./blueprints/input-hover.ts";
-import { sourceEntity } from "./explore/entity-at.ts";
-import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
-import { managedInputTarget } from "./blueprints/input-target.ts";
-import { registerActionCompletion } from "./completion/action-completion.ts";
-import { registerRequiredInputs } from "./completion/required-editor.ts";
-import { showGeneratedDashboard } from "./dashboards/dashboard-browser.ts";
-import { registerCreation } from "./drafts/create-editor.ts";
-import { documentSync } from "./drafts/document-sync.ts";
-import { type DocumentRef, type EditorAPI } from "./drafts/draft.ts";
-import { documentManagement } from "./drafts/manage-editor.ts";
-import { saveLanding, type Landed } from "./drafts/landing.ts";
-import { lostSaves } from "./drafts/lost-save.ts";
-import { registerMerge } from "./drafts/merge-editor.ts";
-import { offlineSaves } from "./drafts/offline.ts";
-import { draftDeparture } from "./drafts/departure.ts";
-import { draftRecovery } from "./drafts/recovery-editor.ts";
-import { deletedItems } from "./drafts/deleted.ts";
-import { earlierVersions } from "./drafts/history/earlier-versions.ts";
-import type { VersionKeeper } from "./drafts/history/keeper.ts";
-import { puttingBack } from "./drafts/history/put-back.ts";
-import { draftEdits } from "./drafts/save-editor.ts";
-import { homeData, watchHome, type HomeData } from "./home/home-data.ts";
-import { registerHelperCreation } from "./helpers/create.ts";
-import { registerHelperHints } from "./helpers/hints.ts";
-import { registerInspection } from "./inspection/inspect-editor.ts";
-import { registerLiveEditor } from "./live/live-editor.ts";
-import { lineEnds } from "./live/line-ends.ts";
-import { registerDefinitions } from "./navigation/definitions.ts";
-import { showSaved } from "./navigation/saved-place.ts";
-import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
-import { registerRunTimeline } from "./runs/timeline.ts";
-import { registerHistory } from "./runs/run-history.ts";
 import { practiceHome, practiceRemote } from "./practice/hallway.ts";
 import { practiceUri, registerPractice } from "./practice/practice.ts";
 import { underCursor } from "./run-now/in-file.ts";
 import { registerRunNow } from "./run-now/register.ts";
-import { impactLocations } from "./search/impact-locations.ts";
 import { managedCounterpart } from "./runs/debug/counterpart.ts";
 import { registerDebugger } from "./runs/debug/editor.ts";
-import { registerSearch } from "./search/search-editor.ts";
-import { registerAudit } from "./targets/audit-editor.ts";
+import { registerEntityInvestigation } from "./runs/entity-investigation.ts";
+import { keepMoreRuns } from "./runs/keep-more-runs.ts";
+import { registerRecentRuns } from "./runs/recent-runs.ts";
+import { registerHistory } from "./runs/run-history.ts";
+import type { RunItem } from "./runs/run-list.ts";
+import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerSceneRoom } from "./scenes/register.ts";
-import { registerTargetNames } from "./targets/names/provider.ts";
-import { registerMissingReplacement } from "./targets/missing/editor.ts";
+import { isScratch } from "./scratchpad/address.ts";
+import { registerScratchpad } from "./scratchpad/register.ts";
+import { draftCatalog } from "./scripts/draft-catalog.ts";
+import { scriptAction } from "./scripts/identities.ts";
+import { impactLocations } from "./search/impact-locations.ts";
+import { registerSearch } from "./search/search-editor.ts";
+import { registerAutomationSimulation } from "./simulation/simulation.ts";
+import { registerSummary } from "./summary/above.ts";
+import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
+import { registerAudit } from "./targets/audit-editor.ts";
 import { registerIgnore } from "./targets/ignore/ignore-editor.ts";
 import { fileItems } from "./targets/ignore/items.ts";
+import { registerMissingReplacement } from "./targets/missing/editor.ts";
+import { registerTargetNames } from "./targets/names/provider.ts";
+import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerTargetProblems } from "./targets/target-problems.ts";
-import { registerTargetInsertion } from "./target-insertion/target-editor.ts";
 import { registerTemplateInspection } from "./templates/inspect.ts";
-import { registerFileValidation } from "./validation/file-validation.ts";
-import { registerValidation } from "./validation/validation-editor.ts";
-import { registerAliasHover } from "./why/alias-hover.ts";
-import { showLine } from "./why/line.ts";
+import { registerInspectionActions } from "./templates/inspection-actions.ts";
 import {
   registerTryMacro,
   tryMacroCommand,
   tryMacroTitle,
 } from "./templates/macros/try-editor.ts";
+import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
+import { isJinjaFile } from "./templates/source.ts";
 import { userOpener } from "./used-by/open-user.ts";
 import { registerUsedBy } from "./used-by/register.ts";
-import { registerTryHover } from "./dry-run/alias-hover.ts";
-import { registerTry } from "./dry-run/command.ts";
-import { registerSummary } from "./summary/above.ts";
+import { registerFileValidation } from "./validation/file-validation.ts";
+import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
+import { registerValidation } from "./validation/validation-editor.ts";
+import { registerAliasHover } from "./why/alias-hover.ts";
+import { showLine } from "./why/line.ts";
 import { registerWhy } from "./why/register.ts";
-import { editorContext } from "./workspace/editor-context.ts";
-import { documentOpening } from "./workspace/opening.ts";
-import { registerDashboardViews } from "./dashboards/view-commands.ts";
-import { registerWritingHelp } from "./writing-help.ts";
+import { registerFolderEdits } from "./workspace/categories/edit.ts";
+import { registerCategoryChange } from "./workspace/change-category.ts";
+import { oldDraftNotice } from "./workspace/changes/old-draft.ts";
+import { registerLocalDrafts } from "./workspace/changes/view.ts";
 import {
   documentCommands,
   openCommand,
 } from "./workspace/document-commands.ts";
 import { registerFiles } from "./workspace/draft-files.ts";
+import { editorContext } from "./workspace/editor-context.ts";
+import { registerExplorer } from "./workspace/home-explorer.ts";
+import {
+  pickDashboardIcon,
+  registerIconChange,
+} from "./workspace/icons/change-icon.ts";
+import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import {
   openInHomeAssistant,
   savedItems,
 } from "./workspace/open-in-home-assistant.ts";
+import { documentOpening } from "./workspace/opening.ts";
+import type { recentDocuments } from "./workspace/recent.ts";
 import { registerAutomationSwitch } from "./workspace/switch-automation.ts";
-import { registerExplorer } from "./workspace/home-explorer.ts";
+import { registerWritingHelp } from "./writing-help.ts";
 import { finishesLines } from "./yaml/line-end/typing.ts";
 import { ownChanges } from "./yaml/typing/own-changes.ts";
-import { isScratch } from "./scratchpad/address.ts";
-import { registerScratchpad } from "./scratchpad/register.ts";
-import { isJinjaFile } from "./templates/source.ts";
 import { registerYamlEditor } from "./yaml/yaml-editor.ts";
 
 declare const __SPOOK_MARKETPLACE__: boolean;

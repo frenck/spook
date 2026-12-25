@@ -1,4 +1,5 @@
 import { isScalar, type Scalar, type YAMLMap } from "yaml";
+
 import { cardSlots } from "./card-position.ts";
 import { safeMaps } from "./reference-source.ts";
 

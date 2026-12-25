@@ -1,11 +1,11 @@
 import {
-  workspace,
   type CancellationToken,
   type CodeAction,
   type CodeActionContext,
   type Diagnostic,
   type Range,
   type TextDocument,
+  workspace,
   type WorkspaceEdit,
 } from "vscode";
 

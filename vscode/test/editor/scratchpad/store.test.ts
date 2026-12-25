@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   nameProblem,
   scratchStore,
@@ -26,7 +27,7 @@ function device() {
         }) as never,
       },
       {
-        get: ((key: string) => state.get(key)) as never,
+        get: (key: string) => state.get(key),
         update: async (key: string, value: unknown) =>
           void state.set(key, value),
       },

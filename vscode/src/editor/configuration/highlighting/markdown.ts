@@ -1,11 +1,12 @@
 import { isMap, isScalar, type Scalar, type YAMLMap } from "yaml";
+
 import { actionSteps } from "../../automations/automation-rows.ts";
+import { markdownTemplates } from "../../dashboards/markdown-templates.ts";
 import {
+  type ConfigurationDocument,
   documentSections,
   sectionMapping,
-  type ConfigurationDocument,
 } from "../sections.ts";
-import { markdownTemplates } from "../../dashboards/markdown-templates.ts";
 
 const actionFields = new Map([
   ["persistent_notification.create", "message"],
@@ -100,7 +101,7 @@ export const markdownTypes = [
 // fences end at the scalar boundary even when the closing fence is missing.
 export function* markdownTokens(source: string, base: number) {
   const inline =
-    /\\.|(`[^`]+`)|(\[[^\[\]]+\]\([^()]*\))|(\*\*(?=\S)[^*]+?\*\*|(?<!\w)__(?=\S)[^_]+?__(?!\w))|(\*(?=\S)[^*]+?\*|(?<!\w)_(?=\S)[^_]+?_(?!\w))/g;
+    /\\.|(`[^`]+`)|(\[[^[\]]+\]\([^()]*\))|(\*\*(?=\S)[^*]+?\*\*|(?<!\w)__(?=\S)[^_]+?__(?!\w))|(\*(?=\S)[^*]+?\*|(?<!\w)_(?=\S)[^_]+?_(?!\w))/g;
   let fence: string | undefined;
   for (const line of source.matchAll(/[^\r\n]+/g)) {
     const value = line[0].trimStart();

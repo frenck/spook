@@ -1,8 +1,9 @@
 import { window } from "vscode";
+
 import { t } from "../../i18n.ts";
 
 // The settings of a helper, the way the dialog in Home Assistant saves them.
-export type Helper = { name: string } & Record<string, unknown>;
+type Helper = { name: string } & Record<string, unknown>;
 
 type Ask = (id: string) => Promise<Record<string, unknown> | undefined>;
 

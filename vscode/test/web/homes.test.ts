@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { WebSessions } from "../../src/web/sessions.ts";
 
 const stub =
@@ -71,7 +73,7 @@ function fixture(
       },
     } as unknown as ExtensionContext,
     sessions,
-    (address) => events.push("disconnect " + address),
+    (address) => void events.push("disconnect " + address),
     async (address, action, leave) => {
       events.push(action + " " + address);
       await depart(address, action, leave);

@@ -1,14 +1,15 @@
 import {
   CodeAction,
   CodeActionKind,
-  languages,
-  WorkspaceEdit,
   type DocumentSelector,
+  languages,
   type TextDocument,
+  WorkspaceEdit,
 } from "vscode";
+
 import { problemFixes } from "../problem-fixes.ts";
-import type { Mistake } from "./mistakes.ts";
 import { rangeOf } from "../ranges.ts";
+import type { Mistake } from "./mistakes.ts";
 
 type Find = (
   doc: TextDocument,

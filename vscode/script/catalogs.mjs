@@ -1,9 +1,9 @@
 // Merge a reviewed translation batch only after validating every language.
 // The English keys double as runtime message IDs. Leave historical and
 // dynamically selected keys intact when extracting new literals.
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const [mode, ...folders] = process.argv.slice(2);
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));

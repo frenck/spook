@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
+import { entityOptions } from "../../../../src/editor/completion/entity-options.ts";
 import {
-  entityCatalog,
   type Entity,
+  entityCatalog,
 } from "../../../../src/editor/home/entities.ts";
 import { entityFeed } from "../../../../src/editor/home/entity-feed.ts";
-import { entityOptions } from "../../../../src/editor/completion/entity-options.ts";
 import { optionProblem } from "../../../../src/editor/validation/capabilities/options.ts";
 
 function target(id: string, attributes: Record<string, unknown>, state = "on") {

@@ -1,17 +1,18 @@
-import { t } from "../../i18n.ts";
 import {
   CodeLens,
   commands,
   EventEmitter,
+  type ExtensionContext,
   languages,
   Location,
   Range,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { xrayReferences } from "../explore/xray/references.ts";
 import { compact } from "../hover/hover-card.ts";
 

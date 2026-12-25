@@ -1,11 +1,12 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
-  extensions,
-  window,
   type ExtensionContext,
+  extensions,
   type TextDocument,
+  window,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 
 const helper = "keesschollaart.vscode-home-assistant";
 const key = "spook.configHelperHint";

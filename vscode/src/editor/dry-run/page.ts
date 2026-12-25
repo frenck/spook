@@ -1,4 +1,5 @@
 import type { Webview } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { htmlText, scriptValue } from "../../webview-text.ts";
 import { answerPage } from "../answer/page.ts";

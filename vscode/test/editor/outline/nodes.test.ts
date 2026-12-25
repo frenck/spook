@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { outline } from "../../../src/editor/navigation/outline.ts";
-import { indexNodes, outlineNodes } from "../../../src/editor/outline/nodes.ts";
 import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
+import { indexNodes, outlineNodes } from "../../../src/editor/outline/nodes.ts";
 
 function item(
   name: string,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
-import { SpookTooOld } from "../../../src/editor/too-old.ts";
 import {
   foldRuns,
   homeRuns,
@@ -9,6 +9,7 @@ import {
   runIcon,
 } from "../../../src/editor/runs/run-list.ts";
 import type { RunMatch } from "../../../src/editor/runs/run-matches.ts";
+import { SpookTooOld } from "../../../src/editor/too-old.ts";
 
 function fixture(answer: unknown, capabilities = ["recent.runs"]) {
   const calls: [string, unknown][] = [];

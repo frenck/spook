@@ -1,22 +1,22 @@
-import { locale, t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
+import { locale, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { homeMoment } from "../home-time.ts";
 import type { Recording } from "./recording.ts";
 import { oneLine } from "./step-labels.ts";
 import {
-  runDuration,
-  timestamp,
   type Run,
+  runDuration,
   type RunId,
   type Step,
+  timestamp,
 } from "./trace-data.ts";
 
 type Data = Record<string, unknown>;
 
 // What Spook in Home Assistant adds to a recording. Its texts have no private
 // values in them: they were cleaned over there, and are not cleaned again.
-export type Ending = {
+type Ending = {
   error?: string;
   errors: Map<string, string>;
   cutOff: boolean;

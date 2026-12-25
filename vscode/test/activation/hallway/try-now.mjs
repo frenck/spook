@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+
 import { runCommand } from "../palette.mjs";
 
 // The page of a tab is in a frame of its own, and that frame is new each time.

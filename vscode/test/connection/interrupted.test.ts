@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Away } from "../../src/connection/away.ts";
-import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import { turns as flush } from "../wait-for.ts";
 
 const api =
@@ -71,7 +73,7 @@ function host(
           );
         }
         const custom = respond?.(m, s);
-        if (custom) return say({ id: m.id, ...(custom as object) });
+        if (custom) return say({ id: m.id, ...custom });
         if (m.type === "ping") return say({ type: "pong", id: m.id });
         const result =
           m.type === "spook/editor/compatibility"
@@ -186,7 +188,7 @@ test("a sign-in that cannot be remembered stays connected, as the warning says",
   let sockets: any[] = [];
   const h = host(t, {
     async signIn(_home, _signal, stage) {
-      stage!({
+      stage({
         accept: async () => {
           throw new Error("keychain unavailable");
         },
@@ -249,7 +251,7 @@ test("Retry Connection after the access token expired signs in with a fresh one"
     t,
     {
       async signIn(_home, _signal, stage) {
-        stage!({
+        stage({
           accept: async () => {},
           discard: () => discarded++,
           renew: async () => "renewed",

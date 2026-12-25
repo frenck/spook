@@ -1,4 +1,5 @@
 import { workspace } from "vscode";
+
 import type { ResolveSource } from "../../completion/source.ts";
 import type { EnterHelp } from "../../yaml/typing/after-enter.ts";
 import type { OwnChanges } from "../../yaml/typing/own-changes.ts";

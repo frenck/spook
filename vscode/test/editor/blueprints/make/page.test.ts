@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { fixedIn } from "../../../../src/editor/blueprints/make/fixed.ts";
 import { makePage } from "../../../../src/editor/blueprints/make/page.ts";
 import {

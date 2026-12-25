@@ -1,11 +1,12 @@
 import { isScalar, isSeq } from "yaml";
-import { literalId, type Definition } from "./literal-id.ts";
+
 import { rows } from "../../automations/automation-rows.ts";
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../../configuration/sections.ts";
+import { type Definition, literalId } from "./literal-id.ts";
 
 const scopes = new Set([
   "root",

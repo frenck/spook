@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import { docOfLink } from "../../../src/editor/hover/linked-doc.ts";
 
 const doc = (uri: string) =>

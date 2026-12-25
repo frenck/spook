@@ -1,12 +1,12 @@
 import { countText, t } from "../../i18n.ts";
-import { display } from "../explore/inspection/attributes.ts";
 import { mapping } from "../../protocol/values.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import {
   amount,
+  type Fact,
   moment,
   text,
   texts,
-  type Fact,
   type WhyAnswer,
 } from "./facts.ts";
 import { condition } from "./question.ts";
@@ -14,8 +14,8 @@ import type { Speaker } from "./speaker.ts";
 import {
   leftOutNote,
   limitNotes,
-  problemStory,
   type Place,
+  problemStory,
   type Row,
   type Story,
 } from "./story.ts";
@@ -43,8 +43,9 @@ function heading(answer: WhyAnswer, link: Fact, speak: Speaker) {
       return t("{0} is open, since {1}", name, since);
     case "closed":
       return t("{0} is closed, since {1}", name, since);
+    default:
+      return t("{0}: {1}, since {2}", name, speak.state(id, link.to), since);
   }
-  return t("{0}: {1}, since {2}", name, speak.state(id, link.to), since);
 }
 
 // The line of a run that did it, and the one of the trigger that set it off.

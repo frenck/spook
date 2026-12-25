@@ -1,10 +1,11 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import {
   automationSlots,
   type Section,
 } from "../automations/automation-rows.ts";
-import { overKey, type HoverCard } from "./hover-card.ts";
+import { type HoverCard, overKey } from "./hover-card.ts";
 
 type Kind = "automation" | "script";
 type Help = [title: string, description: string, docs?: string];

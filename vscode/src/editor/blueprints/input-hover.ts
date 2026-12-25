@@ -1,8 +1,9 @@
 import { Hover, type Range } from "vscode";
+
 import type { HomeData } from "../home/home-data.ts";
-import type { TargetKind } from "../targets/target-registry.ts";
 import { targetCard } from "../hover/hover-card.ts";
 import { hoverContents, hoverImage } from "../hover/hover-markdown.ts";
+import type { TargetKind } from "../targets/target-registry.ts";
 
 export async function renderInputTarget(
   data: HomeData,

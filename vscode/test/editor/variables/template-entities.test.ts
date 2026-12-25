@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { templateEntityScope } from "../../../src/editor/variables/template-entities.ts";
 
 function scope(text: string, mark: string, area = "template") {

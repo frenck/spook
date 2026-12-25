@@ -1,9 +1,10 @@
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
-import { actionSteps, steps } from "../automation-rows.ts";
+
 import { placeholders } from "../../configuration/tags.ts";
 import { directScript } from "../../scripts/identities.ts";
+import { actionSteps, steps } from "../automation-rows.ts";
 
-export type ScriptCall = { id: string; start: number; end: number };
+type ScriptCall = { id: string; start: number; end: number };
 
 // Only steps count. The data of an event or a call can have an `action` too,
 // and that is of whoever takes it.

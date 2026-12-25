@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { shape } from "../../../../src/editor/configuration/includes/shape.ts";
 
 test("return direct mapping keys with file offsets and no value or nested key data", () => {

@@ -4,9 +4,10 @@ import {
   isNode,
   isScalar,
   isSeq,
-  Parser,
   type Node,
+  Parser,
 } from "yaml";
+
 import { same } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import type { Shown } from "./shown.ts";
@@ -97,7 +98,7 @@ function holds(all: readonly string[], wanted: readonly string[]) {
   return true;
 }
 
-export type Checked = {
+type Checked = {
   before: string;
   after: string;
   read: (text: string) => Shown;

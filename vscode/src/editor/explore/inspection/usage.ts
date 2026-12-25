@@ -1,5 +1,5 @@
-import { compareText, t } from "../../../i18n.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { compareText, t } from "../../../i18n.ts";
 import type { DocumentRef } from "../../drafts/draft.ts";
 import { savedUses, searchFiles } from "../../search/home-search.ts";
 import { validTargetId } from "../../targets/target-references.ts";

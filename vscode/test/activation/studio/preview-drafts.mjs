@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
-import { browserDashboard, dashboard } from "../web/home/dashboard.mjs";
+
 import { runCommand } from "../palette.mjs";
+import { browserDashboard, dashboard } from "../web/home/dashboard.mjs";
 
 const drafts = [
   {
@@ -63,7 +65,7 @@ export async function stagePreviewDrafts(
     await rows().filter({ hasText: "Browser smoke" }).first().click();
     await line(field + ": Original").click();
     await keyboard.press("End");
-    for (const char of "Original") await keyboard.press("Shift+ArrowLeft");
+    for (const _ of "Original") await keyboard.press("Shift+ArrowLeft");
     await keyboard.insertText(value);
     await line(field + ": " + value).waitFor();
     if (autoSave) {

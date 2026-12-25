@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { whileTyping } from "../../../src/editor/home/cache.ts";
 import { homeData, watchHome } from "../../../src/editor/home/home-data.ts";
 

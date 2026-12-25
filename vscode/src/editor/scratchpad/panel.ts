@@ -1,12 +1,13 @@
 import {
   commands,
   env,
+  type TextDocument,
   ViewColumn,
+  type WebviewPanel,
   window,
   workspace,
-  type TextDocument,
-  type WebviewPanel,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -20,9 +21,9 @@ import { listensTo, shownResult, standsStill, wholeText } from "./result.ts";
 import {
   maxSamples,
   readSamples,
+  type Samples,
   samplesText,
   withName,
-  type Samples,
 } from "./samples.ts";
 
 // A sensor can change many times a second. Nobody reads that fast.

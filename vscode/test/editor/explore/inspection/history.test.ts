@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
+  historyLimit,
   liveHistory,
   recentStates,
-  historyLimit,
 } from "../../../../src/editor/explore/inspection/history.ts";
 
 const entity = "light.hall";

@@ -1,10 +1,11 @@
+import { FileType, type TextDocument, Uri, workspace } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { FileType, Uri, workspace, type TextDocument } from "vscode";
 import { resolvePath } from "../../configuration/paths.ts";
 import {
+  type ConfigurationSource,
   folderOf,
   projectUri,
-  type ConfigurationSource,
 } from "../../configuration/workspace.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 

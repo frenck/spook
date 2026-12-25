@@ -1,14 +1,15 @@
-import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import type { Remote } from "../../../../src/connection/session.ts";
+
 import { knowSavedHomes } from "../../../../src/connection/home-name.ts";
-import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import type { Remote } from "../../../../src/connection/session.ts";
 import {
   inventory,
   type Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { useDutch } from "../../../dutch.ts";
 import { livePages, window } from "../quick-pick-host.ts";
 
 const leaf: Leaf = {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
+
 import type { Uri } from "vscode";
+
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
 import { fakeHome } from "./home.ts";
 import {

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { runStory } from "../../../src/editor/dry-run/story.ts";
 import {
   home,
   known,
   lines,
   pretending,
+  type Raw,
   runAnswer,
   turnsOn,
-  type Raw,
 } from "./told.ts";
 
 function told(run: Raw, more: Raw = {}) {

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext, MessageItem, Uri } from "vscode";
+
 import type { ConnectionHost } from "../../src/connection/controller.ts";
+import type { Address } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { turns as flush } from "../wait-for.ts";
 
@@ -391,7 +393,7 @@ test("plain HTTP that somebody allowed for good resumes at startup and after a d
   assert.equal(h.controller.session.current?.home, home);
 
   // Signing out takes the choice along with the sign-in.
-  h.controller.disconnect(home);
+  void h.controller.disconnect(home);
   assert.equal(h.written.at(-1), "");
   t.mock.timers.tick(60_000);
   await flush();
@@ -410,7 +412,7 @@ test("a first connection remembers the home only when plain HTTP is allowed for 
     t.mock.timers.tick(1000);
     await flush();
     assert.equal(h.sockets.length, allows ? 2 : 1);
-    h.controller.disconnect(home);
+    void h.controller.disconnect(home);
     t.mock.timers.reset();
   }
 });

@@ -1,4 +1,5 @@
-import { parseDocument, visit, type Scalar } from "yaml";
+import { parseDocument, type Scalar, visit } from "yaml";
+
 import type { CompletionSource } from "../completion/source.ts";
 
 const jinja = /\{[{%#]/;

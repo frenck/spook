@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  newMisfits,
   type Call,
   type Contract,
+  newMisfits,
 } from "../../../src/editor/used-by/fit.ts";
 
 // `name!` has to be there. The rest may be left out.

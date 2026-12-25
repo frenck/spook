@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { type Fact, whyAnswer } from "../../../src/editor/why/facts.ts";
 import { useDutch } from "../../dutch.ts";
-import { whyAnswer, type Fact } from "../../../src/editor/why/facts.ts";
 import {
   at,
   changed,

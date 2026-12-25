@@ -1,18 +1,19 @@
 import {
   Disposable,
   EventEmitter,
+  type FileChangeEvent,
   FileChangeType,
   FileSystemError,
+  type FileSystemProvider,
   FileType,
+  type Tab,
   TabInputText,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type FileChangeEvent,
-  type FileSystemProvider,
-  type Tab,
-  type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { isScratch, scratchPath, scratchScheme } from "./address.ts";
 import type { Scratch, ScratchStore } from "./store.ts";

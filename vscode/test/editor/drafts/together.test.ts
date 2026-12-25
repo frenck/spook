@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import {
-  Draft,
   type DocumentRef,
+  Draft,
   type Snapshot,
 } from "../../../src/editor/drafts/draft.ts";
 

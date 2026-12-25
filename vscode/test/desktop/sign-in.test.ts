@@ -1,19 +1,21 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
-import type { Remote } from "../../src/connection/session.ts";
-import type { Joined } from "../../src/connection/joined.ts";
+
 import { GoOnWith } from "../../src/connection/home-problem.ts";
+import type { Joined } from "../../src/connection/joined.ts";
+import type { Remote } from "../../src/connection/session.ts";
 import { Homes, type Saved } from "../../src/desktop/homes.ts";
 import {
   at,
   dialogs,
+  type House,
   house,
   impostor,
   secretStorage,
   street,
-  type House,
 } from "./street.ts";
 
 const stub =
@@ -455,7 +457,7 @@ test("another account, or another home, is never the same home", async (t) => {
     { ...house(), start: home.start, user: "b".repeat(32) },
     house({ id: "2".repeat(32) }),
   ]) {
-    const h = setup(t, { [local]: home, [outside]: other as House }, [
+    const h = setup(t, { [local]: home, [outside]: other }, [
       { addresses: undefined, allowsHTTP: [local] },
     ]);
     await h.connect(local);

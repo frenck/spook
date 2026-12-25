@@ -1,4 +1,3 @@
-import { checkHeap } from "../budgets.ts";
 import assert from "node:assert/strict";
 import {
   appendFileSync,
@@ -15,13 +14,16 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+
 import { chromium } from "playwright";
+
+import { checkHeap } from "../budgets.ts";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
+import { openFile, runCommand } from "../palette.mjs";
 import { assistant } from "../web/home/assistant.mjs";
 import { install } from "./install.mjs";
 import { requestSuggestions } from "./offline.mjs";
 import { server } from "./server.mjs";
-import { openFile, runCommand } from "../palette.mjs";
 
 // Exercise the actual target domain rather than padding unrelated registry
 // entries. The extra template lights neither poll nor control any devices.

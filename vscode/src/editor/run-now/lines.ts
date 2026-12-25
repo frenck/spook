@@ -17,7 +17,7 @@ export type NameOf = (id: string) => string;
 type VerbOf = (action: string, position?: number) => Verb;
 
 // How one question words things: the short way, or by the exact action and ID.
-export type Words = { nameOf: NameOf; verbOf: VerbOf };
+type Words = { nameOf: NameOf; verbOf: VerbOf };
 
 // How many names go on one line, before the rest is a number.
 const named = 3;
@@ -169,7 +169,7 @@ function duration(seconds: number) {
 
 // How far into the run something is. Nobody knows how long a wait takes that
 // waits for the home.
-export type Moment = { seconds: number; waited: boolean };
+type Moment = { seconds: number; waited: boolean };
 
 export function later({ seconds, waited }: Moment, line: string) {
   if (waited) return t("After waiting: {0}", line);
@@ -178,7 +178,7 @@ export function later({ seconds, waited }: Moment, line: string) {
 
 // When each step gets its turn, in the order of the steps, and when the walk
 // ends. Without the clock every delay counts as one: only the order is left.
-export type Moments = {
+type Moments = {
   at: Moment[];
   end: Moment;
   // Where a script stopped that nobody waits for, by the path of that step.

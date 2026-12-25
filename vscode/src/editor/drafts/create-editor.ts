@@ -1,24 +1,25 @@
-import { t } from "../../i18n.ts";
-import { showFailure } from "../open-update.ts";
-import { SpookTooOld } from "../too-old.ts";
-import { captureScene } from "./scene-capture-editor.ts";
-import { prepareBlueprint } from "../blueprints/create.ts";
-import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
   commands,
-  Selection,
-  window,
   type ExtensionContext,
+  Selection,
   type TextDocument,
+  window,
 } from "vscode";
+
+import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { prepareBlueprint } from "../blueprints/create.ts";
+import { showFailure } from "../open-update.ts";
+import { SpookTooOld } from "../too-old.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
 import type {
   ExplorerCategory,
   ExplorerFolder,
 } from "../workspace/explorer-model.ts";
-import { homeName } from "../../connection/home-name.ts";
-import type { Remote } from "../../connection/session.ts";
-import type { Draft, DocumentKind, PendingCategory } from "./draft.ts";
 import { canCreate } from "./create.ts";
+import type { DocumentKind, Draft, PendingCategory } from "./draft.ts";
+import { captureScene } from "./scene-capture-editor.ts";
 import { starter } from "./starter.ts";
 
 type Target = ExplorerFolder | ExplorerCategory;

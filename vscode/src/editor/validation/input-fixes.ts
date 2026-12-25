@@ -1,46 +1,47 @@
+import {
+  CodeAction,
+  type CodeActionContext,
+  CodeActionKind,
+  CodeActionTriggerKind,
+  type Diagnostic,
+  languages,
+  Range,
+  SnippetString,
+  SnippetTextEdit,
+  type TextDocument,
+  WorkspaceEdit,
+} from "vscode";
+
 import { t } from "../../i18n.ts";
-import { display } from "../explore/inspection/attributes.ts";
+import type { BlueprintKind } from "../blueprints/catalog.ts";
+import { instanceCatalog } from "../blueprints/instance.ts";
+import { blueprintIssues } from "../blueprints/issues.ts";
+import {
+  type CompletionSource,
+  type ResolveSource,
+  yamlSelector,
+} from "../completion/source.ts";
 import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
-import { durationProblems } from "./duration.ts";
+import {
+  sectionEditable,
+  type ValidationSection,
+} from "../configuration/sections.ts";
+import { display } from "../explore/inspection/attributes.ts";
+import type { HomeData } from "../home/home-data.ts";
 import {
   localScriptInputProblems,
   scriptInputProblems,
 } from "../scripts/input-check.ts";
 import { scriptInputEdit } from "../scripts/input-edit.ts";
 import { callProblems } from "../templates/calls/problems.ts";
+import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkCapabilities } from "./capabilities/check.ts";
-import {
-  CodeAction,
-  CodeActionKind,
-  CodeActionTriggerKind,
-  languages,
-  Range,
-  SnippetString,
-  SnippetTextEdit,
-  WorkspaceEdit,
-  type CodeActionContext,
-  type Diagnostic,
-  type TextDocument,
-} from "vscode";
-import {
-  yamlSelector,
-  type CompletionSource,
-  type ResolveSource,
-} from "../completion/source.ts";
+import { durationProblems } from "./duration.ts";
 import {
   configurationInputProblems,
   inputProblems,
   schemasFor,
 } from "./input-problems.ts";
-import { blueprintIssues } from "../blueprints/issues.ts";
-import { instanceCatalog } from "../blueprints/instance.ts";
-import { checkActions, responseEdit } from "./action-issues.ts";
-import {
-  sectionEditable,
-  type ValidationSection,
-} from "../configuration/sections.ts";
-import type { BlueprintKind } from "../blueprints/catalog.ts";
-import type { HomeData } from "../home/home-data.ts";
 import { requiredInputs } from "./required-inputs.ts";
 
 function inputAdditions(

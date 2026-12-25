@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
+
+import type { Address } from "../../../src/connection/home.ts";
+import { detailHtml } from "../../../src/editor/diagnostics/detail.ts";
 import { parseRepairs } from "../../../src/editor/diagnostics/diagnostics-model.ts";
 import {
-  repairFlow,
   answers,
+  repairFlow,
 } from "../../../src/editor/diagnostics/repair-flow.ts";
 import { repairRequests } from "../../../src/protocol/repair-flow.ts";
-import { detailHtml } from "../../../src/editor/diagnostics/detail.ts";
 import { useMedia, webview } from "../../pages/pages.ts";
 
 useMedia();
@@ -79,7 +80,7 @@ test("menu and form use the registry owner, reject forged choices and preserve t
   );
   assert.match(html, /Enabled/);
   assert.doesNotMatch(html, /<img|<script> settings/);
-  assert.throws(() => answers(step!.fields!, ["9", true, "b", ""]));
+  assert.throws(() => answers(step.fields!, ["9", true, "b", ""]));
   const done = await flow.advance(["2", false, "b", ""]);
   assert.equal(done?.description, "Manage this in Settings");
   assert.deepEqual(calls, [

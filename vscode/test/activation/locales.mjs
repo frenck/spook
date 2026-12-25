@@ -1,16 +1,17 @@
 // Exercise the packaged extension with VS Code's locale loader, isolated from
 // user profiles. The empty core language pack leaves VS Code's own UI English.
-import { runTests, downloadAndUnzipVSCode } from "@vscode/test-electron";
 import { execFileSync } from "node:child_process";
 import {
-  mkdtempSync,
-  writeFileSync,
   mkdirSync,
-  rmSync,
+  mkdtempSync,
   realpathSync,
+  rmSync,
+  writeFileSync,
 } from "node:fs";
-import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 const version = process.env.SPOOK_CODE_VERSION ?? "1.151.1";
 const executable =
   process.env.SPOOK_CODE_EXECUTABLE ??

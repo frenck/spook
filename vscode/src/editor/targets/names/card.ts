@@ -1,11 +1,12 @@
 import { MarkdownString } from "vscode";
-import { awayNotice, type Away } from "../../../connection/away.ts";
+
+import { type Away, awayNotice } from "../../../connection/away.ts";
 import { compareNames, countText, t } from "../../../i18n.ts";
 import { compact } from "../../hover/hover-card.ts";
 import { countWords, type Reached } from "../reach/words.ts";
-import type { TargetPlace } from "./place.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { Target, TargetKind } from "../target-registry.ts";
+import type { TargetPlace } from "./place.ts";
 
 type Registry = {
   lookup(kind: TargetKind, id: string): Pick<Target, "name"> | undefined;

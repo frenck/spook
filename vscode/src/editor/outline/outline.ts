@@ -1,32 +1,33 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   languages,
   Range,
-  window,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
   type TextDocumentContentChangeEvent,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { managedInputEntities } from "../blueprints/entity-inputs.ts";
-import { instance } from "../configuration/blueprints/inputs.ts";
 import {
-  yamlSelector,
   type CompletionSource,
   type ResolveSource,
+  yamlSelector,
 } from "../completion/source.ts";
-import { outlineStates } from "./states.ts";
-import { covers, outlineDocument, readContent, type Place } from "./content.ts";
+import { instance } from "../configuration/blueprints/inputs.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
+import { covers, outlineDocument, type Place, readContent } from "./content.ts";
+import { indexNodes, type Node, outlineNodes } from "./nodes.ts";
 import { problemGroup } from "./problems.ts";
-import { watchRuns, type RecentRun } from "./recent-runs.ts";
+import { type RecentRun, watchRuns } from "./recent-runs.ts";
 import { resolvedTargets } from "./resolved-targets.ts";
-import { indexNodes, outlineNodes, type Node } from "./nodes.ts";
+import { outlineStates } from "./states.ts";
 import { createOutlineView, revealCommand } from "./view.ts";
 
 // Typing and moving the cursor settle before the YAML is read again.

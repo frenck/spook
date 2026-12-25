@@ -1,5 +1,6 @@
-import { scheduleCondition } from "./schedule-condition.ts";
 import type { YAMLMap } from "yaml";
+
+import { scheduleCondition } from "./schedule-condition.ts";
 import {
   duration,
   entity,

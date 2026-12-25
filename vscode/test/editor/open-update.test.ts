@@ -1,14 +1,15 @@
-import { useDutch } from "../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Remote } from "../../src/connection/session.ts";
 import {
+  type Feature,
   requireSpook,
   SpookTooOld,
   tooOldMessage,
-  type Feature,
 } from "../../src/editor/too-old.ts";
+import { useDutch } from "../dutch.ts";
 
 const api =
   "data:text/javascript,export const commands={},window={},workspace={},env={},Uri={parse:value=>value}";

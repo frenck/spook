@@ -2,8 +2,8 @@ import {
   isMap,
   isNode,
   isSeq,
-  visit,
   type Node,
+  visit,
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";

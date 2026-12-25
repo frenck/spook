@@ -1,7 +1,8 @@
-import { t } from "../i18n.ts";
 import { CancellationTokenSource, window, workspace } from "vscode";
+
 import type { Address } from "../connection/home.ts";
 import { manualToken } from "../connection/manual-token.ts";
+import { t } from "../i18n.ts";
 
 // The browser's loopback interface is not the app container's. Never send
 // an OAuth redirect or the Supervisor credential through an ingress URL.

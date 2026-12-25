@@ -1,11 +1,12 @@
-import { t } from "../../../i18n.ts";
 import { isScalar, type Scalar, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
-import { nestedSchema } from "./selector-nested.ts";
 import { selectorHelp } from "./selector-help.ts";
+import { nestedSchema } from "./selector-nested.ts";
 import {
-  selectorLevels,
   type SelectorLevel,
+  selectorLevels,
   type SelectorScope,
 } from "./selector-position.ts";
 import { selectorValues } from "./selector-values.ts";

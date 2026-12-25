@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { entityUses } from "../explore/entity-at.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";

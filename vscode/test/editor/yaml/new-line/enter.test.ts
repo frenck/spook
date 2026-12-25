@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { nextLine } from "../../../../src/editor/yaml/new-line/enter.ts";
 import {
   loadTyping,
   memento,
   openEditor,
-  settings,
   type Options as EditorOptions,
+  settings,
 } from "../typing-editor.ts";
 
 const { registerDashes, startsLines } = await loadTyping(

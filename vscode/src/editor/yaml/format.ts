@@ -4,10 +4,11 @@ import {
   isPair,
   isScalar,
   isSeq,
+  type Node,
   parseDocument,
   visit,
-  type Node,
 } from "yaml";
+
 import { referenceTags } from "../configuration/tags.ts";
 
 type Mode = "draft" | "configuration" | "fragment";

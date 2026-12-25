@@ -1,9 +1,10 @@
-import { t } from "../../i18n.ts";
 import type { YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { ruleList, timeUnit, weekdayNames, weekdays } from "./rule-format.ts";
 import { clock, offsetSeconds } from "./schedule-trigger.ts";
 import { scalar, validKeys, values } from "./state-config.ts";
-import { ruleList, timeUnit, weekdays, weekdayNames } from "./rule-format.ts";
 
 function fields(condition: unknown) {
   if (condition === "time") return ["condition", "after", "before", "weekday"];

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { firstOf } from "../../src/editor/first-of.ts";
 
 test("a short list says how many lines it leaves out", () => {

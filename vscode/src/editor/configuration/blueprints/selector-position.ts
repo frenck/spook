@@ -6,6 +6,7 @@ import {
   type Scalar,
   type YAMLMap,
 } from "yaml";
+
 import { nestedOption, selectorType, type Shape } from "./selector-nested.ts";
 
 export type SelectorScope = "blueprint" | "script";

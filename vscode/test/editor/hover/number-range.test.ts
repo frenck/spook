@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { numberRange } from "../../../src/editor/hover/number-range.ts";
 
 test("hover includes the full sign, integer and fractional parts of a plain YAML number", () => {

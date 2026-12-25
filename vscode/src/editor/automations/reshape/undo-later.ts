@@ -1,4 +1,5 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
+
 import type { DocumentKind } from "../../drafts/draft.ts";
 import type { Rows } from "../../yaml/selected-rows.ts";
 import { triggerSlots } from "../automation-rows.ts";

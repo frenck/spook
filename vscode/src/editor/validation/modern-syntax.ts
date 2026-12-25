@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, visit, type YAMLMap } from "yaml";
-import { cleanupRoots } from "../cleanup/roots.ts";
+
+import { t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
+import { cleanupRoots } from "../cleanup/roots.ts";
 import {
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
-import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { Finding } from "./validation.ts";
 

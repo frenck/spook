@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import {
-  rewrites,
   type Form,
+  rewrites,
 } from "../../../../src/editor/yaml/rewrite/plan.ts";
 
 // The cursor is at ¦. Every result has to read the same as the original.

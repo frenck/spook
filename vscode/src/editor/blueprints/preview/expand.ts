@@ -1,9 +1,10 @@
-import { t } from "../../../i18n.ts";
 import { isAlias, isPair, isScalar, parseDocument, visit } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
-import { inputsOf, type BlueprintKind } from "../catalog.ts";
-import { resolvedInputs } from "../visibility.ts";
 import { yamlText } from "../../yaml/write.ts";
+import { type BlueprintKind, inputsOf } from "../catalog.ts";
+import { resolvedInputs } from "../visibility.ts";
 
 class PreviewError extends Error {}
 

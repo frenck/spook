@@ -1,4 +1,5 @@
 import type { Memento } from "vscode";
+
 import { writeDown } from "../written.ts";
 
 // Two homes that turned out to be one keep one key. Workspaces can still have

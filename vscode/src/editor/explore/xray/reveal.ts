@@ -1,5 +1,6 @@
+import { Range, type TextDocument, ViewColumn, window } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { Range, ViewColumn, window, type TextDocument } from "vscode";
 import type { DocumentRef } from "../../drafts/draft.ts";
 import { evidenceRanges } from "./evidence.ts";
 import type { Focus } from "./relationships.ts";

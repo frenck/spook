@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
 import { commands, env, Uri, window } from "vscode";
+
 import { browserHome } from "../../connection/browser.ts";
 import { editorLink } from "../../connection/entity-link.ts";
+import { t } from "../../i18n.ts";
 import type { DocumentRef, EditorAPI } from "../drafts/draft.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { reportError } from "./document-commands.ts";

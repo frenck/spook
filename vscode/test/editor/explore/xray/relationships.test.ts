@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
+import { readXray } from "../../../../src/editor/explore/xray/relationships.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
-import { readXray } from "../../../../src/editor/explore/xray/relationships.ts";
 
 const lamp = "light.hall";
 const hub = "a".repeat(32);

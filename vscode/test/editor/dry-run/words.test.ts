@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Reason } from "../../../src/editor/dry-run/facts.ts";
 import { reason } from "../../../src/editor/dry-run/read-answer.ts";
 import {

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import {
+  type Block,
   selectedSteps,
   wrapSteps,
-  type Block,
 } from "../../../../src/editor/automations/wrap/steps.ts";
 
 // « and » mark the selection, ¦ where the cursor ends up.

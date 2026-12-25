@@ -1,4 +1,4 @@
-import { isAlias, isNode, isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isAlias, isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 // Each group needs one of its keys. Use the same groups to rank suggestions
 // and to diagnose missing settings after checking the actual card.

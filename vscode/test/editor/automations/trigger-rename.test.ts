@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import { sections } from "../../../src/editor/configuration/sections.ts";
+
 import {
   configurationTriggers,
   triggerAt,
@@ -10,6 +11,7 @@ import {
   planTriggerRename,
   triggerIdText,
 } from "../../../src/editor/automations/trigger-rename.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 
 const source = `alias: motion 🌙
 triggers:

@@ -1,8 +1,9 @@
 import { isNode, isScalar } from "yaml";
+
 import { integrationMaps } from "./package-scope.ts";
 import { blueprintDomain } from "./paths.ts";
+import { type ConfigurationDocument, configurationYaml } from "./sections.ts";
 import type { ConfigurationSource } from "./workspace.ts";
-import { configurationYaml, type ConfigurationDocument } from "./sections.ts";
 
 type Topic = "automation" | "script" | "template" | "scene";
 

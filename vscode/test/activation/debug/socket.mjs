@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+
 import WebSocket from "ws";
 
 // Breakpoint events can precede command replies, and two branches can pause

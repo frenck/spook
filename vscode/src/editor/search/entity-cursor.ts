@@ -1,4 +1,5 @@
-import { workspace, type Position, type TextDocument, type Uri } from "vscode";
+import { type Position, type TextDocument, type Uri, workspace } from "vscode";
+
 import { completionPosition } from "../completion/action-position.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";

@@ -1,8 +1,9 @@
-import { t } from "../i18n.ts";
-import { window, type ExtensionContext } from "vscode";
-import type { Remote } from "./session.ts";
+import { type ExtensionContext, window } from "vscode";
+
 import type { DocumentRef } from "../editor/drafts/draft.ts";
+import { t } from "../i18n.ts";
 import { mapping } from "../protocol/values.ts";
+import type { Remote } from "./session.ts";
 
 // Where in the saved configuration something is written, and how.
 export type SavedPlace = { path: (string | number)[]; text: string };

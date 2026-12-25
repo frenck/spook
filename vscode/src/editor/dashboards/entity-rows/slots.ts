@@ -1,10 +1,11 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { rows } from "../../automations/automation-rows.ts";
 import { cardSlots } from "../card-position.ts";
 import { cardTypes } from "../card-types.ts";
 import { filterFields, rowFields } from "./fields.ts";
 
-export type RowSlot = {
+type RowSlot = {
   map: YAMLMap;
   kind: string;
   card?: string;

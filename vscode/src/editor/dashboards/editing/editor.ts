@@ -1,4 +1,3 @@
-import { t } from "../../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -8,13 +7,15 @@ import {
   languages,
   Range,
   Selection,
-  window,
   type TextDocument,
+  window,
 } from "vscode";
-import { cardTransfer } from "./transfer.ts";
-import type { registerDashboardReview } from "./review.ts";
-import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+
+import { t } from "../../../i18n.ts";
+import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { cardAt } from "./cards.ts";
+import type { registerDashboardReview } from "./review.ts";
+import { cardTransfer } from "./transfer.ts";
 
 const actions = {
   moveTo: ["spook.moveDashboardCardTo", "Move Card To…"],

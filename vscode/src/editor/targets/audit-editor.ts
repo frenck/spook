@@ -1,19 +1,20 @@
-import { countText, t } from "../../i18n.ts";
-import { showFailure } from "../open-update.ts";
-import { SpookTooOld } from "../too-old.ts";
 import {
   commands,
   ProgressLocation,
+  type QuickPickItem,
   QuickPickItemKind,
   Range,
   window,
-  type QuickPickItem,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { countText, t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { showFailure } from "../open-update.ts";
 import { readFiles } from "../search/home-search.ts";
 import type { registerSearch } from "../search/search-editor.ts";
+import { SpookTooOld } from "../too-old.ts";
 import { knowsIgnored, readIgnored } from "./ignore/read-ignored.ts";
 import { auditedItem, auditTargets, type Finding } from "./target-audit.ts";
 import { needsRepair } from "./target-health.ts";

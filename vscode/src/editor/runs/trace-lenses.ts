@@ -1,4 +1,5 @@
-import { CodeLens, workspace, type TextDocument } from "vscode";
+import { CodeLens, type TextDocument, workspace } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { homeClockNotice } from "../home-time.ts";
 import { practiceHome } from "../practice/hallway.ts";

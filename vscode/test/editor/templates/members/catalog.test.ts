@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import {
-  members,
   memberCard,
+  members,
 } from "../../../../src/editor/templates/members/catalog.ts";
 import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";
 
@@ -57,18 +58,18 @@ test("loop and assignment locals expire at the end of their Jinja scope", async 
   const inside = expression(prefix + "{{ loop.⌖ }}");
   assert.deepEqual(inside.position?.path, ["loop"]);
   assert.deepEqual(
-    [...inside.position!.locals!.keys()],
+    [...inside.position.locals!.keys()],
     ["room", "loop", "trigger", "count"],
   );
   const names = await members(
     { text: inside.text, start: 0, current: () => true },
-    inside.position!.start,
+    inside.position.start,
     ["loop"],
   );
   assert.ok(names.some((m) => m.name === "index0"));
   const after = expression(prefix + "{% endfor %}{{ trigger.⌖ }}");
   assert.deepEqual(after.position?.path, ["trigger"]);
-  assert.deepEqual([...after.position!.locals!.keys()], ["room"]);
+  assert.deepEqual([...after.position.locals!.keys()], ["room"]);
 });
 
 test("live entity cards use a section-relative cursor and no other home data", async () => {

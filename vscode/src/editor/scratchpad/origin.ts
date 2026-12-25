@@ -3,17 +3,18 @@ import {
   env,
   EventEmitter,
   Range,
+  type TextDocument,
+  type TextDocumentChangeEvent,
   Uri,
   ViewColumn,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
-  type TextDocumentChangeEvent,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { tabUri } from "./files.ts";
-import { lookFor, writeAt, type Place } from "./place.ts";
+import { lookFor, type Place, writeAt } from "./place.ts";
 
 // Where the template of a scratch comes from. Only in memory: it holds a piece
 // of somebody's configuration.
@@ -29,10 +30,7 @@ const placeScheme = "spook-scratch-place";
 
 // What is typed around a template moves it. What is typed in it does not: then
 // it is looked for, and it turns out to be something else.
-export function moved(
-  place: Place,
-  { contentChanges }: TextDocumentChangeEvent,
-) {
+function moved(place: Place, { contentChanges }: TextDocumentChangeEvent) {
   let { start } = place;
   for (const { rangeOffset, rangeLength, text } of [...contentChanges].sort(
     (a, b) => b.rangeOffset - a.rangeOffset,
@@ -240,5 +238,3 @@ export function origins() {
     },
   };
 }
-
-export type Origins = ReturnType<typeof origins>;

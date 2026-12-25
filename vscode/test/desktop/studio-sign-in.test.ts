@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { CancellationToken, InputBoxOptions } from "vscode";
+
+import type { Address } from "../../src/connection/home.ts";
 
 const api =
   "data:text/javascript," +

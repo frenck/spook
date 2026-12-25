@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
 import {
   loadTyping,
   memento,
   openEditor,
-  settings,
   type Options,
+  settings,
 } from "../../yaml/typing-editor.ts";
 
 const { closesBlocks } = await loadTyping(

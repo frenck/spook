@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import manifest from "../../../package.json" with { type: "json" };
+
 import type { ExtensionContext } from "vscode";
+
+import manifest from "../../../package.json" with { type: "json" };
 
 const api =
   "data:text/javascript," +

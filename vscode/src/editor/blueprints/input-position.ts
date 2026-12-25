@@ -2,17 +2,18 @@ import {
   isMap,
   isScalar,
   isSeq,
-  parseDocument,
   type Pair,
+  parseDocument,
   type YAMLMap,
 } from "yaml";
+
 import { targetFields } from "../targets/target-position.ts";
 
 export type TargetField = (typeof targetFields)[number];
 
 // Where a probe landed below an input of the use_blueprint at the document
 // root: a list item of the input, or the key or value of a target field.
-export type InputSpot = {
+type InputSpot = {
   input: string;
   field?: TargetField;
   list: boolean;

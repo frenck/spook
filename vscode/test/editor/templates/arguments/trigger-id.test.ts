@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { argumentChoices } from "../../../../src/editor/templates/arguments/choices.ts";
 import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
 import { jinjaPosition } from "../../../../src/editor/templates/template-position.ts";

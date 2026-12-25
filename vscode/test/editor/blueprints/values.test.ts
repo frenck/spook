@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
 import { blueprintValueIssues } from "../../../src/editor/blueprints/values.ts";
 

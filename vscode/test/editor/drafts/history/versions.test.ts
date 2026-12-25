@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../../dutch.ts";
+
+import manifest from "../../../../package.nls.json" with { type: "json" };
 import {
   changesBetween,
   changesText,
@@ -9,14 +10,14 @@ import {
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import {
   diskLimits,
+  type HistoryItem,
   memoryLimits,
   overLimit,
+  type Version,
   versionLimit,
   withoutRepeats,
-  type HistoryItem,
-  type Version,
 } from "../../../../src/editor/drafts/history/versions.ts";
-import manifest from "../../../../package.nls.json" with { type: "json" };
+import { useDutch } from "../../../dutch.ts";
 
 const home = "https://house.example/";
 const item = (key: string, address = home): HistoryItem => ({

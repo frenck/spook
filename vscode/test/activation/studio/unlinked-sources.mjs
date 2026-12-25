@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { withSocket } from "../web/home/dashboard.mjs";
+
 import { runCommand } from "../palette.mjs";
+import { withSocket } from "../web/home/dashboard.mjs";
 
 export async function checkUnlinkedSources(page, home, config) {
   // Read the home directly. A cached picker could hide a new dashboard,

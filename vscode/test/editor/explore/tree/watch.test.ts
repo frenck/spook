@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import {
   clearEntityWatches,

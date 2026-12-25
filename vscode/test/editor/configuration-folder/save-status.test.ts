@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
-import type { ExtensionContext } from "vscode";
 
 const api =
   "data:text/javascript," +
@@ -64,7 +63,7 @@ async function host(files: Record<string, unknown> = {}) {
   workspace.getConfiguration = () => ({
     get: (key: string, fallback: unknown) => files[key] ?? fallback,
   });
-  studioSaveStatus({ subscriptions: [] } as unknown as ExtensionContext);
+  studioSaveStatus({ subscriptions: [] });
   await settle();
   return {
     status,

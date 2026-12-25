@@ -6,23 +6,24 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+
 import {
   conditionKeys,
   stepKeys,
   triggerKeys,
 } from "../../automations/step-keys.ts";
 import type { CompletionSource } from "../../completion/source.ts";
-import { partSlot, type PartSlot } from "../../dashboards/card-first/slot.ts";
+import { type PartSlot, partSlot } from "../../dashboards/card-first/slot.ts";
 import {
-  targetSlot,
   type TargetSlot,
+  targetSlot,
 } from "../../target-insertion/target-slot.ts";
 import { configurationSyntaxFixes } from "../../validation/modern-syntax.ts";
 import { missingQuotes } from "../write.ts";
-import { copiedYaml, inner, withoutKey, type Copied } from "./copied.ts";
+import { type Copied, copiedYaml, inner, withoutKey } from "./copied.ts";
 
 type Source = Pick<CompletionSource, "text" | "kind">;
-export type Paste = { start: number; end: number; text: string };
+type Paste = { start: number; end: number; text: string };
 
 // These hold the rows of one kind. Copied along, they are one level too many.
 const wrappers = {

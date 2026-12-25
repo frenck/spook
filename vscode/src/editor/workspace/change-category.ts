@@ -1,12 +1,13 @@
-import { compareText, t } from "../../i18n.ts";
-import { showFailure } from "../open-update.ts";
-import { requireSpook } from "../too-old.ts";
-import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import { commands, type ExtensionContext, type Uri, window } from "vscode";
+
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { compareText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
+import { showFailure } from "../open-update.ts";
+import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 import { registryChangeError, registryTarget } from "./registry-change.ts";
 

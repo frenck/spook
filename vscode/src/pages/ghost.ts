@@ -1,4 +1,5 @@
 import type { Uri, Webview } from "vscode";
+
 import { escape } from "../webview-text.ts";
 
 // How Spook feels, by what a page has to say. There is no face for what went

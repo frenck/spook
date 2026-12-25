@@ -1,11 +1,12 @@
-import { countText, t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, visit } from "yaml";
-import { placeholders } from "../configuration/tags.ts";
+
+import { countText, t } from "../../i18n.ts";
 import type { Section } from "../configuration/sections.ts";
+import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HoverCard } from "../hover/hover-card.ts";
-import { returnedVariables } from "./response-variable.ts";
 import { templateNames } from "../templates/template-names.ts";
+import { returnedVariables } from "./response-variable.ts";
 import { variableDeclarations, variablesIn } from "./variable-scope.ts";
 
 type Span = { start: number; end: number };

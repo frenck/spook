@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../dutch.ts";
-import { sections } from "../../../src/editor/configuration/sections.ts";
+
 import {
   configurationTriggers,
-  triggerAt,
   triggerAlternatives,
+  triggerAt,
   triggerCard,
   triggerGroups,
-  triggerProblem,
   triggerOptions,
+  triggerProblem,
 } from "../../../src/editor/automations/trigger-groups.ts";
 import { triggerIds } from "../../../src/editor/automations/trigger-ids.ts";
 import { triggerLocations } from "../../../src/editor/automations/trigger-navigation.ts";
 import { platformPosition } from "../../../src/editor/completion/platform-position.ts";
+import { sections } from "../../../src/editor/configuration/sections.ts";
+import { useDutch } from "../../dutch.ts";
 
 const source = `triggers:
   - trigger: event

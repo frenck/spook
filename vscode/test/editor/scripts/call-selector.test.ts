@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { scriptCallSelector } from "../../../src/editor/scripts/call-selector.ts";
 
 function inspect(yaml: string) {

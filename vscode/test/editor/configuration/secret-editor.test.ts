@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { inspect } from "node:util";
 import test from "node:test";
+import { inspect } from "node:util";
+
 import type { TextDocument, WorkspaceFolder } from "vscode";
+
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 

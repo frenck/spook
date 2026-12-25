@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+
 import {
   type ConfigurationDocument,
   configurationYaml,

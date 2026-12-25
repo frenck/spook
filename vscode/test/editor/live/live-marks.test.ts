@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Indicator } from "../../../src/editor/live/live-draft.ts";
 import {
   liveFeedback,
-  liveMarks,
   type LiveMarkOptions,
+  liveMarks,
 } from "../../../src/editor/live/live-marks.ts";
 
 const options: LiveMarkOptions = {

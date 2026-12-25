@@ -1,6 +1,7 @@
-import type { Scope } from "../home/platform-data.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { Scope } from "../home/platform-data.ts";
 
 export type Section =
   | "root"

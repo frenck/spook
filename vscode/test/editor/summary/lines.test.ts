@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { changesText } from "../../../src/editor/drafts/history/changes.ts";
 import { entityCatalog } from "../../../src/editor/home/entities.ts";
 import {
+  type Known,
   needsHome,
   summaryOf,
-  type Known,
 } from "../../../src/editor/summary/lines.ts";
 import {
   changesOf,
   readVersion,
   type Shape,
 } from "../../../src/editor/summary/version.ts";
-import { changesText } from "../../../src/editor/drafts/history/changes.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
 type Row = Record<string, unknown> & { id: string };

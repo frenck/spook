@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+
 import type { WorkspaceFolder } from "vscode";
 
 // Load the real configuration commands against a small in-memory VS Code API.

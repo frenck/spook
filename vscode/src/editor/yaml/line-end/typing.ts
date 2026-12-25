@@ -1,10 +1,12 @@
-import { workspace, type TextDocument } from "vscode";
+import { type TextDocument, workspace } from "vscode";
+
 import type { ResolveSource } from "../../completion/source.ts";
 import { isJinjaFile } from "../../templates/source.ts";
 import {
   comparesNumber,
   numberComparisons,
 } from "../../templates/writing/numbers.ts";
+import type { Edit } from "../spans.ts";
 import type { EnterHelp } from "../typing/after-enter.ts";
 import type { Change, OwnChanges } from "../typing/own-changes.ts";
 import {
@@ -13,7 +15,6 @@ import {
   quotedStates,
   WrittenQuotes,
 } from "./values.ts";
-import type { Edit } from "../spans.ts";
 
 // Write what Home Assistant expects once a line is done. Doing it any earlier
 // would get in the way of someone still typing.

@@ -1,8 +1,9 @@
-import { lazyDependencies, integrationCatalog } from "./lazy-dependencies.mjs";
-import { buildThemes } from "./themes/build.mjs";
+import { appendFile, copyFile, cp, readFile, rm } from "node:fs/promises";
+
 import { build } from "esbuild";
 
-import { appendFile, copyFile, cp, readFile, rm } from "node:fs/promises";
+import { integrationCatalog, lazyDependencies } from "./lazy-dependencies.mjs";
+import { buildThemes } from "./themes/build.mjs";
 
 for (const [entry, platform] of [
   ["desktop", "node"],

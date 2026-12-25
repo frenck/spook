@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+
 import { parse } from "yaml";
 
 const languages = ["de", "es", "fr", "it", "ja", "nl", "pt-br", "zh-cn"];

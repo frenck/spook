@@ -1,9 +1,9 @@
-import { t } from "../../i18n.ts";
 import translations from "../../../../custom_components/spook/translations/en.json" with { type: "json" };
+import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { Finds, Missing } from "../targets/ignore/missing.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { Finds, Missing } from "../targets/ignore/missing.ts";
 
 export const MAX_TEMPLATE_TEXT_LENGTH = 100_000;
 const messages: Record<string, string> =

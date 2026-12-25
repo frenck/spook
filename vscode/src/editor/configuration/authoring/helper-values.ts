@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import type { Section } from "./types.ts";
 
 const flags = ["true", "false"];

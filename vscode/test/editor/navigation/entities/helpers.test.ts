@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { helperDefinitions } from "../../../../src/editor/navigation/entities/helpers.ts";
 
 function definitions(text: string, area = "root", path = "configuration.yaml") {

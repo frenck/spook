@@ -1,4 +1,5 @@
 import { FileType, Uri, workspace } from "vscode";
+
 import { configuration, resolvePath } from "./paths.ts";
 import { folderOf } from "./workspace.ts";
 

@@ -1,6 +1,6 @@
 import { t } from "../../i18n.ts";
-import type { RunMatch } from "../runs/run-matches.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import type { RunMatch } from "../runs/run-matches.ts";
 import type { Content, Input, Place, Use } from "./content.ts";
 
 // What a row shows depends on the home, so the node only says what it is.
@@ -22,7 +22,7 @@ export type Node = {
 const dependencyDomains = new Set(["script", "automation"]);
 
 // Lines are counted by the editor, so the document that was read answers.
-export type LineOf = (offset: number) => number | undefined;
+type LineOf = (offset: number) => number | undefined;
 
 const icons = {
   group: "symbol-namespace",

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { chromium } from "playwright";
+
 import { fillPanel, localizedPages, openPanel } from "./panel-pages.mjs";
 
 const browser = await chromium.launch();

@@ -1,10 +1,10 @@
-import { isMap, isScalar, parseDocument, type Node, type YAMLMap } from "yaml";
+import { isMap, isScalar, type Node, parseDocument, type YAMLMap } from "yaml";
 
 import {
   configuration,
+  type ProjectFiles,
   projectPaths,
   resolvePath,
-  type ProjectFiles,
 } from "../paths.ts";
 
 // Why a lookup gave no file. Never carries text from the configuration: a
@@ -20,7 +20,7 @@ type DashboardSourceProblem =
   | "unsafe-filename"
   | "missing-file";
 
-export type DashboardSource =
+type DashboardSource =
   | { path: string; problem?: undefined }
   | { path?: undefined; problem: DashboardSourceProblem };
 

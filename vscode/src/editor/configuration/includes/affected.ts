@@ -1,4 +1,4 @@
-import { t, locale } from "../../../i18n.ts";
+import { locale, t } from "../../../i18n.ts";
 import { configuration, type Project } from "../project.ts";
 
 const displayLimit = 24;

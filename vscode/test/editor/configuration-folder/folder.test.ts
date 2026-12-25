@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { turns as quiet, waitFor } from "../../wait-for.ts";
 import { bytes, fakeHome, part, sha } from "./home.ts";
 import { mock, openWindow, overwrite, settle } from "./vscode.ts";
@@ -813,7 +814,7 @@ test("a browser that sends files over others gets a question first", async (t) =
 
     assert.match(said as string, /c\.txt stays as it was/);
     await pass(2_000);
-    assert.match(view.messages().at(-1)!, /did not arrive on Canal House: .*c/);
+    assert.match(view.messages().at(-1), /did not arrive on Canal House: .*c/);
   }
 });
 

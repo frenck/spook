@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { durationUnits } from "../../../src/editor/completion/duration-options.ts";
 
 test("an empty duration selector offers hours, minutes and seconds", () => {

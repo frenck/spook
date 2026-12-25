@@ -1,7 +1,7 @@
-import { fallbackDomainIcon } from "./domain-icons.ts";
+import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached } from "../home/cache.ts";
-import type { EditorClient } from "../../protocol/client.ts";
+import { fallbackDomainIcon } from "./domain-icons.ts";
 
 const aliases = new Set(["hass", "hassio", "hademo"]);
 const identifier = /^[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_-]{1,128}$/;

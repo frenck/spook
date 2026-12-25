@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { scriptIdentities } from "../../../../src/editor/scripts/identities.ts";
 import { stepChoices } from "../../../../src/editor/target-insertion/entity-first/more-steps.ts";

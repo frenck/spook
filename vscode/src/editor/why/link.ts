@@ -1,4 +1,5 @@
 import { MarkdownString } from "vscode";
+
 import type { HomeData } from "../home/home-data.ts";
 import { attributeHandle } from "../hover/attribute-link.ts";
 import { whyNotQuestion } from "./question.ts";

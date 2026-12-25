@@ -1,11 +1,11 @@
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
-  runs,
-  timestamp,
-  type Run,
-  type Step,
   type RecordedVisit,
+  type Run,
+  runs,
+  type Step,
+  timestamp,
 } from "./trace-data.ts";
 
 export type RunMatch = {
@@ -22,7 +22,7 @@ export type EntityMatch = RunMatch & {
   visitsLimited?: boolean;
   sharedContext?: boolean;
 };
-export type LinkedRun = RunMatch & {
+type LinkedRun = RunMatch & {
   relation: "caller" | "child";
   call: RecordedVisit;
 };

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as flush } from "node:timers/promises";
+
 import type { SecretStorage } from "vscode";
+
 import {
   canWatch,
   plainName,
-  templatePins,
   type TemplatePin,
+  templatePins,
 } from "../../../src/editor/watch/storage.ts";
 
 const home = "https://house.test/a/";

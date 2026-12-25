@@ -1,17 +1,18 @@
-import { t } from "../../i18n.ts";
-import { requireSpook } from "../too-old.ts";
 import {
   commands,
   env,
-  Uri,
-  window,
   type ExtensionContext,
   type TextDocument,
+  Uri,
+  window,
 } from "vscode";
-import type { Remote } from "../../connection/session.ts";
+
 import { browserHome } from "../../connection/browser.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { savedViewPath } from "../dashboards/dashboard-routes.ts";
-import { render, type Draft, type EditorAPI } from "../drafts/draft.ts";
+import { type Draft, type EditorAPI, render } from "../drafts/draft.ts";
+import { requireSpook } from "../too-old.ts";
 import { selectionSession } from "./selection-session.ts";
 
 export function registerInspection(

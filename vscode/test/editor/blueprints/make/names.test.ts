@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { detailsOf } from "../../../../src/editor/blueprints/make/details.ts";
 import { idOf } from "../../../../src/editor/blueprints/make/inputs.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";

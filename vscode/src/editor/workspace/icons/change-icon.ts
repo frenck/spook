@@ -1,22 +1,23 @@
-import { t } from "../../../i18n.ts";
-import { showFailure } from "../../open-update.ts";
-import { requireSpook } from "../../too-old.ts";
 import {
   commands,
-  window,
   type ExtensionContext,
   type TextDocument,
   type Uri,
+  window,
 } from "vscode";
+
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { Draft } from "../../drafts/draft.ts";
-import type { ExplorerFile } from "../explorer-model.ts";
-import { registryChangeError, registryTarget } from "../registry-change.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
-import { readDashboardIcon, changeDashboardIcon } from "./dashboard-icon.ts";
+import { showFailure } from "../../open-update.ts";
+import { requireSpook } from "../../too-old.ts";
+import type { ExplorerFile } from "../explorer-model.ts";
+import { registryChangeError, registryTarget } from "../registry-change.ts";
+import { changeDashboardIcon, readDashboardIcon } from "./dashboard-icon.ts";
 
 export async function pickDashboardIcon(
   doc: TextDocument,

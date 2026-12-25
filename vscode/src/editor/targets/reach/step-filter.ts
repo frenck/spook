@@ -1,7 +1,7 @@
 import { mapping } from "../../../protocol/values.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
-import { entityDomains, type Entity } from "../../home/entities.ts";
 import { whileTyping } from "../../home/cache.ts";
+import { type Entity, entityDomains } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch, type Match } from "../entity-filter.ts";
 import type { TargetStep } from "../target-references.ts";

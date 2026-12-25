@@ -1,8 +1,8 @@
 import { countText, listText, t } from "../../i18n.ts";
+import { display } from "../explore/inspection/attributes.ts";
 import { plain, type Speaker } from "../why/speaker.ts";
 import type { Row, Story } from "../why/story.ts";
-import { display } from "../explore/inspection/attributes.ts";
-import { placeOf, type DryRunAnswer, type Reason, type Run } from "./facts.ts";
+import { type DryRunAnswer, placeOf, type Reason, type Run } from "./facts.ts";
 import { effects, runRows } from "./rows.ts";
 import { stepWords } from "./step-words.ts";
 import type { Pretended, Told } from "./told.ts";

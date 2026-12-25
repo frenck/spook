@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import type { Memento } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { writeDown } from "../../written.ts";
 import type { DocumentRef } from "../drafts/draft.ts";

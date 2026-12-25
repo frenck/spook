@@ -1,5 +1,7 @@
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
 import { expect } from "playwright/test";
+
 import { runCommand } from "../palette.mjs";
 
 // Browser smoke is open after checkEditors. Leave it open, with its original

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { partChoices } from "../../../../src/editor/dashboards/card-first/choices.ts";
 import { partSlot } from "../../../../src/editor/dashboards/card-first/slot.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";

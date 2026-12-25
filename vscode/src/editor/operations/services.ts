@@ -1,5 +1,5 @@
 import type { Remote } from "../../connection/session.ts";
-import { reloadTargets, type ReloadTarget } from "./reloads.ts";
+import { type ReloadTarget, reloadTargets } from "./reloads.ts";
 
 // Every operation here is a plain Home Assistant service call over the
 // `call_service` command. Home Assistant answers a blocking call once its

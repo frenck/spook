@@ -1,16 +1,17 @@
-import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
-import { resolvePath } from "../../../src/editor/configuration/paths.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { resolvePath } from "../../../src/editor/configuration/paths.ts";
 import {
   configuration,
-  project,
   type ParsedFile,
+  project,
 } from "../../../src/editor/configuration/project.ts";
 import {
-  scalarText,
   readTags,
+  scalarText,
 } from "../../../src/editor/configuration/tags.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
 function fixture(
   files: Record<string, string>,

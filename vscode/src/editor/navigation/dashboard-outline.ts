@@ -1,6 +1,7 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { t } from "../../i18n.ts";
-import { outlineItem, type OutlineItem } from "./outline-item.ts";
+import { type OutlineItem, outlineItem } from "./outline-item.ts";
 
 type Part = "view" | "section" | "card" | "badge" | "entity";
 

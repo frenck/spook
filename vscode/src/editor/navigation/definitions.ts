@@ -1,24 +1,18 @@
-import { scriptFieldRange } from "../scripts/field-range.ts";
-import { scriptCallSites } from "../scripts/input-sites.ts";
-import { directScript } from "../scripts/identities.ts";
 import {
+  type ExtensionContext,
   languages,
   Location,
   Position,
   Range,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import {
-  entityReference,
-  type DocumentKind,
-  type DocumentRef,
-  type EditorAPI,
-} from "../drafts/draft.ts";
-import type { DraftFiles } from "../workspace/draft-files.ts";
-import type { HomeData } from "../home/home-data.ts";
+  completionPosition,
+  documentReference,
+} from "../completion/action-position.ts";
 import {
   dashboardLocation,
   openDashboards,
@@ -26,10 +20,17 @@ import {
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { dashboardLinkAt } from "../dashboards/dashboard-routes.ts";
 import {
-  completionPosition,
-  documentReference,
-} from "../completion/action-position.ts";
+  type DocumentKind,
+  type DocumentRef,
+  type EditorAPI,
+  entityReference,
+} from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { scriptFieldRange } from "../scripts/field-range.ts";
+import { directScript } from "../scripts/identities.ts";
+import { scriptCallSites } from "../scripts/input-sites.ts";
 import { registerVariableTools } from "../variables/variable-tools.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
 
 function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
   if (kind === "dashboard" || kind === "scene" || !text.includes("script."))

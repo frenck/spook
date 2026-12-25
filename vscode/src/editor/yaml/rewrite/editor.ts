@@ -1,21 +1,22 @@
 import {
   CodeAction,
+  type CodeActionContext,
   CodeActionKind,
   CodeActionTriggerKind,
+  type Disposable,
   languages,
   Range,
+  type TextDocument,
   window,
   WorkspaceEdit,
-  type CodeActionContext,
-  type Disposable,
-  type TextDocument,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
-import { rewrites, type Form } from "./plan.ts";
-import { tabInLead, withoutTabs } from "./tabs.ts";
 import { rangeOf } from "../ranges.ts";
+import { type Form, rewrites } from "./plan.ts";
+import { tabInLead, withoutTabs } from "./tabs.ts";
 
 function title(form: Form) {
   switch (form) {

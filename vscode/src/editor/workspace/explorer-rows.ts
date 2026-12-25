@@ -1,5 +1,6 @@
 import { ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
-import { wasState, type Away } from "../../connection/away.ts";
+
+import { type Away, wasState } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { canCreate } from "../drafts/create.ts";

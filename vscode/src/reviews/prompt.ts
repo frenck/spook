@@ -1,14 +1,15 @@
-import { t } from "../i18n.ts";
-import { referral } from "../referral.ts";
 import {
   env,
+  type ExtensionContext,
   ExtensionMode,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
+import { t } from "../i18n.ts";
+import { referral } from "../referral.ts";
 import { advance, dismissed } from "./eligibility.ts";
 
 const key = "spook.marketplaceReview";

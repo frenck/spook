@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
 
 const stub =

@@ -1,8 +1,9 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chooseFix, reviewFix } from "../review.mjs";
+
 import { installBlueprint } from "../hallway/blueprint-home.mjs";
 import { closeFile, openFile, revertFile } from "../palette.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 
 const instance = "motion-instance.yaml";
 const definition = "motion-source.yaml";

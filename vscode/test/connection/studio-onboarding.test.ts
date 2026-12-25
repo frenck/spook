@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import test, { type TestContext } from "node:test";
 import { join } from "node:path";
+import test, { type TestContext } from "node:test";
+
 import { build } from "esbuild";
 import type { ExtensionContext } from "vscode";
+
 import { studioHome } from "../../src/connection/home.ts";
 import { homeName } from "../../src/connection/home-name.ts";
 import { studioConnection, studioFlow } from "../../src/desktop/studio.ts";
@@ -372,7 +374,7 @@ for (const spook of ["missing", "unconfigured"] as const) {
     const connecting = h.select();
     await flush();
     assert.equal(h.questions.length, 1);
-    h.disconnect();
+    void h.disconnect();
     answer();
     assert.equal(await connecting, undefined);
     await flush();

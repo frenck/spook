@@ -1,4 +1,5 @@
 import { isMap, parseDocument, visit } from "yaml";
+
 import { placeholders } from "../configuration/tags.ts";
 import { scopedTriggers } from "../templates/members/trigger.ts";
 import { triggerLiterals } from "../templates/template-position.ts";

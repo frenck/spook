@@ -1,4 +1,5 @@
 import { expect } from "playwright/test";
+
 import { moveTo, openFile, revertFile } from "../palette.mjs";
 
 // A revert puts back the end of a file with a line break. That looks like Enter

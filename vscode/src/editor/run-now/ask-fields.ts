@@ -1,26 +1,27 @@
 import {
   InputBoxValidationSeverity,
-  QuickInputButtons,
-  ThemeIcon,
-  window,
   type QuickInput,
   type QuickInputButton,
+  QuickInputButtons,
   type QuickPickItem,
+  ThemeIcon,
+  window,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { selectorKind } from "../completion/action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
+  type Choice,
   fieldChoices,
   fieldHint,
+  type Given,
   isTemplate,
   pickedChoice,
   readField,
+  type ScriptField,
   startText,
   valueLines,
-  type Choice,
-  type Given,
-  type ScriptField,
 } from "./fields.ts";
 
 // What somebody did in the box of one field, to find it that way again when

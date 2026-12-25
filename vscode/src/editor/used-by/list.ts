@@ -1,9 +1,10 @@
 import {
   commands,
+  type QuickPickItem,
   QuickPickItemKind,
   window,
-  type QuickPickItem,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { User } from "./count.ts";
 import type { Finding } from "./gather.ts";

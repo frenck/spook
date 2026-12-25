@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import { homeData } from "../../../src/editor/home/home-data.ts";
-import { structurePosition } from "../../../src/editor/completion/structure-position.ts";
+
 import {
   structureCatalog,
   structureSuggestions,
 } from "../../../src/editor/completion/structure.ts";
+import { structurePosition } from "../../../src/editor/completion/structure-position.ts";
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 
 const response = {
   automation: ["alias", "triggers", "conditions", "actions", "mode"],

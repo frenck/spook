@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { functionCatalog } from "../../../src/editor/templates/template-functions.ts";
 import type { InputFields } from "../../../src/editor/validation/input-schema.ts";
 

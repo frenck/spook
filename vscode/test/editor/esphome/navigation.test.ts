@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { beforeEach } from "node:test";
+
 import type { WorkspaceFolder } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 
 // A small in-memory VS Code. The real firmware lookup runs on top of it, so
@@ -161,7 +163,7 @@ beforeEach(() => {
   window.showWarningMessage = message;
   window.showErrorMessage = message;
   window.showQuickPick = async () => undefined;
-  window.showTextDocument = async (target: { uri?: FakeUri } | FakeUri) => {
+  window.showTextDocument = async (target: FakeUri) => {
     // VS Code takes a document or a URI. Either way, record what opened.
     const uri = "uri" in target && target.uri ? target.uri : target;
     shown.push(String(uri));

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { cardFields } from "../../../../src/editor/dashboards/card-fields.ts";
 import {
   coreLists,
   coreOptions,
 } from "../../../../src/editor/dashboards/card-options/core.ts";
-import { cardFields } from "../../../../src/editor/dashboards/card-fields.ts";
 
 test("core scalar options belong to their cards and preserve YAML boolean values", () => {
   for (const [type, options] of Object.entries(coreOptions)) {

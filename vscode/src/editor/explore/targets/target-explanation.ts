@@ -1,4 +1,3 @@
-import { t } from "../../../i18n.ts";
 import {
   isAlias,
   isMap,
@@ -8,6 +7,8 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import {
   actionName,
@@ -16,8 +17,8 @@ import {
 } from "../../automations/automation-rows.ts";
 import { targetFields } from "../../targets/target-position.ts";
 import {
-  validTargetId,
   type TargetStep,
+  validTargetId,
 } from "../../targets/target-references.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
 
@@ -259,7 +260,7 @@ function placements(root: YAMLMap, identity: string) {
     .map(({ row }) => JSON.stringify(locate(root, row)));
 }
 
-export type TargetComparison =
+type TargetComparison =
   | { before: Target | undefined; after: Target; step: Step }
   | { reason: "current" | "saved" | "moved" };
 

@@ -1,27 +1,28 @@
-import { t } from "../../../i18n.ts";
-import { documentationUrl } from "../../home/documentation.ts";
 import {
   CompletionItem,
   CompletionItemKind,
   Hover,
-  Range,
   MarkdownString,
+  Range,
   SnippetString,
   type TextDocument,
 } from "vscode";
+
+import { t } from "../../../i18n.ts";
+import { documentationUrl } from "../../home/documentation.ts";
 import { selectorHelp } from "./selector-help.ts";
 import { nestedSchema } from "./selector-nested.ts";
+import {
+  selectorPosition,
+  type SelectorScope,
+  selectorValuePosition,
+} from "./selector-position.ts";
 import { selectorSnippet } from "./selector-snippets.ts";
 import {
   offersValues,
   selectorValues,
   suggestedValues,
 } from "./selector-values.ts";
-import {
-  selectorPosition,
-  selectorValuePosition,
-  type SelectorScope,
-} from "./selector-position.ts";
 
 export function selectorCard(
   item: ReturnType<typeof selectorHelp>[number],

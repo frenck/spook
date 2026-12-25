@@ -1,7 +1,8 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { checkHeap } from "../budgets.ts";
 import { testHome } from "./home.mjs";
 import { workbench } from "./workbench.mjs";
-import { setTimeout as delay } from "node:timers/promises";
 
 function workerCommands(cdp, sessionId) {
   let nextId = 0;

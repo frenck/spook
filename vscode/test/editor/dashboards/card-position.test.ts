@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { cardPosition } from "../../../src/editor/dashboards/card-position.ts";
 
 function inspect(source: string) {

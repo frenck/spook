@@ -1,27 +1,28 @@
-import { energyKeyProblems } from "./energy-keys.ts";
-import { cardProblems } from "./card-problems.ts";
-import { referenceSource } from "./reference-source.ts";
-import { visibilityProblems } from "./visibility/problems.ts";
-import { gestureProblems } from "./gestures/problems.ts";
 import {
   Diagnostic,
   DiagnosticSeverity,
+  type ExtensionContext,
   Range,
+  type TextDocument,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
-import {
-  folderOf,
-  type configurationProjects,
-} from "../configuration/workspace.ts";
+
 import { configurationYaml } from "../configuration/sections.ts";
-import type { DraftFiles } from "../workspace/draft-files.ts";
+import {
+  type configurationProjects,
+  folderOf,
+} from "../configuration/workspace.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import { cardProblems } from "./card-problems.ts";
 import { openDashboards } from "./dashboard-navigation.ts";
+import { energyKeyProblems } from "./energy-keys.ts";
+import { gestureProblems } from "./gestures/problems.ts";
 import { registerNavigationFixes } from "./navigation-fixes.ts";
 import { navigationProblems } from "./navigation-problems.ts";
+import { referenceSource } from "./reference-source.ts";
+import { visibilityProblems } from "./visibility/problems.ts";
 
 // Absence in a capped server catalog cannot prove a broken link. Use only
 // complete YAML documents in the same project or open on the same home.

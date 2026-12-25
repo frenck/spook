@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
-import { homeName } from "../../connection/home-name.ts";
 import {
   Range,
   TabInputText,
+  type TextDocument,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
 } from "vscode";
+
+import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { deletionImpact, type SearchResults } from "../search/home-search.ts";
 import type { DocumentRef, Draft, EditorAPI } from "./draft.ts";
 import {

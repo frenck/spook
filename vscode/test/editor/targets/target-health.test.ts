@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
+
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import {
   availableReplacement,
@@ -9,6 +9,7 @@ import {
   replacements,
   targetIssues,
 } from "../../../src/editor/targets/target-health.ts";
+import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
 const registry = targetRegistry({
   entities: [{ id: "sensor.idle" }, { id: "sensor.old", disabled: true }],

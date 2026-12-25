@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { expect } from "playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { expect } from "playwright/test";
+
 import { moveTo, openFile, revertFile, runCommand } from "../palette.mjs";
 
 // Only the package file belongs to Home Assistant. The others use the same

@@ -1,22 +1,23 @@
-import { t } from "../../i18n.ts";
 import {
-  commands,
-  EventEmitter,
-  ThemeIcon,
-  workspace,
-  window,
   type CancellationToken,
+  commands,
   type Disposable,
+  EventEmitter,
   type ExtensionContext,
+  ThemeIcon,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import type { Draft } from "../drafts/draft.ts";
-import type { RunMatch } from "./run-matches.ts";
 import type { registerHistory } from "./run-history.ts";
 import { itemRuns, runIcon } from "./run-list.ts";
-import { runTimestamp, runDuration } from "./trace-data.ts";
+import type { RunMatch } from "./run-matches.ts";
+import { runDuration, runTimestamp } from "./trace-data.ts";
 
 // Stable since VS Code 1.145. Older hosts may expose the proposed
 // two-argument API, which this extension must not call.

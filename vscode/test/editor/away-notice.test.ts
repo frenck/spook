@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { Away } from "../../src/connection/away.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 

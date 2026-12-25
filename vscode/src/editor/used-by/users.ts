@@ -1,4 +1,5 @@
-import { isMap, parseDocument, visit, type Node, type YAMLMap } from "yaml";
+import { isMap, type Node, parseDocument, visit, type YAMLMap } from "yaml";
+
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { definitionPath } from "../configuration/blueprints/usage.ts";
 import { flowContext } from "../configuration/package-scope.ts";
@@ -6,13 +7,13 @@ import type { Domain } from "../configuration/paths.ts";
 import type { Project } from "../configuration/project.ts";
 import { sectionMapping, sections } from "../configuration/sections.ts";
 import type { SearchFile } from "../search/home-search.ts";
-import { macroUses, type MacroUse } from "../templates/macros/uses.ts";
+import { type MacroUse, macroUses } from "../templates/macros/uses.ts";
 import type { Call } from "./fit.ts";
 import {
   isUseOf,
-  scriptUses,
   type ScriptName,
   type ScriptUse,
+  scriptUses,
 } from "./script-uses.ts";
 import type { UserKind } from "./words.ts";
 

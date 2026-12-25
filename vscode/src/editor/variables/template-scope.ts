@@ -1,10 +1,10 @@
 import { t } from "../../i18n.ts";
-import { templateFlowAt } from "../configuration/template-flows.ts";
-import type { ConfigurationDocument } from "../configuration/sections.ts";
-import { templateEntityScope } from "./template-entities.ts";
 import type { CompletionSource } from "../completion/source.ts";
-import { variablesAt, type Variable } from "./variable-scope.ts";
+import type { ConfigurationDocument } from "../configuration/sections.ts";
+import { templateFlowAt } from "../configuration/template-flows.ts";
 import { jinjaPosition } from "../templates/template-position.ts";
+import { templateEntityScope } from "./template-entities.ts";
+import { type Variable, variablesAt } from "./variable-scope.ts";
 
 export function visibleVariables(
   source: CompletionSource,

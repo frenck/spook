@@ -1,4 +1,5 @@
-import { Uri, type TextEditor } from "vscode";
+import { type TextEditor, Uri } from "vscode";
+
 import { mapping } from "../../protocol/values.ts";
 
 // Palette commands use the current cursor, and so does the right-click menu,

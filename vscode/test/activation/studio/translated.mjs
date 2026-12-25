@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { server } from "./server.mjs";
+
 import { runCommand } from "../palette.mjs";
+import { server } from "./server.mjs";
 
 const placeholder = "Typ de naam van een opdracht om uit te voeren.";
 

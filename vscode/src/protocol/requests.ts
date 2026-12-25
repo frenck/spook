@@ -1,5 +1,5 @@
 // Everything else that is worth a name of its own in a log.
-export const otherRequests = new Set([
+const otherRequests = new Set([
   "supervisor/ingress/info",
   "supervisor/ingress/session",
   "config/entity_registry/get",

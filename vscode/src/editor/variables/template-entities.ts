@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { rows } from "../automations/automation-rows.ts";
 import { platforms } from "../configuration/authoring/template-keys.ts";
 import type { ConfigurationDocument } from "../configuration/sections.ts";

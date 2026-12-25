@@ -1,5 +1,5 @@
-import { chooseFix, reviewFix } from "../review.mjs";
 import { closeFile, openFile, revertFile } from "../palette.mjs";
+import { chooseFix, reviewFix } from "../review.mjs";
 
 export async function checkScriptDiagnostics(page) {
   const lines = page.locator(".monaco-editor .view-line:visible");

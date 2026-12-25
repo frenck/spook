@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
-  window,
-  workspace,
   type ExtensionContext,
   type TextDocument,
   type TextEditor,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { Section } from "../configuration/sections.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { linkedSection } from "./linked-section.ts";

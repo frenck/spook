@@ -1,12 +1,13 @@
-import { t } from "../../i18n.ts";
 import {
-  TabInputTextDiff,
-  ViewColumn,
-  window,
   type ExtensionContext,
+  TabInputTextDiff,
   type TextEditor,
   type Uri,
+  ViewColumn,
+  window,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { fromTheTop } from "../summary/top.ts";
 import { registerPreviews } from "./diff-preview.ts";
 

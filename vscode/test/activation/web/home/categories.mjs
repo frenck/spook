@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+
 import WebSocket from "ws";
 
 async function registry({ url, token }, run) {

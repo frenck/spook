@@ -1,5 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { openFile, runCommand } from "../palette.mjs";
 
 // The offline rename changes the second view in the Studio workspace.

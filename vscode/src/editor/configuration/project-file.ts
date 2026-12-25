@@ -1,11 +1,11 @@
-import { fileThemes } from "./dashboard-source/theme-index.ts";
-import { viewDeclarations } from "../dashboards/navigation-problems.ts";
-import { entityDefinitions } from "../navigation/entities/definitions.ts";
-import { shape, type Shape } from "./includes/shape.ts";
-import { dashboardDeclarations } from "./dashboard-source/dashboard-source.ts";
 import { dashboardIndex } from "../dashboards/dashboard-routes.ts";
+import { viewDeclarations } from "../dashboards/navigation-problems.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
+import { entityDefinitions } from "../navigation/entities/definitions.ts";
 import { instanceIndex } from "./blueprints/inputs.ts";
+import { dashboardDeclarations } from "./dashboard-source/dashboard-source.ts";
+import { fileThemes } from "./dashboard-source/theme-index.ts";
+import { type Shape, shape } from "./includes/shape.ts";
 import { configuration } from "./paths.ts";
 import type { Place } from "./project-owners.ts";
 import type { ConfigurationDocument } from "./sections.ts";

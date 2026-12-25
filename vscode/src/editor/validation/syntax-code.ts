@@ -1,4 +1,5 @@
 import { Uri } from "vscode";
+
 import { referral } from "../../referral.ts";
 
 function releaseNotes(code: string, key?: string | number) {

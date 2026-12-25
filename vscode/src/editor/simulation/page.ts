@@ -2,8 +2,8 @@ import { locale, t } from "../../i18n.ts";
 import { styles } from "../../pages/styles.ts";
 import { escape, htmlText } from "../../webview-text.ts";
 import {
-  projectScenario,
   maxScenarioSeconds,
+  projectScenario,
   type ScenarioEvent,
   type ScenarioModel,
 } from "./model.ts";

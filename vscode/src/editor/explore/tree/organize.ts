@@ -1,7 +1,8 @@
-import { compareText, t } from "../../../i18n.ts";
 import { window, workspace } from "vscode";
-import type { Remote } from "../../../connection/session.ts";
+
 import { homeName } from "../../../connection/home-name.ts";
+import type { Remote } from "../../../connection/session.ts";
+import { compareText, t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
 import { display } from "../inspection/attributes.ts";

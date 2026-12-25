@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { render } from "../../../src/editor/drafts/draft.ts";
 import {
   comparisonPair,
@@ -62,9 +64,9 @@ test("disambiguate paths sharing a line without splitting multiline templates", 
   ]);
   assert.match(
     result,
-    /  # sequence\/0 · Then branch\n  # sequence\/0\/if · Passed\n  - if: \|-/,
+    / {2}# sequence\/0 · Then branch\n {2}# sequence\/0\/if · Passed\n {2}- if: \|-/,
   );
-  assert.match(result, /      # Recorded\n      - delay: 1/);
+  assert.match(result, / {6}# Recorded\n {6}- delay: 1/);
 });
 
 test("append unmatched steps safely after a keep-chomp block scalar", () => {

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Remote } from "../../../../src/connection/session.ts";
-import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import type {
   Branch,
   Leaf,
 } from "../../../../src/editor/explore/tree/inventory.ts";
+import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 
 const api =

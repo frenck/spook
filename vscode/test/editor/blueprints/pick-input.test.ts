@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { InputBoxOptions, QuickPickOptions } from "vscode";
+
 import { homeData } from "../../../src/editor/home/home-data.ts";
 
 const api = "data:text/javascript,export const window={}";

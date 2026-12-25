@@ -1,14 +1,25 @@
 import { t } from "../i18n.ts";
+import { note, type Reason } from "../log.ts";
 import {
   activity,
-  subscriptionGroup,
-  subscriptionGroups,
-  requestGroup,
   type ActivitySnapshot,
   type Outcome,
+  requestGroup,
+  subscriptionGroup,
+  subscriptionGroups,
 } from "./activity.ts";
 import { validResult } from "./answers.ts";
-import { note, type Reason } from "../log.ts";
+import {
+  type CompatibilitySuccess,
+  type Contract,
+  HomeAssistantUpgrade,
+  meetsMin,
+} from "./compatibility.ts";
+import {
+  AuthenticationError,
+  InvalidHandshake,
+  negotiate,
+} from "./handshake.ts";
 import {
   createCommands,
   deleteCommands,
@@ -18,25 +29,14 @@ import {
 } from "./requests.ts";
 import {
   diagnoseSetup,
-  SetupRequired,
   SetupHandled,
   type SetupHandler,
+  SetupRequired,
 } from "./setup.ts";
-import {
-  HomeAssistantUpgrade,
-  meetsMin,
-  type CompatibilitySuccess,
-  type Contract,
-} from "./compatibility.ts";
-import {
-  AuthenticationError,
-  InvalidHandshake,
-  negotiate,
-} from "./handshake.ts";
 
 type Listener = (event: unknown) => void;
 
-export interface EditorClient {
+export type EditorClient = {
   readonly homeassistant: string;
   readonly result: CompatibilitySuccess;
   lastReceived?(): number;
@@ -52,7 +52,7 @@ export interface EditorClient {
     listener: Listener,
   ): Promise<() => void>;
   close(): void;
-}
+};
 
 const guidance = {
   not_found: "Home Assistant could not find the requested item.",
@@ -115,13 +115,13 @@ function mustAnswer(type: string) {
   );
 }
 
-interface Pending {
+type Pending = {
   type: string;
   finish(outcome: Outcome, reason?: string): void;
   resolve(value: unknown): void;
   reject(error: Error): void;
   timer: ReturnType<typeof setTimeout>;
-}
+};
 
 // The log has what went wrong, and what somebody had to wait for. A lost
 // connection has its own line, not one for everything that was still open.

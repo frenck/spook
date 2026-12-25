@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";

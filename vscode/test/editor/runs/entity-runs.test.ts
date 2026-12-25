@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { entityRuns } from "../../../src/editor/runs/run-matches.ts";
 
 const action = {

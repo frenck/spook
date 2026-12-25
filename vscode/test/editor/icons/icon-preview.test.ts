@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
+
 import type { ExtensionContext, TextDocument } from "vscode";
+
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 const api =

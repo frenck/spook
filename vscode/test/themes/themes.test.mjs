@@ -1,5 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import manifest from "../../package.json" with { type: "json" };
 import { palette } from "../../themes/catalog.mjs";
 import { colorTheme } from "../../themes/theme.mjs";

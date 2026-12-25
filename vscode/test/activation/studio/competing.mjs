@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
 import { moveTo, openFile, revertFile } from "../palette.mjs";
 
 export async function checkCompeting(page, home) {

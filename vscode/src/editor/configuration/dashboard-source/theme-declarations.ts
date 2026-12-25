@@ -1,5 +1,6 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
-import { themes, type Theme } from "../../dashboards/dashboard-data.ts";
+
+import { type Theme, themes } from "../../dashboards/dashboard-data.ts";
 import { configurationSections } from "../authoring/domains.ts";
 
 function plainMap(node: unknown): node is YAMLMap {

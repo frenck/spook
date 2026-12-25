@@ -1,22 +1,23 @@
-import { instructionTopics } from "./instruction-topics.ts";
-import { locale, t } from "../../i18n.ts";
-import { isMap, isSeq } from "yaml";
-import { blueprintDomain } from "./paths.ts";
-import { configurationYaml, documentSections } from "./sections.ts";
-import { flowContext } from "./package-scope.ts";
 import {
   commands,
+  type ExtensionContext,
   languages,
   window,
   workspace,
-  type ExtensionContext,
   type WorkspaceFolder,
 } from "vscode";
+import { isMap, isSeq } from "yaml";
+
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { configurationHome } from "../workspace/home-workspace.ts";
+import { locale, t } from "../../i18n.ts";
 import { openCommand } from "../workspace/document-commands.ts";
+import { configurationHome } from "../workspace/home-workspace.ts";
+import { instructionTopics } from "./instruction-topics.ts";
 import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
+import { flowContext } from "./package-scope.ts";
+import { blueprintDomain } from "./paths.ts";
+import { configurationYaml, documentSections } from "./sections.ts";
 import type {
   configurationProjects,
   ConfigurationSource,

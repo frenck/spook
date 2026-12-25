@@ -1,4 +1,5 @@
-import { ViewColumn, window, type WebviewPanel } from "vscode";
+import { ViewColumn, type WebviewPanel, window } from "vscode";
+
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
@@ -6,22 +7,22 @@ import { ghostFolder, type Mood } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
 import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { homeMoment, homeClockNotice } from "../home-time.ts";
+import { homeClockNotice, homeMoment } from "../home-time.ts";
 import {
-  whyAnswer,
-  whyNotAnswer,
   type WhyAnswer,
+  whyAnswer,
   type WhyNotAnswer,
+  whyNotAnswer,
 } from "./facts.ts";
 import { whyPage } from "./page.ts";
 import { atText, choosePeriod, hoursText, type Period } from "./period.ts";
 import { whyNotQuestion, whyQuestion } from "./question.ts";
-import { plain, speaker, type Labels, type Piece } from "./speaker.ts";
+import { type Labels, type Piece, plain, speaker } from "./speaker.ts";
 import type { KeptRun, Place, Row, Story } from "./story.ts";
 import { whyNotStory } from "./why-not-story.ts";
 import { whyStory } from "./why-story.ts";
 
-export type Question = {
+type Question = {
   kind: "why" | "whyNot";
   id: string;
   name?: string;

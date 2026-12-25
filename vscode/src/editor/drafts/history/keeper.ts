@@ -1,15 +1,16 @@
 import { window, workspace } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { parseDraft, render, type ManagedDocument } from "../draft.ts";
+import { type ManagedDocument, parseDraft, render } from "../draft.ts";
 import { writerSince, type Written } from "../written.ts";
 import { changesBetween, configName } from "./changes.ts";
 import {
   ended,
-  sameMoment,
-  withoutRepeats,
   type HistoryItem,
+  sameMoment,
   type Version,
   type VersionStore,
+  withoutRepeats,
 } from "./versions.ts";
 
 const setting = "drafts.undoSave";
@@ -33,7 +34,7 @@ type Known = {
   written?: Written;
 };
 
-export type Elsewhere = {
+type Elsewhere = {
   // What this window had. Without a text, it only knows which version it was.
   before: { revision: string; text?: string };
   // Not there when nobody can tell whose version it is.

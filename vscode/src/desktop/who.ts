@@ -1,5 +1,5 @@
 import { fingerprint } from "../connection/account.ts";
-import { homeURL, type Address } from "../connection/home.ts";
+import { type Address, homeURL } from "../connection/home.ts";
 import type { Remote } from "../connection/session.ts";
 import type { Told } from "./homes.ts";
 

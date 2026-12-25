@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { stepChanges } from "../../../src/editor/runs/step-changes.ts";
 
 const first = "2026-01-03T12:00:01.000Z";

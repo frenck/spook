@@ -1,9 +1,11 @@
-import { assistant, availablePort } from "../web/home/assistant.mjs";
 import assert from "node:assert/strict";
-import { dirname, join } from "node:path";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
 import { expect } from "playwright/test";
+
 import { runCommand } from "../palette.mjs";
+import { assistant, availablePort } from "../web/home/assistant.mjs";
 
 function controls(page) {
   const picker = page.locator(".quick-input-widget");

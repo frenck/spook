@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import type { EditorClient } from "../../../src/protocol/client.ts";
+
 import { conditionFeed } from "../../../src/editor/live/condition-feed.ts";
 import {
   conditionRule,
   conditionValues,
 } from "../../../src/editor/live/condition-rule.ts";
+import type { EditorClient } from "../../../src/protocol/client.ts";
 
 function fixture(repaint = () => {}) {
   const calls: {

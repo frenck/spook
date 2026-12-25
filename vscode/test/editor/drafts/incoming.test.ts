@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   Draft,
-  render,
   type ManagedDocument,
+  render,
 } from "../../../src/editor/drafts/draft.ts";
 import {
   accessIssue,

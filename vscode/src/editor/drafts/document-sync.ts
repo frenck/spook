@@ -1,23 +1,24 @@
-import { t } from "../../i18n.ts";
-import { tooOldMessage } from "../too-old.ts";
 import {
   commands,
-  window,
-  workspace,
-  StatusBarAlignment,
   type ExtensionContext,
+  StatusBarAlignment,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { displayName } from "../../connection/home.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
+import { tooOldMessage } from "../too-old.ts";
 import { canCreate } from "./create.ts";
 import type { Draft, EditorAPI, Snapshot } from "./draft.ts";
-import { writerSince } from "./written.ts";
 import { accessIssue, affectsDraft } from "./incoming.ts";
 import { shorten } from "./shorten.ts";
+import { writerSince } from "./written.ts";
 
 // A change that somebody else saved in a document that is open here.
 type News = {
@@ -300,85 +301,87 @@ export function documentSync(
     cancel(doc);
     const token = {};
     requests.set(doc, token);
+    const look = async () => {
+      queued.delete(doc);
+      if (doc.isClosed || home !== remote) return;
+      if (draft.busy) {
+        schedule(doc);
+        return;
+      }
+      const revision = draft.revision;
+      const result = await draft.remote(api, !!type).then(
+        (saved) => ({ saved }),
+        (error) => ({ issue: accessIssue(error) }),
+      );
+      if (
+        doc.isClosed ||
+        home !== remote ||
+        requests.get(doc) !== token ||
+        lookup(doc.uri) !== draft
+      )
+        return;
+      if (draft.busy || draft.revision !== revision) {
+        schedule(doc);
+        return;
+      }
+      const previous = draft.accessIssue ?? draft.conflict;
+      if ("saved" in result) {
+        if (result.saved.revision !== revision) stopInspection(doc);
+        const { recovery, snapshot } = draft;
+        // Nobody looked at the last change yet? Then show both of them.
+        const unseen = unseenNews(draft, doc.isDirty);
+        const before = unseen?.before ?? draft.original;
+        const from = unseen?.from ?? revision;
+        const reloaded = draft.receive(
+          result.saved,
+          doc.getText(),
+          doc.isDirty,
+        );
+        if ((reloaded || draft.conflict) && !draft.unanswered)
+          heard(draft, {
+            revision: result.saved.revision,
+            before,
+            from,
+            byAgent: writerSince(result.saved, from) === "agent",
+            reloaded,
+            at: type ? Date.now() : undefined,
+          });
+        if (reloaded) changed(doc.uri);
+        // The home has these edits already, from a save without an answer
+        // or from somebody who made the same ones.
+        if (snapshot && !draft.snapshot) {
+          if (!doc.isDirty)
+            window.setStatusBarMessage(
+              t("Draft matches Home Assistant."),
+              4000,
+            );
+          void settled?.(doc, draft).catch(() =>
+            window.showWarningMessage(
+              t("Could not update the local draft list."),
+            ),
+          );
+        }
+        if (recovery?.previous && !draft.recovery)
+          retirePrevious?.(doc.uri, draft, recovery);
+      } else if (result.issue) {
+        stopInspection(doc);
+        draft.markUnavailable(result.issue);
+        // A home that is starting does not have everything yet.
+        if (!home.starting)
+          gone?.(
+            draft,
+            result.issue === "replaced" ? "replaced" : "gone",
+            !!type,
+          );
+      }
+      if (previous !== (draft.accessIssue ?? draft.conflict))
+        conflictChanged?.();
+      display();
+    };
+
     queued.set(
       doc,
-      setTimeout(async () => {
-        queued.delete(doc);
-        if (doc.isClosed || home !== remote) return;
-        if (draft.busy) {
-          schedule(doc);
-          return;
-        }
-        const revision = draft.revision;
-        const result = await draft.remote(api, !!type).then(
-          (saved) => ({ saved }),
-          (error) => ({ issue: accessIssue(error) }),
-        );
-        if (
-          doc.isClosed ||
-          home !== remote ||
-          requests.get(doc) !== token ||
-          lookup(doc.uri) !== draft
-        )
-          return;
-        if (draft.busy || draft.revision !== revision) {
-          schedule(doc);
-          return;
-        }
-        const previous = draft.accessIssue ?? draft.conflict;
-        if ("saved" in result) {
-          if (result.saved.revision !== revision) stopInspection(doc);
-          const { recovery, snapshot } = draft;
-          // Nobody looked at the last change yet? Then show both of them.
-          const unseen = unseenNews(draft, doc.isDirty);
-          const before = unseen?.before ?? draft.original;
-          const from = unseen?.from ?? revision;
-          const reloaded = draft.receive(
-            result.saved,
-            doc.getText(),
-            doc.isDirty,
-          );
-          if ((reloaded || draft.conflict) && !draft.unanswered)
-            heard(draft, {
-              revision: result.saved.revision,
-              before,
-              from,
-              byAgent: writerSince(result.saved, from) === "agent",
-              reloaded,
-              at: type ? Date.now() : undefined,
-            });
-          if (reloaded) changed(doc.uri);
-          // The home has these edits already, from a save without an answer
-          // or from somebody who made the same ones.
-          if (snapshot && !draft.snapshot) {
-            if (!doc.isDirty)
-              window.setStatusBarMessage(
-                t("Draft matches Home Assistant."),
-                4000,
-              );
-            void settled?.(doc, draft).catch(() =>
-              window.showWarningMessage(
-                t("Could not update the local draft list."),
-              ),
-            );
-          }
-          if (recovery?.previous && !draft.recovery)
-            retirePrevious?.(doc.uri, draft, recovery);
-        } else if (result.issue) {
-          stopInspection(doc);
-          draft.markUnavailable(result.issue);
-          // A home that is starting does not have everything yet.
-          if (!home.starting)
-            gone?.(
-              draft,
-              result.issue === "replaced" ? "replaced" : "gone",
-              !!type,
-            );
-        }
-        if (previous !== (draft.accessIssue ?? draft.conflict))
-          conflictChanged?.();
-        display();
-      }, 250),
+      setTimeout(() => void look(), 250),
     );
   }
 

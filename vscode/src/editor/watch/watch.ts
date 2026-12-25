@@ -1,37 +1,38 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   EventEmitter,
+  type ExtensionContext,
   ThemeIcon,
   TreeItem,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
-import { wasState, type Away } from "../../connection/away.ts";
+
+import { type Away, wasState } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { sidebarVoice, tellAway } from "../away-notice.ts";
-import { focusedTreeItem } from "../focused-tree-item.ts";
+import { t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
-import {
-  canWatch,
-  limit,
-  plainName,
-  templatePins,
-  type Kept,
-  type TemplatePin,
-} from "./storage.ts";
-import { templateRunner, type Running } from "./running.ts";
+import { sidebarVoice, tellAway } from "../away-notice.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { entityTree } from "../explore/tree/entity-tree.ts";
-import { matchesInspection } from "../templates/inspection-target.ts";
+import { focusedTreeItem } from "../focused-tree-item.ts";
 import {
   decodedTemplate,
-  selectedTemplate,
   sectionText,
+  selectedTemplate,
 } from "../templates/decoded.ts";
+import { matchesInspection } from "../templates/inspection-target.ts";
+import { type Running, templateRunner } from "./running.ts";
+import {
+  canWatch,
+  type Kept,
+  limit,
+  plainName,
+  type TemplatePin,
+  templatePins,
+} from "./storage.ts";
 
 type Entities = ReturnType<typeof entityTree>;
 type Template = Running & TemplatePin;

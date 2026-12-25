@@ -1,11 +1,12 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import {
   mappedTriggerIds,
   type TriggerId,
 } from "../../automations/trigger-ids.ts";
-import { validTargetId } from "../../targets/target-references.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { validTargetId } from "../../targets/target-references.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
 
 const common = {

@@ -3,11 +3,12 @@ import {
   isMap,
   isNode,
   isScalar,
+  type Pair,
   parseDocument,
   visit,
-  type Pair,
   type YAMLMap,
 } from "yaml";
+
 import { automationSlots } from "../automations/automation-rows.ts";
 import {
   conditionKeys,
@@ -15,10 +16,10 @@ import {
   triggerKeys,
 } from "../automations/step-keys.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { lineStart } from "../yaml/lines.ts";
 import { yamlText } from "../yaml/write.ts";
 import { looksLikeCode } from "./comment-code.ts";
-import { managedComments, type ManagedComment } from "./losses.ts";
-import { lineStart } from "../yaml/lines.ts";
+import { type ManagedComment, managedComments } from "./losses.ts";
 
 // Home Assistant drops every comment of a managed automation or script when it
 // saves. It does keep a `note` with each trigger, condition, action and option

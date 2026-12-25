@@ -1,5 +1,6 @@
+import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
+
 import { t } from "../i18n.ts";
-import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import { studioHome } from "./home.ts";
 import { nameBesideAddress } from "./home-name.ts";
 import type { Remote } from "./session.ts";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { automationPosition } from "../../../src/editor/completion/platform-position.ts";
 import {
   describe,

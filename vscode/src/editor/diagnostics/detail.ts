@@ -1,17 +1,18 @@
 import type { Webview } from "vscode";
+
+import { countText, locale } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
 import { styles } from "../../pages/styles.ts";
-import type { RepairStep } from "./repair-flow.ts";
 import { htmlText } from "../../webview-text.ts";
-import { countText, locale } from "../../i18n.ts";
-import { locationLabel } from "./locations.ts";
 import {
-  logSeverity,
-  stamp,
-  severityLabel,
   levelLabel,
+  logSeverity,
+  severityLabel,
+  stamp,
 } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
+import { locationLabel } from "./locations.ts";
+import type { RepairStep } from "./repair-flow.ts";
 
 function escape(text: string) {
   return text
@@ -23,7 +24,7 @@ function escape(text: string) {
 // Only format text. Integrations cannot supply HTML, images or clickable URLs.
 function inline(text: string) {
   return escape(text).replace(
-    /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\[([^\[\]\n]+)\]\(\/[^)\n]*\)/g,
+    /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\[([^[\]\n]+)\]\(\/[^)\n]*\)/g,
     (_, code, bold, label) =>
       code ? `<code>${code}</code>` : `<strong>${bold ?? label}</strong>`,
   );

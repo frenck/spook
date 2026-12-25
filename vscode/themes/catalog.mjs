@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+
 import { parse } from "yaml";
 
 // Home Assistant's built-in theme is supplied by its frontend. The variants

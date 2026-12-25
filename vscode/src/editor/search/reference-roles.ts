@@ -1,4 +1,5 @@
 import { isMap, parseDocument, type YAMLMap } from "yaml";
+
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { targetsInMap } from "../targets/target-references.ts";

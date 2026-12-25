@@ -1,5 +1,5 @@
 import type { ConnectionProbe } from "../connection/diagnosis.ts";
-import { loopback, type Address } from "../connection/home.ts";
+import { type Address, loopback } from "../connection/home.ts";
 import { allowsHTTP, type Saved } from "./homes.ts";
 
 // A home that is near answers well before the next one gets its turn.

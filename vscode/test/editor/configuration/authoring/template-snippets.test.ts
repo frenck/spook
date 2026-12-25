@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { templateSnippets } from "../../../../src/editor/configuration/authoring/template-snippets.ts";
 import { instancePosition } from "../../../../src/editor/configuration/blueprints/usage.ts";
 

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { actionSteps } from "../../../src/editor/automations/automation-rows.ts";
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import { responseIssue } from "../../../src/editor/validation/response-issues.ts";

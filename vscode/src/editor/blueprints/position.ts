@@ -5,7 +5,7 @@ import {
   itemSpot,
   type TargetField,
 } from "./input-position.ts";
-import { lineAround, pathPosition, type PathPosition } from "./paths.ts";
+import { lineAround, type PathPosition, pathPosition } from "./paths.ts";
 
 type Span = { start: number; end: number };
 

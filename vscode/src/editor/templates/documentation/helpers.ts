@@ -1,6 +1,6 @@
 import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
-import { signature, type Callable } from "../template-functions.ts";
+import { type Callable, signature } from "../template-functions.ts";
 import descriptions from "./helpers.json" with { type: "json" };
 
 // Reference page slugs come from the Home Assistant template function index.

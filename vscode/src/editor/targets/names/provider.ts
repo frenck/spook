@@ -1,4 +1,5 @@
 import {
+  type CancellationToken,
   Disposable,
   EventEmitter,
   Hover,
@@ -6,15 +7,15 @@ import {
   languages,
   type MarkdownString,
   Range,
-  workspace,
-  type CancellationToken,
   type TextDocument,
+  workspace,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import { configurationYaml } from "../../configuration/sections.ts";
 import type { LineEnds } from "../../live/line-ends.ts";
-import { targetCounter, type TargetCounter } from "../reach/count.ts";
+import { type TargetCounter, targetCounter } from "../reach/count.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
 import type { TargetReference } from "../target-references.ts";
 import { reachedCard } from "./card.ts";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { scanCalls } from "../../../../src/editor/templates/calls/scan.ts";
 
 function calls(source: string) {

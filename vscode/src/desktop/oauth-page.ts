@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+
 import { locale } from "../i18n.ts";
 import { escape, htmlText as local } from "../webview-text.ts";
 

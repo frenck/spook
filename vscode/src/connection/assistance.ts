@@ -1,16 +1,17 @@
 import {
   commands,
   env,
+  type ExtensionContext,
+  type QuickPickItem,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type QuickPickItem,
 } from "vscode";
+
 import { t } from "../i18n.ts";
-import { browserHome } from "./browser.ts";
 import { mapping } from "../protocol/values.ts";
 import { referral } from "../referral.ts";
+import { browserHome } from "./browser.ts";
 import { mcpMessage, type McpStatus } from "./mcp/status.ts";
 import type { Remote } from "./session.ts";
 

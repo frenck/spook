@@ -1,9 +1,9 @@
-import { t } from "../../../i18n.ts";
-import { requireSpook } from "../../too-old.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
+import { requireSpook } from "../../too-old.ts";
 
 function requireDashboard(remote: Remote, draft: Draft) {
   if (remote.home !== draft.home)

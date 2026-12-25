@@ -1,4 +1,5 @@
 import { parseDocument } from "yaml";
+
 import { partLinks } from "../../dashboards/part-links.ts";
 import { themeDeclarations } from "./theme-declarations.ts";
 

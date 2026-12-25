@@ -1,19 +1,21 @@
-import { reportHost } from "./host-report.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
-  writeFileSync,
   existsSync,
-  mkdtempSync,
-  realpathSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
+
+import { reportHost } from "./host-report.mjs";
 import { writeFixtures } from "./web/fixtures.mjs";
 
 const root = mkdtempSync(join(realpathSync(tmpdir()), "spook-desktop-"));

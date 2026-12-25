@@ -1,6 +1,6 @@
 import { resolvePath } from "../paths.ts";
 import type { Project } from "../project.ts";
-import { scalarText, type Include } from "../tags.ts";
+import { type Include, scalarText } from "../tags.ts";
 
 type Choice = {
   label: string;

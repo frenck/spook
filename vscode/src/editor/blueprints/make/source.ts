@@ -4,10 +4,11 @@ import {
   isPair,
   isScalar,
   parseDocument,
-  visit,
   Scalar,
+  visit,
   type YAMLMap,
 } from "yaml";
+
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";

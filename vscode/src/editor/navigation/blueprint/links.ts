@@ -1,17 +1,18 @@
-import { t } from "../../../i18n.ts";
 import {
   DocumentLink,
+  type ExtensionContext,
   languages,
   Range,
-  workspace,
-  type ExtensionContext,
   type Uri,
+  workspace,
   type WorkspaceFolder,
 } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
 import {
-  projectUri,
   type configurationProjects,
+  projectUri,
 } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { blueprintSource } from "./source.ts";

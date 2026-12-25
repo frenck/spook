@@ -1,20 +1,21 @@
 import {
   CancellationError,
+  type Progress,
   ProgressLocation,
   window,
-  type Progress,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { countText, listText, locale, t } from "../../i18n.ts";
 import { nameOf } from "./listings.ts";
 import {
   addPart,
+  type Expected,
   finishUpload,
   part,
   startUpload,
   stopUpload,
   writeWhole,
-  type Expected,
   type Written,
 } from "./protocol.ts";
 

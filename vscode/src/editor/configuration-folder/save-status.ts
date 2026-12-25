@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
 import {
+  type ExtensionContext,
   StatusBarAlignment,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { configuration } from "../configuration/project.ts";
 
 type Context = Pick<ExtensionContext, "subscriptions">;

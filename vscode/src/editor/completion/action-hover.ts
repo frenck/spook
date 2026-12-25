@@ -1,11 +1,12 @@
-import { parseDocument } from "yaml";
 import {
   Hover,
   languages,
-  Range,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
+import { parseDocument } from "yaml";
+
 import { selectorHover } from "../configuration/blueprints/selector-items.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { cardAttributeHover } from "../dashboards/card-options/live.ts";
@@ -24,9 +25,9 @@ import { templateHover } from "../templates/template-hover.ts";
 import { fieldOwner } from "./field-owner.ts";
 import type { ReferencePosition } from "./reference-position.ts";
 import {
-  yamlSelector,
   type CompletionSource,
   type ResolveSource,
+  yamlSelector,
 } from "./source.ts";
 import { describe } from "./suggestions.ts";
 

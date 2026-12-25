@@ -1,7 +1,7 @@
 import type { Entity } from "../../home/entities.ts";
 import { clockTime } from "../../yaml/line-end/values.ts";
 
-export type Value = {
+type Value = {
   kind: "number" | "percent" | "kelvin" | "color" | "time" | "word";
   value: string;
 };

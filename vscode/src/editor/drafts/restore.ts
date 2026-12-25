@@ -1,14 +1,14 @@
-import { compareText, t } from "../../i18n.ts";
 import { displayName } from "../../connection/home.ts";
+import { compareText, t } from "../../i18n.ts";
 import {
   draftTitle,
   maxTitleSourceLength,
 } from "../workspace/changes/title.ts";
 import {
-  Draft,
-  identity,
   type DocumentRef,
+  Draft,
   type EditorAPI,
+  identity,
   type Snapshot,
 } from "./draft.ts";
 

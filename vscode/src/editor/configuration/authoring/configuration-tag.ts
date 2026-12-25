@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { CST, Parser } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 
 const splitting = "/docs/configuration/splitting_configuration/";

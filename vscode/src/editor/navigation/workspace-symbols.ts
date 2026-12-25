@@ -6,9 +6,10 @@ import {
   SymbolKind,
   workspace,
 } from "vscode";
+
 import {
-  projectUri,
   type configurationProjects,
+  projectUri,
 } from "../configuration/workspace.ts";
 
 export function registerConfigurationSymbols(

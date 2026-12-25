@@ -1,18 +1,19 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
+  type ExtensionContext,
   Range,
   SnippetString,
   window,
-  type ExtensionContext,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
-import { sectionEditable } from "../configuration/sections.ts";
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
+import { sectionEditable } from "../configuration/sections.ts";
 import {
-  targetChoices,
-  blockChoices,
   applicableBlocks,
+  blockChoices,
+  targetChoices,
   targetSnippet,
 } from "./target-blocks.ts";
 import { targetSlot } from "./target-slot.ts";

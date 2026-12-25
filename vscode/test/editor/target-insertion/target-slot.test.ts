@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { targetSlot } from "../../../src/editor/target-insertion/target-slot.ts";
 
 function slot(text: string) {

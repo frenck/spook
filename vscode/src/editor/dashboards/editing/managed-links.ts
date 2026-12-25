@@ -1,7 +1,8 @@
+import { type TextDocument, workspace } from "vscode";
+
+import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { requireSpook } from "../../too-old.ts";
-import { workspace, type TextDocument } from "vscode";
-import type { Remote } from "../../../connection/session.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
 import { savedLinks } from "../saved-links.ts";

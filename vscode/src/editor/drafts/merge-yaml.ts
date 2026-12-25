@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
-import { parseDraft, type DocumentKind } from "./draft.ts";
-import { editsBetween } from "./merge-plan.ts";
+
+import { t } from "../../i18n.ts";
 import { documentText } from "../yaml/write.ts";
+import { type DocumentKind, parseDraft } from "./draft.ts";
+import { editsBetween } from "./merge-plan.ts";
 
 // Patch the local syntax tree so unchanged fields keep their comments and style.
 export function mergeYaml(

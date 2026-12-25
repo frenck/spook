@@ -1,4 +1,5 @@
-import { commands, window, type TextDocument } from "vscode";
+import { commands, type TextDocument, window } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
@@ -8,10 +9,10 @@ import { fromTheTop } from "../summary/top.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { quotesLike } from "../yaml/write.ts";
 import {
-  render,
   type Draft,
   type EditorAPI,
   type ManagedDocument,
+  render,
 } from "./draft.ts";
 import type { PutBack } from "./history/put-back.ts";
 import { accessIssue } from "./incoming.ts";

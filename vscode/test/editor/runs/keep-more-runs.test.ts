@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { parse } from "yaml";
+
 import type { TextDocument } from "vscode";
+import { parse } from "yaml";
 
 const stub =
   "data:text/javascript," +

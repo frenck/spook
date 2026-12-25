@@ -1,8 +1,8 @@
-import { translatedMetadata, translations } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
+import { type InputField, inputFields } from "../validation/input-schema.ts";
 import { cached, schemaCache, unanswered } from "./cache.ts";
-import { inputFields, type InputField } from "../validation/input-schema.ts";
+import { translatedMetadata, translations } from "./translations.ts";
 
 export type Scope = "trigger" | "condition";
 type Client = Pick<EditorClient, "request"> &

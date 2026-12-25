@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { render } from "../../../src/editor/drafts/draft.ts";
 import {
   decide,
   hallway,
@@ -7,7 +9,6 @@ import {
   practiceRun,
   practiceText,
 } from "../../../src/editor/practice/hallway.ts";
-import { render } from "../../../src/editor/drafts/draft.ts";
 import { recordedRun, runs } from "../../../src/editor/runs/trace-data.ts";
 
 const lux = "sensor.hallway_illuminance";

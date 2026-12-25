@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { navigationProblems } from "../../../src/editor/dashboards/navigation-problems.ts";
 
 test("a local missing navigation path can be fixed without touching quotes, slash, query or fragment", () => {

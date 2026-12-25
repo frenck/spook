@@ -1,8 +1,9 @@
 import type { Webview } from "vscode";
+
 import { locale } from "../i18n.ts";
-import { escape, htmlText as local } from "../webview-text.ts";
 import { drawGhost } from "../pages/ghost.ts";
 import { styles } from "../pages/styles.ts";
+import { escape, htmlText as local } from "../webview-text.ts";
 import type { Place } from "./address.ts";
 
 // One sentence for each place, so nobody looks for what does not work there.

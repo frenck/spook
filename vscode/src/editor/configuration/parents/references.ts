@@ -1,11 +1,12 @@
-import { t } from "../../../i18n.ts";
 import { commands, languages, Location, Range, window } from "vscode";
+
+import { t } from "../../../i18n.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 import type { Link } from "../project.ts";
 import {
-  projectUri,
   type configurationProjects,
   type ConfigurationSource,
+  projectUri,
 } from "../workspace.ts";
 
 function includingFiles(source: ConfigurationSource, targets: string[]) {

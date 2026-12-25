@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { quoteProblems } from "../../../../src/editor/configuration/quotes/problems.ts";
 
 // The words that get a warning, in a file that is all of this.

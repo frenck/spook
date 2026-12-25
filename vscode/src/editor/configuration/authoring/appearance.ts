@@ -1,7 +1,8 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type Node, type Pair, type YAMLMap } from "yaml";
-import type { Analysis, Section } from "./types.ts";
+
+import { t } from "../../../i18n.ts";
 import { lineStart } from "../../yaml/lines.ts";
+import type { Analysis, Section } from "./types.ts";
 
 type Entry = { key: string; description: string };
 

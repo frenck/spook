@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+
 import { styles } from "../../src/pages/styles.ts";
 import { everyPage, host, repairPage, useMedia } from "./pages.ts";
 

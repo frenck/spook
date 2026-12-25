@@ -2,10 +2,10 @@ import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
 import {
+  type Entity,
   entityCatalog,
   optionValues,
   runMode,
-  type Entity,
 } from "./entities.ts";
 
 function timestamp(seconds: unknown) {

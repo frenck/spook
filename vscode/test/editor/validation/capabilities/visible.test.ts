@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { visibleCapabilities } from "../../../../src/editor/validation/capabilities/visible.ts";

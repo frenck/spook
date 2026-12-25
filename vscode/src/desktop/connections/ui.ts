@@ -1,11 +1,12 @@
-import { t } from "../../i18n.ts";
-import { ProgressLocation, window, type QuickPickItem } from "vscode";
-import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
+import { ProgressLocation, type QuickPickItem, window } from "vscode";
+
 import { manualAddress } from "../../connection/address.ts";
 import { plainLAN } from "../../connection/home.ts";
-import type { AddressAction, AddressChoice } from "./addresses.ts";
+import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { askHomeName } from "../../connection/rename-prompt.ts";
+import { t } from "../../i18n.ts";
 import { homeItem } from "../picker.ts";
+import type { AddressAction, AddressChoice } from "./addresses.ts";
 import type { Action, ConnectionUI } from "./manage.ts";
 
 const actions: { label: string; detail: string; action: Action }[] = [

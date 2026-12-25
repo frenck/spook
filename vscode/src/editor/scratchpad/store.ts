@@ -1,4 +1,5 @@
 import type { Memento, SecretStorage } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 

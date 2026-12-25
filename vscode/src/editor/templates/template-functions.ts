@@ -1,5 +1,5 @@
 import { mapping } from "../../protocol/values.ts";
-import { stateChoices, type Entity } from "../home/entities.ts";
+import { type Entity, stateChoices } from "../home/entities.ts";
 
 type Parameter = {
   name: string;

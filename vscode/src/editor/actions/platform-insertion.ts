@@ -50,9 +50,7 @@ export async function platformDetails(
   };
 }
 
-export type PlatformDetails = NonNullable<
-  Awaited<ReturnType<typeof platformDetails>>
->;
+type PlatformDetails = NonNullable<Awaited<ReturnType<typeof platformDetails>>>;
 
 type Inputs = Pick<PlatformDetails, "id" | "fields"> & { target?: string };
 

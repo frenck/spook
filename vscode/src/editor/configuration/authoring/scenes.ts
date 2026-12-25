@@ -1,5 +1,6 @@
-import { t } from "../../../i18n.ts";
 import { isAlias, isMap, isNode, isScalar, isSeq } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";

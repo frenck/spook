@@ -1,11 +1,12 @@
 import { isMap, parseDocument, type YAMLMap } from "yaml";
+
 import { mapping } from "../../protocol/values.ts";
 import { parsedSections, sectionMapping } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import {
-  changesBetween,
   type Change,
+  changesBetween,
   type Config,
 } from "../drafts/history/changes.ts";
 

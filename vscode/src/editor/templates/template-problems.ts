@@ -1,31 +1,32 @@
-import { countText, t } from "../../i18n.ts";
-import { tellTooOld } from "../open-update.ts";
-import { possibleCredential } from "../configuration/credentials.ts";
 import {
   CodeAction,
   CodeActionKind,
-  WorkspaceEdit,
   commands,
   Diagnostic,
   DiagnosticSeverity,
+  type ExtensionContext,
   languages,
   Range,
-  window,
-  workspace,
-  type ExtensionContext,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
+  WorkspaceEdit,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { countText, t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { checkSections } from "../configuration/check-sections.ts";
+import { possibleCredential } from "../configuration/credentials.ts";
 import { configurationYaml, type Section } from "../configuration/sections.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { tellTooOld } from "../open-update.ts";
+import { sayMissing } from "../targets/ignore/missing.ts";
 import {
   calmProblems,
   showEveryProblem,
 } from "../validation/calm/calm-problems.ts";
-import { sayMissing } from "../targets/ignore/missing.ts";
-import type { Draft } from "../drafts/draft.ts";
 import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
 

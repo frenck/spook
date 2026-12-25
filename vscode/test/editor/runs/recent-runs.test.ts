@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate as flush } from "node:timers/promises";
+
 import type { ExtensionContext, TreeItem } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
+
 import { knowSavedHomes } from "../../../src/connection/home-name.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 
 const api =
   "data:text/javascript," +
@@ -271,9 +273,9 @@ test("a filter asks the home again, shows that it is on, and tells empty from no
     { only: "errors" },
   ]);
   assert.equal(h.view.description, "Home · Only errors");
-  assert.match(h.view.message!, /^None of the runs .* ended in an error\.$/);
+  assert.match(h.view.message, /^None of the runs .* ended in an error\.$/);
   await choose("conditions");
-  assert.match(h.view.message!, /^None of the runs .* by a condition\.$/);
+  assert.match(h.view.message, /^None of the runs .* by a condition\.$/);
 
   // Could not read it is a third answer, and keeps what is there.
   h.state.answer.runs = [entry("automation.hall", 1)];

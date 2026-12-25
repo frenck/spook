@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import {
+  type ExtensionContext,
   FileType,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
   type WorkspaceFolder,
 } from "vscode";
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { configuration } from "./project.ts";
 
 function current(folder: WorkspaceFolder) {

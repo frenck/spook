@@ -1,5 +1,5 @@
-import { workbench } from "./workbench.mjs";
 import { runCommand } from "../palette.mjs";
+import { workbench } from "./workbench.mjs";
 
 // test-web serves the base package.nls.json for additional built-ins. Test
 // runtime translation in the worker and webview independently of that label.

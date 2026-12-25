@@ -1,4 +1,5 @@
 import { DataTransferItem, type TreeDragAndDropController } from "vscode";
+
 import type {
   ExplorerCategory,
   ExplorerFile,

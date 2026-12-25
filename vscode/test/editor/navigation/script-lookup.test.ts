@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import { scriptLookup } from "../../../src/editor/navigation/script-lookup.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
-import type { HomeData } from "../../../src/editor/home/home-data.ts";
 
 function fixture() {
   let snapshot = scriptIdentities([

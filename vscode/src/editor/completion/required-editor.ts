@@ -1,4 +1,5 @@
 import { commands, Range, SnippetString, window } from "vscode";
+
 import { completeInputsCommand } from "./required-command.ts";
 import { inputsAfterChoice } from "./required-inputs.ts";
 import type { ResolveSource } from "./source.ts";

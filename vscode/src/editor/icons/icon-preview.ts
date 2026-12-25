@@ -1,14 +1,15 @@
 import {
   ColorThemeKind,
+  type DecorationOptions,
+  type ExtensionContext,
   MarkdownString,
   Range,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type DecorationOptions,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
 import type { ResolveSource } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { folderOf } from "../configuration/workspace.ts";

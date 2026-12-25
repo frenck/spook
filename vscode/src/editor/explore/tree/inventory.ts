@@ -1,7 +1,7 @@
-import { compareText, compareNames, t } from "../../../i18n.ts";
-import { definitionSource } from "../../navigation/entities/identity.ts";
+import { compareNames, compareText, t } from "../../../i18n.ts";
 import { domainName, type DomainTitles } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
+import { definitionSource } from "../../navigation/entities/identity.ts";
 import type { Target, targetRegistry } from "../../targets/target-registry.ts";
 
 export type Grouping = "location" | "domain" | "label";

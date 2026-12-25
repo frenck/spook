@@ -1,6 +1,7 @@
 import type { TextDocument } from "vscode";
-import type { configurationProjects } from "../../configuration/workspace.ts";
+
 import type { registerLinkedEditor } from "../../configuration/linked-editor.ts";
+import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import { definitionAt } from "../../runs/debug/counterpart.ts";
 import { draftTitle } from "../../workspace/changes/title.ts";

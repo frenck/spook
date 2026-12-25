@@ -1,7 +1,7 @@
 import { countText, t } from "../../../i18n.ts";
-import { identifier, tags } from "../tags.ts";
 import type { Rendered } from "../answer.ts";
-import { bracketed, macroDefinitions, type Macro } from "./definitions.ts";
+import { identifier, tags } from "../tags.ts";
+import { bracketed, type Macro, macroDefinitions } from "./definitions.ts";
 
 // What somebody gives a macro, each as an expression. Left out is the default.
 export type Values = {
@@ -17,7 +17,7 @@ export function asked(macro: Macro) {
   return macro.parameters.filter(({ name }) => name !== returns);
 }
 
-export function handsBack({ parameters }: Macro) {
+function handsBack({ parameters }: Macro) {
   return parameters.some(({ name }) => name === returns);
 }
 

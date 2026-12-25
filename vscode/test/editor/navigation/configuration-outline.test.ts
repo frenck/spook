@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { configurationOutline } from "../../../src/editor/navigation/configuration-outline.ts";
 import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
 

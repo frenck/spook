@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
-import { tellTooOld } from "../../editor/open-update.ts";
-import { env, window, type ExtensionContext, type Uri } from "vscode";
-import type { Remote } from "../../connection/session.ts";
+import { env, type ExtensionContext, type Uri, window } from "vscode";
+
 import {
-  redeem,
   type HandoffConnection,
   type OpenSaved,
   type OpenTemplate,
+  redeem,
 } from "../../connection/handoff.ts";
+import type { Remote } from "../../connection/session.ts";
+import { tellTooOld } from "../../editor/open-update.ts";
 import { takingItsTime } from "../../editor/taking-its-time.ts";
+import { t } from "../../i18n.ts";
 
 // Home Assistant forgets a ticket after this long.
 const lifetime = 60_000;

@@ -4,12 +4,13 @@ import {
   isNode,
   isScalar,
   isSeq,
-  parseDocument,
   type Node,
+  parseDocument,
 } from "yaml";
+
 import { platformDomains } from "../configuration/authoring/integration-scopes.ts";
-import type { Project } from "../configuration/project.ts";
 import { blueprintDomain } from "../configuration/paths.ts";
+import type { Project } from "../configuration/project.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import { containers, reloadDomains } from "./reload-context.ts";
 import { reloadFor } from "./reloads.ts";

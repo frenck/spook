@@ -1,6 +1,7 @@
 import { window } from "vscode";
+
+import { type Address, plainLAN } from "../connection/home.ts";
 import { t } from "../i18n.ts";
-import { plainLAN, type Address } from "../connection/home.ts";
 
 export type NetworkChoice = "no" | "once" | "always";
 

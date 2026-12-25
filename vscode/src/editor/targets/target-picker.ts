@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { window } from "vscode";
-import { replacements, type Inventory } from "./target-health.ts";
+
+import { t } from "../../i18n.ts";
+import { type Inventory, replacements } from "./target-health.ts";
 import type { TargetReference } from "./target-references.ts";
-import { repairOptions, type Hints } from "./target-repairs.ts";
+import { type Hints, repairOptions } from "./target-repairs.ts";
 
 // What fits comes first. None of these is the answer until somebody says so.
 export function replacementItems(

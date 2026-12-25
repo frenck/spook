@@ -11,7 +11,7 @@ export async function checkScriptSelector(page) {
   await box.click();
   await page.keyboard.press("End");
   // Complete at the start of the existing value to test full replacement.
-  for (const char of "box") await page.keyboard.press("ArrowLeft");
+  for (const _ of "box") await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Control+Space");
   await page
     .locator(".suggest-widget .monaco-list-row:visible")

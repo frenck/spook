@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   DataTransferItem,
   DocumentDropEdit,
@@ -7,20 +6,22 @@ import {
   Range,
   SnippetString,
   SnippetTextEdit,
+  type TextDocument,
   TextEdit,
+  type TreeDragAndDropController,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
-  type TreeDragAndDropController,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+
+import { t } from "../../i18n.ts";
+import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
-  unavailableEntry,
   type Entry,
   type Group,
   type Section,
+  unavailableEntry,
 } from "./catalog.ts";
 import { planInsertion } from "./catalog-insertion.ts";
 

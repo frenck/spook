@@ -1,9 +1,10 @@
+import { commands, type TextDocument, Uri, window } from "vscode";
+
+import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { errorCode } from "../../protocol/values.ts";
-import { showFailure } from "../open-update.ts";
-import { commands, Uri, window, type TextDocument } from "vscode";
-import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
+import { showFailure } from "../open-update.ts";
 import type { DraftFiles } from "./draft-files.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 

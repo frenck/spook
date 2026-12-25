@@ -1,10 +1,11 @@
+import { isAlias, isMap, isNode, isScalar, parseDocument } from "yaml";
+
 import {
   catalogDomain,
   platformDomains,
 } from "../configuration/authoring/integration-scopes.ts";
-import { isAlias, isMap, isNode, isScalar, parseDocument } from "yaml";
-import { readTags, referenceTags } from "../configuration/tags.ts";
 import type { Project } from "../configuration/project.ts";
+import { readTags, referenceTags } from "../configuration/tags.ts";
 
 export const containers = new Set([
   "root",

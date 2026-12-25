@@ -1,12 +1,13 @@
 import {
   commands,
+  type QuickPickItem,
   QuickPickItemKind,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type QuickPickItem,
-  type TextDocument,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";

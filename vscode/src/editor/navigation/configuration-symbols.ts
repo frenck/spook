@@ -1,21 +1,21 @@
 import {
+  isMap,
+  isNode,
+  isPair,
+  isScalar,
+  isSeq,
+  LineCounter,
+  type Node,
+  parseDocument,
+  type Scalar,
+  visit,
+} from "yaml";
+
+import {
   conventions,
   observeDefinition,
 } from "../configuration/conventions.ts";
 import { integrationMaps } from "../configuration/package-scope.ts";
-import {
-  LineCounter,
-  isMap,
-  isPair,
-  visit,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type Node,
-  type Scalar,
-} from "yaml";
-
 import { parsedSections, sectionMapping } from "../configuration/sections.ts";
 import { referenceRoles, rolesInMap } from "../search/reference-roles.ts";
 import { entityTokens } from "../search/search-matches.ts";
@@ -283,7 +283,7 @@ function collectEntities(
       }
       const raw = text.slice(start, end);
       if (!raw.includes(".")) return;
-      if (key !== "key" && /\{[\{%]/.test(raw)) {
+      if (key !== "key" && /\{[{%]/.test(raw)) {
         for (const ref of templateEntities(text, node))
           entities.push({ ...ref, template: true });
         return;

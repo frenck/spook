@@ -1,18 +1,19 @@
-import { t } from "../../i18n.ts";
 import {
   commands,
   env,
+  type ExtensionContext,
   Uri,
   version as editor,
-  window,
-  type ExtensionContext,
   type WebviewPanel,
+  window,
 } from "vscode";
+
+import { t } from "../../i18n.ts";
 import {
   capabilityNames,
+  type EntryFields,
   lastLines,
   line,
-  type EntryFields,
 } from "../../log.ts";
 import type { Remote } from "../session.ts";
 import { problemPage } from "./problem-page.ts";

@@ -40,7 +40,7 @@ export type Choice = {
 
 // What there is to pick from. A home without a match is something else than a
 // home that could not be read.
-export type Choices = { choices: Choice[] } | { none: "nothing" | "unread" };
+type Choices = { choices: Choice[] } | { none: "nothing" | "unread" };
 
 // What somebody gave for one field. Without a value it is not sent.
 export type Given = { value?: unknown; shown?: string };

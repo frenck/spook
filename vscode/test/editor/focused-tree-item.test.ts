@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TreeView } from "vscode";
 
 const stub = "data:text/javascript,export const commands={}";

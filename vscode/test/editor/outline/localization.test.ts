@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
-import { outline } from "../../../src/editor/navigation/outline.ts";
-import { templateOutline } from "../../../src/editor/navigation/template-outline.ts";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
+import { outline } from "../../../src/editor/navigation/outline.ts";
+import { templateOutline } from "../../../src/editor/navigation/template-outline.ts";
 import { dashboardContent } from "../../../src/editor/outline/dashboard.ts";
 import { recentRuns } from "../../../src/editor/outline/recent-runs.ts";
 import { variableBindings } from "../../../src/editor/variables/variable-references.ts";

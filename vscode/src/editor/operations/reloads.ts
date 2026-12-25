@@ -3,7 +3,7 @@ import { compareText, listText, t } from "../../i18n.ts";
 // Nothing here is a fixed menu: a reload that the home does not offer (an
 // integration that is not installed, an older Home Assistant) is not listed.
 
-export const reloadGroups = [
+const reloadGroups = [
   "Automations and scripts",
   "Scenes",
   "Templates",
@@ -16,7 +16,7 @@ export const reloadGroups = [
 
 export type ReloadGroup = (typeof reloadGroups)[number];
 
-export interface ReloadTarget {
+export type ReloadTarget = {
   domain: string;
   service: string;
   label: string;
@@ -25,7 +25,7 @@ export interface ReloadTarget {
   scope: string;
   // Reloads many integrations at once instead of one thing.
   broad: boolean;
-}
+};
 
 type Known = Pick<ReloadTarget, "label" | "group" | "scope">;
 

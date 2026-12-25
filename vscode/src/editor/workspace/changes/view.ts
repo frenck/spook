@@ -1,28 +1,29 @@
-import { countText, t } from "../../../i18n.ts";
-import { accessible } from "../../accessibility.ts";
 import {
   commands,
   EventEmitter,
+  type ExtensionContext,
   ThemeIcon,
   TreeItem,
   TreeItemCollapsibleState,
+  type Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type Uri,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { identity, type Draft, type EditorAPI } from "../../drafts/draft.ts";
+import { countText, t } from "../../../i18n.ts";
+import { accessible } from "../../accessibility.ts";
+import { type Draft, type EditorAPI, identity } from "../../drafts/draft.ts";
 import { affectsDraft } from "../../drafts/incoming.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
-import { revisionAnswers } from "./answers.ts";
-import { blockedOriginal, checkRevisions } from "./revisions.ts";
 import type { DraftFiles } from "../draft-files.ts";
-import { draftGroups } from "./model.ts";
 import { rowPreview } from "../preview.ts";
+import { revisionAnswers } from "./answers.ts";
+import { draftGroups } from "./model.ts";
 import { monitorDrafts } from "./monitor.ts";
+import { blockedOriginal, checkRevisions } from "./revisions.ts";
 
 type Home = ReturnType<typeof draftGroups>[number];
 type Row = Home["children"][number];
@@ -202,7 +203,7 @@ export function registerLocalDrafts(
       fresh
         .flatMap(({ children }) => children)
         .forEach((row, index) =>
-          Object.assign(kept[index]!, { revisionState: undefined }, row),
+          Object.assign(kept[index], { revisionState: undefined }, row),
         );
       change.fire(kept);
       return;

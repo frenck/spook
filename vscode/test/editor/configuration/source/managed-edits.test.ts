@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   managedEdits,
   managedFile,
 } from "../../../../src/editor/configuration/source/managed-edits.ts";
 import {
-  Draft,
   type DocumentKind,
+  Draft,
 } from "../../../../src/editor/drafts/draft.ts";
 
 const home = "https://home.example/";

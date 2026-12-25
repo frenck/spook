@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import { isScalar, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionName } from "../automations/automation-rows.ts";
 import { actionMetadata } from "../home/action-catalog.ts";

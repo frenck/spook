@@ -1,15 +1,18 @@
-import { t } from "../../i18n.ts";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { errorCode } from "../../protocol/values.ts";
 import {
   checkCancelled,
   checkPassed,
   checkStarted,
+  type Confirmation,
   failure,
   homeChanged,
   noHome,
   noReloads,
+  type Notice,
+  type Operation,
   reloadConfirmation,
   reloadDone,
   reloadStarted,
@@ -18,12 +21,9 @@ import {
   restartReturning,
   restartStarted,
   restartWaiting,
-  type Confirmation,
-  type Notice,
-  type Operation,
 } from "./messages.ts";
 import { waitForRestart } from "./reconnection.ts";
-import { serviceOf, together, type ReloadTarget } from "./reloads.ts";
+import { type ReloadTarget, serviceOf, together } from "./reloads.ts";
 import {
   checkConfiguration,
   reload,
@@ -31,14 +31,14 @@ import {
   restart,
 } from "./services.ts";
 
-export interface Progress {
+export type Progress = {
   signal: AbortSignal;
   update(message: string): void;
-}
+};
 
 export type ReloadChoice = { target: ReloadTarget; current?: () => boolean };
 
-export interface Interaction {
+export type Interaction = {
   unsavedEditors(): number;
   pickReload(
     remote: Remote,
@@ -57,12 +57,12 @@ export interface Interaction {
   // Called when a restart was asked for. Without an answer, only a connection
   // that drops says that it happens.
   restarting?(accepted: boolean): void;
-}
+};
 
-export interface Clock {
+export type Clock = {
   now(): number;
   sleep(ms: number, signal: AbortSignal): Promise<void>;
-}
+};
 
 export const realClock: Clock = {
   now: () => Date.now(),

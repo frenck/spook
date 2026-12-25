@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { shareRepeated } from "../../../../src/editor/yaml/anchors/share.ts";
 
 function share(marked: string) {

@@ -1,4 +1,5 @@
 import { once } from "node:events";
+
 import WebSocket from "ws";
 
 function dashboardConfig(title, path, navigation_path) {

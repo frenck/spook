@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import test, { type TestContext } from "node:test";
+
 import { WebSocketServer } from "ws";
+
 import { desktopSocket } from "../../src/desktop/socket.ts";
 
 function withoutNativeSocket(t: TestContext) {

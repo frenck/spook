@@ -1,5 +1,5 @@
 import { t } from "../i18n.ts";
-import { check, request, type Contract } from "./compatibility.ts";
+import { check, type Contract, request } from "./compatibility.ts";
 
 export class AuthenticationError extends Error {
   readonly code = "auth_invalid";

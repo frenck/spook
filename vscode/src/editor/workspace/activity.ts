@@ -1,8 +1,8 @@
-import { agoText, t } from "../../i18n.ts";
-import { homeMoment, type HomeClock } from "../home-time.ts";
 import { wasState } from "../../connection/away.ts";
+import { agoText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { type HomeClock, homeMoment } from "../home-time.ts";
 
 // What an automation or a script is doing, as far as the home said.
 export type Activity = {

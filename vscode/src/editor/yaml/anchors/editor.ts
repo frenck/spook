@@ -2,12 +2,13 @@ import {
   CodeAction,
   CodeActionKind,
   CodeActionTriggerKind,
+  type Disposable,
   languages,
   Range,
-  WorkspaceEdit,
-  type Disposable,
   type TextDocument,
+  WorkspaceEdit,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";

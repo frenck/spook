@@ -5,9 +5,10 @@ import {
   SnippetString,
   type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { completeInputs } from "../completion/required-command.ts";
-import { blueprintMarkdown, type BlueprintCard } from "./cards.ts";
+import { type BlueprintCard, blueprintMarkdown } from "./cards.ts";
 import type { BlueprintPosition } from "./position.ts";
 
 // A suggestion replaces the span of its position, unless it starts earlier:

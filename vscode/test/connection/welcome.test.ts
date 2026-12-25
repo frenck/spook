@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../src/connection/home.ts";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, l10n } from "vscode";
-import { initializeTranslations } from "../../src/i18n.ts";
-import type { ConnectionHost } from "../../src/connection/controller.ts";
+
 import type { Away } from "../../src/connection/away.ts";
+import type { ConnectionHost } from "../../src/connection/controller.ts";
+import type { Address } from "../../src/connection/home.ts";
 import type { Home } from "../../src/connection/home.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import { initializeTranslations } from "../../src/i18n.ts";
 
 const api =
   "data:text/javascript,export const commands={},env={},Uri={joinPath:(a,b)=>a+'/'+b},window={},workspace={isTrusted:true}";

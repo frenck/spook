@@ -9,7 +9,7 @@ function sameText(a: string, b: string) {
   return difference === 0;
 }
 
-export type CallbackResult = { code: string } | { error: string };
+type CallbackResult = { code: string } | { error: string };
 
 // Reads what came back from the browser. Returns nothing when the callback is
 // not an answer to this sign-in, so a stray or forged link can neither finish

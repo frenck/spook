@@ -1,15 +1,16 @@
 import { t } from "../../i18n.ts";
-import { deviceOptions } from "./platform-device.ts";
+import { mapping } from "../../protocol/values.ts";
+import { triggerOptions } from "../automations/trigger-groups.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { stateSuggestions } from "../home/state-suggestions.ts";
 import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import { noteHelp } from "../hover/structure-hover.ts";
-import { triggerOptions } from "../automations/trigger-groups.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
-import { mapping } from "../../protocol/values.ts";
 import {
+  type Field,
   inputSuggestions,
   selectorKind,
   selectorOptions,
-  type Field,
 } from "./action-fields.ts";
 import {
   fieldItem,
@@ -17,8 +18,7 @@ import {
   optionItem,
   type Suggestion,
 } from "./completion-items.ts";
-import { stateSuggestions } from "../home/state-suggestions.ts";
-import type { HomeData } from "../home/home-data.ts";
+import { deviceOptions } from "./platform-device.ts";
 import type { PlatformContext } from "./platform-position.ts";
 
 type Metadata = Record<string, unknown>;

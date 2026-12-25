@@ -1,7 +1,7 @@
 import { countText, t } from "../../i18n.ts";
-import { stepOutcome } from "./presentation.ts";
-import { inputDiff } from "./input-diff.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
+import { inputDiff } from "./input-diff.ts";
+import { stepOutcome } from "./presentation.ts";
 import type { Recording } from "./recording.ts";
 import type { Step } from "./trace-data.ts";
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ResolveSource } from "../../../../src/editor/completion/source.ts";
 import {
   loadTyping,

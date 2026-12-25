@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { ownText } from "../../../../src/editor/blueprints/own/text.ts";
 import { parseDraft } from "../../../../src/editor/drafts/draft.ts";
 

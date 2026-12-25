@@ -3,12 +3,14 @@ import { readdir, readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
+
 import type {
   Diagnostic,
   ExtensionContext,
   TextDocument,
   Uri as VSCodeUri,
 } from "vscode";
+
 import type { Remote } from "../../../../src/connection/session.ts";
 import type { Draft } from "../../../../src/editor/drafts/draft.ts";
 import type { Finding } from "../../../../src/editor/targets/ignore/ignored.ts";
@@ -309,8 +311,8 @@ test("what the panel ignores has no line, what is new next to it does", async (t
   assert.deepEqual(tab.lines(), ["switch.new"]);
   assert.deepEqual(home.asked, [["automation:hall"]]);
 
-  assert.match(tab.hover()!, /Not found\. Ignored in Spook’s panel\./);
-  assert.match(tab.hover()!, /\[Stop Ignoring\]/);
+  assert.match(tab.hover(), /Not found\. Ignored in Spook’s panel\./);
+  assert.match(tab.hover(), /\[Stop Ignoring\]/);
   assert.equal(tab.hover(1), undefined);
   // The panel has not found the new one yet, so nobody can ignore it.
   assert.deepEqual(tab.bulb(1), []);
@@ -357,7 +359,7 @@ test("a snooze is quiet until its time, and says until when", async (t) => {
   tab.find("light.old_lamp");
   await vscode.settle();
   assert.deepEqual(tab.lines(), []);
-  assert.match(tab.hover()!, /Until .*2027.*Then it is back\./);
+  assert.match(tab.hover(), /Until .*2027.*Then it is back\./);
 
   // Spook ends it in the home, and that is a change like any other.
   Object.assign(home.findings[0], { ignored: false, until: null });
@@ -498,7 +500,7 @@ test("a rule that is off and an item left out say so, and lead to the panel", as
   tab.find("light.old_lamp", "light.just_written");
   await vscode.settle();
   assert.deepEqual(tab.lines(), ["light.just_written"]);
-  assert.match(tab.hover()!, /This check is off in Spook’s panel\./);
+  assert.match(tab.hover(), /This check is off in Spook’s panel\./);
   await vscode.follow(tab.hover());
 
   home.off = [];
@@ -506,7 +508,7 @@ test("a rule that is off and an item left out say so, and lead to the panel", as
   vscode.tell();
   await vscode.settle(500);
   assert.deepEqual(tab.lines(), ["light.just_written"]);
-  assert.match(tab.hover()!, /Spook skips this item\./);
+  assert.match(tab.hover(), /Spook skips this item\./);
   await vscode.follow(tab.hover());
   assert.deepEqual(vscode.opened, [
     address + "spook/repairs/checks?rule=automation_entities",
@@ -548,8 +550,8 @@ test("a lost connection changes nothing on screen, another home forgets everythi
   assert.equal(vscode.writes(), writes);
   assert.deepEqual(tab.lines(), ["switch.new"]);
   // It still says why, and offers nothing it cannot do.
-  assert.match(tab.hover()!, /Ignored in Spook’s panel/);
-  assert.doesNotMatch(tab.hover()!, /Stop Ignoring/);
+  assert.match(tab.hover(), /Ignored in Spook’s panel/);
+  assert.doesNotMatch(tab.hover(), /Stop Ignoring/);
   assert.deepEqual(tab.bulb(1), []);
 
   home.findings[0].ignored = false;
@@ -775,7 +777,7 @@ test("an untrusted workspace offers no way to change anything", async (t) => {
   const bulb = tab.bulb(1);
   assert.equal(bulb.length, 1);
   workspace.isTrusted = false;
-  assert.doesNotMatch(tab.hover()!, /Stop Ignoring/);
+  assert.doesNotMatch(tab.hover(), /Stop Ignoring/);
   assert.deepEqual(tab.bulb(1), []);
   await vscode.follow(link);
   await vscode.choose(bulb);

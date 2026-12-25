@@ -1,9 +1,10 @@
+import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
+
 import { countText, t } from "../../i18n.ts";
-import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { reading } from "../watch/reading.ts";
 import { entityUses } from "./entity-at.ts";
 import { display } from "./inspection/attributes.ts";
-import { reading } from "../watch/reading.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
 type Row = QuickPickItem & { id?: string };

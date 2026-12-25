@@ -2,17 +2,18 @@ import {
   commands,
   Disposable,
   EventEmitter,
+  type ExtensionContext,
+  type FileChangeEvent,
   FileDecoration,
   FileSystemError,
+  type FileSystemProvider,
   TextDocumentSaveReason,
   ThemeColor,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type FileChangeEvent,
-  type FileSystemProvider,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import { studioHome } from "../../connection/home.ts";
 import { hasName, homeName, onHomeNames } from "../../connection/home-name.ts";
@@ -23,10 +24,10 @@ import {
   configurationRoot,
   configurationScheme,
   gaveFolderName,
-  mountedFolder,
   keepFolder,
+  mountedFolder,
 } from "../workspace/home-workspace.ts";
-import { configurationFolder, type ConfigurationFolder } from "./folder.ts";
+import { type ConfigurationFolder, configurationFolder } from "./folder.ts";
 import { nameOf } from "./listings.ts";
 import { closedReason } from "./reasons.ts";
 import { remoteSaveStatus } from "./save-status.ts";
@@ -282,10 +283,13 @@ export function registerConfigurationFolders(
 
   const each =
     <Args extends unknown[]>(
-      tell: (folder: ConfigurationFolder, ...args: Args) => void,
+      tell: (
+        folder: ConfigurationFolder,
+        ...args: Args
+      ) => void | Promise<void>,
     ) =>
     (...args: Args) => {
-      for (const folder of folders.values()) tell(folder, ...args);
+      for (const folder of folders.values()) void tell(folder, ...args);
     };
 
   context.subscriptions.push(

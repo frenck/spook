@@ -1,14 +1,16 @@
-import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { registerHooks } from "node:module";
 import test, { mock, type TestContext } from "node:test";
-import type { ConnectionHost } from "../../src/connection/controller.ts";
+import { setTimeout as delay } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
+
+import type { ConnectionHost } from "../../src/connection/controller.ts";
 import { endpoint, studioHome } from "../../src/connection/home.ts";
-import { studioConnection, studioHost } from "../../src/desktop/studio.ts";
-import { mcpReady } from "../../src/desktop/session-watch.ts";
 import { mcpAddress } from "../../src/connection/mcp/endpoint.ts";
+import { mcpReady } from "../../src/desktop/session-watch.ts";
+import { studioConnection, studioHost } from "../../src/desktop/studio.ts";
 
 const app = { HASS_SERVER: "http://supervisor/core", HASS_TOKEN: "app-only" };
 const contract = {
@@ -345,7 +347,7 @@ test("web reconnects in memory without reading or replacing a desktop workspace 
   assert.deepEqual(h.oauth, [home, home]);
   assert.equal(h.sockets[1].sent[0].access_token, "refreshed");
   h.sockets[1].onclose!();
-  h.disconnect(home);
+  void h.disconnect(home);
   t.mock.timers.tick(30000);
   await settle();
   assert.equal(h.sockets.length, 2);
@@ -381,7 +383,7 @@ test("disconnect cancels sign-in and prevents a late token opening a socket", as
   });
   const pending = h.connect("https://one.example/");
   await Promise.resolve();
-  h.disconnect("https://one.example/");
+  void h.disconnect("https://one.example/");
   await pending;
   assert.ok(signal?.aborted);
   assert.equal(h.sockets.length, 0);
@@ -512,7 +514,7 @@ test(
     });
     const h = host(t, true, "", true, {
       async signIn(_home, _signal, stage) {
-        stage!({ accept: () => saving, discard() {} });
+        stage({ accept: () => saving, discard() {} });
         return "interactive";
       },
     });

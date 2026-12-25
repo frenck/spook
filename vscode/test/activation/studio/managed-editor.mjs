@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+
 import { runCommand } from "../palette.mjs";
 
 // Browser smoke is focused, clean and saved after checkCompeting.

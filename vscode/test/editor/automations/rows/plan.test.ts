@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   editableRows,
-  rowEdit,
   type Operation,
+  rowEdit,
 } from "../../../../src/editor/automations/rows/plan.ts";
 
 // ¦ marks the cursor, or both ends of a selection. In the result it shows

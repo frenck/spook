@@ -1,4 +1,5 @@
-import { Selection, commands, window, type TextEditor } from "vscode";
+import { commands, Selection, type TextEditor, window } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { LineMark } from "./live-marks.ts";

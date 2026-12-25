@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { evidenceRanges } from "../../../../src/editor/explore/xray/evidence.ts";
 
 const hub = "a".repeat(32);

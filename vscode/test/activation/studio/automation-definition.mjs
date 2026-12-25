@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { openFile } from "../palette.mjs";
 
 const caller = "automation_caller.yaml";

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { Diagnostic, ExtensionContext } from "vscode";
-import type { Remote } from "../../../src/connection/session.ts";
-import type { Draft } from "../../../src/editor/drafts/draft.ts";
-
-import { documentSections } from "../../../src/editor/configuration/sections.ts";
 import { setImmediate as tick } from "node:timers/promises";
-import { actionIssues } from "../../../src/editor/validation/action-issues.ts";
+
+import type { Diagnostic, ExtensionContext } from "vscode";
+
+import type { Remote } from "../../../src/connection/session.ts";
+import { documentSections } from "../../../src/editor/configuration/sections.ts";
+import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import { actionIssues } from "../../../src/editor/validation/action-issues.ts";
 
 const api =
   "data:text/javascript," +

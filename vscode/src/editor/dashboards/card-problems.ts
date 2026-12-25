@@ -1,9 +1,10 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
 import { typo } from "../validation/input-schema.ts";
 import { cardFields } from "./card-fields.ts";
-import { indirect, missingFields } from "./card-requirements.ts";
 import { cardSlots } from "./card-position.ts";
+import { indirect, missingFields } from "./card-requirements.ts";
 import { cardTypes } from "./card-types.ts";
 import { literal, type Problem } from "./dashboard-problem.ts";
 import { referenceSource } from "./reference-source.ts";

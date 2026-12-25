@@ -2,9 +2,9 @@ import { t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
 import {
+  type Action,
   actionDetails,
   actionGroups,
-  type Action,
   type Domain,
 } from "./action-model.ts";
 import { platformDetails } from "./platform-insertion.ts";

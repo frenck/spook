@@ -1,7 +1,8 @@
-import { parseCallback } from "../../src/connection/oauth-callback.ts";
-import type { Address } from "../../src/connection/home.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import type { Address } from "../../src/connection/home.ts";
+import { parseCallback } from "../../src/connection/oauth-callback.ts";
 import {
   authorizeUrl,
   challengeFor,

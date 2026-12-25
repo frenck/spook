@@ -1,14 +1,15 @@
 import {
   Diagnostic,
   DiagnosticSeverity,
+  type ExtensionContext,
   languages,
   Range,
+  type TextDocument,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { fewText, t } from "../../i18n.ts";
 import { referral } from "../../referral.ts";

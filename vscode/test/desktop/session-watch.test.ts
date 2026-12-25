@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
+
 import { saysGoodbye } from "../../src/connection/reasons.ts";
-import { Session, type Remote } from "../../src/connection/session.ts";
+import { type Remote, Session } from "../../src/connection/session.ts";
 import {
-  sessionWatch,
   desktopMcpGrant,
+  sessionWatch,
 } from "../../src/desktop/session-watch.ts";
 
 const home = "https://house.example/ha/";

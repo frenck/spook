@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { sectionProblems } from "../../../src/editor/configuration/section-problems.ts";
 
 test("reuse local checks across sibling edits but respect domain and version changes", () => {

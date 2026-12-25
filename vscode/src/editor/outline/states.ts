@@ -1,7 +1,7 @@
 import type { Remote } from "../../connection/session.ts";
 import type { CompletionSource } from "../completion/source.ts";
-import { followEntities, type LiveEntities } from "../home/entity-feed.ts";
 import type { Entity } from "../home/entities.ts";
+import { followEntities, type LiveEntities } from "../home/entity-feed.ts";
 import type { States } from "./view.ts";
 
 function sameStates(a: States, b: States) {

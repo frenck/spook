@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  chartSeries,
-  chartScript,
   type ChartHistory,
+  chartScript,
+  chartSeries,
 } from "../../../../src/editor/explore/inspection/chart.ts";
 
 const period = { start: 0, end: 1000 };

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { previewModel } from "../../../src/editor/dashboards/preview-model.ts";
 import { previewPage } from "../../../src/editor/dashboards/preview-page.ts";
 

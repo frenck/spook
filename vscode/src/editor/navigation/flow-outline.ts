@@ -1,6 +1,7 @@
-import { t } from "../../i18n.ts";
 import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
-import { outlineItem, type OutlineItem } from "./outline-item.ts";
+
+import { t } from "../../i18n.ts";
+import { type OutlineItem, outlineItem } from "./outline-item.ts";
 
 type Role = "step" | "trigger" | "condition" | "branch";
 

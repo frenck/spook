@@ -1,10 +1,11 @@
 import {
+  type TextDocumentChangeEvent,
   ViewColumn,
+  type WebviewPanel,
   window,
   workspace,
-  type TextDocumentChangeEvent,
-  type WebviewPanel,
 } from "vscode";
+
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
@@ -14,30 +15,30 @@ import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeClockNotice, homeMoment } from "../home-time.ts";
-import { plain, speaker, type Labels } from "../why/speaker.ts";
+import { type Labels, plain, speaker } from "../why/speaker.ts";
 import type { Row } from "../why/story.ts";
 import { compareStory } from "./compare-story.ts";
 import type { DryRunAnswer, DryRunQuestion } from "./facts.ts";
 import { tryPage } from "./page.ts";
 import { dryRunAnswer } from "./read-answer.ts";
-import { aboutText, runStory, type RunAnswer, type Spot } from "./story.ts";
+import { aboutText, type RunAnswer, runStory, type Spot } from "./story.ts";
 import {
   Gone,
   Mistake,
   nameOf,
   showSpot,
-  textOf,
   type Subject,
+  textOf,
   type Written,
 } from "./subject.ts";
 import {
   fillIn,
+  type Known,
   pretendedIn,
   triggerKey,
   triggerName,
-  valuesOf,
-  type Known,
   type Value,
+  valuesOf,
 } from "./values.ts";
 import { reasonWords } from "./words.ts";
 

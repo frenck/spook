@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializeTranslations } from "../../src/i18n.ts";
-import { page } from "../../src/editor/explore/inspection/page.ts";
+
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
+import { page } from "../../src/editor/explore/inspection/page.ts";
+import { initializeTranslations } from "../../src/i18n.ts";
 
 test("webviews localize after activation and escape HTML attributes and embedded JS", () => {
   const messages: Record<string, string> = {

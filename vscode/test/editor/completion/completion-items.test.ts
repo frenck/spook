@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { fieldItem } from "../../../src/editor/completion/completion-items.ts";
 
 test("insert case-sensitive inputs as string keys under both YAML schemas", () => {

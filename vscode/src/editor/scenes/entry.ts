@@ -1,12 +1,13 @@
-import { isMap, isScalar, isSeq, parseDocument, type Pair } from "yaml";
+import { isMap, isScalar, isSeq, type Pair, parseDocument } from "yaml";
+
+import { mapping } from "../../protocol/values.ts";
 import {
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../configuration/sections.ts";
 import { parseDraft, render } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
 import { mergeScene } from "../drafts/scene-capture.ts";
-import { mapping } from "../../protocol/values.ts";
 
 function entries(doc: ConfigurationDocument) {
   const { contents, errors } = configurationYaml(doc);

@@ -1,7 +1,7 @@
-import type { blueprintEntities } from "./blueprints/entity-references.ts";
 import { buildCalls, type Flow } from "../navigation/script-calls.ts";
 import type { scriptNavigation } from "../navigation/script-links.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
+import type { blueprintEntities } from "./blueprints/entity-references.ts";
 import type { ParsedFile } from "./project-file.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;

@@ -1,13 +1,14 @@
 import {
+  commands,
+  type Disposable,
   EventEmitter,
+  type TextDocument,
   Uri,
   ViewColumn,
-  commands,
   window,
   workspace,
-  type Disposable,
-  type TextDocument,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
@@ -21,7 +22,7 @@ import { renderOnce } from "../render.ts";
 import { isJinjaFile } from "../source.ts";
 import { readsToTheEnd } from "../tags.ts";
 import { askValues } from "./ask-values.ts";
-import { macroDefinitions, type Macro } from "./definitions.ts";
+import { type Macro, macroDefinitions } from "./definitions.ts";
 import { tryTemplate, tryText } from "./try-macro.ts";
 
 const scheme = "spook-macro";

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import {
   formatConfiguration,
   formatConfigurationRange,
@@ -49,7 +51,7 @@ test("folded Jinja and literal markdown retain lines and relative indentation", 
 
             details
 `;
-  check(yaml, yaml.replace(/^    /gm, "  "));
+  check(yaml, yaml.replace(/^ {4}/gm, "  "));
 });
 
 test("custom dashboard data preserves quoted numbers, booleans and CRLF", () => {
@@ -161,7 +163,7 @@ test("workspace formatting keeps template lines, comments and CRLF", () => {
     "variables:\r\n    target:   !input target\r\n    value: >- # template\r\n      {{ x\r\n        + y }}\r\n";
   assert.equal(
     formatConfiguration(source),
-    source.replace(/^    /gm, "  ").replace("target:   ", "target: "),
+    source.replace(/^ {4}/gm, "  ").replace("target:   ", "target: "),
   );
 });
 
@@ -266,7 +268,7 @@ copy:    *title
 password:   *secret # leave
 `.replaceAll("\n", "\r\n");
   const result = formatConfiguration(source);
-  assert.equal(result, source.replace(/^    /gm, "  ").replace(/: +/g, ": "));
+  assert.equal(result, source.replace(/^ {4}/gm, "  ").replace(/: +/g, ": "));
   assert.equal(formatConfiguration(result), result);
   assert.equal(
     formatConfigurationRange(

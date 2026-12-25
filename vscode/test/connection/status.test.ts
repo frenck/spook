@@ -1,12 +1,14 @@
-import { detailsHost } from "./details/panel.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, QuickPickItem } from "vscode";
+
 import { studioHome } from "../../src/connection/home.ts";
 import { knowSavedHomes } from "../../src/connection/home-name.ts";
-import type { DocumentChoice } from "../../src/editor/workspace/document-picker.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import type { DocumentChoice } from "../../src/editor/workspace/document-picker.ts";
+import { detailsHost } from "./details/panel.ts";
 
 // Exercise the real status command, connection menu, details and report.
 // Leave sign-in, document providers and actual browser launches outside this test.
@@ -91,7 +93,7 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
         assert.fail(type);
       },
     },
-  } as unknown as Remote;
+  };
   const status = {
     text: "",
     tooltip: "",

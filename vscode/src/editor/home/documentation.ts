@@ -1,5 +1,5 @@
-import { referral } from "../../referral.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import { referral } from "../../referral.ts";
 import { cached } from "./cache.ts";
 
 // A hover link may be invoked from any editor. Only open known documentation

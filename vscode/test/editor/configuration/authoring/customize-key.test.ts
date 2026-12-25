@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { customizeKey } from "../../../../src/editor/configuration/authoring/customize-key.ts";
 
 function position(source: string, area?: string) {

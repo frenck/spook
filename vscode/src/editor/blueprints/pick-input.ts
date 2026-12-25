@@ -1,7 +1,8 @@
-import { t } from "../../i18n.ts";
-import { window, type QuickPickItem } from "vscode";
+import { type QuickPickItem, window } from "vscode";
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+
 import { displayName } from "../../connection/home.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
   fieldDetail,

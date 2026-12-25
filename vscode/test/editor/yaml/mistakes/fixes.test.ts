@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { yamlMistakes } from "../../../../src/editor/yaml/mistakes/mistakes.ts";
 
 const api =

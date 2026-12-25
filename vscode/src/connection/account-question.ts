@@ -1,4 +1,5 @@
 import { window } from "vscode";
+
 import { t } from "../i18n.ts";
 import { studioHome } from "./home.ts";
 import { whereIs } from "./home-name.ts";

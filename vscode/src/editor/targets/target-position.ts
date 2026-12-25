@@ -1,10 +1,11 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { at } from "../completion/action-position.ts";
+
 import {
   actionName,
   actionSteps,
   platformRows,
 } from "../automations/automation-rows.ts";
+import { at } from "../completion/action-position.ts";
 
 export const targetFields = [
   "entity_id",

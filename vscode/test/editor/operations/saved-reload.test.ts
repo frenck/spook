@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import {
   configuration,
   project,
 } from "../../../src/editor/configuration/project.ts";
-import { fakeRemote, services, type Call } from "./fixtures.ts";
 import { turns as flush } from "../../wait-for.ts";
+import { type Call, fakeRemote, services } from "./fixtures.ts";
 
 const stub =
   "data:text/javascript," +
@@ -92,7 +94,7 @@ function fixture(
     );
     remote.client.subscribe = async (_type, _fields, fn) => {
       subscriptions++;
-      hear = fn as typeof hear;
+      hear = fn;
       return () => {
         subscriptions--;
       };

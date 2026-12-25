@@ -1,14 +1,15 @@
-import { locale, t } from "../../i18n.ts";
-import { showFailure } from "../open-update.ts";
-import { requireSpook } from "../too-old.ts";
-import { commands, window, type Uri, type ExtensionContext } from "vscode";
+import { commands, type ExtensionContext, type Uri, window } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { locale, t } from "../../i18n.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { Entity } from "../home/entities.ts";
-import { entityRuns, type EntityMatch, type RunMatch } from "./run-matches.ts";
-import { homeFormat, type HomeClock } from "../home-time.ts";
-import { runTimestamp, runDuration, type RecordedVisit } from "./trace-data.ts";
+import { type HomeClock, homeFormat } from "../home-time.ts";
+import { showFailure } from "../open-update.ts";
+import { requireSpook } from "../too-old.ts";
+import { type EntityMatch, entityRuns, type RunMatch } from "./run-matches.ts";
+import { type RecordedVisit, runDuration, runTimestamp } from "./trace-data.ts";
 
 function evidence(kind: EntityMatch["evidence"]) {
   switch (kind) {

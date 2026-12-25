@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { CompletionSource } from "../../../../src/editor/completion/source.ts";
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import { spokenRows } from "../../../../src/editor/target-insertion/entity-first/rows.ts";
@@ -34,7 +35,7 @@ const label = async (list: string) =>
 
 test("suggestions stay while someone types how long", async () => {
   for (const tail of [" f", " for", " for ", " for 5", " 5"])
-    assert.match((await first("triggers", "hall motion off" + tail))!, /off/);
+    assert.match(await first("triggers", "hall motion off" + tail), /off/);
   for (const tail of [" between", " between 18", " between 18 and "])
     assert.ok(await first("triggers", "attic" + tail), tail);
   assert.equal(await first("triggers", "hall motion off xyz"), undefined);
@@ -57,8 +58,8 @@ test("the word on is a state, also when it is part of the name", async () => {
 });
 
 test("a state can be said in the words of the home", async () => {
-  assert.match((await first("conditions", "sam away"))!, /state: not_home/);
-  assert.match((await first("triggers", "hall detected"))!, /to: "on"/);
+  assert.match(await first("conditions", "sam away"), /state: not_home/);
+  assert.match(await first("triggers", "hall detected"), /to: "on"/);
 });
 
 for (const [query, limits] of [
@@ -87,11 +88,11 @@ for (const limit of ["20,", "20.", "1,000", "1.000,5", "20,5,1"])
 
 test("a condition on a number has no duration", async () => {
   assert.doesNotMatch(
-    (await first("conditions", "attic above 25 for 5m"))!,
+    await first("conditions", "attic above 25 for 5m"),
     /for:/,
   );
   assert.match(
-    (await first("triggers", "attic above 25 for 5m"))!,
+    await first("triggers", "attic above 25 for 5m"),
     /for: "00:05:00"/,
   );
   // The label must not promise what the YAML leaves out.
@@ -120,7 +121,7 @@ test("steps can wait for a state, or check it", async () => {
 });
 
 test("a state cannot start a placeholder of the snippet", async () => {
-  assert.match((await first("triggers", "odd mode"))!, /to: "a\\\$b"/);
+  assert.match(await first("triggers", "odd mode"), /to: "a\\\$b"/);
 });
 
 test("a key someone is typing gets no entities", async () => {

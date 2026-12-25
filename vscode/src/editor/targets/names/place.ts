@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+
 import { mapping } from "../../../protocol/values.ts";
 import { docOfLink } from "../../hover/linked-doc.ts";
 

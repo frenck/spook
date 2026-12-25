@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { HomeData } from "../../../../src/editor/home/home-data.ts";
 import {
   namedTemplate,

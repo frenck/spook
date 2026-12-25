@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
 import { entityCatalog } from "../../../src/editor/home/entities.ts";
 import { watchReading } from "../../../src/editor/watch/reading.ts";

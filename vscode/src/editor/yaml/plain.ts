@@ -1,4 +1,4 @@
-import { isAlias, isMap, visit, type Node } from "yaml";
+import { isAlias, isMap, type Node, visit } from "yaml";
 
 // Whether all of it is written right here. A tag, an anchor, an alias or a
 // merge brings in something else, so an edit could change more than it shows.

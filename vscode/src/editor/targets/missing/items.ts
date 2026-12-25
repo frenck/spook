@@ -1,11 +1,11 @@
 import {
-  inProtectedYaml,
   type ConfigurationDocument,
+  inProtectedYaml,
 } from "../../configuration/sections.ts";
 import {
-  targetIssues,
   type EntityRenames,
   type Inventory,
+  targetIssues,
 } from "../target-health.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { TargetKind } from "../target-registry.ts";
@@ -19,7 +19,7 @@ export type MissingItem = {
   renamedTo?: string;
 };
 
-export type References = {
+type References = {
   refs: TargetReference[];
   templates?: TargetReference[];
 };

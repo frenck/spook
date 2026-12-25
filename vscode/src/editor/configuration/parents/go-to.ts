@@ -1,7 +1,8 @@
-import { t } from "../../../i18n.ts";
 import { commands, window, workspace } from "vscode";
-import { projectUri, type configurationProjects } from "../workspace.ts";
+
+import { t } from "../../../i18n.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
+import { type configurationProjects, projectUri } from "../workspace.ts";
 
 function stale() {
   void window.showWarningMessage(

@@ -1,8 +1,9 @@
-import { t } from "../../../i18n.ts";
 import type { Memento } from "vscode";
+
 import type { Remote } from "../../../connection/session.ts";
-import { liveStates } from "./live-states.ts";
+import { t } from "../../../i18n.ts";
 import { writeDown } from "../../../written.ts";
+import { liveStates } from "./live-states.ts";
 
 const limit = 50;
 function valid(id: unknown): id is string {

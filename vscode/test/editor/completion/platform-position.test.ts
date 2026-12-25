@@ -1,7 +1,9 @@
-import { platformRows } from "../../../src/editor/automations/automation-rows.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
+import { platformRows } from "../../../src/editor/automations/automation-rows.ts";
 import {
   automationPosition,
   platformPosition,

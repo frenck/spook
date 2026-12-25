@@ -3,8 +3,11 @@
 // system provider never sees a readFile for that tab. It only gets stat.
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Uri } from "vscode";
+
 import { render } from "../../../src/editor/drafts/draft.ts";
+import { waitFor } from "../../wait-for.ts";
 import {
   draftHouse,
   home,
@@ -13,7 +16,6 @@ import {
   window,
   workspace,
 } from "../drafts/draft-window.ts";
-import { waitFor } from "../../wait-for.ts";
 
 const ref = { kind: "automation", id: "automation.hall" } as const;
 const night = { kind: "script", id: "script.night" } as const;

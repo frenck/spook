@@ -1,17 +1,18 @@
 import {
+  type CancellationToken,
   Disposable,
   DocumentHighlight,
   DocumentHighlightKind,
   FoldingRange,
   FoldingRangeKind,
   languages,
-  Range,
-  type CancellationToken,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
+
 import type { ResolveSource } from "../../completion/source.ts";
-import { jinjaFiles, templateSelector, templateAround } from "../source.ts";
+import { jinjaFiles, templateAround, templateSelector } from "../source.ts";
 import { everyTag, type Tag } from "../tags.ts";
 import { blockAt, templateBlocks } from "./blocks.ts";
 

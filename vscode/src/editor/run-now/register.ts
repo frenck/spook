@@ -1,26 +1,27 @@
 import {
   commands,
-  window,
-  workspace,
   type Disposable,
   type TextEditor,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { HomeData } from "../home/home-data.ts";
 import { tellAway } from "../away-notice.ts";
 import type { Kind } from "../dry-run/facts.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { showFailure } from "../open-update.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { requireSpook } from "../too-old.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
 import type { savedItems } from "../workspace/open-in-home-assistant.ts";
-import { runOnce, type Outcome } from "./answer.ts";
-import { lookAt, same, type FileItem, type Item } from "./looking.ts";
+import { type Outcome, runOnce } from "./answer.ts";
+import { type FileItem, type Item, lookAt, same } from "./looking.ts";
 import { byHand, offer, refuse } from "./not-run.ts";
 
 // Going to the run by itself is only for somebody who is still there, right

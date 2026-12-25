@@ -4,11 +4,12 @@ import {
   isMap,
   isPair,
   isScalar,
-  visit,
   type Node,
+  visit,
 } from "yaml";
-import { applyEdits, read, resolved, sourceOf } from "./content.ts";
+
 import { column, type Edit } from "../spans.ts";
+import { applyEdits, read, resolved, sourceOf } from "./content.ts";
 
 type Place = {
   node: Node;

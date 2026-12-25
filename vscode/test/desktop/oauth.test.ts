@@ -1,9 +1,10 @@
-import { type Address, homeURL } from "../../src/connection/home.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
+
+import { type Address, homeURL } from "../../src/connection/home.ts";
 import {
   authorize,
   refresh,

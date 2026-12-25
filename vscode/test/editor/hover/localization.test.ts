@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializeTranslations } from "../../../src/i18n.ts";
+
 import { dashboardHover } from "../../../src/editor/hover/dashboard-hover.ts";
 import { durationHover } from "../../../src/editor/hover/duration.ts";
 import { helperCard } from "../../../src/editor/templates/documentation/helpers.ts";
+import { initializeTranslations } from "../../../src/i18n.ts";
 
 test("hover documentation follows activation locale and keeps source identifiers and custom descriptions", async () => {
   initializeTranslations("nl", {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import { documentIcon } from "../../../../src/editor/workspace/icons/document-icon.ts";
 
 const api =

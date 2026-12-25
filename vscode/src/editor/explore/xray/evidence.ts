@@ -1,10 +1,11 @@
 import { isMap, isScalar, parseDocument } from "yaml";
+
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { scanTargets } from "../../targets/target-references.ts";
 import { entityUses } from "../entity-at.ts";
 import type { Focus } from "./relationships.ts";
 
-export type EvidenceRange = { start: number; end: number };
+type EvidenceRange = { start: number; end: number };
 
 // Where a consumer literally names the focus. Only the readers that already
 // decide what counts as a reference are trusted: targets, direct script calls

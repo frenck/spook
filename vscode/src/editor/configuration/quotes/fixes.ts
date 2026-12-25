@@ -2,16 +2,17 @@ import {
   CodeAction,
   CodeActionKind,
   languages,
-  WorkspaceEdit,
   type TextDocument,
+  WorkspaceEdit,
 } from "vscode";
+
 import { countText, t } from "../../../i18n.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { fileFixes } from "../file-fixes.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 import { flowContext } from "../package-scope.ts";
 import { configurationYaml } from "../sections.ts";
-import { quoteProblems, quotesCode, type QuoteProblem } from "./problems.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
+import { type QuoteProblem, quoteProblems, quotesCode } from "./problems.ts";
 
 type Fixable = QuoteProblem & { text: string };
 

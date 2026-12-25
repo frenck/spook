@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
+  type Away,
   awayNotice,
   awayState,
   wasState,
-  type Away,
 } from "../../src/connection/away.ts";
 import { saysGoodbye } from "../../src/connection/reasons.ts";
 import { momentText } from "../../src/i18n.ts";

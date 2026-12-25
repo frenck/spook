@@ -1,13 +1,14 @@
+import { createHash, randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+
 import { networkMayPass } from "../connection/diagnosis.ts";
+import type { Address } from "../connection/home.ts";
 import { parseCallback } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
-import { createHash, randomBytes } from "node:crypto";
-import { createServer } from "node:http";
-import { once } from "node:events";
-import type { Address } from "../connection/home.ts";
-import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { addressesOf, type Homes, type Saved } from "./homes.ts";
+import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { prove } from "./proof.ts";
 
 export type Session = {

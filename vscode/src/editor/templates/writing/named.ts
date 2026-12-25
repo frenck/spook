@@ -1,14 +1,14 @@
+import type { CompletionSource } from "../../completion/source.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import {
-  spokenStates,
   type SpokenState,
+  spokenStates,
 } from "../../target-insertion/entity-first/states.ts";
+import { templateAround, templatePosition } from "../source.ts";
 import { attributeChoices, changeChoices } from "./attributes.ts";
 import { countChoices } from "./counts.ts";
-import type { CompletionSource } from "../../completion/source.ts";
-import { templatePosition, templateAround } from "../source.ts";
 
-export type NamedTemplate = { start: number; query: string; quote: string };
+type NamedTemplate = { start: number; query: string; quote: string };
 
 export type TemplateChoice = {
   entity: string;

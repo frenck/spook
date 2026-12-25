@@ -1,22 +1,23 @@
-import { t } from "../../../i18n.ts";
-import { homeName, homeNameAndAddress } from "../../../connection/home-name.ts";
 import {
   commands,
   debug,
   DebugAdapterInlineImplementation,
-  window,
-  workspace,
   type DebugConfiguration,
   type ExtensionContext,
-  type Uri,
-  type TextDocument,
   type Position,
+  type TextDocument,
+  type Uri,
+  window,
+  workspace,
 } from "vscode";
+
+import { homeName, homeNameAndAddress } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import type { Draft, DocumentRef } from "../../drafts/draft.ts";
+import { t } from "../../../i18n.ts";
+import type { DocumentRef, Draft } from "../../drafts/draft.ts";
 import { debugAdapter } from "./adapter.ts";
 import { attach } from "./session.ts";
-import { debugSource, type DebugProblem } from "./source.ts";
+import { type DebugProblem, debugSource } from "./source.ts";
 
 const enabled = () =>
   workspace.isTrusted &&

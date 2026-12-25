@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { integrationProblems } from "../../../../src/editor/configuration/authoring/integration-problems.ts";
 
 function problems(text: string, area = "root") {

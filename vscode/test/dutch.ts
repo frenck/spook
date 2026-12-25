@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
-import { initializeTranslations } from "../src/i18n.ts";
+
 import dutch from "../l10n/bundle.l10n.nl.json" with { type: "json" };
+import { initializeTranslations } from "../src/i18n.ts";
 
 export function useDutch(context: TestContext) {
   function install(language: string, bundle: Record<string, string>) {

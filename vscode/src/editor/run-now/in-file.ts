@@ -1,14 +1,15 @@
 import { Uri, window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
-  documentSections,
-  sectionMapping,
   type ConfigurationDocument,
+  documentSections,
   type Section,
+  sectionMapping,
 } from "../configuration/sections.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";
 import { linkedSection } from "../live/linked-section.ts";

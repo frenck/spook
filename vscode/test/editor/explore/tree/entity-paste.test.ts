@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type {
   CancellationToken,
   DataTransfer,
-  DocumentPasteEditProvider,
   DocumentPasteEditContext,
+  DocumentPasteEditProvider,
   Range,
   TextDocument,
 } from "vscode";
+
 import { sections } from "../../../../src/editor/configuration/sections.ts";
 
 const api =

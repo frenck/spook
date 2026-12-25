@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { linkedData } from "../../../src/editor/configuration/linked-data.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import {

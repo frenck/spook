@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { useDutch } from "../../../dutch.ts";
+
 import {
   Draft,
-  render,
   type ManagedDocument,
+  render,
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import type {
@@ -13,6 +13,7 @@ import type {
   Version,
   VersionStore,
 } from "../../../../src/editor/drafts/history/versions.ts";
+import { useDutch } from "../../../dutch.ts";
 
 const stub =
   "data:text/javascript," +

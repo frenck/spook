@@ -1,4 +1,5 @@
 import type { ExtensionContext, TextEditor } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
 

@@ -1,64 +1,64 @@
-import { chatEnabled, prepareQuestion } from "../copilot/chat.ts";
-import { t } from "../../i18n.ts";
-import { registeredScripts } from "../scripts/identities.ts";
-import { documentOwnership } from "../workspace/ownership.ts";
-import { firmwareNavigation } from "../esphome/navigation.ts";
-import { devices } from "../esphome/devices.ts";
-import { registerWatch } from "../watch/watch.ts";
-import { registerGraph } from "./xray/graph/panel.ts";
-import type { Focus } from "./xray/relationships.ts";
-import { browseXray } from "./xray/browser.ts";
-import { connectionLost } from "./xray/connection-lost.ts";
-import type { HomeData } from "../home/home-data.ts";
 import {
   commands,
-  Selection,
   env,
+  type ExtensionContext,
+  Selection,
   Uri,
   window,
-  type ExtensionContext,
-  type WorkspaceFolder,
   workspace,
+  type WorkspaceFolder,
 } from "vscode";
-import { openTab } from "../../connection/integrated-browser.ts";
+
+import type { Away } from "../../connection/away.ts";
 import { browserHome } from "../../connection/browser.ts";
 import {
+  type Destination,
   entityLink,
   validLinkId,
-  type Destination,
 } from "../../connection/entity-link.ts";
-import { xrayLink } from "../../connection/panel-link.ts";
-import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
+import { openTab } from "../../connection/integrated-browser.ts";
+import { xrayLink } from "../../connection/panel-link.ts";
 import type { Remote } from "../../connection/session.ts";
-import { tellAway } from "../away-notice.ts";
-import { requireSpook } from "../too-old.ts";
-import { attributeTarget } from "../hover/attribute-link.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { tellAway } from "../away-notice.ts";
 import type { ResolveSource } from "../completion/source.ts";
-import { entityReference, type DocumentRef } from "../drafts/draft.ts";
-import { sourceEntity } from "./entity-at.ts";
-import type { Leaf } from "./tree/inventory.ts";
-import { organizeHome } from "./tree/organize.ts";
-import { entityTree } from "./tree/entity-tree.ts";
-import { searchHome } from "./home-picker.ts";
-import { pickEntity, type Choice } from "./entity-picker.ts";
-import { livePages } from "./inspection/pages.ts";
-import { inspectEntity } from "./inspection/inspector.ts";
-import { compareTarget, explainTarget } from "./targets/explain.ts";
+import { chatEnabled, prepareQuestion } from "../copilot/chat.ts";
+import { type DocumentRef, entityReference } from "../drafts/draft.ts";
+import { devices } from "../esphome/devices.ts";
+import { firmwareNavigation } from "../esphome/navigation.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { attributeTarget } from "../hover/attribute-link.ts";
+import type { ResolveInput } from "../navigation/entities/navigation.ts";
+import { registeredScripts } from "../scripts/identities.ts";
 import {
   docOfPlace,
-  targetPlace,
   type TargetPlace,
+  targetPlace,
 } from "../targets/names/place.ts";
+import { requireSpook } from "../too-old.ts";
+import { registerWatch } from "../watch/watch.ts";
+import { documentOwnership } from "../workspace/ownership.ts";
 import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
+import { sourceEntity } from "./entity-at.ts";
+import { type Choice, pickEntity } from "./entity-picker.ts";
+import { searchHome } from "./home-picker.ts";
+import { inspectEntity } from "./inspection/inspector.ts";
+import { livePages } from "./inspection/pages.ts";
+import { compareTarget, explainTarget } from "./targets/explain.ts";
+import { registerEntityDrop } from "./tree/entity-drop.ts";
 import {
   registerEntityPaste,
   registerPasteCommand,
 } from "./tree/entity-paste.ts";
-import { registerEntityDrop } from "./tree/entity-drop.ts";
-
-import type { ResolveInput } from "../navigation/entities/navigation.ts";
+import { entityTree } from "./tree/entity-tree.ts";
+import type { Leaf } from "./tree/inventory.ts";
+import { organizeHome } from "./tree/organize.ts";
+import { browseXray } from "./xray/browser.ts";
+import { connectionLost } from "./xray/connection-lost.ts";
+import { registerGraph } from "./xray/graph/panel.ts";
+import type { Focus } from "./xray/relationships.ts";
 
 type Actions = {
   inputEntity?: ResolveInput;
@@ -348,6 +348,8 @@ export function registerEntities(
         return actions.runs(remote, id);
       case "definition":
         return openDefinition(remote, id);
+      default:
+        return;
     }
   }
 

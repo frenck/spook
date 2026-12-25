@@ -1,11 +1,12 @@
-import { repairRequests } from "../protocol/repair-flow.ts";
-import { t } from "../i18n.ts";
 import { EventEmitter } from "node:events";
-import type { SecretStorage } from "vscode";
-import type { Remote } from "../connection/session.ts";
-import { AuthenticationError } from "../protocol/handshake.ts";
-import { sessionKey, type Homes } from "./homes.ts";
 
+import type { SecretStorage } from "vscode";
+
+import type { Remote } from "../connection/session.ts";
+import { t } from "../i18n.ts";
+import { AuthenticationError } from "../protocol/handshake.ts";
+import { repairRequests } from "../protocol/repair-flow.ts";
+import { type Homes, sessionKey } from "./homes.ts";
 import { mcpGrant } from "./oauth.ts";
 
 // Only a verified desktop session may supply MCP access. Keep the saved

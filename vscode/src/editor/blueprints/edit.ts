@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -6,10 +5,10 @@ import {
   Disposable,
   languages,
   Range,
+  type TextDocument,
   window,
   workspace,
   WorkspaceEdit,
-  type TextDocument,
 } from "vscode";
 import {
   isAlias,
@@ -21,6 +20,8 @@ import {
   parseDocument,
   visit,
 } from "yaml";
+
+import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { blueprintIndex, type BlueprintKind } from "./catalog.ts";
@@ -29,7 +30,7 @@ import { pickInput } from "./pick-input.ts";
 
 const command = "spook.editBlueprintInput";
 
-export type BlueprintInputSpot = {
+type BlueprintInputSpot = {
   path: string;
   input: string;
   // The value as written, between start and end of the YAML slice.

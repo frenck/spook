@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
-import { studioHome, type Home } from "../../src/connection/home.ts";
+
+import { type Home, studioHome } from "../../src/connection/home.ts";
 import {
   cleanName,
   hasName,

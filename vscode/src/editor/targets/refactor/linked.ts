@@ -1,10 +1,11 @@
-import { workspace, type Uri, type WorkspaceFolder } from "vscode";
+import { type Uri, workspace, type WorkspaceFolder } from "vscode";
+
 import { flowContext } from "../../configuration/package-scope.ts";
 import { readSources } from "../../configuration/source-reads.ts";
 import {
+  type configurationProjects,
   folderOf,
   projectUri,
-  type configurationProjects,
 } from "../../configuration/workspace.ts";
 import type { TargetDocument } from "../target-repairs.ts";
 

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
+import { catalogVersion } from "../../../../src/editor/configuration/authoring/integration-scopes.ts";
 import {
   migrationsAt,
   removedBy,
 } from "../../../../src/editor/configuration/authoring/migration-check.ts";
-import { catalogVersion } from "../../../../src/editor/configuration/authoring/integration-scopes.ts";
 import type { ConfigurationSource } from "../../../../src/editor/configuration/workspace.ts";
 import { homeData } from "../../../../src/editor/home/home-data.ts";
 

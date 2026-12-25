@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { targetCounter } from "../../../../src/editor/targets/reach/count.ts";
 import { countWords } from "../../../../src/editor/targets/reach/words.ts";
 import { targetReferences } from "../../../../src/editor/targets/target-references.ts";

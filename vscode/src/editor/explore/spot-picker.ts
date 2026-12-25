@@ -1,4 +1,4 @@
-import { window, type QuickPickItem } from "vscode";
+import { type QuickPickItem, window } from "vscode";
 
 // Where somebody was in a list: what they typed, and which row they chose.
 export type Spot = { query: string; row: string };

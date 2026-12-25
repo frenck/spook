@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
+
 import { structurePosition } from "../../../src/editor/completion/structure-position.ts";
+import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 
 function cursor(draft: string, kind: DocumentKind = "automation") {
   const offset = draft.indexOf("⌖");

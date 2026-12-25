@@ -1,4 +1,5 @@
 import type { TextDocument, Uri } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { Draft } from "./draft.ts";

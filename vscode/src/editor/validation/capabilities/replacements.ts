@@ -1,5 +1,5 @@
-import { compareText } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
+import { compareText } from "../../../i18n.ts";
 import { actionMetadata } from "../../home/action-catalog.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+
 import { checkTimings } from "../budgets.ts";
 
 const samples = [];

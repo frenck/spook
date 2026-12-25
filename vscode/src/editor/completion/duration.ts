@@ -1,9 +1,6 @@
-import { classicDurationUnits, classicFor } from "../validation/duration.ts";
-import { durationUnits } from "./duration-options.ts";
-import { fieldsOf } from "./action-fields.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { mapping } from "../../protocol/values.ts";
 import { isMap, isScalar, parseDocument } from "yaml";
+
+import { mapping } from "../../protocol/values.ts";
 import {
   actionName,
   actionSteps,
@@ -13,8 +10,12 @@ import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { classicDurationUnits, classicFor } from "../validation/duration.ts";
 import { common, usesOptions } from "../validation/required-fields.ts";
+import { fieldsOf } from "./action-fields.ts";
 import { at } from "./action-position.ts";
+import { durationUnits } from "./duration-options.ts";
 
 type Position = {
   start: number;

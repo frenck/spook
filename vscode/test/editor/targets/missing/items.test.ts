@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { missingItems } from "../../../../src/editor/targets/missing/items.ts";
+
 import { otherMentions } from "../../../../src/editor/targets/missing/edits.ts";
+import { missingItems } from "../../../../src/editor/targets/missing/items.ts";
 import { targetReferences } from "../../../../src/editor/targets/target-references.ts";
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
 

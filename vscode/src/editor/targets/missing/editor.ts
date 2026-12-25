@@ -1,14 +1,15 @@
 import {
   commands,
-  Range,
-  window,
-  workspace,
-  WorkspaceEdit,
   type ExtensionContext,
+  Range,
   type TextDocument,
   type Uri,
   type ViewColumn,
+  window,
+  workspace,
+  WorkspaceEdit,
 } from "vscode";
+
 import { countText, listText, t } from "../../../i18n.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
 import type { TargetSource } from "../target-fixes.ts";
@@ -18,14 +19,14 @@ import {
   type Inventory,
 } from "../target-health.ts";
 import { checkReplaceable } from "../target-repairs.ts";
-import { otherMentions, replacementEdits, type Replacement } from "./edits.ts";
 import { appliedText } from "../text-edits.ts";
+import { otherMentions, type Replacement, replacementEdits } from "./edits.ts";
 import { catalogsFor, fitsWhereUsed } from "./fits.ts";
 import {
   independent,
   itemKey,
-  missingItems,
   type MissingItem,
+  missingItems,
 } from "./items.ts";
 import { askReplacement, type Choice } from "./question.ts";
 import { placesOf, usesText } from "./uses.ts";

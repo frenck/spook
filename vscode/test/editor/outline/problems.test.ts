@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Diagnostic, Position, TextDocument } from "vscode";
-import { problemGroup } from "../../../src/editor/outline/problems.ts";
+
 import { indexNodes } from "../../../src/editor/outline/nodes.ts";
+import { problemGroup } from "../../../src/editor/outline/problems.ts";
 
 const doc = {
   uri: { scheme: "file" },

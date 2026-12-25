@@ -3,12 +3,13 @@ import {
   CompletionItemKind,
   Disposable,
   languages,
-  Range,
-  workspace,
   type Position,
+  Range,
   type TextDocument,
   type Uri,
+  workspace,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import {
@@ -27,17 +28,17 @@ import { localInputItems } from "../scripts/local-inputs.ts";
 import { scriptSelectorItems } from "../scripts/selector-completion.ts";
 import { registerActionHover } from "./action-hover.ts";
 import { scriptInputsAt } from "./action-position.ts";
-import { durationStart } from "./duration-start.ts";
 import { durationKeys, durationPosition } from "./duration.ts";
+import { durationStart } from "./duration-start.ts";
 import {
-  referencePositions,
   type ReferencePosition,
+  referencePositions,
 } from "./reference-position.ts";
 import { renderSuggestions, showCard } from "./render-suggestions.ts";
 import {
-  yamlSelector,
   type CompletionSource,
   type ResolveSource,
+  yamlSelector,
 } from "./source.ts";
 import { structureItems } from "./structure-completion.ts";
 import { suggestions } from "./suggestions.ts";

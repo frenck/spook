@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { homeReads, needsQuotes } from "../../../src/editor/yaml/home-reads.ts";
 
 // What PyYAML makes of these words, the reader that Home Assistant uses.

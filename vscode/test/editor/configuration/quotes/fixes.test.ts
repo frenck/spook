@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ConfigurationFile } from "../../../../src/editor/configuration/file-providers.ts";
 import { quoteProblems } from "../../../../src/editor/configuration/quotes/problems.ts";
 

@@ -1,14 +1,15 @@
-import { AuthenticationError } from "../../src/protocol/handshake.ts";
-import { SetupRequired, diagnoseSetup } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+
 import {
+  connectLinkedHome,
   Reconnect,
   resumable,
-  connectLinkedHome,
 } from "../../src/connection/reconnect.ts";
-import { Session, type Remote } from "../../src/connection/session.ts";
+import { type Remote, Session } from "../../src/connection/session.ts";
 import { editorError } from "../../src/protocol/client.ts";
+import { AuthenticationError } from "../../src/protocol/handshake.ts";
+import { diagnoseSetup, SetupRequired } from "../../src/protocol/setup.ts";
 
 const remote = {
   home: "https://one.example/",
@@ -215,7 +216,7 @@ test("a connection that ends by itself says which home it was, and why", async (
     });
     drop(reason);
   }
-  session.disconnect();
+  void session.disconnect();
   assert.deepEqual(
     drops,
     [
@@ -458,7 +459,7 @@ for (const reason of ["closed", "aborted", "superseded", "disconnect"]) {
     if (reason === "closed") drop("disconnected");
     if (reason === "aborted") controller.abort();
     if (reason === "superseded") await session.switchTo(async () => other);
-    if (reason === "disconnect") session.disconnect();
+    if (reason === "disconnect") void session.disconnect();
     assert.ok(!valid());
     if (reason !== "aborted") release();
     await assert.rejects(pending, { code: "disconnected" });
@@ -563,7 +564,7 @@ test("saved sign-in listeners are released on cancellation, rejection and manual
   );
   assert.equal(closes(), 2);
   assert.equal(session.current, remote);
-  session.disconnect();
+  void session.disconnect();
   assert.equal(disposed, 2);
 });
 
@@ -595,7 +596,7 @@ test("a delayed watch after saving a new login cannot replace the current listen
   release();
   await pending;
   assert.deepEqual(disposed, ["old"]);
-  session.disconnect();
+  void session.disconnect();
   assert.deepEqual(disposed, ["old", "new"]);
 });
 

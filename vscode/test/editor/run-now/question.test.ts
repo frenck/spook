@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+
 import { dryRunAnswer } from "../../../src/editor/dry-run/read-answer.ts";
 import { question, type Told } from "../../../src/editor/run-now/question.ts";
 
@@ -56,7 +57,7 @@ function told(
     kind as "automation",
   );
   assert.equal(answer.told, "run");
-  return answer as Told;
+  return answer;
 }
 
 const ask = (

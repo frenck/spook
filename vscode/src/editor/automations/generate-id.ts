@@ -1,4 +1,4 @@
-import { entityIdEdit, type EntityFile } from "./entity-id.ts";
+import { type EntityFile, entityIdEdit } from "./entity-id.ts";
 import { idPosition } from "./recipes.ts";
 
 export function generateId(

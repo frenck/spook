@@ -1,4 +1,5 @@
 import { isScalar } from "yaml";
+
 import { typedCards } from "../card-field-position.ts";
 import { probeOption } from "./probe.ts";
 

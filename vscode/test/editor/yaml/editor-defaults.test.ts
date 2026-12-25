@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import manifest from "../../../package.json" with { type: "json" };
 
 // VS Code sets these for its own YAML language. Spook has a language of its

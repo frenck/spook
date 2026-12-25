@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+
 import { displayName } from "../../connection/home.ts";
+import { t } from "../../i18n.ts";
 import { newConfig } from "./create.ts";
-import { parseDraft, render, type DocumentKind } from "./draft.ts";
+import { type DocumentKind, parseDraft, render } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
 
 type Starter = { text: string; start: number; end: number; label: string };

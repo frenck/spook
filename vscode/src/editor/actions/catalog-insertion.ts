@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { targetSlot } from "../target-insertion/target-slot.ts";
@@ -8,7 +9,7 @@ import { platformSnippet } from "./platform-insertion.ts";
 
 export type Details = NonNullable<Awaited<ReturnType<typeof detailsFor>>>;
 
-export type InsertionPlan =
+type InsertionPlan =
   | { problem?: undefined; start: number; end: number; snippet: string }
   | { problem: "home" | "slot" | "unavailable" };
 

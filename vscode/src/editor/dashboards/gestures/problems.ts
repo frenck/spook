@@ -1,10 +1,11 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, type YAMLMap } from "yaml";
+
+import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
 import { textRange } from "../../yaml/text-range.ts";
-import { gestureAction, gestureActions } from "./catalog.ts";
 import { dashboardActions } from "../dashboard-position.ts";
 import { isWrittenOut, parseDashboard } from "../reference-source.ts";
+import { gestureAction, gestureActions } from "./catalog.ts";
 
 type GestureProblem = {
   start: number;

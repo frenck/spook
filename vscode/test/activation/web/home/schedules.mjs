@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { on } from "node:events";
+
 import WebSocket from "ws";
+
 import { observers } from "../../../../src/editor/live/observers.ts";
 
 const clock = (ms) => new Date(ms).toISOString().slice(11, 19);

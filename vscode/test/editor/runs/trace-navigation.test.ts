@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, TextDocument, TextEditor } from "vscode";
+
 import type { Recording } from "../../../src/editor/runs/recording.ts";
 
 const stub =

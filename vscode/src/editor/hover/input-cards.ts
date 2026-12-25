@@ -1,21 +1,21 @@
 import { t } from "../../i18n.ts";
-import { directScript } from "../scripts/identities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { safeFormDefault } from "../completion/action-example.ts";
-import { fieldMatch } from "../targets/entity-filter.ts";
+import {
+  type Field,
+  fieldDetail,
+  fieldExample,
+  selectorOptions,
+} from "../completion/action-fields.ts";
 import {
   fieldKey,
   optionItem,
   type Suggestion,
 } from "../completion/completion-items.ts";
 import { type Entity, entityDomains } from "../home/entities.ts";
+import { directScript } from "../scripts/identities.ts";
+import { fieldMatch } from "../targets/entity-filter.ts";
 import type { InputField, InputFields } from "../validation/input-schema.ts";
-import {
-  fieldDetail,
-  fieldExample,
-  selectorOptions,
-  type Field,
-} from "../completion/action-fields.ts";
 import { compact, type HoverCard } from "./hover-card.ts";
 
 const docs = {

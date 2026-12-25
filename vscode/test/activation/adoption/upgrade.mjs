@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assistant, availablePort } from "../web/home/assistant.mjs";
+
 import { install } from "../studio/install.mjs";
 import { linkFolder } from "../studio/live.mjs";
 import { server } from "../studio/server.mjs";
+import { assistant, availablePort } from "../web/home/assistant.mjs";
 import { checkIntegration } from "./actions.mjs";
 import { installIntegration } from "./integration.mjs";
 import { checkMixed, checkSecretLogs, installMixed } from "./mixed.mjs";

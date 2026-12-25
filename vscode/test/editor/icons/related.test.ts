@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { relatedIcons } from "../../../src/editor/icons/related.ts";
 
 const catalog = [

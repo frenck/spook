@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  project,
   type ParsedFile,
+  project,
 } from "../../../src/editor/configuration/project.ts";
 import { projectSummary } from "../../../src/editor/copilot/project.ts";
 

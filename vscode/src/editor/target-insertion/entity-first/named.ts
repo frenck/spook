@@ -1,6 +1,6 @@
 import { compareText } from "../../../i18n.ts";
-import type { Entity } from "../../home/entities.ts";
 import { whileTyping } from "../../home/cache.ts";
+import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import type { Target } from "../../targets/target-registry.ts";
 import { fold } from "../target-blocks.ts";

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectionIndex } from "../../../src/editor/inspection/inspection.ts";
+
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
+import { inspectionIndex } from "../../../src/editor/inspection/inspection.ts";
 
 function inspectionPath(
   text: string,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { watchResult } from "../../../src/editor/watch/result.ts";
 
 test("scalar labels stay compact and tooltips distinguish values that look alike", () => {

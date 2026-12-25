@@ -1,25 +1,26 @@
-import { countText, t } from "../../../i18n.ts";
 import {
   commands,
   Diagnostic,
   DiagnosticSeverity,
   Location,
+  type QuickPickItem,
   Range,
+  type TextDocument,
   window,
   workspace,
-  type TextDocument,
-  type QuickPickItem,
 } from "vscode";
+
+import { countText, t } from "../../../i18n.ts";
+import { firstOf } from "../../first-of.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import type { Link, Project } from "../project.ts";
 import {
-  projectUri,
-  type ConfigurationSource,
   type configurationProjects,
+  type ConfigurationSource,
+  projectUri,
 } from "../workspace.ts";
-import { firstOf } from "../../first-of.ts";
 import { affectedFiles } from "./affected.ts";
 import type { Finding } from "./audit.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
 
 type Site = Finding["locations"][number];
 

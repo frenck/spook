@@ -1,50 +1,51 @@
 import {
   commands,
+  type ExtensionContext,
   MarkdownString,
   Range,
   StatusBarAlignment,
+  type TextDocument,
   TextDocumentSaveReason,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { listText, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import type { Project } from "../configuration/project.ts";
 import { shorten } from "../drafts/shorten.ts";
-import { serviceOf, type ReloadTarget } from "./reloads.ts";
-import { needed, savedFiles, type Need } from "./saved-files.ts";
+import { type ReloadTarget, serviceOf } from "./reloads.ts";
+import { type Need, needed, savedFiles } from "./saved-files.ts";
 import {
   isMacroFile,
   macroWay,
-  readsFile,
-  readSaved,
-  savedParts,
   type Parts,
+  readSaved,
+  readsFile,
   type Saved,
+  savedParts,
   type Way,
 } from "./saved-parts.ts";
 import { reloadsOffered } from "./services.ts";
 
-export interface HomeFiles {
+export type HomeFiles = {
   // Only for a file that certainly is in the configuration of the connected
   // home. Anything less certain gets no answer.
   folder(uri: Uri): WorkspaceFolder | undefined;
   project(
     folder: WorkspaceFolder,
   ): Promise<{ data: Project; current(): boolean } | undefined>;
-}
+};
 
-interface Actions {
+type Actions = {
   reload(services: string[]): Promise<void>;
   choose(): Promise<void>;
   restart(): Promise<void>;
-}
+};
 
 type Save = {
   uri: Uri;
@@ -53,10 +54,10 @@ type Save = {
   after: string;
 };
 
-interface Hearing {
+type Hearing = {
   remote: Remote;
   stop?: () => void;
-}
+};
 
 // Auto Save writes at every pause. Wait for a longer one, so the message is
 // not about half a line.

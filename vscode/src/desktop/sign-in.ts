@@ -1,20 +1,21 @@
 import { env, ProgressLocation, Uri, window } from "vscode";
+
 import type { ConnectingNotice } from "../connection/connecting.ts";
 import type { Access, PendingLogin } from "../connection/controller.ts";
 import {
   connectionFailure,
   type ConnectionProbe,
 } from "../connection/diagnosis.ts";
-import { GoOnWith, HomeProblem } from "../connection/home-problem.ts";
 import {
+  type Address,
+  type Home,
   homeURL,
   madeUpKey,
   plainLAN,
   studioHome,
-  type Address,
-  type Home,
 } from "../connection/home.ts";
 import { cleanName, homeName, whereIs } from "../connection/home-name.ts";
+import { GoOnWith, HomeProblem } from "../connection/home-problem.ts";
 import type { Joined } from "../connection/joined.ts";
 import type { Remote, SessionWatch } from "../connection/session.ts";
 import { t } from "../i18n.ts";
@@ -34,6 +35,7 @@ import {
   type Session,
 } from "./oauth.ts";
 import { confirmPlainHTTP, type NetworkChoice } from "./plain-http.ts";
+import { prove } from "./proof.ts";
 import {
   askJoin,
   askNotAccepted,
@@ -43,9 +45,8 @@ import {
   tellMadeRoom,
   tellTwoRunning,
 } from "./questions.ts";
-import { prove } from "./proof.ts";
 import { byItself, inTurn } from "./route.ts";
-import { remembers, whoIs, type Answer } from "./who.ts";
+import { type Answer, remembers, whoIs } from "./who.ts";
 
 type Deps = {
   homes: Homes;
@@ -667,7 +668,7 @@ export function savedSignIn({
     if (!another) return offerTwin(remote, answer, undefined, signal);
     const fresh = { ...remote, home: madeUpKey() };
     await offerTwin(fresh, answer, home, signal);
-    return makePlace(fresh, saved!, answer, attempt);
+    return makePlace(fresh, saved, answer, attempt);
   }
 
   // Any address that takes a sign-in without a question will do.

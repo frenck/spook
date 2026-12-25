@@ -1,5 +1,6 @@
+import { commands, type ExtensionContext, window, workspace } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import { commands, window, workspace, type ExtensionContext } from "vscode";
 import type { ResolveSource } from "../../completion/source.ts";
 import { instance } from "../../configuration/blueprints/inputs.ts";
 import { expandBlueprint } from "./expand.ts";

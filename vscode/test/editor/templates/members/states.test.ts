@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { entityCatalog } from "../../../../src/editor/home/entities.ts";
 import { stateMembers } from "../../../../src/editor/templates/members/states.ts";
 

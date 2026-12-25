@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { colorText } from "../../../src/editor/yaml/color-values.ts";
 import { themeRgb } from "../../../src/editor/yaml/theme-rgb.ts";
 

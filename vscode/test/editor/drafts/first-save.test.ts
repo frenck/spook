@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { Draft } from "../../../src/editor/drafts/draft.ts";
 import { firstSave } from "../../../src/editor/drafts/first-save.ts";

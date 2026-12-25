@@ -2,10 +2,10 @@ import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import type { TargetReference, TargetStep } from "../target-references.ts";
 import {
-  stepEvidence,
-  stepFilter,
   type Evidence,
+  stepEvidence,
   type StepFilter,
+  stepFilter,
 } from "./step-filter.ts";
 import type { Reached } from "./words.ts";
 

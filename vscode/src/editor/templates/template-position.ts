@@ -1,4 +1,5 @@
-import { parseDocument, visit, type Scalar } from "yaml";
+import { parseDocument, type Scalar, visit } from "yaml";
+
 import { Bindings, receiver } from "./members/receiver.ts";
 
 type Kind = "function" | "filter" | "test";

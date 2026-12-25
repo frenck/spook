@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { window, pickDocumentEntity } from "./quick-pick-host.ts";
 import test from "node:test";
+
 import type { QuickPickItem } from "vscode";
+
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
+import { pickDocumentEntity, window } from "./quick-pick-host.ts";
 
 function picker() {
   const rows: (QuickPickItem & { id?: string })[] = [];

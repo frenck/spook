@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse, parseDocument } from "yaml";
+
 import {
   documentText,
   missingQuotes,

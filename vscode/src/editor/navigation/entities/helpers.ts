@@ -1,8 +1,9 @@
 import { isMap, isPair, isScalar, visit } from "yaml";
+
 import { configurationSections } from "../../configuration/authoring/domains.ts";
 import {
-  configurationYaml,
   type ConfigurationDocument,
+  configurationYaml,
 } from "../../configuration/sections.ts";
 import type { Definition } from "./literal-id.ts";
 

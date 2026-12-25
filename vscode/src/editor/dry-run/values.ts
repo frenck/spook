@@ -1,4 +1,5 @@
 import { parse } from "yaml";
+
 import { listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { isPassword } from "../completion/action-fields.ts";
@@ -9,12 +10,12 @@ import { measures, statesOf } from "../target-insertion/entity-first/states.ts";
 import { text } from "../why/facts.ts";
 import type { Labels, Speaker } from "../why/speaker.ts";
 import type { DryRunQuestion, Field, LookedAt, Run, Trigger } from "./facts.ts";
-import type { Pretended } from "./told.ts";
 import type { RunAnswer } from "./story.ts";
+import type { Pretended } from "./told.ts";
 import { written } from "./words.ts";
 
 // Everything somebody can fill in, by its key, the way it was typed.
-export type Changed = ReadonlyMap<string, string>;
+type Changed = ReadonlyMap<string, string>;
 
 type Input =
   | { as: "choice"; options: { value: string; label: string }[] }

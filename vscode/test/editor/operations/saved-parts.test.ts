@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   configuration,
   project,
@@ -7,8 +8,8 @@ import {
 import {
   changedParts,
   isMacroFile,
-  readsFile,
   readSaved,
+  readsFile,
   savedParts,
 } from "../../../src/editor/operations/saved-parts.ts";
 

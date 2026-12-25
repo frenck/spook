@@ -1,10 +1,11 @@
-import { isScalar } from "yaml";
 import {
   CompletionItem,
   CompletionItemKind,
   Range,
   type TextDocument,
 } from "vscode";
+import { isScalar } from "yaml";
+
 import { t } from "../../../i18n.ts";
 import { completeInputs } from "../../completion/required-command.ts";
 import { keyPosition } from "../card-field-position.ts";

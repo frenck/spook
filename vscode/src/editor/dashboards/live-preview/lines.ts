@@ -1,4 +1,5 @@
 import { Document, isMap, isScalar, isSeq, Scalar } from "yaml";
+
 import { mapping } from "../../../protocol/values.ts";
 import { documentText } from "../../yaml/write.ts";
 

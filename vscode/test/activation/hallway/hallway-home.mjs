@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+
 import WebSocket from "ws";
 
 const automation = { domain: "automation", item_id: "1234567890124" };

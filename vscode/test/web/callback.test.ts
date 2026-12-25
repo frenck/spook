@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { callbackFor } from "../../src/web/callback.ts";
 
 const id = "frenck.spook";

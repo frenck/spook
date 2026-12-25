@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { triggerConfig } from "../../../src/editor/live/trigger-config.ts";
 
 function config(text: string) {

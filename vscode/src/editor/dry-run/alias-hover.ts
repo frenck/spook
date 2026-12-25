@@ -5,6 +5,7 @@ import {
   Range,
   type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
 import {

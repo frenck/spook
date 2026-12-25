@@ -1,5 +1,5 @@
-import { linkFolder } from "./live.mjs";
 import { moveTo, openFile, runCommand } from "../palette.mjs";
+import { linkFolder } from "./live.mjs";
 
 export async function openLinkedFolder(page) {
   await page

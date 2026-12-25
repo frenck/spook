@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+
 import { fakeVscode } from "../../fake-vscode.ts";
 
 const issues = Object.assign(new Map(), { dispose() {} });

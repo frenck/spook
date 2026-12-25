@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseDraft } from "../../../src/editor/drafts/draft.ts";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
+import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import {
   configurationTargets,
   targetReferences,

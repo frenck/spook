@@ -1,7 +1,8 @@
 import { isScalar, type YAMLMap } from "yaml";
+
 import { reservedActionFields } from "../completion/action-fields.ts";
 import type { Scope } from "../home/platform-data.ts";
-import { inputKey, typo, type InputFields } from "./input-schema.ts";
+import { type InputFields, inputKey, typo } from "./input-schema.ts";
 
 export const common = {
   trigger: new Set([

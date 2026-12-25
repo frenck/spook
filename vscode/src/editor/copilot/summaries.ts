@@ -1,9 +1,10 @@
 import type { TextDocument } from "vscode";
-import { isNode, isMap, isScalar, isSeq, visit } from "yaml";
-import { behaviorDiff } from "./behavior.ts";
+import { isMap, isNode, isScalar, isSeq, visit } from "yaml";
+
 import { configurationYaml } from "../configuration/sections.ts";
 import type { Recording } from "../runs/recording.ts";
 import { jinjaPosition } from "../templates/template-position.ts";
+import { behaviorDiff } from "./behavior.ts";
 
 // Never return arbitrary mapping keys (including entity IDs and variable names).
 const fields = new Set(

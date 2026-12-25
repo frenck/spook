@@ -1,7 +1,7 @@
-import { conditionEntities } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Entity } from "../home/entities.ts";
 import { followEntities, type LiveEntities } from "../home/entity-feed.ts";
+import { conditionEntities } from "./condition-rule.ts";
 
 function referencedIds(conditions: unknown[]) {
   const ids = new Set<string>();

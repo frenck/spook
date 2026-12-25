@@ -1,8 +1,9 @@
-import type { SetupHandler } from "../../src/protocol/setup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connectEditor } from "../../src/protocol/client.ts";
+
 import { openLog } from "../../src/log.ts";
+import { connectEditor } from "../../src/protocol/client.ts";
+import type { SetupHandler } from "../../src/protocol/setup.ts";
 
 const contract = {
   protocol_min: 1,

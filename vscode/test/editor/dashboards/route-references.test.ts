@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { project } from "../../../src/editor/configuration/project.ts";
+
 import type { ConfigurationFile } from "../../../src/editor/configuration/file-providers.ts";
+import { project } from "../../../src/editor/configuration/project.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 
 const stub =
@@ -360,7 +361,7 @@ test("completion caches only closed view labels, with live overrides and invalid
     ["/my-home/night", "/my-home/1", "/closed/saved"],
   );
   assert.deepEqual(
-    [...one!.overrides],
+    [...one.overrides],
     ["/my-home", "/empty", "/broken", "/closed"],
   );
   to.getText = () => "views: []";

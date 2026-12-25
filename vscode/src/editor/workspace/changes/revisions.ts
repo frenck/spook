@@ -1,6 +1,6 @@
-import { accessIssue } from "../../drafts/incoming.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { EditorAPI } from "../../drafts/draft.ts";
+import { accessIssue } from "../../drafts/incoming.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 
 export type RevisionState =

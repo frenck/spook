@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 
 const api =

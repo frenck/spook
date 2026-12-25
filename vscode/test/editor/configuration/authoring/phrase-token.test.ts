@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { phraseToken } from "../../../../src/editor/configuration/authoring/phrase-token.ts";
 
 function token(raw: string) {

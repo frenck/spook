@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import type { DryRunQuestion } from "../../../src/editor/dry-run/facts.ts";
 import {
   aboutText,
+  type DryRunStory,
   runStory,
   shortList,
-  type DryRunStory,
 } from "../../../src/editor/dry-run/story.ts";
-import type { DryRunQuestion } from "../../../src/editor/dry-run/facts.ts";
 import {
   home,
   known,
   lines,
   pretending,
+  type Raw,
   runAnswer,
   turnsOn,
-  type Raw,
 } from "./told.ts";
 
 const config = {

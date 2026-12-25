@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext, TextDocument } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import {
+  type DocumentKind,
   Draft,
   parseDraft,
-  type DocumentKind,
 } from "../../../src/editor/drafts/draft.ts";
 
 const stub =

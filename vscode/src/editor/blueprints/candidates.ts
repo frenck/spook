@@ -1,5 +1,5 @@
 import { mapping } from "../../protocol/values.ts";
-import { entityDomains, type Entity } from "../home/entities.ts";
+import { type Entity, entityDomains } from "../home/entities.ts";
 import type { TargetKind, targetRegistry } from "../targets/target-registry.ts";
 import { acceptsDevice, acceptsEntity } from "./selectors.ts";
 

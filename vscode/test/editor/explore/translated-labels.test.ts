@@ -1,9 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { Leaf } from "../../../src/editor/explore/tree/inventory.ts";
-import { env, inspectEntity, pickEntity, window } from "./quick-pick-host.ts";
 import { answerLists } from "./quick-pick.ts";
+import { env, inspectEntity, pickEntity, window } from "./quick-pick-host.ts";
 
 const lamp: Leaf = {
   kind: "entity",

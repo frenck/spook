@@ -1,6 +1,7 @@
 import { isMap, isScalar } from "yaml";
-import { catalogDomain, platformDomains } from "./integration-scopes.ts";
+
 import type { Domain } from "../paths.ts";
+import { catalogDomain, platformDomains } from "./integration-scopes.ts";
 
 const direct = new Set([
   "scene",

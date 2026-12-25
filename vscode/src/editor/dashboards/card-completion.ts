@@ -1,21 +1,22 @@
-import { t } from "../../i18n.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { cardAttributes } from "./card-options/live.ts";
-import { cardOptionPosition, cardChoices } from "./card-options/position.ts";
-import { completeInputs } from "../completion/required-command.ts";
-import { optionItem } from "../completion/completion-items.ts";
-import { energyKeyPosition } from "./energy-keys.ts";
 import {
   CompletionItem,
   CompletionItemKind,
   Range,
   type TextDocument,
 } from "vscode";
-import { cardFields } from "./card-fields.ts";
+
+import { t } from "../../i18n.ts";
+import { optionItem } from "../completion/completion-items.ts";
+import { completeInputs } from "../completion/required-command.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { cardFieldPosition } from "./card-field-position.ts";
-import { requiredFields } from "./card-requirements.ts";
+import { cardFields } from "./card-fields.ts";
+import { cardAttributes } from "./card-options/live.ts";
+import { cardChoices, cardOptionPosition } from "./card-options/position.ts";
 import { cardPosition } from "./card-position.ts";
+import { requiredFields } from "./card-requirements.ts";
 import { cardTypes } from "./card-types.ts";
+import { energyKeyPosition } from "./energy-keys.ts";
 
 export async function cardItems(
   doc: TextDocument,

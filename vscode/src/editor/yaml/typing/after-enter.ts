@@ -1,11 +1,12 @@
 import {
-  TextDocumentChangeReason,
-  window,
-  workspace,
   type TextDocument,
   type TextDocumentChangeEvent,
+  TextDocumentChangeReason,
   type TextEditor,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Change, OwnChanges } from "./own-changes.ts";
 
 // The line somebody finished with Enter, and the one below it.

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { project } from "../../../src/editor/configuration/project.ts";
 import type { Texts } from "../../../src/editor/summary/above.ts";
 import type { Staying } from "../../../src/editor/yaml/review.ts";

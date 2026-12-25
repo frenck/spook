@@ -1,5 +1,6 @@
-import { workspace, type Uri } from "vscode";
-import { render, type ManagedDocument } from "../drafts/draft.ts";
+import { type Uri, workspace } from "vscode";
+
+import { type ManagedDocument, render } from "../drafts/draft.ts";
 import { quotesLike } from "../yaml/write.ts";
 
 // The read-only side of a difference, for as long as somebody has it open.

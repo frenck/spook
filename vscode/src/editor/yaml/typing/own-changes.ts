@@ -1,15 +1,16 @@
 import {
+  type Memento,
   SnippetString,
+  type TextDocument,
   TextDocumentChangeReason,
+  type TextEditor,
   window,
   workspace,
-  type Memento,
-  type TextDocument,
-  type TextEditor,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
-import type { Edit, Span } from "../spans.ts";
 import { rangeOf } from "../ranges.ts";
+import type { Edit, Span } from "../spans.ts";
 
 // Every kind of help while typing, and what to say the first time.
 const messages = {

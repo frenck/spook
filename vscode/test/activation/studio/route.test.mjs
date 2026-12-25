@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { watchBrowserUrls } from "./server.mjs";
-import { mixedSecret } from "../adoption/mixed.mjs";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+
+import { mixedSecret } from "../adoption/mixed.mjs";
+import { watchBrowserUrls } from "./server.mjs";
 
 const supervisor = "ws://supervisor/core/websocket";
 const other = "wss://other.invalid/api/websocket";

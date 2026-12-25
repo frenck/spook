@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument, visit } from "yaml";
+
 import { selectorProbe } from "../../../src/editor/scripts/selector-position.ts";
 
 function spot(marked: string, key = "Room") {

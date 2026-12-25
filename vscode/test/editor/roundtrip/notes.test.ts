@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse, parseDocument } from "yaml";
+
+import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import {
   applied,
   keepAsNotes,
   noteOffers,
 } from "../../../src/editor/roundtrip/notes.ts";
-import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 
 function kept(text: string, kind: DocumentKind = "automation") {
   return applied(text, keepAsNotes(text, noteOffers(text, kind)));

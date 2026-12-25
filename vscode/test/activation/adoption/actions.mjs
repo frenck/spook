@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { expect } from "playwright/test";
+
 import { openFile } from "../palette.mjs";
 
 export async function checkIntegration(page, home, { remove = true } = {}) {

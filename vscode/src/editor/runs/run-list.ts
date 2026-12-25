@@ -1,8 +1,8 @@
 import type { Remote } from "../../connection/session.ts";
-import { mapping } from "../../protocol/values.ts";
 import { countText, t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 import { SpookTooOld } from "../too-old.ts";
-import { runMatches, type RunMatch } from "./run-matches.ts";
+import { type RunMatch, runMatches } from "./run-matches.ts";
 import { runs } from "./trace-data.ts";
 
 export type RunFilter = "all" | "errors" | "conditions";

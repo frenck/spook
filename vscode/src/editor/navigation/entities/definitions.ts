@@ -1,8 +1,8 @@
 import type { ConfigurationDocument } from "../../configuration/sections.ts";
 import { automationDefinitions } from "./automations.ts";
-import { templateDefinitions } from "./templates.ts";
 import { helperDefinitions, helperDomains } from "./helpers.ts";
 import { sceneDefinitions } from "./scenes.ts";
+import { templateDefinitions } from "./templates.ts";
 
 const roots = new Set(["root", "package", "packages", "homeassistant"]);
 export function entityDefinitions(

@@ -8,10 +8,11 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
+
+import { lineStart } from "../../yaml/lines.ts";
 import type { Range } from "./check.ts";
 import { Refusal } from "./refusal.ts";
 import type { Part } from "./shown.ts";
-import { lineStart } from "../../yaml/lines.ts";
 
 // An item of a list, or a field of a mapping, with the lines that belong to
 // it. The comments right above it are its own. A blank line and what is above

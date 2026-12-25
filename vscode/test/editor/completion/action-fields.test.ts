@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   fieldDetail,
   fieldSuggestions,
   inputSuggestions,
   optionSuggestions,
 } from "../../../src/editor/completion/action-fields.ts";
-
 import { inputFields } from "../../../src/editor/validation/input-schema.ts";
 
 test("omit fields that conflict with an existing key without excluding unrelated choices", () => {

@@ -1,5 +1,6 @@
-import { t } from "../../i18n.ts";
 import type { ExtensionContext } from "vscode";
+
+import { t } from "../../i18n.ts";
 import { clearEntityWatches } from "../explore/tree/watch.ts";
 import { templatePins } from "../watch/storage.ts";
 import { recentDocuments } from "./recent.ts";

@@ -37,7 +37,7 @@ export type LineMark = {
   description: string;
 };
 
-export type TemplateMark = {
+type TemplateMark = {
   start: number;
   end: number;
   value: string;

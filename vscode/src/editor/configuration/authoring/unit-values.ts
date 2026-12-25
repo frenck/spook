@@ -1,4 +1,5 @@
-import { isMap, isPair, isScalar, visit, type Node } from "yaml";
+import { isMap, isPair, isScalar, type Node, visit } from "yaml";
+
 import units from "./units.json" with { type: "json" };
 
 const domains = new Set([

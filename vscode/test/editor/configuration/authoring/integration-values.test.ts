@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { integrationValues } from "../../../../src/editor/configuration/authoring/integration-values.ts";
 
 function suggest(source: string, area = "root") {

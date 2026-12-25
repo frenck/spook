@@ -1,12 +1,13 @@
-import { workspace, type Uri } from "vscode";
+import { type Uri, workspace } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import {
   savedFiles,
-  searchFiles,
   type SearchFile,
+  searchFiles,
   type SearchMode,
 } from "./home-search.ts";
 import { recoveredFiles } from "./recovered.ts";

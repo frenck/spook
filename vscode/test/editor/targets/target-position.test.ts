@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { positionAt } from "../../../src/editor/completion/action-position.ts";
 import {
   targetContext,

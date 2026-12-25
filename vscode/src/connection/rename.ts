@@ -1,6 +1,6 @@
 import { t } from "../i18n.ts";
-import { cleanName, homeAddress } from "./home-name.ts";
 import type { Home } from "./home.ts";
+import { cleanName, homeAddress } from "./home-name.ts";
 
 // Another name for a home lives on this device, with its sign-in. Home
 // Assistant never hears about it, and every text here says so.

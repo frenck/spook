@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import {
@@ -7,8 +8,8 @@ import {
   readContent,
 } from "../../../src/editor/outline/content.ts";
 import { indexNodes } from "../../../src/editor/outline/nodes.ts";
-import { home as house } from "../targets/reach/home.ts";
 import { resolvedTargets } from "../../../src/editor/outline/resolved-targets.ts";
+import { home as house } from "../targets/reach/home.ts";
 
 const active = () => false;
 const source = (text: string): CompletionSource => ({
@@ -137,9 +138,9 @@ test("bound both background requests and entity rows", async () => {
   const group = await resolvedTargets(remote, script, active);
   assert.equal(calls.length, 8);
   assert.equal(group?.children.length, 8);
-  assert.match(group!.description!, /Partial/);
+  assert.match(group.description!, /Partial/);
   assert.equal(group?.children[0].children.length, 32);
-  assert.match(group!.children[0].description!, /32 of 40/);
+  assert.match(group.children[0].description!, /32 of 40/);
 });
 
 test("stop on cancellation, stale documents and unsupported or malformed responses", async () => {

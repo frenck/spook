@@ -1,10 +1,11 @@
 import { isScalar } from "yaml";
+
 import { optionItem } from "../../completion/completion-items.ts";
 import { typedCards } from "../card-field-position.ts";
-import { probeOption } from "./probe.ts";
-import { coreOptions, coreLists } from "./core.ts";
+import { coreLists, coreOptions } from "./core.ts";
 import { displayOptions } from "./display.ts";
-import { energyOptions, energyLists } from "./energy.ts";
+import { energyLists, energyOptions } from "./energy.ts";
+import { probeOption } from "./probe.ts";
 
 const scalars = { ...coreOptions, ...displayOptions, ...energyOptions };
 const lists = { ...coreLists, ...energyLists };

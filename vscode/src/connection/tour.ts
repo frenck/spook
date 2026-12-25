@@ -1,11 +1,12 @@
 import {
   commands,
-  window,
-  workspace,
   type ExtensionContext,
   type TextDocument,
   type TextEditor,
+  window,
+  workspace,
 } from "vscode";
+
 import { practiceScheme } from "../editor/practice/hallway.ts";
 
 type Step = "opened" | "changed" | "saved";

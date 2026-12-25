@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+
 import { stringify } from "yaml";
+
 import {
-  parseDraft,
   type DocumentKind,
+  parseDraft,
 } from "../../../src/editor/drafts/draft.ts";
+import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 import {
   configurationSyntaxFixes,
   syntaxFixes,
 } from "../../../src/editor/validation/modern-syntax.ts";
-import { validationLocations } from "../../../src/editor/navigation/yaml-path.ts";
 
 function upgrade(
   text: string,

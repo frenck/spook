@@ -1,11 +1,12 @@
 import {
+  type CancellationToken,
   Disposable,
   Hover,
   languages,
   Range,
-  type CancellationToken,
   type TextDocument,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
@@ -22,15 +23,15 @@ import type { renderInputTarget } from "./input-hover.ts";
 import { inputTarget } from "./input-target.ts";
 import { installedBlueprints } from "./instance.ts";
 import type { PathPosition } from "./paths.ts";
-import { blueprintPosition, type BlueprintPosition } from "./position.ts";
+import { type BlueprintPosition, blueprintPosition } from "./position.ts";
 import {
-  suggestionItems,
   type BlueprintSuggestion,
+  suggestionItems,
 } from "./suggestion-items.ts";
 import {
+  type Registry,
   valueCompletions,
   valueSuggestions,
-  type Registry,
 } from "./value-suggestions.ts";
 
 // Keep full-path search alongside one level of folder navigation. Only

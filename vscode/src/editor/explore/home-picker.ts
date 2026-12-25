@@ -1,13 +1,14 @@
-import { t } from "../../i18n.ts";
-import { validLinkId } from "../../connection/entity-link.ts";
 import {
-  window,
-  ThemeIcon,
   type QuickInputButton,
   type QuickPickItem,
+  ThemeIcon,
+  window,
 } from "vscode";
+
+import { validLinkId } from "../../connection/entity-link.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
 import {
@@ -16,7 +17,7 @@ import {
   pickEntity,
   shortcuts,
 } from "./entity-picker.ts";
-import { homeMatches, type HomeMatch, members } from "./home-matches.ts";
+import { type HomeMatch, homeMatches, members } from "./home-matches.ts";
 import { display } from "./inspection/attributes.ts";
 import { pickerFeed } from "./picker-feed.ts";
 import type { Leaf } from "./tree/inventory.ts";

@@ -1,6 +1,7 @@
 import { isMap, isScalar, isSeq, type Scalar } from "yaml";
-import type { BlueprintPosition } from "../blueprints/position.ts";
+
 import { lineAround } from "../blueprints/paths.ts";
+import type { BlueprintPosition } from "../blueprints/position.ts";
 import { targetFields } from "../targets/target-position.ts";
 
 type Position = Exclude<BlueprintPosition, { kind: "path" | "input" }>;

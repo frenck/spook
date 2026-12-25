@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { pageScript } from "../../../page-script.ts";
+
 import { graphHtml } from "../../../../../src/editor/explore/xray/graph/layout.ts";
 import type {
   GraphModel,
   GraphRow,
   GraphSide,
 } from "../../../../../src/editor/explore/xray/graph/model.ts";
+import { pageScript } from "../../../page-script.ts";
 
 const lamp: GraphRow = {
   key: "a1",

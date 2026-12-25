@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { placeholders } from "../../../src/editor/configuration/tags.ts";
 import { templateOutline } from "../../../src/editor/navigation/template-outline.ts";
 

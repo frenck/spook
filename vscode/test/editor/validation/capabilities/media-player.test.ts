@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkCapabilities } from "../../../../src/editor/validation/capabilities/check.ts";
+
 import { homeData } from "../../../../src/editor/home/home-data.ts";
+import { checkCapabilities } from "../../../../src/editor/validation/capabilities/check.ts";
 
 // MediaPlayerEntityFeature: PAUSE 1, SEEK 2, VOLUME_SET 4, VOLUME_MUTE 8,
 // TURN_ON 128, TURN_OFF 256, PLAY_MEDIA 512, SELECT_SOURCE 2048.

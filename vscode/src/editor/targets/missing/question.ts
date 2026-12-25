@@ -1,9 +1,10 @@
 import {
   QuickInputButtons,
+  type QuickPickItem,
   QuickPickItemKind,
   window,
-  type QuickPickItem,
 } from "vscode";
+
 import { t } from "../../../i18n.ts";
 import type { Inventory } from "../target-health.ts";
 import { replacementItems } from "../target-picker.ts";
@@ -13,11 +14,11 @@ import type { MissingItem } from "./items.ts";
 
 // The ID to use, or nothing for something that stays as it is.
 export type Choice = { id?: string };
-export type Answer = Choice | "back" | "finish";
+type Answer = Choice | "back" | "finish";
 
 type Row = QuickPickItem & { answer?: Answer };
 
-export type Question = {
+type Question = {
   item: MissingItem;
   inventory: Inventory;
   hints: Hints;

@@ -1,8 +1,9 @@
-import { t } from "../../i18n.ts";
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
-import { platformRows } from "./automation-rows.ts";
+
+import { t } from "../../i18n.ts";
 import { optionItem } from "../completion/completion-items.ts";
-import { triggerIds, type TriggerId } from "./trigger-ids.ts";
+import { platformRows } from "./automation-rows.ts";
+import { type TriggerId, triggerIds } from "./trigger-ids.ts";
 
 export function triggerIdText(original: string, newName: string): string {
   const quote =

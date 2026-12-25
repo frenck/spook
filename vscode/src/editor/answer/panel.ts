@@ -1,4 +1,5 @@
-import { ViewColumn, commands, window, type WebviewPanel } from "vscode";
+import { commands, ViewColumn, type WebviewPanel, window } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { homeMoment } from "../home-time.ts";

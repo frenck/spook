@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  blueprints,
   type BlueprintKind,
+  blueprints,
 } from "../../../src/editor/blueprints/catalog.ts";
 
 function list(result: unknown, kind: BlueprintKind = "automation") {

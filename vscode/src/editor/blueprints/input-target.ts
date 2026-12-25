@@ -1,15 +1,16 @@
 import type { Position, Range, TextDocument } from "vscode";
+
 import type { CompletionSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import {
-  blueprintKind,
   type BlueprintInput,
+  blueprintKind,
   type InstalledBlueprint,
 } from "./catalog.ts";
 import { managedInputEntities } from "./entity-inputs.ts";
 import { installedBlueprints } from "./instance.ts";
-import { blueprintPosition, type BlueprintPosition } from "./position.ts";
+import { type BlueprintPosition, blueprintPosition } from "./position.ts";
 import { inventoryKind } from "./value-suggestions.ts";
 
 export function inputWord(doc: TextDocument, position: Position) {

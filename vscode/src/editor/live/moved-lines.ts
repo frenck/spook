@@ -1,4 +1,5 @@
 import type { TextDocumentContentChangeEvent } from "vscode";
+
 import type { SourceLines } from "./observers.ts";
 
 type Source = { lineCount: number; lineAt(line: number): { text: string } };

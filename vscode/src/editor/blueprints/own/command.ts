@@ -1,22 +1,23 @@
 import {
   commands,
-  Range,
-  window,
-  workspace,
   type ExtensionContext,
+  Range,
   type TextDocument,
   type TextEditor,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import type { Away } from "../../../connection/away.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { fewText, t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { tellAway } from "../../away-notice.ts";
-import { parseDraft, type Draft } from "../../drafts/draft.ts";
+import { type Draft, parseDraft } from "../../drafts/draft.ts";
 import { requireSpook } from "../../too-old.ts";
-import { reportError } from "../../workspace/document-commands.ts";
 import { draftTitle } from "../../workspace/changes/title.ts";
+import { reportError } from "../../workspace/document-commands.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
 import { ownText } from "./text.ts";
 

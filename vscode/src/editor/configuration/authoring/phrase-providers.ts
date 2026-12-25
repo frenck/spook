@@ -1,5 +1,5 @@
-import { t } from "../../../i18n.ts";
 import {
+  type CancellationToken,
   CompletionItem,
   CompletionItemKind,
   Disposable,
@@ -7,16 +7,17 @@ import {
   languages,
   Location,
   MarkdownString,
-  Range,
-  type CancellationToken,
   type Position,
+  Range,
   type TextDocument,
 } from "vscode";
-import type { ConfigurationFile } from "../file-providers.ts";
+
+import { t } from "../../../i18n.ts";
 import { firstOf } from "../../first-of.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import type { ConfigurationFile } from "../file-providers.ts";
 import { projectUri } from "../workspace.ts";
 import { phraseContext, phraseOptions } from "./phrases.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
 
 export function registerPhrases(local: ConfigurationFile) {
   async function lookup(

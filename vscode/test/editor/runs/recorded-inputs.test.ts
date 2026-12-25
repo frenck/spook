@@ -1,6 +1,7 @@
-import { inputDiff } from "../../../src/editor/runs/input-diff.ts";
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+
+import { inputDiff } from "../../../src/editor/runs/input-diff.ts";
 import { recordedInputs } from "../../../src/editor/runs/recorded-inputs.ts";
 
 const timestamp = "2026-12-19T13:00:00Z";

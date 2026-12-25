@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { dashboardData } from "../../../src/editor/dashboards/dashboard-data.ts";
 
 const view = { path: "/my-home/café", title: "Kitchen" };

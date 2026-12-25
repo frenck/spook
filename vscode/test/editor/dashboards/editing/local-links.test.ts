@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Uri as Resource } from "vscode";
+
 import { project } from "../../../../src/editor/configuration/project.ts";
 import type { ConfigurationSource } from "../../../../src/editor/configuration/workspace.ts";
 

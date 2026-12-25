@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { durationStart } from "../../../src/editor/completion/duration-start.ts";
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 

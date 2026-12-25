@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { liveAttributes } from "../../../../src/editor/explore/inspection/live-attributes.ts";
 
 const id = "light.hall";

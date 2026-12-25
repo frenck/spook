@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
+
 import {
-  render,
   type ManagedDocument,
+  render,
 } from "../../../../src/editor/drafts/draft.ts";
 import { memoryVersions } from "../../../../src/editor/drafts/history/memory-store.ts";
 import type {

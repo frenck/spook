@@ -1,12 +1,13 @@
 import { isMap, isScalar, type Pair, type YAMLMap } from "yaml";
+
 import type { Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
-import { isThing, type Candidate } from "./candidates.ts";
-import { selectorOf, type Details, type Input } from "./inputs.ts";
+import { type Candidate, isThing } from "./candidates.ts";
+import { type Details, type Input, selectorOf } from "./inputs.ts";
 import type { Why } from "./mentions.ts";
-import { applied, writtenValue, type Source } from "./source.ts";
+import { applied, type Source, writtenValue } from "./source.ts";
 
-export type About = { name: string; description?: string };
+type About = { name: string; description?: string };
 
 // A place that still has what became an input, by its line in the blueprint.
 export type Left = {
@@ -166,7 +167,7 @@ function header(
 }
 
 // The next home has other entities, and a password is of nobody else.
-export function hasDefault({ kind }: Candidate) {
+function hasDefault({ kind }: Candidate) {
   return !isThing(kind) && kind !== "secret";
 }
 

@@ -1,15 +1,16 @@
 import {
-  OverviewRulerLane,
-  ThemeColor,
-  Uri,
-  window,
   type DecorationOptions,
   type ExtensionContext,
   type MarkdownString,
+  OverviewRulerLane,
   type TextDocument,
   type TextEditor,
   type TextEditorDecorationType,
+  ThemeColor,
+  Uri,
+  window,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import { firstOf } from "../first-of.ts";
 import { homeFormat } from "../home-time.ts";
@@ -19,9 +20,9 @@ import { detailLabel, outcomeLabel, stepOutcome } from "./presentation.ts";
 import {
   elapsed,
   errorHere,
-  stepName,
   type Recording,
   type Snapshot,
+  stepName,
 } from "./recording.ts";
 import { failedHere } from "./run-story.ts";
 import type { ChangeRow } from "./step-changes.ts";

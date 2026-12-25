@@ -1,10 +1,10 @@
-import type { Remote } from "../../../src/connection/session.ts";
 import type { Address } from "../../../src/connection/home.ts";
+import type { Remote } from "../../../src/connection/session.ts";
 
-export interface Call {
+export type Call = {
   type: string;
   fields?: Record<string, unknown>;
-}
+};
 
 type Reply = (call: Call) => unknown;
 

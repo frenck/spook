@@ -1,23 +1,24 @@
-import { iconPage } from "./icon-page.ts";
-import { tooOldMessage } from "../too-old.ts";
-import { t } from "../../i18n.ts";
 import {
   ColorThemeKind,
   commands,
   env,
+  type ExtensionContext,
   Range,
   Uri,
-  window,
-  type ExtensionContext,
-  type WebviewView,
-  type WebviewPanel,
   ViewColumn,
+  type WebviewPanel,
+  type WebviewView,
+  window,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { tooOldMessage } from "../too-old.ts";
 import { gallery } from "./gallery.ts";
+import { iconPage } from "./icon-page.ts";
 import { iconPosition } from "./icon-position.ts";
 
 export function registerIconExplorer(

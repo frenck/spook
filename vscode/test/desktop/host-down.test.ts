@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { homeURL } from "../../src/connection/home.ts";
 import { Reconnect } from "../../src/connection/reconnect.ts";
 import { refreshSaved } from "../../src/desktop/oauth.ts";
 import { answering } from "../../src/desktop/route.ts";
-import { homeURL } from "../../src/connection/home.ts";
 
 for (const code of [
   "EHOSTUNREACH",

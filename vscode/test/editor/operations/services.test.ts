@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { reloadAll } from "../../../src/editor/operations/reloads.ts";
 import {
   checkConfiguration,

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
+
 import { project } from "../../../src/editor/configuration/project.ts";
+import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
 function load(scripts: string, automations: string) {
   const files: Record<string, string> = {
@@ -55,12 +56,11 @@ lights:
       ["Dusk", 1],
     ],
   );
+  const lines = automations.split("\r\n");
   for (const sites of incoming.values())
     for (const { from, to } of sites)
       assert.equal(
-        automations
-          .split("\r\n")
-          [from.line - 1].slice(from.col - 1, to.col - 1),
+        lines[from.line - 1].slice(from.col - 1, to.col - 1),
         "script.wake",
       );
   const lights = calls.at("scripts.yaml", scripts.indexOf("lights:"))!;

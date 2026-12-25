@@ -1,8 +1,9 @@
 import type { Webview } from "vscode";
+
 import { locale } from "../../i18n.ts";
-import { escape } from "../../webview-text.ts";
 import { drawGhost, ghostScript, type Mood } from "../../pages/ghost.ts";
 import { styles } from "../../pages/styles.ts";
+import { escape } from "../../webview-text.ts";
 
 // What the tabs that answer a question about a home have in common: one column
 // with the question, buttons to ask on, and rows with places to go to.

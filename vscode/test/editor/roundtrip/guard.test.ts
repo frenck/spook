@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   Draft,
   entityReference,
   render,
 } from "../../../src/editor/drafts/draft.ts";
 import {
-  roundTripGuard,
   type RoundTripChoice,
+  roundTripGuard,
 } from "../../../src/editor/roundtrip/guard.ts";
 import type { RoundTripReview } from "../../../src/editor/roundtrip/review.ts";
 

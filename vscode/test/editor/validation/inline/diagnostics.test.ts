@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { TextDocument } from "vscode";
+
 import { lineEnds } from "../../../../src/editor/live/line-ends.ts";
 
 const api =

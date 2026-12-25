@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { clearHomePins } from "../../../src/editor/workspace/clear-pins.ts";
 
 test("failed pin cleanup waits for pending watches and never exposes storage errors", async () => {

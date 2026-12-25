@@ -1,52 +1,52 @@
-import { t } from "../../i18n.ts";
-import { joinedHomes } from "../../connection/joined.ts";
-import {
-  homeAddress,
-  homeName,
-  onHomeNames,
-} from "../../connection/home-name.ts";
 import {
   commands,
   Disposable,
   EventEmitter,
+  type ExtensionContext,
+  type FileChangeEvent,
   FileChangeType,
   FileSystemError,
+  type FileSystemProvider,
   FileType,
   languages,
   type TextDocument,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type FileChangeEvent,
-  type FileSystemProvider,
 } from "vscode";
+
 import {
-  Draft,
+  homeAddress,
+  homeName,
+  onHomeNames,
+} from "../../connection/home-name.ts";
+import { joinedHomes } from "../../connection/joined.ts";
+import { t } from "../../i18n.ts";
+import {
   type DocumentRef,
+  Draft,
   type EditorAPI,
   identity,
-  render,
   type ManagedDocument,
   type PendingCategory,
+  render,
   type Snapshot,
 } from "../drafts/draft.ts";
-
-import { savedTexts } from "./comparisons.ts";
-import { workspaceHome } from "./home-workspace.ts";
-import { unopenedFiles } from "./unopened.ts";
-import { quotesLike } from "../yaml/write.ts";
-import { workspaceFiles } from "./workspace-files.ts";
-import { documentFilename } from "./explorer-model.ts";
-import { editorText } from "./editor-text.ts";
 import { recoveryStore } from "../drafts/recovery-store.ts";
 import {
+  type LocalDraft,
   longAgo,
   restoreDraft,
-  validTime,
-  type LocalDraft,
   type TabAddress,
+  validTime,
 } from "../drafts/restore.ts";
+import { quotesLike } from "../yaml/write.ts";
+import { savedTexts } from "./comparisons.ts";
+import { editorText } from "./editor-text.ts";
+import { documentFilename } from "./explorer-model.ts";
+import { workspaceHome } from "./home-workspace.ts";
+import { unopenedFiles } from "./unopened.ts";
+import { workspaceFiles } from "./workspace-files.ts";
 
 // Keep several full reference searches available to Peek without retaining
 // every detached URI for the lifetime of the extension host.

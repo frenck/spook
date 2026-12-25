@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import manifest from "../../../package.json" with { type: "json" };
 
 test("Copilot editing instructions require trust and an active Home Assistant document", () => {

@@ -1,5 +1,7 @@
 import { registerHooks } from "node:module";
+
 import type { ExtensionContext, QuickPickItem } from "vscode";
+
 import { sections } from "../../../../src/editor/configuration/sections.ts";
 import type { DocumentKind } from "../../../../src/editor/drafts/draft.ts";
 import { homeData } from "../../../../src/editor/home/home-data.ts";

@@ -1,10 +1,10 @@
 import { scriptDraftFields } from "../scripts/draft-fields.ts";
-import { directScript, type scriptIdentities } from "../scripts/identities.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
+import { directScript, type scriptIdentities } from "../scripts/identities.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { flowContext } from "./package-scope.ts";
 import type { Project } from "./project.ts";
-import { sectionMapping, sections, type Section } from "./sections.ts";
+import { type Section, sectionMapping, sections } from "./sections.ts";
 
 // The files with scripts, read and split once for everything that is asked of
 // them. Only keep this while one question is answered.

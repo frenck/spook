@@ -1,4 +1,5 @@
 import {
+  type FileChangeEvent,
   FileChangeType,
   FileSystemError,
   FileType,
@@ -8,22 +9,22 @@ import {
   SymbolInformation,
   SymbolKind,
   Uri,
-  type FileChangeEvent,
 } from "vscode";
-import { t } from "../../i18n.ts";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import {
-  filePath,
-  WorkspaceIndex,
-  workspaceFolders,
-} from "./workspace-model.ts";
-import {
+  type HomeWorkspace,
   relativePath,
   unavailable,
-  type HomeWorkspace,
 } from "./home-workspace.ts";
+import {
+  filePath,
+  workspaceFolders,
+  WorkspaceIndex,
+} from "./workspace-model.ts";
 
 // An empty folder would suggest that this home has nothing to edit.
 function listingProblem(folder: string, problem: string) {

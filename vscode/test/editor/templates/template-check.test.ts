@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
   checkTemplates,
   MAX_TEMPLATE_TEXT_LENGTH,

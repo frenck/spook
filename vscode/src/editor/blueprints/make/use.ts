@@ -1,10 +1,11 @@
 import { isMap, parseDocument, type YAMLMap } from "yaml";
+
 import { placeholders } from "../../configuration/tags.ts";
 import type { Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
 import type { Made } from "./blueprint.ts";
 import { useOf } from "./proof.ts";
-import { secretsAsTags, writtenValue, type Source } from "./source.ts";
+import { secretsAsTags, type Source, writtenValue } from "./source.ts";
 
 // Puts the blueprint in the place of what it was made from, in the text that is
 // in the editor. That can be a part of a file, further to the right.

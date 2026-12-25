@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+
 import WebSocket from "ws";
 
 export async function watchScript({ url, token }) {

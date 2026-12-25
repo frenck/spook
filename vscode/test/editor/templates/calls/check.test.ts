@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { checkCall } from "../../../../src/editor/templates/calls/check.ts";
 import { scanCalls } from "../../../../src/editor/templates/calls/scan.ts";
 import type { Callable } from "../../../../src/editor/templates/template-functions.ts";

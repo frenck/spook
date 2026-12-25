@@ -1,14 +1,16 @@
 import {
+  type Alias,
   isCollection,
   isMap,
   isPair,
   isScalar,
-  visit,
-  type Alias,
   type Node,
   type Pair,
+  visit,
 } from "yaml";
+
 import { rewrites } from "../rewrite/plan.ts";
+import { column, type Edit } from "../spans.ts";
 import {
   aliasTargets,
   applyEdits,
@@ -19,13 +21,12 @@ import {
   mergeSources,
   nameOf,
   orGiveUp,
+  type Place,
   read,
   resolved,
   sourceOf,
   withoutAnchors,
-  type Place,
 } from "./content.ts";
-import { column, type Edit } from "../spans.ts";
 
 type Doc = ReturnType<typeof read>;
 type Found = {
@@ -258,7 +259,7 @@ function mergeEdit(
     };
 
   // Every key is there already. The next key moves up, or the line goes.
-  const next = map.items[map.items.indexOf(pair as never) + 1];
+  const next = map.items[map.items.indexOf(pair) + 1];
   if (next) {
     const nextKey = (next.key as Node).range![0];
     if (text.slice(last, nextKey).trim()) return;

@@ -1,18 +1,19 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
 import {
   blueprint,
   instance,
   instances,
 } from "../../../../src/editor/configuration/blueprints/inputs.ts";
-import assert from "node:assert/strict";
-import test from "node:test";
-import { project } from "../../../../src/editor/configuration/project.ts";
 import {
   blueprintProblems,
-  instancePosition,
   inputKey,
-  requiredInputs,
+  instancePosition,
   instanceReferences,
+  requiredInputs,
 } from "../../../../src/editor/configuration/blueprints/usage.ts";
+import { project } from "../../../../src/editor/configuration/project.ts";
 
 const definition = `blueprint:
   domain: automation
@@ -95,7 +96,7 @@ test("missing inputs point to the owning key and select the right fix in a list"
         missingInputSpan.end === issue.end,
     );
     assert.equal(item, items[index]);
-    assert.ok(requiredInputs(text, item!, blueprint(definition)!));
+    assert.ok(requiredInputs(text, item, blueprint(definition)!));
   }
 });
 
@@ -126,7 +127,7 @@ test("probe paths and missing input names only in real instance positions", () =
     "- use_blueprint:\n    path: test.yaml\n    input:\n      lamp: light.hall\n      de";
   const result = instancePosition(input, input.length);
   assert.equal(result?.kind, "input");
-  assert.deepEqual([...result!.item.inputs.keys()], ["lamp"]);
+  assert.deepEqual([...result.item.inputs.keys()], ["lamp"]);
   for (const ignored of [
     "description: |\n  use_blueprint:\n    path: ",
     "action:\n  - data:\n      use_blueprint:\n        path: ",

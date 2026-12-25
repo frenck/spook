@@ -1,5 +1,5 @@
-import { compareText } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
+import { compareText } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { actionSnippet } from "../../actions/action-insertion.ts";
 import {
@@ -14,7 +14,7 @@ import { readableKey } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
 import { fold } from "../target-blocks.ts";
-import { targetSlot, type TargetSlot } from "../target-slot.ts";
+import { type TargetSlot, targetSlot } from "../target-slot.ts";
 import type { Named } from "./named.ts";
 
 export type Spoken = { query: string; slot: TargetSlot };
@@ -99,7 +99,7 @@ const common = [
   ...["open_valve", "close_valve", "toggle"],
 ];
 
-export type Operation = {
+type Operation = {
   id: string;
   key: string;
   name: string;

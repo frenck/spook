@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { matchesGlob } from "node:path";
 import test from "node:test";
+
 import manifest from "../../../package.json" with { type: "json" };
 import {
   scratchPath,

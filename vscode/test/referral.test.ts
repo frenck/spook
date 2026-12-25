@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { referral } from "../src/referral.ts";
 
 const marketplace =

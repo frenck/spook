@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+
 import {
-  liveResult,
   type LiveResult,
+  liveResult,
 } from "../../../src/editor/scratchpad/live.ts";
 import { rest } from "../../../src/editor/templates/follow.ts";
 
@@ -338,7 +339,7 @@ test("after something unexpected the next one still runs", async (t) => {
       broken = false;
       throw new Error("unexpected");
     },
-  } as never);
+  });
   live.watch(true);
   live.ask(text("one"), true);
   await at.pass(0);

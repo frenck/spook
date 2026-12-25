@@ -1,4 +1,5 @@
 import { isScalar, isSeq, type YAMLMap } from "yaml";
+
 import { referenceSource } from "../reference-source.ts";
 import { visibilityRows } from "./rows.ts";
 
@@ -45,7 +46,7 @@ export function visibilityPosition(
     .slice(offset, newline < 0 ? undefined : newline)
     .replace(/\r$/, "");
   const prefix =
-    /(?:^ *(?:- +)?|[,{\[] *)(["']?(?:condition|state|state_not|attribute|match_mode|away|weekdays)["']? *: *)?(["']?)([\w.-]*)$/.exec(
+    /(?:^ *(?:- +)?|[,{[] *)(["']?(?:condition|state|state_not|attribute|match_mode|away|weekdays)["']? *: *)?(["']?)([\w.-]*)$/.exec(
       before,
     );
   if (!prefix) return;

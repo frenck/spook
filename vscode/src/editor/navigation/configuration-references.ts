@@ -1,20 +1,21 @@
-import { compareText, t } from "../../i18n.ts";
 import {
   languages,
   Location,
-  Range,
+  type QuickPickItem,
   QuickPickItemKind,
+  Range,
   window,
   workspace,
   type WorkspaceFolder,
-  type QuickPickItem,
 } from "vscode";
-import { scriptLookup } from "./script-lookup.ts";
+
+import { compareText, t } from "../../i18n.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
-  projectUri,
   type configurationProjects,
+  projectUri,
 } from "../configuration/workspace.ts";
+import { scriptLookup } from "./script-lookup.ts";
 
 export function registerConfigurationReferences(
   local: Pick<ConfigurationFile, "selector" | "source">,

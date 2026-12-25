@@ -1,4 +1,3 @@
-import { t } from "../../i18n.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -10,10 +9,12 @@ import {
   languages,
   MarkdownString,
   Range,
-  window,
   type TextDocument,
+  window,
 } from "vscode";
-import { yamlSelector, type ResolveSource } from "../completion/source.ts";
+
+import { t } from "../../i18n.ts";
+import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { iconImage } from "./icon-drawings.ts";

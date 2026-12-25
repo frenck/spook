@@ -7,11 +7,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+
 import { chromium } from "playwright";
 import { WebSocketServer } from "ws";
+
+import { runCommand } from "../palette.mjs";
 import { install } from "./install.mjs";
 import { server } from "./server.mjs";
-import { runCommand } from "../palette.mjs";
 
 // Simulate the connected home's availability snapshots. There is no MCP
 // implementation here and no sign-in, approval or tool execution.

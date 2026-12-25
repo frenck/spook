@@ -1,5 +1,5 @@
-import { t } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
+import { t } from "../../../i18n.ts";
 import type { DocumentKind, Draft } from "../../drafts/draft.ts";
 
 export function managedFile(kind: DocumentKind): string | undefined {

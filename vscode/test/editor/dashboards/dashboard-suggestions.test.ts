@@ -1,17 +1,19 @@
-import { dashboardSuggestions } from "../../../src/editor/dashboards/dashboard-suggestions.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
-import {
-  dashboards,
-  themes,
-} from "../../../src/editor/dashboards/dashboard-data.ts";
-import { homeData } from "../../../src/editor/home/home-data.ts";
+
 import {
   describe,
   suggestions,
 } from "../../../src/editor/completion/suggestions.ts";
+import {
+  dashboards,
+  themes,
+} from "../../../src/editor/dashboards/dashboard-data.ts";
 import { dashboardRoutes } from "../../../src/editor/dashboards/dashboard-routes.ts";
+import { dashboardSuggestions } from "../../../src/editor/dashboards/dashboard-suggestions.ts";
+import { homeData } from "../../../src/editor/home/home-data.ts";
 
 test("theme cards use only literal primary colors supplied by the home", () => {
   assert.deepEqual(

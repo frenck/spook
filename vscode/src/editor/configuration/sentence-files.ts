@@ -1,8 +1,8 @@
 import {
-  phraseDeclarations,
   type PhraseDeclaration,
+  phraseDeclarations,
 } from "./authoring/phrases.ts";
-import { projectPaths, resolvePath, type ProjectFiles } from "./paths.ts";
+import { type ProjectFiles, projectPaths, resolvePath } from "./paths.ts";
 
 type SentenceFile = { path: string; declarations: PhraseDeclaration[] };
 type SentenceFiles = { files: SentenceFile[]; limited: boolean };

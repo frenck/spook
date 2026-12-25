@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+
 import type { Draft } from "./draft.ts";
 
 // Typing can go on while Home Assistant saves what was there before.

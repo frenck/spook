@@ -1,7 +1,8 @@
-import { withHomeLock } from "./home-lock.ts";
 import type { SecretStorage } from "vscode";
+
 import type { Address, Home } from "../connection/home.ts";
 import { cleanName } from "../connection/home-name.ts";
+import { withHomeLock } from "./home-lock.ts";
 import type { Session } from "./oauth.ts";
 
 // What Spook in a home told about it over a connection of an administrator.

@@ -1,9 +1,9 @@
-import { t } from "../../../i18n.ts";
 import { isScalar, isSeq, type YAMLMap } from "yaml";
-import { typo } from "../../validation/input-schema.ts";
-import { visibilityChoices } from "./catalog.ts";
 
+import { t } from "../../../i18n.ts";
+import { typo } from "../../validation/input-schema.ts";
 import { literal, type Problem } from "../dashboard-problem.ts";
+import { visibilityChoices } from "./catalog.ts";
 
 export function valueProblems(row: YAMLMap, text: string): Problem[] {
   if (

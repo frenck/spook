@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { Uri } from "vscode";
+
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
 

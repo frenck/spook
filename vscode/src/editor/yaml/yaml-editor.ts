@@ -1,69 +1,70 @@
-import { mayCallScript } from "../scripts/callers.ts";
-import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
-import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
-import { responseProblems } from "../validation/response-values.ts";
-import { durationProblems } from "../validation/duration.ts";
 import {
-  localScriptInputProblems,
-  scriptInputProblems,
-} from "../scripts/input-check.ts";
-import { managedLossWarnings } from "../roundtrip/losses.ts";
-import { noteProblems } from "../roundtrip/keep-notes.ts";
-import { registerNotes } from "../roundtrip/note-provider.ts";
-import { callProblems } from "../templates/calls/problems.ts";
-import { problemDiagnostic } from "./problem-diagnostic.ts";
-import { syntaxProblems } from "./syntax-problems.ts";
-import { calmProblems } from "../validation/calm/calm-problems.ts";
-import { registerTargetPicker } from "../validation/capabilities/picker.ts";
-import { checkCapabilities } from "../validation/capabilities/check.ts";
-import { visibleCapabilities } from "../validation/capabilities/visible.ts";
-import type { Entity } from "../home/entities.ts";
-import { registerScriptCalls } from "../scripts/call-editor.ts";
+  type Diagnostic,
+  DiagnosticSeverity,
+  type ExtensionContext,
+  languages,
+  type TextDocument,
+  type Uri,
+  window,
+  workspace,
+} from "vscode";
+
+import type { Remote } from "../../connection/session.ts";
+import { registerTriggerTools } from "../automations/trigger-tools.ts";
+import { checkBlueprint } from "../blueprints/instance.ts";
+import type { ResolveSource } from "../completion/source.ts";
+import { selectorProblems } from "../configuration/blueprints/selector-problems.ts";
+import { registerConfigurationHighlighting } from "../configuration/highlighting/provider.ts";
+import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import {
   configurationYaml,
   type ValidationSection,
 } from "../configuration/sections.ts";
-import { checkBlueprint } from "../blueprints/instance.ts";
-import { checkActions } from "../validation/action-issues.ts";
-import { lastAnswers } from "../validation/last-answers.ts";
-import type { ResolveSource } from "../completion/source.ts";
 import {
-  DiagnosticSeverity,
-  languages,
-  window,
-  workspace,
-  type Diagnostic,
-  type ExtensionContext,
-  type TextDocument,
-  type Uri,
-} from "vscode";
-import type { Remote } from "../../connection/session.ts";
+  type configurationProjects,
+  folderOf,
+} from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import type { Entity } from "../home/entities.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { registerIconCompletion } from "../icons/icon-completion.ts";
+import { registerIconPreview } from "../icons/icon-preview.ts";
+import { registerDocumentSymbols } from "../navigation/outline-provider.ts";
+import { registerSelection } from "../navigation/selection-provider.ts";
+import { noteProblems } from "../roundtrip/keep-notes.ts";
+import { managedLossWarnings } from "../roundtrip/losses.ts";
+import { registerNotes } from "../roundtrip/note-provider.ts";
+import { registerScriptCalls } from "../scripts/call-editor.ts";
+import { mayCallScript } from "../scripts/callers.ts";
+import {
+  localScriptInputProblems,
+  scriptInputProblems,
+} from "../scripts/input-check.ts";
+import { type Missing, sayMissing } from "../targets/ignore/missing.ts";
+import { callProblems } from "../templates/calls/problems.ts";
+import { registerTemplateChecks } from "../templates/template-problems.ts";
+import { checkActions } from "../validation/action-issues.ts";
+import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { checkCapabilities } from "../validation/capabilities/check.ts";
+import { registerTargetPicker } from "../validation/capabilities/picker.ts";
+import { visibleCapabilities } from "../validation/capabilities/visible.ts";
+import { configurationSyntaxIssues } from "../validation/configuration-syntax.ts";
+import { durationProblems } from "../validation/duration.ts";
+import { registerInputFixes } from "../validation/input-fixes.ts";
 import {
   configurationInputProblems,
   inputProblems,
   schemasFor,
 } from "../validation/input-problems.ts";
-import type { HomeData } from "../home/home-data.ts";
-import { registerConfigurationHighlighting } from "../configuration/highlighting/provider.ts";
+import { lastAnswers } from "../validation/last-answers.ts";
+import { responseProblems } from "../validation/response-values.ts";
 import { registerColors } from "./colors.ts";
-import { registerInputFixes } from "../validation/input-fixes.ts";
-import { registerTriggerTools } from "../automations/trigger-tools.ts";
-import { registerSelection } from "../navigation/selection-provider.ts";
-import { registerDocumentSymbols } from "../navigation/outline-provider.ts";
+import { diagnostics, isFieldError, type Problem } from "./diagnostics.ts";
+import { registerFormatting } from "./format-provider.ts";
 import { registerMistakeFixes } from "./mistakes/fixes.ts";
 import { yamlMistakes } from "./mistakes/mistakes.ts";
-import { diagnostics, isFieldError, type Problem } from "./diagnostics.ts";
-import type { Draft } from "../drafts/draft.ts";
-import { registerFormatting } from "./format-provider.ts";
-import { sayMissing, type Missing } from "../targets/ignore/missing.ts";
-import { registerTemplateChecks } from "../templates/template-problems.ts";
-import { registerIconPreview } from "../icons/icon-preview.ts";
-import {
-  folderOf,
-  type configurationProjects,
-} from "../configuration/workspace.ts";
-import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
-import { registerIconCompletion } from "../icons/icon-completion.ts";
+import { problemDiagnostic } from "./problem-diagnostic.ts";
+import { syntaxProblems } from "./syntax-problems.ts";
 
 export function registerYamlEditor(
   context: ExtensionContext,
@@ -371,7 +372,7 @@ export function registerYamlEditor(
     refreshConfiguration();
     refreshIcons();
     for (const doc of workspace.textDocuments)
-      if (doc.uri.scheme === "spook") check(doc);
+      if (doc.uri.scheme === "spook") void check(doc);
   }
   return {
     changeHome,

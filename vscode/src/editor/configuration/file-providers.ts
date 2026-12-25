@@ -1,31 +1,32 @@
-import type { Remote } from "../../connection/session.ts";
-import { registerIntegrationFixes } from "./authoring/integration-fixes.ts";
-import { registerQuoteFixes } from "./quotes/fixes.ts";
-import { registerMistakeFixes } from "../yaml/mistakes/fixes.ts";
-import { fileMistakes } from "./file-mistakes.ts";
-import { registerMigrationFixes } from "./authoring/migration-fixes.ts";
-import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
-import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
-import { registerAuthoring } from "./authoring/providers.ts";
 import {
   Disposable,
+  type DocumentSelector,
   languages,
   RelativePattern,
-  workspace,
-  type DocumentSelector,
   type TextDocument,
+  workspace,
 } from "vscode";
+
+import type { Remote } from "../../connection/session.ts";
 import { registerConfigurationTriggers } from "../automations/trigger-tools.ts";
-import { registerConfigurationSyntax } from "../validation/configuration-syntax.ts";
-import { registerConfigurationVariables } from "../variables/variable-tools.ts";
-import type { BlueprintHome } from "./blueprints/editor.ts";
-import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
 import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
+import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
 import { registerScriptCompletion } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
-import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
+import { registerConfigurationSyntax } from "../validation/configuration-syntax.ts";
+import { registerConfigurationVariables } from "../variables/variable-tools.ts";
+import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
+import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
 import { registerColors } from "../yaml/colors.ts";
 import { registerConfigurationFormatting } from "../yaml/format-provider.ts";
+import { registerMistakeFixes } from "../yaml/mistakes/fixes.ts";
+import { registerIntegrationFixes } from "./authoring/integration-fixes.ts";
+import { registerMigrationFixes } from "./authoring/migration-fixes.ts";
+import { registerAuthoring } from "./authoring/providers.ts";
+import type { BlueprintHome } from "./blueprints/editor.ts";
+import { fileMistakes } from "./file-mistakes.ts";
+import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
+import { registerQuoteFixes } from "./quotes/fixes.ts";
 import type {
   configurationProjects,
   ConfigurationSource,
@@ -108,7 +109,7 @@ export function fileProviders(
       initialized.add(doc);
       selectLanguage(doc);
     }
-    if (registrations.has(doc) || /[\[\]{}*?]/.test(source.path)) return;
+    if (registrations.has(doc) || /[[\]{}*?]/.test(source.path)) return;
     const local: ConfigurationFile = {
       doc,
       selector: {

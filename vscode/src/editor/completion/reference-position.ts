@@ -1,5 +1,6 @@
-import type { parseDocument } from "yaml";
 import type { TextDocument, Uri } from "vscode";
+import type { parseDocument } from "yaml";
+
 import type { draftRoutes } from "../dashboards/dashboard-navigation.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import type { Draft } from "../drafts/draft.ts";

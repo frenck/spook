@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { readTags } from "../../../src/editor/configuration/tags.ts";
 
 const includes = (text: string) => readTags(text).includes;

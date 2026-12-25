@@ -1,12 +1,13 @@
 import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+
 import {
   cachedSections,
-  sectionYaml,
   type Parsed,
+  sectionYaml,
 } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
-import { scalarOffsets } from "../templates/decoded.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
+import { scalarOffsets } from "../templates/decoded.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
 import { createdEntities, type TargetReference } from "./target-references.ts";
 

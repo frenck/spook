@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import type { Rendered } from "../../../../src/editor/templates/answer.ts";
 import { macroDefinitions } from "../../../../src/editor/templates/macros/definitions.ts";
 import {
   asked,
@@ -11,7 +13,6 @@ import {
   tryText,
   type Values,
 } from "../../../../src/editor/templates/macros/try-macro.ts";
-import type { Rendered } from "../../../../src/editor/templates/answer.ts";
 
 const mark = "spook-1:";
 

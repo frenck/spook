@@ -1,13 +1,14 @@
 import {
-  FileChangeType,
   type FileChangeEvent,
+  FileChangeType,
+  type FileSystemWatcher,
   RelativePattern,
+  type TextDocument,
   Uri,
   workspace,
-  type FileSystemWatcher,
-  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
+
 import { isConfigurationFolder } from "./link-offer.ts";
 import { configuration } from "./paths.ts";
 import type { configurationProjects } from "./workspace.ts";

@@ -1,10 +1,11 @@
 import { MarkdownString } from "vscode";
+
 import { countText, t } from "../../i18n.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
 import {
-  selectorType,
   type BlueprintInput,
   type InstalledBlueprint,
+  selectorType,
 } from "./catalog.ts";
 
 export type BlueprintCard = {

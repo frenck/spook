@@ -4,10 +4,11 @@ import {
   isPair,
   isScalar,
   parseDocument,
-  visit,
   type Scalar,
+  visit,
   type YAMLMap,
 } from "yaml";
+
 import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 

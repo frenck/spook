@@ -1,13 +1,14 @@
 import type { parseDocument } from "yaml";
+
 import type { CompletionSource } from "../completion/source.ts";
-import { referenceCard, type HoverCard } from "../hover/hover-card.ts";
+import { type HoverCard, referenceCard } from "../hover/hover-card.ts";
 import {
-  visibleVariables,
   templateBinding,
+  visibleVariables,
 } from "../variables/template-scope.ts";
 import { argumentChoices } from "./arguments/choices.ts";
-import { members, memberCard } from "./members/catalog.ts";
 import { helperCard, methodCard } from "./documentation/helpers.ts";
+import { memberCard, members } from "./members/catalog.ts";
 import { templatePosition } from "./source.ts";
 import { jinjaPosition } from "./template-position.ts";
 

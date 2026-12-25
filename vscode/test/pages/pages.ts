@@ -1,11 +1,11 @@
 import type { Uri, Webview } from "vscode";
+
 import { detailsPage } from "../../src/connection/details/page.ts";
 import { problemPage } from "../../src/connection/details/problem-page.ts";
 import { connectionReport } from "../../src/connection/details/report.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
 import { makePage } from "../../src/editor/blueprints/make/page.ts";
-import { simulationPage } from "../../src/editor/simulation/page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
 import type { RepairStep } from "../../src/editor/diagnostics/repair-flow.ts";
@@ -17,6 +17,7 @@ import {
 } from "../../src/editor/explore/xray/graph/layout.ts";
 import { iconPage } from "../../src/editor/icons/icon-page.ts";
 import { scratchPage } from "../../src/editor/scratchpad/page.ts";
+import { simulationPage } from "../../src/editor/simulation/page.ts";
 import { whyPage } from "../../src/editor/why/page.ts";
 import { initializeGhosts } from "../../src/pages/ghost.ts";
 

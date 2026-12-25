@@ -3,7 +3,7 @@ import { countText, t } from "../../../i18n.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { scriptAction } from "../../scripts/identities.ts";
 import { usageIcons } from "./member-icons.ts";
-import { usedIn, type Usage } from "./usage.ts";
+import { type Usage, usedIn } from "./usage.ts";
 
 // The search for what uses the entity or device of one page. The page gets
 // names only. What it selects comes back as a place in the last answer.

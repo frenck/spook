@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+
 import { openFile, runCommand } from "../palette.mjs";
 
 // Both fixtures use ordinary YAML. Prettier is the workspace default.

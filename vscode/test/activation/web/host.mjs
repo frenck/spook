@@ -1,5 +1,3 @@
-import { reportHost } from "../host-report.mjs";
-import { commit, testRunnerDataDir } from "./version.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
@@ -11,7 +9,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+
+import { reportHost } from "../host-report.mjs";
 import { writeFixtures } from "./fixtures.mjs";
+import { commit, testRunnerDataDir } from "./version.mjs";
 
 // Serve only the packaged extension and disposable files. Never mount the
 // checkout or the user's configuration in the browser.

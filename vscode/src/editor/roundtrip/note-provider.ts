@@ -7,11 +7,12 @@ import {
   languages,
   MarkdownString,
   Range,
-  window,
-  workspace,
   type TextDocument,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { docOfLink } from "../hover/linked-doc.ts";

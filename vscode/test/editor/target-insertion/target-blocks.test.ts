@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { homeData } from "../../../src/editor/home/home-data.ts";
-import { targetSlot } from "../../../src/editor/target-insertion/target-slot.ts";
 import {
   applicableBlocks,
   blockChoices,
   targetChoices,
   targetSnippet,
 } from "../../../src/editor/target-insertion/target-blocks.ts";
+import { targetSlot } from "../../../src/editor/target-insertion/target-slot.ts";
 
 function slot(text: string, kind: "automation" | "script" = "automation") {
   return targetSlot(

@@ -1,4 +1,5 @@
-import { window, type TextDocument } from "vscode";
+import { type TextDocument, window } from "vscode";
+
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { matchesInspection } from "../templates/inspection-target.ts";

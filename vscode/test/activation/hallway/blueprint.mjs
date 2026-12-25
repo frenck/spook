@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { verifyBlueprint } from "./blueprint-home.mjs";
+
 import { runCommand } from "../palette.mjs";
+import { verifyBlueprint } from "./blueprint-home.mjs";
 
 export async function checkBlueprint(page, home) {
   const picker = page.locator(".quick-input-widget");

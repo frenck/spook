@@ -1,12 +1,13 @@
 import type { FoldingRange } from "vscode";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
-import { safeMaps } from "./reference-source.ts";
-import { navigationPath } from "./dashboard-routes.ts";
+
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 import { dashboardActions } from "./dashboard-position.ts";
+import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardCards } from "./layout.ts";
+import { safeMaps } from "./reference-source.ts";
 
 export type DashboardPart = {
   kind: "view" | "section" | "card" | "badge";
@@ -57,7 +58,7 @@ function searchTerms(root: YAMLMap, parts: DashboardPart[]) {
   for (const card of dashboardCards(root, true)) {
     if (!safe.has(card)) continue;
     for (const field of ["title", "name", "heading"])
-      add(card.get(field, true), /^[^{}\[\]]+$/);
+      add(card.get(field, true), /^[^{}[\]]+$/);
     for (const field of ["entity", "entities", "badges"])
       entities(card.get(field, true));
     if (card.get("type") === "area" && !card.get("tap_action"))

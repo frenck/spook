@@ -1,5 +1,5 @@
-import { t } from "../../../i18n.ts";
 import { displayName } from "../../../connection/home.ts";
+import { t } from "../../../i18n.ts";
 import type { Entity } from "../../home/entities.ts";
 
 type Member = { name: string; detail: string; description: string };

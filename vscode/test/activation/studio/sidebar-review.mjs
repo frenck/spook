@@ -1,6 +1,7 @@
-import { arrowDownTo, menuAction } from "../keyboard.mjs";
-import { connect } from "../debug/socket.mjs";
 import { expect } from "playwright/test";
+
+import { connect } from "../debug/socket.mjs";
+import { arrowDownTo, menuAction } from "../keyboard.mjs";
 import { runCommand } from "../palette.mjs";
 
 export async function checkWelcome(page) {

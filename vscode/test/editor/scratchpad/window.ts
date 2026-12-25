@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
+
 import type { ExtensionContext } from "vscode";
+
 import type { Away } from "../../../src/connection/away.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { ScratchView } from "../../../src/editor/scratchpad/page.ts";

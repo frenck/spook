@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+
 import { t } from "../../i18n.ts";
 
 export function chatEnabled() {

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
-import type { PendingLogin } from "../../src/connection/controller.ts";
-import type { Home } from "../../src/connection/home.ts";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
+
+import type { PendingLogin } from "../../src/connection/controller.ts";
+import type { Home } from "../../src/connection/home.ts";
 import type { WebSessions } from "../../src/web/sessions.ts";
 import {
   callbackAddress,
   createHost,
   disposeAll,
-  registerWebSignIn,
   type Host,
+  registerWebSignIn,
 } from "./vscode-host.ts";
 
 const home = "https://home.example/";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
 import type { SearchFile } from "../../../src/editor/search/home-search.ts";
@@ -93,7 +94,7 @@ async function audit(
       reveal: async (_: unknown, { key }: SearchFile) => {
         revealed.push(key);
       },
-    } as unknown as Parameters<typeof registerAudit>[2],
+    },
   );
   await run();
   return { messages, lists, revealed };

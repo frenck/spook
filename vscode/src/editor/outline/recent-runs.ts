@@ -1,9 +1,9 @@
-import { t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
-import type { RunMatch } from "../runs/run-matches.ts";
 import { itemRuns, runIcon } from "../runs/run-list.ts";
+import type { RunMatch } from "../runs/run-matches.ts";
 import { runDuration, runTimestamp } from "../runs/trace-data.ts";
 
 export type RecentRun = {
@@ -78,7 +78,7 @@ export function watchRuns(
 
   function schedule(delay: number) {
     clearTimeout(timer);
-    timer = setTimeout(refresh, delay);
+    timer = setTimeout(() => void refresh(), delay);
   }
 
   async function refresh() {

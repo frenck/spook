@@ -1,7 +1,3 @@
-import { t } from "../../../i18n.ts";
-import { customizeHelp } from "./customize-help.ts";
-import type { BlueprintHome } from "../blueprints/editor.ts";
-import { registerPhrases } from "./phrase-providers.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -12,19 +8,23 @@ import {
   Range,
   SnippetString,
 } from "vscode";
-import type { ConfigurationSource } from "../workspace.ts";
-import type { ConfigurationFile } from "../file-providers.ts";
 
-import { templateSnippets } from "./template-snippets.ts";
-import { integrationValues } from "./integration-values.ts";
-import { configurationTag } from "./configuration-tag.ts";
+import { t } from "../../../i18n.ts";
+import { hoverContents } from "../../hover/hover-markdown.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import type { BlueprintHome } from "../blueprints/editor.ts";
+import type { ConfigurationFile } from "../file-providers.ts";
+import type { ConfigurationSource } from "../workspace.ts";
+import { authoring } from "./analysis.ts";
 import {
   configurationKey,
   configurationSuggestions,
 } from "./configuration-key.ts";
-import { hoverContents } from "../../hover/hover-markdown.ts";
-import { authoring } from "./analysis.ts";
-import { rangeOf } from "../../yaml/ranges.ts";
+import { configurationTag } from "./configuration-tag.ts";
+import { customizeHelp } from "./customize-help.ts";
+import { integrationValues } from "./integration-values.ts";
+import { registerPhrases } from "./phrase-providers.ts";
+import { templateSnippets } from "./template-snippets.ts";
 
 function context({ data, path }: ConfigurationSource) {
   return data.area(path) ?? "fragment";

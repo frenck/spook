@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { CancellationToken, Position, TextDocument } from "vscode";
+
 import type { InstalledBlueprint } from "../../../src/editor/blueprints/catalog.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
-import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";
+import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
 // Just enough of VS Code to run the real providers. Positions are offsets.
 const api =
@@ -160,8 +162,8 @@ test("the path completes from installed blueprints, quoted or plain", () => {
   const quoted = position('use_blueprint:\n  path: "home|"\n');
   assert.equal(quoted?.kind, "path");
   const { text } = at('use_blueprint:\n  path: "home|"\n');
-  assert.equal(text.slice(quoted!.start, quoted!.end), '"home"');
-  const [first] = blueprintSuggestions(quoted!, index);
+  assert.equal(text.slice(quoted.start, quoted.end), '"home"');
+  const [first] = blueprintSuggestions(quoted, index);
   assert.equal(first.insertText, '"' + motion.path + '"');
   assert.equal(first.detail, motion.name);
 });
@@ -186,7 +188,7 @@ test("input keys complete with what is still missing, required first", () => {
     header + "  input:\n    motion_entity: binary_sensor.hallway\n    |\n",
   );
   assert.equal(hit?.kind, "input");
-  const items = blueprintSuggestions(hit!, index);
+  const items = blueprintSuggestions(hit, index);
   assert.deepEqual(
     items.map((item) => item.label),
     ["light_target", "no_motion_wait", "mode", "enabled"],
@@ -246,7 +248,7 @@ test("input keys need an input mapping of a known blueprint", () => {
     "use_blueprint:\n  path: frenck/gone.yaml\n  input:\n    |\n",
   );
   assert.equal(unknown?.kind, "input");
-  assert.deepEqual(blueprintSuggestions(unknown!, index), []);
+  assert.deepEqual(blueprintSuggestions(unknown, index), []);
   // Broken YAML elsewhere makes the document ambiguous.
   assert.equal(position(header + "  input:\n    |\nalias: [\n"), undefined);
 });
@@ -309,7 +311,7 @@ test("an input named path completes as a value, not a blueprint path", () => {
   );
   assert.equal(hit?.kind, "value");
   assert.deepEqual(
-    blueprintSuggestions(hit!, named).map((item) => item.label),
+    blueprintSuggestions(hit, named).map((item) => item.label),
     ["north"],
   );
 });
@@ -661,7 +663,7 @@ test("a blank multiple value starts a block list on the next line", () => {
     ],
   );
   // Replace from the colon, so no trailing space stays behind.
-  assert.equal(text.slice(items![0].start, hit!.end), " ");
+  assert.equal(text.slice(items[0].start, hit!.end), " ");
   // Quoted is a scalar, which a list cannot be.
   assert.deepEqual(listLabels(listHeader + '    lights: "|"\n'), []);
   // A single entity value stays a plain scalar.
@@ -701,7 +703,7 @@ test("a multiple select completes list items from its options", () => {
 test("a target input completes its fields and their IDs from the home", () => {
   const blank = listItems(listHeader + "    rooms: |\n");
   assert.equal(blank.items?.[0].insertText, "\n      entity_id: ");
-  assert.equal(blank.text.slice(blank.items![0].start, blank.hit!.end), " ");
+  assert.equal(blank.text.slice(blank.items[0].start, blank.hit!.end), " ");
   assert.deepEqual(listLabels(listHeader + "    rooms:\n      |\n"), [
     "entity_id",
     "device_id",

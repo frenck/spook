@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { sections } from "../../../src/editor/configuration/sections.ts";
-import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import { configurationOutline } from "../../../src/editor/navigation/configuration-outline.ts";
+import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 const packageMap = `hall:
   automation entry:
     - alias: Welcome

@@ -1,22 +1,22 @@
-import { t } from "../../i18n.ts";
 import {
-  FileType,
+  type FileStat,
   FileSystemError,
+  FileType,
+  type TextDocument,
   Uri,
   workspace,
-  type FileStat,
-  type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
-import { secretCatalog, type SecretCatalog } from "./secrets.ts";
-import {
-  project,
-  type Project,
-  type ParsedFile,
-  type Link,
-} from "./project.ts";
 
+import { t } from "../../i18n.ts";
 import { configuration, type Entry } from "./paths.ts";
+import {
+  type Link,
+  type ParsedFile,
+  type Project,
+  project,
+} from "./project.ts";
+import { type SecretCatalog, secretCatalog } from "./secrets.ts";
 
 export function folderOf(uri: Uri) {
   if (

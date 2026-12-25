@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+
 import { expect } from "playwright/test";
+
 import { runCommand } from "../palette.mjs";
 
 export async function checkListing(page, version) {

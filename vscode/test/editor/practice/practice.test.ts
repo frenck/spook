@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type {
   CodeLens,
   ExtensionContext,
@@ -7,6 +8,7 @@ import type {
   TextDocument,
   Uri,
 } from "vscode";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { initializeTranslations } from "../../../src/i18n.ts";
 import { fakeVscode } from "../../fake-vscode.ts";

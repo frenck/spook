@@ -1,9 +1,11 @@
-import { useDutch } from "../../../dutch.ts";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
+
 import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import { useDutch } from "../../../dutch.ts";
 
 const api =
   "data:text/javascript," +

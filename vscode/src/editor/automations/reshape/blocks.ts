@@ -1,5 +1,6 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import { rowLines, rowsAtIndent, type Rows } from "../../yaml/selected-rows.ts";
+
+import { rowLines, type Rows, rowsAtIndent } from "../../yaml/selected-rows.ts";
 import type { Reshaped } from "./plan.ts";
 
 const settings = ["alias", "note", "enabled", "continue_on_error"];

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import type { Address } from "../../../src/connection/home.ts";
 import test from "node:test";
+
+import type { Address } from "../../../src/connection/home.ts";
 import {
   mcpAddress,
   mcpMinimum,

@@ -1,25 +1,26 @@
-import { momentText, t } from "../../../../i18n.ts";
-import { tellTooOld } from "../../../open-update.ts";
-import { ghostFolder } from "../../../../pages/ghost.ts";
 import {
-  ViewColumn,
-  window,
   type ExtensionContext,
+  ViewColumn,
   type WebviewPanel,
+  window,
 } from "vscode";
+
 import { validLinkId } from "../../../../connection/entity-link.ts";
 import { hasPanel } from "../../../../connection/panel-link.ts";
 import type { Remote } from "../../../../connection/session.ts";
+import { momentText, t } from "../../../../i18n.ts";
+import { ghostFolder } from "../../../../pages/ghost.ts";
 import { mapping } from "../../../../protocol/values.ts";
-import { entityReference, type DocumentRef } from "../../../drafts/draft.ts";
+import { type DocumentRef, entityReference } from "../../../drafts/draft.ts";
 import type { HomeData } from "../../../home/home-data.ts";
+import { tellTooOld } from "../../../open-update.ts";
 import {
-  readXray,
-  unreadXray,
   type Focus,
+  readXray,
   type Relationship,
   type Side,
   type SideName,
+  unreadXray,
 } from "../relationships.ts";
 import { graphHtml, readingHtml } from "./layout.ts";
 import type { GraphModel, GraphSide, GraphView } from "./model.ts";

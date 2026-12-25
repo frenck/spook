@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
+
 import { documentationUrl } from "../../../../src/editor/home/documentation.ts";
+import { templateHover } from "../../../../src/editor/templates/template-hover.ts";
 
 function hover(expression: string, name: string, current = true) {
   const text = 'sequence:\n  - stop: "{{ ' + expression + ' }}"';

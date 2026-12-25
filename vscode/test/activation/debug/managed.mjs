@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { inspectFrames } from "./frames.mjs";
+
 import { connectHome } from "../../../src/connection/session.ts";
 import { editorAPI } from "../../../src/editor/drafts/api.ts";
 import { Draft, entityReference } from "../../../src/editor/drafts/draft.ts";
 import { attach } from "../../../src/editor/runs/debug/session.ts";
 import { debugSource } from "../../../src/editor/runs/debug/source.ts";
+import { inspectFrames } from "./frames.mjs";
 
 export async function managed(home, observer) {
   assert.match(home.url, /^http:\/\/127\.0\.0\.1:\d+$/);

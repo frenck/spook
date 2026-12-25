@@ -1,4 +1,3 @@
-import { commit, testRunnerDataDir } from "./version.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,8 +5,10 @@ import { join } from "node:path";
 
 import { open } from "@vscode/test-web";
 import { chromium } from "playwright";
+
 import { captureFailure } from "../failure.mjs";
 import { runCommand } from "../palette.mjs";
+import { commit, testRunnerDataDir } from "./version.mjs";
 
 const origin = "http://localhost:19397";
 export async function workbench(start, run, language) {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { scriptCallFix } from "../../../src/editor/scripts/call-style.ts";
 
 const scripts = {

@@ -1,13 +1,14 @@
 import {
-  QuickPickItemKind,
-  workspace,
   type ExtensionContext,
   type QuickPickItem,
+  QuickPickItemKind,
+  workspace,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
 import {
-  searchFolder,
   type FolderMatch,
+  searchFolder,
 } from "../configuration-folder/protocol.ts";
 import { configurationHome } from "../workspace/home-workspace.ts";
 import { textMatches } from "./search-matches.ts";

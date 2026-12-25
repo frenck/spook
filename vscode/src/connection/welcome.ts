@@ -1,24 +1,25 @@
-import { countText, t } from "../i18n.ts";
 import {
   commands,
   env,
+  type ExtensionContext,
   Uri,
+  type WebviewPanel,
   window,
   workspace,
-  type ExtensionContext,
-  type WebviewPanel,
 } from "vscode";
-import { awayNotice, awayState, type Away } from "./away.ts";
+
+import { countText, t } from "../i18n.ts";
+import { type Away, awayNotice, awayState } from "./away.ts";
 import type { ConnectionHost } from "./controller.ts";
+import { type Home, sameHome, studioHome } from "./home.ts";
 import { homeContents } from "./home-contents.ts";
-import type { Remote } from "./session.ts";
-import { sameHome, studioHome, type Home } from "./home.ts";
 import {
   homeAddress,
   homeName,
   nameBesideAddress,
   onHomeNames,
 } from "./home-name.ts";
+import type { Remote } from "./session.ts";
 import { welcomeHtml } from "./welcome-html.ts";
 
 // What the connected page can start, and what the home has to know for it.

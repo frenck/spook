@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import {
-  identity,
   type DocumentRef,
+  identity,
 } from "../../../src/editor/drafts/draft.ts";
 import { recoveryStore } from "../../../src/editor/drafts/recovery-store.ts";
-import { recoveredFiles } from "../../../src/editor/search/recovered.ts";
 import { searchFiles } from "../../../src/editor/search/home-search.ts";
+import { recoveredFiles } from "../../../src/editor/search/recovered.ts";
 
 const home = "https://one.example/";
 const ref: DocumentRef = { kind: "automation", id: "automation.hall" };

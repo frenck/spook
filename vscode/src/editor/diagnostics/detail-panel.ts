@@ -1,4 +1,5 @@
-import { ViewColumn, window, workspace, type WebviewPanel } from "vscode";
+import { ViewColumn, type WebviewPanel, window, workspace } from "vscode";
+
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";

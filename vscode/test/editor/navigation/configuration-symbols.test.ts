@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
+
 import { parseDocument, type YAMLMap, type YAMLSeq } from "yaml";
+
 import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import { targetsInMap } from "../../../src/editor/targets/target-references.ts";
 

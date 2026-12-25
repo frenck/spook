@@ -1,12 +1,12 @@
-import { t } from "../../i18n.ts";
-import { watchedLogin } from "../session-watch.ts";
-import type { Remote } from "../../connection/session.ts";
+import type { Address, Home } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import { chosenName, renamedNotice } from "../../connection/rename.ts";
-import type { Address, Home } from "../../connection/home.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import type { Homes, Saved } from "../homes.ts";
 import type { Session } from "../oauth.ts";
-import { manageAddresses, type AddressUI } from "./addresses.ts";
+import { watchedLogin } from "../session-watch.ts";
+import { type AddressUI, manageAddresses } from "./addresses.ts";
 
 // What somebody can do with a home, and it is not the same:
 // - sign out: revoke the session in Home Assistant, then forget it here;

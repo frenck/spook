@@ -1,11 +1,10 @@
 import type { HomeData } from "../../home/home-data.ts";
 import { canonicalIcon } from "../../icons/icon-catalog.ts";
 import { drawingLifetime, iconGeometry } from "../../icons/icon-drawings.ts";
-import type { Leaf } from "../tree/inventory.ts";
-
 import { documentIcon } from "../../workspace/icons/document-icon.ts";
-import type { Usage } from "./usage.ts";
 import { entityIcon } from "../entity-icon.ts";
+import type { Leaf } from "../tree/inventory.ts";
+import type { Usage } from "./usage.ts";
 
 // Use the session's cached icon resources. Only send new drawings when a
 // state change switches the icon or the drawing cache expires.

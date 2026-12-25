@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { nodeName } from "../../../src/editor/esphome/identity.ts";
 
 test("read only the top-level ESPHome name alongside unrelated tags", () => {

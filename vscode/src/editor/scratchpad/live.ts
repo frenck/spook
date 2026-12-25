@@ -1,21 +1,21 @@
 import { t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import { limit, type Answer, type Listeners } from "../templates/answer.ts";
+import { type Answer, limit, type Listeners } from "../templates/answer.ts";
 import { followTemplate, rest, slow } from "../templates/follow.ts";
 
-export type Question = {
+type Question = {
   text: string;
   variables: Record<string, unknown>;
 };
 
-export type Good = {
+type Good = {
   question: Question;
   result: unknown;
   listeners?: Listeners;
   at: number;
 };
 
-export type Mistake = {
+type Mistake = {
   question: Question;
   message: string;
   // Home Assistant says what is wrong with the template, instead of Spook

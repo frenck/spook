@@ -6,19 +6,20 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
-import { fieldKey } from "../completion/completion-items.ts";
-import type { InputFields } from "./input-schema.ts";
-import { common, requiredFields, usesOptions } from "./required-fields.ts";
-import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
+
 import {
-  type PlatformRow,
   actionName,
   actionSteps,
+  type PlatformRow,
   platformRows,
 } from "../automations/automation-rows.ts";
+import { fieldKey } from "../completion/completion-items.ts";
 import { placeholders } from "../configuration/tags.ts";
+import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { column } from "../yaml/spans.ts";
+import type { InputFields } from "./input-schema.ts";
+import { common, requiredFields, usesOptions } from "./required-fields.ts";
 
 type Owner =
   | PlatformRow

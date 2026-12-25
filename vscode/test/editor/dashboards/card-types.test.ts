@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { cardTypes } from "../../../src/editor/dashboards/card-types.ts";
 
 test("card titles and links follow the dashboard names where they differ from YAML", () => {

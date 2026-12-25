@@ -6,6 +6,7 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
+
 import { linkPlaces } from "./dashboard-position.ts";
 import { opaque } from "./layout.ts";
 import { parseDashboard } from "./reference-source.ts";

@@ -1,8 +1,9 @@
-import { t } from "../../../i18n.ts";
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import platforms from "./platform-migrations.json" with { type: "json" };
-import catalog from "./integrations.json" with { type: "json" };
+
+import { t } from "../../../i18n.ts";
 import type { Fields } from "./configuration-key.ts";
+import catalog from "./integrations.json" with { type: "json" };
+import platforms from "./platform-migrations.json" with { type: "json" };
 
 type Field = Partial<IntegrationSchema> & {
   deprecated?: boolean;

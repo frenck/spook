@@ -1,9 +1,11 @@
 import "./own-lock.ts";
+
 import assert from "node:assert/strict";
 import test from "node:test";
+
+import { homeURL, plainLAN } from "../../src/connection/home.ts";
 import { advertisedHome } from "../../src/desktop/discovery.ts";
 import { Homes } from "../../src/desktop/homes.ts";
-import { plainLAN, homeURL } from "../../src/connection/home.ts";
 
 test("prefer secure Home Assistant URLs and accept legacy announcements", () => {
   assert.deepEqual(

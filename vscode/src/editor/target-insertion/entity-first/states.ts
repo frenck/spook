@@ -1,5 +1,5 @@
 import { displayName } from "../../../connection/home.ts";
-import { stateChoices, type Entity } from "../../home/entities.ts";
+import { type Entity, stateChoices } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { clockTime } from "../../yaml/line-end/values.ts";
 import { fold } from "../target-blocks.ts";

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useDutch } from "../../dutch.ts";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   affectsCategories,
-  subscribeExplorerStates,
   explorerFolders,
   filterExplorer,
   pinnedFiles,
+  subscribeExplorerStates,
 } from "../../../src/editor/workspace/explorer-model.ts";
+import { useDutch } from "../../dutch.ts";
 
 function fixture(offline = false) {
   return {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { selectionRanges } from "../../../src/editor/navigation/selection.ts";
 
 function selections(text: string, ...words: string[]) {

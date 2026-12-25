@@ -1,6 +1,8 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { parseDocument } from "yaml";
+
 import { aliasAnalysis } from "../../../../src/editor/yaml/anchors/aliases.ts";
 
 function choices(source: string) {

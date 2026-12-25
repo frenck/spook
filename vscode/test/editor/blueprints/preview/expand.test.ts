@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { parse } from "yaml";
+
 import { expandBlueprint } from "../../../../src/editor/blueprints/preview/expand.ts";
 
 const instance = "use_blueprint: {path: example.yaml}";

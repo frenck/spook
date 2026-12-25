@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { runCommand } from "../palette.mjs";
 
 export function installFileScript(config) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { editorLink, entityLink } from "../../src/connection/entity-link.ts";
 import { studioHome } from "../../src/connection/home.ts";
 

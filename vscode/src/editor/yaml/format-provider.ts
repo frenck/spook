@@ -1,37 +1,38 @@
-import { t } from "../../i18n.ts";
 import {
+  type CancellationToken,
   commands,
   Disposable,
   languages,
   Range,
+  type TextDocument,
   TextEdit,
+  type Uri,
   window,
   workspace,
-  type CancellationToken,
-  type TextDocument,
-  type Uri,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
-import type { Draft } from "../drafts/draft.ts";
+import { t } from "../../i18n.ts";
 import type { BlueprintHome } from "../configuration/blueprints/editor.ts";
+import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import {
   checkSectionEdit,
   documentSections,
   sectionMapping,
 } from "../configuration/sections.ts";
-import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import type {
   configurationProjects,
   ConfigurationSource,
 } from "../configuration/workspace.ts";
+import type { Draft } from "../drafts/draft.ts";
+import { formatTemplates } from "../templates/template-format.ts";
 import {
   formatConfiguration,
   formatConfigurationRange,
   formatRange,
   formatYaml,
 } from "./format.ts";
-import { formatTemplates } from "../templates/template-format.ts";
 
 function included(source: ConfigurationSource | undefined) {
   return !!source?.data.parents(source.path).some(({ link }) => !link.problem);

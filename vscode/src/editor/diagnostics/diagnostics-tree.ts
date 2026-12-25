@@ -1,33 +1,34 @@
-import { countText, locale, t } from "../../i18n.ts";
-import { accessible } from "../accessibility.ts";
 import {
   ThemeColor,
   ThemeIcon,
   TreeItem,
   TreeItemCollapsibleState,
 } from "vscode";
-import { yamlLocations, type YamlLocation } from "./locations.ts";
+
+import { countText, locale, t } from "../../i18n.ts";
+import { accessible } from "../accessibility.ts";
 import {
   filtered,
+  type Filters,
   integrationPage,
-  logDescription,
   levelLabel,
-  severityLabel,
+  logDescription,
+  type LogEntry,
   logSeverity,
   logsSummary,
   logTitle,
   logTooltip,
+  type Repair,
   repairDescription,
   repairsSummary,
   repairTooltip,
+  type Severity,
+  severityLabel,
+  type Snapshot,
   visibleLogs,
   visibleRepairs,
-  type Filters,
-  type LogEntry,
-  type Repair,
-  type Severity,
-  type Snapshot,
 } from "./diagnostics-model.ts";
+import { type YamlLocation, yamlLocations } from "./locations.ts";
 
 export type Kind = "repairs" | "logs";
 export type RepairGrouping = "flat" | "severity" | "object";

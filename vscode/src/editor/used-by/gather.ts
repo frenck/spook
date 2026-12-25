@@ -2,17 +2,17 @@ import { compareNames, countText, t } from "../../i18n.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SearchFile } from "../search/home-search.ts";
 import {
+  type Asked,
   homeUsers,
   owners,
   scriptName,
   unlinkedFiles,
   unreadBlueprintUsers,
-  without,
-  type Asked,
   type User,
+  without,
 } from "./count.ts";
 import { fileUsers, unreadFiles } from "./files.ts";
-import { newMisfits, type Contract, type Misfit } from "./fit.ts";
+import { type Contract, type Misfit, newMisfits } from "./fit.ts";
 import type { HomeReader } from "./home.ts";
 import type { Page } from "./pages.ts";
 import { blueprintPlace, type Subject } from "./subjects.ts";
@@ -27,7 +27,7 @@ export type Counted = Omit<Told, "kind" | "users"> & {
 
 export type Finding = { misfit: Misfit; users: User[] };
 
-export type CountSources = {
+type CountSources = {
   reader: HomeReader;
   data(): HomeData | undefined;
   open(): (SearchFile & { unsaved: boolean })[];

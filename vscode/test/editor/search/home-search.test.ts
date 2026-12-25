@@ -1,13 +1,14 @@
-import { useDutch } from "../../dutch.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import {
-  savedFiles,
-  searchFiles,
   deletionImpact,
+  savedFiles,
   type SearchFile,
+  searchFiles,
 } from "../../../src/editor/search/home-search.ts";
+import { useDutch } from "../../dutch.ts";
 
 const script = {
   kind: "script",
@@ -143,10 +144,10 @@ test("deletion finds who calls a renamed script by its key", async () => {
   assert.match(impact.detail, /Results are partial/);
 
   const { request } = home.client;
-  home.client.request = (async (type: string, fields: { query: string }) => {
+  home.client.request = async (type: string, fields: { query: string }) => {
     if (fields.query === "script.wake") throw new Error("busy");
     return request(type, fields);
-  }) as typeof request;
+  };
   await assert.rejects(deletionImpact(home, ref, "wake"), /busy/);
 });
 

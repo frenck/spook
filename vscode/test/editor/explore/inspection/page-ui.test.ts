@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { interactions } from "../../../../src/editor/explore/inspection/page-ui.ts";
 
 test("refreshing device details restores Used in without moving keyboard focus", () => {

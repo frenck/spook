@@ -1,9 +1,10 @@
 import type { TextDocument, Uri } from "vscode";
+
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { directScript } from "./identities.ts";
 import { scriptDraftFields } from "./draft-fields.ts";
+import { directScript } from "./identities.ts";
 
 type Fields = ReturnType<typeof scriptDraftFields>;
 const cache = new WeakMap<

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import type { Uri } from "vscode";
+
 import { parseMapping } from "../../../src/editor/drafts/draft.ts";
 import { editor } from "./tab.ts";
 import { rawAnswer, read, turnsOn } from "./told.ts";

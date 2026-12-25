@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  completionPosition,
-  scriptInputsAt,
-  actionTarget,
-  documentReference,
-} from "../../../src/editor/completion/action-position.ts";
 
+import {
+  actionTarget,
+  completionPosition,
+  documentReference,
+  scriptInputsAt,
+} from "../../../src/editor/completion/action-position.ts";
 import { dashboardCursor } from "../../../src/editor/dashboards/dashboard-position.ts";
 
 function complete(draft: string) {

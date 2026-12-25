@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { isMap, parseDocument } from "yaml";
+
 import { valueProblems } from "../../../../src/editor/dashboards/visibility/values.ts";
 
 function check(text: string) {

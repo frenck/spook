@@ -1,5 +1,5 @@
-import { renameView } from "../rename-view.mjs";
 import { openFile, revertFile, runCommand } from "../palette.mjs";
+import { renameView } from "../rename-view.mjs";
 import { chooseFix } from "../review.mjs";
 
 // Exercise local configuration editing in a fresh, trusted code-server folder.
@@ -367,8 +367,7 @@ export async function offlineIncludes(page, workbench = page) {
   const lines = workbench.locator(".monaco-editor .view-line:visible");
   await lines.filter({ hasText: "automations.yaml" }).first().click();
   await page.keyboard.press("End");
-  for (const char of " automations.yaml")
-    await page.keyboard.press("ArrowLeft");
+  for (const _ of " automations.yaml") await page.keyboard.press("ArrowLeft");
   await requestSuggestions(
     page,
     workbench

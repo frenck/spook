@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+
 import type { ExtensionContext } from "vscode";
 import { parse } from "yaml";
+
 import type { Remote } from "../../../src/connection/session.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 

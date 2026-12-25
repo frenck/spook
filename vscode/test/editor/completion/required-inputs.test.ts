@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { inputsAfterChoice } from "../../../src/editor/completion/required-inputs.ts";
 import type { CompletionSource } from "../../../src/editor/completion/source.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { visibilityPosition } from "../../../../src/editor/dashboards/visibility/position.ts";
 
 function inspect(source: string) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { WebSessions } from "../../src/web/sessions.ts";
 
 const home = "https://home.example/";

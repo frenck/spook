@@ -1,11 +1,11 @@
-import { activityWord, runsReported, type Activity } from "./activity.ts";
-import { documentIcon } from "./icons/document-icon.ts";
+import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { Remote } from "../../connection/session.ts";
-import type { DocumentCategories } from "./document-categories.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
-import { documentCatalog, type CatalogDocument } from "./document-picker.ts";
+import { type Activity, activityWord, runsReported } from "./activity.ts";
+import type { DocumentCategories } from "./document-categories.ts";
+import { type CatalogDocument, documentCatalog } from "./document-picker.ts";
+import { documentIcon } from "./icons/document-icon.ts";
 
 const folders = {
   automation: "Automations",
@@ -283,7 +283,7 @@ export function pinnedFiles(
   );
 }
 
-export const recentRows = 5;
+const recentRows = 5;
 
 // What is pinned already has a place at the top.
 export function recentFiles(

@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
 import type { TargetKind } from "../targets/target-registry.ts";
 import { cardSlots } from "./card-position.ts";
 import { pictureFields } from "./picture-fields.ts";

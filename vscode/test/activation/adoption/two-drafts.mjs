@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { moveTo, runCommand } from "../palette.mjs";
 
 export function installDraftPair(config) {
@@ -207,7 +208,7 @@ export async function checkDraftPair(page, home) {
   // Inspect the use in Jinja without invoking either script.
   await line("porch_reply.room").click();
   await page.keyboard.press("Home");
-  for (const char of 'stop: "{{ porch') await page.keyboard.press("ArrowRight");
+  for (const _ of 'stop: "{{ porch') await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.press("ControlOrMeta+i");
   await page

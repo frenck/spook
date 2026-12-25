@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
 import type { Address } from "../connection/home.ts";
 import { HomeProblem } from "../connection/home-problem.ts";
 import { t } from "../i18n.ts";
@@ -19,7 +20,7 @@ function sign(token: string, label: string, nonce: string, address: Address) {
     .digest();
 }
 
-export function unproven(address: Address) {
+function unproven(address: Address) {
   return new HomeProblem(
     "unproven",
     t(

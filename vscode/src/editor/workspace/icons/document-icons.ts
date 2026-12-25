@@ -1,6 +1,7 @@
-import { ThemeIcon, Uri, type IconPath } from "vscode";
-import type { HomeData } from "../../home/home-data.ts";
+import { type IconPath, ThemeIcon, Uri } from "vscode";
+
 import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
+import type { HomeData } from "../../home/home-data.ts";
 import { canonicalIcon, iconId } from "../../icons/icon-catalog.ts";
 import { iconImage } from "../../icons/icon-drawings.ts";
 
@@ -34,7 +35,7 @@ export function documentIcons(paths: HomeData["icons"]) {
       return Uri.parse("data:image/svg+xml;base64," + btoa(homeAssistantLogo));
     if (!paths || !iconId(name)) return new ThemeIcon(fallback);
     const icon = await new Promise<IconPath | undefined>((resolve) => {
-      if (!pending.size) queueMicrotask(flush);
+      if (!pending.size) queueMicrotask(() => void flush());
       const listeners = pending.get(name);
       if (listeners) listeners.push(resolve);
       else pending.set(name, [resolve]);

@@ -1,7 +1,9 @@
 // A window with drafts, and what survives when it reloads. The files, the drafts
 // and the save are the real ones. Only VS Code and the home are not.
 import { afterEach } from "node:test";
+
 import type { ExtensionContext, TextDocument, Uri as Address } from "vscode";
+
 import type {
   Draft,
   EditorAPI,

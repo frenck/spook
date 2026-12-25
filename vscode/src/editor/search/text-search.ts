@@ -1,11 +1,12 @@
 import {
-  QuickPickItemKind,
-  window,
-  workspace,
   type ExtensionContext,
+  QuickPickItemKind,
   type Range,
   type Uri,
+  window,
+  workspace,
 } from "vscode";
+
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
@@ -13,13 +14,13 @@ import type { FolderMatch } from "../configuration-folder/protocol.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { configurationHome } from "../workspace/home-workspace.ts";
 import {
+  type FolderResults,
   folderRows,
   largeFolders,
   searchConfigurationFolder,
   searchesFolder,
-  type FolderResults,
 } from "./folder-search.ts";
-import { hitRows, matchRange, type HitRow } from "./hit-rows.ts";
+import { type HitRow, hitRows, matchRange } from "./hit-rows.ts";
 import type { SearchFile, SearchMode, SearchResults } from "./home-search.ts";
 
 type Row = HitRow & {

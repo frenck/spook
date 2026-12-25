@@ -1,11 +1,13 @@
-import { t } from "../../i18n.ts";
 import {
   CodeLens,
   commands,
   Disposable,
   EventEmitter,
+  type ExtensionContext,
+  type FileChangeEvent,
   FileChangeType,
   FileSystemError,
+  type FileSystemProvider,
   FileType,
   languages,
   Range,
@@ -13,16 +15,15 @@ import {
   StatusBarAlignment,
   TabInputText,
   TabInputTextDiff,
+  type TextDocument,
   TextDocumentSaveReason,
   Uri,
   window,
   workspace,
-  type ExtensionContext,
-  type FileChangeEvent,
-  type FileSystemProvider,
-  type TextDocument,
 } from "vscode";
+
 import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
 import { observers } from "../live/observers.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
 import { runs } from "../runs/trace-data.ts";

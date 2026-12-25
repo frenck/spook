@@ -1,4 +1,5 @@
-import type { Diagnostic, Uri, languages } from "vscode";
+import type { Diagnostic, languages, Uri } from "vscode";
+
 import type { CalmProblems } from "../validation/calm/calm-problems.ts";
 
 type Host = Pick<typeof languages, "getDiagnostics" | "onDidChangeDiagnostics">;

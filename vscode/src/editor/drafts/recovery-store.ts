@@ -1,14 +1,15 @@
-import { t } from "../../i18n.ts";
 import type { ExtensionContext } from "vscode";
-import { identity, type Draft, type Snapshot } from "./draft.ts";
+
 import type { Joined } from "../../connection/joined.ts";
+import { t } from "../../i18n.ts";
+import { type Draft, identity, type Snapshot } from "./draft.ts";
 import {
+  type LocalDraft,
   localDrafts,
+  type OpenDraft,
   readSnapshot,
   recoveryBatchSize,
   type TabAddress,
-  type LocalDraft,
-  type OpenDraft,
 } from "./restore.ts";
 
 type Storage = {
@@ -181,7 +182,7 @@ export function recoveryStore(
         if (!name.startsWith(prefix)) return [];
         const entry = state.get<Locator | Forgotten>(name);
         return entry && "home" in entry && joined[entry.home]
-          ? [{ name, entry, home: joined[entry.home]! }]
+          ? [{ name, entry, home: joined[entry.home] }]
           : [];
       });
 

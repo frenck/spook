@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { attributeChoices } from "../../../../src/editor/templates/arguments/attributes.ts";
 
 test("device lookups and tests offer the same public metadata", () => {

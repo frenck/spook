@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import { macroDefinitions } from "../../../../src/editor/templates/macros/definitions.ts";
 
 test("reads the arguments of a macro with the defaults as written", () => {

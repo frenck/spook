@@ -1,4 +1,5 @@
-import { workspace, type Uri, type WorkspaceFolder } from "vscode";
+import { type Uri, workspace, type WorkspaceFolder } from "vscode";
+
 import { studioHome } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 
