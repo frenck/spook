@@ -14,7 +14,7 @@
   "dependencies": {
     "@fontsource-variable/figtree": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource-variable/space-grotesk": "6.0.0",
     "@iconify-json/mdi": "1.2.3",
     "@nuxt/ui": "4.13.3",
     "@spook/shared": "1.0.0",
