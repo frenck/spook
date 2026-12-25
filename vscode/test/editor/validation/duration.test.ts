@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ValidationSection } from "../../../src/editor/configuration/sections.ts";
 import { durationProblems } from "../../../src/editor/validation/duration.ts";
+
+function problemsIn(text: string, kind: ValidationSection["kind"]) {
+  return durationProblems({ kind, text, start: 0, end: text.length });
+}
 
 test("select exact literal units through nested steps and keep quotes intact", () => {
   const text = `alias: 🌙
@@ -18,7 +23,7 @@ sequence:
       - platform: state
         for: {minute: 3}
     timeout: {hour: 1}`.replaceAll("\n", "\r\n");
-  const results = durationProblems(text, "script");
+  const results = problemsIn(text, "script");
   assert.deepEqual(
     results.map(({ start, end, replacement }) => [
       text.slice(start, end),
@@ -37,7 +42,7 @@ sequence:
   for (const { start, end, replacement } of results.reverse())
     fixed = fixed.slice(0, start) + replacement + fixed.slice(end);
   assert.match(fixed, /'seconds': 2} # keep/);
-  assert.deepEqual(durationProblems(fixed, "script"), []);
+  assert.deepEqual(problemsIn(fixed, "script"), []);
 });
 
 test("unknown units on classic triggers are reported without guessing or duplicating keys", () => {
@@ -51,7 +56,7 @@ test("unknown units on classic triggers are reported without guessing or duplica
 actions:
   - delay: {days: 1, hours: 2, minutes: 3, seconds: 4, milliseconds: 5}`;
   assert.deepEqual(
-    durationProblems(text, "automation").map(({ start, end, replacement }) => [
+    problemsIn(text, "automation").map(({ start, end, replacement }) => [
       text.slice(start, end),
       replacement,
     ]),
@@ -82,9 +87,9 @@ test("leave templates, merged or tagged mappings and unrelated data alone", () =
     "use_blueprint: {}\nactions: [{delay: {minute: 1}}]",
     "action: []\nactions: [{delay: {minute: 1}}]",
   ])
-    assert.deepEqual(durationProblems(source, "automation"), [], source);
+    assert.deepEqual(problemsIn(source, "automation"), [], source);
   assert.deepEqual(
-    durationProblems("actions: [{delay: {minute: 1}}]", "dashboard"),
+    problemsIn("actions: [{delay: {minute: 1}}]", "dashboard"),
     [],
   );
 });
@@ -92,7 +97,7 @@ test("leave templates, merged or tagged mappings and unrelated data alone", () =
 test("do not choose between competing misspellings of the same unit", () => {
   const text = "sequence: [{delay: {sec: 1, second: 2, mins: 3}}]";
   assert.deepEqual(
-    durationProblems(text, "script").map((item) => item.replacement),
+    problemsIn(text, "script").map((item) => item.replacement),
     [undefined, undefined, "minutes"],
   );
 });

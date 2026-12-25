@@ -1,8 +1,12 @@
+import type { ConfigurationDocument } from "./sections.ts";
+
 export const configuration = "configuration.yaml";
 export type Entry = { name: string; directory: boolean };
 export type ProjectFiles = {
   list(path: string): Promise<Entry[]>;
   read(path: string): Promise<string>;
+  // The editor it is open in, which has its text parsed already.
+  open?(path: string): ConfigurationDocument | undefined;
   prefetch?(siblings: string[], start: number): void;
 };
 function allowed(name: string) {

@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   colorText,
-  colorValues,
+  colorValues as valuesOf,
 } from "../../../src/editor/yaml/color-values.ts";
+
+const colorValues = (text: string, area?: string) =>
+  valuesOf({ version: 1, getText: () => text }, area);
 
 test("quoted hex keeps its quotes, case and shorthand when possible", () => {
   const text = `views:

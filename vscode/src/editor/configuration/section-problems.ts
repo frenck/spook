@@ -12,14 +12,15 @@ export const sectionProblems = cachedAnalysis((doc, domain) => {
     )
   )
     return [];
-  return documentSections(doc, domain).flatMap(({ text, kind, start }) => {
+  return documentSections(doc, domain).flatMap((section) => {
+    const { text, kind, start } = section;
     const problems = [
       ...(kind === "script" ? selectorProblems(text, kind) : []),
-      ...durationProblems(text, kind).map((problem) => ({
+      ...durationProblems(section).map((problem) => ({
         ...problem,
         code: "duration.unit",
       })),
-      ...responseProblems(text, kind),
+      ...responseProblems(section),
     ];
     return problems.map((problem) => ({
       start: start + problem.start,

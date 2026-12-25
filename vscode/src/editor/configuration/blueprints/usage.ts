@@ -129,6 +129,8 @@ export function selectorField(id: string, input: BlueprintInput): Field {
 export async function blueprintProblems(
   source: Source,
   text: string,
+  // The instances in this text, when somebody found them already.
+  known?: BlueprintInstance[],
 ): Promise<BlueprintProblem[]> {
   const domain = blueprintDomain(source.path);
   if (domain) {
@@ -162,7 +164,7 @@ export async function blueprintProblems(
   const problems: BlueprintProblem[] = [];
   const definitions = new Map<number, Field[]>();
   const area = source.data.area(source.path) ?? "fragment";
-  for (const item of instances(text, undefined, area)) {
+  for (const item of known ?? instances(text, undefined, area)) {
     const target = await resolveBlueprint(source, item);
     if (!target) continue;
     if (target.problem)

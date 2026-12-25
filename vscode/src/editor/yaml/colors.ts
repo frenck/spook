@@ -12,19 +12,13 @@ import {
   type TextDocument,
 } from "vscode";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import {
-  colorText,
-  colorValues,
-  type ColorValue,
-  type RGB,
-} from "./color-values.ts";
+import { cachedAnalysis } from "../configuration/sections.ts";
+import { colorText, colorValues, type RGB } from "./color-values.ts";
+
+// VS Code asks for presentations repeatedly as the picker moves.
+const colorsOf = cachedAnalysis(colorValues);
 
 export function registerColors(local?: ConfigurationFile): Disposable {
-  // VS Code asks for presentations repeatedly as the picker moves.
-  const cache = new WeakMap<
-    TextDocument,
-    { version: number; area?: string; colors: ColorValue[] }
-  >();
   function enabled(doc: TextDocument) {
     return workspace
       .getConfiguration("spook.colors", doc.uri)
@@ -43,13 +37,7 @@ export function registerColors(local?: ConfigurationFile): Disposable {
       !enabled(doc)
     )
       return [];
-    const area = source?.data.area(source.path);
-    const cached = cache.get(doc);
-    if (cached?.version === version && cached.area === area)
-      return cached.colors;
-    const values = colorValues(doc.getText(), area);
-    cache.set(doc, { version, area, colors: values });
-    return values;
+    return colorsOf(doc, source?.data.area(source.path));
   }
   const provider: DocumentColorProvider = {
     async provideDocumentColors(doc, token) {

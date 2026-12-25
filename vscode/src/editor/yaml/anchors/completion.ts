@@ -21,10 +21,12 @@ function merges(doc: TextDocument, position: Position) {
   const typed = mergeStart.exec(text.slice(0, position.character))?.[1];
   if (typed === undefined || text.slice(position.character).trim()) return [];
 
+  const whole = doc.getText();
+  if (!whole.includes("&")) return [];
+
   // Look at the file as if the merge is there already.
   const at = doc.offsetAt(position);
   const start = at - typed.length;
-  const whole = doc.getText();
   const cursor = start + "<<: *x".length;
   const complete = read(whole.slice(0, start) + "<<: *x" + whole.slice(at));
   if (complete.errors.some(({ code }) => code !== "BAD_ALIAS")) return [];

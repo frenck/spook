@@ -26,7 +26,11 @@ test("only top-level automation IDs define entities with exact UTF-16 scalar ran
 - alias: No ID
   triggers: [{trigger: event, id: ignored}]
   actions: []`.replaceAll("\n", "\r\n");
-  const items = entityDefinitions(text, "automation", "automations.yaml");
+  const items = entityDefinitions(
+    { version: 1, getText: () => text },
+    "automation",
+    "automations.yaml",
+  );
   assert.deepEqual(
     items.map(({ domain, platform, uniqueId, start, end }) => [
       domain,

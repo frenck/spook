@@ -1,6 +1,6 @@
 import { isScalar, parseDocument } from "yaml";
 import { fieldKey } from "../../completion/completion-items.ts";
-import { integrationScopes } from "./integration-scopes.ts";
+import { hasIntegrations, integrationScopes } from "./integration-scopes.ts";
 import { unitValues } from "./unit-values.ts";
 import type { Analysis } from "./types.ts";
 
@@ -17,10 +17,11 @@ export function integrationValues(
     ) ?? /^( *(?:- +)?)(\w+): +(["']?)([\w.-]*)$/.exec(before);
   if (!match) return;
   const [, indent, key, quote, prefix] = match;
+  const unit = key === "unit_of_measurement";
+  if (!unit && !hasIntegrations(area)) return;
   const start = offset - quote.length - prefix.length;
   const newline = text.indexOf("\n", offset);
   const rest = text.slice(offset, newline < 0 ? text.length : newline);
-  const unit = key === "unit_of_measurement";
   const suffix = (unit ? /^[\p{L}\p{N}°%/⋅().$€¢-]*/u : /^[\w.-]*/).exec(
     rest,
   )![0];

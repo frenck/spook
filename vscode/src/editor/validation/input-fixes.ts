@@ -144,7 +144,8 @@ export function registerInputFixes(resolve: ResolveSource) {
             issue.range.contains(range.start),
         );
         if (unit) {
-          const problem = durationProblems(text, kind).find(
+          const section = { kind, text, start: base, end: base + text.length };
+          const problem = durationProblems(section).find(
             (p) => p.start <= offset && offset <= p.end,
           );
           if (!problem?.replacement) return;

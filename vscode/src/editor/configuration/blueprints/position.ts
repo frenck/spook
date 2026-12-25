@@ -2,7 +2,21 @@ import {
   blueprintPosition,
   type BlueprintPosition,
 } from "../../blueprints/authoring.ts";
+import { documentSections, type ConfigurationDocument } from "../sections.ts";
 import { instances, type BlueprintInstance } from "./inputs.ts";
+
+// Whether the cursor is in an automation or script without a blueprint. Most
+// of them are, next to a single one that has it.
+export function outsideInstances(
+  doc: ConfigurationDocument,
+  offset: number,
+  domain: string | undefined,
+) {
+  const section = documentSections(doc, domain).find(
+    ({ start, end }) => start <= offset && offset <= end,
+  );
+  return !!section && !section.text.includes("use_blueprint");
+}
 
 // Complete the cursor line just enough for the document index to establish
 // which instance owns it. The managed provider checks the original line.

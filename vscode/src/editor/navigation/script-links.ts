@@ -5,7 +5,10 @@ import {
   at,
   positionAt,
 } from "../completion/action-position.ts";
-import { sections } from "../configuration/sections.ts";
+import {
+  documentSections,
+  type ConfigurationDocument,
+} from "../configuration/sections.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;
@@ -56,15 +59,16 @@ function* scriptSlots(root: YAMLMap) {
 }
 
 export function scriptPosition(
-  text: string,
+  doc: ConfigurationDocument,
   domain: string | undefined,
   cursor: number,
 ) {
+  const text = doc.getText();
   // Most requests come from typing a space elsewhere in a large YAML file.
   const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
   if (!/^ *(?:- +)*(?:(?:action|service|entity_id):[ \t]+|- +)/.test(before))
     return;
-  const part = sections(text, domain).find(
+  const part = documentSections(doc, domain).find(
     ({ start, end }) => start <= cursor && cursor <= end,
   );
   if (!part) return;

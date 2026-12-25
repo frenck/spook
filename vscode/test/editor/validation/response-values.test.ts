@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ValidationSection } from "../../../src/editor/configuration/sections.ts";
 import { responseProblems } from "../../../src/editor/validation/response-values.ts";
+
+function problemsIn(text: string, kind: ValidationSection["kind"]) {
+  return responseProblems({ kind, text, start: 0, end: text.length });
+}
 
 test("locate invalid response names in nested actions and stops, including an omitted scalar", () => {
   const text = `alias: 🌙
@@ -20,7 +25,7 @@ actions:
       - stop: Done
         response_variable: ''
 `.replaceAll("\n", "\r\n");
-  const issues = responseProblems(text, "automation");
+  const issues = problemsIn(text, "automation");
   assert.deepEqual(
     issues.map(({ code, start, end }) => [code, text.slice(start, end)]),
     [
@@ -36,7 +41,7 @@ actions:
 test("reject responses on explicit error stops for Home Assistant boolean spellings", () => {
   for (const error of ["true", "1", "-2", "yes", "ON", '" enable "']) {
     const text = `sequence: {stop: Failed, error: ${error}, response_variable: result}`;
-    const [issue, ...others] = responseProblems(text, "script");
+    const [issue, ...others] = problemsIn(text, "script");
     assert.equal(issue.code, "response.stop_error", error);
     assert.equal(text.slice(issue.start, issue.end), "response_variable");
     assert.deepEqual(others, []);
@@ -53,7 +58,7 @@ test("reject responses on explicit error stops for Home Assistant boolean spelli
     "maybe",
   ]) {
     const text = `sequence: {stop: Done, error: ${error}, response_variable: result}`;
-    assert.deepEqual(responseProblems(text, "script"), [], error);
+    assert.deepEqual(problemsIn(text, "script"), [], error);
   }
 });
 
@@ -70,7 +75,7 @@ test("limit type checks to values resolved consistently in managed and local YAM
     "{name: test}",
     "[]",
   ]) {
-    const [issue] = responseProblems(prefix + value, "script");
+    const [issue] = problemsIn(prefix + value, "script");
     assert.equal(issue.code, "response.type", value);
   }
   for (const value of [
@@ -90,7 +95,7 @@ test("limit type checks to values resolved consistently in managed and local YAM
     "!!str false",
     "&shared 123",
   ]) {
-    assert.deepEqual(responseProblems(prefix + value, "script"), [], value);
+    assert.deepEqual(problemsIn(prefix + value, "script"), [], value);
   }
 });
 
@@ -120,16 +125,13 @@ test("skip ambiguous owners, tags and action-shaped payloads without hiding safe
   - stop: Done
     response_variable: 8
 `;
-  const result = responseProblems(text, "script");
+  const result = problemsIn(text, "script");
   assert.deepEqual(
     result.map(({ start, end }) => text.slice(start, end)),
     ["8"],
   );
-  assert.deepEqual(responseProblems(text, "automation"), []);
-  assert.deepEqual(responseProblems(text, "dashboard"), []);
-  assert.deepEqual(responseProblems("blueprint: {}\n" + text, "script"), []);
-  assert.deepEqual(
-    responseProblems(text + "    response_variable: 9", "script"),
-    [],
-  );
+  assert.deepEqual(problemsIn(text, "automation"), []);
+  assert.deepEqual(problemsIn(text, "dashboard"), []);
+  assert.deepEqual(problemsIn("blueprint: {}\n" + text, "script"), []);
+  assert.deepEqual(problemsIn(text + "    response_variable: 9", "script"), []);
 });

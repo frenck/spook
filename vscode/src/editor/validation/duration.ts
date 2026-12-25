@@ -1,9 +1,11 @@
 import { t } from "../../i18n.ts";
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 import { automationSlots } from "../automations/automation-rows.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
-import { placeholders } from "../configuration/tags.ts";
-import type { DocumentKind } from "../drafts/draft.ts";
+import {
+  sectionYaml,
+  type ValidationSection,
+} from "../configuration/sections.ts";
 import { typo } from "./input-schema.ts";
 
 export const classicDurationUnits = [
@@ -128,15 +130,11 @@ function problems(text: string, map: YAMLMap): Problem[] {
   return result;
 }
 
-export function durationProblems(text: string, kind: DocumentKind): Problem[] {
+export function durationProblems(section: ValidationSection): Problem[] {
+  const { text, kind } = section;
   if (kind === "dashboard" || !/\b(?:for|delay|timeout)\b/.test(text))
     return [];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: placeholders,
-    logLevel: "error",
-  });
+  const doc = sectionYaml(section);
   const root = doc.contents;
   if (
     doc.errors.length ||

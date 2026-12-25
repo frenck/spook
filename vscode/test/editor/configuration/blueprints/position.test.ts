@@ -19,7 +19,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { includedPosition, localPosition } =
+const { includedPosition, localPosition, outsideInstances } =
   await import("../../../../src/editor/configuration/blueprints/position.ts").finally(
     () => hooks.deregister(),
   );
@@ -240,4 +240,20 @@ test("included input completion skips unsafe, malformed and unrelated shapes", (
     "{lamp: li¦}",
   ])
     assert.equal(included(raw).position, undefined, raw);
+});
+
+test("only look for a blueprint in an automation that has one", () => {
+  const text =
+    "- actions:\n    - \n- use_blueprint:\n    path: hall.yaml\n    input:\n      \n- mode: \n";
+  const doc = { version: 1, getText: () => text };
+  const outside = (before: string, domain = "automation") =>
+    outsideInstances(doc, text.indexOf(before) + before.length, domain);
+  assert.ok(outside("    - "));
+  assert.ok(outside("- mode: "));
+  assert.ok(!outside("path: ha"));
+  assert.ok(!outside("input:\n      "));
+  // Nothing is known about what a file like this holds.
+  assert.ok(!outside("    - ", "fragment"));
+  const broken = { version: 1, getText: () => "- [\n" + text };
+  assert.ok(!outsideInstances(broken, 20, "automation"));
 });

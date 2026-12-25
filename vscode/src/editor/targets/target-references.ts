@@ -102,11 +102,10 @@ export function createdEntities(
   root: YAMLMap,
   kind: DocumentKind,
 ) {
-  if (
-    kind === "dashboard" ||
-    !Object.keys(creators).some((name) => text.includes(name))
-  )
-    return;
+  if (kind === "dashboard") return;
+  // In a configuration file, the text is the whole file and this is one row.
+  const own = root.range ? text.slice(root.range[0], root.range[1]) : text;
+  if (!Object.keys(creators).some((name) => own.includes(name))) return;
   const entities = new Set<string>();
   for (const [section, row] of automationSlots(root, kind)) {
     const creator = section === "step" && creators[actionName(row) ?? ""];

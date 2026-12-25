@@ -1,6 +1,7 @@
 import {
   isScalar,
   parseDocument,
+  Scalar,
   visit,
   type Document,
   type ParsedNode,
@@ -8,7 +9,13 @@ import {
 } from "yaml";
 import { fits, meaning, type Shape } from "./fits.ts";
 import { below, readLines, type Line } from "./lines.ts";
-import { previous, repairs, stepNames, type Repair } from "./repairs.ts";
+import {
+  counts,
+  previous,
+  repairs,
+  stepNames,
+  type Repair,
+} from "./repairs.ts";
 
 type Parsed = Document.Parsed<ParsedNode>;
 
@@ -94,25 +101,34 @@ type Problem = {
   last: number;
 };
 
-// Without an error, what is read the wrong way is next.
-function problems(doc: Parsed, lines: Line[]): Problem[] {
-  if (doc.errors.length)
-    return doc.errors.map((error) => problemOf(error, lines));
-  return misread(doc)
-    .sort((a, b) => a - b)
-    .map((offset) => {
-      const line = lineAt(lines, offset);
-      return { offset, lines: [line], last: line };
-    });
+// The first mistake that shows on this line or below it. One of them can give
+// an error on every other line, so only that one is worked out. Without an
+// error, what is read the wrong way is next.
+function firstProblem(
+  doc: Parsed,
+  lines: Line[],
+  from = 0,
+): Problem | undefined {
+  if (doc.errors.length) {
+    const error = doc.errors.find((one) => lastLine(one, lines) >= from);
+    return error && problemOf(error, lines);
+  }
+  for (const offset of misread(doc).sort((a, b) => a - b)) {
+    const line = lineAt(lines, offset);
+    if (line >= from) return { offset, lines: [line], last: line };
+  }
 }
+
+const lastLine = ({ pos: [start, end] }: YAMLError, lines: Line[]) =>
+  lineAt(lines, Math.max(start, end - 1));
 
 function problemOf(error: YAMLError, lines: Line[]): Problem {
   const first = lineAt(lines, error.pos[0]);
-  const last = lineAt(lines, Math.max(error.pos[0], error.pos[1] - 1));
+  const last = lastLine(error, lines);
   const near = [last, first];
   // The parser often gives up a line too early or too late.
   for (let line = last + 1; line < lines.length; line++)
-    if (!["empty", "text", "inside"].includes(lines[line].kind)) {
+    if (counts(lines[line])) {
       near.push(line);
       break;
     }
@@ -135,9 +151,7 @@ function problemOf(error: YAMLError, lines: Line[]): Problem {
       if (at !== undefined) near.push(at);
     }
   }
-  const usable = near.filter(
-    (line) => !["empty", "text", "inside"].includes(lines[line].kind),
-  );
+  const usable = near.filter((line) => counts(lines[line]));
   return { offset: error.pos[0], lines: [...new Set(usable)], last };
 }
 
@@ -168,7 +182,7 @@ type Try = {
 function weigh({ text, placed }: Try, shape: Shape, taken: Set<string>) {
   const doc = parsed(text);
   const lines = readLines(text);
-  const [problem] = problems(doc, lines);
+  const problem = firstProblem(doc, lines);
   if (problem) return { lines, problem, broken: !!doc.errors.length };
 
   const moved = (node: unknown) => {
@@ -193,9 +207,12 @@ function weigh({ text, placed }: Try, shape: Shape, taken: Set<string>) {
       if (swallows) return visit.BREAK;
     },
   });
-  return !swallows && fits(doc.contents, shape, moved, taken)
-    ? { value: meaning(doc.toJS()) }
-    : undefined;
+  if (swallows || !fits(doc.contents, shape, moved, taken)) return;
+
+  // An alias says the same in every reading. Following it can fail: its anchor
+  // may be in a part of the file that is not read here.
+  visit(doc, { Alias: (_, { source }) => new Scalar("*" + source) });
+  return { value: meaning(doc.toJS()) };
 }
 
 // Every way to make this right with the fewest repairs, and what it then says.
@@ -438,7 +455,7 @@ export function findRepairs(
   const budget = { lines: enough };
 
   for (let round = 0; shape && round < rounds; round++) {
-    const problem = problems(current, lines).find(({ last }) => last >= done);
+    const problem = firstProblem(current, lines, done);
     if (!problem) break;
 
     const near = around(lines, problem);

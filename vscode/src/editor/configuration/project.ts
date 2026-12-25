@@ -182,6 +182,10 @@ export function project(
     area: string | undefined,
   ): ParsedFile {
     const structure = shape(text);
+    // Never kept: what is stored of a file is only what is found in it.
+    const open = files.open?.(path);
+    const doc =
+      open?.getText() === text ? open : { version: 1, getText: () => text };
     const file = {
       shape: structure,
       themes:
@@ -211,7 +215,7 @@ export function project(
         path,
         named,
       ),
-      definitions: entityDefinitions(text, area, path),
+      definitions: entityDefinitions(doc, area, path),
       blueprints: instanceIndex(text, area ?? "fragment"),
       scriptNames: new Set(text.match(/\bscript\.[a-z0-9_]+/g)),
       macros: text.includes(".jinja"),

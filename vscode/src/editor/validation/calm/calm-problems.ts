@@ -3,6 +3,7 @@ import {
   window,
   workspace,
   type Diagnostic,
+  type Disposable,
   type TextDocument,
   type Uri,
 } from "vscode";
@@ -32,10 +33,101 @@ const untilLeft = new Set<unknown>([noteCode, helperCode]);
 export const evidence = new WeakMap<Diagnostic, number>();
 
 const collections = new Set<{
-  finish(uri: Uri): void;
+  // The text of this document changed, so what is in it moves along.
+  move(key: string, changes: readonly Change[]): void;
+  // Show what no longer waits in this document.
+  settle(key: string): void;
+  delete(uri: Uri): void;
   weigh(uri: Uri): void;
   sorted(uri: Uri): { shown: Diagnostic[]; quiet: Diagnostic[] };
 }>();
+
+// The lines somebody is writing. There is one cursor to follow, so all
+// collections share this.
+let writing:
+  | {
+      key: string;
+      lines: number[];
+      timer: ReturnType<typeof setTimeout>;
+      paused?: boolean;
+    }
+  | undefined;
+
+function settle(key: string) {
+  for (const collection of collections) collection.settle(key);
+}
+
+// Nobody types for a moment. The cursor is still on the line.
+function rest() {
+  if (!writing) return;
+  clearTimeout(writing.timer);
+  writing.paused = true;
+  settle(writing.key);
+}
+
+// The line is finished, so everything known about it may show.
+function finish() {
+  if (!writing) return;
+  const { key, timer } = writing;
+  clearTimeout(timer);
+  writing = undefined;
+  settle(key);
+}
+
+function edited(document: TextDocument, changes: readonly Change[]) {
+  const key = document.uri.toString();
+  for (const collection of collections) collection.move(key, changes);
+
+  const editor = window.activeTextEditor;
+  if (editor?.document !== document) return;
+  if (writing && writing.key !== key) finish();
+  const previous = writing?.paused ? undefined : writing?.lines;
+  const lines = writtenLines(editor, changes, previous);
+  clearTimeout(writing?.timer);
+  writing = lines.length
+    ? { key, lines, timer: setTimeout(rest, pause) }
+    : undefined;
+
+  // Enter finishes one line and starts the next.
+  settle(key);
+}
+
+function left() {
+  const editor = window.activeTextEditor;
+  if (
+    writing &&
+    (editor?.document.uri.toString() !== writing.key ||
+      !editor.selections.some(({ active }) =>
+        writing?.lines.includes(active.line),
+      ))
+  )
+    finish();
+}
+
+let listeners: Disposable[] = [];
+
+function follow() {
+  listeners = [
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (contentChanges.length) edited(document, contentChanges);
+    }),
+    window.onDidChangeTextEditorSelection(left),
+    window.onDidChangeActiveTextEditor(left),
+    workspace.onDidSaveTextDocument(({ uri }) => {
+      if (writing?.key === uri.toString()) rest();
+    }),
+    workspace.onDidCloseTextDocument(({ uri }) => {
+      for (const collection of collections) collection.delete(uri);
+    }),
+  ];
+}
+
+function unfollow() {
+  clearTimeout(writing?.timer);
+  writing = undefined;
+  for (const listener of listeners) listener.dispose();
+  listeners = [];
+}
 
 // Whether somebody ignored this for the whole home. Without an answer yet, it
 // stays the way it is.
@@ -62,7 +154,7 @@ export function sortedProblems(uri: Uri) {
 // Somebody asked for a check. Everything Spook knows about this document shows
 // at once, also what the other checks still kept back.
 export function showEveryProblem(uri: Uri) {
-  for (const collection of collections) collection.finish(uri);
+  if (writing?.key === uri.toString()) finish();
 }
 
 function same(a: Diagnostic, b: Diagnostic) {
@@ -83,14 +175,6 @@ export function calmProblems(name: string) {
   // An edit made these about text that is gone. A check that merges its older
   // findings must not bring them back.
   const outdated = new WeakSet<Diagnostic>();
-  let writing:
-    | {
-        key: string;
-        lines: number[];
-        timer: ReturnType<typeof setTimeout>;
-        paused?: boolean;
-      }
-    | undefined;
 
   function publish(page: Page, next: Diagnostic[]) {
     page.shown = next;
@@ -119,7 +203,7 @@ export function calmProblems(name: string) {
     );
   }
 
-  function settle(page: Page) {
+  function settlePage(page: Page) {
     const { latest, shown } = page;
     if (!latest) return;
     if (writing?.key !== page.uri.toString()) {
@@ -149,25 +233,9 @@ export function calmProblems(name: string) {
     if (!unchanged) publish(page, known);
   }
 
-  // Nobody types for a moment. The cursor is still on the line.
-  function rest() {
-    if (!writing) return;
-    clearTimeout(writing.timer);
-    writing.paused = true;
-    const page = pages.get(writing.key);
-    if (page) settle(page);
-  }
-
-  // The line is finished, so everything known about it may show.
-  function finish() {
-    if (!writing) return;
-    clearTimeout(writing.timer);
-    const page = pages.get(writing.key);
-    writing = undefined;
-    if (page) settle(page);
-  }
-
-  function move(page: Page, changes: readonly Change[]) {
+  function move(key: string, changes: readonly Change[]) {
+    const page = pages.get(key);
+    if (!page) return;
     let changed = false;
     for (const item of new Set([...page.shown, ...(page.latest ?? [])])) {
       const range = movedRange(item.range, changes);
@@ -183,60 +251,17 @@ export function calmProblems(name: string) {
     publish(page, page.shown.filter(current));
   }
 
-  function edited(document: TextDocument, changes: readonly Change[]) {
-    const key = document.uri.toString();
-    const page = pages.get(key);
-    if (page) move(page, changes);
-
-    const editor = window.activeTextEditor;
-    if (editor?.document !== document) return;
-    if (writing && writing.key !== key) finish();
-    const previous = writing?.paused ? undefined : writing?.lines;
-    const lines = writtenLines(editor, changes, previous);
-    clearTimeout(writing?.timer);
-    writing = lines.length
-      ? { key, lines, timer: setTimeout(rest, pause) }
-      : undefined;
-
-    // Enter finishes one line and starts the next.
-    if (page) settle(page);
-  }
-
-  function left() {
-    const editor = window.activeTextEditor;
-    if (
-      writing &&
-      (editor?.document.uri.toString() !== writing.key ||
-        !editor.selections.some(({ active }) =>
-          writing?.lines.includes(active.line),
-        ))
-    )
-      finish();
-  }
-
   function remove(uri: Uri) {
     if (pages.delete(uri.toString())) collection.delete(uri);
   }
 
-  const listeners = [
-    collection,
-    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) edited(document, contentChanges);
-    }),
-    window.onDidChangeTextEditorSelection(left),
-    window.onDidChangeActiveTextEditor(left),
-    workspace.onDidSaveTextDocument(({ uri }) => {
-      if (writing?.key === uri.toString()) rest();
-    }),
-    workspace.onDidCloseTextDocument(({ uri }) => remove(uri)),
-  ];
   const problems = {
     set(uri: Uri, items: readonly Diagnostic[]) {
       const key = uri.toString();
       const page = pages.get(key) ?? { uri, shown: [], published: [] };
       pages.set(key, page);
       page.latest = items.filter((item) => !outdated.has(item));
-      settle(page);
+      settlePage(page);
     },
     get: (uri: Uri): readonly Diagnostic[] =>
       pages.get(uri.toString())?.shown ?? [],
@@ -264,16 +289,18 @@ export function calmProblems(name: string) {
         quiet: shown.filter((item) => !published.includes(item)),
       };
     },
-    finish(uri: Uri) {
-      if (writing?.key === uri.toString()) finish();
+    move,
+    settle(key: string) {
+      const page = pages.get(key);
+      if (page) settlePage(page);
     },
     dispose() {
-      clearTimeout(writing?.timer);
-      collections.delete(problems);
       pages.clear();
-      for (const listener of listeners) listener.dispose();
+      collection.dispose();
+      if (collections.delete(problems) && !collections.size) unfollow();
     },
   };
+  if (!collections.size) follow();
   collections.add(problems);
   return problems;
 }

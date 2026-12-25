@@ -41,7 +41,12 @@ import {
   localPathCompletions,
 } from "../../blueprints/authoring.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { localPosition, includedPosition } from "./position.ts";
+import { flowContext } from "../package-scope.ts";
+import {
+  localPosition,
+  includedPosition,
+  outsideInstances,
+} from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
 import { scalarText } from "../tags.ts";
 import {
@@ -114,7 +119,11 @@ export async function blueprintDiagnostics(
   doc: TextDocument,
   source: ConfigurationSource,
 ) {
-  const issues = await blueprintProblems(source, doc.getText());
+  // As long as the project is current, it read this same text.
+  const known = source.current()
+    ? source.data.instanceIndex(source.path)?.items
+    : undefined;
+  const issues = await blueprintProblems(source, doc.getText(), known);
   if (!source.current()) return [];
   const diagnostics = issues.map((issue) => {
     const diagnostic = new Diagnostic(
@@ -219,7 +228,12 @@ async function suggestions(
     });
   }
   const file = source.data.blueprintInputs.files.get(source.path);
-  if (!file && !text.includes("use_blueprint")) return;
+  if (
+    !file &&
+    (!text.includes("use_blueprint") ||
+      outsideInstances(doc, offset, flowContext(source)))
+  )
+    return;
   const included = file && includedPosition(text, offset);
   if (file && !included) return;
   const area = source.data.area(source.path) ?? "fragment";

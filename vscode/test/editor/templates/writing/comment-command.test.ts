@@ -35,9 +35,16 @@ type Position = { line: number; character: number };
 type Edit = { range: { start: Position; end: Position }; text: string };
 
 function open(text: string, selections: [Position, Position][]) {
-  const state = { text };
+  const state = { text, reads: 0 };
   window.activeTextEditor = {
-    document: { uri: { path: "/config/a.yaml" }, getText: () => state.text },
+    document: {
+      uri: { path: "/config/a.yaml" },
+      version: 1,
+      getText() {
+        state.reads++;
+        return state.text;
+      },
+    },
     selections: selections.map(([start, end]) => ({ start, end })),
     async edit(change: (builder: object) => void) {
       const edits: Edit[] = [];
@@ -54,6 +61,7 @@ function open(text: string, selections: [Position, Position][]) {
           state.text.slice(0, at(range.start)) +
           value +
           state.text.slice(at(range.end));
+      window.activeTextEditor.document.version++;
     },
   };
   executed.length = 0;
@@ -108,7 +116,7 @@ test("outside a template VS Code writes its own comment", async () => {
 });
 
 test("the key follows the cursor", async () => {
-  open("a: >\n  {{ b }}\nc: 1", [cursor(1)]);
+  const state = open("a: >\n  {{ b }}\nc: 1", [cursor(1)]);
   listeners.editor();
   await settle();
   window.activeTextEditor.selections = [cursor(2)].map(([start, end]) => ({
@@ -120,5 +128,18 @@ test("the key follows the cursor", async () => {
   assert.deepEqual(executed, [
     ["setContext", "spook.templateBlock", true],
     ["setContext", "spook.templateBlock", false],
+  ]);
+  // Moving around does not read the text again.
+  assert.equal(state.reads, 1);
+
+  // Typing does, and the cursor is in a template now.
+  state.text = "a: >\n  {{ b }}\n  c: 1";
+  window.activeTextEditor.document.version++;
+  listeners.selection({ textEditor: window.activeTextEditor });
+  await settle();
+  assert.deepEqual(executed.at(-1), [
+    "setContext",
+    "spook.templateBlock",
+    true,
   ]);
 });

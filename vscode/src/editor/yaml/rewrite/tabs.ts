@@ -1,4 +1,4 @@
-import { parseDocument } from "yaml";
+import { LineCounter, parseDocument } from "yaml";
 
 // Everything before the first word of a line: indentation and list dashes.
 const lead = /^[ \t]*(?:-[ \t]+)*/;
@@ -33,7 +33,8 @@ function replaceTabs(text: string, size: number) {
     });
 
     // One wrong line can hide the next, so look again after each round.
-    const wrong = new Set(errors.map(({ pos }) => lineAt(fixed, pos[0])));
+    const lineAt = lineFinder(lines);
+    const wrong = new Set(errors.map(({ pos }) => lineAt(pos[0])));
     const tabbed = [...wrong].filter((line) => tabInLead(lines[line] ?? ""));
     if (!tabbed.length) return { fixed, errors: errors.length };
     for (const line of tabbed)
@@ -41,8 +42,14 @@ function replaceTabs(text: string, size: number) {
   }
 }
 
-function lineAt(text: string, offset: number) {
-  return text.slice(0, offset).split("\n").length - 1;
+function lineFinder(lines: string[]) {
+  const counter = new LineCounter();
+  let start = 0;
+  for (const line of lines) {
+    counter.addNewLine(start);
+    start += line.length + 1;
+  }
+  return (offset: number) => counter.linePos(offset).line - 1;
 }
 
 // A tab runs to the next stop, which depends on what is before it.

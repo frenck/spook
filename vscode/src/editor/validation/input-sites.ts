@@ -8,8 +8,11 @@ import {
 } from "yaml";
 import { inputKey } from "./input-schema.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
-import type { ValidationSection } from "../configuration/sections.ts";
-import { placeholders } from "../configuration/tags.ts";
+import {
+  sectionYaml,
+  type Parsed,
+  type ValidationSection,
+} from "../configuration/sections.ts";
 import { platformRows } from "../automations/automation-rows.ts";
 import { common, usesOptions } from "./required-fields.ts";
 import type { Scope } from "../home/platform-data.ts";
@@ -52,15 +55,15 @@ export function literalInputs(
   counts: Record<Source, number>,
   mode: Mode,
   offset?: number,
+  // Of a whole draft, when the caller has it already.
+  tree?: Parsed,
 ) {
   const local = typeof source !== "string";
   const text = local ? source.text : source;
   const base = local ? source.start : 0;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: local ? placeholders : undefined,
-  });
+  const doc = local
+    ? sectionYaml(source)
+    : (tree ?? parseDocument(text, { stringKeys: true, prettyErrors: false }));
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   if (doc.contents.has("use_blueprint")) return;
 

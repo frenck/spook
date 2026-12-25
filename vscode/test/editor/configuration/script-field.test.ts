@@ -24,7 +24,8 @@ async function fixture(
   files: Record<string, string> = {},
   source = configuration,
 ) {
-  const all: Record<string, string> = { [configuration]: root, ...files };
+  const all: Record<string, string> = files;
+  all[configuration] = root;
   const data = await project({
     async read(path) {
       return all[path];
@@ -50,7 +51,7 @@ async function find(...args: Parameters<typeof fixture>) {
 
 async function fields(...args: Parameters<typeof fixture>) {
   const { data, source, text } = await fixture(...args);
-  return localScriptFields(data, source, text, "script.welcome");
+  return localScriptFields(data, source, text)("script.welcome");
 }
 
 test("jump from a direct field to its declaration in a script dictionary or named directory", async () => {
@@ -165,8 +166,7 @@ script:
       data,
       path,
       pkg.replace("Saved", "Draft"),
-      "script.welcome",
-    ),
+    )("script.welcome"),
     {
       message: {
         name: "Draft",
@@ -198,9 +198,50 @@ test("reject indirect, ambiguous and unsafe local script metadata", async () => 
     "scripts.yaml": dictionary.replace("welcome", "turn_on"),
   });
   assert.equal(
-    await localScriptFields(data, source, text, "script.turn_on"),
+    await localScriptFields(data, source, text)("script.turn_on"),
     undefined,
   );
+});
+
+test("a file with many scripts is read once for all calls of one check", async () => {
+  const names = Array.from({ length: 20 }, (_, index) => "room_" + index);
+  const files: Record<string, string> = {
+    "scripts.yaml": names
+      .map((name) => dictionary.replace("welcome", name))
+      .join("\n"),
+    "alone.yaml": "fields: {message: {}}\nsequence: []",
+  };
+  const { data, source, text } = await fixture(
+    `script: !include scripts.yaml\nscript more:\n  alone: !include alone.yaml`,
+    files,
+  );
+  const reads: string[] = [];
+  const counted = {
+    ...data,
+    readSource(path: string) {
+      reads.push(path);
+      return data.readSource(path);
+    },
+  };
+
+  const read = localScriptFields(counted, source, text);
+  for (const name of [...names, "alone", ...names])
+    assert.deepEqual(
+      await read("script." + name),
+      { message: { required: false } },
+      name,
+    );
+  assert.deepEqual(reads, ["scripts.yaml", "alone.yaml"]);
+
+  // The next check reads what is there by then.
+  files["scripts.yaml"] = files["scripts.yaml"].replaceAll(
+    "message",
+    "changed",
+  );
+  const next = localScriptFields(counted, source, text);
+  assert.deepEqual(await next("script.room_3"), {
+    changed: { required: false },
+  });
 });
 
 const launch = caller

@@ -51,8 +51,7 @@ export function registerLinkedEditor(
     return {
       data: home,
       readScript: offline
-        ? (action: string) =>
-            localScriptFields(source.data, source.path, doc.getText(), action)
+        ? localScriptFields(source.data, source.path, doc.getText())
         : undefined,
       inInput: (offset: number) => inBlueprintInput(source, offset),
       readBlueprint: source.data.readBlueprint,

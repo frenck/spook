@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import type { Shape } from "../../../../src/editor/yaml/mistakes/fits.ts";
+import { parsed } from "../../../../src/editor/yaml/mistakes/find.ts";
 import {
   yamlMistakes,
   type Mistake,
@@ -587,4 +588,54 @@ views:
   }
   // Most of what goes wrong has a fix. This is no use when none of it has.
   assert.ok(right > 200, String(right));
+});
+
+test("only the first of many errors is worked out", () => {
+  const row = "- triggers:\n\t- trigger: state\n\t\tentity_id: light.hall\n";
+  const text = row.repeat(100);
+  const doc = parsed(text);
+  let looks = 0;
+  doc.errors = doc.errors.map(
+    (error) =>
+      new Proxy(error, {
+        get(target, name) {
+          if (name === "pos") looks++;
+          return Reflect.get(target, name) as unknown;
+        },
+      }),
+  );
+  const { length } = doc.errors;
+  assert.ok(length > 100);
+
+  assert.ok(yamlMistakes(text, "automations", doc).length);
+  // Once to find the first one, and once to leave out what it caused.
+  assert.ok(looks < 3 * length, `${looks} looks at ${length} errors`);
+});
+
+test("a mistake is found with any number of aliases beside it", () => {
+  const steps = "  - delay: *wait\n";
+  for (const count of [90, 120, 180]) {
+    const text = `${head.replace("hall", "hall\n    for: &wait 5")}  - action: light.turn_on
+     target:
+       entity_id: light.hall
+${steps.repeat(count)}`;
+    assert.equal(seen(text)[0][0], 7);
+  }
+});
+
+test("a mistake is found when an anchor is in another automation", () => {
+  const text = `- triggers:
+    - trigger: state
+      entity_id: light.hall
+      for: &wait 5
+  actions: []
+- id: "2"
+  triggers: []
+  actions:
+    - action: light.turn_on
+       target:
+         entity_id: light.hall
+    - delay: *wait
+`;
+  assert.equal(seen(text, "automations")[0][0], 10);
 });

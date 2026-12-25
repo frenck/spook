@@ -105,13 +105,16 @@ export function registerYamlEditor(
     const draft = lookup(doc.uri);
     if (!draft) return;
     const text = doc.getText();
-    const issues = diagnostics(text, draft.kind);
+    const { kind } = draft;
+    const section: ValidationSection | undefined =
+      kind === "scene" ? undefined : { kind, text, start: 0, end: text.length };
+    const issues = diagnostics(text, kind, configurationYaml(doc));
     const diagnostic = diagnosticsFor(doc);
     const local = issues.length
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
-    if (!issues.length && draft.kind !== "scene")
-      for (const problem of durationProblems(text, draft.kind))
+    if (!issues.length && section)
+      for (const problem of durationProblems(section))
         local.push(
           diagnostic(
             { ...problem, code: "duration.unit" },
@@ -128,8 +131,8 @@ export function registerYamlEditor(
               : DiagnosticSeverity.Error,
           ),
         );
-    if (!issues.length && text.includes("response_variable"))
-      for (const problem of responseProblems(text, draft.kind))
+    if (!issues.length && section)
+      for (const problem of responseProblems(section))
         local.push(
           diagnostic(
             problem,
@@ -155,8 +158,7 @@ export function registerYamlEditor(
     const data = dataFor(doc);
     if (!data) answers.delete(doc);
     problems.set(doc.uri, [...local, ...(answers.get(doc) ?? [])]);
-    if (issues.length || draft.kind === "scene" || !data)
-      return capabilities.set(doc);
+    if (issues.length || !section || !data) return capabilities.set(doc);
     const version = doc.version;
     const request = catalogRevision;
     const scriptRequest = scriptRevisions.get(doc);
@@ -169,7 +171,7 @@ export function registerYamlEditor(
     const results = await liveDiagnostics(
       doc,
       data,
-      { kind: draft.kind, text, start: 0, end: text.length },
+      section,
       cancelled,
       (entities) => capabilities.set(doc, data, entities),
     );
@@ -406,7 +408,13 @@ async function liveDiagnostics(
         ? []
         : local
           ? configurationInputProblems(source, schema, cancelled)
-          : inputProblems(source.text, schema, cancelled),
+          : inputProblems(
+              source.text,
+              schema,
+              cancelled,
+              undefined,
+              configurationYaml(doc),
+            ),
       checkActions(sections, data, cancelled),
       checkCapabilities(sections, data, cancelled, (entities) => {
         watched = entities;

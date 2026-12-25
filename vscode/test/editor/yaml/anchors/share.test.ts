@@ -45,3 +45,15 @@ test("leave alone what is small, different or has comments", () => {
   ])
     assert.equal(share(text), undefined, text);
 });
+
+test("a deeply nested value is compared without writing it out", () => {
+  const deep = (indent: string) =>
+    Array.from({ length: 60 }, (_, at) => indent + "  ".repeat(at) + "k:\n");
+  const value = (indent: string) =>
+    deep(indent).join("") + indent + "  ".repeat(60) + "l: [1, 2]\n";
+  const text = "a:\n" + value("  ") + "b:\n" + value("  ");
+  assert.equal(
+    share(text.replace("[1", "[¦1"))?.text,
+    text.replace("[1", "&l [1").replace(/\[1, 2\]\n$/, "*l\n"),
+  );
+});

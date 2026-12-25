@@ -94,6 +94,23 @@ test("a state that turns out to be an attribute gets its type back", () => {
   assert.equal(finish(text + "¦", reading(false)), text);
 });
 
+test("quotes that somebody puts back are theirs", () => {
+  const written = [{ start: 10, end: 11, text: '"5"' }];
+  const write = { rangeOffset: 10, rangeLength: 1, text: '"5"' };
+  const quotes = new WrittenQuotes();
+  quotes.expect(written);
+  quotes.follow([write]);
+  quotes.follow([{ rangeOffset: 10, rangeLength: 3, text: "5" }]);
+  quotes.follow([write]);
+  assert.ok(!quotes.has({ start: 10, end: 13 }));
+
+  // Something else came first, so what was expected did not happen.
+  quotes.expect(written);
+  quotes.follow([{ rangeOffset: 0, rangeLength: 0, text: "x" }]);
+  quotes.follow([write]);
+  assert.ok(!quotes.has({ start: 10, end: 13 }));
+});
+
 test("the quotes Spook wrote are followed through other changes", () => {
   const change = (start: number, end: number, text: string) => ({
     rangeOffset: start,
@@ -102,8 +119,8 @@ test("the quotes Spook wrote are followed through other changes", () => {
   });
   const quotes = new WrittenQuotes();
   quotes.expect([{ start: 10, end: 11, text: '"5"' }]);
+  quotes.follow([]);
   quotes.follow([change(10, 11, '"5"')]);
-  quotes.expect([]);
   assert.ok(quotes.has({ start: 10, end: 13 }));
 
   // The same text somewhere else is not ours.

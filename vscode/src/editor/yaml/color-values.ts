@@ -1,6 +1,10 @@
 import { themeColorOffsets } from "./theme-colors.ts";
 import { themeRgb } from "./theme-rgb.ts";
-import { isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
+import {
+  configurationYaml,
+  type ConfigurationDocument,
+} from "../configuration/sections.ts";
+import { isNode, isScalar, isSeq, visit } from "yaml";
 
 export type RGB = [number, number, number];
 type Span = { start: number; end: number };
@@ -65,8 +69,12 @@ function rgbColor(text: string, value: unknown): ColorValue | undefined {
   return { start: channels[0].start, end: channels[2].end, channels, rgb };
 }
 
-export function colorValues(text: string, area?: string): ColorValue[] {
-  const doc = parseDocument(text, { stringKeys: true });
+export function colorValues(
+  source: ConfigurationDocument,
+  area?: string,
+): ColorValue[] {
+  const text = source.getText();
+  const doc = configurationYaml(source);
   if (doc.errors.length) return [];
   const colors: ColorValue[] = [];
   const themes = area && themeColorOffsets(doc.contents, area);

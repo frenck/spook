@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import type { ValidationSection } from "../configuration/sections.ts";
+import type { Parsed, ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { requiredFields } from "./required-fields.ts";
 import {
@@ -53,8 +53,9 @@ export function inputProblems(
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
+  tree?: Parsed,
 ) {
-  return checkInputs(text, schema, cancelled, "all", offset);
+  return checkInputs(text, schema, cancelled, "all", offset, tree);
 }
 
 export function configurationInputProblems(
@@ -72,13 +73,14 @@ async function checkInputs(
   cancelled: () => boolean,
   mode: Mode,
   offset?: number,
+  tree?: Parsed,
 ): Promise<Problem[]> {
   if (cancelled()) return [];
   // Share the lookup budget across the entire file, not each list item.
   const pending = new Map<string, Group>();
   const counts = { action: 0, trigger: 0, condition: 0 };
   if (typeof source === "string")
-    literalInputs(source, pending, counts, mode, offset);
+    literalInputs(source, pending, counts, mode, offset, tree);
   else
     for (const section of source) {
       if (

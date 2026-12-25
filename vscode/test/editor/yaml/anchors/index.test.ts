@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  anchorProblems,
-  anchors,
+  documentAnchors,
   renameAnchor,
 } from "../../../../src/editor/yaml/anchors/index.ts";
+
+const analysis = (text: string) =>
+  documentAnchors({ version: 1, getText: () => text });
+const anchors = (text: string) => analysis(text).anchors;
+const anchorProblems = (text: string) => analysis(text).problems;
 
 test("return UTF-16 name ranges for nested collections, flow merges and aliases", () => {
   const text = [

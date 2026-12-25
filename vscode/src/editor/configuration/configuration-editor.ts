@@ -13,7 +13,7 @@ import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { fileMistakes } from "./file-mistakes.ts";
 import { flowContext } from "./package-scope.ts";
 import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
-import { anchorProblems, anchors } from "../yaml/anchors/index.ts";
+import { documentAnchors } from "../yaml/anchors/index.ts";
 import { hasYamlExtension } from "../yaml/anchors/navigation.ts";
 import { originalMessages, syntaxProblems } from "../yaml/syntax-problems.ts";
 import { calmProblems, evidence } from "../validation/calm/calm-problems.ts";
@@ -161,6 +161,7 @@ export function registerConfiguration(
       projects.invalidate(folder);
       refreshFolder(folder);
     },
+    projects.included,
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -267,8 +268,9 @@ export function registerConfiguration(
     } else {
       const text = doc.getText();
       if (/[&*]/.test(text)) {
+        const marked = documentAnchors(doc);
         for (const issue of [
-          ...anchorProblems(text),
+          ...marked.problems,
           ...aliasAnalysis(syntax).issues,
         ]) {
           const item = new Diagnostic(
@@ -282,7 +284,7 @@ export function registerConfiguration(
         // Red Hat reports these as well.
         const unused = hasYamlExtension(doc)
           ? []
-          : anchors(text).filter(({ uses }) => !uses.length);
+          : marked.anchors.filter(({ uses }) => !uses.length);
         for (const { name, start, end } of unused) {
           const item = new Diagnostic(
             new Range(doc.positionAt(start - 1), doc.positionAt(end)),
@@ -431,10 +433,10 @@ export function registerConfiguration(
       if (folderOf(doc.uri)) void providers.open(doc);
     refresh();
   }
-  function changed(uri: Uri, editing = false) {
+  function changed(uri: Uri, sameFiles = false) {
     const folder = folderOf(uri);
     if (!folder) return;
-    if (editing) projects.edit(folder, uri);
+    if (sameFiles) projects.edit(folder, uri);
     else projects.invalidate(folder);
     refreshFolder(folder);
   }

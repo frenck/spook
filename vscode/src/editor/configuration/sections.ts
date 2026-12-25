@@ -1,5 +1,6 @@
 import { t } from "../../i18n.ts";
 import { integrationMaps } from "./package-scope.ts";
+import { placeholders } from "./tags.ts";
 import type { TextDocument } from "vscode";
 import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
 import { rows } from "../completion/action-position.ts";
@@ -35,16 +36,17 @@ export function sections(text: string, domain: string | undefined): Section[] {
   return parsedSections(text, domain, parse(text));
 }
 
-function parse(text: string) {
+function parse(text: string, customTags?: typeof placeholders) {
   return parseDocument(text, {
     stringKeys: true,
+    customTags,
     logLevel: "error",
     prettyErrors: false,
   });
 }
 
 export type ConfigurationDocument = Pick<TextDocument, "version" | "getText">;
-type Parsed = ReturnType<typeof parse>;
+export type Parsed = ReturnType<typeof parse>;
 
 // Share one read-only syntax tree between diagnostics and cursor providers.
 // The same file can acquire a different domain when its parent include changes.
@@ -57,7 +59,7 @@ export function cachedAnalysis<T>(
   >();
   return (doc: ConfigurationDocument, domain?: string): T => {
     const entry = cache.get(doc);
-    if (entry?.version === doc.version && entry.domain === domain)
+    if (entry && entry.version === doc.version && entry.domain === domain)
       return entry.value;
     const value = analyze(doc, domain);
     cache.set(doc, { version: doc.version, domain, value });
@@ -71,14 +73,53 @@ export function configurationYaml(doc: ConfigurationDocument) {
   return syntax(doc);
 }
 
-export const documentSections = cachedAnalysis((doc, domain) =>
-  parsedSections(doc.getText(), domain, configurationYaml(doc)),
-);
+// The last sections of a document that could be read.
+const lastSections = new WeakMap<ConfigurationDocument, Section[]>();
+
+export const documentSections = cachedAnalysis((doc, domain) => {
+  const found = parsedSections(doc.getText(), domain, configurationYaml(doc));
+
+  // Half typed YAML has no sections for a moment. What was known still counts
+  // when it can be read again.
+  if (!found.length) return found;
+
+  keepTrees(lastSections.get(doc) ?? [], found);
+  lastSections.set(doc, found);
+  return found;
+});
 
 // Original nodes carry file offsets, while section.text has relative offsets.
 const mappings = new WeakMap<Section, YAMLMap>();
 export function sectionMapping(section: Section) {
   return mappings.get(section);
+}
+
+// What the checks read of a section, parsed once for as long as its text stays
+// the same. The ranges count from the start of its own text. The tree is
+// shared, so only read it: who wants to change a node parses the text again.
+const sectionTrees = new WeakMap<ValidationSection, Parsed>();
+export function sectionYaml(section: ValidationSection) {
+  let tree = sectionTrees.get(section);
+  if (!tree) {
+    tree = parse(section.text, placeholders);
+    sectionTrees.set(section, tree);
+  }
+  return tree;
+}
+
+// An edit changes one section and moves the others. Those keep their tree. The
+// tree of a section that is gone goes with it.
+function keepTrees(before: Section[], after: Section[]) {
+  const trees = new Map<string, Parsed>();
+  for (const section of before) {
+    const tree = sectionTrees.get(section);
+    if (tree) trees.set(section.text, tree);
+  }
+
+  for (const section of after) {
+    const tree = trees.get(section.text);
+    if (tree) sectionTrees.set(section, tree);
+  }
 }
 
 export function parsedSections(

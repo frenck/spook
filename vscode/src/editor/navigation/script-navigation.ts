@@ -48,7 +48,7 @@ export function registerScriptCompletion(
         );
         if (!scripts.length) return;
         const span = scriptPosition(
-          doc.getText(),
+          doc,
           flowContext(source),
           doc.offsetAt(position),
         );

@@ -10,8 +10,9 @@ import {
 } from "vscode";
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
+import { cachedAnalysis } from "../../configuration/sections.ts";
 import { expandAlias, expandAll } from "./expand.ts";
-import { anchors } from "./index.ts";
+import { documentAnchors } from "./index.ts";
 import { shareRepeated } from "./share.ts";
 
 // One edit around everything that differs, so the rest of the file and its
@@ -37,12 +38,14 @@ function difference(doc: TextDocument, changed: string) {
   return edit;
 }
 
+// This is asked for again whenever the cursor moves.
+const withoutAliases = cachedAnalysis((doc) => expandAll(doc.getText()));
+
 // Home Assistant stores no anchors, so a draft is better off without them.
 function draftFixes(doc: TextDocument, offset: number) {
-  const text = doc.getText();
   const kind = CodeActionKind.QuickFix;
   const found = [];
-  const all = expandAll(text);
+  const all = withoutAliases(doc);
   if (all !== undefined) {
     const action = new CodeAction(
       t("Replace all aliases and anchors with their content"),
@@ -56,7 +59,8 @@ function draftFixes(doc: TextDocument, offset: number) {
 }
 
 function oneAlias(doc: TextDocument, offset: number, kind: CodeActionKind) {
-  const expanded = expandAlias(doc.getText(), offset);
+  const place = doc.uri.scheme === "spook" ? "draft" : "file";
+  const expanded = expandAlias(doc.getText(), offset, place);
   if (!expanded) return [];
   const action = new CodeAction(
     t("Replace *{0} with its content", expanded.name),
@@ -68,7 +72,7 @@ function oneAlias(doc: TextDocument, offset: number, kind: CodeActionKind) {
 
 function unusedFix(doc: TextDocument, offset: number) {
   const text = doc.getText();
-  const anchor = anchors(text).find(
+  const anchor = documentAnchors(doc).anchors.find(
     ({ start, end, uses }) =>
       !uses.length && start - 1 <= offset && offset <= end,
   );

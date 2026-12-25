@@ -125,6 +125,52 @@ test("typing that clearly stopped shows what waited, and more typing starts over
   assert.deepEqual(h.messages(), ["Unknown field"]);
 });
 
+test("all collections follow the same cursor, until the last one is gone", (t) => {
+  const h = host(t);
+  const own = languages.createDiagnosticCollection;
+  let second: readonly Diagnostic[] = [];
+  languages.createDiagnosticCollection = () => ({
+    ...own(),
+    set: (_: Uri, items: readonly Diagnostic[]) => (second = items),
+  });
+  let registered = 0;
+  const listen = workspace.onDidChangeTextDocument;
+  workspace.onDidChangeTextDocument = (run: () => void) => {
+    registered++;
+    return listen(run);
+  };
+  let timers = 0;
+  const start = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (run: () => void, ms: number) => {
+    timers++;
+    return start(run, ms);
+  });
+
+  // The other one starts while somebody is typing already.
+  h.cursor(3);
+  h.type(3, 4, "o");
+  const other = calmProblems("other");
+  t.after(() => other.dispose());
+  h.type(3, 5, "n");
+  assert.deepEqual([registered, timers], [0, 2]);
+
+  // Its first answer comes late, and waits just the same.
+  other.set(uri, [problem("Late", 3), problem("Elsewhere", 6)]);
+  h.problems.set(uri, [problem("Unknown field", 3)]);
+  const late = () => second.map(({ message }) => message);
+  assert.deepEqual([h.messages(), late()], [[], ["Elsewhere"]]);
+
+  // One goes, and the other still knows about the cursor.
+  h.problems.dispose();
+  h.type(3, 12, "f");
+  assert.deepEqual(late(), ["Elsewhere"]);
+  t.mock.timers.tick(2000);
+  assert.deepEqual(late(), ["Late", "Elsewhere"]);
+
+  other.dispose();
+  assert.throws(() => h.cursor(1));
+});
+
 test("a problem that was there stays unless the edit touches it", (t) => {
   const h = host(t);
   h.problems.set(uri, [problem("Old", 2, 2, 8), problem("Below", 5)]);
@@ -212,6 +258,7 @@ test("a save shows everything at once, and so does a check of any kind", (t) => 
     if (show === "save") h.fire("save", { uri });
     else showEveryProblem(uri);
     assert.deepEqual(h.messages(), ["Unknown field"], show);
+    h.problems.dispose();
     t.mock.timers.reset();
   }
 });

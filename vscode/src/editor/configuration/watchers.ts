@@ -32,18 +32,30 @@ export function configurationBuffers(changed: (uri: Uri) => void) {
   };
 }
 
+type Projects = ReturnType<typeof configurationProjects>;
+
 // Home Assistant skips hidden folders, and its own storage changes all the time.
-function mayBeFolder(folder: WorkspaceFolder, uri: Uri) {
+// A name with a dot is mostly a file, unless an include looked there.
+function mayBeFolder(
+  folder: WorkspaceFolder,
+  uri: Uri,
+  included?: Projects["included"],
+) {
   const path = uri.path.slice(folder.uri.path.length);
-  return !path.includes("/.") && !path.split("/").at(-1)!.includes(".");
+  if (path.includes("/.") || /\.ya?ml$/i.test(path)) return false;
+  return !path.split("/").at(-1)!.includes(".") || !!included?.(folder, uri);
 }
+
+// A file that is still there only needs to be read again itself.
+type Changed = (uri: Uri, sameFiles?: boolean) => void;
 
 function watchFolder(
   folder: WorkspaceFolder,
   pattern: string,
-  changed: (uri: Uri) => void,
+  changed: Changed,
   created?: (folder: WorkspaceFolder) => void,
   foldersChanged?: (folder: WorkspaceFolder) => void,
+  isIncluded?: Projects["included"],
 ) {
   const root = Uri.joinPath(folder.uri, configuration).toString();
   const marker = workspace.createFileSystemWatcher(
@@ -61,13 +73,14 @@ function watchFolder(
     );
   }
 
-  function included(uri: Uri) {
+  function included(uri: Uri, sameFiles = false) {
     // The marker owns root events.
-    if (uri.toString() !== root && owned(uri)) changed(uri);
+    if (uri.toString() !== root && owned(uri)) changed(uri, sameFiles);
   }
 
   function moved(uri: Uri) {
-    if (owned(uri) && mayBeFolder(folder, uri)) foldersChanged?.(folder);
+    if (owned(uri) && mayBeFolder(folder, uri, isIncluded))
+      foldersChanged?.(folder);
   }
 
   async function check() {
@@ -83,9 +96,9 @@ function watchFolder(
       files = workspace.createFileSystemWatcher(
         new RelativePattern(folder, pattern),
       );
-      files.onDidCreate(included);
-      files.onDidChange(included);
-      files.onDidDelete(included);
+      files.onDidCreate((uri) => included(uri));
+      files.onDidChange((uri) => included(uri, true));
+      files.onDidDelete((uri) => included(uri));
 
       // Moving or deleting a folder says nothing about the YAML files in it.
       folders = workspace.createFileSystemWatcher(
@@ -122,9 +135,10 @@ function watchFolder(
 
 export function configurationWatchers(
   pattern: string,
-  changed: (uri: Uri) => void,
+  changed: Changed,
   created?: (folder: WorkspaceFolder) => void,
   foldersChanged?: (folder: WorkspaceFolder) => void,
+  isIncluded?: Projects["included"],
 ) {
   const roots = new Map<string, ReturnType<typeof watchFolder>>();
 
@@ -148,7 +162,14 @@ export function configurationWatchers(
       if (!roots.has(key))
         roots.set(
           key,
-          watchFolder(folder, pattern, changed, created, foldersChanged),
+          watchFolder(
+            folder,
+            pattern,
+            changed,
+            created,
+            foldersChanged,
+            isIncluded,
+          ),
         );
     }
     for (const [key, watcher] of roots) {
@@ -170,25 +191,28 @@ export function configurationWatchers(
 
 // What can be read by an include. A log that grows and a database that is
 // written say nothing about the configuration.
-function mayMatter(folder: WorkspaceFolder, { uri, type }: FileChangeEvent) {
+function mayMatter(
+  folder: WorkspaceFolder,
+  { uri, type }: FileChangeEvent,
+  included: Projects["included"],
+) {
   if (uri.path === folder.uri.path || /\.(?:ya?ml|jinja)$/i.test(uri.path))
     return true;
-  return type !== FileChangeType.Changed && mayBeFolder(folder, uri);
+  return type !== FileChangeType.Changed && mayBeFolder(folder, uri, included);
 }
 
 // The configuration folder of a home says itself what changed, so nothing
 // else has to watch it.
 export function remoteConfigurationChanges(
-  projects: Pick<
-    ReturnType<typeof configurationProjects>,
-    "edit" | "invalidate"
-  >,
+  projects: Pick<Projects, "edit" | "included" | "invalidate">,
   changes: readonly FileChangeEvent[],
 ) {
   if (!workspace.isTrusted || !changes.length) return;
   const folder = workspace.getWorkspaceFolder(changes[0].uri);
   if (folder?.uri.scheme !== "spook-config") return;
-  const found = changes.filter((change) => mayMatter(folder, change));
+  const found = changes.filter((change) =>
+    mayMatter(folder, change, projects.included),
+  );
   if (!found.length) return;
   for (const { uri, type } of found) {
     // A file or folder that comes or goes can change what an include reads.

@@ -71,6 +71,18 @@ export function catalogDomain(domain: string) {
     : undefined;
 }
 
+const integrationAreas = new Set([
+  "root",
+  "package",
+  "homeassistant",
+  "packages",
+]);
+
+// Most files hold automations or scripts, and those never have these scopes.
+export function hasIntegrations(area: string) {
+  return integrationAreas.has(area) || !!catalogDomain(area.split(":")[0]);
+}
+
 function literalMap(node: unknown, skipMerged: boolean): node is YAMLMap {
   return (
     isMap(node) && !node.tag && !node.anchor && (!skipMerged || !node.has("<<"))
@@ -195,7 +207,11 @@ export function integrationFields(
           key,
           [
             title.charAt(0).toUpperCase() + title.slice(1),
-            [domains()[domain].name, detail, "Home Assistant " + catalog.version]
+            [
+              domains()[domain].name,
+              detail,
+              "Home Assistant " + catalog.version,
+            ]
               .filter(Boolean)
               .join(" · "),
           ],

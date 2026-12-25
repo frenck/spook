@@ -7,12 +7,16 @@ import {
   type TextDocument,
   type TextEditor,
 } from "vscode";
+import { cachedAnalysis } from "../../configuration/sections.ts";
 import { textBlock, toggleComment } from "./comment.ts";
+
+// The cursor moves a lot more often than the text changes.
+const linesOf = cachedAnalysis((doc) => doc.getText().split(/\r?\n/));
 
 // The template the lines of every cursor are in, or nothing when one of them
 // is somewhere else.
 function templates(doc: TextDocument, editor: TextEditor) {
-  const lines = doc.getText().split(/\r?\n/);
+  const lines = linesOf(doc);
   const found = editor.selections.map(({ start, end }) => {
     const block = textBlock(lines, start.line);
     // Whole lines end at the start of the next one, which is not selected.

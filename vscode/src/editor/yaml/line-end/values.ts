@@ -139,6 +139,11 @@ export class WrittenQuotes {
 
   // All changes of one event refer to the text before it.
   follow(changes: readonly TextChange[]) {
+    // VS Code also reports that a file was saved, without a change.
+    if (!changes.length) return;
+    const writing = this.writing;
+    this.writing = [];
+
     const moved = (offset: number) =>
       changes.reduce(
         (sum, { rangeOffset, rangeLength, text }) =>
@@ -159,7 +164,7 @@ export class WrittenQuotes {
         return { start: from, end: from + end - start };
       });
     const written = changes.flatMap(({ rangeOffset, rangeLength, text }) => {
-      const own = this.writing.some(
+      const own = writing.some(
         (edit) =>
           edit.start === rangeOffset &&
           edit.end === rangeOffset + rangeLength &&

@@ -1,12 +1,14 @@
 import { t } from "../../i18n.ts";
 import { insertion } from "./required-inputs.ts";
 import { responseIssue, type ResponseIssue } from "./response-issues.ts";
-import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isScalar, visit } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { ValidationSection as Section } from "../configuration/sections.ts";
-import { placeholders } from "../configuration/tags.ts";
+import {
+  sectionYaml,
+  type ValidationSection as Section,
+} from "../configuration/sections.ts";
 import type { Missing } from "../targets/ignore/missing.ts";
 import { typo } from "./input-schema.ts";
 
@@ -42,12 +44,9 @@ function suggestions(id: string, known: ReadonlySet<string>) {
   return result;
 }
 
-function actionRoot({ text, kind }: Section) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: placeholders,
-  });
+function actionRoot(section: Section) {
+  const { kind } = section;
+  const doc = sectionYaml(section);
   const root = doc.contents;
   if (
     doc.errors.length ||

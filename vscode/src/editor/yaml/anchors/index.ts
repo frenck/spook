@@ -1,5 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { Composer, CST, isAlias, isMap, Parser, visit } from "yaml";
+import { cachedAnalysis } from "../../configuration/sections.ts";
 
 type Span = { start: number; end: number };
 export type Anchor = Span & {
@@ -87,15 +88,14 @@ function index(text: string) {
   return { names, problems };
 }
 
-export function anchors(text: string): Anchor[] {
-  return [...index(text).names.values()]
+// Only read these: the checks, the light bulb and the navigation share them.
+export const documentAnchors = cachedAnalysis((doc) => {
+  const { names, problems } = index(doc.getText());
+  const anchors = [...names.values()]
     .filter((entry): entry is Anchor => entry?.valueEnd !== undefined)
     .sort((a, b) => a.start - b.start);
-}
-
-export function anchorProblems(text: string): Problem[] {
-  return index(text).problems;
-}
+  return { anchors, problems };
+});
 
 export function renameAnchor(
   text: string,

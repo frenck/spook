@@ -1,16 +1,11 @@
 import { t } from "../../i18n.ts";
-import {
-  isAlias,
-  isMap,
-  isNode,
-  isScalar,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isAlias, isMap, isNode, isScalar, type YAMLMap } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
-import { placeholders } from "../configuration/tags.ts";
-import type { DocumentKind } from "../drafts/draft.ts";
+import {
+  sectionYaml,
+  type ValidationSection,
+} from "../configuration/sections.ts";
 
 type Problem = {
   code: "response.type" | "response.empty" | "response.stop_error";
@@ -118,14 +113,10 @@ function check(step: YAMLMap): Problem | undefined {
   };
 }
 
-export function responseProblems(text: string, kind: DocumentKind): Problem[] {
+export function responseProblems(section: ValidationSection): Problem[] {
+  const { text, kind } = section;
   if (kind === "dashboard" || !text.includes("response_variable")) return [];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: placeholders,
-    logLevel: "error",
-  });
+  const doc = sectionYaml(section);
   const root = doc.contents;
   if (
     doc.errors.length ||

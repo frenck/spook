@@ -352,6 +352,54 @@ test("content changes on a home refresh just the changed include and structural 
   projects.dispose();
 });
 
+test("a folder with a dot in its name comes and goes with its files", async () => {
+  const { projects, parent } = nested("spook-config");
+  let folders = ["kitchen.v2"];
+  workspace.fs.readDirectory = async ({ path }: Uri) =>
+    path === "/home"
+      ? [
+          ["configuration.yaml", 1],
+          ["packages", 2],
+        ]
+      : path === "/home/packages"
+        ? folders.map((name) => [name, 2])
+        : [["lights.yaml", 1]];
+  workspace.fs.readFile = async ({ path }: Uri) =>
+    new TextEncoder().encode(
+      path === "/home/configuration.yaml"
+        ? "homeassistant:\n  packages: !include_dir_named packages"
+        : "script: {}",
+    );
+  const files = async () => [
+    ...(await projects.forFolder(parent))!.data.links.keys(),
+  ];
+  assert.deepEqual(await files(), [
+    "configuration.yaml",
+    "packages/kitchen.v2/lights.yaml",
+  ]);
+
+  const change = (type: number, path: string) =>
+    remoteConfigurationChanges(projects, [
+      { type, uri: projectUri(parent, path) },
+    ]);
+  folders = [];
+  change(FileChangeType.Deleted, "packages/kitchen.v2");
+  assert.deepEqual(await files(), ["configuration.yaml"]);
+  folders = ["porch.v3"];
+  change(FileChangeType.Created, "packages/porch.v3");
+  assert.deepEqual(await files(), [
+    "configuration.yaml",
+    "packages/porch.v3/lights.yaml",
+  ]);
+
+  // The database is next to the configuration, and is written all the time.
+  assert.equal(
+    change(FileChangeType.Created, "home-assistant_v2.db-wal"),
+    undefined,
+  );
+  projects.dispose();
+});
+
 test("an open file the home does not give any more is not read from its editor", async () => {
   const { projects, doc, accessed } = nested("spook-config");
   workspace.textDocuments = [
@@ -433,14 +481,14 @@ test("folders on a home are read four files at a time, and open files are looked
   assert.equal(downloads, names.length);
 
   open = true;
-  const readBuffers: number[] = [];
+  const readBuffers = new Set<number>();
   workspace.textDocuments = paths.map((path, i) => {
     const uri = projectUri(parent, path);
     projects.edit(parent, uri);
     return {
       uri,
       getText() {
-        readBuffers.push(i);
+        readBuffers.add(i);
         return "sequence: []";
       },
     };
@@ -448,8 +496,8 @@ test("folders on a home are read four files at a time, and open files are looked
   const edited = await projects.forFolder(parent);
   assert.deepEqual([...edited!.data.links.keys()], expected);
   assert.equal(downloads, names.length);
-  assert.equal(readBuffers.length, names.length - 1);
-  assert.ok(!readBuffers.includes(1));
+  assert.equal(readBuffers.size, names.length - 1);
+  assert.ok(!readBuffers.has(1));
   projects.dispose();
 });
 

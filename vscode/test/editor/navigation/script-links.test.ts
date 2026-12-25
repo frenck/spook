@@ -7,6 +7,10 @@ import {
 } from "../../../src/editor/navigation/script-links.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
 
+function positionIn(text: string, domain: string | undefined, cursor: number) {
+  return scriptPosition({ version: 1, getText: () => text }, domain, cursor);
+}
+
 function scriptLinks(text: string, domain?: string) {
   return configurationIndex(text, domain, "example.yaml", false).scripts;
 }
@@ -119,7 +123,7 @@ automation:
         then:
           - ${key}: 'script.arrival' # keep
 `.replaceAll("\n", "\r\n");
-    const span = scriptPosition(text, undefined, text.indexOf("arrival"));
+    const span = positionIn(text, undefined, text.indexOf("arrival"));
     assert.equal(span?.kind, "action");
     assert.equal(text.slice(span.start, span.end), "script.arrival");
   }
@@ -133,11 +137,7 @@ test("offer scripts in target lists and exclude existing IDs", () => {
       target:
         entity_id: [script.first, "script."]
 `;
-    const span = scriptPosition(
-      text,
-      "script",
-      text.lastIndexOf("script.") + 7,
-    );
+    const span = positionIn(text, "script", text.lastIndexOf("script.") + 7);
     assert.equal(span?.kind, "entity");
     assert.deepEqual(span.existing, ["script.first"]);
     assert.equal(text.slice(span.start, span.end), "script.");
@@ -146,7 +146,7 @@ test("offer scripts in target lists and exclude existing IDs", () => {
 
 test("complete empty actions but never unrelated or dynamic values", () => {
   const text = "- actions:\n    - action: ";
-  assert.equal(scriptPosition(text, "automation", text.length)?.kind, "action");
+  assert.equal(positionIn(text, "automation", text.length)?.kind, "action");
   for (const row of [
     "action: !secret ",
     "action: light.turn_on\n      target:\n        entity_id: ",
@@ -155,7 +155,7 @@ test("complete empty actions but never unrelated or dynamic values", () => {
     "action: notify.test\n      data:\n        action: ",
   ]) {
     const value = "- actions:\n    - " + row + "script.";
-    assert.equal(scriptPosition(value, "automation", value.length), undefined);
+    assert.equal(positionIn(value, "automation", value.length), undefined);
   }
 });
 

@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import {
   catalogDomain,
+  hasIntegrations,
   integrationScopes,
   integrationFields,
   integrationSections,
@@ -567,7 +568,15 @@ function* allScopes(node: unknown, area: string): Generator<Scope> {
   yield* overlays.values();
 }
 
+const ownAreas = new Set([
+  "template",
+  "schedule",
+  "schedule:named",
+  "frontend",
+]);
+
 function lookup(text: string, offset: number, area: string) {
+  if (!ownAreas.has(area) && !hasIntegrations(area)) return;
   const doc = parseDocument(text, {
     stringKeys: true,
     logLevel: "error",

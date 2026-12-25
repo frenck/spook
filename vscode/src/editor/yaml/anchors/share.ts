@@ -27,9 +27,9 @@ type Place = {
 // Give YAML that is written more than once an anchor, and refer to it from the
 // other places.
 export function shareRepeated(text: string, offset: number) {
-  const before = resolved(text);
-  if (before === undefined) return;
   const doc = read(text);
+  const before = resolved(text, "file", doc);
+  if (before === undefined) return;
 
   const places: Place[] = [];
   const names = new Set<string>();
@@ -55,6 +55,7 @@ export function shareRepeated(text: string, offset: number) {
   const around = places.filter(
     ({ from, to }) => from <= offset && offset <= to,
   );
+  const shape = shapes();
   for (const place of around.reverse()) {
     if (size(place.node) < 2) continue;
     const value = shape(place.node);
@@ -68,7 +69,7 @@ export function shareRepeated(text: string, offset: number) {
     if (!edits.length) continue;
     if (!anchor) edits.push(anchored(text, first, name));
     const changed = applyEdits(text, edits);
-    if (resolved(changed) !== before) continue;
+    if (resolved(changed, "file") !== before) continue;
     return { name, count: edits.length - (anchor ? 0 : 1), text: changed };
   }
 }
@@ -107,19 +108,35 @@ function size(node: Node) {
   return count;
 }
 
-// The same content, whatever its anchors, indentation and quotes are.
-function shape(node: unknown): string {
-  if (isAlias(node)) return "*" + node.source;
-  if (isScalar(node))
-    return JSON.stringify([node.tag, node.type === "PLAIN", node.value]);
-  if (isPair(node)) return shape(node.key) + ":" + shape(node.value);
-  if (!isCollection(node)) return "null";
-  const items = node.items.map(shape);
-  return JSON.stringify([
-    node.tag,
-    isMap(node),
-    isMap(node) ? items.sort() : items,
-  ]);
+// Gives the same number to the same content, whatever its anchors, indentation
+// and quotes are. What is inside a collection counts as its own number, so a
+// deep one does not write out everything in it again at each level.
+function shapes() {
+  const numbers = new Map<string, number>();
+  const known = new Map<unknown, number>();
+
+  function describe(node: unknown): unknown[] {
+    if (isAlias(node)) return ["alias", node.source];
+    if (isScalar(node))
+      return ["value", node.tag, node.type === "PLAIN", node.value];
+    if (isPair(node)) return ["pair", shape(node.key), shape(node.value)];
+    if (!isCollection(node)) return [];
+    const items = node.items.map(shape);
+    return isMap(node)
+      ? ["map", node.tag, items.sort((a, b) => a - b)]
+      : ["list", node.tag, items];
+  }
+
+  function shape(node: unknown): number {
+    let number = known.get(node);
+    if (number !== undefined) return number;
+    const content = JSON.stringify(describe(node));
+    number = numbers.get(content) ?? numbers.size;
+    numbers.set(content, number);
+    known.set(node, number);
+    return number;
+  }
+  return shape;
 }
 
 function freeName(key: string | undefined, taken: Set<string>) {

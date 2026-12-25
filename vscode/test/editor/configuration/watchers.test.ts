@@ -49,6 +49,7 @@ function host() {
   const changed: string[] = [];
   const created: string[] = [];
   const moved: string[] = [];
+  const readAgain: string[] = [];
   workspace.isTrusted = true;
   workspace.workspaceFolders = [folder("home")];
   workspace.fs = {
@@ -87,12 +88,15 @@ function host() {
     changed,
     created,
     moved,
+    readAgain,
     start: () =>
       configurationWatchers(
         yaml,
-        (uri) => changed.push(uri.toString()),
+        (uri, sameFiles) =>
+          (sameFiles ? readAgain : changed).push(uri.toString()),
         (folder) => created.push(folder.name),
         (folder) => moved.push(folder.name),
+        (_, { path }) => path.startsWith("home/packages/"),
       ),
     fire(pattern: string, event: string, file = root) {
       active.get("home/" + pattern)!.get(event)!(new Path("home/" + file));
@@ -128,7 +132,7 @@ test("only trusted configuration roots get recursive YAML watches", async () => 
 });
 
 test("creating and deleting configuration.yaml changes the scope and reports each event once", async () => {
-  const { active, files, start, fire, created, changed } = host();
+  const { active, files, start, fire, created, changed, readAgain } = host();
   const watchers = start();
   await tick();
   files.add("home/configuration.yaml");
@@ -145,10 +149,28 @@ test("creating and deleting configuration.yaml changes the scope and reports eac
   assert.deepEqual(created, ["home"]);
   assert.deepEqual(changed, [
     "home/configuration.yaml",
-    "home/scripts.yaml",
     "home/configuration.yaml",
     "home/configuration.yaml",
   ]);
+  assert.deepEqual(readAgain, ["home/scripts.yaml"]);
+  watchers.dispose();
+});
+
+test("a file that changed is read again, one that comes or goes changes what is included", async () => {
+  const { files, start, fire, changed, readAgain } = host();
+  files.add("home/configuration.yaml");
+  const watchers = start();
+  await tick();
+
+  fire(yaml, "change", "packages/porch.yaml");
+  assert.deepEqual([changed, readAgain], [[], ["home/packages/porch.yaml"]]);
+  fire(yaml, "create", "packages/hall.yaml");
+  fire(yaml, "delete", "packages/porch.yaml");
+  assert.deepEqual(changed, [
+    "home/packages/hall.yaml",
+    "home/packages/porch.yaml",
+  ]);
+  assert.equal(readAgain.length, 1);
   watchers.dispose();
 });
 
@@ -192,6 +214,10 @@ test("moving or deleting a folder with YAML files reports the configuration", as
   fire(anything, "create", "packages/dining");
   assert.deepEqual(moved, ["home", "home"]);
 
+  // Nothing else is written where an include looks.
+  fire(anything, "delete", "packages/kitchen.v2");
+  assert.equal(moved.length, 3);
+
   // YAML files have their own watch, and a running home writes all the time.
   for (const file of [
     "packages/dining/lights.yaml",
@@ -202,11 +228,11 @@ test("moving or deleting a folder with YAML files reports the configuration", as
     "www/photo.jpg",
   ])
     fire(anything, "create", file);
-  assert.equal(moved.length, 2);
+  assert.equal(moved.length, 3);
   assert.deepEqual(changed, []);
 
   workspace.workspaceFolders.unshift(folder("home/packages/nested"));
   fire(anything, "delete", "packages/nested/rooms");
-  assert.equal(moved.length, 2);
+  assert.equal(moved.length, 3);
   watchers.dispose();
 });

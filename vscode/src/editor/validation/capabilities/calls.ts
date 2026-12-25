@@ -4,7 +4,10 @@ import {
   actionCalls,
   targetEntities,
 } from "../../completion/action-targets.ts";
-import type { ValidationSection } from "../../configuration/sections.ts";
+import {
+  sectionYaml,
+  type ValidationSection,
+} from "../../configuration/sections.ts";
 import { parseTargetDocument } from "../../explore/targets/target-explanation.ts";
 
 type Span = { start: number; end: number };
@@ -90,7 +93,7 @@ export function collectCalls(
   section: ValidationSection,
   comparisons?: Comparison[],
 ): Call[] {
-  const root = parseTargetDocument(section.text);
+  const root = parseTargetDocument(section.text, sectionYaml(section));
   if (
     !root ||
     root.has("blueprint") ||

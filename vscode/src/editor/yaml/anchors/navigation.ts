@@ -17,9 +17,8 @@ import {
 } from "vscode";
 import { isAlias, visit } from "yaml";
 import type { ConfigurationFile } from "../../configuration/file-providers.ts";
-import { cachedAnalysis } from "../../configuration/sections.ts";
 import { contentLines, read } from "./content.ts";
-import { anchors, renameAnchor, type Anchor } from "./index.ts";
+import { documentAnchors, renameAnchor, type Anchor } from "./index.ts";
 
 type Span = Anchor["uses"][number];
 
@@ -70,7 +69,6 @@ function anchorContent(text: string, { name, start }: Anchor) {
 }
 
 export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
-  const index = cachedAnalysis((doc) => anchors(doc.getText()));
   async function at(
     doc: TextDocument,
     position: Position,
@@ -89,7 +87,7 @@ export function registerAnchorNavigation(local: ConfigurationFile): Disposable {
     // Also accept a cursor on the marker. Only names are edited or highlighted.
     const covers = (span: Span) =>
       span.start - 1 <= offset && offset <= span.end;
-    for (const anchor of index(doc)) {
+    for (const anchor of documentAnchors(doc).anchors) {
       const span = covers(anchor) ? anchor : anchor.uses.find(covers);
       if (span) return { anchor, span };
     }

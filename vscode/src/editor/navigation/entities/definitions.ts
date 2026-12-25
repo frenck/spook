@@ -1,3 +1,4 @@
+import type { ConfigurationDocument } from "../../configuration/sections.ts";
 import { automationDefinitions } from "./automations.ts";
 import { templateDefinitions } from "./templates.ts";
 import { helperDefinitions, helperDomains } from "./helpers.ts";
@@ -5,13 +6,13 @@ import { sceneDefinitions } from "./scenes.ts";
 
 const roots = new Set(["root", "package", "packages", "homeassistant"]);
 export function entityDefinitions(
-  text: string,
+  doc: ConfigurationDocument,
   area: string | undefined,
   path: string,
 ) {
   if (!area) return [];
   const root = roots.has(area);
-  const doc = { version: 1, getText: () => text };
+  const text = doc.getText();
   // All readers share the same cached YAML parse for this file.
   return [
     ...((root || area === "template") && text.includes("unique_id")

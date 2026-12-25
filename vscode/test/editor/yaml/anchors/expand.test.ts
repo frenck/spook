@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Place } from "../../../../src/editor/yaml/anchors/content.ts";
 import {
   expandAlias,
   expandAll,
 } from "../../../../src/editor/yaml/anchors/expand.ts";
 
 // The cursor is at ¦.
-function one(marked: string) {
+function one(marked: string, place: Place = "file") {
   const at = marked.indexOf("¦");
-  return expandAlias(marked.replace("¦", ""), at);
+  return expandAlias(marked.replace("¦", ""), at, place);
 }
 
 test("write out one alias, and keep its anchor for the others", () => {
@@ -92,4 +93,54 @@ test("stop at YAML that is wrong or grows without end", () => {
   for (let level = 1; level < 30; level++)
     bomb += `a${level}: &a${level} [*a${level - 1}, *a${level - 1}]\n`;
   assert.equal(expandAll(bomb), undefined);
+});
+
+test('a merge in a file knows that on and "on" are two keys', () => {
+  const base = (key: string) => `a: &x {${key}: 1}\nb:\n  <<: *¦x\n`;
+  // Home Assistant has both keys here. Next to each other they look the same,
+  // so nothing is written out, and no key is lost.
+  for (const [inherited, own] of [
+    ["on", '"on"'],
+    ['"on"', "on"],
+    ["1", '"1"'],
+    ["null", '"null"'],
+  ])
+    assert.equal(one(base(inherited) + `  ${own}: 2\n`), undefined, inherited);
+
+  // These are one key, so its own value wins.
+  for (const [inherited, own] of [
+    ["on", "yes"],
+    ["on", "1"],
+    ["0x1", "1"],
+    ["name", '"name"'],
+  ])
+    assert.equal(
+      one(base(inherited) + `  ${own}: 2\n`)?.text,
+      `a: &x {${inherited}: 1}\nb:\n  ${own}: 2\n`,
+      inherited,
+    );
+
+  // In a draft, every key is text.
+  assert.equal(
+    one(base("on") + '  "on": 2\n', "draft")?.text,
+    'a: &x {on: 1}\nb:\n  "on": 2\n',
+  );
+});
+
+test("merges of merges are worked out once for each mapping", () => {
+  let text = "m0: &m0\n  k: 1\n";
+  for (let level = 1; level <= 60; level++)
+    text += `m${level}: &m${level}\n  <<: [*m${level - 1}, *m${level - 1}]\n`;
+  assert.equal(
+    one(text + "last:\n  <<: *¦m60\n")?.text,
+    text + "last:\n  k: 1\n",
+  );
+});
+
+test("a merge that Home Assistant refuses is left alone", () => {
+  assert.equal(one("a: &x\n  <<: *x\n  k: 1\nb: *¦x\n"), undefined);
+  assert.equal(
+    one("a: &x {k: 1}\nb: &y [*x]\nc:\n  <<: [*¦x, *y]\n"),
+    undefined,
+  );
 });

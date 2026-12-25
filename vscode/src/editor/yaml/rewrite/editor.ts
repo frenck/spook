@@ -12,6 +12,7 @@ import {
 } from "vscode";
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
+import { cachedAnalysis } from "../../configuration/sections.ts";
 import { rewrites, type Form } from "./plan.ts";
 import { tabInLead, withoutTabs } from "./tabs.ts";
 
@@ -28,6 +29,16 @@ function title(form: Form) {
   }
 }
 
+// The same version is asked for again whenever the cursor moves.
+const fixes = cachedAnalysis(() => new Map<number, string | undefined>());
+
+function replacedTabs(doc: TextDocument, tabSize: number) {
+  const known = fixes(doc);
+  if (!known.has(tabSize))
+    known.set(tabSize, withoutTabs(doc.getText(), tabSize));
+  return known.get(tabSize);
+}
+
 function tabFix(doc: TextDocument, selection: Range, only?: CodeActionKind) {
   // Look at the line first: this also runs whenever the cursor moves.
   const inTabs = tabInLead(doc.lineAt(selection.start.line).text);
@@ -37,8 +48,7 @@ function tabFix(doc: TextDocument, selection: Range, only?: CodeActionKind) {
     ({ document }) => document === doc,
   );
   const tabSize = Number(editor?.options.tabSize) || 2;
-  const text = doc.getText();
-  const fixed = withoutTabs(text, tabSize);
+  const fixed = replacedTabs(doc, tabSize);
   if (fixed === undefined) return;
 
   const action = new CodeAction(
@@ -48,7 +58,7 @@ function tabFix(doc: TextDocument, selection: Range, only?: CodeActionKind) {
   action.isPreferred = true;
   action.edit = new WorkspaceEdit();
   // Only the changed lines, so the cursor stays where it is.
-  const before = text.split("\n");
+  const before = doc.getText().split("\n");
   for (const [line, content] of fixed.split("\n").entries()) {
     if (content === before[line]) continue;
     const range = new Range(line, 0, line, before[line].length);

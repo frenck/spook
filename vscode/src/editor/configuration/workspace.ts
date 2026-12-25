@@ -208,6 +208,7 @@ async function load(
         },
         prefetch: folder.uri.scheme === "spook-config" ? prefetch : undefined,
         read,
+        open: (path) => openDocument(projectUri(folder, path)),
       },
       parsed,
     );
@@ -256,6 +257,15 @@ export function configurationProjects() {
       previous.secrets = secretLookup(folder);
     }
   }
+  // Whether an include looked in this folder, or in the one it is in. The
+  // folder of the configuration itself is always looked in.
+  function included(folder: WorkspaceFolder, uri: Uri) {
+    const listings = cache.get(folder.uri.toString())?.listings;
+    const path = projectPath(folder, uri);
+    const parent = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+    return !!listings?.has(path) || (!!parent && !!listings?.has(parent));
+  }
+
   function invalidate(folder?: WorkspaceFolder) {
     for (const [key, record] of cache) {
       if (folder && key !== folder.uri.toString()) continue;
@@ -368,5 +378,12 @@ export function configurationProjects() {
         secrets: () => project.secrets.get(path),
       };
   }
-  return { get, forFolder, edit, invalidate, dispose: () => invalidate() };
+  return {
+    get,
+    forFolder,
+    edit,
+    included,
+    invalidate,
+    dispose: () => invalidate(),
+  };
 }

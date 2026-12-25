@@ -10,6 +10,7 @@ import {
 } from "yaml";
 import { rewrites } from "../rewrite/plan.ts";
 import {
+  aliasTargets,
   applyEdits,
   column,
   contentLines,
@@ -18,11 +19,13 @@ import {
   mergedPairs,
   mergeSources,
   nameOf,
+  orGiveUp,
   read,
   resolved,
   sourceOf,
   withoutAnchors,
   type Edit,
+  type Place,
 } from "./content.ts";
 
 type Doc = ReturnType<typeof read>;
@@ -41,36 +44,39 @@ const mostAliases = 500;
 const longest = 500_000;
 
 // Write out the alias at the cursor. Its anchor and other aliases stay.
-export function expandAlias(text: string, offset: number) {
-  const before = resolved(text);
-  if (before === undefined) return;
+export function expandAlias(text: string, offset: number, place: Place) {
   const doc = read(text);
   const found = aliasAt(doc, offset);
   if (!found) return;
+  const before = resolved(text, place, doc);
+  if (before === undefined) return;
 
   const name = found.alias.source;
-  const changed = writeOut(text, found, withoutAnchors);
-  if (changed === undefined || resolved(changed) !== before) return;
+  const changed = writeOut(text, doc, found, place, withoutAnchors);
+  if (changed === undefined || resolved(changed, place) !== before) return;
   return { name, text: changed };
 }
 
-// Write out every alias and take the anchors away.
+// Write out every alias of a draft and take the anchors away.
 export function expandAll(text: string) {
-  const before = resolved(text);
-  if (before === undefined || !hasAnchors(read(text))) return;
+  let doc = read(text);
+  if (!hasAnchors(doc)) return;
+  const before = resolved(text, "draft", doc);
+  if (before === undefined) return;
 
   let result = text;
   for (let count = 0; ; count++) {
     // What an alias refers to comes before it, so that is complete by then.
-    const found = aliasAt(read(result));
+    const found = aliasAt(doc);
     if (!found) break;
-    const next = writeOut(result, found);
+    const next = writeOut(result, doc, found, "draft");
     if (next === undefined || count === mostAliases || next.length > longest)
       return;
     result = next;
+    doc = read(result);
   }
   result = withoutAnchors(result);
-  return resolved(result) === before ? result : undefined;
+  return resolved(result, "draft") === before ? result : undefined;
 }
 
 // The alias at an offset, or the first one.
@@ -104,27 +110,27 @@ function aliasAt(doc: Doc, offset?: number) {
 
 function writeOut(
   text: string,
+  doc: Doc,
   found: Found,
+  place: Place,
   clean = (content: string) => content,
 ): string | undefined {
-  // The nodes have to be from this text, also after brackets went away.
-  const doc = read(text);
-  const again = aliasAt(doc, found.alias.range![0]);
-  if (!again) return;
-  const edit = again.merge
-    ? mergeEdit(text, doc, again, clean)
-    : aliasEdit(text, doc, again, clean);
+  const edit = found.merge
+    ? orGiveUp(() => mergeEdit(text, doc, found, place, clean))
+    : aliasEdit(text, doc, found, clean);
   if (edit) return applyEdits(text, [edit]);
-  if (!again.inFlow) return;
+  if (!found.inFlow) return;
 
   // Lines do not fit between brackets. Without them, they do.
-  const at = again.alias.range![0];
+  const at = found.alias.range![0];
   const lines = rewrites(text, at, at).find(({ form }) => form === "lines");
   if (!lines) return;
   const opened = applyEdits(text, [lines]);
   const nth = aliasCount(doc, at);
-  const moved = nthAlias(read(opened), nth);
-  return moved && writeOut(opened, moved, clean);
+  // The nodes have to be from this text, also after brackets went away.
+  const next = read(opened);
+  const moved = nthAlias(next, nth);
+  return moved && writeOut(opened, next, moved, place, clean);
 }
 
 function aliasCount(doc: Doc, before: number) {
@@ -153,7 +159,7 @@ function aliasEdit(
   { alias, pair, isKey, inFlow }: Found,
   clean: (content: string) => string,
 ): Edit | undefined {
-  const target = alias.resolve(doc) as Node | undefined;
+  const target = aliasTargets(doc)(alias);
   if (!target?.range) return;
   const [start, end] = alias.range!;
   const tag = (target as { tag?: string }).tag;
@@ -223,14 +229,16 @@ function mergeEdit(
   text: string,
   doc: Doc,
   { merge }: Found,
+  place: Place,
   clean: (content: string) => string,
 ): Edit | undefined {
   const { pair, map } = merge!;
   if (!isMap(map) || map.flow) return;
-  const own = new Set(map.items.map(({ key }) => nameOf(doc, key)));
+  const pairsOf = mergedPairs(doc, place);
+  const own = new Set(map.items.map(({ key }) => nameOf(key, place)));
   const added = new Map<string, string[]>();
-  for (const source of mergeSources(doc, pair.value))
-    for (const [name, inner] of mergedPairs(doc, source)) {
+  for (const source of mergeSources(aliasTargets(doc), pair.value))
+    for (const [name, inner] of pairsOf(source)) {
       if (own.has(name) || added.has(name)) continue;
       const lines = pairLines(text, inner);
       if (!lines) return;

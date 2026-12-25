@@ -60,7 +60,7 @@ class Changes {
 }
 
 const isRow = ({ kind }: Line) => kind === "item" || kind === "glued";
-const counts = ({ kind }: Line) =>
+export const counts = ({ kind }: Line) =>
   kind !== "empty" && kind !== "text" && kind !== "inside";
 
 function next(lines: Line[], from: number, to = lines.length) {
