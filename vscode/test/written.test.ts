@@ -2,13 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Memento } from "vscode";
 import { homeURL } from "../src/connection/home.ts";
-import { joinedHomes, rememberJoined } from "../src/connection/joined.ts";
+import {
+  forgetJoined,
+  joinedHomes,
+  rememberJoined,
+} from "../src/connection/joined.ts";
 import { entityWatches } from "../src/editor/explore/tree/watch.ts";
 import { recentDocuments } from "../src/editor/workspace/recent.ts";
 import { writeDown } from "../src/written.ts";
 
 const local = homeURL("http://home.local:8123/");
 const outside = homeURL("https://home.example.com/");
+const cabin = homeURL("https://cabin.example.com/");
+const lake = homeURL("https://lake.example.com/");
 
 // VS Code, when the write before this one comes back while it is on its way:
 // everything is as it was, once for every key.
@@ -57,4 +63,24 @@ test("joined homes, and what was pinned and watched there, survive that", async 
 
   await entityWatches(state).adopt(local, outside);
   assert.deepEqual(state.get("spook.watch:" + outside), ["light.hall"]);
+});
+
+test("forgetting a home keeps what another window joined meanwhile", async () => {
+  const values = new Map<string, unknown>();
+  let meanwhile: object | undefined;
+  const state = {
+    get: (key: string) => values.get(key),
+    async update(key: string, value: unknown) {
+      values.set(key, value);
+      if (!meanwhile) return;
+      // What the other window wrote takes the place of this.
+      values.set(key, meanwhile);
+      meanwhile = undefined;
+    },
+  } as unknown as Pick<Memento, "get" | "update">;
+  await rememberJoined(state, local, outside);
+
+  meanwhile = { [local]: outside, [cabin]: lake };
+  await forgetJoined(state, outside);
+  assert.deepEqual(joinedHomes(state), { [cabin]: lake });
 });

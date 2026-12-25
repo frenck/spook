@@ -27,10 +27,12 @@ export async function rememberJoined(state: State, from: string, into: string) {
 
 // A home that is forgotten takes its other keys along.
 export async function forgetJoined(state: State, home: string) {
-  const all = Object.entries(joinedHomes(state));
-  const left = all.filter(([, into]) => into !== home);
-  if (left.length !== all.length)
-    await writeDown<Joined>(state, key, () => Object.fromEntries(left));
+  if (!Object.values(joinedHomes(state)).includes(home)) return;
+
+  await writeDown<Joined>(state, key, () => {
+    const joined = Object.entries(joinedHomes(state));
+    return Object.fromEntries(joined.filter(([, into]) => into !== home));
+  });
 }
 
 // Before anything in this window reads them. A memento gives back what it was
