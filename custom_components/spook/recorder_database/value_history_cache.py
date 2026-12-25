@@ -95,6 +95,8 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
     # The read going on, and the windows it is for.
     loading: asyncio.Task[None] | None = None
     loading_for: Windows | None = None
+    # Asked to read again while a read was going on.
+    read_again: bool = False
 
     def expected_windows(
         self, now: datetime, compiled_until: datetime | None = None
@@ -151,8 +153,8 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
     def async_refresh(self) -> None:
         """Read the numbers again, in the background.
 
-        A read for the same windows already going on is enough. One for
-        windows that are gone makes way.
+        A read for the same windows already going on is enough, unless it
+        comes back short or empty. One for windows that are gone makes way.
         """
         expected = self.expected_windows(dt_util.utcnow())
         if expected.empty:
@@ -160,6 +162,7 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
 
         if self.loading is not None and not self.loading.done():
             if self.loading_for == expected:
+                self.read_again = True
                 return
             self.loading.cancel()
 
@@ -172,22 +175,32 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
 
     async def _async_read(self, windows: Windows) -> None:
         """Read the numbers for the windows, and keep them."""
-        try:
-            read, values = await async_read_values(self.hass, self.entity_id, windows)
-        except HistoryNotKnownError as err:
-            LOGGER.debug(
-                "Could not read the value history of %s: %s", self.entity_id, err
-            )
-            self._async_keep(windows, err)
-            return
+        while True:
+            self.read_again = False
+            try:
+                read, values = await async_read_values(
+                    self.hass, self.entity_id, windows
+                )
+            except HistoryNotKnownError as err:
+                # Nothing there yet can be a read that came too early as well.
+                if self.read_again:
+                    continue
+                LOGGER.debug(
+                    "Could not read the value history of %s: %s", self.entity_id, err
+                )
+                self._async_keep(windows, err)
+                return
 
-        # Right after a whole 5 minutes the recorder is still working out
-        # the last of them. Kept, that answer would be short of its end:
-        # the recorder says when it is done, and that reads again.
-        if read.compiled_until is None or read.compiled_until < windows.end:
-            return
+            if read.compiled_until is not None and read.compiled_until >= windows.end:
+                self._async_keep(windows, values, read.compiled_until)
+                return
 
-        self._async_keep(windows, values, read.compiled_until)
+            # Right after a whole 5 minutes the recorder is still working out
+            # the last of them. Kept, that answer would be short of its end:
+            # the recorder says when it is done, and that reads again. Did it
+            # say so during this read? Then this read may just have missed it.
+            if not self.read_again:
+                return
 
     @callback
     def _async_keep(

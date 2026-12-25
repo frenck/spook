@@ -417,6 +417,55 @@ async def test_included_in_where_the_registry_shows_it(
     assert rows["sensor.desk_lamp_power"]["included_in"] is None
 
 
+async def test_a_child_device_is_included_in_its_parent(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a child device is part of its parent on the dashboard.
+
+    A child device has no via_device_id: reading it is a deprecation
+    warning, and an error from Home Assistant 2027.9.
+    """
+    plug = _device_of(hass, "sensor.smart_plug_energy")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+    device_registry = dr.async_get(hass)
+    parent = device_registry.async_get(plug)
+    assert parent is not None
+    # A child device belongs to the config entry of its parent.
+    entry = hass.config_entries.async_get_entry(parent.config_entry_id)
+    socket = device_registry.async_get_or_create_child(
+        config_entry_id=parent.config_entry_id,
+        identifiers={("test", "socket")},
+        name="Socket",
+        parent_device_id=plug,
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "socket_power",
+        suggested_object_id="socket_power",
+        config_entry=entry,
+        device_id=socket.id,
+    )
+    set_sensor(hass, "socket_power", "1", "W", POWER)
+
+    result = await call(_NAME, hass_admin_user)
+
+    rows = _by_id(result.data["devices"])
+    assert rows["sensor.socket_power"]["included_in"] == "sensor.smart_plug_energy"
+    assert "ChildDeviceEntry" not in caplog.text
+
+
 @pytest.mark.usefixtures("energy")
 async def test_powercalc_goes_first(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool

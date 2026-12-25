@@ -20,11 +20,11 @@
     "@spook/shared": "1.0.0",
     "tailwindcss": "4.3.5",
     "vue": "3.5.48",
-    "vue-router": "5.7.6"
+    "vue-router": "5.7.7"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.2",
     "@vue/test-utils": "2.6.0",
-    "vue-tsc": "3.4.3"
+    "vue-tsc": "3.4.4"
   }
 }

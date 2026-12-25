@@ -18,6 +18,11 @@
  *
  * The installed app, its name and its icon in the manifest, is the
  * integration's half (`custom_components/spook/frontend/browser_tab.py`).
+ *
+ * Safari never looks at an icon a script sets, so Home Assistant serves the
+ * page with Spook's icon in it already (`index_page.py`). Its link says
+ * which icon Home Assistant had there, for when the icon is cleared, and
+ * which icon Spook served, to tell it still shows.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { imageUrl } from "@spook/shared/image-upload";
@@ -48,6 +53,10 @@ export interface BrowserTabSettings {
 }
 
 const HOME_ASSISTANT = "Home Assistant";
+// What the icon link of a page served with Spook's icon says Home
+// Assistant's own was.
+const HOME_ASSISTANT_HREF = "data-spook-home-assistant-href";
+const SPOOK_HREF = "data-spook-href";
 // How the frontend puts the name of the page in front: an en dash between
 // spaces, the one character that says it is Home Assistant's title.
 const SEPARATOR = " \u2013 ";
@@ -105,6 +114,22 @@ export class BrowserTab {
 
   public constructor(private readonly _document: Document = document) {
     this._frontendTitle = _document.title;
+
+    // Served with Spook's icon in it: as if Spook wrote it, over Home
+    // Assistant's own. Only while it still shows: an icon a theme wrote
+    // over it before this ran is the theme's.
+    for (const link of this._iconLinks()) {
+      const served = link.getAttribute(SPOOK_HREF);
+      const own = homeAssistantIcon(link);
+      if (
+        served !== null &&
+        own !== undefined &&
+        link.getAttribute("href") === served
+      ) {
+        this._frontendIcons.set(link, own);
+        this._writtenIcon = served;
+      }
+    }
 
     // The frontend writes `document.title`, which swaps the text inside
     // `<title>`. The whole head, in case a page puts a `<title>` of its own
@@ -178,6 +203,17 @@ export class BrowserTab {
     }
   }
 
+  /**
+   * The icon links of the page. `icon` and `shortcut icon`, not
+   * `apple-touch-icon` or `mask-icon`: those are for a home screen and a
+   * pinned tab of Safari, read once.
+   */
+  private _iconLinks(): NodeListOf<HTMLLinkElement> {
+    return this._document.head.querySelectorAll<HTMLLinkElement>(
+      'link[rel~="icon"]',
+    );
+  }
+
   /** Writes the title, and keeps the watcher from passing that write on. */
   private _write(title: string): void {
     this._document.title = title;
@@ -187,14 +223,7 @@ export class BrowserTab {
   private _writeIcon(): void {
     const { icon } = this._settings;
 
-    // `icon` and `shortcut icon`, not `apple-touch-icon` or `mask-icon`: those
-    // are for a home screen and a pinned tab of Safari, read once.
-    const links =
-      this._document.head.querySelectorAll<HTMLLinkElement>(
-        'link[rel~="icon"]',
-      );
-
-    for (const link of links) {
+    for (const link of this._iconLinks()) {
       const current = link.getAttribute("href");
 
       if (icon) {
@@ -227,6 +256,25 @@ export class BrowserTab {
     this._writtenIcon = icon ?? undefined;
   }
 }
+
+/**
+ * The icon Home Assistant had on a link it served with Spook's, as the link
+ * says. A path on this server without HTML in it, the way Home Assistant
+ * writes it: anything else is not put in an `href`.
+ */
+const homeAssistantIcon = (link: HTMLLinkElement): string | undefined => {
+  const own = link.getAttribute(HOME_ASSISTANT_HREF);
+  if (
+    own === null ||
+    !own.startsWith("/") ||
+    own.startsWith("//") ||
+    /["&<>]/.test(own)
+  ) {
+    return undefined;
+  }
+
+  return own;
+};
 
 /**
  * Whether a change in the head is one of the title: the text inside the
