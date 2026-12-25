@@ -28,6 +28,7 @@ import { homeMenu } from "./connection/menu.ts";
 import type { Remote } from "./connection/session.ts";
 import { connectionStatus } from "./connection/status-bar.ts";
 import { welcomePage } from "./connection/welcome.ts";
+import { setContext } from "./context-key.ts";
 import { openConfigurationFolder } from "./editor/configuration-folder/open.ts";
 import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
 import { registerDocuments } from "./editor/documents.ts";
@@ -45,13 +46,14 @@ import { recentDocuments } from "./editor/workspace/recent.ts";
 import { t } from "./i18n.ts";
 import { note, openLog } from "./log.ts";
 import { initializeGhosts } from "./pages/ghost.ts";
+import { can, type Capability } from "./protocol/capabilities.ts";
 import { registerWebHandoff } from "./web/handoff.ts";
 import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
 import { registerWebSignIn } from "./web/sign-in.ts";
 
 // What a menu or a button can offer, and what the Spook of the home has to know
 // for that.
-const abilities: Record<string, string[]> = {
+const abilities: Record<string, Capability[]> = {
   "spook.canFindEntityRuns": ["entity.runs"],
   "spook.canAskWhy": ["entity.why"],
   "spook.canAskWhyNot": ["automation.why_not"],
@@ -64,10 +66,6 @@ const abilities: Record<string, string[]> = {
   "spook.canChangeIcon": ["editor.change_icon"],
   "spook.canLabel": ["editor.change_labels"],
 };
-
-function setContext(key: string, value: boolean) {
-  void commands.executeCommand("setContext", key, value);
-}
 
 export function register(context: ExtensionContext, host: ConnectionHost) {
   initializeGhosts(Uri.joinPath(context.extensionUri, "media"));
@@ -228,7 +226,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
         );
     }),
     commands.registerCommand("spook.showPanel", async () => {
-      await commands.executeCommand("setContext", "spook.panelAvailable", true);
+      await setContext("spook.panelAvailable", true);
       await commands.executeCommand(
         session.current || lost?.since
           ? "spook.home.focus"
@@ -289,8 +287,8 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   // Everything above it is there by now: nothing gets displayed before `start`.
   function display(remote?: Remote, away?: Away) {
     status.show(remote, away);
-    setContext("spook.reconnecting", !!away && away.state !== "stopped");
-    setContext(
+    void setContext("spook.reconnecting", !!away && away.state !== "stopped");
+    void setContext(
       "spook.notAnswering",
       away?.state === "unanswered" || away?.state === "stopped",
     );
@@ -315,23 +313,25 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       )
         void openHomeTab(remote, () => session.current, true);
     }
-    setContext("spook.workspace", !!folder && remote?.home === folder.home);
+    void setContext(
+      "spook.workspace",
+      !!folder && remote?.home === folder.home,
+    );
     // Studio Code Server has the folder itself, so it needs no other way to it.
-    setContext("spook.folderIsLocal", remote?.home === studioHome);
-    if (remote) setContext("spook.panelAvailable", true);
-    const known = remote?.client.result.capabilities ?? [];
+    void setContext("spook.folderIsLocal", remote?.home === studioHome);
+    if (remote) void setContext("spook.panelAvailable", true);
     for (const [key, needed] of Object.entries(abilities))
-      setContext(
+      void setContext(
         key,
-        needed.every((capability) => known.includes(capability)),
+        needed.every((capability) => can(remote, capability)),
       );
     terminal?.refresh(remote);
     mcp.update(remote);
     setupMcp(remote);
     updateLiveHome(remote, away);
-    setContext("spook.connected", !!remote);
+    void setContext("spook.connected", !!remote);
     // What a home showed stays until a goodbye, so its views do too.
-    setContext("spook.hasHome", !!(remote || away));
+    void setContext("spook.hasHome", !!(remote || away));
   }
 
   start();

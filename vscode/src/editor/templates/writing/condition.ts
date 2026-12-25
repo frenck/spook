@@ -9,6 +9,7 @@ import {
 
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";
 import { yamlText } from "../../yaml/write.ts";
 
@@ -102,11 +103,7 @@ export function conditionRewrite(
 ): { start: number; end: number; text: string } | undefined {
   if (kind !== "automation" && kind !== "script") return;
   if (!source.includes("template") || !source.includes("state")) return;
-  const { contents: root, errors } = parseDocument(source, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents: root, errors } = parseYaml(source);
   if (errors.length || !isMap(root) || root.has("use_blueprint")) return;
 
   let found: { row: YAMLMap; start: number; end: number } | undefined;

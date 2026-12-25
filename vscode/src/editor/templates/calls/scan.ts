@@ -1,3 +1,4 @@
+import type { Span } from "../../yaml/spans.ts";
 import {
   bindsNothing,
   closes,
@@ -7,7 +8,6 @@ import {
   type Word,
 } from "../tags.ts";
 
-type Span = { start: number; end: number };
 export type Call = Span & {
   name: string;
   kind: "function" | "filter" | "test";

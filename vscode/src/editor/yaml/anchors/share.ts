@@ -9,7 +9,8 @@ import {
 } from "yaml";
 
 import { column, type Edit } from "../spans.ts";
-import { applyEdits, read, resolved, sourceOf } from "./content.ts";
+import { applyEdits } from "../spans.ts";
+import { read, resolved, sourceOf } from "./content.ts";
 
 type Place = {
   node: Node;

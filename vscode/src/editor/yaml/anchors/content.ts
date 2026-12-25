@@ -7,30 +7,20 @@ import {
   isScalar,
   isSeq,
   type Node,
-  parseDocument,
   Parser,
   visit,
 } from "yaml";
 
 import { homeReads } from "../home-reads.ts";
-import { column, type Edit } from "../spans.ts";
+import { parseYaml } from "../parse.ts";
+import { applyEdits, column, type Edit } from "../spans.ts";
 
 export function read(text: string) {
-  return parseDocument(text, {
-    stringKeys: true,
+  return parseYaml(text, {
     merge: true,
     schema: "failsafe",
     logLevel: "silent",
   });
-}
-
-export function applyEdits(text: string, edits: Edit[]) {
-  let result = text;
-  for (const { start, end, text: changed } of [...edits].sort(
-    (a, b) => b.start - a.start,
-  ))
-    result = result.slice(0, start) + changed + result.slice(end);
-  return result;
 }
 
 // The way a value is written, without the empty lines behind it.

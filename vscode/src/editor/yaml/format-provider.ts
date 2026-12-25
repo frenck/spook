@@ -1,9 +1,9 @@
+import type { Range } from "vscode";
 import {
   type CancellationToken,
   commands,
   Disposable,
   languages,
-  Range,
   type TextDocument,
   TextEdit,
   type Uri,
@@ -13,6 +13,7 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import type { BlueprintHome } from "../configuration/blueprints/editor.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
@@ -33,6 +34,7 @@ import {
   formatRange,
   formatYaml,
 } from "./format.ts";
+import { rangeOf } from "./ranges.ts";
 
 function included(source: ConfigurationSource | undefined) {
   return !!source?.data.parents(source.path).some(({ link }) => !link.problem);
@@ -118,7 +120,7 @@ export function registerFormatting(
       return;
     }
     if (output === text) return;
-    const range = new Range(doc.positionAt(0), doc.positionAt(text.length));
+    const range = rangeOf(doc, { start: 0, end: text.length });
     const applied = await editor.edit((edit) => edit.replace(range, output), {
       undoStopBefore: true,
       undoStopAfter: true,
@@ -147,7 +149,7 @@ export function registerFormatting(
     if (
       remote &&
       remote.home === draft.home &&
-      remote.client.result.capabilities.includes("template.format") &&
+      can(remote, "template.format") &&
       formatsTemplates()
     ) {
       const formatted = formatTemplates(
@@ -173,7 +175,7 @@ export function registerFormatting(
     if (output === text) return [];
     return [
       TextEdit.replace(
-        range ?? new Range(doc.positionAt(0), doc.positionAt(text.length)),
+        range ?? rangeOf(doc, { start: 0, end: text.length }),
         output.slice(start, output.length - suffix),
       ),
     ];
@@ -280,7 +282,7 @@ export function registerConfigurationFormatting(
       live &&
       current?.() === remote &&
       /\{[{%]/.test(text.slice(start, end)) &&
-      remote.client.result.capabilities.includes("template.format") &&
+      can(remote, "template.format") &&
       formatsTemplates()
     ) {
       const linked = await live(doc);
@@ -314,7 +316,7 @@ export function registerConfigurationFormatting(
     if (!output || output === text) return [];
     return [
       TextEdit.replace(
-        range ?? new Range(doc.positionAt(0), doc.positionAt(end)),
+        range ?? rangeOf(doc, { start: 0, end }),
         output.slice(start, output.length - (text.length - end)),
       ),
     ];

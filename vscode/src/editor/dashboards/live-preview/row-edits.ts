@@ -1,8 +1,8 @@
 import type { YAMLMap, YAMLSeq } from "yaml";
 
 import { lineStart } from "../../yaml/lines.ts";
-import type { Range } from "./check.ts";
-import type { Edit } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
 import { itemLines, linesText, type Piece } from "./lines.ts";
 import { hasComment, trimmedEnd, type Unit } from "./places.ts";
 import { Refusal } from "./refusal.ts";
@@ -103,7 +103,7 @@ export function dropFields(text: string, all: Unit[], gone: number[]): Edit[] {
 export function flowEdits(
   text: string,
   node: YAMLSeq | YAMLMap,
-  places: Range[],
+  places: Span[],
   gone: number[],
   added: { index: number; text: string }[],
 ): Edit[] {

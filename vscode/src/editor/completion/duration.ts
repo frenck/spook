@@ -1,4 +1,4 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
 import { mapping } from "../../protocol/values.ts";
 import {
@@ -13,6 +13,8 @@ import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { classicDurationUnits, classicFor } from "../validation/duration.ts";
 import { common, usesOptions } from "../validation/required-fields.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { fieldsOf } from "./action-fields.ts";
 import { at } from "./action-position.ts";
 import { durationUnits } from "./duration-options.ts";
@@ -33,7 +35,7 @@ export function durationPosition(
   kind: DocumentKind,
 ): Position | undefined {
   if (kind === "dashboard" || offset < 0 || offset > text.length) return;
-  const line = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
+  const line = lineStart(text, offset);
   const before = /^ *(\w*)$/.exec(text.slice(line, offset));
   const after = /^\w*(?::(?=\s|$)[ \t]*|(?=[ \t]*(?:#|\r?\n|$)))/.exec(
     text.slice(offset),
@@ -47,15 +49,9 @@ export function durationPosition(
     if (prefix && !classicDurationUnits.some((unit) => unit.startsWith(prefix)))
       return;
   }
-  const doc = parseDocument(
-    text.slice(0, start) + "__unit__: " + text.slice(end),
-    {
-      stringKeys: true,
-      customTags: placeholders,
-      prettyErrors: false,
-      logLevel: "error",
-    },
-  );
+  const doc = parseYaml(text.slice(0, start) + "__unit__: " + text.slice(end), {
+    customTags: placeholders,
+  });
   // The checks leave a blueprint alone. Whoever writes one can use the help.
   const root = flowRoot(doc, kind);
   if (

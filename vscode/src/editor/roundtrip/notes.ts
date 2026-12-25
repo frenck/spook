@@ -4,7 +4,6 @@ import {
   isNode,
   isScalar,
   type Pair,
-  parseDocument,
   visit,
   type YAMLMap,
 } from "yaml";
@@ -16,7 +15,9 @@ import {
   triggerKeys,
 } from "../automations/step-keys.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
-import { lineStart } from "../yaml/lines.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { column, type Edit } from "../yaml/spans.ts";
 import { yamlText } from "../yaml/write.ts";
 import { looksLikeCode } from "./comment-code.ts";
 import { type ManagedComment, managedComments } from "./losses.ts";
@@ -26,7 +27,6 @@ import { type ManagedComment, managedComments } from "./losses.ts";
 // of a choose, and a `description` with the whole. So a comment that clearly
 // belongs to one of those has a place to go.
 
-type Edit = { start: number; end: number; text: string };
 type Comment = ManagedComment & { own: boolean };
 
 // A place Home Assistant keeps text: one key of one mapping.
@@ -66,11 +66,7 @@ export function noteOffers(text: string, kind: DocumentKind): NoteOffer[] {
   if (kind !== "automation" && kind !== "script") return [];
   if (!text.includes("#")) return [];
 
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length || !isMap(doc.contents) || doc.contents.flow) return [];
 
   const root = doc.contents;
@@ -149,16 +145,6 @@ export function keepAsNotes(text: string, offers: NoteOffer[]): Edit[] {
       }
   }
   return joined(edits);
-}
-
-export function applied(text: string, edits: Edit[]) {
-  let result = "",
-    end = 0;
-  for (const edit of edits) {
-    result += text.slice(end, edit.start) + edit.text;
-    end = edit.end;
-  }
-  return result + text.slice(end);
 }
 
 function* itemRows(root: YAMLMap, kind: DocumentKind) {
@@ -404,16 +390,6 @@ function valueEnd(text: string, { key, value }: Pair) {
   return start + text.slice(start, end).trimEnd().length;
 }
 
-function lineEnd(text: string, offset: number) {
-  const end = text.indexOf("\n", offset);
-  if (end < 0) return text.length;
-  return text[end - 1] === "\r" ? end - 1 : end;
-}
-
 function lineNumber(text: string, offset: number) {
   return text.slice(0, offset).split("\n").length - 1;
-}
-
-function column(text: string, offset: number) {
-  return offset - lineStart(text, offset);
 }

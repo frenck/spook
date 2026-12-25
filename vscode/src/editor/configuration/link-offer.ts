@@ -9,6 +9,7 @@ import {
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { configuration } from "./project.ts";
 
 function current(folder: WorkspaceFolder) {
@@ -221,9 +222,7 @@ export function linkOffer(
         } catch (error) {
           if (!disposed)
             void window.showErrorMessage(
-              error instanceof Error
-                ? error.message
-                : t("Could not link the folder."),
+              messageOf(error, t("Could not link the folder.")),
             );
         }
       }

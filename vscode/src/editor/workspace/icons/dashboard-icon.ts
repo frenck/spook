@@ -1,7 +1,7 @@
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { CodedError, mapping } from "../../../protocol/values.ts";
 import type { Draft, ManagedDocument } from "../../drafts/draft.ts";
 import { requireSpook } from "../../too-old.ts";
 
@@ -26,11 +26,9 @@ function requireDashboard(remote: Remote, draft: Draft) {
 }
 
 function conflict() {
-  return Object.assign(
-    new Error(
-      t("This dashboard changed in Home Assistant. Reload it and try again."),
-    ),
-    { code: "conflict" },
+  return new CodedError(
+    "conflict",
+    t("This dashboard changed in Home Assistant. Reload it and try again."),
   );
 }
 

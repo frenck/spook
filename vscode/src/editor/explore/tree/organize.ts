@@ -3,7 +3,7 @@ import { window, workspace } from "vscode";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { compareText, t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { errorCode } from "../../../protocol/values.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
 import { display } from "../inspection/attributes.ts";
 import type { entityTree } from "./entity-tree.ts";
@@ -80,7 +80,7 @@ export async function organizeHome(
     } catch (error) {
       if (current() === remote)
         void window.showErrorMessage(
-          mapping(error) && error.code === "unauthorized"
+          errorCode(error) === "unauthorized"
             ? t("An administrator account is required to organize this home.")
             : t(
                 "Could not confirm the change. Check your permissions and refresh Devices and Entities before trying again.",

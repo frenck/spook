@@ -1,8 +1,9 @@
-import { isMap, parseDocument, visit } from "yaml";
+import { isMap, visit } from "yaml";
 
 import { placeholders } from "../configuration/tags.ts";
 import { scopedTriggers } from "../templates/members/trigger.ts";
 import { triggerLiterals } from "../templates/template-position.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { triggerAt, type triggerScope } from "./trigger-groups.ts";
 import { mappedTriggerIds, type TriggerId } from "./trigger-ids.ts";
 
@@ -19,9 +20,7 @@ function comparisons(scope: Scope): TriggerId[] {
   cache.set(scope, found);
   const { text, start } = scope;
   if (!/trigger\s*\.\s*id\b/.test(text)) return found;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
+  const doc = parseYaml(text, {
     customTags: "kind" in scope ? placeholders : undefined,
   });
   const root = doc.contents;

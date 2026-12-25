@@ -2,6 +2,7 @@ import { commands, ViewColumn, type WebviewPanel, window } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { homeMoment } from "../home-time.ts";
 
 // What somebody can go to in an answer. Every answer and every question starts
@@ -111,8 +112,6 @@ export async function besideAnswer(
   } catch (error) {
     if (!valid()) return;
     panel.reveal();
-    void window.showErrorMessage(
-      error instanceof Error ? error.message : t("Could not open it."),
-    );
+    void window.showErrorMessage(messageOf(error, t("Could not open it.")));
   }
 }

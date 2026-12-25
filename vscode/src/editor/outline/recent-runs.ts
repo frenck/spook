@@ -1,5 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { listenTo } from "../../protocol/events.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { itemRuns, runIcon } from "../runs/run-list.ts";
@@ -68,7 +69,7 @@ export function watchRuns(
     changed([]);
     return () => {};
   }
-  const event_type =
+  const started =
     domain === "automation" ? "automation_triggered" : "script_started";
   let stopped = false;
   let loading = false;
@@ -97,25 +98,22 @@ export function watchRuns(
     changed(rows);
   }
 
-  const subscription = remote.client
-    .subscribe("subscribe_events", { event_type }, (event) => {
-      if (
-        stopped ||
-        !mapping(event) ||
-        !mapping(event.data) ||
-        event.data.entity_id !== draft.ref.id
-      )
-        return;
-      attempt = 0;
-      if (loading) dirty = true;
-      else schedule(300);
-    })
-    .catch(() => undefined);
+  const stopListening = listenTo(remote.client, [started], (_type, event) => {
+    if (
+      !mapping(event) ||
+      !mapping(event.data) ||
+      event.data.entity_id !== draft.ref.id
+    )
+      return;
+    attempt = 0;
+    if (loading) dirty = true;
+    else schedule(300);
+  });
   void refresh();
   return () => {
     if (stopped) return;
     stopped = true;
     clearTimeout(timer);
-    void subscription.then((stop) => stop?.());
+    stopListening();
   };
 }

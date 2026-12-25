@@ -15,6 +15,7 @@ import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import { openTab } from "../../connection/integrated-browser.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { listenTo } from "../../protocol/events.ts";
 import { referral } from "../../referral.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { explain } from "./chat.ts";
@@ -167,11 +168,6 @@ export function registerDiagnostics(
     else if (filtered(filters))
       parts.push(t("Filtered: {0}", filterSummary(filters)));
     voice.say(parts[0]);
-    void commands.executeCommand(
-      "setContext",
-      "spook.diagnosticsFiltered",
-      filtered(filters),
-    );
   }
 
   function flushEvents() {
@@ -248,21 +244,11 @@ export function registerDiagnostics(
   }
 
   function watch(remote: Remote) {
-    let active = true;
-    const subscriptions = watchedEvents.map((event_type) =>
-      remote.client
-        .subscribe("subscribe_events", { event_type }, () => {
-          if (!active || remote !== current || !view.visible) return;
-          dirty.add(event_type === "system_log_event" ? "logs" : "repairs");
-          timer ??= setTimeout(flushEvents, refreshDelay);
-        })
-        .catch(() => undefined),
-    );
-    return () => {
-      active = false;
-      for (const subscription of subscriptions)
-        void subscription.then((stop) => stop?.());
-    };
+    return listenTo(remote.client, watchedEvents, (type) => {
+      if (remote !== current || !view.visible) return;
+      dirty.add(type === "system_log_event" ? "logs" : "repairs");
+      timer ??= setTimeout(flushEvents, refreshDelay);
+    });
   }
 
   function clearRepairHint() {

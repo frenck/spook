@@ -4,6 +4,7 @@ import {
   type SpokenState,
   spokenStates,
 } from "../../target-insertion/entity-first/states.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { templateAround, templatePosition } from "../source.ts";
 import { attributeChoices, changeChoices } from "./attributes.ts";
 import { countChoices } from "./counts.ts";
@@ -42,7 +43,7 @@ export function namedTemplate(
   cursor: number,
 ): NamedTemplate | undefined {
   const { text } = source;
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const line = lineStart(text, cursor);
   const newline = text.indexOf("\n", cursor);
   const after = text.slice(cursor, newline < 0 ? text.length : newline);
   const query = namesSomething(text.slice(line, cursor), after);

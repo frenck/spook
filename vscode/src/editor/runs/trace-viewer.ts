@@ -3,7 +3,6 @@ import {
   EventEmitter,
   type ExtensionContext,
   languages,
-  Range,
   Selection,
   StatusBarAlignment,
   type TextEditor,
@@ -16,9 +15,11 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { accessible } from "../accessibility.ts";
 import { homeFormat } from "../home-time.ts";
 import { showFailure } from "../open-update.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { showFullError } from "./full-error.ts";
 import { detailLabel, stepOutcome } from "./presentation.ts";
 import {
@@ -98,12 +99,7 @@ export function registerTraceViewer(
     snapshot.index = index;
     paint(editor, snapshot);
     const span = step && ranges.get(step.path);
-    const range =
-      span &&
-      new Range(
-        editor.document.positionAt(span.start),
-        editor.document.positionAt(span.end),
-      );
+    const range = span && rangeOf(editor.document, span);
     editor.setDecorations(
       focus,
       range ? [editor.document.lineAt(range.start).range] : [],
@@ -311,9 +307,7 @@ export function registerTraceViewer(
         await compare(s, other);
     } catch (error) {
       void window.showErrorMessage(
-        error instanceof Error
-          ? error.message
-          : t("Could not compare recorded runs."),
+        messageOf(error, t("Could not compare recorded runs.")),
       );
     }
   }

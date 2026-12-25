@@ -3,7 +3,6 @@ import {
   type DecorationOptions,
   type ExtensionContext,
   MarkdownString,
-  Range,
   type TextDocument,
   Uri,
   window,
@@ -13,6 +12,7 @@ import {
 import type { ResolveSource } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { folderOf } from "../configuration/workspace.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { iconReferences } from "./icon-position.ts";
 
@@ -91,7 +91,7 @@ export function registerIconPreview(
       const image = iconImage(paths?.get(name), dark);
       if (!image) continue;
       decorations.push({
-        range: new Range(doc.positionAt(start), doc.positionAt(end)),
+        range: rangeOf(doc, { start, end }),
         renderOptions: {
           before: {
             contentIconPath: Uri.parse(image),

@@ -1,8 +1,7 @@
+import type { Location } from "vscode";
 import {
   languages,
-  Location,
   type Position,
-  Range,
   type TextDocument,
   workspace,
   type WorkspaceFolder,
@@ -14,9 +13,10 @@ import {
   type ResolveSource,
   yamlSelector,
 } from "../../completion/source.ts";
+import { projectLocation } from "../../configuration/project-location.ts";
 import {
   type configurationProjects,
-  projectUri,
+  linkedFolders,
 } from "../../configuration/workspace.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { HomeData } from "../../home/home-data.ts";
@@ -39,10 +39,7 @@ export function entityNavigation(
   summary?: (remote: Remote, entity: Entity) => Location | undefined,
   resolveInput?: ResolveInput,
 ) {
-  const folders = () =>
-    (workspace.workspaceFolders ?? []).filter(
-      (folder) => folder.uri.scheme !== "spook" && linked(folder),
-    );
+  const folders = () => linkedFolders(linked);
   const provider = languages.registerDefinitionProvider(yamlSelector, {
     async provideDefinition(doc, position, token) {
       const remote = current();
@@ -123,10 +120,7 @@ export function entityNavigation(
         action,
       )) {
         if (location || project.data.parents(path).length > 1) return;
-        location = new Location(
-          projectUri(roots[i], path),
-          new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
-        );
+        location = projectLocation(roots[i], { path, start, end });
       }
     }
     return location && { location, current: fresh };
@@ -193,10 +187,7 @@ export function entityNavigation(
           const from = project.data.linePos(path, start);
           const to = project.data.linePos(path, end);
           if (!from || !to) return;
-          result = new Location(
-            projectUri(roots[i], path),
-            new Range(from.line - 1, from.col - 1, to.line - 1, to.col - 1),
-          );
+          result = projectLocation(roots[i], { path, start: from, end: to });
         }
       }
       return result && { location: result, current: fresh };

@@ -1,14 +1,7 @@
-import {
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isNode, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
-type Span = { start: number; end: number };
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
 
 // Home Assistant traces the validated lists, but stores the original YAML
 // configuration. A single mapping or template can stand for a one-item list,
@@ -82,11 +75,7 @@ function indexSteps(
   const ranges = new Map<string, Span>();
   if (!paths.length) return ranges;
   const wanted = new Set(paths);
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    keepSourceTokens: true,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   const root = doc.contents;
   if (
     doc.errors.length ||

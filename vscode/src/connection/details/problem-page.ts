@@ -1,15 +1,11 @@
-import { locale } from "../../i18n.ts";
-import { styles } from "../../pages/styles.ts";
+import { locale, t } from "../../i18n.ts";
+import { pageHead } from "../../pages/head.ts";
 import { escape, htmlText as local } from "../../webview-text.ts";
 
 export function problemPage(report: string) {
   const nonce = crypto.randomUUID();
   return `<!doctype html>
-<html lang="${escape(locale)}"><head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${local("Report a Problem")}</title><style nonce="${nonce}">${styles}h2 {margin-top:22px}</style></head>
+<html lang="${escape(locale)}">${pageHead({ nonce, title: t("Report a Problem"), style: "h2 {margin-top:22px}" })}
 <body><main>
 <h1>${local("Report a Problem")}</h1>
 <p>${local("This is everything that gets copied: versions, where VS Code runs, what your Spook can do and the last lines of the Spook log. It has no addresses, names, entities, states or YAML.")}</p>

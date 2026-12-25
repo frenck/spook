@@ -2,7 +2,7 @@ import type { Webview } from "vscode";
 
 import { locale } from "../../i18n.ts";
 import { drawGhost, ghostScript, type Mood } from "../../pages/ghost.ts";
-import { styles } from "../../pages/styles.ts";
+import { pageHead } from "../../pages/head.ts";
 import { escape } from "../../webview-text.ts";
 
 // What the tabs that answer a question about a home have in common: one column
@@ -43,11 +43,7 @@ export function answerPage({
   const nonce = crypto.randomUUID();
   const ghost = drawGhost(webview, moods);
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${ghost.policy}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title>
-<style nonce="${nonce}">${styles}${answerStyles}${style}</style></head>
+<html lang="${locale}">${pageHead({ nonce, title, style: answerStyles + style, policy: ghost.policy })}
 <body><main>
 <header><div class="kicker" id="home-name">${escape(home)}</div><div role="status" id="status"></div></header>
 <div class="top"><h1 id="heading" tabindex="-1"></h1>${ghost.html}</div>

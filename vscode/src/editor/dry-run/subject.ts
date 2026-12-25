@@ -6,10 +6,11 @@ import {
   window,
   workspace,
 } from "vscode";
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import {
   type ConfigurationDocument,
@@ -19,8 +20,10 @@ import {
 } from "../configuration/sections.ts";
 import { type Draft, parseDraft, parseMapping } from "../drafts/draft.ts";
 import { followAutomation } from "../simulation/follow.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Kind } from "./facts.ts";
-import { problemSpan, type Span, stepSpan } from "./lines.ts";
+import { problemSpan, stepSpan } from "./lines.ts";
 import type { Spot } from "./story.ts";
 
 type Config = Record<string, unknown>;
@@ -77,11 +80,7 @@ const isKind = (kind: string): kind is Kind =>
 
 // Where the YAML stops making sense, for a line to go to.
 function syntaxProblem(text: string) {
-  const { errors, warnings } = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const { errors, warnings } = parseYaml(text);
   return (errors[0] ?? warnings[0])?.pos[0];
 }
 
@@ -91,7 +90,7 @@ function configOf(text: string, parse: () => Config, start = 0) {
   } catch (error) {
     const at = syntaxProblem(text);
     throw new Mistake(
-      error instanceof Error ? error.message : String(error),
+      messageOf(error, String(error)),
       text,
       at === undefined ? undefined : start + at,
     );

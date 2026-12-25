@@ -1,13 +1,8 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  type Pair,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, type Pair, type YAMLMap } from "yaml";
 
 import { targetFields } from "../targets/target-position.ts";
+import { parseRaw } from "../yaml/parse.ts";
+import { untaggedText } from "../yaml/plain.ts";
 
 export type TargetField = (typeof targetFields)[number];
 
@@ -20,11 +15,6 @@ type InputSpot = {
   existing: string[];
 };
 
-function word(node: unknown) {
-  if (isScalar(node) && !node.tag && typeof node.value === "string")
-    return node.value;
-}
-
 function startsAt(node: unknown, offset: number) {
   return isScalar(node) && node.range?.[0] === offset;
 }
@@ -32,25 +22,20 @@ function startsAt(node: unknown, offset: number) {
 // The same strict parse the blueprint instance uses. Anything ambiguous
 // parses to nothing.
 function inputs(text: string) {
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseRaw(text);
   if (doc.errors.length || !isMap(doc.contents)) return [];
   const use = doc.contents.get("use_blueprint", true);
   const values = isMap(use) ? use.get("input", true) : undefined;
   if (!isMap(values)) return [];
   return values.items.flatMap((pair) => {
-    const input = word(pair.key);
+    const input = untaggedText(pair.key);
     return input ? [{ input, value: pair.value }] : [];
   });
 }
 
 function fields(map: YAMLMap) {
   return map.items.flatMap((pair: Pair) => {
-    const name = word(pair.key);
+    const name = untaggedText(pair.key);
     const field = targetFields.find((known) => known === name);
     return field ? [{ field, pair }] : [];
   });
@@ -58,7 +43,7 @@ function fields(map: YAMLMap) {
 
 function others(items: unknown[], offset: number) {
   return items.flatMap((item) =>
-    startsAt(item, offset) ? [] : (word(item) ?? []),
+    startsAt(item, offset) ? [] : (untaggedText(item) ?? []),
   );
 }
 

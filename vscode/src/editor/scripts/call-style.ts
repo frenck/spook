@@ -3,7 +3,9 @@ import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { t } from "../../i18n.ts";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
 import { isPlain } from "../yaml/plain.ts";
+import { column, type Edit } from "../yaml/spans.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";
 
@@ -11,7 +13,6 @@ type Scripts = {
   action(entity: string): string | undefined;
   entity(action: string): string | undefined;
 };
-type Change = { start: number; end: number; text: string };
 const allowed = new Set([
   "action",
   "service",
@@ -56,8 +57,8 @@ function key(map: YAMLMap, name: string) {
 }
 
 // Leave comments on removed keys as standalone comments.
-function removeLine(text: string, pos: number): Change | undefined {
-  const start = text.lastIndexOf("\n", pos - 1) + 1;
+function removeLine(text: string, pos: number): Edit | undefined {
+  const start = lineStart(text, pos);
   const end = text.indexOf("\n", pos) + 1 || text.length;
   const indent = text.slice(start, pos);
   if (!/^ *$/.test(indent)) return;
@@ -90,14 +91,13 @@ function transform(
   const call = literal(text, step.get(name, true));
   const pos = key(step, name);
   if (!call || pos === undefined) return;
-  const line = text.lastIndexOf("\n", pos - 1) + 1;
-  const end = text.indexOf("\n", pos);
+  const line = lineStart(text, pos);
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
-  const stop = end < 0 ? text.length : end - (text[end - 1] === "\r" ? 1 : 0);
+  const stop = lineEnd(text, pos);
   if (offset < line || offset > stop || call.end > stop) return;
 
   const launch = call.id === "script.turn_on";
-  const changes: Change[] = [];
+  const changes: Edit[] = [];
   let id = call.id;
   if (launch) {
     const target = step.get("target", true);
@@ -189,7 +189,7 @@ function transform(
         } else {
           changes.push(header);
           const first = args.range[0];
-          const start = text.lastIndexOf("\n", first - 1) + 1;
+          const start = lineStart(text, first);
           const end = mappingEnd(text, first, args.range[1]);
           const width = first - start - (at - header.start);
           if (width <= 0) return;
@@ -207,7 +207,7 @@ function transform(
       const end = mappingEnd(text, start, data.range[1]);
       const raw = text.slice(start, end);
       if (data.flow && raw.includes("\n")) return;
-      const indent = " ".repeat(start - text.lastIndexOf("\n", start - 1) - 1);
+      const indent = " ".repeat(column(text, start));
       changes.push({
         start,
         end,
@@ -231,7 +231,7 @@ function transform(
 }
 
 export function scriptCallFix(text: string, offset: number, scripts: Scripts) {
-  const doc = parseDocument(text, { prettyErrors: false, logLevel: "error" });
+  const doc = parseDocument(text, { prettyErrors: false });
   const root = flowRoot(doc);
   if (!root || writtenTwice(root, "action") || !isPlain(root)) return;
 
@@ -247,7 +247,6 @@ export function scriptCallFix(text: string, offset: number, scripts: Scripts) {
     }
     const updated = parseDocument(result, {
       prettyErrors: false,
-      logLevel: "error",
     });
     if (updated.errors.length || !isMap(updated.contents)) return;
     const next = [...actionSteps(updated.contents)][index];

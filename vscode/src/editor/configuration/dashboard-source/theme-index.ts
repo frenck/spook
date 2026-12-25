@@ -1,6 +1,5 @@
-import { parseDocument } from "yaml";
-
 import { partLinks } from "../../dashboards/part-links.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { themeDeclarations } from "./theme-declarations.ts";
 
 type Site = { name: string; start: number; end: number };
@@ -21,11 +20,7 @@ export function fileThemes(
     return { uses };
   }
   if (!area.startsWith("themes") && !text.includes("themes")) return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length) return;
   return { definitions: themeDeclarations(doc.contents, area, path) };
 }

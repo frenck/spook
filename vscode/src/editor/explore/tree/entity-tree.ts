@@ -10,7 +10,7 @@ import {
 import { type Away, wasState } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
-import { countText, locale, t } from "../../../i18n.ts";
+import { countText, listText, locale, t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
 import { sidebarVoice } from "../../away-notice.ts";
 import { focusedTreeItem } from "../../focused-tree-item.ts";
@@ -755,7 +755,7 @@ export function entityTree(
               ? "{0} matches the {1} filter."
               : "{0} matches the {1} filters.",
             id,
-            new Intl.ListFormat(locale).format(reasons),
+            listText(reasons),
           ),
           t("Filter Entities…"),
         );

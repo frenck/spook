@@ -1,9 +1,10 @@
-import { isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isPair, isScalar, isSeq, visit } from "yaml";
 
 import { placeholders } from "../../configuration/tags.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { entityUnderCursor } from "../../explore/entity-at.ts";
 import { validTargetId } from "../../targets/target-references.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 
 export function entityReferenceAt(
   text: string,
@@ -18,11 +19,7 @@ export function entityReferenceAt(
     if (id) return id;
   }
   if (!text.includes("entity")) return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text, { customTags: placeholders });
   if (doc.errors.length || doc.warnings.length) return;
   let result: string | undefined;
   visit(doc, {

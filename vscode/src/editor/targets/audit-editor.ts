@@ -10,6 +10,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { showFailure } from "../open-update.ts";
 import { readFiles } from "../search/home-search.ts";
@@ -70,10 +71,7 @@ export function registerAudit(
     const data = dataForHome();
     if (!remote || !data) return;
     try {
-      if (
-        !data.supportsTargets ||
-        !remote.client.result.capabilities.includes("editor.audit")
-      )
+      if (!data.supportsTargets || !can(remote, "editor.audit"))
         throw new SpookTooOld(remote, "audit");
       const result = await window.withProgress(
         {

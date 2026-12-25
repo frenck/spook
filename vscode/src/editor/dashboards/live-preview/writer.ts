@@ -11,8 +11,10 @@ import {
 
 import { mapping } from "../../../protocol/values.ts";
 import { lineStart } from "../../yaml/lines.ts";
-import { commentsIn, type Range } from "./check.ts";
-import { type Edit, joined } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { commentsIn } from "./check.ts";
+import { joined } from "./edits.ts";
 import {
   fieldLines,
   flowText,
@@ -43,11 +45,11 @@ import { pieceOf, sourcesIn } from "./sources.ts";
 export type TextChange = {
   edits: Edit[];
   // What went on purpose, and the values that somebody replaced.
-  gone: Range[];
-  replaced: Range[];
+  gone: Span[];
+  replaced: Span[];
   // What looked the same as something that went or was copied. With other text
   // in one of those by now, it could be about the wrong one.
-  guessed: Range[];
+  guessed: Span[];
 };
 
 type At = NonNullable<Part["at"]>;
@@ -67,9 +69,9 @@ export function writeChange(
   // the page has of it.
   sourceBefore: (value: unknown) => Piece | undefined,
 ): TextChange {
-  const dropped: Range[] = [];
-  const replaced: Range[] = [];
-  const guessed: Range[] = [];
+  const dropped: Span[] = [];
+  const replaced: Span[] = [];
+  const guessed: Span[] = [];
   const comments = commentsIn(text);
   const places = placesIn(text);
   const { units, placeOf } = places;

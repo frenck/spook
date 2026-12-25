@@ -2,11 +2,10 @@ import {
   Hover,
   languages,
   MarkdownString,
-  Range,
   type TextDocument,
   type Uri,
 } from "vscode";
-import { isMap, isNode, isScalar, parseDocument } from "yaml";
+import { isMap, isNode, isScalar } from "yaml";
 
 import { locale, t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
@@ -15,6 +14,9 @@ import type { HomeData } from "../home/home-data.ts";
 import type { ThingNote, ThingNotes } from "../home/thing-notes.ts";
 import type { registerTargetProblems } from "../targets/target-problems.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { compact } from "./hover-card.ts";
 
 type Resolve = ReturnType<typeof registerTargetProblems>["resolve"];
@@ -109,14 +111,10 @@ export function aliasPlace(
   if (draft.isNew || (draft.kind !== "automation" && draft.kind !== "script"))
     return;
   // Only look in the tree on a line that can be the alias of all of it.
-  const from = text.lastIndexOf("\n", offset - 1) + 1;
+  const from = lineStart(text, offset);
   if (!/^['"]?alias\b/.test(text.slice(from, from + 10))) return;
 
-  const root = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  }).contents;
+  const root = parseYaml(text).contents;
   const span = aliasSpan(root, offset);
   return span && { kind: "entity", id: draft.ref.id, ...span, own: true };
 }
@@ -186,7 +184,7 @@ export function registerNoteHover(
       if (!found || token.isCancellationRequested || !source.current()) return;
       return new Hover(
         notesMarkdown(found.notes, found.name, "own" in place && place.own),
-        new Range(doc.positionAt(place.start), doc.positionAt(place.end)),
+        rangeOf(doc, place),
       );
     },
   });

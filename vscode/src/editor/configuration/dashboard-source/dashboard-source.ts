@@ -1,5 +1,6 @@
-import { isMap, isScalar, type Node, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type Node, type YAMLMap } from "yaml";
 
+import { parseRaw } from "../../yaml/parse.ts";
 import {
   configuration,
   type ProjectFiles,
@@ -84,12 +85,7 @@ function plainString(node: unknown) {
 // The `lovelace: dashboards:` mapping written out in configuration.yaml, or
 // why there is none. Parses the text once.
 function declaredDashboards(text: string): YAMLMap | DashboardSourceProblem {
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseRaw(text);
   // Duplicate keys are errors here, which is what keeps the lookup exact.
   if (doc.errors.length) return "invalid-yaml";
   if (!doc.contents) return "not-declared";

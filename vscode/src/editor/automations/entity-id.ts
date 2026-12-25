@@ -1,7 +1,9 @@
-import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isScalar, isSeq, visit } from "yaml";
 
 import { sceneDefinitions } from "../navigation/entities/scenes.ts";
 import { templateDefinitions } from "../navigation/entities/templates.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 export type EntityFile = { area: string; path: string };
 
@@ -12,18 +14,14 @@ export function entityIdEdit(
   fresh: () => string | undefined,
 ) {
   if (/(?:^|\/)secrets\.ya?ml$/i.test(path)) return;
-  const start = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
+  const start = lineStart(text, offset);
   const line = text.slice(start).split(/\r?\n/, 1)[0];
   const match =
     /^( *(?:- +)?)(unique_id|id|name|default_entity_id):(?= |$)/.exec(line);
   if (!match || / #/.test(line.slice(0, offset - start + 1))) return;
   const at = start + match[1].length;
   const field = match[2];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length) return;
   let edit: { offset: number; text: string } | undefined;
   visit(doc, {

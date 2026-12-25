@@ -1,6 +1,7 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
 import { t } from "../../i18n.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { documentText } from "../yaml/write.ts";
 import { type DocumentKind, parseDraft } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
@@ -13,7 +14,7 @@ export function mergeYaml(
 ) {
   const edits = editsBetween(parseDraft(text, kind), resolved);
   if (!edits.length) return text;
-  const document = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const document = parseYaml(text);
   for (const edit of edits) {
     if ("order" in edit) {
       const node = document.getIn(edit.path, true);

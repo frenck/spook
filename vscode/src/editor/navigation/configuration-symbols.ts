@@ -6,7 +6,6 @@ import {
   isSeq,
   LineCounter,
   type Node,
-  parseDocument,
   type Scalar,
   visit,
 } from "yaml";
@@ -21,6 +20,7 @@ import { referenceRoles, rolesInMap } from "../search/reference-roles.ts";
 import { entityTokens } from "../search/search-matches.ts";
 import { tags } from "../templates/tags.ts";
 import { decodeScalar } from "../templates/template-position.ts";
+import { parseRaw, type YamlDocument } from "../yaml/parse.ts";
 import { collectScriptLinks } from "./script-links.ts";
 
 const entityFields = new Set([
@@ -91,13 +91,7 @@ export function configurationIndex(
       : domain === "packages" || /automation|script|packages/.test(text);
   if (!flow && !/[a-z0-9_]\.[a-z0-9_]/.test(text)) return result;
   // IDs such as 0012 are strings. Never resolve a reference to find a label.
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    lineCounter: lines,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseRaw(text, { lineCounter: lines });
   if (doc.errors.length) return result;
   collectEntities(doc, text, entities);
   // Store offsets and labels only. Reuse the syntax tree while it is live.
@@ -259,7 +253,7 @@ function* templateEntities(text: string, node: Scalar): Generator<EntityLink> {
 }
 
 function collectEntities(
-  doc: ReturnType<typeof parseDocument>,
+  doc: YamlDocument,
   text: string,
   entities: EntityLink[],
 ) {

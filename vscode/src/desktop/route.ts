@@ -1,5 +1,6 @@
 import type { ConnectionProbe } from "../connection/diagnosis.ts";
 import { type Address, loopback } from "../connection/home.ts";
+import { CodedError } from "../protocol/values.ts";
 import { allowsHTTP, type Saved } from "./homes.ts";
 
 // A home that is near answers well before the next one gets its turn.
@@ -72,9 +73,7 @@ export function answering(
           probe(address, stop).then(
             (result) => {
               if (result !== "upgraded")
-                failures[index] = Object.assign(new Error(), {
-                  code: "disconnected",
-                });
+                failures[index] = new CodedError("disconnected");
               heard(address, result === "upgraded");
             },
             (error: unknown) => {

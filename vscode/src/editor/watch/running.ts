@@ -1,4 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
+import { errorCode } from "../../protocol/values.ts";
 import type { Answer } from "../templates/answer.ts";
 import { followTemplate, rest } from "../templates/follow.ts";
 import { watchResult } from "./result.ts";
@@ -52,10 +53,7 @@ function heaviness(answer: Answer, long: boolean): Running["heavy"] {
 }
 
 function lost(answer: Answer) {
-  return (
-    "refused" in answer &&
-    (answer.refused as { code?: string } | undefined)?.code === "disconnected"
-  );
+  return "refused" in answer && errorCode(answer.refused) === "disconnected";
 }
 
 export function templateRunner(changed: () => void) {

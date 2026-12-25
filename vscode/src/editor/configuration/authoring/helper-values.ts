@@ -1,5 +1,6 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
 import type { Section } from "./types.ts";
 
 const flags = ["true", "false"];
@@ -45,7 +46,7 @@ export function helperValues(
   { text, node, named, domain }: Section,
   offset: number,
 ) {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const match = /^ *(\w+): +(["']?)((?:[\w-][\w -]*)?)$/.exec(
     text.slice(line, offset),
   );
@@ -77,9 +78,8 @@ export function helperValues(
   const value = pair?.value;
   if (!isScalar(value) || value.tag || value.anchor || !value.range) return;
   const end = offset + (quote && text[offset] === quote ? 1 : 0);
-  const newline = text.indexOf("\n", end);
-  const tail = text.slice(end, newline < 0 ? text.length : newline);
-  if (!/^(?: +#.*| *)\r?$/.test(tail)) return;
+  const tail = text.slice(end, lineEnd(text, end));
+  if (!/^(?: +#.*| *)$/.test(tail)) return;
   if (value.range[0] === value.range[1] && !quote) {
     if (start !== offset || value.range[0] < start) return;
   } else if (value.range[0] !== start || value.range[1] !== end) return;

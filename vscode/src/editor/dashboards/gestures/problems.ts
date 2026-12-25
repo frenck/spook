@@ -2,9 +2,10 @@ import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { typo } from "../../validation/input-schema.ts";
+import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
+import { isPlain } from "../../yaml/plain.ts";
 import { textRange } from "../../yaml/text-range.ts";
 import { dashboardActions } from "../dashboard-position.ts";
-import { isWrittenOut, parseDashboard } from "../reference-source.ts";
 import { gestureAction, gestureActions } from "./catalog.ts";
 
 type GestureProblem = {
@@ -38,13 +39,13 @@ function required(row: YAMLMap, action: string) {
 
 export function gestureProblems(
   text: string,
-  parsed?: ReturnType<typeof parseDashboard>,
+  parsed?: YamlDocument,
 ): GestureProblem[] {
   if (!text.includes("_action")) return [];
-  const doc = parsed ?? parseDashboard(text);
+  const doc = parsed ?? parseYaml(text);
   const root = doc.contents;
   if (!isMap(root) || doc.errors.length || doc.warnings.length) return [];
-  if (!isWrittenOut(doc)) return [];
+  if (!isPlain(doc)) return [];
 
   const problems: GestureProblem[] = [];
   for (const row of dashboardActions(root, true)) {

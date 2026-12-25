@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq, Pair, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { column } from "../../yaml/spans.ts";
 import { cardAt, matchesDashboardYaml, span, viewLayout } from "./cards.ts";
 
 type Source = NonNullable<ReturnType<typeof cardAt>>;
@@ -37,10 +39,6 @@ function remove(
     return { start, end: end + eol.length, value: "" };
   if (end === text.length && text.slice(start - eol.length, start) === eol)
     return { start: start - eol.length, end, value: "" };
-}
-
-function column(text: string, start: number) {
-  return start - text.lastIndexOf("\n", start - 1) - 1;
 }
 
 function append(text: string, owner: YAMLMap, source: Source, eol: string) {
@@ -89,7 +87,7 @@ function append(text: string, owner: YAMLMap, source: Source, eol: string) {
     if (isSeq(cards) && !/^\[ *\]$/.test(text.slice(from, to))) return;
     const between = text.slice(key.range[1], from);
     if (isSeq(cards) && between.includes("\n")) {
-      const line = text.lastIndexOf("\n", from - 1) + 1;
+      const line = lineStart(text, from);
       if (!/^ *$/.test(text.slice(line, from))) return;
       start = line;
       indent = from - line;
@@ -98,9 +96,7 @@ function append(text: string, owner: YAMLMap, source: Source, eol: string) {
     } else {
       if (!/^ *: *$/.test(between)) return;
       start = key.range[1] + between.indexOf(":") + 1;
-      end = text.indexOf("\n", to);
-      if (end === -1) end = text.length;
-      else if (text[end - 1] === "\r") end--;
+      end = lineEnd(text, to);
       prefix = text.slice(isScalar(cards) ? start : to, end) + eol;
       indent = column(text, key.range[0]) + 2;
     }

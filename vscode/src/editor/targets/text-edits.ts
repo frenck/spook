@@ -1,16 +1,3 @@
-export type TextEdit = { start: number; end: number; text: string };
-
-// The edits have to be in the order of the text.
-export function appliedText(text: string, edits: readonly TextEdit[]) {
-  let result = "";
-  let position = 0;
-  for (const edit of edits) {
-    result += text.slice(position, edit.start) + edit.text;
-    position = edit.end;
-  }
-  return result + text.slice(position);
-}
-
 // How often a text names this, and not something longer with this in it. What
 // can be part of a longer name is up to whoever asks.
 export function mentions(text: string, id: string, partOfName: RegExp) {

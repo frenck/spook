@@ -1,8 +1,9 @@
-import { isMap, parseDocument, type YAMLMap } from "yaml";
+import { isMap, type YAMLMap } from "yaml";
 
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { targetsInMap } from "../targets/target-references.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 type Role = "Trigger" | "Condition" | "Action";
 
@@ -36,7 +37,7 @@ export function referenceRoles(
   kind: DocumentKind,
   id?: string,
 ): Map<number, string> {
-  const doc = parseDocument(text, { stringKeys: true, logLevel: "error" });
+  const doc = parseYaml(text);
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
     return new Map();
   return rolesInMap(text, kind, doc.contents, id);

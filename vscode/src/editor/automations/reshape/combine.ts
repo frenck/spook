@@ -1,7 +1,9 @@
 import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
+import { isEntityId } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
 import { rowLines, type Rows } from "../../yaml/selected-rows.ts";
+import { column } from "../../yaml/spans.ts";
 import type { Reshaped } from "./plan.ts";
 
 type Plain = {
@@ -54,10 +56,7 @@ function plainAction(text: string, row: unknown): Plain | undefined {
   const entities = isSeq(value)
     ? value.toJSON()
     : [row.getIn(["target", "entity_id"])];
-  const ids = entities.filter(
-    (id: unknown): id is string =>
-      typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id),
-  );
+  const ids = entities.filter(isEntityId);
   if (!ids.length || ids.length !== entities.length) return;
 
   const range = isSeq(value) || isScalar(value) ? value.range : undefined;
@@ -74,7 +73,7 @@ function plainAction(text: string, row: unknown): Plain | undefined {
     ids,
     from: from - lines.start,
     to: to - lines.start,
-    indent: from - (text.lastIndexOf("\n", from - 1) + 1),
+    indent: column(text, from),
     text: own,
   };
 }

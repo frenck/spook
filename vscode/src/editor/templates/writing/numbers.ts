@@ -1,7 +1,6 @@
 import type { CompletionSource } from "../../completion/source.ts";
+import type { Edit } from "../../yaml/spans.ts";
 import { templateAround, templatePosition } from "../source.ts";
-
-type NumberEdit = { start: number; end: number; text: string };
 
 const quote = String.raw`(?:\\?"|''?)`;
 const state = String.raw`states\(\s*${quote}[a-z0-9_]+\.[a-z0-9_]+${quote}\s*\)`;
@@ -34,9 +33,9 @@ export function comparesNumber(line: string) {
 export function numberComparisons(
   source: Pick<CompletionSource, "text" | "jinja">,
   span: { start: number; end: number },
-): NumberEdit[] {
+): Edit[] {
   const line = source.text.slice(span.start, span.end);
-  const edits: NumberEdit[] = [];
+  const edits: Edit[] = [];
   for (const match of comparisons(line)) {
     const [whole, before = "", value] = match;
     const from = span.start + match.index;

@@ -50,6 +50,7 @@ const hooks = registerHooks({
         name !== "../too-old.ts" &&
         name !== "../targets/names/place.ts" &&
         name !== "../hover/attribute-link.ts" &&
+        name !== "../../protocol/capabilities.ts" &&
         name !== "../../protocol/values.ts" &&
         name !== "../scripts/identities.ts" &&
         name !== "../workspace/ownership.ts" &&

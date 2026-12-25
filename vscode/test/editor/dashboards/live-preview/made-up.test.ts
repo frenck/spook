@@ -6,12 +6,10 @@ import { openSync, writeSync } from "node:fs";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 
-import {
-  applyEdits,
-  type Edit,
-} from "../../../../src/editor/dashboards/live-preview/edits.ts";
 import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import { draftVersions } from "../../../../src/editor/dashboards/live-preview/versions.ts";
+import type { Edit } from "../../../../src/editor/yaml/spans.ts";
+import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
 import {
   asShown,
   at,

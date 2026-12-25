@@ -13,6 +13,7 @@ import { actionMetadata } from "../../home/action-catalog.ts";
 import { readableKey } from "../../home/domain-names.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { entityMatch } from "../../targets/entity-filter.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { fold } from "../target-blocks.ts";
 import { type TargetSlot, targetSlot } from "../target-slot.ts";
 import type { Named } from "./named.ts";
@@ -69,7 +70,7 @@ export function spokenStep(
 ): Spoken | undefined {
   const { text, start } = source;
   const cursor = offset - start;
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const line = lineStart(text, cursor);
   const typed = spokenLine.exec(text.slice(line, cursor));
   if (!typed || !/^[ \t]*(?:\r?\n|$)/.test(text.slice(cursor))) return;
 

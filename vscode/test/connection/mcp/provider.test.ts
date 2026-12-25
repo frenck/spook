@@ -9,13 +9,7 @@ import type { ExtensionContext } from "vscode";
 import { type Remote, Session } from "../../../src/connection/session.ts";
 import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
-import {
-  commands,
-  lm,
-  mcpProviderId,
-  registerMcp,
-  workspace,
-} from "./mcp-host.ts";
+import { lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
 
 type Definition = {
   label: string;
@@ -50,7 +44,6 @@ function host({
   files = {} as Record<string, string>,
   servers = undefined as unknown,
 } = {}) {
-  const contexts: boolean[] = [];
   const reads: string[] = [];
   const registered: string[] = [];
   const configuration = new Set<() => void>();
@@ -59,14 +52,6 @@ function host({
   let provider!: Provider;
   const subscriptions: { dispose(): void }[] = [];
 
-  commands.executeCommand = async (
-    command: string,
-    key: string,
-    value: boolean,
-  ) => {
-    if (command === "setContext" && key === "spook.mcpEnabled")
-      contexts.push(value);
-  };
   lm.registerMcpServerDefinitionProvider = supported
     ? (id: string, given: Provider) => {
         registered.push(id);
@@ -139,13 +124,11 @@ function host({
   return {
     status,
     events,
-    contexts,
     reads,
     registered,
     changes,
     settings,
     update,
-    context: () => contexts.at(-1),
     provider: () => provider,
     definitions: () => provider.provideMcpServerDefinitions(),
     connect(next?: Remote) {
@@ -171,7 +154,6 @@ test("register one provider and offer nothing before a home connects", async () 
 
   assert.deepEqual(mcp.registered, [mcpProviderId]);
   assert.deepEqual(await mcp.definitions(), []);
-  assert.deepEqual(mcp.contexts, [false]);
 });
 
 test("offer the endpoint of the connected home, without credentials", async () => {
@@ -186,7 +168,6 @@ test("offer the endpoint of the connected home, without credentials", async () =
   assert.equal(definition.uri.toString(), "https://home.example.org/api/mcp");
   assert.equal(definition.headers, undefined);
   assert.equal(definition.version, "2026.12.1+1.0.0");
-  assert.equal(mcp.context(), true);
   assert.equal(mcp.changes.length, 1);
 });
 
@@ -210,7 +191,6 @@ test("clear on disconnect, replace on switch and ignore repeats", async () => {
   mcp.connect(undefined);
   assert.deepEqual(await mcp.definitions(), []);
   await tick();
-  assert.equal(mcp.context(), false);
   assert.equal(mcp.changes.length, 3);
 });
 
@@ -226,7 +206,6 @@ test("offer nothing for addresses an agent should not use", async () => {
     mcp.connect(remote(home, "Home", version));
     assert.deepEqual(await mcp.definitions(), [], home);
     await tick();
-    assert.equal(mcp.context(), false, home);
   }
 
   const loopback = host();
@@ -243,7 +222,6 @@ test("wait for workspace trust", async () => {
   mcp.grantTrust();
   assert.equal((await mcp.definitions()).length, 1);
   await tick();
-  assert.equal(mcp.context(), true);
   assert.equal(mcp.changes.length, 2);
 });
 
@@ -258,7 +236,6 @@ test("follow the setting while connected", async () => {
   mcp.setEnabled(false);
   assert.deepEqual(await mcp.definitions(), []);
   await tick();
-  assert.equal(mcp.context(), false);
 });
 
 test("MCP discovery and startup leave workspace secrets out of the agent definition", async () => {
@@ -287,7 +264,7 @@ test("MCP discovery and startup leave workspace secrets out of the agent definit
   assert.equal(resolved.uri.toString(), "https://home.example.org/api/mcp");
   assert.equal(resolved.headers, undefined);
   assert.deepEqual(new Set(mcp.reads), new Set([config]));
-  assert.ok(!JSON.stringify([resolved, mcp.contexts]).includes(sentinel));
+  assert.ok(!JSON.stringify(resolved).includes(sentinel));
   mcp.dispose();
 });
 
@@ -332,9 +309,7 @@ test("enabling MCP with an unsaved secrets.yaml tab publishes only the server ad
     { type: "config_entries/subscribe", fields: { type_filter: ["service"] } },
   ]);
   assert.equal(reads, 0);
-  assert.ok(
-    !JSON.stringify([offered, resolved, mcp.contexts]).includes(sentinel),
-  );
+  assert.ok(!JSON.stringify([offered, resolved]).includes(sentinel));
 });
 
 test("leave a server that is already configured by hand", async () => {
@@ -365,12 +340,10 @@ test("leave a server that is already configured by hand", async () => {
 test("do nothing where the editor has no MCP support", async () => {
   const mcp = host({ supported: false });
 
-  assert.deepEqual(mcp.registered, []);
   mcp.connect(remote("https://home.example.org"));
   mcp.connect(undefined);
   await tick();
-
-  assert.equal(mcp.context(), false);
+  assert.deepEqual(mcp.registered, []);
 });
 
 test("refuse to start a server for a connection that moved on", async () => {
@@ -407,14 +380,12 @@ test("refuse to start a server for a connection that moved on", async () => {
   );
 });
 
-test("stop offering and clear the context on dispose", async () => {
+test("stop offering on dispose", async () => {
   const mcp = host();
   mcp.connect(remote("https://home.example.org"));
-  await tick();
-  assert.equal(mcp.context(), true);
+  assert.equal((await mcp.definitions()).length, 1);
 
   mcp.dispose();
-  assert.equal(mcp.context(), false);
   assert.ok(mcp.registered.includes("disposed"));
 
   const count = mcp.changes.length;
@@ -612,7 +583,6 @@ test("workspace MCP file and folder changes keep status and published definition
     mcp.events.get(event)!();
     assert.equal(await mcp.status(), offered ? "offered" : "duplicate");
     assert.equal((await mcp.definitions()).length, offered ? 1 : 0);
-    assert.equal(mcp.context(), offered);
   }
   files[path] = duplicate;
   await check("create", false);
@@ -684,7 +654,6 @@ test("MCP workspace events cannot bypass the account switch pause or republish a
   mcp.setEnabled(true);
   t.mock.timers.tick(1999);
   assert.deepEqual(await mcp.definitions(), []);
-  assert.equal(mcp.context(), false);
   t.mock.timers.tick(1);
   assert.equal((await mcp.definitions()).length, 1);
   connect();
@@ -692,7 +661,6 @@ test("MCP workspace events cannot bypass the account switch pause or republish a
   const changes = mcp.changes.length;
   t.mock.timers.tick(2000);
   assert.equal(mcp.changes.length, changes);
-  assert.equal(mcp.context(), false);
 });
 
 test("desktop proxy failure never publishes the unauthenticated home", async () => {

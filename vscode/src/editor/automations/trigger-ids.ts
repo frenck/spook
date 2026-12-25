@@ -1,13 +1,6 @@
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isAlias, isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
+import { parseYaml } from "../yaml/parse.ts";
 import { actionName, actionSteps, automationSlots } from "./automation-rows.ts";
 
 export type TriggerId = {
@@ -120,7 +113,7 @@ function shadowsTrigger(row: YAMLMap) {
 }
 
 export function triggerIds(text: string): TriggerId[] | undefined {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parseYaml(text);
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   return mappedTriggerIds(root);

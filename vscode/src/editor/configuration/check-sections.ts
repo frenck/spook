@@ -1,5 +1,6 @@
 import { isAlias, isMap, isScalar, visit, type YAMLMap } from "yaml";
 
+import { isPlain } from "../yaml/plain.ts";
 import { possibleCredential } from "./credentials.ts";
 import {
   type ConfigurationDocument,
@@ -33,21 +34,8 @@ export function checkSections(doc: ConfigurationDocument, sections: Section[]) {
       if (!isMap(node)) return;
       const section = roots.get(node);
       if (!section) return;
-      let safe = true;
-      visit(node, {
-        Node(_, child) {
-          if (
-            isAlias(child) ||
-            child.tag ||
-            child.anchor ||
-            (isMap(child) && child.has("<<"))
-          ) {
-            safe = false;
-            return visit.BREAK;
-          }
-        },
-      });
-      if (safe && !possibleCredential(section.text)) result.push(section);
+      if (isPlain(node) && !possibleCredential(section.text))
+        result.push(section);
       return visit.SKIP;
     },
     Pair(_, pair) {

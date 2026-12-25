@@ -1,27 +1,17 @@
-import {
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  type Node,
-  parseDocument,
-  visit,
-} from "yaml";
+import { isMap, isNode, isScalar, isSeq, type Node, visit } from "yaml";
 
 import type { DocumentKind } from "../drafts/draft.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { flowOutline } from "../navigation/flow-outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 type Path = (string | number)[];
 type Target = { path: Path; start: number; end: number; matches?: boolean };
 
 function root(text: string) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    keepSourceTokens: true,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   let alias = false;
   visit(doc, {
@@ -190,7 +180,7 @@ export function inspectionIndex(
       refresh();
       if (!Number.isInteger(offset) || offset < 0 || offset > text.length)
         return [];
-      const line = text.lastIndexOf("\n", offset - 1) + 1;
+      const line = lineStart(text, offset);
       let first = line;
       while (text[first] === " " || text[first] === "\t") first++;
       return (

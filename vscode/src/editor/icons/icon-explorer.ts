@@ -3,7 +3,6 @@ import {
   commands,
   env,
   type ExtensionContext,
-  Range,
   Uri,
   ViewColumn,
   type WebviewPanel,
@@ -17,6 +16,7 @@ import { mapping } from "../../protocol/values.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { tooOldMessage } from "../too-old.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { gallery } from "./gallery.ts";
 import { iconPage } from "./icon-page.ts";
 import { iconPosition } from "./icon-position.ts";
@@ -152,10 +152,7 @@ export function registerIconExplorer(
         );
         return;
       }
-      const range = new Range(
-        doc.positionAt(span.start),
-        doc.positionAt(span.end),
-      );
+      const range = rangeOf(doc, span);
       // Revealing the source can hide this webview and stop its gallery.
       // Keep checking the home and exact cursor location across that transition.
       const sourceEditor = expanded

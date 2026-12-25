@@ -22,6 +22,7 @@ import {
 } from "../../connection/home-name.ts";
 import { joinedHomes } from "../../connection/joined.ts";
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import {
   type DocumentRef,
   Draft,
@@ -40,6 +41,7 @@ import {
   type TabAddress,
   validTime,
 } from "../drafts/restore.ts";
+import { openDocument } from "../open-document.ts";
 import { quotesLike } from "../yaml/write.ts";
 import { savedTexts } from "./comparisons.ts";
 import { editorText } from "./editor-text.ts";
@@ -83,6 +85,10 @@ function tellLeftBehind(drafts: TabAddress[]) {
     });
 }
 
+function tellNotUpdated() {
+  void window.showWarningMessage(t("Could not update the local draft list."));
+}
+
 // VS Code owns saving the local buffer. Only the explicit command holds a
 // reference to the editor API and can publish changes to Home Assistant.
 export function registerFiles(
@@ -100,13 +106,7 @@ export function registerFiles(
         type === FileChangeType.Created &&
         mounted.listed(uri)?.key !== storage.tab(tabKey(uri))?.key;
       if (type === FileChangeType.Deleted || replaced)
-        void storage
-          .forget(tabKey(uri))
-          .catch(() =>
-            window.showWarningMessage(
-              t("Could not update the local draft list."),
-            ),
-          );
+        void storage.forget(tabKey(uri)).catch(tellNotUpdated);
     }
     events.fire(changes);
   });
@@ -201,9 +201,7 @@ export function registerFiles(
         saved,
         () => !draft.recovery,
       )
-      .catch(() =>
-        window.showWarningMessage(t("Could not update the local draft list.")),
-      );
+      .catch(tellNotUpdated);
   }
 
   function trackSave(uri: Uri, draft: Draft) {
@@ -316,9 +314,10 @@ export function registerFiles(
     const draft = await restoreDraft(address, id, saved, api, startup).catch(
       (error) => {
         throw FileSystemError.Unavailable(
-          error instanceof Error
-            ? error.message
-            : t("Reconnect to Home Assistant to restore this tab."),
+          messageOf(
+            error,
+            t("Reconnect to Home Assistant to restore this tab."),
+          ),
         );
       },
     );
@@ -343,12 +342,6 @@ export function registerFiles(
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
     unopened.add(key, id);
-  }
-
-  function openDocument(key: string) {
-    return (workspace.textDocuments ?? []).find(
-      (doc) => !doc.isClosed && doc.uri.toString() === key,
-    );
   }
 
   function unsavedDocument(key: string) {
@@ -633,13 +626,7 @@ export function registerFiles(
     try {
       return await workspace.openTextDocument(uri);
     } catch (error) {
-      if (
-        item &&
-        files.get(key) === item &&
-        !workspace.textDocuments.some(
-          (doc) => !doc.isClosed && doc.uri.toString() === key,
-        )
-      ) {
+      if (item && files.get(key) === item && !openDocument(key)) {
         release(key);
       }
       throw error;
@@ -916,9 +903,7 @@ export function registerFiles(
     draft.text = doc.getText();
     draft.edited = Date.now();
     written.set(draft, draft.text);
-    void persist(uri, draft).catch(() =>
-      window.showWarningMessage(t("Could not update the local draft list.")),
-    );
+    void persist(uri, draft).catch(tellNotUpdated);
   }
 
   context.subscriptions.push(

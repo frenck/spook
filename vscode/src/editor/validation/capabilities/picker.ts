@@ -1,16 +1,10 @@
-import {
-  commands,
-  Range,
-  type Uri,
-  window,
-  workspace,
-  WorkspaceEdit,
-} from "vscode";
+import { commands, type Uri, window, workspace, WorkspaceEdit } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
 import { validTargetId } from "../../targets/target-references.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { calls } from "./calls.ts";
 import { replacements } from "./replacements.ts";
 
@@ -89,7 +83,7 @@ export function registerTargetPicker(resolve: ResolveSource) {
     const edit = new WorkspaceEdit();
     edit.replace(
       doc.uri,
-      new Range(doc.positionAt(first), doc.positionAt(last)),
+      rangeOf(doc, { start: first, end: last }),
       quote + selected.id + quote,
     );
     if (!(await workspace.applyEdit(edit)))

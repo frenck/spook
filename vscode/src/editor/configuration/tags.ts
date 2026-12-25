@@ -1,14 +1,6 @@
-import {
-  CST,
-  isMap,
-  isPair,
-  isScalar,
-  isSeq,
-  parseDocument,
-  Parser,
-  visit,
-} from "yaml";
+import { CST, isMap, isPair, isScalar, isSeq, Parser, visit } from "yaml";
 
+import { parseRaw } from "../yaml/parse.ts";
 import { configurationSections, forwardsSection } from "./authoring/domains.ts";
 import type { Domain } from "./paths.ts";
 
@@ -46,13 +38,16 @@ export const placeholders = referenceTags.map(({ tag }) => ({
   resolve: () => null,
 }));
 
+// Home Assistant reads yes and no as true and false, and keeps a single y or n.
+export const singleLetters = {
+  tag: "tag:yaml.org,2002:str",
+  default: true,
+  test: /^[yn]$/i,
+  resolve: (value: string) => value,
+};
+
 export function readTags(text: string, cursor?: number, container?: string) {
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    keepSourceTokens: cursor === undefined,
-    resolveKnownTags: false,
-    logLevel: "error",
-  });
+  const doc = parseRaw(text, { keepSourceTokens: cursor === undefined });
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
   const missingPaths: { start: number; end: number }[] = [];

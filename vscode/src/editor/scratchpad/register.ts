@@ -24,6 +24,7 @@ import { hoverContents } from "../hover/hover-markdown.ts";
 import { runTimestamp } from "../runs/trace-data.ts";
 import { takingItsTime } from "../taking-its-time.ts";
 import { templateHover } from "../templates/template-hover.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { isScratch, scratchScheme } from "./address.ts";
 import { scratchChecks } from "./checks.ts";
 import { example } from "./example.ts";
@@ -483,7 +484,7 @@ export function registerScratchpad(
           if (!found || token.isCancellationRequested) return;
           return new Hover(
             hoverContents(found.card, undefined, source.data),
-            new Range(doc.positionAt(found.start), doc.positionAt(found.end)),
+            rangeOf(doc, found),
           );
         },
       }),

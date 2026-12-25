@@ -20,6 +20,7 @@ import type { Joined } from "../connection/joined.ts";
 import type { Remote, SessionWatch } from "../connection/session.ts";
 import { t } from "../i18n.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
+import { CodedError } from "../protocol/values.ts";
 import {
   addressesOf,
   allowsHTTP,
@@ -78,8 +79,7 @@ function notAccepted(home: string, address: Address) {
 }
 
 // Somebody was asked, and chose not to go on. There is nothing to tell.
-const cancelled = () =>
-  Object.assign(new Error("Cancelled"), { code: "account_cancelled" });
+const cancelled = () => new CodedError("account_cancelled", "Cancelled");
 
 // Another window signed in or out in the meantime, so what was chosen does not
 // count any more.

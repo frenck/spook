@@ -1,7 +1,8 @@
-import { isAlias, isPair, isScalar, parseDocument, visit } from "yaml";
+import { isAlias, isPair, isScalar, visit } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { yamlText } from "../../yaml/write.ts";
 import { type BlueprintKind, inputsOf } from "../catalog.ts";
 import { resolvedInputs } from "../visibility.ts";
@@ -16,13 +17,11 @@ const invalid = t("Check the YAML for syntax errors or duplicate keys.");
 
 function read(text: string, definition: boolean, local: boolean) {
   if (text.length > 256_000) throw new PreviewError(tooLarge);
-  const doc = parseDocument(text, {
+  const doc = parseYaml(text, {
     // Home Assistant loads files with PyYAML. Managed drafts go through
     // parseDraft and the JSON transport instead.
     schema: local ? "yaml-1.1" : "core",
-    stringKeys: true,
     resolveKnownTags: false,
-    prettyErrors: false,
     // Preserve references separately from strings, even quoted "!input …".
     customTags: (tags) => [
       ...tags.filter(

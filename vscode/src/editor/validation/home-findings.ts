@@ -1,12 +1,13 @@
+import type { Range } from "vscode";
 import {
   Diagnostic,
   DiagnosticSeverity,
-  Range,
   Selection,
   type TextDocument,
   window,
 } from "vscode";
 
+import { rangeOf } from "../yaml/ranges.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import type { Finding } from "./validation.ts";
 
@@ -20,10 +21,7 @@ const severity = {
 // draft, or one section of a file.
 export function diagnosticFor(doc: TextDocument, finding: Finding, start = 0) {
   const item = new Diagnostic(
-    new Range(
-      doc.positionAt(start + finding.span.start),
-      doc.positionAt(start + finding.span.end),
-    ),
+    rangeOf(doc, finding.span, start),
     finding.message,
     severity[finding.severity],
   );

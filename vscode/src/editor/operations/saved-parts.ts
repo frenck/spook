@@ -1,17 +1,10 @@
-import {
-  isAlias,
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  type Node,
-  parseDocument,
-} from "yaml";
+import { isAlias, isMap, isNode, isScalar, isSeq, type Node } from "yaml";
 
 import { platformDomains } from "../configuration/authoring/integration-scopes.ts";
 import { blueprintDomain } from "../configuration/paths.ts";
 import type { Project } from "../configuration/project.ts";
 import { referenceTags } from "../configuration/tags.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { containers, reloadDomains } from "./reload-context.ts";
 import { reloadFor } from "./reloads.ts";
 
@@ -29,13 +22,10 @@ const nested = new Set(["homeassistant", "frontend"]);
 const startupOnly = new Set(["auth_providers", "auth_mfa_modules"]);
 
 function parse(text: string) {
-  return parseDocument(text, {
-    stringKeys: true,
+  return parseYaml(text, {
     // Home Assistant only warns about a key that is there twice.
     uniqueKeys: false,
     customTags: referenceTags,
-    logLevel: "error",
-    prettyErrors: false,
   });
 }
 

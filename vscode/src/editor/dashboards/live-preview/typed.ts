@@ -1,6 +1,6 @@
 import { type Document, isMap, isNode, isScalar, isSeq } from "yaml";
 
-import type { Edit } from "./edits.ts";
+import type { Edit } from "../../yaml/spans.ts";
 
 // An edit that puts back what was there before.
 export type Back = Edit & { isBack?: true };
@@ -39,24 +39,6 @@ export function moveOffset(offset: number, typed: Typed) {
     if (end <= offset) offset += text.length - (end - start);
     else if (start < offset) offset = start;
   return offset;
-}
-
-// Everything between the first and the last difference.
-export function difference(before: string, after: string): Edit {
-  const shortest = Math.min(before.length, after.length);
-  let start = 0;
-  while (start < shortest && before[start] === after[start]) start++;
-  let same = 0;
-  while (
-    same < shortest - start &&
-    before[before.length - 1 - same] === after[after.length - 1 - same]
-  )
-    same++;
-  return {
-    start,
-    end: before.length - same,
-    text: after.slice(start, after.length - same),
-  };
 }
 
 // The edits that undo these, in the text that they lead to.

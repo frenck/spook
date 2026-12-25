@@ -1,9 +1,11 @@
 import type { FoldingRange } from "vscode";
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { dashboardActions } from "./dashboard-position.ts";
 import { navigationPath } from "./dashboard-routes.ts";
 import { dashboardCards } from "./layout.ts";
@@ -127,12 +129,7 @@ export function dashboardPartIndex(text: string, root?: YAMLMap) {
     const path = breadcrumb ? breadcrumb + " › " + parent : parent;
     for (const child of item.children) visit(child, path);
   }
-  const contents =
-    root ??
-    parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-    }).contents;
+  const contents = root ?? parseYaml(text).contents;
   if (!isMap(contents)) return { parts, generated: false };
   if (contents.has("strategy")) return { parts, generated: true };
   // Associate paths by source position so skipped or malformed views cannot
@@ -170,7 +167,7 @@ export function dashboardPartIndex(text: string, root?: YAMLMap) {
 
 export function partAt(parts: DashboardPart[], text: string, offset: number) {
   // A block collection's YAML range starts after its list marker.
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const prefix = /^[ \t]*(?:-[ \t]+)?/.exec(text.slice(line))![0];
   const cursor = Math.max(offset, line + prefix.length);
   // Parents precede children, so the last match is the innermost part.

@@ -1,7 +1,8 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { placeholders } from "../../configuration/tags.ts";
 import { directScript } from "../../scripts/identities.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { actionSteps, steps } from "../automation-rows.ts";
 
 type ScriptCall = { id: string; start: number; end: number };
@@ -20,12 +21,7 @@ function* allSteps(root: YAMLMap) {
 // Every step that calls a script by its own action, by the ID of the script.
 export function calledScripts(text: string): ScriptCall[] {
   if (!text.includes("script.")) return [];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-    customTags: placeholders,
-  });
+  const doc = parseYaml(text, { customTags: placeholders });
   if (doc.errors.length || !isMap(doc.contents)) return [];
 
   const calls: ScriptCall[] = [];

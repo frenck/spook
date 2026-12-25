@@ -13,7 +13,9 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { editorError } from "../../protocol/client.ts";
+import { listenTo } from "../../protocol/events.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 import {
   type HomeWorkspace,
@@ -87,9 +89,7 @@ export function workspaceFiles(
         // The root can be listed before startup finishes. Tell Explorer when
         // negotiation adds the scene directory, even if it is still empty.
         // A transient disconnect must not signal deletion of open scene tabs.
-        const supported =
-          next.client.result.capabilities.includes("editor.files") &&
-          next.client.result.capabilities.includes("scene.open");
+        const supported = can(next, "editor.files") && can(next, "scene.open");
         if (includeScenes !== supported) {
           includeScenes = supported;
           fire([
@@ -99,17 +99,11 @@ export function workspaceFiles(
             },
           ]);
         }
-        const subscriptions = [
-          "entity_registry_updated",
-          "lovelace_updated",
-        ].map((event_type) =>
-          next.client
-            .subscribe("subscribe_events", { event_type }, invalidate)
-            .catch(() => undefined),
+        watching = listenTo(
+          next.client,
+          ["entity_registry_updated", "lovelace_updated"],
+          invalidate,
         );
-        watching = () => {
-          for (const task of subscriptions) void task.then((stop) => stop?.());
-        };
       }
     }
     invalidate();
@@ -118,11 +112,7 @@ export function workspaceFiles(
   async function catalog(): Promise<WorkspaceIndex> {
     await startup?.();
     const active = remote;
-    if (
-      !active ||
-      active.home !== folder?.home ||
-      !active.client.result.capabilities.includes("editor.files")
-    )
+    if (!active || active.home !== folder?.home || !can(active, "editor.files"))
       throw unavailable();
     if (!index || Date.now() > expires) {
       expires = Infinity;

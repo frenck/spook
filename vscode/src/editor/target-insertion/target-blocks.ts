@@ -1,6 +1,7 @@
 import { displayName } from "../../connection/home.ts";
 import { compareNames, compareText, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
+import { isEntityId } from "../../protocol/values.ts";
 import { actionSnippet } from "../actions/action-insertion.ts";
 import { actionDetails } from "../actions/action-model.ts";
 import {
@@ -145,9 +146,7 @@ export async function applicableBlocks(
   });
   if (!Array.isArray(values)) throw new Error(t("Invalid target response"));
   const ids = new Set<string>();
-  for (const id of values)
-    if (typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id))
-      ids.add(id);
+  for (const id of values) if (isEntityId(id)) ids.add(id);
   return [...ids].sort();
 }
 

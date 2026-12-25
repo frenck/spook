@@ -1,9 +1,9 @@
 import type { TextDocument, Uri } from "vscode";
-import type { parseDocument } from "yaml";
 
 import type { draftRoutes } from "../dashboards/dashboard-navigation.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import type { Draft } from "../drafts/draft.ts";
+import type { YamlDocument } from "../yaml/parse.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
 import type { CompletionSource } from "./source.ts";
 
@@ -19,7 +19,7 @@ export function referencePositions(
     doc: TextDocument,
     source: CompletionSource,
     offset: number,
-    original?: ReturnType<typeof parseDocument>,
+    original?: YamlDocument,
   ) => {
     const { text, kind, data } = source;
     if (!data && kind !== "dashboard")

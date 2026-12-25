@@ -14,8 +14,10 @@ import {
 
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { listText, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
+import { projectPath } from "../configuration/paths.ts";
 import type { Project } from "../configuration/project.ts";
 import { shorten } from "../drafts/shorten.ts";
 import { type ReloadTarget, serviceOf } from "./reloads.ts";
@@ -66,10 +68,6 @@ const attempts = 5;
 // How long a home gets to stop after somebody asked it to restart.
 const stopping = 300_000;
 const namesShown = 2;
-
-function pathIn(folder: WorkspaceFolder, uri: Uri) {
-  return uri.path.slice(folder.uri.path.replace(/\/$/, "").length + 1);
-}
 
 // Says that Home Assistant did not read a saved file yet, next to where the
 // save lands, until it did. It never reloads by itself.
@@ -138,7 +136,7 @@ export function savedReload(
     saving.delete(doc);
     const folder = home.folder(doc.uri);
     if (!folder) return;
-    const path = pathIn(folder, doc.uri);
+    const path = projectPath(folder, doc.uri);
     if (!/\.ya?ml$/i.test(path) && !isMacroFile(path)) return;
 
     const before = texts.get(doc);
@@ -179,7 +177,7 @@ export function savedReload(
 
   // Says false when the configuration changed while it was read.
   async function take(key: string, { uri, folder, before, after }: Save) {
-    const path = pathIn(folder, uri);
+    const path = projectPath(folder, uri);
     if (isMacroFile(path)) {
       files.save(key, macro(before), macro(after));
       return true;
@@ -237,11 +235,7 @@ export function savedReload(
     const visible = !!broken || !!need;
     if (visible !== waiting) {
       waiting = visible;
-      void commands.executeCommand(
-        "setContext",
-        "spook.reloadWaiting",
-        visible,
-      );
+      void setContext("spook.reloadWaiting", visible);
     }
     if (broken) return showError(Uri.parse(broken));
     if (!need) {

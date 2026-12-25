@@ -10,6 +10,7 @@ import {
 
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { CodedError } from "../../../protocol/values.ts";
 import { accessible } from "../../accessibility.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import { firstOf } from "../../first-of.ts";
@@ -76,14 +77,14 @@ export function registerCompetingEdits(
     if (!file) return;
     const remote = current();
     throw Object.assign(
-      new Error(
+      new CodedError(
+        "linked_file_dirty",
         t(
           "Home Assistant rewrites all of {0}, which has unsaved edits in a linked folder. Save or revert those edits first, then try again. Home Assistant has not written this change.",
           managedFile(draft.kind) ?? file.fileName,
         ),
       ),
       {
-        code: "linked_file_dirty",
         async review() {
           if (
             remote === current() &&

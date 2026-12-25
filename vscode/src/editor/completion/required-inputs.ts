@@ -25,6 +25,8 @@ import { rowSlots } from "../dashboards/entity-rows/slots.ts";
 import { referenceSource } from "../dashboards/reference-source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Scope } from "../home/platform-data.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { column } from "../yaml/spans.ts";
 import { selectorKind } from "./action-fields.ts";
 import type { CompletionSource } from "./source.ts";
 
@@ -169,7 +171,7 @@ async function blueprint(
   if (!data || !use || use.inputKey !== undefined) return;
   if (offset < use.start || offset > use.end) return;
 
-  const line = text.lastIndexOf("\n", use.start - 1) + 1;
+  const line = lineStart(text, use.start);
   const indent = /^( +)path: *$/.exec(text.slice(line, use.start))?.[1];
   const rest = /^(?: *| +#.*)(?=\r?(?:\n|$))/.exec(text.slice(use.end));
   if (!indent || !rest) return;
@@ -232,8 +234,8 @@ export async function inputsAfterChoice(
     const inputs = await read();
     if (!inputs?.lines.length) return;
 
-    const column = row.range[0] - text.lastIndexOf("\n", row.range[0] - 1) - 1;
-    const newline = "\n" + " ".repeat(column);
+    const indent = " ".repeat(column(text, row.range[0]));
+    const newline = "\n" + indent;
     return {
       start: value.range[1] + rest[0].length,
       snippet: inputs.lines.map((line) => newline + line).join(""),

@@ -10,6 +10,7 @@ import {
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Missing } from "../targets/ignore/missing.ts";
+import { lineStart } from "../yaml/lines.ts";
 import { typo } from "./input-schema.ts";
 import { insertion } from "./required-inputs.ts";
 import { type ResponseIssue, responseIssue } from "./response-issues.ts";
@@ -197,7 +198,7 @@ export function responseEdit(
       !/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(value.value)
     )
       return;
-    const start = text.lastIndexOf("\n", issue.start - 1) + 1;
+    const start = lineStart(text, issue.start);
     const end = value.range[1];
     if (
       !/^ *$/.test(text.slice(start, issue.start)) ||

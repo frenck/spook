@@ -3,6 +3,7 @@ import { ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
 import { type Away, wasState } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { canCreate } from "../drafts/create.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { activityText, lastRunText } from "./activity.ts";
@@ -158,10 +159,7 @@ async function categoryRow(
 async function rootRow(node: Root, { filtered, resolveIcon }: Look) {
   const item = folderItem(node.label, filtered || !!node.hint);
   item.id = (filtered ? "filtered/" : "") + node.kind;
-  if (
-    node.kind !== "scene" ||
-    node.remote.client.result.capabilities.includes("scene.create")
-  )
+  if (node.kind !== "scene" || can(node.remote, "scene.create"))
     item.contextValue = `spook.${node.kind}Folder`;
   item.description = node.unavailable
     ? t("Unavailable · Refresh to retry")

@@ -4,7 +4,7 @@ import { displayName } from "../../../connection/home.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { errorCode, mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { chooseDocumentIcon } from "../../icons/icon-picker.ts";
 import { showFailure } from "../../open-update.ts";
@@ -131,25 +131,24 @@ export function registerFolderEdits(
         value,
       });
     } catch (error) {
-      if (mapping(error)) {
-        if (error.code === "conflict") throw new Error(changed);
-        if (error.code === "not_editable" && change === "delete")
-          throw new Error(nonempty);
-        if (error.code === "invalid_config" && change === "rename")
-          throw new Error(
-            t("Choose a valid folder name that is not already in use."),
-          );
-        if (
-          [
-            "invalid_config",
-            "unauthorized",
-            "not_editable",
-            "negotiation_required",
-            "storage_error",
-          ].includes(String(error.code))
-        )
-          throw error;
-      }
+      const code = errorCode(error);
+      if (code === "conflict") throw new Error(changed);
+      if (code === "not_editable" && change === "delete")
+        throw new Error(nonempty);
+      if (code === "invalid_config" && change === "rename")
+        throw new Error(
+          t("Choose a valid folder name that is not already in use."),
+        );
+      if (
+        [
+          "invalid_config",
+          "unauthorized",
+          "not_editable",
+          "negotiation_required",
+          "storage_error",
+        ].includes(code ?? "")
+      )
+        throw error;
       throw unconfirmed;
     }
     if (

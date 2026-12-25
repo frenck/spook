@@ -4,17 +4,18 @@ import {
   Disposable,
   languages,
   ParameterInformation,
-  Range,
   SignatureHelp,
   SignatureInformation,
   SnippetString,
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { cards, showCard } from "../completion/render-suggestions.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { visibleVariables } from "../variables/template-scope.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { argumentChoices } from "./arguments/choices.ts";
 import { helperCard } from "./documentation/helpers.ts";
 import { memberCard, members } from "./members/catalog.ts";
@@ -82,11 +83,6 @@ async function completions(data: HomeData, cursor: Cursor, text: string) {
 }
 
 export function registerTemplateHelp(resolve: ResolveSource) {
-  // Construct rich cards only for the item VS Code actually displays.
-  const cards = new WeakMap<
-    CompletionItem,
-    () => ReturnType<typeof cardMarkdown>
-  >();
   const completion = languages.registerCompletionItemProvider(
     templateSelector,
     {
@@ -168,18 +164,11 @@ export function registerTemplateHelp(resolve: ResolveSource) {
           }
         }
         if (token.isCancellationRequested || !source.current()) return;
-        const range = new Range(
-          doc.positionAt(start + cursor.start),
-          doc.positionAt(start + cursor.end),
-        );
+        const range = rangeOf(doc, cursor, start);
         for (const item of items) item.range = range;
         return items;
       },
-      resolveCompletionItem(item) {
-        const card = cards.get(item);
-        if (card) item.documentation = card();
-        return item;
-      },
+      resolveCompletionItem: showCard,
     },
     ".",
     "{",

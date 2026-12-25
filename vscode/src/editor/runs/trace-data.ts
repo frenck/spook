@@ -1,4 +1,4 @@
-import { mapping } from "../../protocol/values.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 import { type HomeClock, homeFormat } from "../home-time.ts";
 import { elapsedDuration } from "./elapsed.ts";
 import { durationLabel } from "./presentation.ts";
@@ -94,7 +94,7 @@ export function timestamp(value: unknown) {
 function abortedBy(trace: Data) {
   const ran = Object.entries(trace)
     .flatMap(([path, entries]) =>
-      (Array.isArray(entries) ? entries : []).filter(mapping).map((entry) => ({
+      mappings(entries).map((entry) => ({
         path,
         time: timestamp(entry.timestamp) ?? 0,
         error: typeof entry.error === "string",

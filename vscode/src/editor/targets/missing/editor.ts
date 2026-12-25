@@ -1,7 +1,6 @@
 import {
   commands,
   type ExtensionContext,
-  Range,
   type TextDocument,
   type Uri,
   type ViewColumn,
@@ -11,7 +10,10 @@ import {
 } from "vscode";
 
 import { countText, listText, t } from "../../../i18n.ts";
+import { messageOf } from "../../../protocol/values.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
+import { applyEdits } from "../../yaml/spans.ts";
 import type { TargetSource } from "../target-fixes.ts";
 import {
   availableReplacement,
@@ -19,7 +21,6 @@ import {
   type Inventory,
 } from "../target-health.ts";
 import { checkReplaceable } from "../target-repairs.ts";
-import { appliedText } from "../text-edits.ts";
 import { otherMentions, type Replacement, replacementEdits } from "./edits.ts";
 import { catalogsFor, fitsWhereUsed } from "./fits.ts";
 import {
@@ -263,7 +264,7 @@ export function registerMissingReplacement(
       const replacements = chosen(found.items, choices);
       if (!replacements.length) return nothingMissing();
       const edits = replacementEdits(page.text, replacements);
-      const next = appliedText(page.text, edits);
+      const next = applyEdits(page.text, edits);
       checkReplaceable(next, page.kind);
 
       // Somebody can look at another file while a question is open.
@@ -315,12 +316,8 @@ export function registerMissingReplacement(
       }
 
       const edit = new WorkspaceEdit();
-      for (const { start, end, text } of edits)
-        edit.replace(
-          doc.uri,
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          text,
-        );
+      for (const change of edits)
+        edit.replace(doc.uri, rangeOf(doc, change), change.text);
       if (!(await workspace.applyEdit(edit)))
         throw new Error(t("VS Code could not apply the reviewed changes."));
       return true;
@@ -365,12 +362,7 @@ export function registerMissingReplacement(
     try {
       if (!(await replace(session))) stopped(session);
     } catch (error) {
-      stopped(
-        session,
-        error instanceof Error
-          ? error.message
-          : t("Could not change this target."),
-      );
+      stopped(session, messageOf(error, t("Could not change this target.")));
     } finally {
       running = false;
     }

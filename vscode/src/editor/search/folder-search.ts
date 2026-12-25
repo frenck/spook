@@ -6,6 +6,7 @@ import {
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
+import { can } from "../../protocol/capabilities.ts";
 import {
   type FolderMatch,
   searchFolder,
@@ -25,8 +26,7 @@ export type FolderResults = {
   failed?: boolean;
 };
 
-export const searchesFolder = (remote: Remote) =>
-  remote.client.result.capabilities.includes("editor.folder");
+export const searchesFolder = (remote: Remote) => can(remote, "editor.folder");
 
 // The list has room for this many out of one open file.
 const mostOpen = 50;

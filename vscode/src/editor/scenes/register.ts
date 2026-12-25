@@ -4,7 +4,6 @@ import {
   commands,
   type ExtensionContext,
   languages,
-  Range,
   type TextDocument,
   type Uri,
   window,
@@ -19,6 +18,7 @@ import type { Draft } from "../drafts/draft.ts";
 import { draftTitle } from "../workspace/changes/title.ts";
 import { reportError } from "../workspace/document-commands.ts";
 import { registerPreviews } from "../yaml/diff-preview.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { entityAt, entryEdit } from "./entry.ts";
 import { leftOut } from "./left-out.ts";
 import {
@@ -117,10 +117,7 @@ export function registerSceneRoom(
     const applied =
       change &&
       (await editor.edit((edit) =>
-        edit.replace(
-          new Range(doc.positionAt(change.start), doc.positionAt(change.end)),
-          change.text,
-        ),
+        edit.replace(rangeOf(doc, change), change.text),
       ));
     if (!applied)
       throw new Error(t("Could not apply the captured states. Try again."));

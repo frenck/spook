@@ -1,5 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { documentItems } from "../drafts/api.ts";
 import { canCreate } from "../drafts/create.ts";
 import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
@@ -71,7 +72,7 @@ function sourceDetail(
     return t("Generated · No saved YAML · View in Home Assistant");
   if (dashboardSource === "unverified")
     return t("Dashboard source unverified · Check on open");
-  const editable = remote.client.result.capabilities.includes(kind + ".save");
+  const editable = can(remote, `${kind}.save`);
   if (dashboardSource === "strategy")
     return editable
       ? t(
@@ -99,15 +100,12 @@ export async function documentCatalog(
 ) {
   const { client } = remote;
   const kinds = (Object.keys(names) as DocumentKind[]).filter(
-    (kind) =>
-      (!only || kind === only) &&
-      client.result.capabilities.includes(kind + ".open"),
+    (kind) => (!only || kind === only) && can({ client }, `${kind}.open`),
   );
   if (!kinds.length) throw new SpookTooOld(remote, "open");
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
-  const verify =
-    wantDashboards && client.result.capabilities.includes("dashboard.sources");
+  const verify = wantDashboards && can({ client }, "dashboard.sources");
   const [states, dashboards, owners, sources] = await Promise.allSettled([
     wantEntities ? client.request("get_states") : [],
     wantDashboards ? client.request("lovelace/dashboards/list") : [],

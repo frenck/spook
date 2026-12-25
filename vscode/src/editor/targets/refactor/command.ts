@@ -10,6 +10,7 @@ import {
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { countText, t } from "../../../i18n.ts";
+import { messageOf } from "../../../protocol/values.ts";
 import type { registerLinkedEditor } from "../../configuration/linked-editor.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
 import { tellTooOld } from "../../open-update.ts";
@@ -17,6 +18,7 @@ import type { registerSearch } from "../../search/search-editor.ts";
 import { SpookTooOld } from "../../too-old.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
 import { registerPreviews } from "../../yaml/diff-preview.ts";
+import { applyEdits } from "../../yaml/spans.ts";
 import {
   availableReplacement,
   type Inventory,
@@ -24,7 +26,6 @@ import {
 } from "../target-health.ts";
 import { pickReplacement } from "../target-picker.ts";
 import type { registerTargetProblems } from "../target-problems.ts";
-import { appliedText } from "../text-edits.ts";
 import { applyChanges } from "./apply.ts";
 import { managedFiles, type Proposal, proposals } from "./changes.ts";
 import { linkedFiles } from "./linked.ts";
@@ -155,7 +156,7 @@ export function registerReplacement(
         previews.show(
           `${ref.id} → ${pick.id} · ${file.label}`,
           file.text,
-          appliedText(file.text, file.changes),
+          applyEdits(file.text, file.changes),
         ),
       current,
     );
@@ -237,9 +238,7 @@ export function registerReplacement(
             return;
           }
           void window.showWarningMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not replace targets."),
+            messageOf(error, t("Could not replace targets.")),
           );
         } finally {
           running = false;

@@ -1,7 +1,9 @@
-import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
+import { isMap, isScalar } from "yaml";
 
 import { displayName } from "../../../connection/home.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { isPlain } from "../../yaml/plain.ts";
 
 export const maxTitleSourceLength = 256_000;
 
@@ -18,11 +20,7 @@ export function draftTitle(
 ): string | undefined {
   if (!text || text.length > maxTitleSourceLength) return;
   try {
-    const doc = parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "error",
-    });
+    const doc = parseYaml(text);
     const root = doc.contents;
     if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
     const value = root.get(nameField(kind), true);
@@ -40,21 +38,7 @@ export function draftTitle(
       )
     )
       return;
-    let unsafe = false;
-    visit(doc, {
-      Node(_, node) {
-        if (
-          isAlias(node) ||
-          node.anchor ||
-          node.tag ||
-          (isMap(node) && node.has("<<"))
-        ) {
-          unsafe = true;
-          return visit.BREAK;
-        }
-      },
-    });
-    if (unsafe) return;
+    if (!isPlain(doc)) return;
     const title = displayName(value.value, "");
     if (title && !title.includes("$(")) return title;
   } catch {

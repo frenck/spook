@@ -1,12 +1,13 @@
-import { commands, languages, Location, Range, window } from "vscode";
+import type { Location } from "vscode";
+import { commands, languages, window } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 import type { Link } from "../project.ts";
+import { projectLocation } from "../project-location.ts";
 import {
   type configurationProjects,
   type ConfigurationSource,
-  projectUri,
 } from "../workspace.ts";
 
 function includingFiles(source: ConfigurationSource, targets: string[]) {
@@ -24,12 +25,7 @@ function includingFiles(source: ConfigurationSource, targets: string[]) {
       const start = data.linePos(path, link.start);
       const end = data.linePos(path, link.end);
       if (!start?.line || !end?.line) continue;
-      locations.push(
-        new Location(
-          projectUri(folder, path),
-          new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
-        ),
-      );
+      locations.push(projectLocation(folder, { path, start, end }));
     }
   }
   return locations;

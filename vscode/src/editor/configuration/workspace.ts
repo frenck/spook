@@ -9,7 +9,8 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
-import { configuration, type Entry } from "./paths.ts";
+import { openDocument } from "../open-document.ts";
+import { configuration, type Entry, projectPath } from "./paths.ts";
 import {
   type Link,
   type ParsedFile,
@@ -38,12 +39,15 @@ export function folderOf(uri: Uri) {
     return folder;
 }
 
-function projectPath(folder: WorkspaceFolder, uri: Uri) {
-  return uri.path.slice(folder.uri.path.replace(/\/$/, "").length + 1);
-}
-
 export function projectUri(folder: WorkspaceFolder, path: string) {
   return Uri.joinPath(folder.uri, ...path.split("/"));
+}
+
+// What is linked to a home, without the folder of the home itself.
+export function linkedFolders(linked: (folder: WorkspaceFolder) => boolean) {
+  return (workspace.workspaceFolders ?? []).filter(
+    (folder) => folder.uri.scheme !== "spook" && linked(folder),
+  );
 }
 
 // VS Code gives the deepest workspace folder ownership, even if the
@@ -59,12 +63,6 @@ function check(folder: WorkspaceFolder, uri: Uri, signal: AbortSignal) {
   signal.throwIfAborted();
   if (!owns(folder, uri))
     throw new Error(t("Outside this configuration folder."));
-}
-
-function openDocument(uri: Uri) {
-  return workspace.textDocuments.find(
-    (open) => !open.isClosed && open.uri.toString() === uri.toString(),
-  );
 }
 
 function openYaml(uri: Uri) {

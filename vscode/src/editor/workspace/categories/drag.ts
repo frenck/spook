@@ -1,5 +1,6 @@
 import { DataTransferItem, type TreeDragAndDropController } from "vscode";
 
+import { can } from "../../../protocol/capabilities.ts";
 import type {
   ExplorerCategory,
   ExplorerFile,
@@ -17,7 +18,7 @@ function parent(root: ExplorerFolder, file: ExplorerFile) {
     root.kind === "scene" ||
     root.kind !== file.ref.kind ||
     root.remote !== file.remote ||
-    !root.remote.client.result.capabilities.includes("editor.change_category")
+    !can(root.remote, "editor.change_category")
   )
     return;
   if (root.children.includes(file)) return root;

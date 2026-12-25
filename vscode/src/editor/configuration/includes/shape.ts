@@ -1,8 +1,9 @@
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 
+import { parseYaml } from "../../yaml/parse.ts";
 import type { Span } from "../../yaml/spans.ts";
 import { syntaxMessage } from "../../yaml/syntax-message.ts";
-import { referenceTags } from "../tags.ts";
+import { referenceTags, singleLetters } from "../tags.ts";
 
 export type Shape = Span & {
   kind: "mapping" | "list" | "scalar" | "empty" | "unknown" | "include";
@@ -33,11 +34,7 @@ function simple(node: unknown, text: string) {
 // Only report failures confirmed by the editor's string-key parser. YAML
 // 1.1 may treat distinct keys such as yes and true as the same boolean.
 function syntaxProblems(text: string) {
-  const { errors } = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const { errors } = parseYaml(text);
   return errors.slice(0, 10).map(({ code, pos }) => {
     // At EOF the parser can point one character past the document.
     const start = Math.max(0, Math.min(pos[0], text.length - 1));
@@ -56,19 +53,8 @@ export function shape(text: string): Shape {
   const unknown: Shape = { kind: "unknown", start: 0, end: 0 };
   const doc = parseDocument(text, {
     schema: "yaml-1.1",
-    // PyYAML resolves yes/no as booleans but keeps single-letter y/n keys.
-    customTags: (tags) => [
-      {
-        tag: "tag:yaml.org,2002:str",
-        default: true,
-        test: /^[yn]$/i,
-        resolve: (value: string) => value,
-      },
-      ...tags,
-      ...referenceTags,
-    ],
+    customTags: (tags) => [singleLetters, ...tags, ...referenceTags],
     resolveKnownTags: false,
-    logLevel: "error",
     prettyErrors: false,
   });
   if (doc.errors.length) {

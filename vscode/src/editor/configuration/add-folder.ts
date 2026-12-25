@@ -8,6 +8,7 @@ import {
   workspace,
 } from "vscode";
 
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import { configurationParent } from "./nested-folder.ts";
 
@@ -31,11 +32,7 @@ export function registerConfigurationFolder(): Disposable {
     );
   }
   function refresh() {
-    void commands.executeCommand(
-      "setContext",
-      "spook.nestedConfiguration",
-      nested(),
-    );
+    void setContext("spook.nestedConfiguration", nested());
   }
 
   async function addFolder() {

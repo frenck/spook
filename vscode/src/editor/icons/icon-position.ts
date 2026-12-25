@@ -1,8 +1,10 @@
-import { isNode, isScalar, parseDocument, visit } from "yaml";
+import { isNode, isScalar, visit } from "yaml";
 
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { iconId } from "./icon-catalog.ts";
 
-type Yaml = ReturnType<typeof parseDocument>;
+type Yaml = YamlDocument;
 
 const fields = new Set(["icon", "state_icon", "icon_on", "icon_off"]);
 
@@ -18,7 +20,7 @@ export function iconValues(text: string, tree?: () => Yaml) {
 function collectIcons(
   text: string,
   mode: "preview" | "edit",
-  tree: () => Yaml = () => parseDocument(text, { stringKeys: true }),
+  tree: () => Yaml = () => parseYaml(text),
 ) {
   const icons: { name: string; start: number; end: number }[] = [];
   if (!text.includes("icon")) return icons;
@@ -53,7 +55,7 @@ function collectIcons(
 }
 
 export function iconPosition(text: string, cursor: number, tree?: () => Yaml) {
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const line = lineStart(text, cursor);
   const before = text.slice(line, cursor);
   // A quoted flow key can be followed immediately by a colon and an ID.
   let startOfToken = before.length;

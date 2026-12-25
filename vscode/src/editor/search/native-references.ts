@@ -9,6 +9,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { type CompletionSource, yamlSelector } from "../completion/source.ts";
 import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
 import { partEntities } from "../dashboards/part-entities.ts";
@@ -58,9 +59,7 @@ export function registerNativeReferences(
   ) {
     if (!valid()) return;
     // X-ray only browses for trusted workspaces on homes that report it.
-    const browse =
-      workspace.isTrusted &&
-      remote.client.result.capabilities.includes("xray.browse");
+    const browse = workspace.isTrusted && can(remote, "xray.browse");
     const [result, found, xray] = await Promise.all([
       managed(remote, id, "reference", valid),
       includeLinked
@@ -137,7 +136,7 @@ export function registerNativeReferences(
           if (
             !remote ||
             lookup(doc.uri)?.home !== remote.home ||
-            !remote.client.result.capabilities.includes("editor.search")
+            !can(remote, "editor.search")
           )
             return;
           const version = doc.version;
@@ -168,11 +167,8 @@ export function registerNativeReferences(
     languages.registerReferenceProvider(yamlSelector, {
       async provideReferences(doc, position, _context, token) {
         const remote = current();
-        if (
-          doc.uri.scheme === "spook" ||
-          !remote?.client.result.capabilities.includes("editor.search")
-        )
-          return;
+        if (doc.uri.scheme === "spook" || !remote) return;
+        if (!can(remote, "editor.search")) return;
         const version = doc.version;
         const active = () =>
           !token.isCancellationRequested &&

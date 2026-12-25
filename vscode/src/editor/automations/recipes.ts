@@ -1,6 +1,8 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { integrationMaps } from "../configuration/package-scope.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { automationSlots, rows } from "./automation-rows.ts";
 
 type Kind = "automation" | "script";
@@ -180,12 +182,8 @@ function* documents(root: unknown, kind: Kind): Generator<YAMLMap> {
 }
 
 function lineAt(text: string, offset: number) {
-  const start = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
-  const next = text.indexOf("\n", offset);
-  const line = text
-    .slice(start, next < 0 ? undefined : next)
-    .replace(/\r$/, "");
-  return { start, line };
+  const start = lineStart(text, offset);
+  return { start, line: text.slice(start, lineEnd(text, offset)) };
 }
 
 // What a file has for each of the two, wherever it keeps them.
@@ -207,9 +205,6 @@ function* domains(
   }
 }
 
-const parsed = (text: string) =>
-  parseDocument(text, { stringKeys: true, logLevel: "error" });
-
 // Probe an unfinished row with a real mapping and verify its exact offset.
 // This excludes lookalikes in templates, comments, variables and action data.
 function slot(
@@ -218,7 +213,7 @@ function slot(
   start: number,
   kind: Kind | "package",
 ) {
-  const doc = parsed(text);
+  const doc = parseYaml(text);
   if (doc.errors.length) return;
   for (const [domain, value] of domains(doc.contents, kind)) {
     const found = find(value, domain);
@@ -260,14 +255,12 @@ function slotIn(root: YAMLMap, domain: Kind, key: string, start: number) {
   }
 }
 
-type Tree = ReturnType<typeof parsed>;
-
 // The one automation or script around this place, on lines of its own.
 function around(
   text: string,
   offset: number,
   kind: Kind | "package",
-  tree: Tree,
+  tree: YamlDocument,
 ) {
   if (tree.errors.length) return;
   for (const [domain, value] of domains(tree.contents, kind))
@@ -293,7 +286,7 @@ function slotInside(
   own: NonNullable<ReturnType<typeof around>>,
 ) {
   const lead = " ".repeat(own.from - own.start) + text.slice(own.from, from);
-  const doc = parsed(lead + probe + "true" + text.slice(offset, own.end));
+  const doc = parseYaml(lead + probe + "true" + text.slice(offset, own.end));
   if (doc.errors.length || !isMap(doc.contents)) return;
   return slotIn(
     doc.contents,
@@ -309,7 +302,7 @@ export function recipePosition(
   kind: Kind | "package",
   single = false,
   // The text as it is now, when somebody parsed it already.
-  tree?: Tree,
+  tree?: YamlDocument,
 ) {
   const { start, line } = lineAt(text, offset);
   const match = /^( *)(?:- *)?[a-zA-Z_]*$/.exec(line);

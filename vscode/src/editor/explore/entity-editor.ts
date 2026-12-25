@@ -21,7 +21,8 @@ import { openTab } from "../../connection/integrated-browser.ts";
 import { xrayLink } from "../../connection/panel-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { mapping, messageOf } from "../../protocol/values.ts";
 import { tellAway } from "../away-notice.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { chatEnabled, prepareQuestion } from "../copilot/chat.ts";
@@ -172,9 +173,7 @@ export function registerEntities(
         } catch (error) {
           if (current() === remote || (offline && known() === remote))
             void window.showErrorMessage(
-              error instanceof Error
-                ? error.message
-                : t("Could not inspect this home."),
+              messageOf(error, t("Could not inspect this home.")),
             );
           else if (away) await tellAway(away);
         }
@@ -644,8 +643,7 @@ export function registerEntities(
     if (!valid() || !id) return;
     if (!catalog.entities.has(id)) {
       if (!selected.managed) return actions.localReferences(remote, id);
-      if (remote.client.result.capabilities.includes("editor.search"))
-        return actions.references(remote, id);
+      if (can(remote, "editor.search")) return actions.references(remote, id);
     }
     return inspect(remote, id);
   }
@@ -719,11 +717,7 @@ export function registerEntities(
     command("openBuilder", async (remote, node) => {
       const device = tree.selectedDevice(node);
       if (!device) return;
-      if (
-        !workspace.isTrusted ||
-        !remote.client.result.capabilities.includes("editor.esphome")
-      )
-        return;
+      if (!workspace.isTrusted || !can(remote, "editor.esphome")) return;
       const slug = (await devices(remote))?.builders.get(device.id);
       if (remote !== current()) return;
       if (!slug) {

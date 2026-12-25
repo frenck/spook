@@ -4,7 +4,8 @@ import { displayName } from "../../../connection/home.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { can } from "../../../protocol/capabilities.ts";
+import { errorCode, mapping } from "../../../protocol/values.ts";
 import { showFailure } from "../../open-update.ts";
 import { requireSpook } from "../../too-old.ts";
 import type { ExplorerFolder } from "../explorer-model.ts";
@@ -35,10 +36,9 @@ export async function categoryFolders(
   remote: Remote,
   scope: Scope,
 ): Promise<Category[]> {
-  const { capabilities } = remote.client.result;
   if (
-    !capabilities.includes("editor.change_category") &&
-    !capabilities.includes("editor.edit_category")
+    !can(remote, "editor.change_category") &&
+    !can(remote, "editor.edit_category")
   )
     return [];
   const result = await remote.client.request("config/category_registry/list", {
@@ -118,13 +118,13 @@ export function registerNewFolder(
         name,
       });
     } catch (error) {
-      if (mapping(error) && error.code === "invalid_info")
+      if (errorCode(error) === "invalid_info")
         throw new Error(
           t(
             "That folder name is already in use. Refresh and choose a different name.",
           ),
         );
-      if (mapping(error) && error.code === "unauthorized") throw error;
+      if (errorCode(error) === "unauthorized") throw error;
       // A lost response can follow a successful write. Never retry automatically.
     }
     const created = category(result);

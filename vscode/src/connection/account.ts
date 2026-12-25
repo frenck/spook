@@ -2,7 +2,7 @@ import type { Memento } from "vscode";
 
 import { t } from "../i18n.ts";
 import { editorError } from "../protocol/client.ts";
-import { hex } from "../protocol/values.ts";
+import { CodedError, hex } from "../protocol/values.ts";
 import { displayName } from "./home.ts";
 import type { Remote } from "./session.ts";
 
@@ -78,9 +78,7 @@ export function accountGuard(
       }
       const legacy = previous === undefined;
       const blocked = () =>
-        Object.assign(new Error("Workspace account mismatch"), {
-          code: "account_changed",
-        });
+        new CodedError("account_changed", "Workspace account mismatch");
       if (!legacy && active(home)) throw blocked();
       const drafts = await hasDrafts(home);
       if (!current()) return;
@@ -93,9 +91,10 @@ export function accountGuard(
         );
         if (!current()) return;
         if (!approved)
-          throw Object.assign(new Error("Account confirmation cancelled"), {
-            code: "account_cancelled",
-          });
+          throw new CodedError(
+            "account_cancelled",
+            "Account confirmation cancelled",
+          );
         if (!legacy && (active(home) || (await hasDrafts(home))))
           throw blocked();
       }

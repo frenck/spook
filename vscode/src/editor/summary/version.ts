@@ -1,4 +1,4 @@
-import { isMap, parseDocument, type YAMLMap } from "yaml";
+import { isMap, type YAMLMap } from "yaml";
 
 import { mapping } from "../../protocol/values.ts";
 import { parsedSections, sectionMapping } from "../configuration/sections.ts";
@@ -9,6 +9,7 @@ import {
   changesBetween,
   type Config,
 } from "../drafts/history/changes.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 // What the text is: a draft of one kind, or a file and the part of the
 // configuration that ends up in it.
@@ -37,12 +38,7 @@ const named = referenceTags.map(({ tag }) => ({
 export function readVersion(text: string, shape: Shape): Version | undefined {
   const draft = "kind" in shape;
   try {
-    const doc = parseDocument(text, {
-      stringKeys: true,
-      logLevel: "error",
-      prettyErrors: false,
-      customTags: draft ? undefined : named,
-    });
+    const doc = parseYaml(text, { customTags: draft ? undefined : named });
     if (doc.errors.length || (draft && doc.warnings.length)) return;
 
     const root = doc.contents;

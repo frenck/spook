@@ -2,7 +2,7 @@ import type { Webview } from "vscode";
 
 import { locale } from "../i18n.ts";
 import { drawGhost } from "../pages/ghost.ts";
-import { styles } from "../pages/styles.ts";
+import { pageHead } from "../pages/head.ts";
 import { escape, htmlText as local } from "../webview-text.ts";
 import type { Place } from "./address.ts";
 
@@ -24,15 +24,7 @@ function purpose(place: Place) {
   }
 }
 
-// Home names arrive separately and are rendered with textContent.
-export function welcomeHtml(nonce: string, place: Place, webview?: Webview) {
-  const ghost = drawGhost(webview, ["happy"], "happy");
-  const studio = place === "studio";
-  return `<!doctype html>
-<html lang="${escape(locale)}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${ghost.policy}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style nonce="${nonce}">${styles}
+const welcomeStyles = `
 main{margin-top:clamp(4px,6vh - 42px,32px);padding-top:0}
 header{display:block;text-align:center}
 .mascot{margin:auto;position:relative;width:180px;background:radial-gradient(ellipse,rgba(36,254,253,.12),transparent 68%)}
@@ -56,7 +48,14 @@ header p{margin:10px auto 0;max-width:48ch}
 .info p{margin-top:5px}
 nav{justify-content:center;gap:5px 18px;margin-top:13px}
 .support{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;padding:14px 20px 0;color:var(--muted)}
-</style></head>
+`;
+
+// Home names arrive separately and are rendered with textContent.
+export function welcomeHtml(nonce: string, place: Place, webview?: Webview) {
+  const ghost = drawGhost(webview, ["happy"], "happy");
+  const studio = place === "studio";
+  return `<!doctype html>
+<html lang="${escape(locale)}">${pageHead({ nonce, style: welcomeStyles, policy: ghost.policy })}
 <body>
 <aside class="support">${local("Like Spook?")} <button id="star" class="link">☆ ${local("Star it on GitHub")}</button></aside>
 <main hidden><header>

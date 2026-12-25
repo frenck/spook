@@ -1,7 +1,6 @@
 import {
   commands,
   type ExtensionContext,
-  Range,
   type TextDocument,
   type TextEditor,
   type Uri,
@@ -11,6 +10,7 @@ import {
 
 import type { Away } from "../../../connection/away.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { setContext } from "../../../context-key.ts";
 import { fewText, t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { tellAway } from "../../away-notice.ts";
@@ -18,6 +18,7 @@ import { type Draft, parseDraft } from "../../drafts/draft.ts";
 import { requireSpook } from "../../too-old.ts";
 import { draftTitle } from "../../workspace/changes/title.ts";
 import { reportError } from "../../workspace/document-commands.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { registerYamlReview } from "../../yaml/review.ts";
 import { ownText } from "./text.ts";
 
@@ -136,10 +137,7 @@ export function registerOwnBlueprint(
     const applied =
       target?.document === doc &&
       (await target.edit((edit) =>
-        edit.replace(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          text,
-        ),
+        edit.replace(rangeOf(doc, { start, end }), text),
       ));
     if (!applied)
       throw new Error(t("VS Code could not apply the reviewed changes."));
@@ -152,7 +150,7 @@ export function registerOwnBlueprint(
     const next = !!doc && usesBlueprint(doc, lookup(doc.uri));
     if (next === known) return;
     known = next;
-    void commands.executeCommand("setContext", "spook.usesBlueprint", next);
+    void setContext("spook.usesBlueprint", next);
   }
 
   context.subscriptions.push(

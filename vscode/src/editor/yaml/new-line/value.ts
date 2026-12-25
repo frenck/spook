@@ -1,6 +1,8 @@
-import { isCollection, isPair, isScalar, parseDocument, visit } from "yaml";
+import { isCollection, isPair, isScalar, visit } from "yaml";
 
-export type Move = { start: number; end: number; text: string };
+import { lineStart } from "../lines.ts";
+import { parseYaml } from "../parse.ts";
+import type { Edit } from "../spans.ts";
 
 const placeholder = "spook_value";
 
@@ -10,7 +12,7 @@ const valueStart = /^( *(?:- +)*)((?:"[^"]*"|'[^']*'|[^\s#"'-][^#]*?):)?( *)$/;
 
 // Move a template that starts a value to a line of its own, where it needs no
 // quotes. The template itself can still be incomplete.
-export function templateMove(text: string, opening: number): Move | undefined {
+export function templateMove(text: string, opening: number): Edit | undefined {
   if (!/^\{[{%#]/.test(text.slice(opening, opening + 2))) return;
   const value = valueAt(text, opening);
   if (value)
@@ -18,7 +20,7 @@ export function templateMove(text: string, opening: number): Move | undefined {
 }
 
 // Start the text of | or > on the line below, where it has to be anyway.
-export function textMove(text: string, sign: number): Move | undefined {
+export function textMove(text: string, sign: number): Edit | undefined {
   // From someone who types fast, the minus of |- can be there already.
   const typed = /^[|>][-+]?(?=\r?\n|$)/.exec(text.slice(sign))?.[0];
   const value = typed && valueAt(text, sign);
@@ -42,7 +44,7 @@ const listKeys = new Set([
 ]);
 
 // Move the dash of a first list item below the key it was typed behind.
-export function listMove(text: string, dash: number): Move | undefined {
+export function listMove(text: string, dash: number): Edit | undefined {
   // With a space the item can follow already, from someone who types fast.
   const typed = /^-(?:( )|(?=\r?\n|$))/.exec(text.slice(dash));
   if (!typed) return;
@@ -61,7 +63,7 @@ const oneOrMore = new Set([
 ]);
 
 // Turn a value with a comma behind it into a list, ready for the next item.
-export function commaMove(text: string, start: number): Move | undefined {
+export function commaMove(text: string, start: number): Edit | undefined {
   const typed = single.exec(text.slice(start));
   if (!typed) return;
   const value = valueAt(text, start);
@@ -78,8 +80,8 @@ export function commaMove(text: string, start: number): Move | undefined {
 }
 
 function valueAt(text: string, start: number) {
-  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
-  const match = valueStart.exec(text.slice(lineStart, start));
+  const lineOffset = lineStart(text, start);
+  const match = valueStart.exec(text.slice(lineOffset, start));
   if (!match) return;
   const [, lead, key, space] = match;
   if (key ? !space : !lead.includes("-")) return;
@@ -111,7 +113,7 @@ function valueAt(text: string, start: number) {
 // like a value. A plain value outside a flow collection is the only match.
 function plainValue(text: string, start: number) {
   let found: { owner?: string } | undefined;
-  visit(parseDocument(text, { stringKeys: true }), {
+  visit(parseYaml(text), {
     Scalar(key, node, path) {
       if (node.range?.[0] !== start) return;
       if (

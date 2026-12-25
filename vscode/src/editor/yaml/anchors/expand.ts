@@ -9,11 +9,12 @@ import {
   visit,
 } from "yaml";
 
+import { lineStart } from "../lines.ts";
 import { rewrites } from "../rewrite/plan.ts";
 import { column, type Edit } from "../spans.ts";
+import { applyEdits } from "../spans.ts";
 import {
   aliasTargets,
-  applyEdits,
   contentLines,
   hasAnchors,
   isMerge,
@@ -266,10 +267,10 @@ function mergeEdit(
     const kept = comment && comment.trim() + margin;
     return { start, end: nextKey, text: kept };
   }
-  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  const lineOffset = lineStart(text, start);
   const newline = text.indexOf("\n", last);
-  if (comment || text.slice(lineStart, start).trim() || newline < 0) return;
-  return { start: lineStart, end: newline + 1, text: "" };
+  if (comment || text.slice(lineOffset, start).trim() || newline < 0) return;
+  return { start: lineOffset, end: newline + 1, text: "" };
 }
 
 // A key and its value, as if they started at the first column.

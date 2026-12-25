@@ -1,14 +1,10 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  Range,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import { optionItem } from "../../completion/completion-items.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { stateSuggestions } from "../../home/state-suggestions.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { visibilityChoices } from "./catalog.ts";
 import { visibilityPosition } from "./position.ts";
 
@@ -21,10 +17,7 @@ export async function visibilityItems(
 ) {
   const slot = visibilityPosition(text, offset);
   if (!slot) return;
-  const range = new Range(
-    doc.positionAt(start + slot.start),
-    doc.positionAt(start + slot.end),
-  );
+  const range = rangeOf(doc, slot, start);
   const space = text[slot.start - 1] === ":" ? " " : "";
   const close = text[slot.end] === slot.quote ? "" : slot.quote;
   if (slot.kind === "state" || slot.kind === "attribute") {
@@ -54,9 +47,10 @@ export async function visibilityItems(
   // A list or boolean must replace any quotes surrounding the partial value.
   const unquote = !!slot.quote && (list || slot.field === "away");
   const replace = unquote
-    ? new Range(
-        doc.positionAt(start + slot.start - 1),
-        doc.positionAt(start + slot.end + (close ? 0 : 1)),
+    ? rangeOf(
+        doc,
+        { start: slot.start - 1, end: slot.end + (close ? 0 : 1) },
+        start,
       )
     : range;
   return Object.entries(choices)

@@ -1,4 +1,4 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
 import {
   type DocumentKind,
@@ -8,6 +8,7 @@ import {
 } from "../../drafts/draft.ts";
 import { sameContent } from "../../drafts/merge-plan.ts";
 import { managedComments } from "../../roundtrip/losses.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 
 type Config = ManagedDocument["config"];
 
@@ -24,7 +25,7 @@ type OwnText = {
 // The lines of `use_blueprint`, up to the next key. A comment or an empty line
 // right above that key belongs to it.
 function blueprintLines(text: string) {
-  const root = parseDocument(text, { stringKeys: true }).contents;
+  const root = parseYaml(text).contents;
   if (!isMap(root) || root.flow) return;
   const index = root.items.findIndex(
     ({ key }) => isScalar(key) && key.value === "use_blueprint",

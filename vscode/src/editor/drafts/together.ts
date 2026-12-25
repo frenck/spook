@@ -1,15 +1,10 @@
-import {
-  Range,
-  type TextDocument,
-  window,
-  workspace,
-  WorkspaceEdit,
-} from "vscode";
+import { type TextDocument, window, workspace, WorkspaceEdit } from "vscode";
 
 import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { listText, t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { calledScripts, withOtherId } from "../automations/wrap/calls.ts";
 import { scriptId } from "../automations/wrap/script.ts";
 import { knownActions } from "../home/action-catalog.ts";
@@ -17,6 +12,7 @@ import { SpookTooOld } from "../too-old.ts";
 import { draftTitle } from "../workspace/changes/title.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { editorText } from "../workspace/editor-text.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { DocumentRef, Draft, Snapshot } from "./draft.ts";
 import { stage } from "./stage.ts";
 
@@ -327,7 +323,7 @@ export function savedTogether({ files, current, save }: Host) {
       }
     } catch (error) {
       if (error instanceof SpookTooOld) throw error;
-      const why = error instanceof Error ? error.message : "";
+      const why = messageOf(error, "");
       throw new Error(
         already +
           (draft?.revision === "creating"
@@ -403,13 +399,9 @@ export function savedTogether({ files, current, save }: Host) {
     // Somebody who is still typing decides when that is kept.
     const typing = doc.isDirty;
     const edit = new WorkspaceEdit();
-    for (const { id, start, end } of calledScripts(doc.getText()))
-      if (id === from)
-        edit.replace(
-          doc.uri,
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          "script." + to,
-        );
+    for (const call of calledScripts(doc.getText()))
+      if (call.id === from)
+        edit.replace(doc.uri, rangeOf(doc, call), "script." + to);
     if (!(await workspace.applyEdit(edit))) return false;
     return typing || (await stage(doc));
   }

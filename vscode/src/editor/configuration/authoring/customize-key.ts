@@ -1,5 +1,7 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { configurationSections } from "./domains.ts";
 
 type Position = {
@@ -15,14 +17,13 @@ export function customizeKey(
   offset: number,
   area: string | undefined,
 ): Position | undefined {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
-  const newline = text.indexOf("\n", offset);
-  const content = text.slice(line, newline < 0 ? text.length : newline);
+  const line = lineStart(text, offset);
+  const content = text.slice(line, lineEnd(text, offset));
   const indent = Math.min(
     content.length - content.trimStart().length,
     offset - line,
   );
-  const match = /^(["']?)([\w.]*)\1(?: *(:)(?=\s|$)|(?: +#.*| *)\r?$)/.exec(
+  const match = /^(["']?)([\w.]*)\1(?: *(:)(?=\s|$)|(?: +#.*| *)$)/.exec(
     content.slice(indent),
   );
   if (!match) return;
@@ -34,9 +35,8 @@ export function customizeKey(
 
   // Make even an empty first line a mapping key, then verify its exact owner.
   const probe = "__spook_customize__";
-  const doc = parseDocument(
+  const doc = parseYaml(
     text.slice(0, start) + probe + (colon ? "" : ": ") + text.slice(end),
-    { stringKeys: true, logLevel: "error", prettyErrors: false },
   );
   if (doc.errors.length) return;
   let result: Position | undefined;

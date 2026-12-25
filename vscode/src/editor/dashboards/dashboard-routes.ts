@@ -7,9 +7,9 @@ import {
   type YAMLSeq,
 } from "yaml";
 
+import { parseYaml } from "../yaml/parse.ts";
 import { linkPlaces } from "./dashboard-position.ts";
 import { opaque } from "./layout.ts";
-import { parseDashboard } from "./reference-source.ts";
 
 type Link = { path: string; encoded?: string; start: number; end: number };
 export type Route = Link & { title: string; fallback?: boolean };
@@ -17,7 +17,7 @@ export type Route = Link & { title: string; fallback?: boolean };
 const dashboard = /^[a-z0-9_-]+$/;
 const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
-function draft(text: string, parsed = parseDashboard(text)) {
+function draft(text: string, parsed = parseYaml(text)) {
   const { contents, errors, warnings } = parsed;
   if (
     !errors.length &&
@@ -99,7 +99,7 @@ export function dashboardRoutes(text: string, dashboardId: string): Route[] {
 }
 
 function viewAt(text: string, offset: number, dashboardId: string) {
-  const root = draft(text, parseDashboard(text, true));
+  const root = draft(text, parseYaml(text, { keepSourceTokens: true }));
   const views = root?.get("views", true);
   // An alias or merge may introduce a second copy of the selected path.
   if (
@@ -165,7 +165,7 @@ export function dashboardLinks(text: string): Link[] {
 export function dashboardIndex(
   text: string,
   dashboardId?: string,
-  parsed = parseDashboard(text),
+  parsed = parseYaml(text),
 ) {
   const root = draft(text, parsed);
   const views = root?.get("views", true);

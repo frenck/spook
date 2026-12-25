@@ -3,7 +3,6 @@ import {
   DocumentDropEdit,
   FilePermission,
   languages,
-  Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -17,6 +16,7 @@ import {
 import { t } from "../../i18n.ts";
 import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import {
   type Entry,
   type Group,
@@ -166,15 +166,13 @@ function dropEdit(
   const { start, end, snippet } = plan;
   const split = offset > start && offset < end ? offset : end;
   const row = new SnippetTextEdit(
-    new Range(doc.positionAt(start), doc.positionAt(split)),
+    rangeOf(doc, { start, end: split }),
     new SnippetString(snippet),
   );
   row.keepWhitespace = true;
   const edits: (SnippetTextEdit | TextEdit)[] = [row];
   if (split < end)
-    edits.push(
-      TextEdit.delete(new Range(doc.positionAt(split), doc.positionAt(end))),
-    );
+    edits.push(TextEdit.delete(rangeOf(doc, { start: split, end })));
 
   const edit = new DocumentDropEdit("", t("Insert {0}", t(scope)));
   edit.additionalEdit = new WorkspaceEdit();

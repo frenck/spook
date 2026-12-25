@@ -2,7 +2,7 @@ import type { Webview } from "vscode";
 
 import { locale, t } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
-import { styles } from "../../pages/styles.ts";
+import { pageHead } from "../../pages/head.ts";
 import { escape, htmlText, scriptValue } from "../../webview-text.ts";
 import type { SketchReason } from "./preview.ts";
 
@@ -24,13 +24,7 @@ function reasonHtml(why?: SketchReason) {
   return `<div class="why"><p>${escape(why.text)}</p>${button}</div>`;
 }
 
-export function previewPage(webview?: Webview, why?: SketchReason) {
-  const ghost = drawGhost(webview, ["asleep"], "asleep");
-  const nonce = crypto.randomUUID();
-  return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';${ghost.policy}">
-<style nonce="${nonce}">${styles}
+const previewStyles = () => `
 small,.unsupported {color:var(--muted)}
 nav {margin:18px 0}
 .why {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0}
@@ -50,7 +44,13 @@ strong {color:var(--accent);font-size:1.5em}
 .glance {grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr))}
 h2 {grid-column:1/-1}
 ${Array.from({ length: 12 }, (_, i) => columns(i + 1)).join("")}
-</style></head>
+`;
+
+export function previewPage(webview?: Webview, why?: SketchReason) {
+  const ghost = drawGhost(webview, ["asleep"], "asleep");
+  const nonce = crypto.randomUUID();
+  return `<!doctype html>
+<html lang="${locale}">${pageHead({ nonce, style: previewStyles(), policy: ghost.policy })}
 <body><main class="wide">
 <header><h1>${htmlText("Dashboard preview")}</h1><small id="status" role="status"></small></header>
 ${reasonHtml(why)}

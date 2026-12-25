@@ -1,6 +1,6 @@
 import { homeAssistantLogo } from "../../home-assistant-logo.ts";
 import { locale, t } from "../../i18n.ts";
-import { styles } from "../../pages/styles.ts";
+import { pageHead } from "../../pages/head.ts";
 import { escape, htmlText as local } from "../../webview-text.ts";
 import { displayName, studioHome } from "../home.ts";
 import { nameBesideAddress } from "../home-name.ts";
@@ -82,11 +82,7 @@ export function detailsPage(
   // The likely next step: into the home, or back to it.
   const main = (yes: boolean) => (yes ? ' class="primary"' : "");
   return `<!doctype html>
-<html lang="${escape(locale)}"><head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${local("Connection Details")}</title><style nonce="${nonce}">${styles}${connectionStyles}</style></head>
+<html lang="${escape(locale)}">${pageHead({ nonce, title: t("Connection Details"), style: connectionStyles })}
 <body><main data-used="${escape(used)}">
 <header><span class="kicker">${local("Connection Details")}</span><button data-action="test" data-testing="${local("Testing…")}">${local("Test Connection")}</button></header>
 <div class="hero">

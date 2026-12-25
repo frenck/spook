@@ -2,6 +2,8 @@ import { window, workspace, type WorkspaceFolder } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { linkedFolders } from "../configuration/workspace.ts";
 import { tellTooOld } from "../open-update.ts";
 import { devices } from "./devices.ts";
 import { findFirmware, firmwareName } from "./files.ts";
@@ -30,14 +32,11 @@ export function firmwareNavigation(
   function connection() {
     const remote = current();
     if (!remote || !workspace.isTrusted) return;
-    if (!remote.client.result.capabilities.includes("editor.esphome")) {
+    if (!can(remote, "editor.esphome")) {
       void tellTooOld(remote, "esphome");
       return;
     }
-    const roots = () =>
-      (workspace.workspaceFolders ?? []).filter(
-        (folder) => folder.uri.scheme !== "spook" && linked(folder),
-      );
+    const roots = () => linkedFolders(linked);
     const folders = roots();
     if (!folders.length) {
       notify(

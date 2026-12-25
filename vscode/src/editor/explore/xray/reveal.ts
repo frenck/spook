@@ -1,7 +1,8 @@
-import { Range, type TextDocument, ViewColumn, window } from "vscode";
+import { type TextDocument, ViewColumn, window } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import type { DocumentRef } from "../../drafts/draft.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { evidenceRanges } from "./evidence.ts";
 import type { Focus } from "./relationships.ts";
 
@@ -36,9 +37,7 @@ export async function revealEvidence(
   await window.showTextDocument(doc, {
     viewColumn: ViewColumn.One,
     preview: false,
-    selection:
-      match &&
-      new Range(doc.positionAt(match.start), doc.positionAt(match.end)),
+    selection: match && rangeOf(doc, match),
   });
   if (!match && current())
     void window.showInformationMessage(

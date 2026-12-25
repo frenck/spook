@@ -3,15 +3,16 @@ import {
   DiagnosticSeverity,
   Disposable,
   languages,
-  Range,
   type TextDocument,
   TextEdit,
   workspace,
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
+import { can, type Capability } from "../../protocol/capabilities.ts";
 import { checkTemplate } from "../templates/template-check.ts";
 import { formattedTemplate } from "../yaml/format-provider.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { isScratch, scratchScheme } from "./address.ts";
 
 const pause = 750;
@@ -29,8 +30,8 @@ export function scratchChecks(
   const problems = languages.createDiagnosticCollection("spook-scratch");
   const waiting = new Map<TextDocument, ReturnType<typeof setTimeout>>();
 
-  const able = (remote: Remote | undefined, what: string) =>
-    workspace.isTrusted && !!remote?.client.result.capabilities.includes(what);
+  const able = (remote: Remote | undefined, what: Capability) =>
+    workspace.isTrusted && can(remote, what);
 
   const asks = () =>
     workspace.getConfiguration("spook.checks").get("askHome", true);
@@ -57,7 +58,7 @@ export function scratchChecks(
       doc.uri,
       found.map(({ start, end, message, severity: level }) => {
         const problem = new Diagnostic(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
+          rangeOf(doc, { start, end }),
           message,
           severity[level],
         );
@@ -110,7 +111,7 @@ export function scratchChecks(
           doc.version !== version
         )
           return;
-        const whole = new Range(doc.positionAt(0), doc.positionAt(text.length));
+        const whole = rangeOf(doc, { start: 0, end: text.length });
         return [TextEdit.replace(whole, formatted)];
       },
     },

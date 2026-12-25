@@ -20,11 +20,13 @@ import { t } from "../../i18n.ts";
 import type { configurationProjects } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { openDocument } from "../open-document.ts";
 import type { SearchFile } from "../search/home-search.ts";
 import { macroFiles } from "../templates/macros/files.ts";
 import { templateSelector } from "../templates/source.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
 import { type Change, lineBreaks } from "../validation/calm/moved-range.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { Asked, User } from "./count.ts";
 import {
   type Counted,
@@ -180,9 +182,8 @@ export function registerUsedBy(options: Options) {
     const items = views.flatMap(({ findings }, index) => {
       const { kind, spanOf } = page.subjects[index];
       return findings.map(({ misfit, users }) => {
-        const { start, end } = spanOf(misfit.name);
         const problem = new Diagnostic(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
+          rangeOf(doc, spanOf(misfit.name)),
           misfitText(
             kind,
             misfit,
@@ -334,9 +335,7 @@ export function registerUsedBy(options: Options) {
   }
 
   async function select(key: string, id: string) {
-    const doc = workspace.textDocuments.find(
-      ({ uri, isClosed }) => !isClosed && uri.toString() === key,
-    );
+    const doc = openDocument(key);
     if (!doc) return;
     const { home } = reader;
     await showUsers({

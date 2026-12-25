@@ -1,7 +1,6 @@
 import {
   commands,
   type QuickPickItem,
-  Range,
   type TextEditor,
   Uri,
   window,
@@ -10,6 +9,7 @@ import {
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { iconBrowser } from "./icon-browser.ts";
 import { canonicalIcon, type IconChoice } from "./icon-catalog.ts";
 import { iconImage } from "./icon-drawings.ts";
@@ -75,7 +75,7 @@ export function pickIcon(
     );
     return;
   }
-  const range = new Range(doc.positionAt(span.start), doc.positionAt(span.end));
+  const range = rangeOf(doc, span);
   const stale = () =>
     window.activeTextEditor !== editor ||
     doc.isClosed ||

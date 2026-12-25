@@ -5,11 +5,11 @@ import {
   isScalar,
   isSeq,
   type Node,
-  parseDocument,
   visit,
 } from "yaml";
 
 import { referenceTags } from "../configuration/tags.ts";
+import { parseYaml } from "./parse.ts";
 
 type Mode = "draft" | "configuration" | "fragment";
 
@@ -23,12 +23,10 @@ type Block = {
 
 function read(text: string, mode: Mode) {
   const configuration = mode !== "draft";
-  const doc = parseDocument(text, {
-    stringKeys: true,
+  const doc = parseYaml(text, {
     keepSourceTokens: true,
     schema: configuration ? "failsafe" : "core",
     customTags: configuration ? referenceTags : undefined,
-    logLevel: "error",
   });
   if (doc.errors.length || doc.warnings.length) return;
   // An included file can itself forward a reference. Validate the tag

@@ -1,4 +1,4 @@
-import { isMap, isNode, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isNode, visit, type YAMLMap } from "yaml";
 
 import { countText, listText, t } from "../../../i18n.ts";
 import { automationSlots } from "../../automations/automation-rows.ts";
@@ -11,6 +11,7 @@ import { placeholders } from "../../configuration/tags.ts";
 import { cardSlots } from "../../dashboards/card-position.ts";
 import { safeMaps } from "../../dashboards/reference-source.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import type { TargetReference } from "../target-references.ts";
 import type { TargetDocument } from "../target-repairs.ts";
 
@@ -42,12 +43,7 @@ function placesIn(
   text: string,
   kind: DocumentKind,
   offset: number,
-  doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    logLevel: "error",
-    prettyErrors: false,
-  }),
+  doc = parseYaml(text, { customTags: placeholders }),
 ) {
   const places: Place[] = [];
   if (!isMap(doc.contents)) return places;

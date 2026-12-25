@@ -12,6 +12,7 @@ import {
 
 import { t } from "../../i18n.ts";
 import { configurationYaml } from "../configuration/sections.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { EntityFile } from "./entity-id.ts";
 import { generateId } from "./generate-id.ts";
 import { emptyRecipePosition, recipePosition } from "./recipes.ts";
@@ -106,10 +107,7 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       },
     );
     if (!recipe || !current()) return;
-    const range = new Range(
-      doc.positionAt(position.start),
-      doc.positionAt(position.end),
-    );
+    const range = rangeOf(doc, position);
     if (!(await editor.insertSnippet(new SnippetString(recipe.snippet), range)))
       void window.showWarningMessage(
         t("The editor could not insert the snippet."),

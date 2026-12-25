@@ -10,7 +10,9 @@ import { isMap, isSeq } from "yaml";
 
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { locale, t } from "../../i18n.ts";
+import { setContext } from "../../context-key.ts";
+import { listText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { openCommand } from "../workspace/document-commands.ts";
 import { configurationHome } from "../workspace/home-workspace.ts";
 import { instructionTopics } from "./instruction-topics.ts";
@@ -22,8 +24,6 @@ import type {
   configurationProjects,
   ConfigurationSource,
 } from "./workspace.ts";
-
-let list: Intl.ListFormat | undefined;
 
 function localChecks(source: ConfigurationSource, flows: string[]) {
   const { data, path } = source;
@@ -51,8 +51,7 @@ function localChecks(source: ConfigurationSource, flows: string[]) {
   else if (area && area !== "automation" && area !== "script")
     checks.push(t("{0} structure", area.replaceAll("_", " ")));
   for (const kind of new Set(flows)) checks.push(t("{0} steps", t(kind)));
-  list ??= new Intl.ListFormat(locale);
-  return t("Local checks cover {0}.", list.format(checks));
+  return t("Local checks cover {0}.", listText(checks));
 }
 
 function bindingKey(folder: WorkspaceFolder) {
@@ -88,11 +87,7 @@ export function registerBindings(
   function setFile(value: boolean) {
     if (configurationFile === value) return;
     configurationFile = value;
-    void commands.executeCommand(
-      "setContext",
-      "spook.configurationFile",
-      value,
-    );
+    void setContext("spook.configurationFile", value);
   }
   let topics = "";
   let atCursor: (() => string) | undefined;
@@ -100,7 +95,7 @@ export function registerBindings(
     const next = atCursor?.() ?? "";
     if (topics === next) return;
     topics = next;
-    void commands.executeCommand("setContext", "spook.fileTopics", topics);
+    void setContext("spook.fileTopics", topics);
   }
   function clearTopics() {
     atCursor = undefined;
@@ -110,23 +105,18 @@ export function registerBindings(
   function setDashboard(value: boolean) {
     if (fileDashboard === value) return;
     fileDashboard = value;
-    void commands.executeCommand("setContext", "spook.fileDashboard", value);
+    void setContext("spook.fileDashboard", value);
   }
   let linkedEditor = false;
   function setLinked(value: boolean, flows = false) {
-    void commands.executeCommand(
-      "setContext",
-      "spook.linkedFlows",
-      value && flows,
-    );
+    void setContext("spook.linkedFlows", value && flows);
     if (linkedEditor === value) return;
     linkedEditor = value;
-    void commands.executeCommand("setContext", "spook.linkedEditor", value);
+    void setContext("spook.linkedEditor", value);
   }
 
   async function refresh() {
-    void commands.executeCommand(
-      "setContext",
+    void setContext(
       "spook.hasLinkedFolder",
       !!workspace.workspaceFolders?.some(linked),
     );
@@ -186,7 +176,7 @@ export function registerBindings(
         ? isSeq(views) &&
           views.items.some((view) => isMap(view) && !view.has("strategy"))
         : sections.length > 0) &&
-      remote.client.result.capabilities.includes("target.registry") &&
+      can(remote, "target.registry") &&
       workspace.getConfiguration("spook.checks").get("namesAndFields", true);
     const scope = broken
       ? t("Fix YAML syntax errors to enable structural checks.")

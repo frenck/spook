@@ -1,7 +1,6 @@
 import {
   CompletionItem,
   CompletionItemKind,
-  Range,
   SnippetString,
   type TextDocument,
 } from "vscode";
@@ -13,6 +12,7 @@ import { offersValues } from "../configuration/blueprints/selector-values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldHelp, fieldKeys, noteHelp } from "../hover/structure-hover.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { structureCatalog, structureSuggestions } from "./structure.ts";
 import { structurePosition } from "./structure-position.ts";
 
@@ -48,10 +48,7 @@ export async function structureItems(
 ) {
   const position = structurePosition(text, offset, kind);
   if (!position) return;
-  const range = new Range(
-    doc.positionAt(start + position.start),
-    doc.positionAt(start + position.end),
-  );
+  const range = rangeOf(doc, position, start);
   const field = position.section === "field";
   const selector =
     position.section === "selector" || position.section === "settings";

@@ -1,5 +1,6 @@
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
+import { can, type Capability } from "../protocol/capabilities.ts";
 
 // What an older Spook in Home Assistant cannot do yet. Each has to read well
 // after "This needs a newer Spook in Home Assistant:".
@@ -58,9 +59,8 @@ export class SpookTooOld extends Error {
 
 export function requireSpook(
   remote: Remote,
-  capability: string,
+  capability: Capability,
   feature: Feature,
 ) {
-  if (!remote.client.result.capabilities.includes(capability))
-    throw new SpookTooOld(remote, feature);
+  if (!can(remote, capability)) throw new SpookTooOld(remote, feature);
 }

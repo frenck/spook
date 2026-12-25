@@ -1,7 +1,8 @@
-import { isMap, isNode, isScalar, isSeq, type Node, parseDocument } from "yaml";
+import { isMap, isNode, isScalar, isSeq, type Node } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { sections } from "../configuration/sections.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 type Segment = string | number;
 type Field = {
@@ -12,11 +13,7 @@ type Field = {
 };
 
 function root(text: string) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    keepSourceTokens: true,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   if (doc.errors.some((error) => error.code === "DUPLICATE_KEY"))
     throw new Error(
       t("Resolve duplicate YAML keys before navigating by path."),

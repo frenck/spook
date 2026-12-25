@@ -1,13 +1,15 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { displayName } from "../../connection/home.ts";
 import { t } from "../../i18n.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { applyEdits, type Edit } from "../yaml/spans.ts";
 import { newConfig } from "./create.ts";
 import { type DocumentKind, parseDraft, render } from "./draft.ts";
 import { editsBetween } from "./merge-plan.ts";
 
 type Starter = { text: string; start: number; end: number; label: string };
-type Edit = { start: number; end: number; text: string };
 
 function newLabel(kind: DocumentKind) {
   switch (kind) {
@@ -40,7 +42,7 @@ function unsafe() {
 }
 
 function mapping(text: string) {
-  const root = parseDocument(text, { stringKeys: true }).contents;
+  const root = parseYaml(text).contents;
   if (!isMap(root) || root.tag || root.anchor || root.has("<<")) throw unsafe();
   return root;
 }
@@ -74,7 +76,7 @@ function aliasSpan(root: YAMLMap, text: string, field: string) {
 function insertKeys(root: YAMLMap, text: string, keys: string[]): Edit {
   if (!root.range) throw unsafe();
   const start = root.range[0] + (root.flow ? 1 : 0);
-  const indent = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+  const indent = text.slice(lineStart(text, start), start);
   if (!root.flow && !/^ *$/.test(indent)) throw unsafe();
   const separator = root.flow
     ? ", "
@@ -132,8 +134,7 @@ export function starter(
     }
   }
   if (missing.length) edits.push(insertKeys(root, text, missing));
-  for (const edit of edits.sort((a, b) => b.start - a.start))
-    text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
+  text = applyEdits(text, edits);
 
   const expected = newConfig(kind, name, original);
   if (editsBetween(parseDraft(text, kind), expected).length) throw unsafe();

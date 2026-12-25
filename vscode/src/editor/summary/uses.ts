@@ -8,6 +8,7 @@ import {
 } from "../targets/target-references.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
 import { templateEntityReferences } from "../targets/template-references.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Item, Version } from "./version.ts";
 
 export type Use = {
@@ -31,13 +32,12 @@ export type Uses = {
   customCards: string[];
 };
 
-type Row = { start: number; end: number; by: string; exclude?: Range };
-type Range = { start: number; end: number };
+type Row = { start: number; end: number; by: string; exclude?: Span };
 
 const isTemplate = (value: unknown): value is string =>
   typeof value === "string" && /\{[{%]/.test(value);
 
-function rangeOf(node: YAMLMap): Range | undefined {
+function rangeOf(node: YAMLMap): Span | undefined {
   return node.range ? { start: node.range[0], end: node.range[1] } : undefined;
 }
 
@@ -76,7 +76,7 @@ function rowsOf({ kind, root }: Item): Row[] {
   return rows.filter((row) => row !== undefined);
 }
 
-const inside = (offset: number, range: Range | undefined) =>
+const inside = (offset: number, range: Span | undefined) =>
   !!range && range.start <= offset && offset < range.end;
 
 function written(item: Item): Use[] {

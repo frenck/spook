@@ -1,23 +1,22 @@
-import { isMap, isScalar, parseDocument, visit } from "yaml";
+import { isMap, isScalar, visit } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { entityUses } from "../explore/entity-at.ts";
 import { dashboardOutline } from "../navigation/dashboard-outline.ts";
 import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
-import type { Content, Place } from "./content.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
+import type { Content } from "./content.ts";
 
 export function dashboardContent(text: string): Content {
-  const { contents } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  });
+  const { contents } = parseYaml(text);
   const uses = entityUses(text, "dashboard");
   if (!isMap(contents)) return { structure: [], uses };
 
   const headers = new Set<number>();
   const types = new Set<number>();
-  const opaque: Place[] = [];
+  const opaque: Span[] = [];
   visit(contents, {
     Map(_, map) {
       const type = map.get("type", true);

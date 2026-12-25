@@ -3,7 +3,7 @@ import type { Webview } from "vscode";
 import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
 import { locale } from "../../../i18n.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
-import { styles } from "../../../pages/styles.ts";
+import { pageHead } from "../../../pages/head.ts";
 import { escape, htmlText } from "../../../webview-text.ts";
 import type { Leaf } from "../tree/inventory.ts";
 import { chartScript, chartStyles } from "./chart.ts";
@@ -35,11 +35,7 @@ export function page(
       ? drawGhost(webview, ["asleep"], "asleep")
       : undefined;
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${ghost?.policy ?? ""}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title>
-<style nonce="${nonce}">${styles}${inspectionStyles}${chartStyles}</style></head>
+<html lang="${locale}">${pageHead({ nonce, title, style: inspectionStyles + chartStyles, policy: ghost?.policy })}
 <body><main>
 <header><div class="kicker">${device ? htmlText("Device") : htmlText("Entity")} · <span id="home-name">${escape(home)}</span></div><div role="status" id="status">${htmlText("Connecting…")}</div></header>
 <div class="hero"><div class="identity"><h1>${escape(title)}</h1>

@@ -1,5 +1,5 @@
 import { locale, t } from "../../i18n.ts";
-import { styles } from "../../pages/styles.ts";
+import { pageHead } from "../../pages/head.ts";
 import { escape, htmlText } from "../../webview-text.ts";
 import {
   maxScenarioSeconds,
@@ -111,13 +111,7 @@ export function simulationView(
   };
 }
 
-export function simulationPage() {
-  const nonce = crypto.randomUUID();
-  return `<!doctype html>
-<html lang="${escape(locale)}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style nonce="${nonce}">${styles}
+const simulationStyles = `
 fieldset{margin:1.5em 0;border:none;padding:0;min-width:0}
 label{display:block;font-weight:600}
 select{display:block;width:100%;margin:.35em 0 1.2em}
@@ -132,7 +126,12 @@ li{display:grid;grid-template-columns:minmax(5em,22%) 1fr;gap:14px}
 .event .step:before{border-radius:0;transform:rotate(45deg)}
 .cancelled .step{text-decoration:line-through;color:var(--muted)}
 @media(forced-colors:active){.step:before{border:1px solid CanvasText}}
-</style></head>
+`;
+
+export function simulationPage() {
+  const nonce = crypto.randomUUID();
+  return `<!doctype html>
+<html lang="${escape(locale)}">${pageHead({ nonce, style: simulationStyles })}
 <body><main>
 <h1>${htmlText("Automation simulation")}</h1>
 <p>${htmlText("Run mode")} · <code></code> · ${htmlText("Actions")} · <span id="actions"></span></p>

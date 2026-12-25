@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import {
   actionName,
@@ -6,6 +6,8 @@ import {
   rows,
 } from "../automations/automation-rows.ts";
 import { scriptTarget } from "../scripts/target.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 
 export type Context =
   | { kind: "action" }
@@ -28,11 +30,7 @@ const targetKeys = [
 
 // Read the original step, never the temporary YAML used for completion.
 export function actionTarget(text: string, offset: number) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length || !isMap(doc.contents)) return;
   for (const step of actionSteps(doc.contents)) {
     const action = step.get("action", true) ?? step.get("service", true);
@@ -156,10 +154,10 @@ export function actionDataContext(
 }
 
 function tokenAt(text: string, cursor: number) {
-  const lineStart = text.lastIndexOf("\n", cursor - 1) + 1;
+  const lineOffset = lineStart(text, cursor);
   const newline = text.indexOf("\n", cursor);
-  const line = text.slice(lineStart, newline < 0 ? undefined : newline);
-  const column = cursor - lineStart;
+  const line = text.slice(lineOffset, newline < 0 ? undefined : newline);
+  const column = cursor - lineOffset;
   const before = line.slice(0, column);
   const after = line.slice(column);
   const key =
@@ -200,7 +198,7 @@ export function positionAt<T extends { kind: string }>(
   text: string,
   cursor: number,
   resolve: (root: YAMLMap, offset: number) => T | undefined,
-  original?: ReturnType<typeof parseDocument>,
+  original?: YamlDocument,
 ): ({ start: number; end: number } & T) | undefined {
   const token = tokenAt(text, cursor);
   if (!token) return;
@@ -210,9 +208,8 @@ export function positionAt<T extends { kind: string }>(
   const root =
     original && !original.errors.length && !key && start < end
       ? original.contents
-      : parseDocument(
+      : parseYaml(
           text.slice(0, start) + (key ? "field: " : "value") + text.slice(end),
-          { stringKeys: true },
         ).contents;
   if (!isMap(root)) return;
   const result = resolve(root, offset);
@@ -245,7 +242,7 @@ export function documentReference(
 
 // A blank variables value starts a new mapping only for a single script launch.
 export function scriptInputsAt(text: string, cursor: number) {
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const line = lineStart(text, cursor);
   const match = /^( *)variables: *$/.exec(text.slice(line, cursor));
   if (!match) return;
   const trailing = /^ *(?=\r?\n|$)/.exec(text.slice(cursor));
@@ -254,9 +251,7 @@ export function scriptInputsAt(text: string, cursor: number) {
   const end = cursor + trailing[0].length;
   const indent = match[1] + "  ";
   const prefix = text.slice(0, start) + "\n" + indent;
-  const doc = parseDocument(prefix + "input: ''" + text.slice(end), {
-    stringKeys: true,
-  });
+  const doc = parseYaml(prefix + "input: ''" + text.slice(end));
   if (doc.errors.length || !isMap(doc.contents)) return;
   const field = actionContext(doc.contents, prefix.length);
   if (field?.kind !== "field" || !field.scriptEntity || field.existing.length)

@@ -9,6 +9,7 @@ import {
 
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import { savedViewPath } from "../dashboards/dashboard-routes.ts";
 import { type Draft, type EditorAPI, render } from "../drafts/draft.ts";
@@ -29,7 +30,7 @@ export function registerInspection(
     dispose?.();
     dispose = undefined;
     inspected = undefined;
-    void commands.executeCommand("setContext", "spook.inspecting", false);
+    void setContext("spook.inspecting", false);
   }
 
   context.subscriptions.push(
@@ -97,9 +98,7 @@ export function registerInspection(
     }
     dispose = release;
     // The menus compare this with their own document: it stays on this one.
-    void commands.executeCommand("setContext", "spook.inspecting", [
-      doc.uri.toString(),
-    ]);
+    void setContext("spook.inspecting", [doc.uri.toString()]);
     try {
       const browser = "workbench.action.browser.open";
       let opened = false;

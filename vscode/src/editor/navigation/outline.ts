@@ -1,6 +1,7 @@
-import { isMap, parseDocument } from "yaml";
+import { isMap } from "yaml";
 
 import type { DocumentKind } from "../drafts/draft.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { dashboardOutline } from "./dashboard-outline.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
@@ -9,10 +10,7 @@ import type { OutlineItem } from "./outline-item.ts";
 export function outline(
   text: string,
   kind: DocumentKind,
-  { contents } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  }),
+  { contents } = parseYaml(text),
 ): OutlineItem[] {
   if (!isMap(contents)) return [];
   const items =

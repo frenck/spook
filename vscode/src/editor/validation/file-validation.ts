@@ -1,7 +1,6 @@
 import {
   type Diagnostic,
   type ExtensionContext,
-  Range,
   type TextDocument,
   window,
   workspace,
@@ -10,6 +9,7 @@ import {
 import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import { flowPlaces } from "../configuration/quotes/places.ts";
 import { problemsAt } from "../configuration/quotes/problems.ts";
@@ -18,6 +18,7 @@ import {
   type Section,
   sectionMapping,
 } from "../configuration/sections.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { diagnosticFor, firstProblem, goTo } from "./home-findings.ts";
 import { legacyKey } from "./modern-syntax.ts";
@@ -168,7 +169,7 @@ export function registerFileValidation(
 
       showEveryProblem(doc.uri);
       const first = mistake
-        ? new Range(doc.positionAt(mistake.start), doc.positionAt(mistake.end))
+        ? rangeOf(doc, mistake)
         : firstProblem(items)?.range;
       // Not when the cursor went somewhere else in the meantime.
       const cursor = window.activeTextEditor?.selection.active;
@@ -205,7 +206,7 @@ export function registerFileValidation(
       const home = current();
       if (
         !workspace.isTrusted ||
-        !home?.client.result.capabilities.includes("editor.validate") ||
+        !can(home, "editor.validate") ||
         !/\.ya?ml$/i.test(doc.uri.path) ||
         window.activeTextEditor?.document !== doc ||
         !workspace.getConfiguration("spook.checks").get("askHome", true)

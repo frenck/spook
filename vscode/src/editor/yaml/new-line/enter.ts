@@ -10,6 +10,7 @@ import {
   visit,
 } from "yaml";
 
+import { lineEnd, lineStart } from "../lines.ts";
 import { column } from "../spans.ts";
 
 type Next = {
@@ -23,12 +24,11 @@ type Next = {
 const leading = /^ *(?:-(?: +|$))*/;
 
 function parsed(text: string) {
-  return parseDocument(text, { logLevel: "error", prettyErrors: false });
+  return parseDocument(text, { prettyErrors: false });
 }
 
 function lineOf(text: string, start: number) {
-  const newline = text.indexOf("\n", start);
-  return text.slice(start, newline < 0 ? undefined : newline);
+  return text.slice(start, lineEnd(text, start));
 }
 
 // Text that is there already may have an indentation of its own.
@@ -75,33 +75,33 @@ function contentStart(line: string) {
 }
 
 // Whether the line above continues a list with an item of its own.
-function itemAbove(text: string, lineStart: number, dash: number) {
-  const above = text.lastIndexOf("\n", lineStart - 2) + 1;
+function itemAbove(text: string, lineOffset: number, dash: number) {
+  const above = lineStart(text, lineOffset - 1);
   return (
-    lineStart > 0 && lineOf(text, above).startsWith(" ".repeat(dash) + "- ")
+    lineOffset > 0 && lineOf(text, above).startsWith(" ".repeat(dash) + "- ")
   );
 }
 
 // Where to go on after Enter at the end of this line.
-export function nextLine(text: string, lineStart: number): Next | undefined {
-  const line = lineOf(text, lineStart).replace(/\r$/, "");
+export function nextLine(text: string, lineOffset: number): Next | undefined {
+  const line = lineOf(text, lineOffset);
   const { lead, content } = contentStart(line);
   const dash = line.slice(0, lead).lastIndexOf("-");
 
   if (/^ *- *$/.test(line)) {
     // Enter on an empty item, right below another one, means this was it.
-    if (!itemAbove(text, lineStart, dash)) return;
-    const seq = listAt(text, lineStart + dash);
+    if (!itemAbove(text, lineOffset, dash)) return;
+    const seq = listAt(text, lineOffset + dash);
     return seq === undefined ? undefined : { indent: seq, ends: true };
   }
 
-  const { pair, item } = startingAt(text, lineStart + content);
+  const { pair, item } = startingAt(text, lineOffset + content);
   if (item?.range) {
     const below = belowHeader(text, item, dash);
     if (below !== undefined) return { indent: below };
     const [start, end] = item.range;
     // An item over several lines may not be finished.
-    if (end === start || end > lineStart + line.length) return;
+    if (end === start || end > lineOffset + line.length) return;
     return { indent: dash, dash: true };
   }
 
@@ -109,17 +109,17 @@ export function nextLine(text: string, lineStart: number): Next | undefined {
   const { key, value } = pair;
   // Without a space behind its colon, a key runs on into the next line. Its
   // value then says nothing about this one.
-  if (isNode(key) && key.range && key.range[1] > lineStart + line.length)
+  if (isNode(key) && key.range && key.range[1] > lineOffset + line.length)
     return;
   if (isNode(value) && value.range) {
     const below = belowHeader(text, value, lead);
     if (below !== undefined) return { indent: below };
     const [start, end] = value.range;
     const empty = isScalar(value) && value.value === null && start === end;
-    if (!empty && start <= lineStart + line.length) {
+    if (!empty && start <= lineOffset + line.length) {
       // The value is complete: go on with the next key.
       if (isCollection(value) && !value.flow) return;
-      return end <= lineStart + line.length ? { indent: lead } : undefined;
+      return end <= lineOffset + line.length ? { indent: lead } : undefined;
     }
     if (isCollection(value)) return { indent: column(text, start) };
   }
@@ -147,24 +147,24 @@ function problems(text: string) {
 
 // Behind the last key of a row, the next thing to type is often a new row. A
 // dash there cannot be right, so find the list it belongs to.
-export function dashColumn(text: string, lineStart: number) {
-  const line = lineOf(text, lineStart).replace(/\r$/, "");
+export function dashColumn(text: string, lineOffset: number) {
+  const line = lineOf(text, lineOffset);
   const typed = /^( +)-(?: +(.*))?$/.exec(line);
   if (!typed) return;
   const own = typed[1].length;
-  const end = lineStart + line.length;
+  const end = lineOffset + line.length;
   const at = (indent: number) =>
-    text.slice(0, lineStart) +
+    text.slice(0, lineOffset) +
     " ".repeat(indent) +
     "- " +
     (typed[2] || "x") +
     text.slice(end);
 
-  const before = problems(text.slice(0, lineStart) + text.slice(end));
+  const before = problems(text.slice(0, lineOffset) + text.slice(end));
   if (problems(at(own)) <= before) return;
 
   let limit = own;
-  const above = text.slice(0, lineStart).split("\n").reverse();
+  const above = text.slice(0, lineOffset).split("\n").reverse();
   for (const candidate of above) {
     if (!candidate.trim()) continue;
     const indent = candidate.search(/\S/);

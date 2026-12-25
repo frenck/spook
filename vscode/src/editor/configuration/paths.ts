@@ -1,3 +1,5 @@
+import type { Uri, WorkspaceFolder } from "vscode";
+
 import type { ConfigurationDocument } from "./sections.ts";
 
 export const configuration = "configuration.yaml";
@@ -9,7 +11,7 @@ export type ProjectFiles = {
   open?(path: string): ConfigurationDocument | undefined;
   prefetch?(siblings: string[], start: number): void;
 };
-function allowed(name: string) {
+export function allowed(name: string) {
   return (
     !!name &&
     !name.startsWith(".") &&
@@ -34,7 +36,11 @@ export function resolvePath(source: string, path: string) {
   return parts.join("/");
 }
 
-function join(parent: string, name: string) {
+export function projectPath(folder: WorkspaceFolder, uri: Uri) {
+  return uri.path.slice(folder.uri.path.replace(/\/$/, "").length + 1);
+}
+
+export function join(parent: string, name: string) {
   return parent ? parent + "/" + name : name;
 }
 

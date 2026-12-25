@@ -12,6 +12,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { pluralKey, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { tellTooOld } from "../open-update.ts";
 import { mayCheck } from "./needed.ts";
@@ -75,7 +76,7 @@ export function registerValidateOpen(
   });
 
   async function validate(remote: Remote) {
-    if (!remote.client.result.capabilities.includes("editor.validate")) {
+    if (!can(remote, "editor.validate")) {
       void tellTooOld(remote, "validate");
       return;
     }

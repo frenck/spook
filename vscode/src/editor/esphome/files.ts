@@ -6,6 +6,8 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 
+import { allowed } from "../configuration/paths.ts";
+import { openDocument } from "../open-document.ts";
 import { nodeName } from "./identity.ts";
 
 const maxSize = 256_000;
@@ -14,15 +16,6 @@ const batchSize = 4;
 
 function eligible({ uri }: WorkspaceFolder) {
   return uri.scheme !== "spook" && !uri.query && !uri.fragment;
-}
-
-function allowed(name: string) {
-  return (
-    !!name &&
-    !name.startsWith(".") &&
-    !/^secrets\.ya?ml$/i.test(name) &&
-    !/[\\/:\x00-\x1f]/.test(name)
-  );
 }
 
 function check(current: () => boolean) {
@@ -35,9 +28,7 @@ async function readName(uri: Uri, current: () => boolean) {
   check(current);
   if (stat.type !== FileType.File) return;
   if (!(stat.size >= 0 && stat.size <= maxSize)) throw Error("Large firmware");
-  const doc = workspace.textDocuments.find(
-    (open) => !open.isClosed && open.uri.toString() === uri.toString(),
-  );
+  const doc = openDocument(uri);
   if (doc) {
     if (doc.offsetAt(doc.positionAt(maxSize + 1)) > maxSize)
       throw Error("Large firmware buffer");

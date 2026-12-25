@@ -5,13 +5,13 @@ import { parse, parseDocument } from "yaml";
 
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import {
-  applied,
   keepAsNotes,
   noteOffers,
 } from "../../../src/editor/roundtrip/notes.ts";
+import { applyEdits } from "../../../src/editor/yaml/spans.ts";
 
 function kept(text: string, kind: DocumentKind = "automation") {
-  return applied(text, keepAsNotes(text, noteOffers(text, kind)));
+  return applyEdits(text, keepAsNotes(text, noteOffers(text, kind)));
 }
 
 const step = (comment: string) =>

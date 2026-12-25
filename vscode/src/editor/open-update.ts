@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { browserHome } from "../connection/browser.ts";
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
+import { messageOf } from "../protocol/values.ts";
 import { type Feature, SpookTooOld, tooOldMessage } from "./too-old.ts";
 
 const told = new WeakSet<Remote["client"]>();
@@ -38,7 +39,5 @@ export async function tellTooOld(remote: Remote, feature: Feature) {
 export function showFailure(error: unknown, fallback: string) {
   if (error instanceof SpookTooOld)
     return void tellTooOld(error.remote, error.feature);
-  void vscode.window.showErrorMessage(
-    error instanceof Error ? error.message : fallback,
-  );
+  void vscode.window.showErrorMessage(messageOf(error, fallback));
 }

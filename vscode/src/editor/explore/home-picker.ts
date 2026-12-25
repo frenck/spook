@@ -9,6 +9,7 @@ import { validLinkId } from "../../connection/entity-link.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
 import {
@@ -42,11 +43,7 @@ export async function searchHome(
   local: boolean,
   signal: AbortSignal,
 ): Promise<Choice | DeviceChoice | undefined> {
-  if (
-    signal.aborted ||
-    !remote.client.result.capabilities.includes("editor.find")
-  )
-    return;
+  if (signal.aborted || !can(remote, "editor.find")) return;
   const picker = window.createQuickPick<Item>();
   const find = { remote, local };
   const buttons = shortcuts(find);

@@ -12,6 +12,7 @@ import { type Away, wasState } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { accessible } from "../accessibility.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -137,7 +138,8 @@ export function registerWatch(
         const domain = id.split(".")[0];
         item.contextValue =
           item.contextValue === "spook.watched.managed" &&
-          active.client.result.capabilities.includes(domain + ".open")
+          (domain === "automation" || domain === "script") &&
+          can(active, `${domain}.open`)
             ? "spook.watchPin.managed"
             : item.contextValue === "spook.watched.yaml" &&
                 workspace.isTrusted &&

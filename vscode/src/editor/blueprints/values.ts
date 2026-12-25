@@ -5,20 +5,17 @@ import {
   isScalar,
   isSeq,
   type Node,
-  parseDocument,
   visit,
   type YAMLMap,
 } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { plainMap } from "../yaml/plain.ts";
 import type { BlueprintInput, InstalledBlueprint } from "./catalog.ts";
 
 type Issue = { start: number; end: number; message: string; code: string };
-
-function plainMap(node: unknown): node is YAMLMap {
-  return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
-}
 
 function literal(node: Node) {
   let safe = true;
@@ -132,12 +129,7 @@ export function blueprintValueIssues(
 }
 
 function valueDocument(text: string) {
-  return parseDocument(text, {
-    stringKeys: true,
-    resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  return parseYaml(text, { resolveKnownTags: false });
 }
 
 // Each offset comes from a verified use_blueprint mapping. Unrelated maps

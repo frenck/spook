@@ -1,4 +1,5 @@
 import { compareText, listText, t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
 // What a home can reload, read from the services it advertises right now.
 // Nothing here is a fixed menu: a reload that the home does not offer (an
 // integration that is not installed, an older Home Assistant) is not listed.
@@ -185,10 +186,6 @@ export const reloadAll: ReloadTarget = {
   },
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function titleCase(domain: string) {
   const words = domain.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -196,9 +193,9 @@ function titleCase(domain: string) {
 
 // A reload that asks for input cannot be started from a list.
 function needsInput(description: unknown) {
-  if (!isRecord(description) || !isRecord(description.fields)) return false;
+  if (!mapping(description) || !mapping(description.fields)) return false;
   return Object.values(description.fields).some(
-    (field) => isRecord(field) && field.required === true,
+    (field) => mapping(field) && field.required === true,
   );
 }
 
@@ -227,11 +224,11 @@ const safeName = /^[a-z0-9_]+$/;
 // `services` is the result of the `get_services` command: a mapping of
 // domain to a mapping of service name to its description.
 export function reloadTargets(services: unknown): ReloadTarget[] {
-  if (!isRecord(services)) return [];
+  if (!mapping(services)) return [];
   const targets: ReloadTarget[] = [];
 
   for (const [domain, domainServices] of Object.entries(services)) {
-    if (!safeName.test(domain) || !isRecord(domainServices)) continue;
+    if (!safeName.test(domain) || !mapping(domainServices)) continue;
 
     for (const [service, description] of Object.entries(domainServices)) {
       if (!safeName.test(service) || needsInput(description)) continue;

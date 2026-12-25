@@ -2,16 +2,13 @@ import type { Memento } from "vscode";
 
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { isEntityId } from "../../../protocol/values.ts";
 import { writeDown } from "../../../written.ts";
 import { liveStates } from "./live-states.ts";
 
 const limit = 50;
 function valid(id: unknown): id is string {
-  return (
-    typeof id === "string" &&
-    id.length <= 255 &&
-    /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)
-  );
+  return isEntityId(id) && id.length <= 255;
 }
 
 type Storage = Pick<Memento, "get" | "update">;

@@ -7,6 +7,7 @@ import {
 } from "vscode";
 
 import { t } from "../../../i18n.ts";
+import { openDocument } from "../../open-document.ts";
 
 type MacroFile = { path: string; text: string };
 
@@ -20,12 +21,6 @@ export function macroPath(folder: WorkspaceFolder, uri: Uri) {
   const root = Uri.joinPath(folder.uri, macroFolder).path + "/";
   if (uri.path.startsWith(root) && uri.path.endsWith(".jinja"))
     return uri.path.slice(root.length);
-}
-
-function openText(uri: Uri) {
-  return workspace.textDocuments
-    .find((doc) => !doc.isClosed && doc.uri.toString() === uri.toString())
-    ?.getText();
 }
 
 async function list(uri: Uri, prefix: string, found: string[]) {
@@ -86,7 +81,7 @@ export function macroFiles() {
       return {
         files: files.map((file) => {
           const uri = Uri.joinPath(folder.uri, macroFolder, file.path);
-          const text = openText(uri) ?? file.text;
+          const text = openDocument(uri)?.getText() ?? file.text;
           const known = latest.get(uri.toString());
           if (known?.text === text) return known;
           const next = { path: file.path, text };

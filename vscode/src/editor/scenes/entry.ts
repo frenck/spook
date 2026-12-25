@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, type Pair, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, type Pair } from "yaml";
 
 import { mapping } from "../../protocol/values.ts";
 import {
@@ -8,6 +8,8 @@ import {
 import { parseDraft, render } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
 import { mergeScene } from "../drafts/scene-capture.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 function entries(doc: ConfigurationDocument) {
   const { contents, errors } = configurationYaml(doc);
@@ -44,7 +46,7 @@ export function entityAt(doc: ConfigurationDocument, offset: number) {
 // The lines of one entity with other values in them. What somebody noted
 // beside a value that is still there stays.
 function rewritten(lines: string, id: string, value: Record<string, unknown>) {
-  const doc = parseDocument(lines, { stringKeys: true });
+  const doc = parseYaml(lines);
   const entry = doc.getIn([id], true);
   if (doc.errors.length || !isMap(entry) || entry.flow)
     return render({ [id]: value });
@@ -83,7 +85,7 @@ export function entryEdit(
   const start = idOf(pair)!.start;
   // An empty line below it is not a part of it.
   const end = text.slice(0, endOf(pair)).trimEnd().length;
-  const indent = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+  const indent = text.slice(lineStart(text, start), start);
   if (!found.flow && /^ *$/.test(indent)) {
     const line = text.includes("\r\n") ? "\r\n" : "\n";
     const part = rewritten(indent + text.slice(start, end), id, value)

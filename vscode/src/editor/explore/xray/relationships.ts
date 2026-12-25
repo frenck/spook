@@ -2,7 +2,8 @@ import { validLinkId } from "../../../connection/entity-link.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { can } from "../../../protocol/capabilities.ts";
+import { mapping, mappings } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { notChecked, unreadParts } from "./unread.ts";
 
@@ -37,10 +38,6 @@ export type Relationship = {
   missing?: boolean;
   source?: "focus" | "target";
 };
-
-function rows(value: unknown) {
-  return Array.isArray(value) ? value.filter(mapping) : [];
-}
 
 function roles(value: unknown) {
   const labels = {
@@ -88,7 +85,7 @@ function consumers(
     "template",
     "dashboard",
   ]) {
-    for (const row of rows(uses[kind])) {
+    for (const row of mappings(uses[kind])) {
       const entities = Array.isArray(row.entities)
         ? row.entities.filter((id): id is string => validLinkId("entity", id))
         : [];
@@ -96,7 +93,7 @@ function consumers(
         focus.kind === "entity"
           ? entities.includes(focus.id)
           : entities.length > 0;
-      const through = rows(row.through).flatMap(({ kind, name, id }) => {
+      const through = mappings(row.through).flatMap(({ kind, name, id }) => {
         if (kind !== "area" && kind !== "floor" && kind !== "label") return [];
         const label = displayName(name, displayName(id, ""));
         return label ? [via(kind, label)] : [];
@@ -170,7 +167,7 @@ function dependencies(
   add: Add,
 ) {
   const calls = new Set<string>();
-  for (const call of rows(reach.calls)) {
+  for (const call of mappings(reach.calls)) {
     if (!validLinkId("entity", call.id) || !call.id.startsWith("script."))
       continue;
     calls.add(call.id);
@@ -180,7 +177,7 @@ function dependencies(
       source: "focus",
     });
   }
-  for (const row of rows(reach.entities)) {
+  for (const row of mappings(reach.entities)) {
     if (!validLinkId("entity", row.entity_id) || calls.has(row.entity_id))
       continue;
     add(
@@ -318,10 +315,7 @@ export async function readXray(
   const uses = newSide();
   const usedBy = newSide();
   const { client } = remote;
-  if (
-    !validLinkId(focus.kind, focus.id) ||
-    !client.result.capabilities.includes("xray.browse")
-  ) {
+  if (!validLinkId(focus.kind, focus.id) || !can({ client }, "xray.browse")) {
     for (const side of [uses, usedBy]) failed(side, t("X-ray is unavailable."));
     return { uses, usedBy };
   }

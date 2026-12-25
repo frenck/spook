@@ -2,8 +2,7 @@ import type { Webview } from "vscode";
 
 import { locale, t } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
-import { styles } from "../../pages/styles.ts";
-import { htmlText } from "../../webview-text.ts";
+import { pageHead } from "../../pages/head.ts";
 import { iconStyles } from "./styles.ts";
 export function iconPage(script: string, expanded: boolean, webview?: Webview) {
   // The side bar has no room to spare for him.
@@ -31,13 +30,7 @@ export function iconPage(script: string, expanded: boolean, webview?: Webview) {
   };
   const messages = encodeURIComponent(JSON.stringify(labels));
   return `<!doctype html>
-<html lang="${locale}"><head>
-<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data: ${ghost?.files ?? ""};">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Assistant · ${htmlText("Icons")}</title>
-<style nonce="${nonce}">${styles}${iconStyles}</style>
-</head><body>
+<html lang="${locale}">${pageHead({ nonce, title: "Home Assistant · " + t("Icons"), style: iconStyles, policy: ` img-src data: ${ghost?.files ?? ""};` })}<body>
 <main id="app" data-messages="${messages}" class="${expanded ? "expanded" : ""}">${ghost?.html ?? ""}</main>
 <script nonce="${nonce}" src="${script}"></script>
 </body></html>`;

@@ -4,6 +4,7 @@ import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder, type Mood } from "../../pages/ghost.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -236,7 +237,7 @@ export function registerWhyPanel(
         other:
           question.kind === "why" &&
           question.id.startsWith("automation.") &&
-          life.remote.client.result.capabilities.includes("automation.why_not"),
+          can(life.remote, "automation.why_not"),
         asking: life.asking,
         offline: life.offline,
       });

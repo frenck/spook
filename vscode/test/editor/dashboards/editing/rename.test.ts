@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  type Change,
   renameLinks,
   renameView,
   viewNameAt,
 } from "../../../../src/editor/dashboards/editing/rename.ts";
+import type { Edit } from "../../../../src/editor/yaml/spans.ts";
 
-function apply(text: string, changes: Change[]) {
+function apply(text: string, changes: Edit[]) {
   for (const change of [...changes].reverse()) {
     text = text.slice(0, change.start) + change.text + text.slice(change.end);
   }

@@ -4,7 +4,7 @@ import { resumable } from "../../connection/reconnect.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
-import { errorCode } from "../../protocol/values.ts";
+import { answerLost, errorCode } from "../../protocol/values.ts";
 import type { RestartOutcome } from "./reconnection.ts";
 import type { ReloadTarget } from "./reloads.ts";
 
@@ -300,7 +300,7 @@ export function failure(
     message = refused[operation]();
   else if (code === "not_found" && operation === "reload")
     message = t("Home Assistant no longer offers this reload.");
-  else if (code === "disconnected" || code === "timeout")
+  else if (answerLost(error))
     message = t(
       "{0} Reconnect and check the logs.",
       unknownOutcome[operation](),

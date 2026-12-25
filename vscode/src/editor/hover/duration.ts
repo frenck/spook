@@ -1,10 +1,12 @@
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 
 import { locale, t } from "../../i18n.ts";
 import { durationKeys, durationPosition } from "../completion/duration.ts";
 import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 const units = new Map<string, [number, string]>([
   ["days", [86_400_000, "One day is 24 hours."]],
@@ -62,7 +64,7 @@ export async function durationHover(
   kind: DocumentKind,
   data?: HomeData,
 ) {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const match = /^ *(\w+):(?=\s|$)/.exec(text.slice(line));
   if (!match) return;
   const name = match[1];
@@ -78,12 +80,7 @@ export async function durationHover(
 
   // Completion probes a synthetic key. Use the original mapping for arithmetic
   // so duplicate units, missing values and templates never yield a partial sum.
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text, { customTags: placeholders });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   let amount: string | undefined;
   const { start } = position;

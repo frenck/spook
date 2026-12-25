@@ -1,4 +1,5 @@
 import { activityGroups } from "./protocol/activity.ts";
+import { capabilityNames } from "./protocol/capabilities.ts";
 import { requestNames } from "./protocol/requests.ts";
 
 // What Spook writes down about itself, for somebody who has a problem and for
@@ -129,76 +130,6 @@ const places = [
 ];
 const systems = ["Windows", "macOS", "Linux"];
 const steps = ["sign in", "renew sign-in", "connect"] as const;
-
-// The names a home uses for what its Spook can do.
-export const capabilityNames = [
-  "action.schema",
-  "automation.create",
-  "automation.delete",
-  "automation.open",
-  "automation.save",
-  "automation.why_not",
-  "dashboard.create",
-  "dashboard.delete",
-  "dashboard.icon",
-  "dashboard.open",
-  "dashboard.rename",
-  "dashboard.routes",
-  "dashboard.save",
-  "dashboard.sources",
-  "debug.scope",
-  "editor.addresses",
-  "editor.audit",
-  "editor.categories",
-  "editor.change_category",
-  "editor.change_icon",
-  "editor.change_labels",
-  "editor.create_helper",
-  "editor.dry_run",
-  "editor.edit_category",
-  "editor.esphome",
-  "editor.files",
-  "editor.fill_in_blueprint",
-  "editor.find",
-  "editor.folder",
-  "editor.handoff",
-  "editor.helper_hints",
-  "editor.ignored",
-  "editor.inspect",
-  "editor.notes",
-  "editor.ownership",
-  "editor.preview_dashboard",
-  "editor.reveal",
-  "editor.run_now",
-  "editor.search",
-  "editor.search_scenes",
-  "editor.validate",
-  "editor.web_handoff",
-  "entity.runs",
-  "entity.why",
-  "icons.catalog",
-  "linked.run_summary",
-  "linked.runs",
-  "mdi.paths",
-  "platform.schema",
-  "recent.runs",
-  "run.ending",
-  "scene.create",
-  "scene.delete",
-  "scene.open",
-  "scene.save",
-  "script.create",
-  "script.delete",
-  "script.inspect",
-  "script.open",
-  "script.save",
-  "target.registry",
-  "template.check",
-  "template.format",
-  "template.functions",
-  "xray.browse",
-  "yaml.structure",
-];
 
 const entry = <Fields extends Record<string, Field>>(
   level: "info" | "warn",

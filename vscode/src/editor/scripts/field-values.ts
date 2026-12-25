@@ -1,9 +1,11 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import type { BlueprintInput } from "../blueprints/catalog.ts";
 import { selectorOptions } from "../completion/action-fields.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { selectorConfig } from "../configuration/blueprints/selector.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
 import { selectorProbe } from "./selector-position.ts";
 
@@ -26,7 +28,7 @@ function block(node: unknown): node is YAMLMap {
 }
 
 function* scriptFields(source: string) {
-  const doc = parseDocument(source, { stringKeys: true, logLevel: "silent" });
+  const doc = parseYaml(source, { logLevel: "silent" });
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -72,7 +74,7 @@ export function scriptFieldSelector(text: string, offset: number) {
 
 export function scriptFieldValues(text: string, offset: number) {
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const prefix =
     /^( +)(required|advanced|default|example) *: +(["']?)([\w.-]*)$/.exec(
       text.slice(line, offset),
@@ -82,12 +84,7 @@ export function scriptFieldValues(text: string, offset: number) {
   if (quote && text[offset] !== quote) return;
   const start = offset - partial.length - quote.length;
   const end = offset + quote.length;
-  const newline = text.indexOf("\n", end);
-  if (
-    !/^(?:[ \t]+#.*|[ \t]*)\r?$/.test(
-      text.slice(end, newline < 0 ? undefined : newline),
-    )
-  )
+  if (!/^(?:[ \t]+#.*|[ \t]*)$/.test(text.slice(end, lineEnd(text, end))))
     return;
 
   // Give an empty scalar a real range. An exact match also excludes comments,

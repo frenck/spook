@@ -1,5 +1,6 @@
-import { commands, type ExtensionContext, workspace } from "vscode";
+import { type ExtensionContext, workspace } from "vscode";
 
+import { setContext } from "../context-key.ts";
 import { recognizeConfiguration } from "../editor/configuration/link-offer.ts";
 import {
   type HomeWorkspace,
@@ -104,7 +105,7 @@ export function startupHome(
   }
 
   function start() {
-    void commands.executeCommand("setContext", "spook.canReconnect", false);
+    void setContext("spook.canReconnect", false);
     if (!awaitingTrust) return restore();
     context.subscriptions.push(
       workspace.onDidGrantWorkspaceTrust(() => {

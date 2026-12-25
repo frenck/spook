@@ -1,17 +1,5 @@
-import type { Range } from "./check.ts";
+import type { Edit } from "../../yaml/spans.ts";
 import { Refusal } from "./refusal.ts";
-
-export type Edit = Range & { text: string };
-
-export function applyEdits(text: string, edits: readonly Edit[]) {
-  let result = "";
-  let at = 0;
-  for (const edit of edits) {
-    result += text.slice(at, edit.start) + edit.text;
-    at = edit.end;
-  }
-  return result + text.slice(at);
-}
 
 // In order, and what touches becomes one.
 export function joined(edits: Edit[]) {

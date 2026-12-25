@@ -1,14 +1,9 @@
-import {
-  type ExtensionContext,
-  Hover,
-  languages,
-  Range,
-  type Uri,
-} from "vscode";
+import { type ExtensionContext, Hover, languages, type Uri } from "vscode";
 
 import type { Draft } from "../drafts/draft.ts";
 import { aliasPlace } from "../hover/note-hover.ts";
 import type { registerTargetProblems } from "../targets/target-problems.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { whyNotLink } from "./link.ts";
 
 // At the alias of an automation from the home, the question about all of it.
@@ -36,10 +31,7 @@ export function registerAliasHover(
             return;
           const link = whyNotLink(source.data, place.id);
           if (!link) return;
-          return new Hover(
-            link,
-            new Range(doc.positionAt(place.start), doc.positionAt(place.end)),
-          );
+          return new Hover(link, rangeOf(doc, place));
         },
       },
     ),

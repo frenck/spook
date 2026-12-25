@@ -1,11 +1,11 @@
-import { parseDocument } from "yaml";
-
 import { compareText, t } from "../../i18n.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { documentSections } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import { templateFlows } from "../configuration/template-flows.ts";
 import { type DocumentKind, parseDraft } from "../drafts/draft.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { applyEdits } from "../yaml/spans.ts";
 import type { Match } from "./entity-filter.ts";
 import {
   configurationTargets,
@@ -14,7 +14,6 @@ import {
   validTargetId,
 } from "./target-references.ts";
 import type { Target } from "./target-registry.ts";
-import { appliedText } from "./text-edits.ts";
 
 // Compare adjacent characters in linear time per candidate, even on large homes.
 function pairs(id: string) {
@@ -162,7 +161,7 @@ export function repairEdits(
     edits.push({ start, end, text: replacementText(text, start, replacement) });
     previous = end;
   }
-  checkReplaceable(appliedText(text, edits), kind);
+  checkReplaceable(applyEdits(text, edits), kind);
   return edits;
 }
 
@@ -180,11 +179,7 @@ export function checkReplaceable(text: string, kind: TargetDocument) {
     parseDraft(text, kind);
     return;
   }
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: referenceTags,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text, { customTags: referenceTags });
   if (doc.errors.length || doc.warnings.length)
     throw new Error(t("Check the YAML before replacing targets."));
 }

@@ -4,7 +4,6 @@ import {
   CompletionList,
   Disposable,
   languages,
-  Range,
 } from "vscode";
 
 import { t } from "../../i18n.ts";
@@ -15,6 +14,7 @@ import {
 } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { cardImage } from "../hover/hover-markdown.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { iconChoices } from "./icon-catalog.ts";
 import { registerIconLinks } from "./icon-links.ts";
 import { registerIconPicker } from "./icon-picker.ts";
@@ -44,10 +44,7 @@ export function registerIconCompletion(resolve: ResolveSource) {
 
         const catalog = await source.data.iconCatalog().catch(() => []);
         if (token.isCancellationRequested || !source.current()) return;
-        const range = new Range(
-          doc.positionAt(span.start),
-          doc.positionAt(span.end),
-        );
+        const range = rangeOf(doc, span);
         const items: CompletionItem[] = [];
         if (!span.query.includes(":")) {
           const prefixes = new Set(catalog.map(({ id }) => id.split(":")[0]));

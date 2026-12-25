@@ -1,4 +1,4 @@
-import { isMap, isScalar, parseDocument, visit } from "yaml";
+import { isMap, isScalar, visit } from "yaml";
 
 import { countText, t } from "../../i18n.ts";
 import type { Section } from "../configuration/sections.ts";
@@ -6,10 +6,10 @@ import { placeholders } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HoverCard } from "../hover/hover-card.ts";
 import { templateNames } from "../templates/template-names.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
 import { returnedVariables } from "./response-variable.ts";
 import { variableDeclarations, variablesIn } from "./variable-scope.ts";
-
-type Span = { start: number; end: number };
 
 export type Binding = {
   name: string;
@@ -31,11 +31,7 @@ export function variableBindings(
     contents: root,
     errors,
     warnings,
-  } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: configuration ? placeholders : undefined,
-  });
+  } = parseYaml(text, { customTags: configuration ? placeholders : undefined });
   if (configuration && warnings.length) return [];
   if (errors.length || !isMap(root) || root.has("use_blueprint")) return [];
   // A name can be assigned more than once, even in a single sequence.

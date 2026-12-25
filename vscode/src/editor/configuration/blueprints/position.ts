@@ -2,6 +2,7 @@ import {
   type BlueprintPosition,
   blueprintPosition,
 } from "../../blueprints/position.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { type ConfigurationDocument, documentSections } from "../sections.ts";
 import { type BlueprintInstance, instances } from "./inputs.ts";
 
@@ -33,7 +34,7 @@ export function localPosition(
 ): { item: BlueprintInstance; position: BlueprintPosition } | undefined {
   if (!text.includes("use_blueprint") || offset < 0 || offset > text.length)
     return;
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const prefix = text.slice(line, offset);
   const insert = probe(prefix, text[offset]);
   const candidate = text.slice(0, offset) + insert + text.slice(offset);
@@ -48,10 +49,10 @@ export function localPosition(
 
   // Preserve the absolute indentation of all input lines, including list
   // items nested inside package and script mappings.
-  let base = text.lastIndexOf("\n", item.bodyStart - 1) + 1;
+  let base = lineStart(text, item.bodyStart);
   while (base > 0) {
     const end = base;
-    base = end === 1 ? 0 : text.lastIndexOf("\n", end - 2) + 1;
+    base = lineStart(text, end - 1);
     const previous = text.slice(base, end).trimEnd();
     if (!previous || previous.trimStart().startsWith("#")) continue;
     // Do not discard an anchor or tag on the instance.

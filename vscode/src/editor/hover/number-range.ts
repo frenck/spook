@@ -1,11 +1,13 @@
-import { parseDocument, visit } from "yaml";
+import { visit } from "yaml";
+
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 
 // Use the complete YAML scalar. Word ranges can drop the sign or match
 // a numeric fragment of a timestamp, template or entity ID.
 export function numberRange(
   text: string,
   offset: number,
-  document?: ReturnType<typeof parseDocument>,
+  document?: YamlDocument,
 ): { start: number; end: number } | undefined {
   if (
     offset < 0 ||
@@ -13,13 +15,7 @@ export function numberRange(
     !/[\d+.-]/.test(text.slice(Math.max(0, offset - 1), offset + 1))
   )
     return;
-  const doc =
-    document ??
-    parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "error",
-    });
+  const doc = document ?? parseYaml(text);
   if (doc.errors.length) return;
   let result: { start: number; end: number } | undefined;
   visit(doc, {

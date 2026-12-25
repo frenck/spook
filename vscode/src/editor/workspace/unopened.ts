@@ -1,4 +1,4 @@
-import { workspace } from "vscode";
+import { openDocument } from "../open-document.ts";
 
 const patience = 10_000;
 
@@ -19,10 +19,7 @@ export function unopenedFiles(drop: (key: string, id: string) => void) {
     opened(key);
     const timer = setTimeout(() => {
       waiting.delete(key);
-      const open = workspace.textDocuments.some(
-        (doc) => !doc.isClosed && doc.uri.toString() === key,
-      );
-      if (!open) drop(key, id);
+      if (!openDocument(key)) drop(key, id);
     }, patience);
     waiting.set(key, { timer, id });
   }

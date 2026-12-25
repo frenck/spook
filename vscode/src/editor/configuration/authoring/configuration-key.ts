@@ -1,7 +1,9 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import {
   catalogDomain,
   hasIntegrations,
@@ -578,11 +580,7 @@ const ownAreas = new Set([
 
 function lookup(text: string, offset: number, area: string) {
   if (!ownAreas.has(area) && !hasIntegrations(area)) return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length) return;
   for (const scope of allScopes(doc.contents, area)) {
     for (const { key } of scope.map.items) {
@@ -629,7 +627,7 @@ export function configurationSuggestions(
   offset: number,
   area = "root",
 ): { key: string; description: string }[] {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const prefix = /^ *(?:- +)?([\w-]*)$/.exec(text.slice(line, offset));
   const tail = text.slice(offset).split(/\r?\n/, 1)[0];
   if (!prefix || !/^ *(?::(?: |$)|(?:#.*)?$)/.test(tail)) return [];

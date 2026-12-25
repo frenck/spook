@@ -49,6 +49,8 @@ const hooks = registerHooks({
       (ctx.parentURL?.endsWith("/src/extension.ts") &&
         ![
           "./i18n.ts",
+          "./context-key.ts",
+          "./protocol/capabilities.ts",
           "./connection/menu.ts",
           "./log.ts",
           "./pages/ghost.ts",

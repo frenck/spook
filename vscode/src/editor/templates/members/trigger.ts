@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import {
@@ -8,6 +8,7 @@ import {
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { validTargetId } from "../../targets/target-references.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 
 const common = {
   platform: "Platform of the trigger that fired.",
@@ -200,10 +201,7 @@ function* triggerRows(section: unknown): Generator<YAMLMap | undefined> {
 }
 
 function scope(text: string, offset: number) {
-  const document = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  });
+  const document = parseYaml(text);
   const root = document.contents;
   if (!isMap(root) || root.has("sequence") || root.has("views")) return;
   const binding = triggerBinding(root, offset);
@@ -224,10 +222,7 @@ function triggerBinding(root: YAMLMap, offset: number) {
 }
 
 export function comparisonTriggers(text: string, offset: number) {
-  const document = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-  });
+  const document = parseYaml(text);
   const root = document.contents;
   if (document.errors.length || document.warnings.length || !isMap(root))
     return [];

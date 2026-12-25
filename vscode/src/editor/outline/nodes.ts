@@ -1,7 +1,8 @@
 import { t } from "../../i18n.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
-import type { Content, Input, Place, Use } from "./content.ts";
+import type { Span } from "../yaml/spans.ts";
+import type { Content, Input, Use } from "./content.ts";
 
 // What a row shows depends on the home, so the node only says what it is.
 // The view adds the state of an entity when it draws the row.
@@ -12,7 +13,7 @@ export type Node = {
   accessibilityLabel?: string;
   icon: string;
   // Where a click goes, in document offsets.
-  target?: Place;
+  target?: Span;
   match?: RunMatch;
   entity?: { id: string; uses: number };
   children: Node[];
@@ -249,7 +250,7 @@ function* walk(nodes: readonly Node[]): Generator<Node> {
 
 // What the view needs to answer a click and to look up states.
 export function indexNodes(nodes: readonly Node[]) {
-  const places = new Map<string, Place>();
+  const places = new Map<string, Span>();
   const entities = new Set<string>();
   for (const node of walk(nodes)) {
     if (node.target) places.set(node.id, node.target);

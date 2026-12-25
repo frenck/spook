@@ -47,7 +47,6 @@ export function yaml(text: string): Answer | undefined {
   const doc = parseDocument(text, {
     resolveKnownTags: false,
     prettyErrors: false,
-    logLevel: "error",
   });
   if (!doc.contents || doc.errors.length || doc.warnings.length) return;
   let unsafe = false;

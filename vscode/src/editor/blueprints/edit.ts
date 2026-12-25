@@ -4,7 +4,6 @@ import {
   commands,
   Disposable,
   languages,
-  Range,
   type TextDocument,
   window,
   workspace,
@@ -24,7 +23,9 @@ import {
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
-import { blueprintIndex, type BlueprintKind } from "./catalog.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { rangeOf } from "../yaml/ranges.ts";
+import { blueprintIndex, blueprintKind } from "./catalog.ts";
 import { instanceCatalog } from "./instance.ts";
 import { pickInput } from "./pick-input.ts";
 
@@ -42,6 +43,7 @@ type BlueprintInputSpot = {
 
 const options = {
   resolveKnownTags: false,
+  // Reading a value with a list as a key would write a warning to the console.
   logLevel: "error",
   prettyErrors: false,
 } as const;
@@ -104,11 +106,10 @@ export function blueprintInputAt(
     } else if (!value.flow) return;
     if (!plainNodes(value)) return;
 
-    const lineStart = text.lastIndexOf("\n", keyStart - 1) + 1;
-    const newline = text.indexOf("\n", end);
-    const rest = text.slice(end, newline < 0 ? undefined : newline);
+    const lineOffset = lineStart(text, keyStart);
+    const rest = text.slice(end, lineEnd(text, end));
     if (
-      !/^ *$/.test(text.slice(lineStart, keyStart)) ||
+      !/^ *$/.test(text.slice(lineOffset, keyStart)) ||
       /[\r\n]/.test(text.slice(keyStart, end))
     )
       return;
@@ -117,7 +118,7 @@ export function blueprintInputAt(
       // YAML places an empty scalar just before the comment. Keep the
       // original gap with the comment and insert after the colon instead.
       const gap = text.slice(key.range[1], start);
-      if (!/^[ \t]*:[ \t]*$/.test(gap) || !/^(?:#.*)?\r?$/.test(rest)) return;
+      if (!/^[ \t]*:[ \t]*$/.test(gap) || !/^(?:#.*)?$/.test(rest)) return;
       const insert = rest.startsWith("#")
         ? key.range[1] + gap.indexOf(":") + 1
         : start;
@@ -130,7 +131,7 @@ export function blueprintInputAt(
         value: undefined,
       };
     }
-    if (!/^(?:[ \t]*|[ \t]+#.*)\r?$/.test(rest)) return;
+    if (!/^(?:[ \t]*|[ \t]+#.*)$/.test(rest)) return;
     const source = text.slice(start, end);
     const current = currentValue(source);
     if (!current) return;
@@ -213,11 +214,6 @@ export function blueprintInputText(value: unknown) {
   return text;
 }
 
-function kindOf(source: { kind?: string }): BlueprintKind | undefined {
-  if (source.kind === "automation" || source.kind === "script")
-    return source.kind;
-}
-
 type Target = { uri: string; offset: number };
 
 export function registerBlueprintEditing(resolve: ResolveSource) {
@@ -229,7 +225,7 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
     const version = doc.version;
     const source = await resolve(doc, offset);
     const data = source?.data;
-    const kind = source && kindOf(source);
+    const kind = source && blueprintKind(source);
     if (!source || !data || !kind) return;
     const stale = () =>
       doc.isClosed || doc.version !== version || !source.current();
@@ -294,10 +290,7 @@ export function registerBlueprintEditing(resolve: ResolveSource) {
     }
     if (text === spot.source) return;
 
-    const range = new Range(
-      doc.positionAt(source.start + spot.start),
-      doc.positionAt(source.start + spot.end),
-    );
+    const range = rangeOf(doc, spot, source.start);
     if (doc.getText(range) !== spot.source) return changed();
     const change = new WorkspaceEdit();
     const needsSpace = !spot.source && source.text[spot.start - 1] === ":";

@@ -2,7 +2,6 @@ import {
   ColorThemeKind,
   type DecorationOptions,
   type ExtensionContext,
-  Range,
   type TextDocument,
   type TextEditor,
   type TextEditorDecorationType,
@@ -13,6 +12,7 @@ import {
 
 import { t } from "../../i18n.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { LineEnds } from "./line-ends.ts";
 import type { LineMark, liveMarks } from "./live-marks.ts";
 
@@ -135,7 +135,7 @@ export function livePainter(context: ExtensionContext, ends: LineEnds) {
     const highlights: DecorationOptions[] = [];
     for (const mark of marks.templates) {
       labels.push({
-        range: new Range(doc.positionAt(mark.start), doc.positionAt(mark.end)),
+        range: rangeOf(doc, mark),
         hoverMessage: cardMarkdown({
           kind: "template",
           title: about.local ? t("Draft template") : t("Template result"),

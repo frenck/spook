@@ -1,7 +1,8 @@
-import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
+import { type TextDocument, workspace, WorkspaceEdit } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import type { Proposal } from "./changes.ts";
 
 export async function applyChanges(
@@ -54,11 +55,7 @@ export async function applyChanges(
         throw new Error(stale);
     }
     for (const change of file.changes) {
-      edit.replace(
-        doc.uri,
-        new Range(doc.positionAt(change.start), doc.positionAt(change.end)),
-        change.text,
-      );
+      edit.replace(doc.uri, rangeOf(doc, change), change.text);
     }
   }
   if (!opened.length || !(await workspace.applyEdit(edit)))

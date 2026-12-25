@@ -8,6 +8,8 @@ import {
   type YAMLSeq,
 } from "yaml";
 
+import { lineEnd, lineStart } from "./lines.ts";
+
 export type Rows = {
   root: YAMLMap;
   list: YAMLSeq;
@@ -68,13 +70,11 @@ export function selectedRows(
 // shares its first line with something else has none.
 export function rowLines(text: string, row: unknown) {
   if (!isNode(row) || !row.range) return;
-  const start = text.lastIndexOf("\n", row.range[0] - 1) + 1;
+  const start = lineStart(text, row.range[0]);
   if (!/^ *- +$/.test(text.slice(start, row.range[0]))) return;
 
   const last = row.range[0] + content(text, row);
-  const newline = text.indexOf("\n", last);
-  const end = newline < 0 ? text.length : newline;
-  return { start, end: text[end - 1] === "\r" ? end - 1 : end };
+  return { start, end: lineEnd(text, last) };
 }
 
 function content(text: string, { range }: Node) {

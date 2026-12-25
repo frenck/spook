@@ -1,10 +1,10 @@
+import type { Range } from "vscode";
 import {
   CompletionItem,
   CompletionItemKind,
   Disposable,
   languages,
   type Position,
-  Range,
   type TextDocument,
   type Uri,
   workspace,
@@ -26,6 +26,8 @@ import type { DocumentKind, Draft } from "../drafts/draft.ts";
 import { scriptFieldValues } from "../scripts/field-values.ts";
 import { localInputItems } from "../scripts/local-inputs.ts";
 import { scriptSelectorItems } from "../scripts/selector-completion.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { registerActionHover } from "./action-hover.ts";
 import { scriptInputsAt } from "./action-position.ts";
 import { durationKeys, durationPosition } from "./duration.ts";
@@ -59,11 +61,11 @@ type Suggest = (request: Request) => Items | Promise<Items>;
 // The lines above the cursor that are indented less than all below them, going
 // by the text alone. The closest one comes first.
 function* linesAbove(text: string, offset: number) {
-  let line = text.lastIndexOf("\n", offset - 1) + 1;
+  let line = lineStart(text, offset);
   let indent = /^ */.exec(text.slice(line, offset))![0].length;
   while (indent && line > 1) {
     const end = line - 1;
-    line = text.lastIndexOf("\n", end - 1) + 1;
+    line = lineStart(text, end);
     const previous = text.slice(line, end);
     const first = previous.search(/\S/);
     if (first < 0 || first >= indent || previous[first] === "#") continue;
@@ -256,11 +258,7 @@ export function registerActionCompletion(
           source,
           kind,
           offset: cursor - start,
-          range: (span) =>
-            new Range(
-              doc.positionAt(start + span.start),
-              doc.positionAt(start + span.end),
-            ),
+          range: (span) => rangeOf(doc, span, start),
           stale,
         };
         for (const suggest of sourcesFor(request, reference)) {

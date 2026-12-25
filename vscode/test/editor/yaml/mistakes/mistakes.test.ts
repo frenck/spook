@@ -3,12 +3,12 @@ import test from "node:test";
 
 import { parse } from "yaml";
 
-import { parsed } from "../../../../src/editor/yaml/mistakes/find.ts";
 import type { Shape } from "../../../../src/editor/yaml/mistakes/fits.ts";
 import {
   type Mistake,
   yamlMistakes,
 } from "../../../../src/editor/yaml/mistakes/mistakes.ts";
+import { parseYaml } from "../../../../src/editor/yaml/parse.ts";
 
 function fixed(text: string, mistakes: Mistake[]) {
   const edits = mistakes.flatMap(({ fix }) => fix?.edits ?? []);
@@ -595,7 +595,7 @@ views:
 test("only the first of many errors is worked out", () => {
   const row = "- triggers:\n\t- trigger: state\n\t\tentity_id: light.hall\n";
   const text = row.repeat(100);
-  const doc = parsed(text);
+  const doc = parseYaml(text);
   let looks = 0;
   doc.errors = doc.errors.map(
     (error) =>

@@ -1,4 +1,5 @@
 import type { Remote } from "../../connection/session.ts";
+import { messageOf } from "../../protocol/values.ts";
 
 type Entry = {
   value?: unknown;
@@ -40,7 +41,7 @@ export function homeReader(changed: () => void) {
         entry.value = value;
       } catch (error) {
         if (remote !== from) return;
-        entry.problem = error instanceof Error ? error.message : String(error);
+        entry.problem = messageOf(error, String(error));
       } finally {
         if (entry.task === task) {
           entry.task = undefined;

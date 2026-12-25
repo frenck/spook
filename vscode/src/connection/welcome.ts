@@ -9,6 +9,7 @@ import {
 } from "vscode";
 
 import { countText, t } from "../i18n.ts";
+import { can, type Capability } from "../protocol/capabilities.ts";
 import { type Away, awayNotice, awayState } from "./away.ts";
 import type { ConnectionHost } from "./controller.ts";
 import { type Home, sameHome, studioHome } from "./home.ts";
@@ -23,7 +24,7 @@ import type { Remote } from "./session.ts";
 import { welcomeHtml } from "./welcome-html.ts";
 
 // What the connected page can start, and what the home has to know for it.
-const offers = {
+const offers: Record<string, Capability> = {
   openAutomation: "automation.open",
   openScript: "script.open",
   openScene: "scene.open",
@@ -69,9 +70,7 @@ export function welcomePage(
           : known,
         away: false,
         offers: Object.entries(offers)
-          .filter(([, capability]) =>
-            remote?.client.result.capabilities.includes(capability),
-          )
+          .filter(([, capability]) => can(remote, capability))
           .map(([id]) => id),
       };
     }

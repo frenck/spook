@@ -11,6 +11,8 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { Recording, RunSource } from "./recording.ts";
 import { draftSteps } from "./trace-paths.ts";
 
@@ -46,7 +48,7 @@ function destination(recording: Recording, draft: TextDocument, path: string) {
   }
   const span = cached.spans.get(path);
   if (!span) return;
-  return new Range(draft.positionAt(span.start), draft.positionAt(span.end));
+  return rangeOf(draft, span);
 }
 
 function pathAt(recording: Recording, offset: number) {
@@ -128,9 +130,7 @@ export function registerTraceNavigation(
     } catch (error) {
       if (!current()) return;
       void window.showErrorMessage(
-        error instanceof Error
-          ? error.message
-          : t("Could not open the original draft."),
+        messageOf(error, t("Could not open the original draft.")),
       );
     }
   };

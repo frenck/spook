@@ -1,13 +1,7 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  LineCounter,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, LineCounter, type YAMLMap } from "yaml";
 
 import { countText, t } from "../../../i18n.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { phraseToken } from "./phrase-token.ts";
 
 export type PhraseDeclaration = {
@@ -66,11 +60,7 @@ function vocabulary(map: YAMLMap, lines: LineCounter) {
 
 function read(text: string) {
   const lines = new LineCounter();
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    lineCounter: lines,
-  });
+  const doc = parseYaml(text, { lineCounter: lines });
   if (!doc.errors.length && isMap(doc.contents) && !doc.contents.tag)
     return { root: doc.contents, lines };
 }

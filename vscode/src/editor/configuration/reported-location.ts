@@ -10,11 +10,13 @@ import { isMap, isScalar } from "yaml";
 
 import { t } from "../../i18n.ts";
 import type { YamlLocation } from "../diagnostics/locations.ts";
+import { openDocument } from "../open-document.ts";
 import { resolvePath } from "./paths.ts";
 import { configurationYaml } from "./sections.ts";
 import {
   type configurationProjects,
   folderOf,
+  linkedFolders,
   projectUri,
 } from "./workspace.ts";
 
@@ -46,10 +48,7 @@ export async function openReportedLocation(
     return;
   }
 
-  const folders = () =>
-    (workspace.workspaceFolders ?? []).filter(
-      (folder) => folder.uri.scheme !== "spook" && linked(folder),
-    );
+  const folders = () => linkedFolders(linked);
   const roots = folders();
   if (!roots.length) {
     const uri = reported?.(path);
@@ -145,10 +144,7 @@ export async function openReportedLocation(
   }
 
   async function show(uri: Uri, fresh: () => boolean) {
-    const doc =
-      workspace.textDocuments.find(
-        (doc) => !doc.isClosed && doc.uri.toString() === uri.toString(),
-      ) ?? (await workspace.openTextDocument(uri));
+    const doc = openDocument(uri) ?? (await workspace.openTextDocument(uri));
     if (!fresh() || doc.isClosed || doc.uri.toString() !== uri.toString())
       return;
     if (line > doc.lineCount) {

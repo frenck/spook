@@ -3,6 +3,7 @@ import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { countText, t } from "../../../i18n.ts";
+import { errorCode } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import {
   type StepFilter,
@@ -43,7 +44,7 @@ function request(
     })
     .catch((error) => {
       if (!current()) return;
-      if (error?.code === "unknown_command")
+      if (errorCode(error) === "unknown_command")
         throw new Error(
           t("This version of Home Assistant cannot explain targets."),
         );

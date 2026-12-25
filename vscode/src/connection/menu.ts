@@ -1,6 +1,7 @@
 import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
 
 import { t } from "../i18n.ts";
+import { can } from "../protocol/capabilities.ts";
 import { studioHome } from "./home.ts";
 import { nameBesideAddress } from "./home-name.ts";
 import type { Remote } from "./session.ts";
@@ -23,10 +24,7 @@ export async function homeMenu(
   add("openDocument", "go-to-file", "Open by Name…");
   add("showPanel", "layout-sidebar-left", "Show Home Assistant Sidebar");
   // Studio Code Server has the folder itself.
-  if (
-    remote.home !== studioHome &&
-    remote.client.result.capabilities.includes("editor.folder")
-  )
+  if (remote.home !== studioHome && can(remote, "editor.folder"))
     add(
       "openConfigurationFolder",
       "root-folder-opened",
@@ -35,7 +33,7 @@ export async function homeMenu(
   add("openAutomation", "file-code", "Open Automation…");
   add("openScript", "file-code", "Open Script…");
   add("openDashboard", "dashboard", "Open Dashboard…");
-  if (remote.client.result.capabilities.includes("scene.open"))
+  if (can(remote, "scene.open"))
     add("openScene", "symbol-color", "Open Scene…");
   section("Explore");
   add("findEntity", "search", "Find Entity…");

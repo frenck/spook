@@ -1,8 +1,9 @@
-import { isScalar, parseDocument } from "yaml";
+import { isScalar } from "yaml";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { type BlueprintKind, blueprints } from "./catalog.ts";
 import { resolvedInputs } from "./visibility.ts";
 
@@ -73,11 +74,10 @@ export function preserveBlueprintDefaults(
     (key) => input[key] === null && !Object.hasOwn(stored, key),
   );
   if (!missing.length) return;
-  const options = { stringKeys: true, logLevel: "error" } as const;
-  const base = parseDocument(original, options);
+  const base = parseYaml(original);
   if (base.errors.length || base.getIn(["use_blueprint", "path"]) !== use.path)
     return;
-  const edited = parseDocument(submitted, options);
+  const edited = parseYaml(submitted);
   for (const key of missing) {
     const path = ["use_blueprint", "input", key];
     const before = base.getIn(path, true);

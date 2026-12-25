@@ -1,6 +1,6 @@
+import { lineStart } from "../../yaml/lines.ts";
+import type { Edit } from "../../yaml/spans.ts";
 import { everyTag } from "../tags.ts";
-
-type Edit = { start: number; end: number; text: string };
 
 const header = /[:-] +(?:[!&]\S+ +)*[|>][-+\d]*[ \t]*(?:#.*)?$/;
 
@@ -42,8 +42,6 @@ export function textBlock(lines: readonly string[], line: number) {
 // plain text there, and would end up in the result.
 export function toggleComment(source: string, from: number, to: number) {
   const tags = [...everyTag(source)].filter(({ finished }) => finished);
-  const lineStart = (offset: number) =>
-    source.lastIndexOf("\n", offset - 1) + 1;
   const lineEnd = (offset: number) => {
     const newline = source.indexOf("\n", offset);
     return newline < 0 ? source.length : newline;
@@ -52,8 +50,8 @@ export function toggleComment(source: string, from: number, to: number) {
     tags.find(({ start, end }) => start < offset && offset < end);
 
   // A comment cannot start or end halfway a tag, so take in all its lines.
-  let start = lineStart(from);
-  for (let tag; (tag = across(start));) start = lineStart(tag.start);
+  let start = lineStart(source, from);
+  for (let tag; (tag = across(start));) start = lineStart(source, tag.start);
   const pieces: { start: number; end: number; text: string }[] = [];
   while (start <= to && start < source.length) {
     let end = lineEnd(start);

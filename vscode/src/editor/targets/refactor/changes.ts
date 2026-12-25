@@ -26,7 +26,6 @@ export type Proposal = Candidate & { changes: Change[] };
 
 function draftName(file: SearchFile) {
   const { contents } = parseDocument(file.text, {
-    logLevel: "error",
     prettyErrors: false,
   });
   const name =

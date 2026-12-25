@@ -1,14 +1,8 @@
-import {
-  isAlias,
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isAlias, isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import type { Analysis, Section } from "./types.ts";
 
 const vocabulary = {
@@ -111,7 +105,7 @@ function* mappings(
 
 function suggest(text: string, offset: number) {
   const match = /^( *(?:- +)?)(\w*)$/.exec(
-    text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset),
+    text.slice(lineStart(text, offset), offset),
   );
   if (!match) return [];
   // Give an unfinished key a real position in the tree, even on a blank line.
@@ -119,10 +113,7 @@ function suggest(text: string, offset: number) {
   const tail = text.slice(offset).replace(/^\w*/, "");
   const source =
     text.slice(0, start) + "key" + (tail.startsWith(":") ? "" : ": ") + tail;
-  const root = parseDocument(source, {
-    stringKeys: true,
-    logLevel: "error",
-  }).contents;
+  const root = parseYaml(source).contents;
   for (const [map, kind] of mappings(root)) {
     if (kind === "intents" || kind === "lists" || kind === "expansion_rules")
       continue;

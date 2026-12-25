@@ -28,7 +28,7 @@ export type Option = {
   type?: "boolean" | "number";
 };
 
-function text(value: unknown) {
+export function trimmed(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
@@ -77,7 +77,7 @@ function numberDetail(settings: Record<string, unknown>, input?: InputField) {
     minimum !== undefined && maximum !== undefined && minimum > maximum
       ? type
       : inputHint({ required: false, type, minimum, maximum });
-  const unit = text(settings.unit_of_measurement);
+  const unit = trimmed(settings.unit_of_measurement);
   const step = limit(settings.step);
   // A step controls the selector, not validation of typed YAML.
   return [
@@ -216,11 +216,12 @@ export function inputSuggestions(
         (field.required === true &&
           !(input && Object.hasOwn(field, "default"))),
     };
-    const detail = [text(field.name), fieldDetail(field.selector, input)]
+    const detail = [trimmed(field.name), fieldDetail(field.selector, input)]
       .filter(Boolean)
       .join(" · ");
     if (detail) item.detail = detail;
-    if (text(field.description)) item.description = text(field.description);
+    if (trimmed(field.description))
+      item.description = trimmed(field.description);
     if (
       id === "entity_id" ||
       selectorKind(field.selector) ||
@@ -282,7 +283,8 @@ export function selectorOptions(value: unknown, input?: InputField): Option[] {
       item.value = String(value);
       item.type = typeof value === "boolean" ? "boolean" : "number";
     } else continue;
-    if (mapping(choice) && text(choice.label)) item.label = text(choice.label);
+    if (mapping(choice) && trimmed(choice.label))
+      item.label = trimmed(choice.label);
     options.push(item);
   }
   return options;

@@ -7,6 +7,7 @@ import type { Address } from "../connection/home.ts";
 import { parseCallback } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
+import { CodedError } from "../protocol/values.ts";
 import { addressesOf, type Homes, type Saved } from "./homes.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { prove } from "./proof.ts";
@@ -61,9 +62,7 @@ async function exchange(
 ) {
   const response = await post(address, "auth/token", fields, signal);
   if (response.status >= 500)
-    throw Object.assign(new Error(t("Home Assistant unavailable")), {
-      code: "disconnected",
-    });
+    throw new CodedError("disconnected", t("Home Assistant unavailable"));
   const data = await response.json();
   if (response.status === 400 && data.error === "invalid_grant") return;
   if (
@@ -99,12 +98,9 @@ async function refreshGrant(
   }
   const tokens = await ask().catch((error: unknown) => {
     if (error instanceof TypeError && networkMayPass(error.cause))
-      throw Object.assign(
-        new Error(t("Home Assistant unavailable"), { cause: error.cause }),
-        {
-          code: "disconnected",
-        },
-      );
+      throw new CodedError("disconnected", t("Home Assistant unavailable"), {
+        cause: error.cause,
+      });
     throw error;
   });
   return tokens;

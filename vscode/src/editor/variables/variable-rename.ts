@@ -1,4 +1,4 @@
-import { isMap, isScalar, parseDocument, visit } from "yaml";
+import { isMap, isScalar, visit } from "yaml";
 
 import { t } from "../../i18n.ts";
 import {
@@ -8,6 +8,7 @@ import {
 } from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { scanTemplateNames } from "../templates/template-names.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { returnedVariables } from "./response-variable.ts";
 import {
   type Binding,
@@ -19,7 +20,7 @@ const reserved =
   /^(?:this|trigger|wait|repeat|context|loop|caller|self|super|varargs|kwargs|and|or|not|is|in|if|else|for|as|import|from|true|false|none|null|yes|no|on|off)$/i;
 
 function checkReferences(text: string, binding: Binding, newName: string) {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parseYaml(text);
   if (!isMap(doc.contents) || doc.warnings.length)
     throw new Error(t("Resolve YAML warnings before renaming."));
   const known = new Set(binding.references.map((span) => span.start));

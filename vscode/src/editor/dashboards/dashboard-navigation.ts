@@ -1,7 +1,6 @@
 import {
   Location,
   Position,
-  Range,
   type TextDocument,
   type Uri,
   workspace,
@@ -9,6 +8,7 @@ import {
 
 import type { Draft } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { dashboardRoutes, type Route } from "./dashboard-routes.ts";
 
 // A second tab may have unsaved view names. Read those buffers in place,
@@ -117,9 +117,5 @@ export function dashboardLocation(doc: TextDocument, id: string, path: string) {
   const route = dashboardRoutes(doc.getText(), id).find(
     (route) => route.path === path,
   );
-  if (route)
-    return new Location(
-      doc.uri,
-      new Range(doc.positionAt(route.start), doc.positionAt(route.end)),
-    );
+  if (route) return new Location(doc.uri, rangeOf(doc, route));
 }

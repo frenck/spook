@@ -4,7 +4,6 @@ import {
   type ExtensionContext,
   Hover,
   languages,
-  Range,
   type TextDocument,
   type Uri,
   window,
@@ -28,6 +27,7 @@ import {
   calmProblems,
   sortedProblems,
 } from "../validation/calm/calm-problems.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { missingIn, sayMissing } from "./ignore/missing.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
 import {
@@ -207,7 +207,7 @@ export function registerTargetProblems(
     issues.set(doc, found);
     const items = found.map(({ ref, message, status, renamedTo }) => {
       const item = new Diagnostic(
-        new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
+        rangeOf(doc, ref),
         message,
         DiagnosticSeverity.Warning,
       );
@@ -294,7 +294,7 @@ export function registerTargetProblems(
                   "Use Quick Fix to choose a replacement from the connected home.",
                 ),
           }),
-          new Range(doc.positionAt(ref.start), doc.positionAt(ref.end)),
+          rangeOf(doc, ref),
         );
       },
     }),

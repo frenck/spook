@@ -1,9 +1,9 @@
+import type { Range } from "vscode";
 import {
   languages,
   Location,
   type QuickPickItem,
   QuickPickItemKind,
-  Range,
   window,
   workspace,
   type WorkspaceFolder,
@@ -11,6 +11,10 @@ import {
 
 import { compareText, t } from "../../i18n.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import {
+  projectLocation,
+  rangeBetween,
+} from "../configuration/project-location.ts";
 import {
   type configurationProjects,
   projectUri,
@@ -29,13 +33,7 @@ export function registerConfigurationReferences(
         doc.offsetAt(position),
       );
       if (!matches.length) return;
-      return matches.map(
-        ({ path, start, end }) =>
-          new Location(
-            projectUri(source.folder, path),
-            new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
-          ),
-      );
+      return matches.map((place) => projectLocation(source.folder, place));
     },
   });
 }
@@ -178,12 +176,7 @@ export async function linkedReferences(
           ? "Action"
           : data.referenceRole(path, start.line, start.col)
         : undefined;
-      const range = new Range(
-        start.line - 1,
-        start.col - 1,
-        end.line - 1,
-        end.col - 1,
-      );
+      const range = rangeBetween(start, end);
       hits.push({
         folder: folder.name,
         ...(role && { role }),
@@ -256,12 +249,7 @@ export async function showConfigurationReferences(
           path,
           valid,
           expected: action ?? id,
-          range: new Range(
-            start.line - 1,
-            start.col - 1,
-            end.line - 1,
-            end.col - 1,
-          ),
+          range: rangeBetween(start, end),
         },
       });
     }

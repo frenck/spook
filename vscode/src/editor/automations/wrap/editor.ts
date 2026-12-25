@@ -1,3 +1,4 @@
+import type { Range } from "vscode";
 import {
   CodeAction,
   CodeActionKind,
@@ -5,7 +6,6 @@ import {
   commands,
   Disposable,
   languages,
-  Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -23,6 +23,7 @@ import {
 import { sectionEditable } from "../../configuration/sections.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import {
   movedToScript,
   type Reason,
@@ -92,10 +93,7 @@ export function registerStepWrapping(
         const { source, steps } = found;
         if (!sectionEditable(doc, source)) return;
 
-        const span = new Range(
-          doc.positionAt(source.start + steps.start),
-          doc.positionAt(source.start + steps.end),
-        );
+        const span = rangeOf(doc, steps, source.start);
         const blocks: Block[] = ["if", "choose"];
         // One step has nothing to run next to.
         if (steps.rows.length > 1) blocks.push("parallel");
@@ -191,10 +189,7 @@ export function registerStepWrapping(
         id,
         plan.inputs,
       );
-      const span = new Range(
-        doc.positionAt(source.start + steps.start),
-        doc.positionAt(source.start + steps.end),
-      );
+      const span = rangeOf(doc, steps, source.start);
       // Only take the steps away once they are safe in their new draft.
       const created = await openNew(
         draft.home,

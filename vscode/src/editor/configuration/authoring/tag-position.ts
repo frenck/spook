@@ -1,4 +1,6 @@
-import { isPair, parseDocument, visit } from "yaml";
+import { isPair, visit } from "yaml";
+
+import { parseRaw } from "../../yaml/parse.ts";
 
 type TagPosition = { start: number; end: number; hasValue: boolean };
 
@@ -18,12 +20,7 @@ export function tagPosition(
   // distinguishes it from plain text even before an argument is typed.
   const probe = "!spook_probe";
   const source = text.slice(0, start) + probe + text.slice(end);
-  const doc = parseDocument(source, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "silent",
-    prettyErrors: false,
-  });
+  const doc = parseRaw(source, { logLevel: "silent" });
   if (doc.errors.length) return;
   let result: TagPosition | undefined;
   visit(doc, {

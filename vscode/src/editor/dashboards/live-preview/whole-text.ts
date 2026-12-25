@@ -1,7 +1,8 @@
 import { visit } from "yaml";
 
-import type { Range } from "./check.ts";
-import { applyEdits, type Edit } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { applyEdits } from "../../yaml/spans.ts";
 import type { Shown } from "./shown.ts";
 
 // The text the way the rest works with it: with lines that end in one way, and
@@ -65,7 +66,7 @@ export function atEnd(
 export function withoutSign(sign: Edit | undefined) {
   const signEnd = sign ? sign.start + sign.text.length : 0;
   const longer = sign ? signEnd - sign.end : 0;
-  return <Place extends Range>(range: Place) => ({
+  return <Place extends Span>(range: Place) => ({
     ...range,
     start: range.start - (range.start >= signEnd ? longer : 0),
     end: range.end - (range.end >= signEnd ? longer : 0),
@@ -86,7 +87,7 @@ export function withItsBreaks(text: string) {
     }
     return Math.min(offset + low, text.length);
   }
-  return ({ start, end }: Range): Range => ({
+  return ({ start, end }: Span): Span => ({
     start: place(start),
     end: place(end),
   });

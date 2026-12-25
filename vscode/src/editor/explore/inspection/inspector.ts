@@ -4,6 +4,7 @@ import { validLinkId } from "../../../connection/entity-link.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { locale, t } from "../../../i18n.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import { domainName } from "../../home/domain-names.ts";
 import { type HoverCard, targetCard } from "../../hover/hover-card.ts";
 import { pickFrom, type Spot } from "../spot-picker.ts";
@@ -112,8 +113,7 @@ function choices(
       action: "localReferences",
       label: "$(references) " + t("Find references in folder…"),
     });
-  const { capabilities } = remote.client.result;
-  if (capabilities.includes("xray.browse"))
+  if (can(remote, "xray.browse"))
     items.push(
       {
         action: "graph",
@@ -124,12 +124,12 @@ function choices(
         label: "$(type-hierarchy) " + t("Explore dependencies with X-ray…"),
       },
     );
-  if (capabilities.includes("editor.search"))
+  if (can(remote, "editor.search"))
     items.push({
       action: "references",
       label: "$(references) " + t("Find all references…"),
     });
-  if (capabilities.includes("entity.runs") && leaf.entity)
+  if (can(remote, "entity.runs") && leaf.entity)
     items.push({
       action: "runs",
       label: "$(debug-alt) " + t("Find runs that used this entity…"),

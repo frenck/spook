@@ -3,7 +3,6 @@ import {
   DiagnosticSeverity,
   type ExtensionContext,
   languages,
-  Range,
   type TextDocument,
   Uri,
   window,
@@ -12,6 +11,7 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { fewText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { referral } from "../../referral.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
@@ -20,6 +20,8 @@ import { configurationYaml } from "../configuration/sections.ts";
 import { templateBlocks } from "../configuration/template-flows.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { helperCode } from "./helper-code.ts";
 
 type Linked = ReturnType<typeof registerLinkedEditor>["resolve"];
@@ -61,7 +63,7 @@ function templateScopes(doc: TextDocument, area?: string): Scope[] {
   return templateBlocks(doc, area).flatMap(({ range }) => {
     if (!range) return [];
     const [first, last] = range;
-    const start = first ? text.lastIndexOf("\n", first - 1) + 1 : 0;
+    const start = lineStart(text, first);
     if (!/^ *(?:- +)?$/.test(text.slice(start, first))) return [];
     const block = " ".repeat(first - start) + text.slice(first, last);
     return possibleCredential(block)
@@ -159,7 +161,8 @@ export function registerHelperHints(
     const at = remote;
     const draft = lookup(doc.uri);
     if (
-      !at?.client.result.capabilities.includes("editor.helper_hints") ||
+      !at ||
+      !can(at, "editor.helper_hints") ||
       (draft ? draft.home !== at.home : !file(doc))
     )
       return forget(doc);
@@ -190,7 +193,7 @@ export function registerHelperHints(
         const about = words(helper, sources);
         if (!about) continue;
         const item = new Diagnostic(
-          new Range(doc.positionAt(start + from), doc.positionAt(start + to)),
+          rangeOf(doc, { start: from, end: to }, start),
           about.message,
           DiagnosticSeverity.Hint,
         );

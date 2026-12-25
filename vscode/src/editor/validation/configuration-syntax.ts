@@ -4,7 +4,6 @@ import {
   DiagnosticSeverity,
   type Disposable,
   languages,
-  Range,
   type TextDocument,
   workspace,
 } from "vscode";
@@ -12,6 +11,7 @@ import {
 import { cleanupProblems, suggestions } from "../cleanup/analysis.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { syntaxCode } from "./syntax-code.ts";
 import { syntaxActions } from "./validation-editor.ts";
 
@@ -27,7 +27,7 @@ export function configurationSyntaxIssues(
     settings.get("deviceTriggers", true),
   ).map(({ message, code, start, end }) => {
     const item = new Diagnostic(
-      new Range(doc.positionAt(start), doc.positionAt(end)),
+      rangeOf(doc, { start, end }),
       message,
       DiagnosticSeverity.Warning,
     );

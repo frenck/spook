@@ -11,6 +11,7 @@ import { countText, t } from "../../../i18n.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { hoverContents } from "../../hover/hover-markdown.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
+import { column } from "../../yaml/spans.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import { customizeKey } from "./customize-key.ts";
 import { customizeTargets } from "./customize-targets.ts";
@@ -78,9 +79,7 @@ export async function customizeHelp(
   const quoted = /['"]/.test(text[key.start - 1] ?? "");
   const newBlock =
     !key.colon && (key.end === text.length || /[\r\n]/.test(text[key.end]));
-  const indent = " ".repeat(
-    key.start - text.lastIndexOf("\n", key.start - 1) + 1,
-  );
+  const indent = " ".repeat(column(text, key.start) + 2);
   return targets.map(({ id, name, entity, count }) => {
     const item = new CompletionItem(id, CompletionItemKind.Property);
     item.range = range;

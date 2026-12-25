@@ -1,5 +1,4 @@
 import {
-  type Document,
   isAlias,
   isMap,
   isNode,
@@ -7,7 +6,6 @@ import {
   isSeq,
   type Node,
   type Pair,
-  parseDocument,
   type Scalar,
   type YAMLMap,
   type YAMLSeq,
@@ -15,6 +13,8 @@ import {
 
 import { mapping } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
 import { type Found, originsIn, outsideTexts } from "./outside.ts";
 
 // One value in the dashboard that the page gets, and the YAML it came from.
@@ -36,7 +36,7 @@ export type Part = {
 
 export type Shown = {
   root: Part & { value: Record<string, unknown> };
-  doc: Document.Parsed;
+  doc: YamlDocument;
   // Something waits for a yes before it is shown.
   held: boolean;
   // Some of that is no card, so there is nothing in its place to say so.
@@ -97,12 +97,7 @@ export function nameOf(text: string) {
 const absent = Symbol("written somewhere else");
 
 export function readShown(text: string, options: Options): Shown {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    keepSourceTokens: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   const problem =
     doc.errors.length ||
     doc.warnings.some(({ code }) => code !== "TAG_RESOLVE_FAILED");
@@ -482,7 +477,7 @@ export function rangeOf(text: string, part: Part) {
 // The innermost view, section, card or badge around the cursor. A line counts
 // from its start, so the dash of a card belongs to that card.
 export function pathAt(text: string, root: Part, offset: number): Path {
-  let first = text.lastIndexOf("\n", offset - 1) + 1;
+  let first = lineStart(text, offset);
   while (text[first] === " " || text[first] === "\t") first++;
   const at = Math.max(offset, first);
 

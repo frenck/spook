@@ -2,7 +2,6 @@ import {
   Diagnostic,
   DiagnosticSeverity,
   type ExtensionContext,
-  Range,
   type TextDocument,
   window,
   workspace,
@@ -15,6 +14,7 @@ import {
 } from "../configuration/workspace.ts";
 import { calmProblems } from "../validation/calm/calm-problems.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { cardProblems } from "./card-problems.ts";
 import { openDashboards } from "./dashboard-navigation.ts";
 import { energyKeyProblems } from "./energy-keys.ts";
@@ -80,7 +80,7 @@ export function registerNavigationChecks(
       doc.uri,
       found.map(({ start, end, code, message, replacement }) => {
         const issue = new Diagnostic(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
+          rangeOf(doc, { start, end }),
           message,
           DiagnosticSeverity.Warning,
         );

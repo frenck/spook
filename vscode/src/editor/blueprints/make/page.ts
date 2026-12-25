@@ -1,8 +1,8 @@
 import type { Webview } from "vscode";
 
-import { locale } from "../../../i18n.ts";
+import { locale, t } from "../../../i18n.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
-import { styles } from "../../../pages/styles.ts";
+import { pageHead } from "../../../pages/head.ts";
 import { escape, htmlText } from "../../../webview-text.ts";
 
 // What somebody should know about a line before they save.
@@ -127,11 +127,7 @@ export function makePage(home: string, page: MakePage, webview?: Webview) {
       ? { html: ready(page), policy: "" }
       : saved(page, webview);
   return `<!doctype html>
-<html lang="${escape(locale)}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${policy}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${htmlText("New Blueprint")}</title>
-<style nonce="${nonce}">${styles}${pageStyles}</style></head>
+<html lang="${escape(locale)}">${pageHead({ nonce, title: t("New Blueprint"), style: pageStyles, policy })}
 <body><main>
 ${home && `<header><div class="kicker">${escape(home)}</div></header>`}
 ${html}

@@ -2,6 +2,7 @@ import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
+import type { Capability } from "../../protocol/capabilities.ts";
 import { requireSpook } from "../too-old.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
 
@@ -71,7 +72,7 @@ export function editorAPI(
   current: () => Remote | undefined,
   choose: EditorAPI["choose"],
 ): EditorAPI {
-  function requireHome(home: string, capability: string) {
+  function requireHome(home: string, capability: Capability) {
     const active = current();
     if (!active || active.home !== home)
       throw new Error(

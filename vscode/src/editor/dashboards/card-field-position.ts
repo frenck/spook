@@ -1,5 +1,6 @@
 import { isScalar, type YAMLMap } from "yaml";
 
+import { lineStart } from "../yaml/lines.ts";
 import { cardSlots } from "./card-position.ts";
 import { referenceSource } from "./reference-source.ts";
 
@@ -21,7 +22,7 @@ export function keyPosition<Slot extends { map: YAMLMap }>(
   slots: (root: YAMLMap, safe: ReadonlySet<YAMLMap>) => Iterable<Slot>,
 ) {
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
+  const before = text.slice(lineStart(text, offset), offset);
   const match = /(?:^ *(?:- +)?|[{,] *)(["']?)([\w-]*)$/.exec(before);
   if (!match) return;
   const [, quote, left] = match;

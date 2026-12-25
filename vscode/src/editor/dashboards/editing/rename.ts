@@ -1,19 +1,19 @@
 import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { isPlain } from "../../yaml/plain.ts";
+import { applyEdits, type Edit } from "../../yaml/spans.ts";
 import { insideQuotes, textRange } from "../../yaml/text-range.ts";
 import { dashboardIndex } from "../dashboard-routes.ts";
-import { isWrittenOut } from "../reference-source.ts";
 import { matchesDashboardYaml } from "./cards.ts";
-
-export type Change = { start: number; end: number; text: string };
 
 const route = /^\/[a-z0-9_-]+\/[\p{L}\p{M}\p{N}_-]+$/u;
 
 function source(text: string, id?: string) {
   const index = dashboardIndex(text, id);
   if (!index) return;
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parseYaml(text);
   const views = isMap(doc.contents) && doc.contents.get("views", true);
   if (!isSeq(views)) return;
   if (id !== undefined) {
@@ -29,7 +29,7 @@ function source(text: string, id?: string) {
         return;
     }
   }
-  if (!isWrittenOut(doc)) return;
+  if (!isPlain(doc)) return;
   return { doc, views, ...index };
 }
 
@@ -74,8 +74,8 @@ function changes(
   data: Source,
   oldPath: string,
   newPath: string,
-  field?: Change,
-): Change[] {
+  field?: Edit,
+): Edit[] {
   if (oldPath === newPath) return [];
   if (!route.test(newPath) || newPath.endsWith("/hass-unused-entities"))
     throw new Error(
@@ -86,7 +86,7 @@ function changes(
       .filter((link) => link.path === oldPath)
       .map((link) => [link.start, link]),
   );
-  const edits: Change[] = [];
+  const edits: Edit[] = [];
   visit(data.doc, {
     Scalar(_, node) {
       const range = insideQuotes(node);
@@ -116,13 +116,7 @@ function changes(
     },
   });
   if (!edits.length) return [];
-  const parts: string[] = [];
-  let at = 0;
-  for (const edit of edits) {
-    parts.push(text.slice(at, edit.start), edit.text);
-    at = edit.end;
-  }
-  const updated = parts.join("") + text.slice(at);
+  const updated = applyEdits(text, edits);
   if (!matchesDashboardYaml(updated, data.doc.toJS({ maxAliasCount: 0 })))
     throw new Error(t("Could not safely update the dashboard YAML."));
   if (
@@ -140,7 +134,7 @@ export function renameView(
   id: string,
   offset: number,
   name: string,
-): Change[] {
+): Edit[] {
   const data = source(text, id);
   const field = data && declaration(text, data, id, offset);
   if (!data || !field)
@@ -161,7 +155,7 @@ export function renameLinks(
   text: string,
   oldPath: string,
   newPath: string,
-): Change[] {
+): Edit[] {
   if (oldPath === newPath) return [];
   if (!route.test(oldPath) || oldPath.split("/")[1] !== newPath.split("/")[1])
     throw new Error(t("Both paths must refer to views on the same dashboard."));

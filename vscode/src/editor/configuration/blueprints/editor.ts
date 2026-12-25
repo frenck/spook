@@ -13,7 +13,6 @@ import {
   Location,
   MarkdownString,
   Position,
-  Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -34,6 +33,7 @@ import { rangeOf } from "../../yaml/ranges.ts";
 import type { Span } from "../../yaml/spans.ts";
 import { flowContext } from "../package-scope.ts";
 import { blueprintDomain } from "../paths.ts";
+import { projectLocation } from "../project-location.ts";
 import { scalarText } from "../tags.ts";
 import {
   type configurationProjects,
@@ -276,7 +276,7 @@ async function suggestions(
     if (current()) return localPathCompletions(doc, hit, paths, domain);
     return;
   }
-  const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
+  const replace = rangeOf(doc, { start: hit.start, end: offset });
   const target = await resolveBlueprint(source, hit.item);
   if (!target?.model) return;
   const used = included?.kind === "input" ? included.used : hit.item.inputs;
@@ -449,16 +449,7 @@ export function registerBlueprints(
         const hit = await at(doc, source, doc.offsetAt(position));
         if (!hit || !source.current() || token.isCancellationRequested) return;
         const result = instanceReferences(source.data, hit.path, hit.name).map(
-          ({ path, start, end }) =>
-            new Location(
-              projectUri(source.folder, path),
-              new Range(
-                start.line - 1,
-                start.col - 1,
-                end.line - 1,
-                end.col - 1,
-              ),
-            ),
+          (place) => projectLocation(source.folder, place),
         );
         const uri = projectUri(source.folder, hit.path);
         if (!hit.input) {

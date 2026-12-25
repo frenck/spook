@@ -1,11 +1,4 @@
-import {
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import {
@@ -15,6 +8,7 @@ import {
   triggerSlots,
 } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 export type Variable = {
   name: string;
@@ -42,7 +36,7 @@ export function variablesAt(
   kind: DocumentKind,
 ): Variable[] {
   if (kind === "dashboard") return [];
-  const root = parseDocument(text, { stringKeys: true }).contents;
+  const root = parseYaml(text).contents;
   return isMap(root) ? variablesIn(root, offset, kind) : [];
 }
 

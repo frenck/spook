@@ -1,10 +1,4 @@
-import {
-  Hover,
-  languages,
-  MarkdownString,
-  Range,
-  type TextDocument,
-} from "vscode";
+import { Hover, languages, MarkdownString, type TextDocument } from "vscode";
 
 import { t } from "../../i18n.ts";
 import { yamlSelector } from "../completion/source.ts";
@@ -14,6 +8,7 @@ import {
 } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { aliasSpan } from "../hover/note-hover.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { Editor } from "./subject.ts";
 
 function tryLink(doc: TextDocument, offset: number) {
@@ -53,10 +48,7 @@ export function registerTryHover(
       const offset = doc.offsetAt(position);
       const span = await aliasAt(doc, offset);
       if (!span || token.isCancellationRequested) return;
-      return new Hover(
-        tryLink(doc, offset),
-        new Range(doc.positionAt(span.start), doc.positionAt(span.end)),
-      );
+      return new Hover(tryLink(doc, offset), rangeOf(doc, span));
     },
   });
 }

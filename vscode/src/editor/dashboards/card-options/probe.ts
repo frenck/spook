@@ -1,5 +1,6 @@
 import { isScalar, isSeq, type YAMLMap } from "yaml";
 
+import { lineStart } from "../../yaml/lines.ts";
 import { referenceSource } from "../reference-source.ts";
 // A card value can also occur in a flow list, or before the card's type.
 // Probe the exact scalar, leaving sibling values intact for deduplication.
@@ -10,7 +11,7 @@ export function probeOption<Slot extends { map: YAMLMap }>(
   slots: (root: YAMLMap, safe: ReadonlySet<YAMLMap>) => Iterable<Slot>,
 ) {
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
+  const before = text.slice(lineStart(text, offset), offset);
   const match =
     /(?:^ *(?:- +)?|[{,[] *)(?:(["']?)([\w-]+)\1 *:( *))?(["']?)([\w.-]*)$/.exec(
       before,

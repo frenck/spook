@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Address } from "../connection/home.ts";
 import { HomeProblem } from "../connection/home-problem.ts";
 import { t } from "../i18n.ts";
+import { CodedError } from "../protocol/values.ts";
 
 // Over plain HTTP, whoever has the address of a home can take its place. So a
 // home with Spook first shows that it knows the sign-in, without either side
@@ -80,9 +81,7 @@ export async function prove(
   // Home Assistant is on its way out, or a proxy has nobody behind it.
   if (response.status >= 500) {
     await response.body?.cancel();
-    throw Object.assign(new Error(t("Home Assistant unavailable")), {
-      code: "disconnected",
-    });
+    throw new CodedError("disconnected", t("Home Assistant unavailable"));
   }
   const proof = response.ok ? proofIn(await start(response)) : undefined;
   if (!response.ok) await response.body?.cancel();

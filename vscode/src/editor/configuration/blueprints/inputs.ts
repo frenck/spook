@@ -4,13 +4,14 @@ import {
   isScalar,
   isSeq,
   LineCounter,
-  parseDocument,
   visit,
   type YAMLMap,
 } from "yaml";
 
 import { displayName } from "../../../connection/home.ts";
 import { t } from "../../../i18n.ts";
+import { parseRaw } from "../../yaml/parse.ts";
+import { untaggedText } from "../../yaml/plain.ts";
 import type { Span } from "../../yaml/spans.ts";
 import { selectorConfig } from "./selector.ts";
 
@@ -48,23 +49,12 @@ export type BlueprintInstance = Span & {
 };
 
 function root(text: string, lineCounter?: LineCounter) {
-  const doc = parseDocument(text, {
-    lineCounter,
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseRaw(text, { lineCounter });
   if (!doc.errors.length) return doc.contents;
 }
 
-function literal(node: unknown) {
-  if (isScalar(node) && !node.tag && typeof node.value === "string")
-    return node.value;
-}
-
 function keyAt(node: unknown) {
-  const name = literal(node);
+  const name = untaggedText(node);
   if (
     name &&
     name !== "<<" &&
@@ -93,7 +83,7 @@ function alwaysVisible(definition: YAMLMap, used: Set<string>) {
     );
   for (const rule of isSeq(visible) ? visible.items : [visible]) {
     if (!isMap(rule)) continue;
-    const field = literal(rule.get("field", true));
+    const field = untaggedText(rule.get("field", true));
     if (field) used.add(field);
   }
   // Home Assistant fills in hidden inputs at runtime. Avoid a missing-input
@@ -106,7 +96,7 @@ export function blueprint(text: string): Blueprint | undefined {
   if (!isMap(doc)) return;
   const meta = doc.get("blueprint", true);
   if (!isMap(meta)) return;
-  const domain = literal(meta.get("domain", true));
+  const domain = untaggedText(meta.get("domain", true));
   if (!domain) return;
   const inputs: Blueprint["inputs"] = new Map();
   const refs: Blueprint["refs"] = [];
@@ -122,7 +112,8 @@ export function blueprint(text: string): Blueprint | undefined {
       if (!entry || (!isMap(value) && !empty(value))) return false;
       const { name: id, start, end } = entry;
       const options = isMap(value) ? value : undefined;
-      const name = displayName(literal(options?.get("name", true)), id) || id;
+      const name =
+        displayName(untaggedText(options?.get("name", true)), id) || id;
       const visible = options ? alwaysVisible(options, used) : true;
       const children = options?.get("input", true);
       if (children) {
@@ -149,8 +140,10 @@ export function blueprint(text: string): Blueprint | undefined {
         end,
         name,
         ...(section && { section: section.name }),
-        description: literal(options?.get("description", true)),
-        selector: isMap(selector) ? literal(selector.items[0]?.key) : undefined,
+        description: untaggedText(options?.get("description", true)),
+        selector: isMap(selector)
+          ? untaggedText(selector.items[0]?.key)
+          : undefined,
         selectorConfig: selectorConfig(selector, text),
         required:
           section?.visible !== false && visible && !options?.has("default"),
@@ -190,8 +183,8 @@ export function blueprint(text: string): Blueprint | undefined {
   }
   return {
     domain,
-    name: literal(meta.get("name", true)),
-    description: literal(meta.get("description", true)),
+    name: untaggedText(meta.get("name", true)),
+    description: untaggedText(meta.get("description", true)),
     inputs,
     refs,
     problems,
@@ -230,12 +223,13 @@ function fromMapping(
     return;
 
   const inputKey = keyAt(
-    use.items.find((pair) => literal(pair.key) === "input")?.key,
+    use.items.find((pair) => untaggedText(pair.key) === "input")?.key,
   );
   const anchor =
     inputKey ??
     keyAt(
-      node.items.find((pair) => literal(pair.key) === "use_blueprint")?.key,
+      node.items.find((pair) => untaggedText(pair.key) === "use_blueprint")
+        ?.key,
     );
   if (!anchor) return;
   const values = use.get("input", true);
@@ -295,7 +289,7 @@ function packages(node: unknown): BlueprintInstance[] {
 
 function sections(doc: YAMLMap, area?: string): BlueprintInstance[] {
   return doc.items.flatMap(({ key, value }) => {
-    const name = literal(key)?.split(" ")[0];
+    const name = untaggedText(key)?.split(" ")[0];
     if (name === "automation" || name === "script" || name === "template")
       return documentRows(value, name);
     if (

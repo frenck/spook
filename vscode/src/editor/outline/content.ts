@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq } from "yaml";
 
 import { countText } from "../../i18n.ts";
 import type { CompletionSource } from "../completion/source.ts";
@@ -8,11 +8,12 @@ import { entityUses, parseEntitySource } from "../explore/entity-at.ts";
 import { configurationOutline } from "../navigation/configuration-outline.ts";
 import { outline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { shifted, type Span } from "../yaml/spans.ts";
 import { dashboardContent } from "./dashboard.ts";
 
-export type Place = { start: number; end: number };
 export type Use = { id: string; start: number };
-export type Input = Place & { name: string; value?: string; refs?: Place[] };
+export type Input = Span & { name: string; value?: string; refs?: Span[] };
 
 // Everything the outline knows about one document, in document offsets.
 export type Content = {
@@ -23,7 +24,7 @@ export type Content = {
   // Undefined when the YAML could not be read reliably.
   uses?: Use[];
   // Selects the path; the inputs select their keys.
-  blueprint?: Place & { path: string; inputs: Input[] };
+  blueprint?: Span & { path: string; inputs: Input[] };
   declarations?: Input[];
 };
 
@@ -40,7 +41,7 @@ function shiftItems(items: OutlineItem[], by: number): OutlineItem[] {
 }
 
 // A quoted path or key selects what is inside its quotes.
-function unquoted(text: string, { start, end }: Place): Place {
+function unquoted(text: string, { start, end }: Span): Span {
   const quote = text[start];
   if (
     (quote === '"' || quote === "'") &&
@@ -49,10 +50,6 @@ function unquoted(text: string, { start, end }: Place): Place {
   )
     return { start: start + 1, end: end - 1 };
   return { start, end };
-}
-
-function shift({ start, end }: Place, by: number): Place {
-  return { start: start + by, end: end + by };
 }
 
 function summary(value: unknown) {
@@ -65,12 +62,7 @@ function summary(value: unknown) {
 
 // The values an instance gives its inputs, keyed by where their key starts.
 function inputValues(text: string) {
-  const { contents } = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents } = parseYaml(text, { customTags: placeholders });
   const use = isMap(contents) ? contents.get("use_blueprint", true) : undefined;
   const input = isMap(use) ? use.get("input", true) : undefined;
   const values = new Map<number, string | undefined>();
@@ -88,11 +80,11 @@ function blueprintOf(text: string, start: number): Content["blueprint"] {
   const values = inputValues(text);
   return {
     path: item.path,
-    ...shift(unquoted(text, item), start),
+    ...shifted(unquoted(text, item), start),
     inputs: Array.from(item.inputs, ([name, span]) => ({
       name,
       value: values.get(span.start),
-      ...shift(unquoted(text, span), start),
+      ...shifted(unquoted(text, span), start),
     })),
   };
 }
@@ -110,13 +102,13 @@ function declarations({ text, start, kind }: CompletionSource) {
   for (const [name, field] of definition.inputs) {
     inputs.set(name, {
       name,
-      ...shift(unquoted(text, field), start),
+      ...shifted(unquoted(text, field), start),
       value: field.required ? "Required" : undefined,
       refs: [],
     });
   }
   for (const ref of definition.refs)
-    inputs.get(ref.name)?.refs?.push(shift(unquoted(text, ref), start));
+    inputs.get(ref.name)?.refs?.push(shifted(unquoted(text, ref), start));
   return [...inputs.values()];
 }
 

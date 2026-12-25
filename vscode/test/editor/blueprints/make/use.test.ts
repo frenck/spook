@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  applied,
-  outdented,
-} from "../../../../src/editor/blueprints/make/source.ts";
+import { outdented } from "../../../../src/editor/blueprints/make/source.ts";
 import { useEdit } from "../../../../src/editor/blueprints/make/use.ts";
 import { sections } from "../../../../src/editor/configuration/sections.ts";
+import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
 import { make } from "./making.ts";
 
 const path = "my_blueprints/hall.yaml";
@@ -19,7 +17,7 @@ function used(text: string, kind: "automation" | "script", index = 0) {
   });
   const edit = useEdit(section.text, source, path, made)!;
   const [start, end] = [edit.start, edit.end].map((at) => at + section.start);
-  return applied(text, [{ ...edit, start, end }]);
+  return applyEdits(text, [{ ...edit, start, end }]);
 }
 
 test("lets a draft use the blueprint", () => {
@@ -34,7 +32,7 @@ actions:
 `;
   const { source, made } = make(text);
   assert.equal(
-    applied(text, [useEdit(text, source, path, made)!]),
+    applyEdits(text, [useEdit(text, source, path, made)!]),
     `alias: Hall
 description: The light
 use_blueprint:
@@ -102,7 +100,7 @@ test("writes a draft that was on one line over several", () => {
     '{"triggers": [], "actions": [{"action": "a.b", "target": {"entity_id": "light.hall"}}]}\n';
   const { source, made } = make(text);
   assert.equal(
-    applied(text, [useEdit(text, source, path, made)!]),
+    applyEdits(text, [useEdit(text, source, path, made)!]),
     `use_blueprint:
   path: my_blueprints/hall.yaml
   input:

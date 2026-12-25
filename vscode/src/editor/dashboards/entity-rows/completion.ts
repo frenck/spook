@@ -1,13 +1,9 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  Range,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 import { isScalar } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { completeInputs } from "../../completion/required-command.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { keyPosition } from "../card-field-position.ts";
 import { probeOption } from "../card-options/probe.ts";
 import { cardTypes } from "../card-types.ts";
@@ -40,10 +36,7 @@ function keyItems(
   const slot = keyPosition(text, offset, rowSlots);
   if (!slot) return;
   const { kind, card, fields, existing, colon } = slot;
-  const range = new Range(
-    doc.positionAt(start + slot.start),
-    doc.positionAt(start + slot.end),
-  );
+  const range = rangeOf(doc, slot, start);
 
   return Object.entries(fields)
     .map(([name, help], index) => {
@@ -86,9 +79,13 @@ function valueItems(
     item.detail = detail(slot.card);
     // Quotes would turn a boolean into text, so replace those as well.
     const unquote = typeof choice === "boolean" && !!quote;
-    item.range = new Range(
-      doc.positionAt(start + slot.start - Number(unquote)),
-      doc.positionAt(start + slot.end + Number(unquote && closed)),
+    item.range = rangeOf(
+      doc,
+      {
+        start: slot.start - Number(unquote),
+        end: slot.end + Number(unquote && closed),
+      },
+      start,
     );
     if (unquote) item.filterText = quote + value;
     item.insertText = space + value + (unquote || closed ? "" : quote);

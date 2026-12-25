@@ -3,9 +3,11 @@ import { Location, Range, workspace, type WorkspaceFolder } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { DocumentRef } from "../../drafts/draft.ts";
 import { registryIdentity } from "../../navigation/entities/identity.ts";
+import { rangeBetween } from "../project-location.ts";
 import {
   type configurationProjects,
   folderOf,
+  linkedFolders,
   projectUri,
 } from "../workspace.ts";
 
@@ -14,11 +16,7 @@ export function linkedSource(
   linked: (folder: WorkspaceFolder) => boolean,
   current: () => Remote | undefined,
 ) {
-  function folders() {
-    return (workspace.workspaceFolders ?? []).filter(
-      (folder) => folder.uri.scheme !== "spook" && linked(folder),
-    );
-  }
+  const folders = () => linkedFolders(linked);
 
   return async (
     remote: Remote,
@@ -96,10 +94,7 @@ export function linkedSource(
           const from = project.data.linePos(path, start);
           const to = project.data.linePos(path, end);
           if (!from || !to) return;
-          result = new Location(
-            uri,
-            new Range(from.line - 1, from.col - 1, to.line - 1, to.col - 1),
-          );
+          result = new Location(uri, rangeBetween(from, to));
         }
         continue;
       }

@@ -2,6 +2,7 @@ import { validLinkId } from "../../../connection/entity-link.ts";
 import { displayName } from "../../../connection/home.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { unreadParts } from "./unread.ts";
 
@@ -51,10 +52,7 @@ export async function xrayReferences(
   id: string,
 ): Promise<XrayReferences> {
   const hits: Hit[] = [];
-  if (
-    !validLinkId("entity", id) ||
-    !remote.client.result.capabilities.includes("xray.browse")
-  )
+  if (!validLinkId("entity", id) || !can(remote, "xray.browse"))
     return { hits, truncated: true };
   const impact = await remote.client
     .request("spook/xray/impact", { entity_id: id })

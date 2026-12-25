@@ -1,5 +1,5 @@
 import { countText, t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { readableKey } from "../home/domain-names.ts";
 import { ruleList } from "../live/rule-format.ts";
@@ -8,7 +8,6 @@ import { scheduleTriggerRule } from "../live/schedule-trigger.ts";
 import {
   amount,
   type Fact,
-  facts,
   moment,
   text,
   texts,
@@ -208,7 +207,7 @@ function triggerRow(
       line,
     };
 
-  const words = facts(trigger.watched).flatMap((watched) =>
+  const words = mappings(trigger.watched).flatMap((watched) =>
     watchedWords(watched, speak, stopped),
   );
   if (!words.length) {
@@ -307,7 +306,7 @@ function findingWords(
       ];
     case "never_triggered":
       return [
-        facts(finding.triggers).length
+        mappings(finding.triggers).length
           ? t("None of its triggers started it.")
           : t("It has no triggers."),
       ];
@@ -407,7 +406,7 @@ export function whyNotStory(answer: WhyNotAnswer, speak: Speaker): Story {
       {
         text: first,
         more,
-        rows: facts(finding.triggers).map((trigger) =>
+        rows: mappings(finding.triggers).map((trigger) =>
           triggerRow(trigger, id, speak, stopped),
         ),
         line: path && runId ? { id, key, path, runId } : undefined,

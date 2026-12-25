@@ -8,6 +8,7 @@ import {
   window,
 } from "vscode";
 
+import { setContext } from "../../../context-key.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
 import { textBlock, toggleComment } from "./comment.ts";
 
@@ -52,7 +53,7 @@ export function registerTemplateComments(
       (await recognized(doc));
     if (request !== revision || inside === shown) return;
     shown = inside;
-    void commands.executeCommand("setContext", "spook.templateBlock", inside);
+    void setContext("spook.templateBlock", inside);
   }
 
   async function toggle() {

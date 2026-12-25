@@ -1,5 +1,6 @@
 import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 
 export type Ownership = {
@@ -16,8 +17,7 @@ export function documentOwnership(remote: Remote) {
 
 // For who has to know that there was no answer.
 export async function askOwnership(remote: Remote) {
-  if (!remote.client.result.capabilities.includes("editor.ownership"))
-    return new Map<string, Ownership>();
+  if (!can(remote, "editor.ownership")) return new Map<string, Ownership>();
   return ownershipRows(await remote.client.request("spook/editor/ownership"));
 }
 

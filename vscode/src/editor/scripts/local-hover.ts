@@ -1,4 +1,4 @@
-import { Hover, Range, type TextDocument } from "vscode";
+import { Hover, type TextDocument } from "vscode";
 
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -6,6 +6,7 @@ import { reservedActionFields } from "../completion/action-fields.ts";
 import type { CompletionSource } from "../completion/source.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { inputCard } from "../hover/input-cards.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { scriptCallSites } from "./input-sites.ts";
 
 export async function localInputHover(
@@ -43,12 +44,6 @@ export async function localInputHover(
     if (!mapping(metadata)) return;
     const card = inputCard("action", field.id, metadata);
     card.facts?.unshift({ label: t("Local script"), value: call.action });
-    return new Hover(
-      cardMarkdown(card),
-      new Range(
-        doc.positionAt(start + field.start),
-        doc.positionAt(start + field.end),
-      ),
-    );
+    return new Hover(cardMarkdown(card), rangeOf(doc, field, start));
   }
 }

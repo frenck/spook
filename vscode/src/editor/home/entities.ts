@@ -1,5 +1,5 @@
 import { compareText } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { isEntityId, mapping } from "../../protocol/values.ts";
 import { optionAttributes } from "../completion/entity-options.ts";
 import { iconId } from "../icons/icon-catalog.ts";
 
@@ -78,10 +78,7 @@ function runCount(value: unknown, min: number) {
 function membersOf(value: unknown) {
   const ids = typeof value === "string" ? [value] : value;
   if (!Array.isArray(ids)) return;
-  return ids.filter(
-    (id): id is string =>
-      typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id),
-  );
+  return ids.filter(isEntityId);
 }
 
 // Retain only the measurements needed for a compact preview. Attributes

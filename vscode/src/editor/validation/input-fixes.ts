@@ -1,3 +1,4 @@
+import type { Range } from "vscode";
 import {
   CodeAction,
   type CodeActionContext,
@@ -5,7 +6,6 @@ import {
   CodeActionTriggerKind,
   type Diagnostic,
   languages,
-  Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -34,6 +34,8 @@ import {
 } from "../scripts/input-check.ts";
 import { scriptInputEdit } from "../scripts/input-edit.ts";
 import { callProblems } from "../templates/calls/problems.ts";
+import { rangeOf } from "../yaml/ranges.ts";
+import type { Span } from "../yaml/spans.ts";
 import { checkActions, responseEdit } from "./action-issues.ts";
 import { checkCapabilities } from "./capabilities/check.ts";
 import { durationProblems } from "./duration.ts";
@@ -112,7 +114,6 @@ type Request = {
   editable(): boolean;
   cancelled(): boolean;
 };
-type Span = { start: number; end: number };
 
 function covers({ start, end }: Span, offset: number) {
   return start <= offset && offset <= end;
@@ -367,11 +368,7 @@ export function registerInputFixes(resolve: ResolveSource) {
           source,
           local,
           context,
-          range: (span) =>
-            new Range(
-              doc.positionAt(base + span.start),
-              doc.positionAt(base + span.end),
-            ),
+          range: (span) => rangeOf(doc, span, base),
           editable: () => sectionEditable(doc, source),
           cancelled: () => token.isCancellationRequested || !source.current(),
         };

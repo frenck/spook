@@ -18,7 +18,9 @@ import type { Away } from "../../connection/away.ts";
 import { studioHome } from "../../connection/home.ts";
 import { hasName, homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { locale, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import {
   configurationHome,
   configurationRoot,
@@ -267,15 +269,13 @@ export function registerConfigurationFolders(
 
   function showContext() {
     tellWhoElse();
-    void commands.executeCommand(
-      "setContext",
+    void setContext(
       "spook.configurationFolder",
       !!connected && !!mountedFolder(context, connected.home),
     );
     const folder = waiting();
     if (folder) notice.title = noticeTitles[folder.waitsFor](folder.name);
-    void commands.executeCommand(
-      "setContext",
+    void setContext(
       "spook.configurationFolderWaitsFor",
       folder?.waitsFor ?? "",
     );
@@ -380,7 +380,7 @@ export function registerConfigurationFolders(
         !remote ||
         remote.home === studioHome ||
         !workspace.isTrusted ||
-        !remote.client.result.capabilities.includes("editor.folder")
+        !can(remote, "editor.folder")
       )
         return;
       return Uri.joinPath(configurationRoot(context, remote), path);

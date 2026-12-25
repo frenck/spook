@@ -2,7 +2,6 @@ import {
   commands,
   type ExtensionContext,
   languages,
-  Range,
   type TextDocument,
   type TextDocumentContentChangeEvent,
   type Uri,
@@ -12,6 +11,7 @@ import {
 
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import { managedInputEntities } from "../blueprints/entity-inputs.ts";
 import {
@@ -22,7 +22,9 @@ import {
 import { instance } from "../configuration/blueprints/inputs.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
-import { covers, outlineDocument, type Place, readContent } from "./content.ts";
+import { rangeOf } from "../yaml/ranges.ts";
+import type { Span } from "../yaml/spans.ts";
+import { covers, outlineDocument, readContent } from "./content.ts";
 import { indexNodes, type Node, outlineNodes } from "./nodes.ts";
 import { problemGroup } from "./problems.ts";
 import { type RecentRun, watchRuns } from "./recent-runs.ts";
@@ -78,7 +80,7 @@ type Following = Target & {
   problems?: Node;
   targets?: Node;
   draft?: Draft;
-  places: ReadonlyMap<string, Place>;
+  places: ReadonlyMap<string, Span>;
   remote?: Remote;
   ids: string[];
 };
@@ -376,11 +378,7 @@ export function registerOutline(
 
   function setPinned(target?: Pin) {
     pinned = target;
-    void commands.executeCommand(
-      "setContext",
-      "spook.outlinePinned",
-      target !== undefined,
-    );
+    void setContext("spook.outlinePinned", target !== undefined);
     describe();
   }
 
@@ -462,10 +460,7 @@ export function registerOutline(
     if (place.start !== start) return;
     try {
       await window.showTextDocument(doc, {
-        selection: new Range(
-          doc.positionAt(place.start),
-          doc.positionAt(place.end),
-        ),
+        selection: rangeOf(doc, place),
         viewColumn: window.visibleTextEditors.find(
           (editor) => editor.document === doc,
         )?.viewColumn,

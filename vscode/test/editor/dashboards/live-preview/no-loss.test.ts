@@ -3,15 +3,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
 import { Refusal } from "../../../../src/editor/dashboards/live-preview/refusal.ts";
 import {
   readShown,
   trustIn,
 } from "../../../../src/editor/dashboards/live-preview/shown.ts";
 import { changeText } from "../../../../src/editor/dashboards/live-preview/text-change.ts";
-import { difference } from "../../../../src/editor/dashboards/live-preview/typed.ts";
 import { draftVersions } from "../../../../src/editor/dashboards/live-preview/versions.ts";
+import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
+import { difference } from "../../../../src/editor/yaml/spans.ts";
 
 const read = (text: string) => readShown(text, { file: true });
 

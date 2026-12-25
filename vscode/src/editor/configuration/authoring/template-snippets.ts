@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { configurationSuggestions } from "./configuration-key.ts";
 
 type Snippet = { label: string; start: number; insert: string };
@@ -9,7 +10,7 @@ export function templateSnippets(
   area: string,
   existing?: { key: string }[],
 ): Snippet[] {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const prefix = /^( *)-( *)(\w*)$/.exec(text.slice(line, offset));
   if (!prefix || (!prefix[2] && prefix[3])) return [];
   const tail = text.slice(offset);

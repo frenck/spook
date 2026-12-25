@@ -1,7 +1,9 @@
-import { isMap, parseDocument, visit } from "yaml";
+import { isMap, visit } from "yaml";
 
 import { automationSlots } from "../automations/automation-rows.ts";
 import type { CompletionSource } from "../completion/source.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 // Verify the proposed row's position in the parsed sequence. A key named
 // "actions" in arbitrary data or a template is not an insertion point.
@@ -12,11 +14,8 @@ export function targetSlot(
   if (kind !== "automation" && kind !== "script") return;
   const cursor = offset - start;
   if (cursor < 0 || cursor > text.length) return;
-  const lineStart = cursor ? text.lastIndexOf("\n", cursor - 1) + 1 : 0;
-  const next = text.indexOf("\n", cursor);
-  const line = text
-    .slice(lineStart, next < 0 ? undefined : next)
-    .replace(/\r$/, "");
+  const lineOffset = lineStart(text, cursor);
+  const line = text.slice(lineOffset, lineEnd(text, cursor));
   // A parallel branch can start its action list on the same line.
   // Keep the branch dash outside the replaced range in "- - action:".
   const empty =
@@ -28,17 +27,15 @@ export function targetSlot(
       line,
     );
   if (!empty && !list) return;
-  const from = lineStart + (list ?? empty)![1].length;
-  const end = lineStart + line.length;
-  const indent = " ".repeat(list ? line.search(/[a-z]/) + 2 : from - lineStart);
+  const from = lineOffset + (list ?? empty)![1].length;
+  const end = lineOffset + line.length;
+  const indent = " ".repeat(
+    list ? line.search(/[a-z]/) + 2 : from - lineOffset,
+  );
   const prefix = list ? "\n" + indent : "";
   const probe =
     text.slice(0, from) + prefix + "- action: spook.probe" + text.slice(end);
-  const doc = parseDocument(probe, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(probe);
   const root = doc.contents;
   if (
     doc.errors.length ||

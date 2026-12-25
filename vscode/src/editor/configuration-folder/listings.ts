@@ -1,10 +1,9 @@
+import { join } from "../configuration/paths.ts";
 import type { Entry, Listing } from "./protocol.ts";
 
 export const parentOf = (path: string) =>
   path.slice(0, Math.max(0, path.lastIndexOf("/")));
 export const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-export const join = (folder: string, name: string) =>
-  folder ? folder + "/" + name : name;
 export const isBelow = (path: string, folder: string) =>
   !folder || path.startsWith(folder + "/");
 

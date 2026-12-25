@@ -1,22 +1,19 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
-type KeyRange = { start: number; end: number };
+import { parseRaw } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
+
 export type SecretCatalog = {
-  keys: Map<string, KeyRange & { path: string }>;
+  keys: Map<string, Span & { path: string }>;
   incomplete: boolean;
 };
 
 // Only the top-level names and their source ranges leave the parser. YAML
 // error messages, node objects and value previews can all contain secrets.
-export function secretKeys(text: string): Map<string, KeyRange> | undefined {
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+export function secretKeys(text: string): Map<string, Span> | undefined {
+  const doc = parseRaw(text);
   if (doc.errors.length || doc.warnings.length) return;
-  const keys = new Map<string, KeyRange>();
+  const keys = new Map<string, Span>();
   if (!doc.contents) return keys;
   if (!isMap(doc.contents) || doc.contents.tag) return;
   for (const { key } of doc.contents.items) {

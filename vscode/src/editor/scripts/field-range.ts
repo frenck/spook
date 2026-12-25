@@ -1,14 +1,9 @@
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
-type Span = { start: number; end: number };
+import { parseYaml } from "../yaml/parse.ts";
+import { isPlain } from "../yaml/plain.ts";
+import type { Span } from "../yaml/spans.ts";
+
 type Key = Span & { name: string };
 
 // Only plain string keys have a meaning that comes from their visible text.
@@ -52,29 +47,10 @@ function entries(
 // aliases and merge keys can change what a mapping says, so any of them makes
 // the document too ambiguous to edit one declaration safely.
 export function scriptFieldRange(text: string, name: string): Span | undefined {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text);
   if (doc.errors.length || doc.warnings.length) return;
 
-  let unsupported = false;
-  visit(doc, {
-    Node(_, node) {
-      if (isAlias(node) || node.tag || node.anchor) {
-        unsupported = true;
-        return visit.BREAK;
-      }
-    },
-    Pair(_, { key }) {
-      if (isScalar(key) && key.value === "<<") {
-        unsupported = true;
-        return visit.BREAK;
-      }
-    },
-  });
-  if (unsupported) return;
+  if (!isPlain(doc)) return;
 
   const root = doc.contents;
   if (!isMap(root)) return;

@@ -1,6 +1,6 @@
 import { managedComments } from "../../roundtrip/losses.ts";
 import { scalarOffsets } from "../../templates/decoded.ts";
-import type { Span } from "../../yaml/spans.ts";
+import { shifted, type Span } from "../../yaml/spans.ts";
 import { dottedOf, isTemplate, literalsOf, wordsOf } from "./jinja.ts";
 import { isOnlyText, type Spot, variablesAt } from "./scope.ts";
 import { isSecret, type Source } from "./source.ts";
@@ -73,7 +73,7 @@ export function mentionsOf(source: Source, spots: Spot[], wanted: Wanted) {
     for (const { start, text: comment } of managedComments(text))
       for (const at of findAll(comment, value as string))
         mentions.push({
-          ...moved(at, start),
+          ...shifted(at, start),
           how: "left",
           why: "comment",
         });
@@ -175,10 +175,6 @@ function inTemplate(
     if (!done.some((known) => within(at, known)))
       leave(at, words ? "part" : "unreadable");
   return mentions;
-}
-
-function moved({ start, end }: Span, by: number) {
-  return { start: start + by, end: end + by };
 }
 
 // Not as a piece of a longer name: light.hall is not in light.hallway.

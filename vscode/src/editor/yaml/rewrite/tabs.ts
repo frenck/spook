@@ -1,4 +1,6 @@
-import { LineCounter, parseDocument } from "yaml";
+import { LineCounter } from "yaml";
+
+import { parseYaml } from "../parse.ts";
 
 // Everything before the first word of a line: indentation and list dashes.
 const lead = /^[ \t]*(?:-[ \t]+)*/;
@@ -26,11 +28,7 @@ function replaceTabs(text: string, size: number) {
   const lines = text.split("\n");
   for (;;) {
     const fixed = lines.join("\n");
-    const { errors } = parseDocument(fixed, {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "silent",
-    });
+    const { errors } = parseYaml(fixed, { logLevel: "silent" });
 
     // One wrong line can hide the next, so look again after each round.
     const lineAt = lineFinder(lines);

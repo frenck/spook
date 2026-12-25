@@ -10,7 +10,6 @@ import {
   languages,
   Location,
   type Position,
-  Range,
   type TextDocument,
   type Uri,
   WorkspaceEdit,
@@ -29,6 +28,7 @@ import type { Draft } from "../drafts/draft.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { sayMissing } from "../targets/ignore/missing.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import {
   configurationTriggers,
   triggerAlternatives,
@@ -40,10 +40,6 @@ import {
 } from "./trigger-groups.ts";
 import { triggerLocations } from "./trigger-navigation.ts";
 import { planTriggerRename, triggerIdText } from "./trigger-rename.ts";
-
-function range(doc: TextDocument, entry: { start: number; end: number }) {
-  return new Range(doc.positionAt(entry.start), doc.positionAt(entry.end));
-}
 
 type Scopes = ReturnType<typeof configurationTriggers>;
 
@@ -99,7 +95,7 @@ function providers(
     const scopes = await read(doc);
     if (!scopes || doc.version !== version || doc.isClosed) return;
     return triggerLocations(scopes, doc.offsetAt(position), mode)?.map(
-      (entry) => new Location(doc.uri, range(doc, entry)),
+      (entry) => new Location(doc.uri, rangeOf(doc, entry)),
     );
   }
 
@@ -124,7 +120,7 @@ function providers(
         if (!match?.group.definitions.length) return;
         return new Hover(
           cardMarkdown(triggerCard(match.group)),
-          range(doc, match.entry),
+          rangeOf(doc, match.entry),
         );
       },
     }),
@@ -138,7 +134,10 @@ function providers(
           throw new Error(
             t("Give the trigger an explicit ID before renaming it."),
           );
-        return { range: range(doc, match.entry), placeholder: match.group.id };
+        return {
+          range: rangeOf(doc, match.entry),
+          placeholder: match.group.id,
+        };
       },
       async provideRenameEdits(doc, position, newName, token) {
         const match = await at(doc, position);
@@ -152,7 +151,7 @@ function providers(
           newName,
           start,
         ))
-          edit.replace(doc.uri, range(doc, change), change.text);
+          edit.replace(doc.uri, rangeOf(doc, change), change.text);
         return edit;
       },
     }),
@@ -168,9 +167,9 @@ function providers(
           );
           if (!issue) return;
           const match = await at(doc, issue.range.start);
-          if (!match || !issue.range.isEqual(range(doc, match.entry))) return;
+          if (!match || !issue.range.isEqual(rangeOf(doc, match.entry))) return;
           if (!sectionEditable(doc, match.scope)) return;
-          const source = range(doc, match.entry);
+          const source = rangeOf(doc, match.entry);
           const actions: CodeAction[] = [];
           for (const group of triggerAlternatives(
             match.scope.groups,
@@ -211,7 +210,7 @@ function diagnostics(doc: TextDocument, scopes: Scopes) {
       for (const entry of group.references) {
         if (entry.disabled) continue;
         const issue = new Diagnostic(
-          range(doc, entry),
+          rangeOf(doc, entry),
           problem,
           group.definitions.length
             ? DiagnosticSeverity.Information

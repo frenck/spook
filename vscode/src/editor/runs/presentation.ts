@@ -1,4 +1,4 @@
-import { locale, t } from "../../i18n.ts";
+import { listText, locale, t } from "../../i18n.ts";
 import type { Step } from "./trace-data.ts";
 
 // Comparisons and filters use the original trace labels. Localize only the
@@ -62,11 +62,7 @@ export function detailLabel(detail?: string) {
         ? t("above {0}", reading(limit))
         : t("below {0}", reading(limit));
     });
-  return t(
-    "Value {0} · expected {1}",
-    value,
-    new Intl.ListFormat(locale).format(limits),
-  );
+  return t("Value {0} · expected {1}", value, listText(limits));
 }
 
 export function durationLabel(duration: string) {

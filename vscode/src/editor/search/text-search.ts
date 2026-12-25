@@ -10,6 +10,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import type { FolderMatch } from "../configuration-folder/protocol.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { configurationHome } from "../workspace/home-workspace.ts";
@@ -63,7 +64,7 @@ export function textSearch(
         title: t("Search Text in Home Files") + " · " + homeName(remote),
         prompt: searchesFolder(remote)
           ? t("Find text in what you can edit, and in the configuration folder")
-          : remote.client.result.capabilities.includes("editor.search_scenes")
+          : can(remote, "editor.search_scenes")
             ? t("Find text in automations, scripts, scenes and dashboards")
             : t("Find text in automations, scripts and dashboards"),
         value: selected,

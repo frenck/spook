@@ -1,11 +1,13 @@
 import { isMap, isScalar, type Pair, type YAMLMap } from "yaml";
 
+import { lineStart } from "../../yaml/lines.ts";
 import type { Edit } from "../../yaml/spans.ts";
+import { applyEdits } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
 import { type Candidate, isThing } from "./candidates.ts";
 import { type Details, type Input, selectorOf } from "./inputs.ts";
 import type { Why } from "./mentions.ts";
-import { applied, type Source, writtenValue } from "./source.ts";
+import { type Source, writtenValue } from "./source.ts";
 
 type About = { name: string; description?: string };
 
@@ -38,7 +40,11 @@ export function makeBlueprint(
   home?: Details,
 ): Made | undefined {
   const { root, text } = source;
-  const edits: Edit[] = [];
+  // The name and what it is for go to the top, and an ID is of one automation.
+  const moved = root.items
+    .filter(({ key }) => isScalar(key) && gone.has(String(key.value)))
+    .map((pair) => withoutSetting(text, pair));
+  const edits = [...moved];
   const taken = new Set<number>();
   const variables = new Map<string, string>();
   const declared = { variables: [] as string[], triggers: [] as string[] };
@@ -54,6 +60,10 @@ export function makeBlueprint(
       }
       if (taken.has(start)) continue;
       taken.add(start);
+      // An ID can be the very entity that becomes an input, and it goes.
+      if (moved.some((setting) => setting.start <= start && end <= setting.end))
+        continue;
+
       const space = text[start - 1] === ":" ? " " : "";
       if (how === "variable") scopes.add(mention.scope);
       edits.push({
@@ -68,13 +78,6 @@ export function makeBlueprint(
     variables.set(id, String(candidate.value));
   }
 
-  // The name and what it is for go to the top, and an ID is of one automation.
-  const moved: Edit[] = [];
-  for (const pair of root.items)
-    if (isScalar(pair.key) && gone.has(String(pair.key.value)))
-      moved.push(withoutSetting(text, pair));
-  edits.push(...moved);
-
   let added = "";
   for (const [setting, ids] of [
     ["trigger_variables", declared.triggers],
@@ -87,7 +90,7 @@ export function makeBlueprint(
     else edits.push(edit);
   }
 
-  const body = applied(text, edits);
+  const body = applyEdits(text, edits);
   const above = header(source, about, inputs, home) + "\n" + added;
   const blank = /^\s*\n/.exec(body)?.[0].length ?? 0;
   const whole = above + body.slice(blank).trimEnd() + "\n";
@@ -222,10 +225,7 @@ function declaration(
   const start = line < 0 ? text.length : line + 1;
   const indent =
     isScalar(first) && first.range
-      ? text.slice(
-          text.lastIndexOf("\n", first.range[0] - 1) + 1,
-          first.range[0],
-        )
+      ? text.slice(lineStart(text, first.range[0]), first.range[0])
       : "  ";
   return { start, end: start, text: (line < 0 ? "\n" : "") + lines(indent) };
 }

@@ -1,6 +1,7 @@
-import { Range, TabInputText, type TextDocument, window } from "vscode";
+import { TabInputText, type TextDocument, window } from "vscode";
 
 import type { SavedPlace } from "../../connection/handoff.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { validationLocations } from "./yaml-path.ts";
 
 const partOfWord = /[\p{L}\p{N}_]/u;
@@ -59,10 +60,7 @@ export async function showSaved(doc: TextDocument, place?: SavedPlace) {
     preview: false,
     viewColumn: groupOf(doc)?.viewColumn,
     ...(span && {
-      selection: new Range(
-        doc.positionAt(span.start),
-        doc.positionAt(span.end),
-      ),
+      selection: rangeOf(doc, span),
     }),
   });
 }

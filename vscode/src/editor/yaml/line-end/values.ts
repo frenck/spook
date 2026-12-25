@@ -3,7 +3,6 @@ import {
   isMap,
   isScalar,
   isSeq,
-  parseDocument,
   type Scalar,
   visit,
   type YAMLMap,
@@ -11,10 +10,10 @@ import {
 
 import { automationSlots } from "../../automations/automation-rows.ts";
 import type { CompletionSource } from "../../completion/source.ts";
-import type { Edit } from "../spans.ts";
+import { parseYaml } from "../parse.ts";
+import type { Edit, Span } from "../spans.ts";
 
 type Document = Pick<CompletionSource, "text" | "kind">;
-type Line = { start: number; end: number };
 type TextChange = { rangeOffset: number; rangeLength: number; text: string };
 
 // Home Assistant reads these as a boolean, a number, a time or a date. Null is
@@ -53,11 +52,7 @@ export function clockTime(value: string) {
 }
 
 function parsed(text: string) {
-  const { contents } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents } = parseYaml(text);
   if (isMap(contents)) return contents;
 }
 
@@ -116,7 +111,7 @@ function* states(root: YAMLMap, kind: Document["kind"]): Generator<StateField> {
       if (row.has(field)) yield { row, value: row.get(field, true) };
 }
 
-function touches(node: unknown, { start, end }: Line) {
+function touches(node: unknown, { start, end }: Span) {
   if (!isScalar(node) && !isSeq(node)) return false;
   return !!node.range && node.range[0] <= end && node.range[1] >= start;
 }
@@ -124,7 +119,7 @@ function touches(node: unknown, { start, end }: Line) {
 // Where Spook wrote quotes in a document. The places move along with what
 // changes around them, and one that somebody edits is no longer ours.
 export class WrittenQuotes {
-  private places: Line[] = [];
+  private places: Span[] = [];
   private writing: Edit[] = [];
 
   // The next change that is exactly one of these edits is ours.
@@ -132,7 +127,7 @@ export class WrittenQuotes {
     this.writing = edits;
   }
 
-  has({ start, end }: Line) {
+  has({ start, end }: Span) {
     return this.places.some(
       (place) => place.start === start && place.end === end,
     );
@@ -183,8 +178,8 @@ export class WrittenQuotes {
 // turn out to be an attribute, the quotes Spook wrote around them go away again.
 export function quotedStates(
   { text, kind }: Document,
-  line: Line,
-  ours: (value: Line) => boolean,
+  line: Span,
+  ours: (value: Span) => boolean,
 ): Edit[] {
   const source = text.slice(line.start, line.end);
   const attribute = /^ *(?:- +)*attribute *: *\S/.test(source);
@@ -210,7 +205,7 @@ export function quotedStates(
 
 // An attribute keeps its own type, so 5 and "5" are not the same there. Only
 // take away quotes that nobody typed.
-function nativeAgain(value: unknown, ours: (value: Line) => boolean): Edit[] {
+function nativeAgain(value: unknown, ours: (value: Span) => boolean): Edit[] {
   return values(value).flatMap((node) => {
     if (!isScalar(node) || node.type !== "QUOTE_DOUBLE" || !node.range)
       return [];
@@ -235,7 +230,7 @@ function* durations(root: YAMLMap, kind: "automation" | "script") {
 }
 
 // The duration on this line, when it is written the way people say it.
-export function clockDurations({ text, kind }: Document, line: Line): Edit[] {
+export function clockDurations({ text, kind }: Document, line: Span): Edit[] {
   if (kind !== "automation" && kind !== "script") return [];
   if (!durationFields.test(text.slice(line.start, line.end))) return [];
   const root = parsed(text);

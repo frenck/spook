@@ -1,7 +1,6 @@
 import * as vscode from "vscode";
 import {
   type CancellationToken,
-  commands,
   type Disposable,
   type Event,
   EventEmitter,
@@ -111,7 +110,6 @@ export function registerMcp(
       resume = undefined;
       publish();
     }, 2000);
-    void commands.executeCommand("setContext", "spook.mcpEnabled", false);
     changed.fire();
   }
 
@@ -239,11 +237,6 @@ export function registerMcp(
     void latest.then((found) => {
       if (disposed || latest !== evaluation) return;
       if (!found.length && launch) reset();
-      void commands.executeCommand(
-        "setContext",
-        "spook.mcpEnabled",
-        !!found.length,
-      );
     });
   }
 
@@ -306,11 +299,8 @@ export function registerMcp(
       reset();
       stop?.();
       offered = undefined;
-      void commands.executeCommand("setContext", "spook.mcpEnabled", false);
     },
   });
-
-  void commands.executeCommand("setContext", "spook.mcpEnabled", false);
 
   function update(remote?: Remote) {
     if (offered === remote) return;

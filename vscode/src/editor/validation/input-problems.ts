@@ -1,7 +1,8 @@
 import { t } from "../../i18n.ts";
 import { fieldKey, optionItem } from "../completion/completion-items.ts";
-import type { Parsed, ValidationSection } from "../configuration/sections.ts";
+import type { ValidationSection } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
+import type { YamlDocument } from "../yaml/parse.ts";
 import {
   boundary,
   enumCorrections,
@@ -53,7 +54,7 @@ export function inputProblems(
   schema: Schema,
   cancelled: () => boolean,
   offset?: number,
-  tree?: Parsed,
+  tree?: YamlDocument,
 ) {
   return checkInputs(text, schema, cancelled, "all", offset, tree);
 }
@@ -73,7 +74,7 @@ async function checkInputs(
   cancelled: () => boolean,
   mode: Mode,
   offset?: number,
-  tree?: Parsed,
+  tree?: YamlDocument,
 ): Promise<Problem[]> {
   if (cancelled()) return [];
   // Share the lookup budget across the entire file, not each list item.

@@ -1,4 +1,5 @@
 import type { Remote } from "../../connection/session.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { savedFiles, type SearchFile } from "../search/home-search.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
 
@@ -12,7 +13,7 @@ export async function savedLinks(
 ): Promise<{ files: SearchFile[]; truncated: boolean }> {
   if (
     !current() ||
-    !remote.client.result.capabilities.includes("editor.search") ||
+    !can(remote, "editor.search") ||
     [...path].length > 200 ||
     !route.test(path) ||
     path.endsWith("/hass-unused-entities")

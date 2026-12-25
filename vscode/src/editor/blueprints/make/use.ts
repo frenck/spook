@@ -1,7 +1,8 @@
-import { isMap, parseDocument, type YAMLMap } from "yaml";
+import { isMap, type YAMLMap } from "yaml";
 
 import { placeholders } from "../../configuration/tags.ts";
-import type { Edit } from "../../yaml/spans.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { column, type Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
 import type { Made } from "./blueprint.ts";
 import { useOf } from "./proof.ts";
@@ -15,12 +16,7 @@ export function useEdit(
   path: string,
   made: Made,
 ): Edit | undefined {
-  const document = parseDocument(written, {
-    stringKeys: true,
-    customTags: placeholders,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const document = parseYaml(written, { customTags: placeholders });
   if (document.errors.length || !isMap(document.contents)) return;
   const root = document.contents as YAMLMap;
   if (!root.range) return;
@@ -43,10 +39,10 @@ export function useEdit(
     },
     { lineWidth: 0, aliasDuplicateObjects: false },
   );
-  const column = start - (written.lastIndexOf("\n", start - 1) + 1);
+  const indent = " ".repeat(column(written, start));
   const lines = secretsAsTags(text).trimEnd().split("\n");
   const placed = lines
-    .map((line, index) => (index && line ? " ".repeat(column) + line : line))
+    .map((line, index) => (index && line ? indent + line : line))
     .join("\n");
   return { start, end, text: placed };
 }

@@ -5,7 +5,7 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 
 import type { Remote } from "../../../../src/connection/session.ts";
-import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
+import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
 
 const stub =
   "data:text/javascript," +

@@ -1,3 +1,4 @@
+import type { Range } from "vscode";
 import {
   CodeAction,
   CodeActionKind,
@@ -5,7 +6,6 @@ import {
   commands,
   Disposable,
   languages,
-  Range,
   Selection,
   type TextDocument,
   window,
@@ -18,6 +18,7 @@ import {
   yamlSelector,
 } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { disabledRows, editableRows, type Operation, rowEdit } from "./plan.ts";
 
 const ids: Record<Operation, string> = {
@@ -74,10 +75,7 @@ export function registerRowEditing(resolve: ResolveSource) {
     }
 
     const { start } = found.source;
-    const range = new Range(
-      doc.positionAt(start + edit.start),
-      doc.positionAt(start + edit.end),
-    );
+    const range = rangeOf(doc, edit, start);
     if (!(await editor.edit((builder) => builder.replace(range, edit.text))))
       return;
     // Stay on the row, so the same command can be used again.

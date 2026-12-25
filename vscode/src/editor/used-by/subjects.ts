@@ -7,10 +7,9 @@ import { scriptDraftFields } from "../scripts/draft-fields.ts";
 import { scriptFieldRange } from "../scripts/field-range.ts";
 import { directScript } from "../scripts/identities.ts";
 import { macroDefinitions } from "../templates/macros/definitions.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Contract } from "./fit.ts";
 import type { SubjectKind } from "./words.ts";
-
-type Span = { start: number; end: number };
 
 // One script, blueprint or macro in a text: where it is and what it asks.
 export type Subject = {

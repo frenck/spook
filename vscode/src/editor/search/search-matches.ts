@@ -68,7 +68,6 @@ function visitEntities(
   const lines = new LineCounter();
   const document = parseDocument(text, {
     lineCounter: lines,
-    logLevel: "error",
   });
   visit(document, {
     Scalar(key, node, path) {

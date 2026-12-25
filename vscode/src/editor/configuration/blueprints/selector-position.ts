@@ -1,19 +1,11 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type Scalar,
-  type YAMLMap,
-} from "yaml";
+import { isScalar, isSeq, type Scalar, type YAMLMap } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseRaw } from "../../yaml/parse.ts";
+import { plainMap } from "../../yaml/plain.ts";
 import { nestedOption, selectorType, type Shape } from "./selector-nested.ts";
 
 export type SelectorScope = "blueprint" | "script";
-
-function plainMap(node: unknown): node is YAMLMap {
-  return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
-}
 
 function plainKey(node: unknown): node is Scalar<string> {
   return (
@@ -40,12 +32,7 @@ function* selectors(node: unknown, allowSections: boolean): Generator<YAMLMap> {
 }
 
 function* selectorMaps(source: string, scope: SelectorScope) {
-  const doc = parseDocument(source, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseRaw(source);
   if (doc.errors.length || !plainMap(doc.contents)) return;
   if (scope === "script") {
     yield* selectors(doc.contents.get("fields", true), false);
@@ -170,17 +157,12 @@ export function selectorPosition(
   while (start > 0 && /[\w-]/.test(text[start - 1])) start--;
   while (end < text.length && /[\w-]/.test(text[end])) end++;
   const word = text.slice(start, end);
-  const newline = text.indexOf("\n", end);
-  const suffix = text
-    .slice(end, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
+  const suffix = text.slice(end, lineEnd(text, end));
   const existingKey = !!word && /^ *:/.test(suffix);
   // Complete a blank or unfinished block key before asking YAML where it belongs.
   if (
     !existingKey &&
-    (!/^ +(?:- +)*$/.test(
-      text.slice(text.lastIndexOf("\n", start - 1) + 1, start),
-    ) ||
+    (!/^ +(?:- +)*$/.test(text.slice(lineStart(text, start), start)) ||
       !/^ *(?:#.*)?$/.test(suffix))
   )
     return;
@@ -236,8 +218,7 @@ export function selectorValuePosition(
     !text.includes("selector")
   )
     return;
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
-  const newline = text.indexOf("\n", offset);
+  const line = lineStart(text, offset);
   // The value follows its key, or is one of a list below that key.
   const prefix = /^( +(?:- +)*)(?:([\w-]+) *: +)?(["']?)([\w.-]*)$/.exec(
     text.slice(line, offset),
@@ -245,8 +226,8 @@ export function selectorValuePosition(
   if (!prefix) return;
   const [, indent, option, quote, left] = prefix;
   if (!option && !indent.includes("-")) return;
-  const suffix = /^([\w.-]*)(["']?)(?: +#.*| *)\r?$/.exec(
-    text.slice(offset, newline < 0 ? undefined : newline),
+  const suffix = /^([\w.-]*)(["']?)(?: +#.*| *)$/.exec(
+    text.slice(offset, lineEnd(text, offset)),
   );
   if (!suffix || suffix[2] !== quote) return;
   const start = offset - left.length;

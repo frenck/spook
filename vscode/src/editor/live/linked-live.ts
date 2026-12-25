@@ -8,6 +8,7 @@ import {
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import type { Section } from "../configuration/sections.ts";
 import { configurationYaml } from "../configuration/sections.ts";
@@ -63,7 +64,7 @@ export function registerLinkedLive(
     if (!session) return;
     release();
     session = undefined;
-    void commands.executeCommand("setContext", "spook.fileChecks", false);
+    void setContext("spook.fileChecks", false);
   }
 
   // The connection dropped. That is no reason to take away what was known.
@@ -73,7 +74,7 @@ export function registerLinkedLive(
     if (active && session) waiting = session.doc;
     active = undefined;
     session = undefined;
-    void commands.executeCommand("setContext", "spook.fileChecks", false);
+    void setContext("spook.fileChecks", false);
   }
 
   function display(doc: TextDocument, source: Source, section: Projection) {
@@ -119,7 +120,7 @@ export function registerLinkedLive(
     if (waiting !== doc) giveUp();
     waiting = undefined;
     session = { doc, remote, editor };
-    void commands.executeCommand("setContext", "spook.fileChecks", true);
+    void setContext("spook.fileChecks", true);
     display(doc, source, section);
   }
 

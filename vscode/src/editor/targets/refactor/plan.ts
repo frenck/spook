@@ -5,11 +5,11 @@ import {
   isScalar,
   isSeq,
   LineCounter,
-  parseDocument,
   visit,
 } from "yaml";
 
 import { placeholders } from "../../configuration/tags.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { scanTargets, type TargetReference } from "../target-references.ts";
 import {
   linkedTargets,
@@ -33,9 +33,7 @@ export function planChanges(
   replacement: string,
 ): Change[] | undefined {
   const lineCounter = new LineCounter();
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
+  const doc = parseYaml(text, {
     customTags: typeof kind === "string" ? undefined : placeholders,
     lineCounter,
   });

@@ -2,7 +2,6 @@ import {
   DocumentLink,
   type ExtensionContext,
   languages,
-  Range,
   type Uri,
   workspace,
   type WorkspaceFolder,
@@ -15,6 +14,7 @@ import {
   projectUri,
 } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { blueprintSource } from "./source.ts";
 
 export function registerBlueprintLinks(
@@ -58,9 +58,7 @@ export function registerBlueprintLinks(
             );
           };
           if (!valid()) return;
-          const link = new DocumentLink(
-            new Range(doc.positionAt(source.start), doc.positionAt(source.end)),
-          );
+          const link = new DocumentLink(rangeOf(doc, source));
           link.tooltip = t("Open blueprint in linked configuration folder");
           targets.set(link, () =>
             valid() ? projectUri(source.folder, source.path) : undefined,

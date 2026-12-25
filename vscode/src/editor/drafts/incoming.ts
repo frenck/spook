@@ -1,13 +1,12 @@
-import { mapping } from "../../protocol/values.ts";
+import { errorCode } from "../../protocol/values.ts";
 import type { Draft } from "./draft.ts";
 
 export function accessIssue(
   error: unknown,
 ): "replaced" | "inaccessible" | undefined {
-  if (!mapping(error)) return;
-  if (error.code === "document_replaced") return "replaced";
-  if (error.code === "not_editable" || error.code === "not_found")
-    return "inaccessible";
+  const code = errorCode(error);
+  if (code === "document_replaced") return "replaced";
+  if (code === "not_editable" || code === "not_found") return "inaccessible";
 }
 
 export function affectsDraft(

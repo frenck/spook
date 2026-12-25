@@ -7,11 +7,11 @@ import {
   FoldingRangeKind,
   languages,
   type Position,
-  Range,
   type TextDocument,
 } from "vscode";
 
 import type { ResolveSource } from "../../completion/source.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { jinjaFiles, templateAround, templateSelector } from "../source.ts";
 import { everyTag, type Tag } from "../tags.ts";
 import { blockAt, templateBlocks } from "./blocks.ts";
@@ -33,10 +33,7 @@ export function registerTemplateBlocks(resolve: ResolveSource): Disposable {
 
     const { offsets } = template;
     const range = (start: number, end: number) =>
-      new Range(
-        doc.positionAt(source.start + offsets[start]),
-        doc.positionAt(source.start + offsets[end]),
-      );
+      rangeOf(doc, { start: offsets[start], end: offsets[end] }, source.start);
     return {
       index: found.index,
       names: found.tags.map(({ name, nameStart }) =>

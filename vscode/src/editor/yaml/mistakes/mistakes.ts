@@ -1,6 +1,7 @@
 import { countText, t } from "../../../i18n.ts";
+import type { YamlDocument } from "../parse.ts";
 import { syntaxMessage } from "../syntax-message.ts";
-import { findRepairs, type Found, type parsed } from "./find.ts";
+import { findRepairs, type Found } from "./find.ts";
 import type { Shape } from "./fits.ts";
 import type { Line } from "./lines.ts";
 import { previous } from "./repairs.ts";
@@ -162,7 +163,7 @@ export function yamlMistakes(
   text: string,
   // Without it, every message is the one of the parser.
   shape: Shape | undefined,
-  doc?: ReturnType<typeof parsed>,
+  doc?: YamlDocument,
 ): Mistake[] {
   const { found, errors, original } = findRepairs(text, shape, doc);
   const mistakes = found.map((one): Mistake => {

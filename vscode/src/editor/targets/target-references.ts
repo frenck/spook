@@ -1,19 +1,16 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import {
   actionName,
   automationSlots,
   rows,
 } from "../automations/automation-rows.ts";
-import {
-  cachedSections,
-  type Parsed,
-  sectionYaml,
-} from "../configuration/sections.ts";
+import { cachedSections, sectionYaml } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { cardTargets } from "../dashboards/card-targets.ts";
 import { safeMaps } from "../dashboards/reference-source.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import type { TargetKind } from "./target-registry.ts";
 
 export type Named = { kind: TargetKind; id: string };
@@ -236,15 +233,13 @@ export function scanTargets(
   kind: DocumentKind,
   configuration = false,
 ): TargetReference[] | undefined {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
+  const doc = parseYaml(text, {
     customTags: configuration ? placeholders : undefined,
   });
   return targetsInTree(text, kind, doc);
 }
 
-function targetsInTree(text: string, kind: DocumentKind, doc: Parsed) {
+function targetsInTree(text: string, kind: DocumentKind, doc: YamlDocument) {
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   return targetsInMap(text, kind, root);

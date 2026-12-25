@@ -39,7 +39,7 @@ export function literalId(
     if (/^(?:yes|no|on|off)$/i.test(raw)) return;
     if (/^[+.-]?\d/.test(raw)) {
       // YAML 1.1 also recognizes dates and sexagesimal numbers.
-      const legacy = parseDocument(raw, { version: "1.1", logLevel: "error" });
+      const legacy = parseDocument(raw, { version: "1.1" });
       if (
         legacy.errors.length ||
         !isScalar(legacy.contents) ||

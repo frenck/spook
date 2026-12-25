@@ -1,11 +1,4 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
 import {
   actionName,
@@ -13,12 +6,12 @@ import {
   platformRows,
 } from "../automations/automation-rows.ts";
 import {
-  type Parsed,
   sectionYaml,
   type ValidationSection,
 } from "../configuration/sections.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { Scope } from "../home/platform-data.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { inputKey } from "./input-schema.ts";
 import { common, usesOptions } from "./required-fields.ts";
 export type Mode = "all" | "keys";
@@ -60,14 +53,12 @@ export function literalInputs(
   mode: Mode,
   offset?: number,
   // Of a whole draft, when the caller has it already.
-  tree?: Parsed,
+  tree?: YamlDocument,
 ) {
   const local = typeof source !== "string";
   const text = local ? source.text : source;
   const base = local ? source.start : 0;
-  const doc = local
-    ? sectionYaml(source)
-    : (tree ?? parseDocument(text, { stringKeys: true, prettyErrors: false }));
+  const doc = local ? sectionYaml(source) : (tree ?? parseYaml(text));
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   if (doc.contents.has("use_blueprint")) return;
 

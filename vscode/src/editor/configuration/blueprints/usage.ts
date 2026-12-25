@@ -5,6 +5,7 @@ import {
   includedValueIssues,
   localValueIssues,
 } from "../../blueprints/values.ts";
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
 import { blueprintDomain } from "../paths.ts";
 import type { Project } from "../project.ts";
 import {
@@ -257,18 +258,15 @@ export function requiredInputs(
   )
     return;
   const header = item.inputKey ?? item.start;
-  const start = text.lastIndexOf("\n", header - 1) + 1;
-  const newline = text.indexOf("\n", header);
-  const line = text
-    .slice(start, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
+  const start = lineStart(text, header);
+  const line = text.slice(start, lineEnd(text, header));
   const indent = /^ */.exec(line)![0];
   const create = item.inputKey === undefined;
   if (create ? !/^ +path: +/.test(line) : !/^ +input: *(?:#.*)?$/.test(line))
     return;
   const first = item.inputs.values().next().value;
   const padding = first
-    ? text.slice(text.lastIndexOf("\n", first.start - 1) + 1, first.start)
+    ? text.slice(lineStart(text, first.start), first.start)
     : indent + "  ";
   if (!/^ +$/.test(padding) || padding.length <= indent.length) return;
   const eol = text.includes("\r\n") ? "\r\n" : "\n";

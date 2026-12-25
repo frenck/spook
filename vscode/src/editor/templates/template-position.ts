@@ -1,5 +1,6 @@
-import { parseDocument, type Scalar, visit } from "yaml";
+import { type Scalar, visit } from "yaml";
 
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { Bindings, receiver } from "./members/receiver.ts";
 
 type Kind = "function" | "filter" | "test";
@@ -71,11 +72,11 @@ type TemplateSource = NonNullable<ReturnType<typeof decodeScalar>>;
 export function scalarAt(
   text: string,
   cursor: number,
-  document?: ReturnType<typeof parseDocument>,
+  document?: YamlDocument,
 ) {
   if (!text.includes("{{") && !text.includes("{%")) return;
   let result: TemplateSource | undefined;
-  visit(document ?? parseDocument(text, { stringKeys: true }), {
+  visit(document ?? parseYaml(text), {
     Scalar(key, node) {
       if (
         key === "key" ||
@@ -191,7 +192,7 @@ function stringEnd(source: string, start: number) {
 export function jinjaPosition(
   text: string,
   cursor: number,
-  document?: ReturnType<typeof parseDocument>,
+  document?: YamlDocument,
   scalar = scalarAt(text, cursor, document),
 ): TemplatePosition | undefined {
   if (scalar) return scan(scalar);

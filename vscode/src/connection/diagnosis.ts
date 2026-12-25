@@ -1,6 +1,7 @@
 import { t } from "../i18n.ts";
 import { editorError } from "../protocol/client.ts";
 import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
+import { answerLost, errorCode } from "../protocol/values.ts";
 import { type Address, studioHome } from "./home.ts";
 import { HomeProblem } from "./home-problem.ts";
 
@@ -101,9 +102,7 @@ export function worthAnotherTry(error: unknown) {
   return (
     noAnswer(error) ||
     eitherCause(error, (cause) => !!networkFailure(cause)) ||
-    (error instanceof Error &&
-      "code" in error &&
-      (error.code === "disconnected" || error.code === "timeout"))
+    answerLost(error)
   );
 }
 
@@ -136,7 +135,7 @@ export async function connectionFailure(
     return error.message;
   const network = networkFailure(error) ?? networkFailure(error.cause);
   if (network) return network;
-  const code = "code" in error ? error.code : undefined;
+  const code = errorCode(error);
   switch (code) {
     case "account_changed":
       return t(

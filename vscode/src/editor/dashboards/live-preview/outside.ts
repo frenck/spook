@@ -1,4 +1,4 @@
-import { mapping } from "../../../protocol/values.ts";
+import { mapping, mappings } from "../../../protocol/values.ts";
 
 // A text in a dashboard that makes a card do more than show it.
 export type Found = {
@@ -207,12 +207,12 @@ export const outsideTexts = (
 // The same for a whole dashboard, the way Home Assistant has it.
 export function* foundIn(dashboard: Record<string, unknown>) {
   yield* options(dashboard, "dashboard", ["views"]);
-  for (const view of items(dashboard.views)) {
+  for (const view of mappings(dashboard.views)) {
     yield* options(view, "view", ["cards", "badges", "sections", ...ends]);
     yield* cards(view);
     yield* sections(view);
     for (const end of ends)
-      for (const around of items([view[end]])) {
+      for (const around of mappings([view[end]])) {
         yield* options(around, "view", ["card", "badges"]);
         yield* cards({ cards: [around.card], badges: around.badges });
       }
@@ -220,8 +220,6 @@ export function* foundIn(dashboard: Record<string, unknown>) {
 }
 
 const ends = ["header", "footer"];
-const items = (list: unknown) =>
-  Array.isArray(list) ? list.filter(mapping) : [];
 
 function* options(
   value: Record<string, unknown>,
@@ -238,7 +236,7 @@ function* cards(list: Record<string, unknown>) {
 }
 
 function* sections(list: Record<string, unknown>): Generator<Found> {
-  for (const section of items(list.sections)) {
+  for (const section of mappings(list.sections)) {
     yield* options(section, "section", ["cards", "sections"]);
     yield* cards(section);
     yield* sections(section);

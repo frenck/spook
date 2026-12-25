@@ -11,7 +11,7 @@ import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { errorCode, mapping } from "../../protocol/values.ts";
 import { tellAway } from "../away-notice.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { Target } from "../targets/target-registry.ts";
@@ -188,7 +188,7 @@ export function registerHelperCreation(
         helper,
       });
     } catch (error) {
-      const code = mapping(error) ? error.code : undefined;
+      const code = errorCode(error);
       if (!noAnswer.has(code)) throw error;
       if (visit()) await lost(remote, id, code === "timeout");
       return;

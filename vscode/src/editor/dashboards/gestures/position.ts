@@ -1,5 +1,7 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { dashboardActions } from "../dashboard-position.ts";
 
 type GesturePosition = {
@@ -17,11 +19,8 @@ export function gesturePosition(
   offset: number,
 ): GesturePosition | undefined {
   if (offset < 0 || offset > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
-  const newline = text.indexOf("\n", offset);
-  const after = text
-    .slice(offset, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
+  const before = text.slice(lineStart(text, offset), offset);
+  const after = text.slice(offset, lineEnd(text, offset));
   const prefix =
     /(?:^|[{,])[ \t]*((?:action|"action"|'action'):[ \t]*)?(["']?)([\w-]*)$/.exec(
       before,
@@ -49,10 +48,7 @@ export function gesturePosition(
     quote +
     (!field && !colon ? ": " : "") +
     text.slice(end + (closed ? 1 : 0));
-  const { contents } = parseDocument(source, {
-    stringKeys: true,
-    prettyErrors: false,
-  });
+  const { contents } = parseYaml(source);
   if (!isMap(contents)) return;
   for (const gesture of dashboardActions(contents, true)) {
     if (gesture.tag || gesture.has("<<")) continue;

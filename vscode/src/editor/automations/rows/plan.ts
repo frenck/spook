@@ -114,15 +114,16 @@ function toggle(text: string, rows: Rows): RowEdit | undefined {
     const value = pair && isScalar(pair.value) ? pair.value.range : undefined;
     if (value) {
       const key = isScalar(pair!.key) ? pair!.key.range![0] : value[0];
-      const line = text.lastIndexOf("\n", key - 1) + 1;
+      const line = lineStart(text, key);
       const after = text.indexOf("\n", value[1]);
-      const lineEnd = after < 0 ? text.length : after;
+      const lineBreak = after < 0 ? text.length : after;
       const alone =
-        !text.slice(line, key).trim() && !text.slice(value[1], lineEnd).trim();
+        !text.slice(line, key).trim() &&
+        !text.slice(value[1], lineBreak).trim();
       if (disabled && alone) {
         // On is what a row is without it, so the line can go.
         const from = line - 1 - start;
-        const to = lineEnd - start;
+        const to = lineBreak - start;
         result = result.slice(0, from) + result.slice(to);
       } else
         result =

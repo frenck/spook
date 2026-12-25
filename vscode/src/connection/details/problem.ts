@@ -9,12 +9,8 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
-import {
-  capabilityNames,
-  type EntryFields,
-  lastLines,
-  line,
-} from "../../log.ts";
+import { type EntryFields, lastLines, line } from "../../log.ts";
+import { capabilityNames } from "../../protocol/capabilities.ts";
 import type { Remote } from "../session.ts";
 import { problemPage } from "./problem-page.ts";
 

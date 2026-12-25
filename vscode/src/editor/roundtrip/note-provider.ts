@@ -16,6 +16,7 @@ import {
 import { t } from "../../i18n.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { docOfLink } from "../hover/linked-doc.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { keepNotes, leftAlone, offersIn } from "./keep-notes.ts";
 import { noteCode } from "./losses.ts";
 import type { NoteOffer } from "./notes.ts";
@@ -26,10 +27,6 @@ type Lookup = (uri: Uri) => Draft | undefined;
 
 function title({ place }: NoteOffer) {
   return place.key === "note" ? t("Keep as Note") : t("Keep as Description");
-}
-
-function rangeOf(doc: TextDocument, { start, end }: NoteOffer) {
-  return new Range(doc.positionAt(start), doc.positionAt(end));
 }
 
 // The lightbulb and the hover on a comment that has a place to go. They work

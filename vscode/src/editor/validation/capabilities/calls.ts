@@ -10,8 +10,8 @@ import {
   type ValidationSection,
 } from "../../configuration/sections.ts";
 import { parseTargetDocument } from "../../explore/targets/target-explanation.ts";
+import type { Span } from "../../yaml/spans.ts";
 
-type Span = { start: number; end: number };
 type Value = Span & { text: string; quote: string; number?: number };
 export type Call = {
   action: string;
@@ -42,7 +42,7 @@ function literal(section: ValidationSection, node: unknown): Value | undefined {
     !quote &&
     (/^(?:y|n|yes|no|on|off)$/i.test(text) || /^[+.-]?\d/.test(text))
   ) {
-    const legacy = parseDocument(text, { version: "1.1", logLevel: "error" });
+    const legacy = parseDocument(text, { version: "1.1" });
     if (
       legacy.errors.length ||
       !isScalar(legacy.contents) ||

@@ -1,5 +1,7 @@
 import { isScalar, parseDocument } from "yaml";
 
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+
 export type PathPosition = {
   kind: "path";
   start: number;
@@ -9,11 +11,8 @@ export type PathPosition = {
 };
 
 export function lineAround(text: string, offset: number) {
-  const start = text.lastIndexOf("\n", offset - 1) + 1;
-  const newline = text.indexOf("\n", offset);
-  const suffix = text
-    .slice(offset, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
+  const start = lineStart(text, offset);
+  const suffix = text.slice(offset, lineEnd(text, offset));
   return { start, prefix: text.slice(start, offset), suffix };
 }
 

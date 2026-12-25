@@ -12,7 +12,8 @@ import {
 import { browserHome } from "../../../connection/browser.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { can } from "../../../protocol/capabilities.ts";
+import { mapping, messageOf } from "../../../protocol/values.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { tooOldMessage } from "../../too-old.ts";
 import { dashboardSketch, type SketchReason } from "../preview.ts";
@@ -65,7 +66,7 @@ export function registerDashboardPreview(
               "This is a sketch. The dashboard belongs to another home than the one that is connected.",
             ),
       };
-    if (!remote.client.result.capabilities.includes(capability))
+    if (!can(remote, capability))
       return { text: tooOldMessage("dashboardPreview") };
     try {
       const file = isFile(doc);
@@ -111,9 +112,7 @@ export function registerDashboardPreview(
     browser: () =>
       void preview(editor, true).catch((error: unknown) =>
         window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not open Home Assistant."),
+          messageOf(error, t("Could not open Home Assistant.")),
         ),
       ),
   });

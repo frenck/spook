@@ -15,6 +15,7 @@ import {
 import { templateValue } from "../templates/decoded.ts";
 import { needsQuotes } from "../yaml/home-reads.ts";
 import { blockText, foldedText } from "../yaml/rewrite/text.ts";
+import { column, type Edit } from "../yaml/spans.ts";
 
 type Path = readonly (string | number)[];
 
@@ -44,9 +45,6 @@ type Found = Place &
 
 const read = (text: string) =>
   parseDocument(text, { logLevel: "silent", prettyErrors: false });
-
-const column = (text: string, offset: number) =>
-  offset - (text.lastIndexOf("\n", offset - 1) + 1);
 
 function pathOf(ancestors: readonly unknown[], node: unknown) {
   const path: (string | number)[] = [];
@@ -178,8 +176,6 @@ export function lookFor(text: string, from: Place): Look {
   // The same template in other quotes is still the same template.
   return there.value === from.value ? { place: there } : { changed: there };
 }
-
-type Edit = { start: number; end: number; text: string };
 
 // Write a template where another one is, in the way that one is written when
 // that can hold it. Every try is read again, so what ends up in the YAML is

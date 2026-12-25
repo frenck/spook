@@ -1,5 +1,4 @@
 import {
-  Range,
   TabInputText,
   type TextDocument,
   window,
@@ -11,6 +10,7 @@ import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { deletionImpact, type SearchResults } from "../search/home-search.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { DocumentRef, Draft, EditorAPI } from "./draft.ts";
 import {
   deleteDocument,
@@ -104,11 +104,7 @@ export function documentManagement(
       draft.kind === "scene" ? "name" : "alias",
     );
     const changes = new WorkspaceEdit();
-    changes.replace(
-      doc.uri,
-      new Range(doc.positionAt(edit.start), doc.positionAt(edit.end)),
-      edit.text,
-    );
+    changes.replace(doc.uri, rangeOf(doc, edit), edit.text);
     if (!(await workspace.applyEdit(changes)))
       throw new Error(t("Could not change the name."));
     const expected =

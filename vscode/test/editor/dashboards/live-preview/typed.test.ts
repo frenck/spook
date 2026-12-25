@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { applyEdits } from "../../../../src/editor/dashboards/live-preview/edits.ts";
 import {
-  difference,
   moveEdit,
   moveOffset,
 } from "../../../../src/editor/dashboards/live-preview/typed.ts";
+import { applyEdits } from "../../../../src/editor/yaml/spans.ts";
+import { difference } from "../../../../src/editor/yaml/spans.ts";
 
 test("an edit moves along with typing, and stops at typing against it", () => {
   const edit = { start: 10, end: 14, text: "new" };

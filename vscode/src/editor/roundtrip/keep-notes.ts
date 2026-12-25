@@ -1,7 +1,8 @@
-import { Range, type TextDocument, workspace, WorkspaceEdit } from "vscode";
+import { type TextDocument, workspace, WorkspaceEdit } from "vscode";
 
 import { t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { noteCode } from "./losses.ts";
 import { keepAsNotes, type NoteOffer, noteOffers } from "./notes.ts";
 
@@ -53,12 +54,8 @@ export function noteProblems(doc: TextDocument, kind: DocumentKind) {
 export async function keepNotes(doc: TextDocument, offers: NoteOffer[]) {
   // One edit, so one undo gives all of it back.
   const edit = new WorkspaceEdit();
-  for (const { start, end, text } of keepAsNotes(doc.getText(), offers))
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(start), doc.positionAt(end)),
-      text,
-    );
+  for (const change of keepAsNotes(doc.getText(), offers))
+    edit.replace(doc.uri, rangeOf(doc, change), change.text);
   const spots = offers.map((offer) => spot(doc, offer));
   if (!(await workspace.applyEdit(edit))) return false;
 

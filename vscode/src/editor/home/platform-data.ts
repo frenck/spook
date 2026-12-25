@@ -1,5 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../../protocol/values.ts";
+import { errorCode, mapping } from "../../protocol/values.ts";
 import { type InputField, inputFields } from "../validation/input-schema.ts";
 import { cached, schemaCache, unanswered } from "./cache.ts";
 import { translatedMetadata, translations } from "./translations.ts";
@@ -72,13 +72,8 @@ function platforms(
             finish?.();
             // A missing or denied stream won't become available by typing
             // another character. A new connection gets its own catalog.
-            if (
-              error instanceof Error &&
-              "code" in error &&
-              (error.code === "unknown_command" ||
-                error.code === "unauthorized")
-            )
-              return;
+            const code = errorCode(error);
+            if (code === "unknown_command" || code === "unauthorized") return;
             ready = undefined;
           },
         );

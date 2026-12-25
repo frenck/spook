@@ -1,5 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { renderOnce } from "../templates/render.ts";
 import { SpookTooOld } from "../too-old.ts";
@@ -96,8 +97,8 @@ export function newConfig(
 }
 
 export function canCreate(remote: Remote, kind: DocumentKind) {
-  return ["open", "create", "save"].every((action) =>
-    remote.client.result.capabilities.includes(`${kind}.${action}`),
+  return (["open", "create", "save"] as const).every((action) =>
+    can(remote, `${kind}.${action}`),
   );
 }
 

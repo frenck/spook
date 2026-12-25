@@ -1,6 +1,7 @@
 import type { Remote } from "../../connection/session.ts";
 import { locale, t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { isEntityId, mapping, mappings } from "../../protocol/values.ts";
 import { homeMoment } from "../home-time.ts";
 import type { Recording } from "./recording.ts";
 import { oneLine } from "./step-labels.ts";
@@ -31,7 +32,7 @@ export async function runEnding(
   remote: Remote,
   { domain, key, runId }: RunId,
 ): Promise<Ending | undefined> {
-  if (!remote.client.result.capabilities.includes("run.ending")) return;
+  if (!can(remote, "run.ending")) return;
   const value = await remote.client
     .request("spook/editor/run_ending", {
       domain,
@@ -122,8 +123,7 @@ function clean(value: unknown) {
 }
 
 function rows(trace: unknown, path: string) {
-  const entries = mapping(trace) ? trace[path] : undefined;
-  return Array.isArray(entries) ? entries.filter(mapping) : [];
+  return mapping(trace) ? mappings(trace[path]) : [];
 }
 
 // What the recording says of who or what started it, in the words of the home.
@@ -146,7 +146,7 @@ function startedBy(
   const state = [trigger.to_state, trigger.from_state].find(mapping);
   const attributes = mapping(state?.attributes) ? state.attributes : {};
   const { entity_id: id } = trigger;
-  if (typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id))
+  if (isEntityId(id))
     return clean(attributes.friendly_name) || nameOf(id) || id;
   return labels.get(step.path);
 }

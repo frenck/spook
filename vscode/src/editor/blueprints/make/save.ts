@@ -4,6 +4,7 @@ import { studioHome } from "../../../connection/home.ts";
 import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import {
   changePath,
   Refused,
@@ -40,7 +41,7 @@ export function whyNotSaved(
           "Open the folder {0} in Studio Code Server, and Spook can save the blueprint there.",
           studioPath,
         );
-  if (!remote.client.result.capabilities.includes("editor.folder"))
+  if (!can(remote, "editor.folder"))
     return t(
       "Spook cannot get to the configuration folder of your home from here. That needs an administrator, and a Spook in Home Assistant that can do this.",
     );

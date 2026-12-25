@@ -1,9 +1,10 @@
-import { isAlias, isMap, isPair, isScalar, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isPair, isScalar, visit } from "yaml";
 
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { isNote } from "../targets/template-references.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { scanCalls } from "./calls/scan.ts";
 import { scalarOffsets } from "./decoded.ts";
 
@@ -106,11 +107,7 @@ export function validatedStateEdit(
     !fix.suggestion.trim()
   )
     return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text);
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   const markdown = kind === "dashboard" ? markdownTemplates(root) : undefined;

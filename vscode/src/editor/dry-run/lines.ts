@@ -1,8 +1,7 @@
 import { validationLocations } from "../navigation/yaml-path.ts";
 import { traceRanges } from "../runs/trace-paths.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Kind } from "./facts.ts";
-
-export type Span = { start: number; end: number };
 
 // The step itself, or else the one it is in.
 export function around(path: string) {

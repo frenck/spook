@@ -1,8 +1,9 @@
-import { isMap, isNode, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isNode, isScalar, isSeq, visit } from "yaml";
 
 import { t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { type Mistake, yamlMistakes } from "./mistakes/mistakes.ts";
+import { parseYaml } from "./parse.ts";
 import type { Span } from "./spans.ts";
 
 export type Problem = Span & {
@@ -32,7 +33,7 @@ export function syntaxProblem(text: string, mistake: Mistake): Problem {
 export function diagnostics(
   text: string,
   kind: DocumentKind,
-  doc = parseDocument(text, { stringKeys: true, prettyErrors: false }),
+  doc = parseYaml(text),
 ): Problem[] {
   const problems = yamlMistakes(text, kind, doc).map((mistake) =>
     syntaxProblem(text, mistake),

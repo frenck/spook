@@ -1,7 +1,6 @@
 import {
   DocumentSymbol,
   languages,
-  Range,
   SymbolKind,
   type TextDocument,
   type Uri,
@@ -11,6 +10,7 @@ import { authoring } from "../configuration/authoring/analysis.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { configurationOutline } from "./configuration-outline.ts";
 import { outline } from "./outline.ts";
 import type { OutlineItem } from "./outline-item.ts";
@@ -36,11 +36,8 @@ function documentSymbols(
       item.name,
       item.detail ?? "",
       symbols[item.kind],
-      new Range(doc.positionAt(item.start), doc.positionAt(item.end)),
-      new Range(
-        doc.positionAt(item.selectionStart),
-        doc.positionAt(item.selectionEnd),
-      ),
+      rangeOf(doc, item),
+      rangeOf(doc, { start: item.selectionStart, end: item.selectionEnd }),
     );
     symbol.children = documentSymbols(doc, item.children);
     return symbol;

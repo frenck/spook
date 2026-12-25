@@ -14,11 +14,12 @@ import {
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
-import { applyEdits } from "./edits.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import { applyEdits } from "../../yaml/spans.ts";
+import { difference } from "../../yaml/spans.ts";
 import { same } from "./plan.ts";
 import { type Reason, Refusal } from "./refusal.ts";
 import { pathAt, readShown, type Trusted } from "./shown.ts";
-import { difference } from "./typed.ts";
 import { draftVersions, type Version } from "./versions.ts";
 
 // Home Assistant closes a connection that sends more than 4 MiB at once.
@@ -241,12 +242,8 @@ export function previewSession({ id, editor, trusted, ended }: Options) {
 
       const after = applyEdits(before, edits);
       const edit = new WorkspaceEdit();
-      for (const { start, end, text } of edits)
-        edit.replace(
-          doc.uri,
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          text,
-        );
+      for (const change of edits)
+        edit.replace(doc.uri, rangeOf(doc, change), change.text);
       if (before !== after && !(await workspace.applyEdit(edit))) {
         if (doc.getText() === before) return refuse(number, "locked");
         continue;

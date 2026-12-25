@@ -2,7 +2,7 @@ import type { Webview } from "vscode";
 
 import { countText, locale } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
-import { styles } from "../../pages/styles.ts";
+import { pageHead } from "../../pages/head.ts";
 import { htmlText } from "../../webview-text.ts";
 import {
   levelLabel,
@@ -263,10 +263,7 @@ export function detailHtml(
       ? ".flow"
       : "[data-action=repair]";
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';${ghost?.policy ?? ""}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style nonce="${nonce}">${styles}${detailStyles}</style></head>
+<html lang="${locale}">${pageHead({ nonce, style: detailStyles, policy: ghost?.policy })}
 <body><main class="${severity}">
 <header><span class="severity"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
 ${severity === "warning" ? '<path d="M10 2 19 18H1Z"/>' : '<circle cx="10" cy="10" r="8"/>'}

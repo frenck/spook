@@ -1,4 +1,4 @@
-import { isAlias, isMap, isNode, isScalar, parseDocument } from "yaml";
+import { isAlias, isMap, isNode, isScalar } from "yaml";
 
 import {
   catalogDomain,
@@ -6,6 +6,7 @@ import {
 } from "../configuration/authoring/integration-scopes.ts";
 import type { Project } from "../configuration/project.ts";
 import { readTags, referenceTags } from "../configuration/tags.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 export const containers = new Set([
   "root",
@@ -105,12 +106,7 @@ export async function reloadDomains(
   }
   text ??= await data.readSource(path).catch(() => undefined);
   if (!text || text.length > 1_000_000 || offset > text.length) return [];
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    customTags: referenceTags,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text, { customTags: referenceTags });
   if (doc.errors.length || doc.warnings.length) return [];
   return at(doc.contents, area, offset);
 }

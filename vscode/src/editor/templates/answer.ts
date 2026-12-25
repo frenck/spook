@@ -1,5 +1,5 @@
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { isEntityId, mapping } from "../../protocol/values.ts";
 
 // Home Assistant stops a template that takes longer. In seconds.
 export const limit = 2;
@@ -44,9 +44,7 @@ function listenersOf(value: unknown): Listeners | undefined {
     typeof time !== "boolean" ||
     !Array.isArray(entities) ||
     !Array.isArray(domains) ||
-    !entities.every(
-      (id) => typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id),
-    ) ||
+    !entities.every(isEntityId) ||
     !domains.every((id) => typeof id === "string" && /^[a-z0-9_]+$/.test(id))
   )
     return;

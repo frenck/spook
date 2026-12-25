@@ -1,6 +1,8 @@
-import { isScalar, parseDocument } from "yaml";
+import { isScalar } from "yaml";
 
 import { fieldKey } from "../../completion/completion-items.ts";
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { hasIntegrations, integrationScopes } from "./integration-scopes.ts";
 import type { Analysis } from "./types.ts";
 import { unitValues } from "./unit-values.ts";
@@ -10,7 +12,7 @@ export function integrationValues(
   offset: number,
   area: string,
 ): ReturnType<NonNullable<Analysis["values"]>> {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const before = text.slice(line, offset);
   const match =
     /^( *(?:- +)?)(unit_of_measurement): +(["']?)([\p{L}\p{N}°%/⋅().$€¢-]*)$/u.exec(
@@ -21,8 +23,7 @@ export function integrationValues(
   const unit = key === "unit_of_measurement";
   if (!unit && !hasIntegrations(area)) return;
   const start = offset - quote.length - prefix.length;
-  const newline = text.indexOf("\n", offset);
-  const rest = text.slice(offset, newline < 0 ? text.length : newline);
+  const rest = text.slice(offset, lineEnd(text, offset));
   const suffix = (unit ? /^[\p{L}\p{N}°%/⋅().$€¢-]*/u : /^[\w.-]*/).exec(
     rest,
   )![0];
@@ -31,15 +32,12 @@ export function integrationValues(
   // trailing comment or more text could still belong to the quoted string.
   if (quote && !closed && rest.trim()) return;
   const end = offset + suffix.length + (closed ? 1 : 0);
-  if (!/^(?: +#.*| *)\r?$/.test(rest.slice(end - offset))) return;
+  if (!/^(?: +#.*| *)$/.test(rest.slice(end - offset))) return;
 
   // A probe gives blank values and partially typed quotes a concrete range.
   // Match the exact pair so a lookalike key in a block scalar cannot qualify.
-  const doc = parseDocument(text.slice(0, start) + "x" + text.slice(end), {
-    stringKeys: true,
+  const doc = parseYaml(text.slice(0, start) + "x" + text.slice(end), {
     resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
   });
   if (doc.errors.length) return;
   if (unit) {

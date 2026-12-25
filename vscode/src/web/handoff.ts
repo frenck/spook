@@ -7,6 +7,7 @@ import {
 } from "../connection/handoff.ts";
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
+import { can } from "../protocol/capabilities.ts";
 import { mapping } from "../protocol/values.ts";
 
 // Web tabs receive a ticket over their existing authenticated socket. The
@@ -35,8 +36,8 @@ export function registerWebHandoff(
     stop = undefined;
     if (
       !remote ||
-      !remote.client.result.capabilities.includes("editor.web_handoff") ||
-      !remote.client.result.capabilities.includes("editor.handoff")
+      !can(remote, "editor.web_handoff") ||
+      !can(remote, "editor.handoff")
     )
       return;
     const active = () => generation === session && current() === remote;

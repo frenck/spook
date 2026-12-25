@@ -4,6 +4,7 @@ import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { at, positionAt } from "../completion/action-position.ts";
 import type { Section } from "../configuration/sections.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
+import { lineStart } from "../yaml/lines.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;
 
@@ -55,7 +56,7 @@ function* scriptSlots(root: YAMLMap) {
 // Most requests come from typing a space elsewhere in a large YAML file, so
 // ask this before anything reads that file.
 export function mayNameScript(text: string, cursor: number) {
-  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  const before = text.slice(lineStart(text, cursor), cursor);
   return /^ *(?:- +)*(?:(?:action|service|entity_id):[ \t]+|- +)/.test(before);
 }
 

@@ -33,6 +33,7 @@ import {
   type SetupHandler,
   SetupRequired,
 } from "./setup.ts";
+import { CodedError } from "./values.ts";
 
 type Listener = (event: unknown) => void;
 
@@ -90,7 +91,7 @@ export function editorError(code: string) {
   const key = Object.hasOwn(guidance, code)
     ? (code as keyof typeof guidance)
     : "error";
-  return Object.assign(new Error(t(guidance[key])), { code: key });
+  return new CodedError(key, t(guidance[key]));
 }
 
 function requestError(type: string, fallback: string) {

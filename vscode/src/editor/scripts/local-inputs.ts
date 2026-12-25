@@ -1,9 +1,4 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  Range,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -13,6 +8,8 @@ import {
 } from "../completion/action-fields.ts";
 import { fieldItem } from "../completion/completion-items.ts";
 import type { CompletionSource } from "../completion/source.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { scriptCallSites } from "./input-sites.ts";
 
 export async function localInputItems(
@@ -34,7 +31,7 @@ export async function localInputItems(
 
   // Make a partial key parseable, then require a literal direct call at
   // precisely this position. A script.turn_on target needs registry identity.
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const left = /^ +(\w*)$/.exec(text.slice(line, offset));
   const right = /^\w*(?::[ \t]*|(?=[ \t]*(?:#|\r?\n|$)))/.exec(
     text.slice(offset),
@@ -67,10 +64,7 @@ export async function localInputItems(
   const existing = call.fields
     .filter((field) => field.start !== from)
     .map((field) => field.id);
-  const range = new Range(
-    doc.positionAt(start + from),
-    doc.positionAt(start + to),
-  );
+  const range = rangeOf(doc, { start: from, end: to }, start);
   return inputSuggestions(metadata, existing, new Map()).map((field) => {
     const suggestion = fieldItem(field);
     const item = new CompletionItem(

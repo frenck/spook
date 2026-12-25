@@ -1,5 +1,6 @@
 import { countText, t } from "../../i18n.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
+import { lineStart } from "../yaml/lines.ts";
 import { inputDiff } from "./input-diff.ts";
 import { stepOutcome } from "./presentation.ts";
 import type { Recording } from "./recording.ts";
@@ -56,7 +57,7 @@ export function comparisonText(
       unmatched.push(step);
       continue;
     }
-    const offset = text.lastIndexOf("\n", range.start - 1) + 1;
+    const offset = lineStart(text, range.start);
     const visits = lines.get(offset);
     if (visits) visits.push(step);
     else lines.set(offset, [step]);

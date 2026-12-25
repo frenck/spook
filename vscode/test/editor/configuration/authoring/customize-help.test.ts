@@ -197,3 +197,10 @@ test("start an indented attribute block only on a fresh line", async () => {
     assert.equal(!!hall.command, suffix === "\r\n");
   }
 });
+
+test("indents the attributes of an entity on a blank first line", async () => {
+  const items = await fixture("⌖\n").help();
+  assert.ok(Array.isArray(items));
+  const hall = items.find((item) => item.label === "light.hall")!;
+  assert.equal(hall.insertText, "light.hall:\n  ");
+});

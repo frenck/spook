@@ -1,6 +1,7 @@
 import { fingerprint } from "../connection/account.ts";
 import { type Address, homeURL } from "../connection/home.ts";
 import type { Remote } from "../connection/session.ts";
+import { can } from "../protocol/capabilities.ts";
 import type { Told } from "./homes.ts";
 
 export type Answer = {
@@ -29,7 +30,7 @@ export async function whoIs(
   { client, address }: Pick<Remote, "client" | "address">,
   seen?: string,
 ): Promise<Answer | undefined> {
-  if (!client.result.capabilities.includes("editor.addresses")) return;
+  if (!can({ client }, "editor.addresses")) return;
   const [answer, user] = await Promise.all([
     client.request<{
       id?: unknown;

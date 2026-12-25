@@ -22,10 +22,16 @@ import {
 } from "../../../connection/panel-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import {
+  answerLost,
+  errorCode,
+  mapping,
+  messageOf,
+} from "../../../protocol/values.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
+import { openDocument } from "../../open-document.ts";
 import {
   leaveIgnored,
   sortedProblems,
@@ -140,11 +146,6 @@ export function registerIgnore(
     weighProblems(doc.uri);
   }
 
-  const openDocument = (uri: Uri) =>
-    workspace.textDocuments.find(
-      (doc) => !doc.isClosed && doc.uri.toString() === uri.toString(),
-    );
-
   // Undefined while nobody knows yet.
   function belongs(uri: Uri, item: Diagnostic): Named | "unsure" | undefined {
     if (uri.scheme === "spook") {
@@ -239,16 +240,13 @@ export function registerIgnore(
       });
       return "done";
     } catch (error) {
-      const code = mapping(error) ? error.code : undefined;
-      if (code === "conflict") return "changed";
+      if (errorCode(error) === "conflict") return "changed";
       void window.showErrorMessage(
-        code === "timeout" || code === "disconnected"
+        answerLost(error)
           ? t(
               "Home Assistant did not answer, so Spook does not know whether this changed. Look in Spook’s panel.",
             )
-          : error instanceof Error
-            ? error.message
-            : t("Could not change what is ignored."),
+          : messageOf(error, t("Could not change what is ignored.")),
       );
       return "failed";
     } finally {

@@ -367,6 +367,21 @@ actions:
   assert.equal(text.split("\n")[lineOf("test.do") - 1], "  - action: test.do");
 });
 
+test("leaves out an ID that is the entity of an input", () => {
+  const { text } = make(
+    `id: light.office
+triggers: []
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.office
+`,
+    { inFile: true },
+  );
+  assert.match(text, /\n\ntriggers: \[\]\n/);
+  assert.match(text, /entity_id: !input light\n$/);
+});
+
 test("keeps the fields of a script, and its own variables", () => {
   const { body } = make(
     `alias: Say it

@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, type parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { rows } from "../automations/automation-rows.ts";
 import {
@@ -8,6 +8,8 @@ import {
   positionAt,
 } from "../completion/action-position.ts";
 import { inTarget, type TargetContext } from "../targets/target-position.ts";
+import { lineStart } from "../yaml/lines.ts";
+import type { YamlDocument } from "../yaml/parse.ts";
 import { cardSlots } from "./card-position.ts";
 import { dashboardCards, opaque } from "./layout.ts";
 import { pictureFields } from "./picture-fields.ts";
@@ -247,7 +249,7 @@ function dashboardContext(
 // A theme can contain spaces, emoji and escaped quotes. Keep the range
 // inside the original quotes and only accept literal values in layout slots.
 function themeCursor(text: string, cursor: number) {
-  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  const before = text.slice(lineStart(text, cursor), cursor);
   const blank =
     /(?:^|\s)theme: +$/.test(before) &&
     /^(?: +#.*| *)\r?(?:\n|$)/.test(text.slice(cursor));
@@ -355,9 +357,9 @@ function navigationCursor(text: string, cursor: number, before: string) {
 export function dashboardCursor(
   text: string,
   cursor: number,
-  original?: ReturnType<typeof parseDocument>,
+  original?: YamlDocument,
 ) {
-  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  const before = text.slice(lineStart(text, cursor), cursor);
   if (before.includes("theme")) {
     const theme = themeCursor(text, cursor);
     if (theme) return theme;

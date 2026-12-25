@@ -10,6 +10,7 @@ import { hasPanel } from "../../../../connection/panel-link.ts";
 import type { Remote } from "../../../../connection/session.ts";
 import { momentText, t } from "../../../../i18n.ts";
 import { ghostFolder } from "../../../../pages/ghost.ts";
+import { can } from "../../../../protocol/capabilities.ts";
 import { mapping } from "../../../../protocol/values.ts";
 import { type DocumentRef, entityReference } from "../../../drafts/draft.ts";
 import type { HomeData } from "../../../home/home-data.ts";
@@ -120,7 +121,7 @@ export function registerGraph(context: ExtensionContext) {
     const { id, kind = "entity", data, current } = options;
     let { remote } = options;
     if (!current(remote) || !validLinkId(kind, id)) return;
-    if (!remote.client.result.capabilities.includes("xray.browse")) {
+    if (!can(remote, "xray.browse")) {
       void tellTooOld(remote, "xray");
       return;
     }

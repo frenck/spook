@@ -1,8 +1,9 @@
-import { LineCounter, parseDocument } from "yaml";
+import { LineCounter } from "yaml";
 
 import { t } from "../../i18n.ts";
-import { hex, mapping } from "../../protocol/values.ts";
+import { CodedError, errorCode, hex } from "../../protocol/values.ts";
 import { lineEndsLike } from "../workspace/editor-text.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { quotesLike, yamlText } from "../yaml/write.ts";
 import { sameContent } from "./merge-plan.ts";
 import type { Written } from "./written.ts";
@@ -67,12 +68,7 @@ export function parseDraft(
 
 export function parseMapping(text: string): ManagedDocument["config"] {
   const lineCounter = new LineCounter();
-  const document = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-    lineCounter,
-  });
+  const document = parseYaml(text, { lineCounter });
   const problem = document.errors[0] ?? document.warnings[0];
   if (problem) {
     // Parser messages can include the source line, tags and draft values.
@@ -327,14 +323,12 @@ export class Draft {
     )
       this.forgetSuccessfulRevision();
     if (item.key !== this.key)
-      throw Object.assign(
-        new Error(
-          t(
-            "This reference now points to a different {0}. Open it separately.",
-            t(this.kind),
-          ),
+      throw new CodedError(
+        "document_replaced",
+        t(
+          "This reference now points to a different {0}. Open it separately.",
+          t(this.kind),
         ),
-        { code: "document_replaced" },
       );
     if (item.revision !== this.revision) api.noticed?.(this, item, told);
     return item;
@@ -377,11 +371,9 @@ export class Draft {
   }
 
   changedSince() {
-    return Object.assign(
-      new Error(
-        t("The saved {0} changed. Your draft is still here.", t(this.kind)),
-      ),
-      { code: "conflict" },
+    return new CodedError(
+      "conflict",
+      t("The saved {0} changed. Your draft is still here.", t(this.kind)),
     );
   }
 
@@ -420,11 +412,11 @@ export class Draft {
       );
     } catch (error) {
       // Another editor can save between our read and the guarded write.
-      if (mapping(error) && error.code === "conflict") {
+      if (errorCode(error) === "conflict") {
         this.forgetSuccessfulRevision();
         this.incoming = { base: current.revision };
       }
-      this.unanswered = mapping(error) && error.code === "uncertain_save";
+      this.unanswered = errorCode(error) === "uncertain_save";
       throw error;
     }
     this.incoming = undefined;

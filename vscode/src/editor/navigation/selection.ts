@@ -1,13 +1,13 @@
-import { isMap, isNode, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isNode, isSeq, visit } from "yaml";
 
 import { lineStart } from "../yaml/lines.ts";
-
-type Span = { start: number; end: number };
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
 
 // The first item's comments may belong to the sequence in the syntax tree.
 // Include only contiguous comment lines at the same indentation as the dash.
 function itemStart(text: string, dash: number) {
-  let line = text.lastIndexOf("\n", dash - 1) + 1;
+  let line = lineStart(text, dash);
   const indent = text.slice(line, dash);
   if (indent.trim()) return dash;
   while (line > 0) {
@@ -19,11 +19,7 @@ function itemStart(text: string, dash: number) {
 }
 
 export function selectionRanges(text: string, offsets: number[]): Span[][] {
-  const doc = parseDocument(text, {
-    keepSourceTokens: true,
-    prettyErrors: false,
-    stringKeys: true,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   const spans: Span[] = [];
   function add(start: number, end: number) {
     // After an indented trailing comment YAML may include the indentation

@@ -2,8 +2,9 @@ import { isMap, isSeq } from "yaml";
 
 import { mapping } from "../../../protocol/values.ts";
 import { lineStart } from "../../yaml/lines.ts";
-import type { Range } from "./check.ts";
-import { applyEdits, type Edit } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { applyEdits } from "../../yaml/spans.ts";
 import type { Piece } from "./lines.ts";
 import { flowStart, type placesIn, trimmedEnd } from "./places.ts";
 import { canonical } from "./plan.ts";
@@ -86,7 +87,7 @@ export function sourcesIn(text: string, shown: Shown, places: Places) {
   }
 
   // With every place that says the same.
-  return (value: unknown): { piece: Piece; alike: Range[] } | undefined => {
+  return (value: unknown): { piece: Piece; alike: Span[] } | undefined => {
     if (!mapping(value)) return;
     const parts = written.get(canonical(value));
     if (!parts) return;

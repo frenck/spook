@@ -11,6 +11,7 @@ import {
 import type { Remote } from "../../connection/session.ts";
 import { momentText, t } from "../../i18n.ts";
 import { ghostFolder } from "../../pages/ghost.ts";
+import { messageOf } from "../../protocol/values.ts";
 import type { CompletionSource, ResolveSource } from "../completion/source.ts";
 import { outlineStates } from "../outline/states.ts";
 import type { States } from "../outline/view.ts";
@@ -263,7 +264,5 @@ export function dashboardSketch(
 }
 
 function reason(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : t("Could not preview this dashboard.");
+  return messageOf(error, t("Could not preview this dashboard."));
 }

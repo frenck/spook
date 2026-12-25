@@ -1,11 +1,5 @@
-import {
-  Hover,
-  languages,
-  type Position,
-  Range,
-  type TextDocument,
-} from "vscode";
-import { parseDocument } from "yaml";
+import type { Range } from "vscode";
+import { Hover, languages, type Position, type TextDocument } from "vscode";
 
 import { selectorHover } from "../configuration/blueprints/selector-items.ts";
 import { configurationYaml } from "../configuration/sections.ts";
@@ -22,6 +16,8 @@ import { structureHover } from "../hover/structure-hover.ts";
 import { directScript } from "../scripts/identities.ts";
 import { localInputHover } from "../scripts/local-hover.ts";
 import { templateHover } from "../templates/template-hover.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { fieldOwner } from "./field-owner.ts";
 import type { ReferencePosition } from "./reference-position.ts";
 import {
@@ -37,7 +33,7 @@ type Request = {
   source: CompletionSource;
   // From the start of the text of the source.
   offset: number;
-  tree?: ReturnType<typeof parseDocument>;
+  tree?: YamlDocument;
   range(span: { start: number; end: number }): Range;
   stale(): boolean;
 };
@@ -205,12 +201,7 @@ async function knownReference(
 function treeOf(doc: TextDocument, { kind, text, start }: CompletionSource) {
   if (kind === "dashboard" && !start && text === doc.getText())
     return configurationYaml(doc);
-  if (text.includes("{{") || text.includes("{%"))
-    return parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "error",
-    });
+  if (text.includes("{{") || text.includes("{%")) return parseYaml(text);
 }
 
 export function registerActionHover(
@@ -241,11 +232,7 @@ export function registerActionHover(
         source,
         offset: cursor - start,
         tree: treeOf(doc, source),
-        range: (span) =>
-          new Range(
-            doc.positionAt(start + span.start),
-            doc.positionAt(start + span.end),
-          ),
+        range: (span) => rangeOf(doc, span, start),
         stale,
       };
       for (const explain of explanations) {

@@ -1,13 +1,9 @@
 import { locale, t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { isEntityId, mapping } from "../../protocol/values.ts";
 import { readableKey } from "../home/domain-names.ts";
 import type { Entity } from "../home/entities.ts";
 import { compact, targetCard } from "../hover/hover-card.ts";
 import { ruleList, timeUnit } from "./rule-format.ts";
-
-function entityId(value: unknown): value is string {
-  return typeof value === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value);
-}
 
 function stateReference(value: unknown): value is string {
   return (
@@ -66,7 +62,7 @@ function condition(config: unknown) {
   const ids = Array.isArray(config.entity_id)
     ? config.entity_id
     : [config.entity_id];
-  if (!ids.length || !ids.every(entityId)) return;
+  if (!ids.length || !ids.every(isEntityId)) return;
   const { attribute, match } = config;
   if (
     attribute !== undefined &&
@@ -79,7 +75,7 @@ function condition(config: unknown) {
   const references =
     config.condition === "state"
       ? [config.state].flat().filter(stateReference)
-      : [config.above, config.below].filter(entityId);
+      : [config.above, config.below].filter(isEntityId);
   const owners = new Map<string, string | undefined>();
   for (const id of new Set([...ids, ...references])) {
     const label = name(id);
@@ -133,7 +129,7 @@ function condition(config: unknown) {
             }),
           ),
         );
-      } else if (entityId(value)) {
+      } else if (isEntityId(value)) {
         limits.push(value);
         requirements.push(t(threshold, display(value)));
       } else return;

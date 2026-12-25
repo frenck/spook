@@ -1,8 +1,9 @@
-import { isMap, parseDocument, type YAMLMap } from "yaml";
+import { isMap, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { variablesIn } from "../../variables/variable-scope.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 
 function member(name: string, detail: string, description: string) {
   return { name, detail: t(detail), description: t(description) };
@@ -26,7 +27,7 @@ export function runtimeMembers(
 
   // Use the same parse for visibility and for the action that supplied the
   // value. Later declarations can still shadow a wait or repeat binding.
-  const root = parseDocument(text, { stringKeys: true }).contents;
+  const root = parseYaml(text).contents;
   if (!isMap(root)) return [];
   let owner: YAMLMap | undefined;
   const scope = variablesIn(root, offset, kind, (binding, row) => {

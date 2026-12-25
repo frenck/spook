@@ -6,7 +6,6 @@ import {
   Disposable,
   languages,
   type Position,
-  Range,
   type TextDocument,
   window,
   WorkspaceEdit,
@@ -15,6 +14,7 @@ import {
 import { countText, t } from "../../../i18n.ts";
 import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import {
   fixedValue,
   missingInput,
@@ -35,10 +35,6 @@ export function registerScriptInputs(resolve: ResolveSource) {
     if (!source?.current()) return;
     if (!sectionEditable(doc, source)) return;
     return { source, cursor: cursor - source.start };
-  }
-
-  function range(doc: TextDocument, base: number, start: number, end: number) {
-    return new Range(doc.positionAt(base + start), doc.positionAt(base + end));
   }
 
   const extract = CodeActionKind.RefactorExtract;
@@ -65,11 +61,11 @@ export function registerScriptInputs(resolve: ResolveSource) {
             fix,
           );
           action.edit = new WorkspaceEdit();
-          for (const { start, end, text } of missing.edits)
+          for (const change of missing.edits)
             action.edit.replace(
               doc.uri,
-              range(doc, source.start, start, end),
-              text,
+              rangeOf(doc, change, source.start),
+              change.text,
             );
           result.push(action);
         }
@@ -134,8 +130,8 @@ export function registerScriptInputs(resolve: ResolveSource) {
       const applied =
         edits &&
         (await editor.edit((builder) => {
-          for (const { start, end, text } of edits)
-            builder.replace(range(doc, source.start, start, end), text);
+          for (const change of edits)
+            builder.replace(rangeOf(doc, change, source.start), change.text);
         }));
       if (!applied)
         void window.showInformationMessage(

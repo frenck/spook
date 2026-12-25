@@ -49,7 +49,6 @@ async function activate(t, entry, root, legacy = false, setup) {
     assert(host.views.has(id), id);
   if (legacy) {
     assert.equal(host.providers.size, 0);
-    assert.equal(host.context.get("spook.mcpEnabled"), false);
   } else {
     for (const { id } of mcpServerDefinitionProviders)
       assert(host.providers.has(id), id);

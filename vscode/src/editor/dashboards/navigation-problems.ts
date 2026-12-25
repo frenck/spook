@@ -2,11 +2,12 @@ import { isMap, isScalar, isSeq } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { typo } from "../validation/input-schema.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { isPlain } from "../yaml/plain.ts";
+import type { Span } from "../yaml/spans.ts";
 import { textRange } from "../yaml/text-range.ts";
 import { dashboardIndex } from "./dashboard-routes.ts";
-import { isWrittenOut, parseDashboard } from "./reference-source.ts";
 
-type Span = { start: number; end: number };
 type NavigationProblem = Span & {
   code: "dashboard.missing_view" | "dashboard.duplicate_path";
   message: string;
@@ -27,7 +28,7 @@ function named(slug: string) {
 
 // A route index intentionally omits ambiguous and dynamic views. Before
 // reporting absence, establish that every view in this file can be read.
-export function viewDeclarations(text: string, doc = parseDashboard(text)) {
+export function viewDeclarations(text: string, doc = parseYaml(text)) {
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -38,7 +39,7 @@ export function viewDeclarations(text: string, doc = parseDashboard(text)) {
     return;
   const views = root.get("views", true);
   if (!isSeq(views) || !views.items.length) return;
-  if (!isWrittenOut(doc)) return;
+  if (!isPlain(doc)) return;
 
   const names = new Map<string, Span[]>();
   for (const view of views.items) {
@@ -83,7 +84,7 @@ export function navigationProblems(
   text: string,
   id: string,
   lookup?: (id: string) => string | ReturnType<typeof viewDeclarations>,
-  parsed = parseDashboard(text),
+  parsed = parseYaml(text),
 ): NavigationProblem[] {
   if (!/^[a-z0-9_-]+$/.test(id)) return [];
   const own = viewDeclarations(text, parsed);

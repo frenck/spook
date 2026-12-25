@@ -13,6 +13,7 @@ import {
 import type { Away } from "../../../connection/away.ts";
 import { homeName, onHomeNames } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
+import { setContext } from "../../../context-key.ts";
 import { countText, t } from "../../../i18n.ts";
 import { accessible } from "../../accessibility.ts";
 import { type Draft, type EditorAPI, identity } from "../../drafts/draft.ts";
@@ -397,7 +398,7 @@ export function registerLocalDrafts(
     workspace.onDidSaveTextDocument((doc) => changed(doc.uri)),
     workspace.onDidCloseTextDocument((doc) => void closed(doc.uri)),
     commands.registerCommand("spook.showLocalChanges", async () => {
-      await commands.executeCommand("setContext", "spook.panelAvailable", true);
+      await setContext("spook.panelAvailable", true);
       await commands.executeCommand("spook.localChanges.focus");
     }),
     commands.registerCommand("spook.checkDraftRevisions", check),

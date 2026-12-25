@@ -1,7 +1,8 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { inputKey } from "../../configuration/blueprints/usage.ts";
-import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { indented, lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { rowLines } from "../../yaml/selected-rows.ts";
 import type { Edit } from "../../yaml/spans.ts";
 import { triggerSlots } from "../automation-rows.ts";
@@ -43,11 +44,7 @@ export function triggerBranches(
   text: string,
   cursor: number,
 ): Edit[] | undefined {
-  const { contents: root, errors } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents: root, errors } = parseYaml(text);
   if (errors.length || !isMap(root) || root.flow) return;
   if (!withinTriggers(text, root, cursor)) return;
 
@@ -135,8 +132,7 @@ function branches(
       "      sequence: []",
     ]),
   ];
-  const written = (indent: number) =>
-    lines.map((line) => " ".repeat(indent) + line).join(newline);
+  const written = (indent: number) => indented(lines, indent, newline);
 
   const pair = root.items.find(
     ({ key }) =>

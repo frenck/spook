@@ -10,6 +10,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import type {
   configurationProjects,
@@ -97,9 +98,7 @@ export function registerPathCommands(
         await run(editor, source);
       } catch (error) {
         void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not read the YAML path."),
+          messageOf(error, t("Could not read the YAML path.")),
         );
       }
     });

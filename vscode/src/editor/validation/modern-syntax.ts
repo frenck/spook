@@ -10,12 +10,12 @@ import {
 } from "../configuration/sections.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import type { Edit } from "../yaml/spans.ts";
 import type { Finding } from "./validation.ts";
 
-type Change = { start: number; end: number; text: string };
 export type SyntaxFix = {
   title: string;
-  changes: Change[];
+  changes: Edit[];
   findings: Pick<Finding, "code" | "span">[];
 };
 
@@ -76,7 +76,7 @@ function gesture(
     (Object.hasOwn(row, "service_data") && Object.hasOwn(row, "data"))
   )
     return;
-  const changes: Change[] = [];
+  const changes: Edit[] = [];
   for (const [name, next] of [
     ["action", "perform-action"],
     ["service", "perform_action"],

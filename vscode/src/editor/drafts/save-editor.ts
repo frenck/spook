@@ -3,17 +3,19 @@ import { type Memento, Selection, type TextDocument, window } from "vscode";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { errorCode } from "../../protocol/values.ts";
 import { preserveBlueprintDefaults } from "../blueprints/submission.ts";
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import { keepNotes } from "../roundtrip/keep-notes.ts";
-import { applied, keepAsNotes } from "../roundtrip/notes.ts";
+import { keepAsNotes } from "../roundtrip/notes.ts";
 import { fieldProblems, schemasFor } from "../validation/input-problems.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { lineEndsLike } from "../workspace/editor-text.ts";
+import { applyEdits } from "../yaml/spans.ts";
 import { quotesLike } from "../yaml/write.ts";
 import { type ComparingOptions, draftComparisons } from "./comparing.ts";
 import { type Draft, parseDraft, render } from "./draft.ts";
@@ -354,7 +356,7 @@ export function draftEdits(options: Options) {
     if (!answer) return;
     if (answer !== true) {
       check();
-      const moved = applied(text, keepAsNotes(text, answer));
+      const moved = applyEdits(text, keepAsNotes(text, answer));
       if (!(await keepNotes(doc, answer)))
         throw new Error(
           t("Could not keep the comments as notes. Nothing was saved."),
@@ -614,7 +616,7 @@ export function draftEdits(options: Options) {
     if (!(
       code === "invalid_config" &&
       remote === current() &&
-      remote.client.result.capabilities.includes("editor.validate") &&
+      can(remote, "editor.validate") &&
       !doc.isClosed &&
       version === doc.version &&
       lookup(doc.uri) === draft

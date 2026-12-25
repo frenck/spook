@@ -1,5 +1,6 @@
 import { isMap, isSeq, type YAMLMap } from "yaml";
 
+import { lineStart } from "../../yaml/lines.ts";
 import { cardSlots } from "../card-position.ts";
 import { referenceSource } from "../reference-source.ts";
 
@@ -37,7 +38,7 @@ function* sections(root: YAMLMap) {
 // the parser finds it.
 export function partSlot(text: string, cursor: number): PartSlot | undefined {
   if (cursor < 0 || cursor > text.length) return;
-  const line = text.lastIndexOf("\n", cursor - 1) + 1;
+  const line = lineStart(text, cursor);
   const newline = text.indexOf("\n", cursor);
   const end = newline < 0 ? text.length : newline;
   const match = row.exec(text.slice(line, end).replace(/\r$/, ""));

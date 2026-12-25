@@ -1,14 +1,11 @@
-import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isPair, isScalar, isSeq, visit } from "yaml";
 
-import {
-  cachedSections,
-  type Parsed,
-  sectionYaml,
-} from "../configuration/sections.ts";
+import { cachedSections, sectionYaml } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
 import { scalarOffsets } from "../templates/decoded.ts";
 import { variablesIn } from "../variables/variable-scope.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { createdEntities, type TargetReference } from "./target-references.ts";
 
 // Only functions whose first argument is an entity ID. Other helpers may
@@ -40,13 +37,8 @@ export function templateEntityReferences(
   text: string,
   domain?: "automation" | "script",
   // The tree of the text, when there is one already.
-  tree: () => Parsed = () =>
-    parseDocument(text, {
-      stringKeys: true,
-      customTags: placeholders,
-      logLevel: "error",
-      prettyErrors: false,
-    }),
+  tree: () => YamlDocument = () =>
+    parseYaml(text, { customTags: placeholders }),
 ): TargetReference[] {
   if (!/\{[{%]/.test(text) || !text.includes("(")) return [];
   const doc = tree();

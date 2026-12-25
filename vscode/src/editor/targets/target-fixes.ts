@@ -1,3 +1,4 @@
+import type { Range } from "vscode";
 import {
   type CancellationToken,
   CodeAction,
@@ -8,7 +9,6 @@ import {
   type Diagnostic,
   Disposable,
   languages,
-  Range,
   type TextDocument,
   type Uri,
   window,
@@ -17,10 +17,13 @@ import {
 } from "vscode";
 
 import { countText, t } from "../../i18n.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { inProtectedYaml, type Section } from "../configuration/sections.ts";
 import type { OfferHelper } from "../helpers/create.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { rangeOf } from "../yaml/ranges.ts";
+import type { Edit } from "../yaml/spans.ts";
 import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
 import { independent, missingItems } from "./missing/items.ts";
 import { placesOf } from "./missing/uses.ts";
@@ -33,9 +36,8 @@ import {
   targetIssues,
 } from "./target-health.ts";
 import { pickReplacement } from "./target-picker.ts";
-import { type TargetReference } from "./target-references.ts";
+import type { TargetReference } from "./target-references.ts";
 import { repairEdits, type TargetDocument } from "./target-repairs.ts";
-import type { TextEdit } from "./text-edits.ts";
 
 export type TargetSource = {
   kind: TargetDocument;
@@ -84,7 +86,7 @@ function replacementEdit(
   doc: TextDocument,
   id: string,
   replacement: string,
-  edits: TextEdit[],
+  edits: Edit[],
   review: boolean,
 ) {
   const count =
@@ -95,13 +97,8 @@ function replacementEdit(
     ? { label: `${id} → ${replacement}` + count, needsConfirmation: true }
     : undefined;
   const edit = new WorkspaceEdit();
-  for (const { start, end, text } of edits)
-    edit.replace(
-      doc.uri,
-      new Range(doc.positionAt(start), doc.positionAt(end)),
-      text,
-      metadata,
-    );
+  for (const change of edits)
+    edit.replace(doc.uri, rangeOf(doc, change), change.text, metadata);
   return edit;
 }
 
@@ -411,9 +408,7 @@ export function registerTargetFixes(
           await replace(uri, version, ref, all, choice);
         } catch (error) {
           void window.showWarningMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not change this target."),
+            messageOf(error, t("Could not change this target.")),
           );
         }
       },

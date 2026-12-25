@@ -1,4 +1,4 @@
-import { countText, locale, t } from "../../i18n.ts";
+import { countText, listText, t } from "../../i18n.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { findLosses, type Loss, type LossKind, newLosses } from "./losses.ts";
 import type { NoteOffer } from "./notes.ts";
@@ -75,7 +75,7 @@ function count(losses: Loss[]) {
     return [countText(total, one, many)];
   });
 
-  return new Intl.ListFormat(locale, { style: "long" }).format(parts);
+  return listText(parts);
 }
 
 function describe(losses: Loss[], notes: NoteOffer[]) {

@@ -4,18 +4,17 @@ import {
   CompletionItemKind,
   Disposable,
   languages,
-  Location,
   type Position,
-  Range,
   type TextDocument,
 } from "vscode";
 
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { flowContext } from "../configuration/package-scope.ts";
+import { projectLocation } from "../configuration/project-location.ts";
 import { scriptFieldReferences } from "../configuration/script-references.ts";
 import { documentSections } from "../configuration/sections.ts";
-import { projectUri } from "../configuration/workspace.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { mayNameScript, scriptPosition } from "./script-links.ts";
 import { scriptLookup } from "./script-lookup.ts";
 
@@ -79,10 +78,7 @@ export function registerScriptCompletion(
             return;
           for (const { id } of entries ?? []) seen.add(id);
         }
-        const range = new Range(
-          doc.positionAt(span.start),
-          doc.positionAt(span.end),
-        );
+        const range = rangeOf(doc, span);
         const items: CompletionItem[] = [];
         for (const { id: action, name, path } of scripts) {
           const id =
@@ -160,13 +156,7 @@ export function registerScriptNavigation(
       );
     }
     if (!matches?.length || !(await lookup.valid())) return;
-    return matches.map(
-      ({ path, start, end }) =>
-        new Location(
-          projectUri(source.folder, path),
-          new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
-        ),
-    );
+    return matches.map((place) => projectLocation(source.folder, place));
   }
   return Disposable.from(
     languages.registerDefinitionProvider(local.selector, {

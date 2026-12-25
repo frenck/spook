@@ -1,4 +1,4 @@
-import { isMap, LineCounter, parseDocument, visit } from "yaml";
+import { isMap, LineCounter, visit } from "yaml";
 
 import type { CompletionSource } from "../completion/source.ts";
 import { placeholders } from "../configuration/tags.ts";
@@ -6,6 +6,7 @@ import type { DocumentKind } from "../drafts/draft.ts";
 import { collectScriptLinks } from "../navigation/script-links.ts";
 import { targetsInMap } from "../targets/target-references.ts";
 import { scanTemplateNames } from "../templates/template-names.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 const helpers = new Set([
   "states",
@@ -41,13 +42,7 @@ function* templateUses(source: string, start: number): Generator<Use> {
 
 export function parseEntitySource(text: string) {
   const lines = new LineCounter();
-  const doc = parseDocument(text, {
-    prettyErrors: false,
-    stringKeys: true,
-    customTags: placeholders,
-    lineCounter: lines,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text, { customTags: placeholders, lineCounter: lines });
   return { doc, lines };
 }
 

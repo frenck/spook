@@ -1,4 +1,5 @@
 import type { EditorClient } from "../../protocol/client.ts";
+import { listenTo } from "../../protocol/events.ts";
 import { type BlueprintKind, blueprints } from "../blueprints/catalog.ts";
 import { structureCatalog } from "../completion/structure.ts";
 import { dashboardData } from "../dashboards/dashboard-data.ts";
@@ -243,48 +244,39 @@ export function watchHome(
   data: HomeData,
   onChange?: (type: string, event: unknown) => void,
 ) {
-  function watch(event_type: string, invalidate?: () => void) {
-    return client
-      .subscribe("subscribe_events", { event_type }, (event) => {
-        invalidate?.();
-        onChange?.(event_type, event);
-      })
-      .catch(() => undefined);
+  const stops: (() => void)[] = [];
+  function watch(types: string[], invalidate?: (type: string) => void) {
+    stops.push(
+      listenTo(client, types, (type, event) => {
+        invalidate?.(type);
+        onChange?.(type, event);
+      }),
+    );
   }
-  const subscriptions = ["service_registered", "service_removed"].map((event) =>
-    watch(event, () => data.invalidateActions(event === "service_registered")),
+
+  watch(["service_registered", "service_removed"], (type) =>
+    data.invalidateActions(type === "service_registered"),
   );
   if (onChange) {
-    for (const type of [
-      "automation_reloaded",
-      "scene_reloaded",
-      "lovelace_updated",
-      "panels_updated",
-    ])
-      subscriptions.push(
-        watch(
-          type,
-          type.endsWith("_reloaded") ? undefined : data.dashboard.invalidate,
-        ),
-      );
+    watch(["automation_reloaded", "scene_reloaded"]);
+    watch(["lovelace_updated", "panels_updated"], data.dashboard.invalidate);
   }
   // An ignore, one that ends, a rule that is switched off and an item that is
   // left out all change the issues of Home Assistant.
-  if (onChange && data.knowsIgnored)
-    subscriptions.push(watch("repairs_issue_registry_updated"));
+  if (onChange && data.knowsIgnored) watch(["repairs_issue_registry_updated"]);
   if (data.supportsTargets) {
-    for (const kind of ["entity", "device", "area", "floor", "label"])
-      subscriptions.push(
-        watch(kind + "_registry_updated", data.invalidateTargets),
-      );
+    watch(
+      ["entity", "device", "area", "floor", "label"].map(
+        (kind) => kind + "_registry_updated",
+      ),
+      data.invalidateTargets,
+    );
   } else if (data.supportsScriptIdentities) {
     // Ownership and the target registry are negotiated independently.
-    subscriptions.push(
-      watch("entity_registry_updated", data.invalidateTargets),
-    );
+    watch(["entity_registry_updated"], data.invalidateTargets);
   }
+
   return () => {
-    for (const subscription of subscriptions)
-      void subscription.then((stop) => stop?.());
+    for (const stop of stops) stop();
   };
 }

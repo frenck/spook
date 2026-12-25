@@ -23,6 +23,7 @@ import {
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
 import { observers } from "../live/observers.ts";
 import type { RunMatch } from "../runs/run-matches.ts";
@@ -228,7 +229,7 @@ export function registerPractice(
     practising = next;
     if (next) status.show();
     else status.hide();
-    void commands.executeCommand("setContext", "spook.practice", next);
+    void setContext("spook.practice", next);
   }
 
   // Changing the language opens the same document again. Do it once.

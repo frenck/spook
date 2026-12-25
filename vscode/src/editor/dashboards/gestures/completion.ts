@@ -1,11 +1,7 @@
-import {
-  CompletionItem,
-  CompletionItemKind,
-  Range,
-  type TextDocument,
-} from "vscode";
+import { CompletionItem, CompletionItemKind, type TextDocument } from "vscode";
 
 import { t } from "../../../i18n.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { gestureActions, gestureFields } from "./catalog.ts";
 import { gesturePosition } from "./position.ts";
 
@@ -24,10 +20,7 @@ export function gestureItems(
         (row) => !slot.existing.includes(row.key),
       )
     : gestureActions;
-  const range = new Range(
-    doc.positionAt(start + slot.start),
-    doc.positionAt(start + slot.end),
-  );
+  const range = rangeOf(doc, slot, start);
   const addColon =
     field && !slot.quote && !/^[ \t]*:/.test(text.slice(slot.end));
   return rows.map(({ key, title, description }, i) => {

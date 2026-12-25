@@ -2,10 +2,9 @@ import { isMap, isScalar, parseDocument } from "yaml";
 
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { scanTargets } from "../../targets/target-references.ts";
+import type { Span } from "../../yaml/spans.ts";
 import { entityUses } from "../entity-at.ts";
 import type { Focus } from "./relationships.ts";
-
-type EvidenceRange = { start: number; end: number };
 
 // Where a consumer literally names the focus. Only the readers that already
 // decide what counts as a reference are trusted: targets, direct script calls
@@ -16,9 +15,9 @@ export function evidenceRanges(
   text: string,
   target: Focus,
   scriptAction?: string | null,
-): EvidenceRange[] {
+): Span[] {
   if (kind === "scene" && target.kind === "entity") {
-    const doc = parseDocument(text, { logLevel: "error" });
+    const doc = parseDocument(text);
     if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
       return [];
     const members = doc.contents.get("entities", true);
@@ -33,7 +32,7 @@ export function evidenceRanges(
     }
     return [];
   }
-  const found: (EvidenceRange & { id: string; call?: true })[] | undefined =
+  const found: (Span & { id: string; call?: true })[] | undefined =
     target.kind === "entity"
       ? entityUses(text, kind)?.map(({ id, start, call }) => ({
           id,
@@ -47,7 +46,7 @@ export function evidenceRanges(
   // A script that was renamed is still called by its key. Another script can
   // have the entity ID as its key by now.
   const called = scriptAction === undefined ? target.id : scriptAction;
-  const ranges = new Map<number, EvidenceRange>();
+  const ranges = new Map<number, Span>();
   for (const { id, start, end, call } of found) {
     // The readers already check this, but a range that does not cover the ID
     // itself would point the user at the wrong text.

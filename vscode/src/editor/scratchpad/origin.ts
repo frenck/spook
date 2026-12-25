@@ -2,7 +2,6 @@ import {
   commands,
   env,
   EventEmitter,
-  Range,
   type TextDocument,
   type TextDocumentChangeEvent,
   Uri,
@@ -13,6 +12,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { tabUri } from "./files.ts";
 import { lookFor, type Place, writeAt } from "./place.ts";
 
@@ -40,11 +40,6 @@ function moved(place: Place, { contentChanges }: TextDocumentChangeEvent) {
     ? place
     : { ...place, start, end: start + place.raw.length };
 }
-
-const rangeOf = (
-  doc: TextDocument,
-  { start, end }: Pick<Place, "start" | "end">,
-) => new Range(doc.positionAt(start), doc.positionAt(end));
 
 export function origins() {
   const known = new Map<string, Origin>();

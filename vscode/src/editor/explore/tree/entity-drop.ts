@@ -4,12 +4,14 @@ import {
   languages,
   type TreeDragAndDropController,
 } from "vscode";
-import { isPair, isScalar, parseDocument, visit } from "yaml";
+import { isPair, isScalar, visit } from "yaml";
 
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { type ResolveSource, yamlSelector } from "../../completion/source.ts";
 import { validTargetId } from "../../targets/target-references.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 
 const mime = "application/vnd.spook.entities";
 // Only an opaque handle crosses the workbench. A reconnect creates a new
@@ -73,7 +75,7 @@ export function entityDrag(
 }
 
 export function multipleIds(text: string, offset: number, ids: string[]) {
-  const start = text.lastIndexOf("\n", offset - 1) + 1;
+  const start = lineStart(text, offset);
   const before = text.slice(start, offset);
   if (!/^[ \t]*(?:\r?\n|$)/.test(text.slice(offset))) return;
   const key = /^ *(?:- +)?(entity_id|entities): *$/.exec(before);
@@ -86,14 +88,7 @@ export function multipleIds(text: string, offset: number, ids: string[]) {
 
   // A line inside a comment, template or block scalar can look like a list.
   // Check that the insertion produced the intended YAML sequence.
-  const doc = parseDocument(
-    text.slice(0, offset) + insert + text.slice(offset),
-    {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "error",
-    },
-  );
+  const doc = parseYaml(text.slice(0, offset) + insert + text.slice(offset));
   if (doc.errors.length) return;
   let found = false;
   visit(doc, {

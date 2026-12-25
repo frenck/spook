@@ -1,11 +1,4 @@
-import {
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 
 import {
   conditionKeys,
@@ -19,11 +12,13 @@ import {
   targetSlot,
 } from "../../target-insertion/target-slot.ts";
 import { configurationSyntaxFixes } from "../../validation/modern-syntax.ts";
+import { lineStart } from "../lines.ts";
+import { parseYaml } from "../parse.ts";
+import { applyEdits, type Edit } from "../spans.ts";
 import { missingQuotes } from "../write.ts";
 import { type Copied, copiedYaml, inner, withoutKey } from "./copied.ts";
 
 type Source = Pick<CompletionSource, "text" | "kind">;
-type Paste = { start: number; end: number; text: string };
 
 // These hold the rows of one kind. Copied along, they are one level too many.
 const wrappers = {
@@ -77,12 +72,10 @@ function modern(text: string, domain: "automation" | "script") {
     { version: 0, getText: () => text },
     domain,
   );
-  const changes = fixes
-    .flatMap((fix) => fix.changes)
-    .sort((a, b) => b.start - a.start);
-  for (const change of changes)
-    text = text.slice(0, change.start) + change.text + text.slice(change.end);
-  return text;
+  return applyEdits(
+    text,
+    fixes.flatMap((fix) => fix.changes),
+  );
 }
 
 // Old names only have a meaning in their section, so read the rows in one.
@@ -135,7 +128,7 @@ function insideText(text: string, offset: number) {
   const marker = "spook_marker";
   let found = false;
   const probe = text.slice(0, offset) + marker + text.slice(offset);
-  visit(parseDocument(probe, { stringKeys: true, logLevel: "error" }), {
+  visit(parseYaml(probe), {
     Scalar(_, node) {
       if (node.type === "PLAIN" || !String(node.value).includes(marker)) return;
       found = true;
@@ -157,7 +150,7 @@ function emptyRow<T extends Slot>(
   const here = slotAt(text, offset);
   if (here) return { slot: here, end: here.end };
 
-  const start = text.lastIndexOf("\n", offset - 1) + 1;
+  const start = lineStart(text, offset);
   const newline = text.indexOf("\n", offset);
   const end = newline < 0 ? text.length : newline;
   if (!/^ *(?:- *)?\r?$/.test(text.slice(start, end))) return;
@@ -200,7 +193,7 @@ function dashboardRows({ text, root }: Copied, kind: PartSlot["kind"]) {
 function placed(
   { slot, end }: { slot: Slot; end: number },
   rows: string,
-): Paste {
+): Edit {
   const lines = rows
     .split("\n")
     .map((line, index) => (index && line ? slot.indent + line : line));
@@ -215,7 +208,7 @@ export function pastedYaml(
   clipboard: string,
   // In a file, quotes would make another value of it.
   quotes = false,
-): Paste | undefined {
+): Edit | undefined {
   const { text, kind } = source;
   if (!kind || kind === "scene") return;
   if (!/^\s*(?:```|#|- |[\w"']+ *:)/.test(clipboard)) return;
@@ -223,7 +216,7 @@ export function pastedYaml(
   if (!copied) return;
 
   const { start, end } = range;
-  let paste: Paste | undefined;
+  let paste: Edit | undefined;
   if (kind === "dashboard") {
     if (start !== end) return;
     const found = emptyRow(text, start, (text, cursor) => {

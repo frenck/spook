@@ -115,7 +115,6 @@ function host(
   let visibility!: () => void;
   let provider!: Provider;
   let tree = 0;
-  const contexts: [string, unknown][] = [];
   const changes: unknown[] = [];
   const picks: (string | undefined)[] = [];
   const inputs: (string | undefined)[] = [];
@@ -169,9 +168,8 @@ function host(
     handlers.set(id, handler);
     return { dispose() {} };
   };
-  vscode.commands.executeCommand = async (id: string, ...args: unknown[]) => {
-    if (id === "setContext") contexts.push([args[0] as string, args[1]]);
-    else if (id === "spook.diagnostics.focus") {
+  vscode.commands.executeCommand = async (id: string) => {
+    if (id === "spook.diagnostics.focus") {
       state.visible = true;
       visibility();
     }
@@ -249,7 +247,6 @@ function host(
     external,
     status,
     clipboard,
-    contexts,
     changes,
     picks,
     inputs,
@@ -559,7 +556,6 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   await filter();
   assert.deepEqual(summary(), ["1 · 1 ignored hidden", "1 of 2"]);
   assert.equal(h.view.message, "Filtered: warnings hidden");
-  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", true]);
 
   h.picks.push("Show ignored repairs");
   await filter();
@@ -589,7 +585,6 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   await filter();
   assert.deepEqual(summary(), ["2 · 1 ignored hidden", "2"]);
   assert.equal(h.view.message, undefined);
-  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", false]);
 });
 
 test("details omit retired actions and the tree can still copy a masked report", async () => {
@@ -762,7 +757,6 @@ test("logs filter by when they last happened, and the period survives other filt
     await h.command("spook.filterDiagnostics")();
     assert.equal(logsSummary(), "1 of 2");
     assert.equal(h.view.message, "Filtered: logs from the last hour");
-    assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", true]);
     // Repairs have no time filter.
     assert.equal(h.describe(h.roots()[0]).description, "2 · 1 ignored hidden");
 
@@ -1085,7 +1079,6 @@ test("filtering by integration narrows both trees and All integrations restores 
   for (const root of h.roots())
     assert.match(h.describe(h.rows(root)[0]).description!, /^hue\b/);
   assert.equal(h.view.message, "Filtered: integration hue");
-  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", true]);
 
   h.picks.push("Filter by integration…", undefined);
   await filter();
@@ -1095,7 +1088,6 @@ test("filtering by integration narrows both trees and All integrations restores 
   await filter();
   assert.deepEqual(counts(), [2, 2]);
   assert.equal(h.view.message, undefined);
-  assert.deepEqual(h.contexts.at(-1), ["spook.diagnosticsFiltered", false]);
   assert.equal(h.requests.length, requests);
 });
 

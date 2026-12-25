@@ -1,5 +1,4 @@
 import {
-  commands,
   type ExtensionContext,
   type TextDocument,
   type TextEditor,
@@ -7,6 +6,7 @@ import {
   workspace,
 } from "vscode";
 
+import { setContext } from "../context-key.ts";
 import { practiceScheme } from "../editor/practice/hallway.ts";
 
 type Step = "opened" | "changed" | "saved";
@@ -24,7 +24,7 @@ export function followTour(
   function finish(step: Step) {
     if (done.has(step)) return;
     done.add(step);
-    void commands.executeCommand("setContext", "spook.tour." + step, true);
+    void setContext("spook.tour." + step, true);
   }
 
   async function look(editor: TextEditor | undefined) {

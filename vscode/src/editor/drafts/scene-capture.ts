@@ -1,7 +1,8 @@
-import { isMap, parseDocument } from "yaml";
+import { isMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { documentText } from "../yaml/write.ts";
 import { parseDraft } from "./draft.ts";
 
@@ -78,7 +79,7 @@ export function mergeScene(
   captured: ReturnType<typeof sceneStates>,
 ) {
   parseDraft(text, "scene");
-  const document = parseDocument(text, { stringKeys: true });
+  const document = parseYaml(text);
   const entities = document.get("entities", true);
   if (!isMap(entities))
     throw new Error(

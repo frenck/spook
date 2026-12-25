@@ -10,14 +10,9 @@ import {
   workspace,
 } from "vscode";
 
+import type { Edit } from "../spans.ts";
 import type { Help, OwnChanges } from "../typing/own-changes.ts";
-import {
-  commaMove,
-  listMove,
-  type Move,
-  templateMove,
-  textMove,
-} from "./value.ts";
+import { commaMove, listMove, templateMove, textMove } from "./value.ts";
 
 type Rule = {
   // What one key press inserts, brackets VS Code closes by itself included.
@@ -25,7 +20,7 @@ type Rule = {
   // The line up to and including the typed character, from the value on.
   before: RegExp;
   after: RegExp;
-  move: (text: string, start: number) => Move | undefined;
+  move: (text: string, start: number) => Edit | undefined;
   help: Help;
 };
 

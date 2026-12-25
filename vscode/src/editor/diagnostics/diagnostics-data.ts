@@ -1,6 +1,6 @@
 import { homeAssistantLanguage, t } from "../../i18n.ts";
 import type { EditorClient } from "../../protocol/client.ts";
-import { mapping } from "../../protocol/values.ts";
+import { errorCode, mapping } from "../../protocol/values.ts";
 import {
   type LogEntry,
   parseLogs,
@@ -11,12 +11,6 @@ import {
 } from "./diagnostics-model.ts";
 
 type Client = Pick<EditorClient, "request">;
-
-function code(error: unknown) {
-  return mapping(error) && typeof error.code === "string"
-    ? error.code
-    : undefined;
-}
 
 // The same words for every failure, so the tree can say why a group is empty
 // without echoing whatever Home Assistant put in an error message.
@@ -34,7 +28,7 @@ function unavailable(subject: string, error: unknown): Section<never> {
   return {
     status: "unavailable",
     reason:
-      reasons[code(error) ?? ""] ??
+      reasons[errorCode(error) ?? ""] ??
       t("Could not load {0}.", subject.toLowerCase()),
   };
 }

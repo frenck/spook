@@ -5,7 +5,6 @@ import {
   languages,
   Location,
   Position,
-  Range,
   type TextDocument,
   type Uri,
   workspace,
@@ -49,6 +48,7 @@ import {
   registerIncludeReferences,
   registerIncludingFiles,
 } from "./parents/references.ts";
+import { projectLocation } from "./project-location.ts";
 import { scriptFieldDefinition } from "./script-field.ts";
 import {
   registerSecretCommands,
@@ -274,15 +274,7 @@ export function registerConfiguration(
           lookup.read,
         );
         if (!field || !(await lookup.valid())) return;
-        return new Location(
-          projectUri(source.folder, field.path),
-          new Range(
-            field.start.line - 1,
-            field.start.col - 1,
-            field.end.line - 1,
-            field.end.col - 1,
-          ),
-        );
+        return projectLocation(source.folder, field);
       },
     }),
     languages.registerHoverProvider(selector, {

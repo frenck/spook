@@ -1,5 +1,6 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
+import { lineStart } from "../yaml/lines.ts";
 import { referenceSource } from "./reference-source.ts";
 
 export function stack(type: unknown) {
@@ -43,7 +44,7 @@ export function* cardSlots(root: YAMLMap, safe: ReadonlySet<YAMLMap>) {
 
 export function cardPosition(text: string, offset: number) {
   if (offset < 0 || offset > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
+  const before = text.slice(lineStart(text, offset), offset);
   const match =
     /(?:^ *(?:- +)?|[{,] *)(?:type|'type'|"type"):( *)(["']?)([\w:.-]*)$/.exec(
       before,

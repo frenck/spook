@@ -1,7 +1,6 @@
 import {
   commands,
   languages,
-  Range,
   Selection,
   type TextEditor,
   TextEditorRevealType,
@@ -9,9 +8,12 @@ import {
   workspace,
 } from "vscode";
 
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import type { Draft } from "../drafts/draft.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { inspectionIndex } from "./inspection.ts";
 
 export async function selectionSession(
@@ -64,10 +66,7 @@ export async function selectionSession(
             draft.revision !== revision
           )
             return;
-          const range = new Range(
-            doc.positionAt(span.start),
-            doc.positionAt(span.end),
-          );
+          const range = rangeOf(doc, span);
           target.selection = new Selection(range.start, range.end);
           target.revealRange(
             range,
@@ -164,11 +163,10 @@ export async function selectionSession(
       },
     ),
   ];
-  const canReveal = client.result.capabilities.includes("editor.reveal");
+  const canReveal = can({ client }, "editor.reveal");
   if (canReveal) {
     const changed = () =>
-      void commands.executeCommand(
-        "setContext",
+      void setContext(
         "spook.canReveal",
         window.activeTextEditor?.document === doc,
       );
@@ -180,8 +178,7 @@ export async function selectionSession(
   }
   follow();
   return () => {
-    if (canReveal)
-      void commands.executeCommand("setContext", "spook.canReveal", false);
+    if (canReveal) void setContext("spook.canReveal", false);
     clearTimeout(timer);
     clearTimeout(restore);
     unsubscribe();

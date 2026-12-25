@@ -5,7 +5,6 @@ import {
   type ExtensionContext,
   type QuickPickItem,
   QuickPickItemKind,
-  Range,
   SnippetString,
   ThemeIcon,
   TreeItem,
@@ -15,6 +14,7 @@ import {
 
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { countText, t } from "../../i18n.ts";
 import { accessible } from "../accessibility.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -23,6 +23,7 @@ import type { HomeData } from "../home/home-data.ts";
 import { compact } from "../hover/hover-card.ts";
 import { cardMarkdown, hoverImage } from "../hover/hover-markdown.ts";
 import { documentIcons } from "../workspace/icons/document-icons.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import {
   catalog,
   detailsFor,
@@ -249,11 +250,7 @@ export function registerActionBrowser(
     leaves.clear();
     filter = query;
     view.description = filter || undefined;
-    void commands.executeCommand(
-      "setContext",
-      "spook.actionsFiltered",
-      !!filter,
-    );
+    void setContext("spook.actionsFiltered", !!filter);
     if (delay) timer = setTimeout(() => changes.fire(), delay);
     else changes.fire();
   }
@@ -310,10 +307,7 @@ export function registerActionBrowser(
       return;
     }
 
-    const range = new Range(
-      doc.positionAt(plan.start),
-      doc.positionAt(plan.end),
-    );
+    const range = rangeOf(doc, plan);
     const snippet = new SnippetString(plan.snippet);
     if (
       !(await editor.insertSnippet(snippet, range, {

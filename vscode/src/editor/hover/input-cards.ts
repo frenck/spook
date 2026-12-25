@@ -6,6 +6,7 @@ import {
   fieldDetail,
   fieldExample,
   selectorOptions,
+  trimmed,
 } from "../completion/action-fields.ts";
 import {
   fieldKey,
@@ -25,10 +26,6 @@ const docs = {
 };
 type Kind = keyof typeof docs;
 type Metadata = Record<string, unknown>;
-
-function text(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 function summary(values: string[]) {
   const rest = values.length - 4;
@@ -88,7 +85,7 @@ export function operationCard(
   fields: Field[],
   context?: ActionContext,
 ): HoverCard {
-  const title = text(meta?.name) || id;
+  const title = trimmed(meta?.name) || id;
   const facts = [];
   if (kind === "action") {
     if (id === "script.turn_on")
@@ -155,7 +152,7 @@ export function operationCard(
     kind,
     title,
     id: title === id ? undefined : id,
-    description: text(meta?.description) || undefined,
+    description: trimmed(meta?.description) || undefined,
     facts,
     docs: docs[kind],
   };
@@ -168,7 +165,7 @@ export function inputCard(
   input?: InputField,
   value?: string,
 ): HoverCard {
-  const title = text(meta?.name) || id;
+  const title = trimmed(meta?.name) || id;
   const facts = [];
   const detail = fieldDetail(meta?.selector, input);
   if (detail) facts.push({ label: t("Input"), value: detail });
@@ -191,7 +188,7 @@ export function inputCard(
       value ||
       (meta?.required === true || input?.required ? t("Required") : undefined),
     id: title === id ? undefined : id,
-    description: text(meta?.description) || undefined,
+    description: trimmed(meta?.description) || undefined,
     facts,
     docs: docs[kind],
   };

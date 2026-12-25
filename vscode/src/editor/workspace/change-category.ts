@@ -4,6 +4,7 @@ import { displayName } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { compareText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef, Draft, ManagedDocument } from "../drafts/draft.ts";
 import { showFailure } from "../open-update.ts";
@@ -134,7 +135,7 @@ export async function assignCreatedCategory(
     !id.startsWith(kind + ".") ||
     !category(destination) ||
     !current() ||
-    !remote.client.result.capabilities?.includes("editor.change_category")
+    !can(remote, "editor.change_category")
   )
     return false;
 

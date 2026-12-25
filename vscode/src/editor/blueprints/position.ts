@@ -1,4 +1,5 @@
 import { instance } from "../configuration/blueprints/inputs.ts";
+import type { Span } from "../yaml/spans.ts";
 import {
   fieldKeySpot,
   fieldValueSpot,
@@ -6,8 +7,6 @@ import {
   type TargetField,
 } from "./input-position.ts";
 import { lineAround, type PathPosition, pathPosition } from "./paths.ts";
-
-type Span = { start: number; end: number };
 
 // A value is either written right after its key, or is an item of a list.
 // Right after the key and unquoted, block says where a list or mapping

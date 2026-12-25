@@ -1,6 +1,8 @@
 import { mapping } from "../../../protocol/values.ts";
-import { checkChange, commentsIn, type Range } from "./check.ts";
-import { applyEdits, type Edit } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { applyEdits } from "../../yaml/spans.ts";
+import { checkChange, commentsIn } from "./check.ts";
 import { foundIn } from "./outside.ts";
 import { canonical, same } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
@@ -224,7 +226,7 @@ export function draftVersions(file: boolean) {
           throw new Refusal("moved_on");
         return place;
       });
-      const range = ({ start, end }: Range) => ({
+      const range = ({ start, end }: Span) => ({
         start: moveOffset(start, since),
         end: moveOffset(end, since),
       });

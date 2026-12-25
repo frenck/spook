@@ -1,5 +1,6 @@
+import type { Edit } from "../../yaml/spans.ts";
 import { replacementText } from "../target-repairs.ts";
-import { mentions, type TextEdit } from "../text-edits.ts";
+import { mentions } from "../text-edits.ts";
 import type { MissingItem } from "./items.ts";
 
 export type Replacement = { item: MissingItem; id: string };
@@ -7,7 +8,7 @@ export type Replacement = { item: MissingItem; id: string };
 export function replacementEdits(
   text: string,
   replacements: Replacement[],
-): TextEdit[] {
+): Edit[] {
   return replacements
     .flatMap(({ item, id }) => [
       ...item.refs.map(({ start, end }) => ({

@@ -8,7 +8,6 @@ import {
   Hover,
   languages,
   MarkdownString,
-  Range,
   type TextDocument,
   window,
 } from "vscode";
@@ -17,6 +16,7 @@ import { t } from "../../i18n.ts";
 import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { pickIcon } from "./icon-picker.ts";
 import { iconValues } from "./icon-position.ts";
@@ -25,10 +25,6 @@ import { relatedIcons } from "./related.ts";
 
 const command = "spook.followIcon";
 type Value = ReturnType<typeof iconValues>[number];
-
-function range(doc: TextDocument, value: Value) {
-  return new Range(doc.positionAt(value.start), doc.positionAt(value.end));
-}
 
 // A command URI carries no file path, replacement text or cursor coordinates.
 // Only a token issued for the active document and home can open or edit it.
@@ -126,7 +122,7 @@ export function registerIconLinks(resolve: ResolveSource) {
       if (!value) return;
       const card = await iconCard(value, bound);
       if (card && !token.isCancellationRequested && source.current())
-        return new Hover(card, range(doc, value));
+        return new Hover(card, rangeOf(doc, value));
     },
   });
   const quickFix = languages.registerCodeActionsProvider(
@@ -182,7 +178,7 @@ export function registerIconLinks(resolve: ResolveSource) {
     if (!replacement)
       return pickIcon(editor, bound.data, source.current, value.start);
     const changed = await editor.edit((builder) =>
-      builder.replace(range(doc, value), replacement),
+      builder.replace(rangeOf(doc, value), replacement),
     );
     if (!changed)
       void window.showWarningMessage(

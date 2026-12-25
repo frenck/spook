@@ -12,6 +12,8 @@ import { countText, locale, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { type Draft, parseDraft } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
+import { lineStart } from "../yaml/lines.ts";
+import type { Edit } from "../yaml/spans.ts";
 
 const choices = [
   [20, "Good for something that runs a few times a day."],
@@ -46,17 +48,15 @@ export function keepsSource() {
   );
 }
 
-type Change = { start: number; end: number; text: string };
-
 const key = (pair: Pair) => isScalar(pair.key) && pair.key.value;
 
 // Everything else in the text stays the way somebody wrote it.
-function change(text: string, count: number): Change | undefined {
+function change(text: string, count: number): Edit | undefined {
   const root = parseDocument(text).contents;
   if (!isMap(root) || root.flow) return;
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const setting = "stored_traces: " + count;
-  const lineOf = (offset: number) => text.lastIndexOf("\n", offset - 1) + 1;
+  const lineOf = (offset: number) => lineStart(text, offset);
   const indentAt = (offset: number) => text.slice(lineOf(offset), offset);
 
   const trace = root.items.find((pair) => key(pair) === "trace");
@@ -104,7 +104,7 @@ export function storedTraces(
   text: string,
   kind: "automation" | "script",
   count: number,
-): Change | undefined {
+): Edit | undefined {
   const edit = change(text, count);
   if (!edit) return;
   const next = text.slice(0, edit.start) + edit.text + text.slice(edit.end);

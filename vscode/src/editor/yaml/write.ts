@@ -5,7 +5,6 @@ import {
   isPair,
   isScalar,
   isSeq,
-  parseDocument,
   Scalar,
   type SchemaOptions,
   type ToStringOptions,
@@ -13,6 +12,7 @@ import {
 } from "yaml";
 
 import { needsQuotes } from "./home-reads.ts";
+import { parseYaml } from "./parse.ts";
 
 type Options = DocumentOptions &
   SchemaOptions &
@@ -82,11 +82,7 @@ const nameOf = (key: unknown) => (isScalar(key) ? String(key.value) : "");
 
 // Every word that is only safe in quotes, whether it has them or not.
 function riskyWords(text: string) {
-  const document = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const document = parseYaml(text);
   const words = new Map<string, Word>();
   if (document.errors.length) return words;
 

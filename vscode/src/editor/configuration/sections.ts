@@ -1,8 +1,10 @@
 import type { TextDocument } from "vscode";
-import { isMap, isScalar, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, visit, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { rows } from "../automations/automation-rows.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { integrationMaps } from "./package-scope.ts";
 import { placeholders } from "./tags.ts";
 
@@ -34,20 +36,10 @@ function* scripts(value: unknown): Generator<YAMLMap> {
 // Keep the original columns, including the indentation of a list item.
 // A position in the projected document maps back by adding start.
 export function sections(text: string, domain: string | undefined): Section[] {
-  return parsedSections(text, domain, parse(text));
-}
-
-function parse(text: string, customTags?: typeof placeholders) {
-  return parseDocument(text, {
-    stringKeys: true,
-    customTags,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  return parsedSections(text, domain, parseYaml(text));
 }
 
 export type ConfigurationDocument = Pick<TextDocument, "version" | "getText">;
-export type Parsed = ReturnType<typeof parse>;
 
 // Share one read-only syntax tree between diagnostics and cursor providers.
 // The same file can acquire a different domain when its parent include changes.
@@ -68,7 +60,7 @@ export function cachedAnalysis<T>(
   };
 }
 
-const syntax = cachedAnalysis((doc) => parse(doc.getText()));
+const syntax = cachedAnalysis((doc) => parseYaml(doc.getText()));
 
 export function configurationYaml(doc: ConfigurationDocument) {
   return syntax(doc);
@@ -119,11 +111,11 @@ export function sectionMapping(section: Section) {
 // What the checks read of a section, parsed once for as long as its text stays
 // the same. The ranges count from the start of its own text. The tree is
 // shared, so only read it: who wants to change a node parses the text again.
-const sectionTrees = new WeakMap<ValidationSection, Parsed>();
+const sectionTrees = new WeakMap<ValidationSection, YamlDocument>();
 export function sectionYaml(section: ValidationSection) {
   let tree = sectionTrees.get(section);
   if (!tree) {
-    tree = parse(section.text, placeholders);
+    tree = parseYaml(section.text, { customTags: placeholders });
     sectionTrees.set(section, tree);
   }
   return tree;
@@ -132,7 +124,7 @@ export function sectionYaml(section: ValidationSection) {
 // An edit changes one section and moves the others. Those keep their tree. The
 // tree of a section that is gone goes with it.
 function keepTrees(before: Section[], after: Section[]) {
-  const trees = new Map<string, Parsed>();
+  const trees = new Map<string, YamlDocument>();
   for (const section of before) {
     const tree = sectionTrees.get(section);
     if (tree) trees.set(section.text, tree);
@@ -147,7 +139,7 @@ function keepTrees(before: Section[], after: Section[]) {
 export function parsedSections(
   text: string,
   domain: string | undefined,
-  doc: Parsed,
+  doc: YamlDocument,
 ): Section[] {
   if (
     domain &&
@@ -168,7 +160,7 @@ export function parsedSections(
     for (const map of kind === "automation" ? rows(value) : scripts(value)) {
       if (!map.range || map.flow || map.tag || map.anchor) continue;
       const [first, last] = map.range;
-      const start = first ? text.lastIndexOf("\n", first - 1) + 1 : 0;
+      const start = lineStart(text, first);
       if (!/^ *(?:- +)?$/.test(text.slice(start, first))) continue;
 
       // YAML leaves trailing spaces and empty lines outside the node range.

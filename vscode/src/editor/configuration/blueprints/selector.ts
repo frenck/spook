@@ -1,6 +1,7 @@
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 
 import { mapping } from "../../../protocol/values.ts";
+import { singleLetters } from "../tags.ts";
 
 type Check = (value: unknown) => boolean;
 type Fields = Record<string, Check>;
@@ -140,17 +141,7 @@ export function selectorConfig(
     schema: "yaml-1.1",
     resolveKnownTags: false,
     prettyErrors: false,
-    logLevel: "error",
-    // Home Assistant preserves single-letter y/n strings.
-    customTags: (tags) => [
-      {
-        tag: "tag:yaml.org,2002:str",
-        default: true,
-        test: /^[yn]$/i,
-        resolve: (value: string) => value,
-      },
-      ...tags,
-    ],
+    customTags: (tags) => [singleLetters, ...tags],
   });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   const config = doc.toJS({ maxAliasCount: 0 })[kind] ?? {};

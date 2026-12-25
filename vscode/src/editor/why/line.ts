@@ -5,10 +5,11 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { type Draft, parseDraft, render } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
-import { around, type Span } from "../dry-run/lines.ts";
+import { around } from "../dry-run/lines.ts";
 import { listOf } from "../runs/list-of.ts";
 import { recordedRun } from "../runs/trace-data.ts";
 import { draftStep, traceRanges } from "../runs/trace-paths.ts";
+import type { Span } from "../yaml/spans.ts";
 import type { Fact } from "./facts.ts";
 import type { Place } from "./story.ts";
 

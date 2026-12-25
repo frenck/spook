@@ -9,8 +9,9 @@ import {
 
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { answerLost } from "../../protocol/values.ts";
 import { accessible } from "../accessibility.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { liveStates } from "../explore/tree/live-states.ts";
@@ -48,13 +49,6 @@ function confirmed(remote: Remote, id: string, state: string) {
   });
 }
 
-function lostTouch(error: unknown) {
-  return (
-    mapping(error) &&
-    (error.code === "disconnected" || error.code === "timeout")
-  );
-}
-
 // Asks once. Nobody knows what a second try would do to the home.
 async function turn(remote: Remote, id: string, on: boolean) {
   const unsure = () =>
@@ -76,7 +70,7 @@ async function turn(remote: Remote, id: string, on: boolean) {
       target: { entity_id: id },
     });
   } catch (error) {
-    if (lostTouch(error)) return unsure();
+    if (answerLost(error)) return unsure();
     void window.showErrorMessage(
       on
         ? t("Home Assistant could not turn on {0}.", id)
@@ -150,11 +144,7 @@ export function registerAutomationSwitch(
     const next = state === "on" || state === "off" ? state : "";
     if (next !== known) {
       known = next;
-      void commands.executeCommand(
-        "setContext",
-        "spook.automationState",
-        known,
-      );
+      void setContext("spook.automationState", known);
     }
     if (front && state === "off" && !toldAlready(front.doc)) status.show();
     else status.hide();

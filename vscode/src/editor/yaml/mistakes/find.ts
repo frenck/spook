@@ -1,13 +1,6 @@
-import {
-  type Document,
-  isScalar,
-  type ParsedNode,
-  parseDocument,
-  Scalar,
-  visit,
-  type YAMLError,
-} from "yaml";
+import { isScalar, Scalar, visit, type YAMLError } from "yaml";
 
+import { parseYaml, type YamlDocument } from "../parse.ts";
 import { fits, meaning, type Shape } from "./fits.ts";
 import { below, type Line, readLines } from "./lines.ts";
 import {
@@ -17,16 +10,6 @@ import {
   repairs,
   stepNames,
 } from "./repairs.ts";
-
-type Parsed = Document.Parsed<ParsedNode>;
-
-export function parsed(text: string): Parsed {
-  return parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
-}
 
 // Trying is cheap, but a file that is broken everywhere has no end of ways.
 const attempts = 250;
@@ -55,7 +38,7 @@ const gluedText = new RegExp(`^(?:- ?)?${id}(?:\\s+-\\s?${id})+$|^-${id}$`);
 
 // What can be read as YAML, but not as what anybody meant. Only what Home
 // Assistant refuses for sure.
-function misread(doc: Parsed) {
+function misread(doc: YamlDocument) {
   const offsets: number[] = [];
   visit(doc, {
     Pair(_, { key }) {
@@ -106,7 +89,7 @@ type Problem = {
 // an error on every other line, so only that one is worked out. Without an
 // error, what is read the wrong way is next.
 function firstProblem(
-  doc: Parsed,
+  doc: YamlDocument,
   lines: Line[],
   from = 0,
 ): Problem | undefined {
@@ -181,7 +164,7 @@ type Try = {
 
 // What this says when it is right, or the mistake that is left.
 function weigh({ text, placed }: Try, shape: Shape, taken: Set<string>) {
-  const doc = parsed(text);
+  const doc = parseYaml(text);
   const lines = readLines(text);
   const problem = firstProblem(doc, lines);
   if (problem) return { lines, problem, broken: !!doc.errors.length };
@@ -445,7 +428,7 @@ export type Found = {
 export function findRepairs(
   text: string,
   shape: Shape | undefined,
-  doc = parsed(text),
+  doc = parseYaml(text),
 ) {
   const original = readLines(text);
   const found: Found[] = [];
@@ -491,7 +474,7 @@ export function findRepairs(
     }
     if (!texts.size) continue;
     const next = applied(lines, texts);
-    current = parsed(next);
+    current = parseYaml(next);
     lines = readLines(next);
   }
 

@@ -1,4 +1,5 @@
 import type { CompletionSource } from "../../completion/source.ts";
+import { lineStart } from "../../yaml/lines.ts";
 import { templateAround } from "../source.ts";
 import { everyTag } from "../tags.ts";
 import { type BlockTag, setsAtOnce, statements } from "./blocks.ts";
@@ -35,8 +36,8 @@ export function closingTag(
   lineEnd: number,
 ): string | undefined {
   const { text } = source;
-  const lineStart = text.lastIndexOf("\n", lineEnd - 1) + 1;
-  const line = text.slice(lineStart, lineEnd);
+  const lineOffset = lineStart(text, lineEnd);
+  const line = text.slice(lineOffset, lineEnd);
   const written = line.trim();
   const name = opening(written)?.name;
   if (!name) return;
@@ -45,7 +46,7 @@ export function closingTag(
   // Text in quotes folds its lines, so it has no lines to indent.
   if (!scalar || scalar.yamlQuote) return;
   const { source: template, offsets } = scalar;
-  const start = offsets.indexOf(lineStart + line.search(/\S/));
+  const start = offsets.indexOf(lineOffset + line.search(/\S/));
   if (start < 0) return;
 
   const sign = (at: number) => (/[-+]/.test(written[at]) ? written[at] : "");
@@ -78,6 +79,6 @@ export function closingTag(
 }
 
 function indentAt(source: string, at: number) {
-  const line = source.lastIndexOf("\n", at - 1) + 1;
+  const line = lineStart(source, at);
   return /^ */.exec(source.slice(line))![0];
 }

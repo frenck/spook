@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import test, { type TestContext } from "node:test";
 
 import {
-  capabilityNames,
   type EntryName,
   lastLines,
   line,
@@ -12,6 +11,7 @@ import {
   reasonOf,
   timed,
 } from "../src/log.ts";
+import { capabilityNames } from "../src/protocol/capabilities.ts";
 
 const secrets = [
   "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJhIn0.c2VjcmV0",

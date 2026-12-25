@@ -3,7 +3,6 @@ import {
   FilePermission,
   languages,
   type Position,
-  Range,
   type TextDocument,
   window,
   workspace,
@@ -15,19 +14,13 @@ import { countText, t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import type { configurationProjects } from "../../configuration/workspace.ts";
 import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { localLinks } from "./local-links.ts";
 import { managedLinks } from "./managed-links.ts";
-import { type Change, renameLinks, renameView, viewNameAt } from "./rename.ts";
+import { renameLinks, renameView, viewNameAt } from "./rename.ts";
 
 type Files = Pick<DraftFiles, "lookup" | "dashboardCopies" | "referenceUri">;
 const stale = t("A dashboard or its connection changed. Try the rename again.");
-
-function range(
-  doc: TextDocument,
-  { start, end }: Pick<Change, "start" | "end">,
-) {
-  return new Range(doc.positionAt(start), doc.positionAt(end));
-}
 
 function snapshot(doc: TextDocument, files: Files) {
   const { version, uri } = doc;
@@ -108,7 +101,7 @@ export function registerViewRename(
       const target = await at(doc, pos, token);
       if (target)
         return {
-          range: range(doc, target.field),
+          range: rangeOf(doc, target.field),
           placeholder: target.field.name,
         };
     },
@@ -199,7 +192,7 @@ export function registerViewRename(
       const edit = new WorkspaceEdit();
       for (const { doc, changes } of plan)
         for (const change of changes)
-          edit.replace(doc.uri, range(doc, change), change.text);
+          edit.replace(doc.uri, rangeOf(doc, change), change.text);
       return edit;
     },
   });

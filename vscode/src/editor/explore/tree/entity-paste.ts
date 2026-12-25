@@ -10,7 +10,7 @@ import {
   window,
   WorkspaceEdit,
 } from "vscode";
-import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isPair, isScalar, isSeq, visit } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import {
@@ -19,6 +19,8 @@ import {
   yamlSelector,
 } from "../../completion/source.ts";
 import { scanTargets, validTargetId } from "../../targets/target-references.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
 import { multipleIds } from "./entity-drop.ts";
 
 // Accept plain IDs, comma or line separated IDs and simple YAML lists.
@@ -57,7 +59,7 @@ function copiedIds(value: string) {
 function destination({ kind, text, start }: CompletionSource, offset: number) {
   const pos = offset - start;
   if (!kind || pos < 0 || pos > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", pos - 1) + 1, pos);
+  const before = text.slice(lineStart(text, pos), pos);
   const after = text.slice(pos);
   const slot = /^ *(?:- +)?(entity_id|entities|entity): *([["']?) *$/.exec(
     before,
@@ -88,11 +90,7 @@ function destination({ kind, text, start }: CompletionSource, offset: number) {
     return;
 
   // Do not change an anchored sequence or list with an ambiguous owner.
-  const doc = parseDocument(probe, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(probe);
   let safe = false;
   visit(doc, {
     Scalar(_, node, path) {

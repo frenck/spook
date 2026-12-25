@@ -1,14 +1,8 @@
-import {
-  isMap,
-  isNode,
-  isScalar,
-  isSeq,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { placeholders } from "../configuration/tags.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { flowOutline, scriptOutline } from "./flow-outline.ts";
 import { trimOutline } from "./outline.ts";
 import { type OutlineItem, outlineItem } from "./outline-item.ts";
@@ -113,12 +107,7 @@ export function configurationOutline(
   text: string,
   domain: string | undefined,
 ): OutlineItem[] {
-  const { contents } = parseDocument(text, {
-    stringKeys: true,
-    customTags: placeholders,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents } = parseYaml(text, { customTags: placeholders });
   const items =
     domain === "automation"
       ? automations(contents)

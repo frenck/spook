@@ -4,7 +4,6 @@ import {
   CodeActionTriggerKind,
   type Disposable,
   languages,
-  Range,
   type TextDocument,
   WorkspaceEdit,
 } from "vscode";
@@ -12,30 +11,19 @@ import {
 import { t } from "../../../i18n.ts";
 import { yamlSelector } from "../../completion/source.ts";
 import { cachedAnalysis } from "../../configuration/sections.ts";
+import { lineStart } from "../lines.ts";
+import { rangeOf } from "../ranges.ts";
+import { difference } from "../spans.ts";
 import { expandAlias, expandAll } from "./expand.ts";
 import { documentAnchors } from "./index.ts";
 import { shareRepeated } from "./share.ts";
 
 // One edit around everything that differs, so the rest of the file and its
 // markers stay where they are.
-function difference(doc: TextDocument, changed: string) {
-  const text = doc.getText();
-  let start = 0;
-  const shortest = Math.min(text.length, changed.length);
-  while (start < shortest && text[start] === changed[start]) start++;
-  let same = 0;
-  while (
-    same < shortest - start &&
-    text[text.length - 1 - same] === changed[changed.length - 1 - same]
-  )
-    same++;
-
+function replacing(doc: TextDocument, changed: string) {
+  const { text, ...span } = difference(doc.getText(), changed);
   const edit = new WorkspaceEdit();
-  const range = new Range(
-    doc.positionAt(start),
-    doc.positionAt(text.length - same),
-  );
-  edit.replace(doc.uri, range, changed.slice(start, changed.length - same));
+  edit.replace(doc.uri, rangeOf(doc, span), text);
   return edit;
 }
 
@@ -53,7 +41,7 @@ function draftFixes(doc: TextDocument, offset: number) {
       kind,
     );
     action.isPreferred = true;
-    action.edit = difference(doc, all);
+    action.edit = replacing(doc, all);
     found.push(action);
   }
   return [...found, ...oneAlias(doc, offset, kind)];
@@ -67,7 +55,7 @@ function oneAlias(doc: TextDocument, offset: number, kind: CodeActionKind) {
     t("Replace *{0} with its content", expanded.name),
     kind,
   );
-  action.edit = difference(doc, expanded.text);
+  action.edit = replacing(doc, expanded.text);
   return [action];
 }
 
@@ -82,20 +70,20 @@ function unusedFix(doc: TextDocument, offset: number) {
   // Only this one: cut it out, with the space that went with it.
   const from = anchor.start - 1;
   const mark = text.slice(from, anchor.end);
-  const lineStart = text.lastIndexOf("\n", from) + 1;
-  const line = /^[^\r\n]*/.exec(text.slice(lineStart))![0];
-  const before = line.slice(0, from - lineStart);
+  const lineOffset = lineStart(text, from);
+  const line = /^[^\r\n]*/.exec(text.slice(lineOffset))![0];
+  const before = line.slice(0, from - lineOffset);
   const after = line.slice(before.length + mark.length);
   const action = new CodeAction(
     t("Remove unused anchor &{0}", anchor.name),
     CodeActionKind.QuickFix,
   );
   action.isPreferred = true;
-  action.edit = difference(
+  action.edit = replacing(
     doc,
-    text.slice(0, lineStart) +
+    text.slice(0, lineOffset) +
       (after.trim() ? before + after.trimStart() : before.trimEnd() + after) +
-      text.slice(lineStart + line.length),
+      text.slice(lineOffset + line.length),
   );
   return [action];
 }
@@ -107,7 +95,7 @@ function share(doc: TextDocument, offset: number) {
     t("Reuse repeated YAML as *{0}", shared.name),
     CodeActionKind.RefactorExtract,
   );
-  action.edit = difference(doc, shared.text);
+  action.edit = replacing(doc, shared.text);
   return [action];
 }
 

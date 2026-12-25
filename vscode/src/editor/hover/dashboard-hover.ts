@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { cardFields } from "../dashboards/card-fields.ts";
@@ -16,6 +16,7 @@ import {
 import { gesturePosition } from "../dashboards/gestures/position.ts";
 import { visibilityChoices } from "../dashboards/visibility/catalog.ts";
 import { visibilityPosition } from "../dashboards/visibility/position.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { type HoverCard, overKey } from "./hover-card.ts";
 
 type Slot =
@@ -294,7 +295,7 @@ function choiceFacts(choices?: readonly (string | boolean)[]) {
 export function dashboardHover(
   text: string,
   offset: number,
-  original?: ReturnType<typeof parseDocument>,
+  original?: YamlDocument,
 ) {
   const type = cardPosition(text, offset);
   if (type && offset < type.end && !type.suffix) {
@@ -374,13 +375,7 @@ export function dashboardHover(
     };
     return { start: slot.start, end: slot.end, card };
   }
-  const doc =
-    original ??
-    parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-      logLevel: "error",
-    });
+  const doc = original ?? parseYaml(text);
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
   type Match = { start: number; end: number; card: HoverCard };
   function locate(row: YAMLMap, slot: Slot): Match | undefined {

@@ -2,7 +2,7 @@ import type { Webview } from "vscode";
 
 import { locale, t } from "../../../../i18n.ts";
 import { drawGhost } from "../../../../pages/ghost.ts";
-import { styles } from "../../../../pages/styles.ts";
+import { pageHead } from "../../../../pages/head.ts";
 import { htmlText, scriptValue } from "../../../../webview-text.ts";
 import type { SideName } from "../relationships.ts";
 import type { GraphModel, GraphRow, GraphSide } from "./model.ts";
@@ -264,27 +264,12 @@ const script = () => `
 })();
 `;
 
-function pageHead(
-  token: string,
-  title: string,
-  style: string,
-  ghost?: ReturnType<typeof drawGhost>,
-) {
-  return `<meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${token}'; script-src 'nonce-${token}';${ghost?.policy ?? ""}">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>X-ray · ${escape(title)}</title>
-  <style nonce="${token}">${styles}${style}</style>`;
-}
-
 // What there is to see until the home told what it knows.
 export function readingHtml(title: string, nonce: string, webview?: Webview) {
   const ghost = drawGhost(webview, ["looking"], "looking");
   return `<!doctype html>
 <html lang="${escape(locale)}">
-<head>
-  ${pageHead(escape(nonce), title, "", ghost)}
-</head>
+${pageHead({ nonce: escape(nonce), title: `X-ray · ${title}`, policy: ghost.policy })}
 <body><main class="wide">
   <div class="nothing"><p role="status">${htmlText("Reading relationships…")}</p>${ghost.html}</div>
 </main></body>
@@ -311,9 +296,7 @@ export function graphHtml(
     : "";
   return `<!doctype html>
 <html lang="${escape(locale)}">
-<head>
-  ${pageHead(token, model.title, graphStyles, ghost)}
-</head>
+${pageHead({ nonce: token, title: `X-ray · ${model.title}`, style: graphStyles, policy: ghost?.policy })}
 <body data-subject="${escape(model.subtitle)}"${view}>
   <main class="wide">
   <nav aria-label="X-ray">

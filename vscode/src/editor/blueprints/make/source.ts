@@ -3,7 +3,6 @@ import {
   isMap,
   isPair,
   isScalar,
-  parseDocument,
   Scalar,
   visit,
   type YAMLMap,
@@ -12,7 +11,8 @@ import {
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { homeReads } from "../../yaml/home-reads.ts";
-import type { Edit } from "../../yaml/spans.ts";
+import { parseYaml, type YamlDocument } from "../../yaml/parse.ts";
+import { applyEdits, column, type Edit } from "../../yaml/spans.ts";
 import { yamlText } from "../../yaml/write.ts";
 import type { BlueprintKind } from "../catalog.ts";
 import { isTemplate } from "./jinja.ts";
@@ -34,20 +34,7 @@ const input = { tag: "!input", resolve: (name: string) => Symbol(name) };
 export const isSecret = (node: Scalar) => node.tag === "!secret";
 
 function parsed(text: string) {
-  return parseDocument(text, {
-    stringKeys: true,
-    customTags: [secret, input],
-    prettyErrors: false,
-    logLevel: "error",
-  });
-}
-
-export function applied(text: string, edits: Edit[]) {
-  let result = text;
-  const lastFirst = [...edits].sort((a, b) => b.start - a.start);
-  for (const { start, end, text: next } of lastFirst)
-    result = result.slice(0, start) + next + result.slice(end);
-  return result;
+  return parseYaml(text, { customTags: [secret, input] });
 }
 
 // A draft goes to Home Assistant as values, and a file as text that it reads by
@@ -69,7 +56,7 @@ function quoted(text: string) {
       if (!same) edits.push({ start, end, text: JSON.stringify(value) });
     },
   });
-  return applied(text, edits);
+  return applyEdits(text, edits);
 }
 
 // Home Assistant itself writes a long template between quotes, with escapes and
@@ -95,8 +82,7 @@ function withPlainTemplates(text: string) {
       const parent = parents.at(-1);
       const above = isPair(parent) && isScalar(parent.key) && parent.key.range;
       const from = above ? above[0] : start;
-      const column = from - (text.lastIndexOf("\n", from - 1) + 1);
-      const indent = " ".repeat(column + (above ? 2 : 0));
+      const indent = " ".repeat(column(text, from) + (above ? 2 : 0));
       const ends = value.endsWith("\n");
       const lines = (ends ? value.slice(0, -1) : value)
         .split("\n")
@@ -107,7 +93,7 @@ function withPlainTemplates(text: string) {
   });
   if (!edits.length) return text;
 
-  const next = applied(text, edits);
+  const next = applyEdits(text, edits);
   const [before, after] = [text, next].map((one) => parsed(one).toJSON());
   return JSON.stringify(before) === JSON.stringify(after) ? next : text;
 }
@@ -119,7 +105,7 @@ function fitsBlock(value: string) {
 }
 
 // The other way around: what Home Assistant makes of a file.
-function readLikeHome(document: ReturnType<typeof parsed>) {
+function readLikeHome(document: YamlDocument) {
   let date = false;
   visit(document, {
     Scalar(key, node) {
@@ -142,7 +128,7 @@ const cannotRead = () =>
   t("Spook cannot read this YAML. Fix the mistake in it first.");
 
 // What a blueprint cannot hold, with the words for it.
-function problemIn(document: ReturnType<typeof parsed>) {
+function problemIn(document: YamlDocument) {
   const { contents: root, errors, warnings } = document;
   const tagged = /^!(?!secret(?:\s|$))/;
   let other: string | undefined;

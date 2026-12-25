@@ -3,6 +3,7 @@ import { type QuickPickItem, QuickPickItemKind, window } from "vscode";
 import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { tellTooOld } from "../../open-update.ts";
 import { pickFrom, type Spot } from "../spot-picker.ts";
@@ -40,7 +41,7 @@ export async function browseXray(
   interrupted?: () => void,
 ): Promise<string | undefined> {
   if (!validLinkId("entity", id) || !current()) return;
-  if (!remote.client.result.capabilities.includes("xray.browse")) {
+  if (!can(remote, "xray.browse")) {
     void tellTooOld(remote, "xray");
     return;
   }

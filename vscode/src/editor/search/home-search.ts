@@ -8,6 +8,7 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
@@ -52,8 +53,7 @@ export async function savedFiles(
     );
   const result = await remote.client.request<unknown>("spook/editor/search", {
     query,
-    ...(includeScenes &&
-    remote.client.result.capabilities.includes("editor.search_scenes")
+    ...(includeScenes && can(remote, "editor.search_scenes")
       ? { include_scenes: true }
       : {}),
   });
@@ -141,7 +141,7 @@ function scriptMatches(
   const { text } = file;
   if (!text.includes(id) && (!action || !text.includes(action))) return [];
   const lines = new LineCounter();
-  const doc = parseDocument(text, { lineCounter: lines, logLevel: "error" });
+  const doc = parseDocument(text, { lineCounter: lines });
   if (!isMap(doc.contents)) return referenceMatches(text, id, budget);
   const sources = text.split(/\r?\n/);
   const calls: SearchMatch[] = [];

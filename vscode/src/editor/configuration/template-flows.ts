@@ -1,6 +1,8 @@
-import { isAlias, isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { rows } from "../automations/automation-rows.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { isPlain } from "../yaml/plain.ts";
 import { integrationMaps } from "./package-scope.ts";
 import {
   cachedAnalysis,
@@ -32,21 +34,7 @@ function unambiguous(block: YAMLMap) {
     legacy.some((key) => block.has(key) && block.has(key + "s"))
   )
     return false;
-  let safe = true;
-  visit(block, {
-    Node(_, node) {
-      if (
-        isAlias(node) ||
-        node.tag ||
-        node.anchor ||
-        (isMap(node) && node.has("<<"))
-      ) {
-        safe = false;
-        return visit.BREAK;
-      }
-    },
-  });
-  return safe;
+  return isPlain(block);
 }
 
 export const templateBlocks = cachedAnalysis((doc, area): YAMLMap[] => {
@@ -111,7 +99,7 @@ export const templateFlows = cachedAnalysis((doc, area): Section[] => {
   const result: Section[] = [];
   for (const map of blocks) {
     const [first, last] = map.range!;
-    const start = first ? text.lastIndexOf("\n", first - 1) + 1 : 0;
+    const start = lineStart(text, first);
     if (!/^ *(?:- +)?$/.test(text.slice(start, first))) continue;
     const end = throughWhitespace(text, last);
     const ranges: Slot[] = [];
@@ -169,6 +157,6 @@ export function templateFlowAt(
     .get(section)
     ?.find((s) => s.start <= offset && offset <= s.end);
   if (!slot) return;
-  const line = section.text.lastIndexOf("\n", offset - section.start - 1) + 1;
+  const line = lineStart(section.text, offset - section.start);
   if (offset - section.start - line > slot.column) return section;
 }

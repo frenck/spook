@@ -1,3 +1,4 @@
+import type { Range } from "vscode";
 import {
   CodeAction,
   CodeActionKind,
@@ -5,7 +6,6 @@ import {
   DiagnosticSeverity,
   type ExtensionContext,
   languages,
-  Range,
   type TextDocument,
   type Uri,
   window,
@@ -15,6 +15,7 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { suggestions as localFixes } from "../cleanup/analysis.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import type { Draft } from "../drafts/draft.ts";
@@ -22,6 +23,7 @@ import type { HomeData } from "../home/home-data.ts";
 import { changedFields } from "../scripts/draft-catalog.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { diagnostics as localProblems } from "../yaml/diagnostics.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { calmProblems, showEveryProblem } from "./calm/calm-problems.ts";
 import { diagnosticFor, firstProblem, goTo } from "./home-findings.ts";
 import { legacyKey, type SyntaxFix } from "./modern-syntax.ts";
@@ -43,12 +45,7 @@ type Request = {
   active: () => boolean;
 };
 type Found = { issues: Diagnostic[]; truncated: boolean };
-type Span = { start: number; end: number };
 type ScriptNote = { action: string; note: Diagnostic };
-
-function range(doc: TextDocument, span: Span) {
-  return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
-}
 
 function fixActions(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
   const direct = fixes.length === 1 ? new WorkspaceEdit() : undefined;
@@ -58,7 +55,7 @@ function fixActions(doc: TextDocument, title: string, fixes: SyntaxFix[]) {
   for (const fix of fixes) {
     for (const change of fix.changes) {
       count++;
-      const span = range(doc, change);
+      const span = rangeOf(doc, change);
       const label = doc.getText(span) + " → " + change.text;
       labels.set(label, (labels.get(label) ?? 0) + 1);
       direct?.replace(doc.uri, span, change.text, {
@@ -103,7 +100,7 @@ export function syntaxActions(
   const actions = fixes
     .filter((fix) =>
       fix.findings.some((finding) =>
-        range(doc, finding.span).intersection(selection),
+        rangeOf(doc, finding.span).intersection(selection),
       ),
     )
     .flatMap((fix) => fixActions(doc, fix.title, [fix]));
@@ -155,7 +152,7 @@ async function scriptFieldNotes(
     const action = call.entity ? scripts?.action(call.entity) : call.action;
     if (!action || !changed.has(action)) continue;
     const note = new Diagnostic(
-      range(doc, call),
+      rangeOf(doc, call),
       t(
         "Home Assistant uses the saved version of {0}. Save the script’s field changes and validate again.",
         action,
@@ -429,7 +426,7 @@ export function registerValidation(
       if (reason === "rejected" || !local.length) throw error;
 
       if (reason === "manual") {
-        goTo(doc, range(doc, local[0]));
+        goTo(doc, rangeOf(doc, local[0]));
         window.setStatusBarMessage(
           t("Fix YAML errors in Problems before validating."),
           5000,
@@ -448,7 +445,7 @@ export function registerValidation(
       !remote ||
       draft.home !== remote.home ||
       !workspace.isTrusted ||
-      !remote.client.result.capabilities.includes("editor.validate") ||
+      !can(remote, "editor.validate") ||
       !workspace.getConfiguration("spook.checks").get("askHome", true)
     )
       return clear(doc);

@@ -20,7 +20,7 @@ import {
   variableDeclarations,
   variablesIn,
 } from "../../variables/variable-scope.ts";
-import { lineEnd } from "../../yaml/lines.ts";
+import { indented, lineEnd } from "../../yaml/lines.ts";
 import { column, type Edit, type Span } from "../../yaml/spans.ts";
 
 // A script input is for whoever runs the script. A variable is only for the
@@ -183,8 +183,7 @@ function added(
   lines: string[],
 ): Edit | undefined {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
-  const written = (indent: number) =>
-    lines.map((line) => " ".repeat(indent) + line).join(newline);
+  const written = (indent: number) => indented(lines, indent, newline);
 
   const pair = root.items.find(
     ({ key }) => isScalar(key) && key.value === section,
@@ -236,7 +235,6 @@ function checked(text: string, edits: Edit[], section: Section, name: string) {
     result = result.slice(0, start) + value + result.slice(end);
   const { contents, errors } = parseDocument(result, {
     prettyErrors: false,
-    logLevel: "error",
   });
   if (!errors.length && isMap(contents) && contents.hasIn([section, name]))
     return edits;

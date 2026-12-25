@@ -3,7 +3,6 @@ import {
   CodeActionKind,
   CodeActionTriggerKind,
   languages,
-  Range,
   SnippetString,
   SnippetTextEdit,
   type TextDocument,
@@ -17,6 +16,7 @@ import {
   yamlSelector,
 } from "../../completion/source.ts";
 import { sectionEditable } from "../../configuration/sections.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import { selectedSteps } from "../wrap/steps.ts";
 import { type Reshaped, reshapes, type Shape } from "./plan.ts";
 
@@ -43,10 +43,7 @@ function title(shape: Shape, { waitsFor }: Reshaped) {
 
 function edit(doc: TextDocument, offset: number, reshaped: Reshaped) {
   const { start, end, head, placeholder, tail } = reshaped;
-  const range = new Range(
-    doc.positionAt(offset + start),
-    doc.positionAt(offset + end),
-  );
+  const range = rangeOf(doc, { start, end }, offset);
   const result = new WorkspaceEdit();
   if (tail === undefined) {
     result.replace(doc.uri, range, head);

@@ -1,6 +1,6 @@
 import { validLinkId } from "../../connection/entity-link.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 
 // What the home answers: facts, never sentences. They are worded here, in the
 // language of who reads them.
@@ -49,10 +49,6 @@ export function amount(value: unknown) {
     : undefined;
 }
 
-export function facts(value: unknown): Fact[] {
-  return Array.isArray(value) ? value.filter(mapping) : [];
-}
-
 export function texts(value: unknown): string[] {
   return [value].flat().filter((item) => typeof item === "string");
 }
@@ -94,7 +90,7 @@ function answer(value: unknown, id: string): Answer & { raw: Fact } {
 
 export function whyAnswer(value: unknown, id: string): WhyAnswer {
   const { raw, ...common } = answer(value, id);
-  const chain = facts(raw.chain);
+  const chain = mappings(raw.chain);
   if (!common.problem && !chain.length) return unreadable();
   return { ...common, chain, end: mapping(raw.end) ? raw.end : undefined };
 }
@@ -112,6 +108,6 @@ export function whyNotAnswer(value: unknown, id: string): WhyNotAnswer {
     mode: text(raw.mode),
     start,
     end,
-    findings: facts(raw.findings),
+    findings: mappings(raw.findings),
   };
 }

@@ -6,6 +6,7 @@ import {
   workspace,
 } from "vscode";
 
+import { setContext } from "../context-key.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
 import { takingItsTime } from "../editor/taking-its-time.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
@@ -308,7 +309,7 @@ export function connectionController(
     busy: () => disposed || !!session.current || !!pending || !!restoring,
     goBack(home) {
       target = home;
-      void commands.executeCommand("setContext", "spook.canReconnect", true);
+      void setContext("spook.canReconnect", true);
       return resume(home, true);
     },
     connect: () => select(),
@@ -340,7 +341,7 @@ export function connectionController(
 
   function rememberHome(home?: string) {
     target = home;
-    void commands.executeCommand("setContext", "spook.canReconnect", !!home);
+    void setContext("spook.canReconnect", !!home);
     atStart.remember(home);
   }
 

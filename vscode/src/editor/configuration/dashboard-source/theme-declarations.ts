@@ -1,11 +1,8 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { type Theme, themes } from "../../dashboards/dashboard-data.ts";
+import { plainMap } from "../../yaml/plain.ts";
 import { configurationSections } from "../authoring/domains.ts";
-
-function plainMap(node: unknown): node is YAMLMap {
-  return isMap(node) && !node.tag && !node.anchor && !node.has("<<");
-}
 
 export function* themeEntries(node: unknown) {
   if (!plainMap(node)) return;

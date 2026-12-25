@@ -12,6 +12,8 @@ import { type Away, wasState } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { countText, listText, locale, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { listenTo } from "../../protocol/events.ts";
 import { accessible } from "../accessibility.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import { homeClockNotice, homeMoment } from "../home-time.ts";
@@ -290,7 +292,7 @@ export function registerRecentRuns(
     const attempt = (reading = {});
     describe();
     if (!home || home !== current() || !view.visible) return;
-    if (!home.client.result.capabilities.includes("recent.runs")) {
+    if (!can(home, "recent.runs")) {
       voice.say(tooOldMessage("recentRuns"));
       return;
     }
@@ -375,21 +377,12 @@ export function registerRecentRuns(
   }
 
   function watch(home: Remote) {
-    let stopped = false;
-    const subscriptions = ["automation_triggered", "script_started"].map(
-      (event_type) =>
-        home.client
-          .subscribe("subscribe_events", { event_type }, () => {
-            if (stopped || newer || !list || home !== current()) return;
-            newer = true;
-            describe();
-          })
-          .catch(() => undefined),
-    );
-    return () => {
-      stopped = true;
-      for (const task of subscriptions) void task.then((stop) => stop?.());
-    };
+    const started = ["automation_triggered", "script_started"];
+    return listenTo(home.client, started, () => {
+      if (newer || !list || home !== current()) return;
+      newer = true;
+      describe();
+    });
   }
 
   function rest() {

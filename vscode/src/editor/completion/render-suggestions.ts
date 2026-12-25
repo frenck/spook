@@ -2,12 +2,12 @@ import {
   CompletionItem,
   CompletionItemKind,
   type Position,
-  Range,
   type TextDocument,
 } from "vscode";
 
 import { t } from "../../i18n.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import type { Suggestion } from "./completion-items.ts";
 import { completeInputs } from "./required-command.ts";
 import type { CompletionSource } from "./source.ts";
@@ -20,7 +20,7 @@ const kinds = {
 };
 
 // The card of an entity is only made for the item somebody looks at.
-const cards = new WeakMap<
+export const cards = new WeakMap<
   CompletionItem,
   () => ReturnType<typeof cardMarkdown>
 >();
@@ -48,10 +48,7 @@ export function renderSuggestions(
   span: { start: number; end: number },
   indent?: string,
 ) {
-  const range = new Range(
-    doc.positionAt(start + span.start),
-    doc.positionAt(start + span.end),
-  );
+  const range = rangeOf(doc, span, start);
 
   // Nothing comes after the key yet, so its mapping can start below it.
   const opens = () =>
@@ -71,10 +68,7 @@ export function renderSuggestions(
 
     item.insertText = suggestion.insertText ?? label;
     item.range = suggestion.replaceQuotes
-      ? new Range(
-          doc.positionAt(start + span.start - 1),
-          doc.positionAt(start + span.end + 1),
-        )
+      ? rangeOf(doc, { start: span.start - 1, end: span.end + 1 }, start)
       : range;
     if (indent !== undefined) {
       item.keepWhitespace = true;

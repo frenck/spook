@@ -1,6 +1,7 @@
 import { isScalar } from "yaml";
 
 import { t } from "../../i18n.ts";
+import { lineStart } from "../yaml/lines.ts";
 import { textRange } from "../yaml/text-range.ts";
 import { cardSlots } from "./card-position.ts";
 import { literal, type Problem } from "./dashboard-problem.ts";
@@ -39,7 +40,7 @@ function* keys(text: string, source: ReturnType<typeof referenceSource>) {
 
 export function energyKeyPosition(text: string, offset: number) {
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
+  const before = text.slice(lineStart(text, offset), offset);
   const match =
     /(?:^ *(?:- +)?|[{,] *)(?:collection_key|'collection_key'|"collection_key"):( *)(["']?)([\w.-]*)$/.exec(
       before,

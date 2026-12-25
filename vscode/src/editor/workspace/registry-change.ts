@@ -2,7 +2,7 @@ import { type Uri, window } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { errorCode } from "../../protocol/values.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 
@@ -43,17 +43,15 @@ export function registryChangeError(
   conflict: string,
   unconfirmed: Error,
 ) {
-  if (mapping(error)) {
-    if (error.code === "conflict") return new Error(conflict);
-    if (
-      [
-        "unauthorized",
-        "not_editable",
-        "negotiation_required",
-        "storage_error",
-      ].includes(String(error.code))
-    )
+  switch (errorCode(error)) {
+    case "conflict":
+      return new Error(conflict);
+    case "unauthorized":
+    case "not_editable":
+    case "negotiation_required":
+    case "storage_error":
       return error;
+    default:
+      return unconfirmed;
   }
-  return unconfirmed;
 }

@@ -3,7 +3,6 @@ import {
   languages,
   Location,
   Position,
-  Range,
   type TextDocument,
   workspace,
 } from "vscode";
@@ -31,6 +30,7 @@ import { directScript } from "../scripts/identities.ts";
 import { scriptCallSites } from "../scripts/input-sites.ts";
 import { registerVariableTools } from "../variables/variable-tools.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 
 function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
   if (kind === "dashboard" || kind === "scene" || !text.includes("script."))
@@ -51,10 +51,7 @@ function scriptFieldAt(text: string, kind: DocumentKind, offset: number) {
 function fieldLocation(target: TextDocument, name: string) {
   const span = scriptFieldRange(target.getText(), name);
   if (!span) return;
-  return new Location(
-    target.uri,
-    new Range(target.positionAt(span.start), target.positionAt(span.end)),
-  );
+  return new Location(target.uri, rangeOf(target, span));
 }
 
 export function registerDefinitions(

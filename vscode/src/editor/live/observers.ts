@@ -3,12 +3,12 @@ import {
   isScalar,
   isSeq,
   LineCounter,
-  parseDocument,
   type Scalar,
   type YAMLMap,
 } from "yaml";
 
 import { t } from "../../i18n.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { conditionConfig } from "./condition-config.ts";
 import { previewExpression } from "./preview-expression.ts";
 import { scalar, stateTarget, thresholds, validKeys } from "./state-config.ts";
@@ -136,7 +136,7 @@ export function observers(
   unreadable?: () => void,
 ): Observer[] {
   const lines = new LineCounter();
-  const doc = parseDocument(text, { lineCounter: lines, stringKeys: true });
+  const doc = parseYaml(text, { lineCounter: lines });
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length) {
     unreadable?.();

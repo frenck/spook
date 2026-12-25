@@ -1,17 +1,11 @@
-import {
-  isMap,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-  type YAMLSeq,
-} from "yaml";
+import { isMap, isSeq, visit, type YAMLMap, type YAMLSeq } from "yaml";
 
 import { parseDraft } from "../../drafts/draft.ts";
 import { dashboardOutline } from "../../navigation/dashboard-outline.ts";
 import type { OutlineItem } from "../../navigation/outline-item.ts";
-import { lineStart } from "../../yaml/lines.ts";
-import { isWrittenOut } from "../reference-source.ts";
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { isPlain } from "../../yaml/plain.ts";
 
 type Operation = "duplicate" | "up" | "down" | "copy";
 
@@ -21,12 +15,6 @@ function cardStarts(items: OutlineItem[], starts = new Set<number>()) {
     cardStarts(item.children, starts);
   }
   return starts;
-}
-
-function lineEnd(text: string, offset: number) {
-  const lf = text.indexOf("\n", offset);
-  if (lf === -1) return text.length;
-  return text[lf - 1] === "\r" ? lf - 1 : lf;
 }
 
 // Move complete lines, keeping the separator (and final newline) in place.
@@ -114,14 +102,9 @@ export function viewLayout(view: YAMLMap) {
 }
 
 export function cardAt(text: string, offset: number) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    keepSourceTokens: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text, { keepSourceTokens: true });
   if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
-  if (!isWrittenOut(doc, { orMerged: true })) return;
+  if (!isPlain(doc, { allowMerge: true })) return;
 
   const starts = cardStarts(dashboardOutline(doc.contents));
   let found:

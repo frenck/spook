@@ -1,9 +1,13 @@
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isMap, isScalar } from "yaml";
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import type { Capability } from "../../protocol/capabilities.ts";
+import { CodedError } from "../../protocol/values.ts";
 import { requireSpook } from "../too-old.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import {
   type Draft,
   type EditorAPI,
@@ -17,10 +21,7 @@ export function renameAlias(
   name: string,
   field: "name" | "alias" = "alias",
 ) {
-  const root = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-  }).contents;
+  const root = parseYaml(text).contents;
   if (!isMap(root))
     throw new Error(t("Expected an automation, script or scene."));
   const alias = root.get(field, true);
@@ -28,7 +29,7 @@ export function renameAlias(
   if (!root.has(field) && !root.flow && root.range) {
     const [start] = root.range;
     // The first key may be indented. Give it the same indentation again.
-    const indent = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+    const indent = text.slice(lineStart(text, start), start);
     const inserted =
       `${field}: ${quoted}\n` + (/^ +$/.test(indent) ? indent : "");
     const next = text.slice(0, start) + inserted + text.slice(start);
@@ -71,20 +72,20 @@ export function requireSaved(
         t(draft.kind),
       ),
     );
-  const capability =
-    action === "rename" && draft.kind !== "dashboard" ? "save" : action;
-  requireSpook(remote, `${draft.kind}.${capability}`, action);
+  let capability: Capability = `${draft.kind}.delete`;
+  if (action === "rename")
+    capability =
+      draft.kind === "dashboard" ? "dashboard.rename" : `${draft.kind}.save`;
+  requireSpook(remote, capability, action);
   return remote;
 }
 
 export async function savedName(api: EditorAPI, remote: Remote, draft: Draft) {
   const saved = await draft.remote(api);
   if (saved.revision !== draft.revision)
-    throw Object.assign(
-      new Error(
-        t("This item changed in Home Assistant. Reload it before continuing."),
-      ),
-      { code: "conflict" },
+    throw new CodedError(
+      "conflict",
+      t("This item changed in Home Assistant. Reload it before continuing."),
     );
   if (draft.kind === "scene")
     return typeof saved.config.name === "string"

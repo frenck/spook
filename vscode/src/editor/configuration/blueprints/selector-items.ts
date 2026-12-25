@@ -3,13 +3,14 @@ import {
   CompletionItemKind,
   Hover,
   MarkdownString,
-  Range,
   SnippetString,
   type TextDocument,
 } from "vscode";
 
 import { t } from "../../../i18n.ts";
 import { documentationUrl } from "../../home/documentation.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import { column } from "../../yaml/spans.ts";
 import { selectorHelp } from "./selector-help.ts";
 import { nestedSchema } from "./selector-nested.ts";
 import {
@@ -72,9 +73,10 @@ export function selectorValueItems(
     if (listed && !values.length) return;
     const boolean = values[0] === "true";
     const strip = boolean ? value.quote.length : 0;
-    const replace = new Range(
-      doc.positionAt(base + value.start - strip),
-      doc.positionAt(base + value.end + strip),
+    const replace = rangeOf(
+      doc,
+      { start: value.start - strip, end: value.end + strip },
+      base,
     );
     return values.map((name) => {
       const item = new CompletionItem(name, CompletionItemKind.Value);
@@ -103,11 +105,8 @@ export function selectorKeyItems(
   const colon = /^ *:/.test(text.slice(key.end));
   // A block would push a comment behind the cursor to another line.
   const comment = /^ *#/.test(text.slice(key.end));
-  const indent = key.start - (text.lastIndexOf("\n", key.start - 1) + 1);
-  const range = new Range(
-    doc.positionAt(base + key.start),
-    doc.positionAt(base + key.end),
-  );
+  const indent = column(text, key.start);
+  const range = rangeOf(doc, key, base);
   const items = selectorHelp(key.selector)
     .filter(
       ({ name, legacy }) =>
@@ -152,8 +151,5 @@ export function selectorHover(
     ({ name }) => name === key.word,
   );
   if (!field) return;
-  return new Hover(
-    selectorCard(field, key.selector),
-    new Range(doc.positionAt(base + key.start), doc.positionAt(base + key.end)),
-  );
+  return new Hover(selectorCard(field, key.selector), rangeOf(doc, key, base));
 }

@@ -2,6 +2,7 @@ import { type TextDocument, window } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { requireSpook } from "../too-old.ts";
 import type { Recording } from "./recording.ts";
 import { calls, childSummary, linkedRuns, stepCall } from "./run-matches.ts";
@@ -20,9 +21,7 @@ export async function chooseLinkedRun(
     return;
   if (direct && (!selected?.child || !source.steps.includes(selected))) return;
   const child =
-    direct && remote.client.result.capabilities.includes("linked.run_summary")
-      ? selected?.child
-      : undefined;
+    direct && can(remote, "linked.run_summary") ? selected?.child : undefined;
   const result = await remote.client.request(
     "spook/editor/linked_runs",
     child

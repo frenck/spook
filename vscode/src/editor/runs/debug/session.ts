@@ -1,6 +1,7 @@
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { can } from "../../../protocol/capabilities.ts";
+import { errorCode, mapping } from "../../../protocol/values.ts";
 import { currentScope, type Variable } from "./scope.ts";
 
 export type Hit = { runId: string; path: string; scope?: Variable[] };
@@ -31,7 +32,7 @@ export async function attach(
   );
   const ended = new Error(t("This debugging session is no longer active."));
   const { client } = remote;
-  const scoped = client.result?.capabilities.includes("debug.scope");
+  const scoped = can({ client }, "debug.scope");
   const item = { domain: target.domain, item_id: target.key };
   const identity = JSON.stringify([remote.home, item.domain, item.item_id]);
   const prefix = item.domain === "automation" ? "action/" : "sequence/";
@@ -244,9 +245,8 @@ export async function attach(
           });
         } catch (error) {
           if (
-            mapping(error) &&
             ["timeout", "disconnected", "invalid_response"].includes(
-              String(error.code),
+              errorCode(error) ?? "",
             )
           )
             ambiguous = true;

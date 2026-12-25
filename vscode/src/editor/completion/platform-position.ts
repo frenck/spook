@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import {
   type PlatformRow,
@@ -10,6 +10,7 @@ import {
 } from "../automations/trigger-ids.ts";
 import type { Scope } from "../home/platform-data.ts";
 import { targetContext } from "../targets/target-position.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { actionContext, at, positionAt } from "./action-position.ts";
 import { deviceContext } from "./platform-device.ts";
 type Section = "options" | "target";
@@ -96,11 +97,7 @@ function context(root: YAMLMap, offset: number, text: string) {
       result.platform === "device" &&
       !result.section &&
       (result.field === "type" || result.field === "subtype") &&
-      !parseDocument(text, {
-        stringKeys: true,
-        prettyErrors: false,
-        logLevel: "error",
-      }).errors.length
+      !parseYaml(text).errors.length
     ) {
       const device = deviceContext(root, entry.row, result.field);
       if (device) result.device = device;
@@ -136,7 +133,7 @@ export function platformPosition(text: string, cursor: number) {
 export function automationPosition(
   text: string,
   cursor: number,
-  original?: ReturnType<typeof parseDocument>,
+  original?: YamlDocument,
 ) {
   return positionAt(
     text,

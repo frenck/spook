@@ -8,6 +8,7 @@ import {
 import { validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can, type Capability } from "../../protocol/capabilities.ts";
 import { domainName } from "../home/domain-names.ts";
 import { reading } from "../watch/reading.ts";
 import { entitySearch, pickerLimit } from "./entity-search.ts";
@@ -22,8 +23,7 @@ export type Choice = { leaf: Leaf; action?: Action };
 type Find = { remote: Remote; local: boolean };
 
 export function shortcuts({ remote, local }: Find) {
-  const has = (name: string) =>
-    remote.client.result.capabilities.includes(name);
+  const has = (name: Capability) => can(remote, name);
   const button = (action: Action, icon: string, tooltip: string): Button => ({
     action,
     iconPath: new ThemeIcon(icon),
@@ -46,7 +46,7 @@ export function shortcuts({ remote, local }: Find) {
     if (
       leaf.source === "managed"
         ? (domain === "automation" || domain === "script") &&
-          has(domain + ".open")
+          has(`${domain}.open`)
         : local &&
           leaf.source &&
           (leaf.source !== "helper" || leaf.entity?.editable === false)

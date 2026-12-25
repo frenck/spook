@@ -1,4 +1,5 @@
 import { t } from "../i18n.ts";
+import { pause } from "../pause.ts";
 import { SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import { networkMayPass } from "./diagnosis.ts";
@@ -71,20 +72,6 @@ export async function connectLinkedHome(
   if (remote?.home === home) return remote;
 }
 
-function delay(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
-}
-
 const pauses = [1000, 2000, 4000, 8000, 16000, 30000, 60000];
 
 // A connection that lasted this long was a good one.
@@ -111,9 +98,9 @@ export class Reconnect {
   private opened?: number;
   private tried = 0;
   private dropsQuickly = false;
-  private readonly wait: typeof delay;
+  private readonly wait: typeof pause;
 
-  constructor(wait = delay) {
+  constructor(wait = pause) {
     this.wait = wait;
   }
 

@@ -1,7 +1,8 @@
-import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isScalar, isSeq, visit } from "yaml";
 
 import { mapping } from "../../protocol/values.ts";
 import type { BlueprintInstance } from "../configuration/blueprints/inputs.ts";
+import { parseRaw } from "../yaml/parse.ts";
 import type { InstalledBlueprint } from "./catalog.ts";
 
 type Hit = { id: string; start: number };
@@ -13,12 +14,7 @@ export function inputEntities(
   selectors: Map<number, unknown>,
 ): Hit[] {
   if (!selectors.size) return [];
-  const doc = parseDocument(text, {
-    schema: "failsafe",
-    resolveKnownTags: false,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseRaw(text);
   if (doc.errors.length) return [];
   const hits: Hit[] = [];
 

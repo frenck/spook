@@ -3,7 +3,6 @@ import {
   isMap,
   isPair,
   isScalar,
-  parseDocument,
   type Scalar,
   visit,
   type YAMLMap,
@@ -11,10 +10,11 @@ import {
 
 import { actionName, actionSteps } from "../automations/automation-rows.ts";
 import { markdownTemplates } from "../dashboards/markdown-templates.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import type { Span } from "../yaml/spans.ts";
 
 const maxTemplateLength = 8192;
 
-type Span = { start: number; end: number };
 type Template = Span & { node: Scalar<string> };
 
 const containers = new Set([
@@ -117,7 +117,7 @@ function wholeExpression(value: string) {
 }
 
 function read(text: string, selection?: Span, dashboard = false) {
-  const doc = parseDocument(text, { stringKeys: true });
+  const doc = parseYaml(text);
   if (
     doc.errors.length ||
     doc.warnings.length ||

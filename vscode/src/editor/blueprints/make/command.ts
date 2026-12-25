@@ -1,7 +1,6 @@
 import {
   commands,
   type ExtensionContext,
-  Range,
   type TextDocument,
   type TextEditor,
   type Uri,
@@ -16,12 +15,14 @@ import { homeName } from "../../../connection/home-name.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
 import { ghostFolder } from "../../../pages/ghost.ts";
-import { mapping } from "../../../protocol/values.ts";
+import { can } from "../../../protocol/capabilities.ts";
+import { mapping, messageOf } from "../../../protocol/values.ts";
 import type { ResolveSource } from "../../completion/source.ts";
 import { checkSectionEdit } from "../../configuration/sections.ts";
 import type { Draft } from "../../drafts/draft.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { reportError } from "../../workspace/document-commands.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
 import type { BlueprintKind } from "../catalog.ts";
 import { type Made, makeBlueprint } from "./blueprint.ts";
 import { canBeInput, type Candidate, candidatesIn } from "./candidates.ts";
@@ -162,7 +163,7 @@ export function registerMakeBlueprint(
     if (
       !remote ||
       remote.home !== home ||
-      !remote.client.result.capabilities.includes("editor.fill_in_blueprint")
+      !can(remote, "editor.fill_in_blueprint")
     )
       return here;
 
@@ -423,7 +424,7 @@ export function registerMakeBlueprint(
       return t(
         "Your home has it, but Spook could not put it in your folder {0}: {1}",
         folder.name,
-        error instanceof Error ? error.message : String(error),
+        messageOf(error, String(error)),
       );
     }
   }
@@ -452,10 +453,7 @@ export function registerMakeBlueprint(
 
     const editor = await window.showTextDocument(doc, { preview: false });
     if (!valid()) throw changed();
-    const range = new Range(
-      doc.positionAt(start + edit.start),
-      doc.positionAt(start + edit.end),
-    );
+    const range = rangeOf(doc, edit, start);
     if (!(await editor.edit((change) => change.replace(range, edit.text))))
       throw new Error(t("VS Code could not change the text."));
     own.panel.dispose();

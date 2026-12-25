@@ -1,5 +1,7 @@
-import { checkChange, type Range } from "./check.ts";
-import { applyEdits, type Edit } from "./edits.ts";
+import type { Span } from "../../yaml/spans.ts";
+import type { Edit } from "../../yaml/spans.ts";
+import { applyEdits } from "../../yaml/spans.ts";
+import { checkChange } from "./check.ts";
 import { placesIn } from "./places.ts";
 import { canonical } from "./plan.ts";
 import { nameOf, type Shown } from "./shown.ts";
@@ -52,7 +54,7 @@ export function changeText(
   const unsigned = withoutSign(sign);
   const madeEdits = made.edits.map(unsigned);
   const placed = withItsBreaks(text);
-  const placedToo = (range: Range) => placed(unsigned(range));
+  const placedToo = (range: Span) => placed(unsigned(range));
   const isWindows = plain.length < text.length;
 
   function finished(edits: Edit[]): TextChange {

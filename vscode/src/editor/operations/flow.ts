@@ -1,7 +1,8 @@
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { errorCode } from "../../protocol/values.ts";
+import { pause } from "../../pause.ts";
+import { answerLost, CodedError, errorCode } from "../../protocol/values.ts";
 import {
   checkCancelled,
   checkPassed,
@@ -66,28 +67,11 @@ export type Clock = {
 
 export const realClock: Clock = {
   now: () => Date.now(),
-  sleep: (ms, signal) =>
-    new Promise((resolve) => {
-      const timer = setTimeout(resolve, ms);
-      signal.addEventListener(
-        "abort",
-        () => {
-          clearTimeout(timer);
-          resolve();
-        },
-        { once: true },
-      );
-    }),
+  sleep: pause,
 };
 
 // A reason to stop that is not a failure of Home Assistant.
 class Stopped extends Error {}
-
-// The answer to a call can get lost while the call itself still happens.
-function answerLost(error: unknown) {
-  const code = errorCode(error);
-  return code === "disconnected" || code === "timeout";
-}
 
 // Home Assistant cannot take back a call it already received. Cancelling ends
 // the waiting, not the work. False when the person stopped waiting.
@@ -180,8 +164,7 @@ export function createOperations(
       const targets = offered.filter((target) =>
         services.includes(serviceOf(target)),
       );
-      if (targets.length < services.length)
-        throw Object.assign(new Error(), { code: "not_found" });
+      if (targets.length < services.length) throw new CodedError("not_found");
 
       const all = together(targets);
       if (!(await confirmed(remote, reloadConfirmation(remote, all)))) return;

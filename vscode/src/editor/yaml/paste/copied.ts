@@ -1,4 +1,7 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+
+import { lineStart } from "../lines.ts";
+import { parseYaml } from "../parse.ts";
 
 export type Copied = {
   // Without the indentation it had where it came from.
@@ -44,11 +47,7 @@ export function copiedYaml(clipboard: string): Copied | undefined {
 }
 
 function rows(text: string) {
-  const { contents, errors } = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const { contents, errors } = parseYaml(text);
   if (errors.length) return;
   if (isMap(contents) && !contents.flow) return contents;
   if (isSeq(contents) && !contents.flow && contents.items.length) {
@@ -60,7 +59,7 @@ function rows(text: string) {
 // The lines of a value on its own, like the steps below "actions:".
 export function inner(text: string, value: { range?: unknown }) {
   const [from, to] = value.range as [number, number];
-  const start = text.lastIndexOf("\n", from - 1) + 1;
+  const start = lineStart(text, from);
   const lines = text.slice(start, to).trimEnd().split("\n");
   const indent = lines[0].search(/\S/);
   return lines.map((line) => line.slice(indent)).join("\n");

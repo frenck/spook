@@ -24,7 +24,7 @@ const stub =
 const { workspace, languages, window } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
-    if (name === "vscode" || name === "../configuration/workspace.ts")
+    if (name === "vscode" || name.endsWith("/workspace.ts"))
       return { shortCircuit: true, url: stub };
     return next(name, ctx);
   },

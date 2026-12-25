@@ -2,9 +2,7 @@ import {
   commands,
   Diagnostic,
   DiagnosticSeverity,
-  Location,
   type QuickPickItem,
-  Range,
   type TextDocument,
   window,
   workspace,
@@ -14,6 +12,7 @@ import { countText, t } from "../../../i18n.ts";
 import { firstOf } from "../../first-of.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import type { Link, Project } from "../project.ts";
+import { projectLocation } from "../project-location.ts";
 import {
   type configurationProjects,
   type ConfigurationSource,
@@ -34,10 +33,7 @@ function related(source: ConfigurationSource, site: Site) {
   if (!start?.line || !end?.line) return [];
   return [
     {
-      location: new Location(
-        projectUri(source.folder, site.path),
-        new Range(start.line - 1, start.col - 1, end.line - 1, end.col - 1),
-      ),
+      location: projectLocation(source.folder, { path: site.path, start, end }),
       message: site.path,
     },
   ];
@@ -210,12 +206,14 @@ export function registerIncludeCheck(
       );
       return;
     }
-    const { path, start, end } = choice.site;
+    const { site } = choice;
     try {
-      const doc = await workspace.openTextDocument(projectUri(folder, path));
+      const doc = await workspace.openTextDocument(
+        projectUri(folder, site.path),
+      );
       if (!source.current() || window.activeTextEditor !== editor) return;
       await window.showTextDocument(doc, {
-        selection: rangeOf(doc, { start, end }),
+        selection: rangeOf(doc, site),
       });
     } catch {
       void window.showWarningMessage(

@@ -10,7 +10,7 @@ import {
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { mapping } from "../../protocol/values.ts";
+import { errorCode } from "../../protocol/values.ts";
 import { tellAway } from "../away-notice.ts";
 import type { Kind } from "../dry-run/facts.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -235,12 +235,7 @@ export function registerRunNow(host: Host): Disposable {
       await ask(remote, { ...item, kind });
     } catch (error) {
       // The home only opens what it can edit. That is no answer to a run.
-      if (
-        target &&
-        "ref" in target &&
-        mapping(error) &&
-        error.code === "not_editable"
-      )
+      if (target && "ref" in target && errorCode(error) === "not_editable")
         void window.showWarningMessage(byHand(target.ref.id));
       else showFailure(error, t("Could not run this."));
     } finally {

@@ -1,5 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { SpookTooOld } from "../too-old.ts";
 import { type RunMatch, runMatches } from "./run-matches.ts";
@@ -70,7 +71,7 @@ export async function itemRuns(
   { domain, id }: RunItem,
   key?: string,
 ) {
-  if (remote.client.result.capabilities.includes("recent.runs")) {
+  if (can(remote, "recent.runs")) {
     const list = readList(
       await remote.client.request(
         "spook/editor/recent_runs",

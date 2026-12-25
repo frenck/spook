@@ -1,7 +1,6 @@
-import { mapping } from "../../protocol/values.ts";
+import { mapping, mappings } from "../../protocol/values.ts";
 import {
   type Fact,
-  facts,
   moment,
   named,
   text,
@@ -94,7 +93,7 @@ function valueOf(value: unknown): Value | undefined {
     return { known: "nothing", why: notTold };
 
   const cut = value.cut === true;
-  const unknown = facts(value.unknown).map(({ at, why }) => ({
+  const unknown = mappings(value.unknown).map(({ at, why }) => ({
     at: Array.isArray(at) ? (at as (string | number)[]) : [],
     why: reason(why),
   }));
@@ -117,7 +116,7 @@ function verdict(value: Fact): Verdict {
     case "changes":
       return {
         is: "changes",
-        changes: facts(value.changes).map(({ what, from, to }) => ({
+        changes: mappings(value.changes).map(({ what, from, to }) => ({
           what: text(what) ?? "",
           from,
           to,
@@ -132,7 +131,7 @@ function condition(value: Fact): Condition {
   const about = {
     path: text(value.path) ?? unreadable(),
     kind: text(value.condition) ?? "",
-    parts: facts(value.parts).map(condition),
+    parts: mappings(value.parts).map(condition),
     saw: valueOf(value.saw),
     templateErrors: reasons(value.template_errors),
   };
@@ -190,7 +189,7 @@ function step(value: Fact): Step {
     ...inRounds(value.rounds),
     ...(value.background === true ? { background: true } : {}),
   };
-  const checked = facts(value.checked).map(condition);
+  const checked = mappings(value.checked).map(condition);
 
   switch (value.kind) {
     case "call_service":
@@ -199,14 +198,14 @@ function step(value: Fact): Step {
         kind: value.kind,
         action: text(value.call),
         data: valueOf(value.data),
-        entities: facts(value.entities).flatMap((entity) => {
+        entities: mappings(value.entities).flatMap((entity) => {
           const id = text(entity.entity_id);
           return id ? [{ id, ...verdict(entity) }] : [];
         }),
         verdict: mapping(value.verdict) ? verdict(value.verdict) : undefined,
         ...(value.runs === undefined
           ? {}
-          : { scripts: facts(value.runs).flatMap(scriptRun) }),
+          : { scripts: mappings(value.runs).flatMap(scriptRun) }),
       };
     case "condition":
       return { ...about, kind: value.kind, checked };
@@ -399,7 +398,7 @@ function conditionsOf(value: unknown): Run["conditions"] {
   return {
     says:
       value.result === true ? "yes" : value.result === false ? "no" : "unknown",
-    checked: facts(value.checked).map(condition),
+    checked: mappings(value.checked).map(condition),
   };
 }
 
@@ -433,7 +432,7 @@ function runOf(value: unknown): Run {
           notGiven: texts(trigger.not_given),
         }
       : undefined,
-    lookedAt: facts(value.looked_at).flatMap(lookedAt),
+    lookedAt: mappings(value.looked_at).flatMap(lookedAt),
     assumed: {
       read: texts(assumed.read),
       notRead: texts(assumed.not_read),
@@ -491,8 +490,8 @@ function comparedOf(value: unknown): Compared | undefined {
           ? "different"
           : "unknown",
     identical: value.identical === true,
-    differences: facts(value.differences).map(difference),
-    notKnown: facts(value.not_known).flatMap((one) => {
+    differences: mappings(value.differences).map(difference),
+    notKnown: mappings(value.not_known).flatMap((one) => {
       const saved = text(one.saved);
       const draft = text(one.draft);
       return saved && draft
@@ -585,7 +584,7 @@ export function dryRunAnswer(value: unknown, kind: Kind): DryRunAnswer {
     entities: doorNames(value.entities),
   };
 
-  const asks = facts(value.not_loaded).flatMap((integration) => {
+  const asks = mappings(value.not_loaded).flatMap((integration) => {
     const domain = text(integration.domain);
     if (domain === undefined) return [];
     return [
@@ -617,8 +616,8 @@ export function dryRunAnswer(value: unknown, kind: Kind): DryRunAnswer {
     savedRun:
       value.saved_run === undefined ? undefined : runOf(value.saved_run),
     compared: comparedOf(value.compared),
-    triggers: facts(value.triggers).flatMap(triggerOf),
-    fields: facts(value.fields).flatMap(fieldOf),
+    triggers: mappings(value.triggers).flatMap(triggerOf),
+    fields: mappings(value.fields).flatMap(fieldOf),
     blueprint: text(value.blueprint),
   };
 }

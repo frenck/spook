@@ -1,5 +1,6 @@
 import { isScalar, isSeq, type YAMLMap } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
 import { referenceSource } from "../reference-source.ts";
 import { visibilityRows } from "./rows.ts";
 
@@ -40,11 +41,8 @@ export function visibilityPosition(
 ): Position | undefined {
   if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
   if (!text.includes("visibility") && !text.includes("conditions")) return;
-  const before = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
-  const newline = text.indexOf("\n", offset);
-  const after = text
-    .slice(offset, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
+  const before = text.slice(lineStart(text, offset), offset);
+  const after = text.slice(offset, lineEnd(text, offset));
   const prefix =
     /(?:^ *(?:- +)?|[,{[] *)(["']?(?:condition|state|state_not|attribute|match_mode|away|weekdays)["']? *: *)?(["']?)([\w.-]*)$/.exec(
       before,

@@ -9,6 +9,7 @@ import {
 } from "vscode";
 
 import { t } from "../i18n.ts";
+import { can, type Capability } from "../protocol/capabilities.ts";
 import { mapping } from "../protocol/values.ts";
 import { referral } from "../referral.ts";
 import { browserHome } from "./browser.ts";
@@ -249,9 +250,8 @@ export async function showAssistance(
           current() !== home
         )
           return;
-        const offered = (capability: string) =>
-          ownerConnected &&
-          home?.client?.result.capabilities.includes(capability)
+        const offered = (capability: Capability) =>
+          ownerConnected && can(home, capability)
             ? t("Enabled")
             : t("Unavailable");
         await window.showQuickPick(

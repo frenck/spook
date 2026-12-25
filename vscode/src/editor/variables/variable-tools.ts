@@ -10,7 +10,6 @@ import {
   languages,
   Location,
   type Position,
-  Range,
   type TextDocument,
   type Uri,
   WorkspaceEdit,
@@ -21,6 +20,7 @@ import { flowContext } from "../configuration/package-scope.ts";
 import { cachedAnalysis, documentSections } from "../configuration/sections.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { responsePosition } from "./response-variable.ts";
 import { templateBinding, templateSource } from "./template-scope.ts";
 import {
@@ -78,7 +78,7 @@ export function registerVariableTools(
               CompletionItemKind.Variable,
             );
             item.detail = variable.detail;
-            item.range = range(doc, span);
+            item.range = rangeOf(doc, span);
             return item;
           });
         },
@@ -92,7 +92,7 @@ export function registerVariableTools(
         const match = at(doc, position);
         if (!match) return;
         return {
-          range: range(doc, match.span),
+          range: rangeOf(doc, match.span),
           placeholder: match.binding.name,
         };
       },
@@ -119,23 +119,19 @@ export function registerVariableTools(
 
 type Match = ReturnType<typeof variableAt>;
 
-function range(doc: TextDocument, { start, end }: Binding["definition"]) {
-  return new Range(doc.positionAt(start), doc.positionAt(end));
-}
-
 function renameEdit(
   doc: TextDocument,
   changes: ReturnType<typeof planVariableRename>,
 ) {
   const edit = new WorkspaceEdit();
   for (const change of changes)
-    edit.replace(doc.uri, range(doc, change), change.text);
+    edit.replace(doc.uri, rangeOf(doc, change), change.text);
   return edit;
 }
 
 function definitionAt(doc: TextDocument, match: Match) {
   if (match && match.binding.definition !== match.span)
-    return new Location(doc.uri, range(doc, match.binding.definition));
+    return new Location(doc.uri, rangeOf(doc, match.binding.definition));
 }
 
 function navigation(
@@ -150,7 +146,7 @@ function navigation(
         const spans = options.includeDeclaration
           ? [binding.definition, ...binding.references]
           : binding.references;
-        return spans.map((span) => new Location(doc.uri, range(doc, span)));
+        return spans.map((span) => new Location(doc.uri, rangeOf(doc, span)));
       },
     }),
     languages.registerDocumentHighlightProvider(selector, {
@@ -159,13 +155,13 @@ function navigation(
         if (token.isCancellationRequested || !binding) return;
         return [
           new DocumentHighlight(
-            range(doc, binding.definition),
+            rangeOf(doc, binding.definition),
             DocumentHighlightKind.Write,
           ),
           ...binding.references.map(
             (span) =>
               new DocumentHighlight(
-                range(doc, span),
+                rangeOf(doc, span),
                 DocumentHighlightKind.Read,
               ),
           ),
@@ -179,7 +175,7 @@ function navigation(
         const line = doc.positionAt(match.binding.definition.start).line + 1;
         return new Hover(
           cardMarkdown(variableCard(match.binding, line)),
-          range(doc, match.span),
+          rangeOf(doc, match.span),
         );
       },
     }),
@@ -205,7 +201,7 @@ export function registerConfigurationVariables(local: ConfigurationFile) {
         const match = await at(doc, position);
         if (token.isCancellationRequested || !match) return;
         return {
-          range: range(doc, match.span),
+          range: rangeOf(doc, match.span),
           placeholder: match.binding.name,
         };
       },
@@ -251,7 +247,7 @@ export function registerConfigurationVariables(local: ConfigurationFile) {
         if (definition)
           return new Location(
             doc.uri,
-            range(doc, {
+            rangeOf(doc, {
               start: scope.start + definition.start,
               end: scope.start + definition.end,
             }),

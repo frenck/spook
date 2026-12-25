@@ -10,6 +10,7 @@ import type { Remote } from "../../connection/session.ts";
 import { tellTooOld } from "../../editor/open-update.ts";
 import { takingItsTime } from "../../editor/taking-its-time.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 
 // Home Assistant forgets a ticket after this long.
 const lifetime = 60_000;
@@ -52,7 +53,7 @@ export function registerHandoff(
           );
           return;
         }
-        if (!remote.client.result.capabilities.includes("editor.handoff")) {
+        if (!can(remote, "editor.handoff")) {
           void tellTooOld(remote, "handoff");
           return;
         }

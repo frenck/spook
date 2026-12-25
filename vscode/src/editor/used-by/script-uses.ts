@@ -3,6 +3,7 @@ import { isMap, isScalar, isSeq, visit, type YAMLMap } from "yaml";
 import { actionSteps } from "../automations/automation-rows.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { directScript } from "../scripts/identities.ts";
+import { untaggedText } from "../yaml/plain.ts";
 import type { Call } from "./fit.ts";
 
 // The action keeps the key of the script, also when somebody renames its
@@ -29,11 +30,6 @@ const starts = new Set([
   "homeassistant.toggle",
 ]);
 
-function text(node: unknown) {
-  if (isScalar(node) && !node.tag && typeof node.value === "string")
-    return node.value;
-}
-
 function given(...nodes: unknown[]): Call {
   const call: Call = { names: [], positions: 0 };
   for (const node of nodes) {
@@ -44,7 +40,7 @@ function given(...nodes: unknown[]): Call {
       continue;
     }
     for (const { key } of node.items) {
-      const name = text(key);
+      const name = untaggedText(key);
       // A merge key brings names that are written somewhere else.
       if (name === undefined || name === "<<") call.open = true;
       else call.names.push(name);
@@ -56,7 +52,7 @@ function given(...nodes: unknown[]): Call {
 function scriptsIn(node: unknown) {
   const ids = isSeq(node) ? node.items : [node];
   return ids
-    .flatMap((id) => text(id)?.split(",") ?? [])
+    .flatMap((id) => untaggedText(id)?.split(",") ?? [])
     .map((id) => id.trim())
     .filter((id) => id.startsWith("script."));
 }
@@ -110,7 +106,7 @@ function* flowSteps(root: YAMLMap) {
 export function scriptUses(root: YAMLMap, dashboard: boolean): ScriptUse[] {
   const uses: ScriptUse[] = [];
   function add(node: unknown, step: YAMLMap, data: unknown) {
-    const action = text(node);
+    const action = untaggedText(node);
     if (!action || !isScalar(node) || !node.range) return;
     for (const use of started(action, step, data))
       uses.push({ ...use, start: node.range[0] });
@@ -137,7 +133,7 @@ export function scriptUses(root: YAMLMap, dashboard: boolean): ScriptUse[] {
   // key of a script, which another one can have as its entity.
   visit(root, {
     Scalar(key, node) {
-      const id = key !== "key" && !actions.has(node) && text(node);
+      const id = key !== "key" && !actions.has(node) && untaggedText(node);
       if (id && node.range && directScript(id))
         uses.push({ id, direct: false, start: node.range[0] });
     },

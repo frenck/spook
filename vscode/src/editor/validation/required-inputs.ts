@@ -1,11 +1,4 @@
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isAlias, isMap, isScalar, visit, type YAMLMap } from "yaml";
 
 import {
   actionName,
@@ -17,6 +10,7 @@ import { fieldKey } from "../completion/completion-items.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { column } from "../yaml/spans.ts";
 import type { InputFields } from "./input-schema.ts";
 import { common, requiredFields, usesOptions } from "./required-fields.ts";
@@ -39,9 +33,7 @@ function* owners(root: YAMLMap): Generator<Owner> {
 }
 
 function ownerAt(text: string, offset: number, configuration: boolean) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
+  const doc = parseYaml(text, {
     customTags: configuration ? placeholders : undefined,
   });
   const root = doc.contents;

@@ -1,8 +1,9 @@
-import { isMap, isScalar, parseDocument, YAMLMap } from "yaml";
+import { isMap, isScalar, YAMLMap } from "yaml";
 
 import { actionSteps } from "../automations/automation-rows.ts";
 import { reservedActionFields } from "../completion/action-fields.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { isPlain } from "../yaml/plain.ts";
 import { column } from "../yaml/spans.ts";
 import { scriptCallSites } from "./input-sites.ts";
@@ -106,12 +107,7 @@ export function scriptInputEdit(
   )
     return;
 
-  const options = {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error" as const,
-  };
-  const doc = parseDocument(text, options);
+  const doc = parseYaml(text);
   const root = doc.contents;
   if (doc.errors.length || doc.warnings.length || !isMap(root)) return;
   if (!isPlain(root)) return;
@@ -131,9 +127,8 @@ export function scriptInputEdit(
     if (!edit) return;
     const { start, end, addition, path } = edit;
     // Keep block scalar values and all surrounding steps intact.
-    const updated = parseDocument(
+    const updated = parseYaml(
       text.slice(0, start) + addition + text.slice(end),
-      options,
     );
     for (const key of missing) step.setIn([...path, key], null);
     if (

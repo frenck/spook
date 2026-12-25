@@ -5,19 +5,17 @@ import {
   isPair,
   isScalar,
   isSeq,
-  parseDocument,
   visit,
   type YAMLMap,
   type YAMLSeq,
 } from "yaml";
 
+import { lineEnd, lineStart } from "../../yaml/lines.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { column } from "../../yaml/spans.ts";
+
 function documentRoot(text: string) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text, { resolveKnownTags: false });
   if (!doc.errors.length && (isMap(doc.contents) || isSeq(doc.contents)))
     return doc.contents;
 }
@@ -91,7 +89,7 @@ export function removal(text: string, start: number, end: number) {
     const item = platform ? owner : node.value;
     let stop = valueEnd(item);
     if (stop === undefined) return;
-    let line = text.lastIndexOf("\n", start - 1) + 1;
+    let line = lineStart(text, start);
     let indent = text.slice(line, start);
     let empty = owner.items.length === 1 ? "{}" : "";
     if (platform) {
@@ -109,9 +107,9 @@ export function removal(text: string, start: number, end: number) {
         isPair(parent) && isScalar(parent.key) ? [parent.key.value] : [],
       );
       if (!platformPath(keys)) return;
-      line = text.lastIndexOf("\n", owner.range[0] - 1) + 1;
+      line = lineStart(text, owner.range[0]);
       if (line && /^ *$/.test(text.slice(line, owner.range[0])))
-        line = text.lastIndexOf("\n", line - 2) + 1;
+        line = lineStart(text, line - 1);
       const dash = /^( *)- *(?:\r?\n *)?$/.exec(
         text.slice(line, owner.range[0]),
       );
@@ -122,18 +120,13 @@ export function removal(text: string, start: number, end: number) {
       const parent = parents.at(-3);
       if (isPair(parent) && isScalar(parent.key) && parent.key.range) {
         const pos = parent.key.range[0];
-        if (pos - text.lastIndexOf("\n", pos - 1) - 1 === indent.length)
-          indent += "  ";
+        if (column(text, pos) === indent.length) indent += "  ";
       }
     } else if (parents.some(isSeq) || !/^ *$/.test(indent)) return;
 
     if (text[stop - 1] !== "\n") {
       const newline = text.indexOf("\n", stop);
-      if (
-        !/^[ \t]*(?:#.*)?\r?$/.test(
-          text.slice(stop, newline < 0 ? text.length : newline),
-        )
-      )
+      if (!/^[ \t]*(?:#.*)?$/.test(text.slice(stop, lineEnd(text, stop))))
         return;
       stop = newline < 0 ? text.length : newline + 1;
     }

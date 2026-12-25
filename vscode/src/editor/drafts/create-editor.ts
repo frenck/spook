@@ -9,6 +9,7 @@ import {
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { prepareBlueprint } from "../blueprints/create.ts";
 import { showFailure } from "../open-update.ts";
 import { SpookTooOld } from "../too-old.ts";
@@ -125,9 +126,7 @@ export function registerCreation(
               if (
                 kind === "dashboard" ||
                 folder.scope !== kind ||
-                !remote.client.result.capabilities.includes(
-                  "editor.change_category",
-                )
+                !can(remote, "editor.change_category")
               )
                 return;
               category = { id: folder.id, name: folder.label };

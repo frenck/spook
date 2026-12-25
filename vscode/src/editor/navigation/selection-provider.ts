@@ -1,6 +1,7 @@
 import { languages, Range, SelectionRange } from "vscode";
 
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { selectionRanges } from "./selection.ts";
 
 export function registerSelection(local?: ConfigurationFile) {
@@ -18,8 +19,8 @@ export function registerSelection(local?: ConfigurationFile) {
           const position = positions[index];
           const word = doc.getWordRangeAtPosition(position);
           let selection: SelectionRange | undefined;
-          for (const { start, end } of chain.reverse()) {
-            const range = new Range(doc.positionAt(start), doc.positionAt(end));
+          for (const span of chain.reverse()) {
+            const range = rangeOf(doc, span);
             selection = new SelectionRange(range, selection);
           }
           if (

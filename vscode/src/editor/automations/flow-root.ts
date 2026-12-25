@@ -1,12 +1,7 @@
-import {
-  type Document,
-  isMap,
-  type ParsedNode,
-  parseDocument,
-  type YAMLMap,
-} from "yaml";
+import { type Document, isMap, type ParsedNode, type YAMLMap } from "yaml";
 
 import type { DocumentKind } from "../drafts/draft.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 // The mapping of an automation or script whose steps are in this document. Not
 // for broken YAML, for one that uses a blueprint, or for the other kind.
@@ -27,11 +22,7 @@ export function flowRoot(
 export function flowIn(text: string, kind: DocumentKind | undefined) {
   if (kind !== "automation" && kind !== "script") return;
 
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text);
   return flowRoot(doc, kind);
 }
 

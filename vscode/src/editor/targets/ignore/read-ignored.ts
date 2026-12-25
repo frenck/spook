@@ -1,8 +1,9 @@
 import type { Remote } from "../../../connection/session.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import { type Answer, type Item, itemId, readAnswers } from "./ignored.ts";
 
 export const knowsIgnored = ({ client }: Remote) =>
-  client.result.capabilities.includes("editor.ignored");
+  can({ client }, "editor.ignored");
 
 // More at once is more than the home answers about.
 const atOnce = 5000;

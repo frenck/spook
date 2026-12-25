@@ -1,8 +1,9 @@
-import { parseDocument, stringify } from "yaml";
+import { stringify } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { Recording } from "../runs/recording.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 export type Sample = Pick<Recording, "inputs" | "domain" | "run" | "clock">;
 export type Samples = Record<string, unknown>;
@@ -30,11 +31,7 @@ export function readSamples(text: string): Samples {
   if (text.length > maxSamples) throw new Error(help());
   let value: unknown;
   try {
-    const doc = parseDocument(text, {
-      logLevel: "silent",
-      prettyErrors: false,
-      stringKeys: true,
-    });
+    const doc = parseYaml(text, { logLevel: "silent" });
     if (doc.errors.length || doc.warnings.length) throw new Error();
     value = doc.toJS();
   } catch {

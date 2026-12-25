@@ -3,6 +3,7 @@ import { isMap, isSeq, LineCounter } from "yaml";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { cleanupProblems } from "../cleanup/analysis.ts";
 import { flowContext } from "../configuration/package-scope.ts";
 import { isPrivateFile } from "../configuration/private-file.ts";
@@ -154,12 +155,12 @@ function capabilities(home?: Remote) {
   return {
     homeAssistant: version(client.homeassistant),
     spook: version(client.result.version),
-    serverValidation: client.result.capabilities.includes("editor.validate"),
-    runHistory: client.result.capabilities.includes("entity.runs"),
-    actionSchemas: client.result.capabilities.includes("action.schema"),
-    platformSchemas: client.result.capabilities.includes("platform.schema"),
-    templateChecks: client.result.capabilities.includes("template.check"),
-    dependencies: client.result.capabilities.includes("xray.browse"),
+    serverValidation: can({ client }, "editor.validate"),
+    runHistory: can({ client }, "entity.runs"),
+    actionSchemas: can({ client }, "action.schema"),
+    platformSchemas: can({ client }, "platform.schema"),
+    templateChecks: can({ client }, "template.check"),
+    dependencies: can({ client }, "xray.browse"),
     mcpServer: home.mcpServer,
   };
 }

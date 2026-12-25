@@ -1,10 +1,11 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
 import {
   automationSlots,
   type Section,
 } from "../automations/automation-rows.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { type HoverCard, overKey } from "./hover-card.ts";
 
 type Kind = "automation" | "script";
@@ -482,11 +483,7 @@ function* keyGroups(
 
 export function structureHover(text: string, offset: number, kind: Kind) {
   if (!overKey(text, offset)) return;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = parseYaml(text);
   const root = doc.contents;
   if (doc.errors.length || !isMap(root) || root.has("use_blueprint")) return;
   for (const [slot, row] of automationSlots(root, kind)) {

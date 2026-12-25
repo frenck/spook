@@ -1,15 +1,10 @@
-import {
-  commands,
-  type ExtensionContext,
-  Range,
-  SnippetString,
-  window,
-} from "vscode";
+import { commands, type ExtensionContext, SnippetString, window } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { sectionEditable } from "../configuration/sections.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import {
   applicableBlocks,
   blockChoices,
@@ -193,10 +188,7 @@ export function registerTargetInsertion(
         );
         return;
       }
-      const range = new Range(
-        document.positionAt(slot.start),
-        document.positionAt(slot.end),
-      );
+      const range = rangeOf(document, slot);
       if (
         !(await editor.insertSnippet(new SnippetString(snippet), range, {
           undoStopBefore: true,

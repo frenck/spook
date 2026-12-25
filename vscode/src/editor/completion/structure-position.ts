@@ -1,10 +1,12 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import {
   automationSlots,
   type Section,
 } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
+import { lineEnd, lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
 
 export type StructurePosition = {
   start: number;
@@ -31,22 +33,19 @@ export function structurePosition(
   kind: DocumentKind,
 ): StructurePosition | undefined {
   if (kind === "dashboard" || offset < 0 || offset > text.length) return;
-  const lineStart = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
-  const newline = text.indexOf("\n", offset);
-  const line = text
-    .slice(lineStart, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
-  const column = offset - lineStart;
+  const lineOffset = lineStart(text, offset);
+  const line = text.slice(lineOffset, lineEnd(text, offset));
+  const column = offset - lineOffset;
   const prefix = /^ *mode:[ \t]+/.exec(line)?.[0];
   const mode =
     prefix &&
     /^(["']?)(\w*)\1[ \t]*(?:(?<=[ \t])#.*)?$/.exec(line.slice(prefix.length));
   if (prefix && mode && column >= prefix.length + mode[1].length) {
-    const start = lineStart + prefix.length + mode[1].length;
+    const start = lineOffset + prefix.length + mode[1].length;
     const end = start + mode[2].length;
     if (offset > end) return;
     const source = text.slice(0, start) + "value" + text.slice(end);
-    const root = parseDocument(source, { stringKeys: true }).contents;
+    const root = parseYaml(source).contents;
     if (!isMap(root) || root.has("use_blueprint")) return;
     const value = root.get("mode", true);
     if (!isScalar(value) || value.range?.[0] !== start - mode[1].length) return;
@@ -63,7 +62,7 @@ export function structurePosition(
   const match = /^( *(?:- +)*)(\w*)(:(?=\s|$)|[ \t]*(?:#.*)?$)/.exec(line);
   if (!match) return;
   const indent = match[1].length;
-  const start = lineStart + indent;
+  const start = lineOffset + indent;
   const end = start + match[2].length;
   if (offset < start || offset > end) return;
   const hasValue = match[3] === ":";
@@ -71,7 +70,7 @@ export function structurePosition(
   // A line inside a comment or block scalar can never be that mapping key.
   const source =
     text.slice(0, start) + (hasValue ? "key" : "key: ") + text.slice(end);
-  const root = parseDocument(source, { stringKeys: true }).contents;
+  const root = parseYaml(source).contents;
   if (!isMap(root) || root.has("use_blueprint")) return;
   for (const [section, row, selector] of automationSlots(root, kind)) {
     if (!row.items.some(({ key }) => isScalar(key) && key.range?.[0] === start))

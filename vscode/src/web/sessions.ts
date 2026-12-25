@@ -3,6 +3,7 @@ import { cleanName, knowSavedHomes } from "../connection/home-name.ts";
 import type { SessionWatch } from "../connection/session.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { repairRequests } from "../protocol/repair-flow.ts";
+import { CodedError } from "../protocol/values.ts";
 import { refreshAccessToken, revokeToken } from "./oauth.ts";
 import { SignInProblem } from "./problem.ts";
 
@@ -136,9 +137,7 @@ export class WebSessions {
         error instanceof SignInProblem &&
         (error.code === "unreachable" || error.code === "unavailable")
       )
-        throw Object.assign(new Error("Home Assistant unavailable"), {
-          code: "disconnected",
-        });
+        throw new CodedError("disconnected", "Home Assistant unavailable");
       throw error;
     }
     // Interactive sign-in continues directly to authorization on invalid_grant.

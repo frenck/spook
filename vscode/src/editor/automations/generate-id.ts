@@ -1,3 +1,4 @@
+import { lineStart } from "../yaml/lines.ts";
 import { type EntityFile, entityIdEdit } from "./entity-id.ts";
 import { idPosition } from "./recipes.ts";
 
@@ -31,7 +32,7 @@ export function generateId(
 
   // Probe the new key in place so the same YAML checks reject action data,
   // existing IDs, managed root identities and ambiguous mappings.
-  const start = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
+  const start = lineStart(text, offset);
   const line = text.slice(start).split(/\r?\n/, 1)[0];
   const match = /^( *(?:- +)?)(alias|trigger|platform):(?: |$)/.exec(line);
   if (!match || / #/.test(line.slice(0, offset - start + 1))) return;

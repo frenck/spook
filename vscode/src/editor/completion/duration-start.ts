@@ -1,4 +1,5 @@
 import type { DocumentKind } from "../drafts/draft.ts";
+import { lineStart } from "../yaml/lines.ts";
 import { builtInUnits, durationPosition } from "./duration.ts";
 
 // Probe a first unit beneath a bare key, using the same owner checks as
@@ -10,7 +11,7 @@ export function durationStart(
   kind: DocumentKind,
 ) {
   if (kind === "dashboard" || offset < 0 || offset > text.length) return;
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const line = lineStart(text, offset);
   const before = /^( *(?:- +)*)(delay|timeout|for): *$/.exec(
     text.slice(line, offset),
   );

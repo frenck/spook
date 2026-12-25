@@ -1,7 +1,8 @@
-import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isScalar, isSeq, visit } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { optionItem } from "../completion/completion-items.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import { platformRows } from "./automation-rows.ts";
 import { type TriggerId, triggerIds } from "./trigger-ids.ts";
 
@@ -14,7 +15,7 @@ export function triggerIdText(original: string, newName: string): string {
 // Inspect decoded scalar values so escaped quotes and folded templates count.
 // A lookup by key or passing the whole trigger to a helper can also read its ID.
 function checkReferences(text: string, ids: TriggerId[]) {
-  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const doc = parseYaml(text);
   if (!isMap(doc.contents)) throw new Error(t("Cannot read the automation."));
   let found = false;
   visit(doc, {

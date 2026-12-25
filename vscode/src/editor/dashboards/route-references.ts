@@ -14,7 +14,7 @@ import { LineCounter } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
-import { projectUri } from "../configuration/workspace.ts";
+import { projectLocation } from "../configuration/project-location.ts";
 import { type EditorAPI, render } from "../drafts/draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 import { openDashboards } from "./dashboard-navigation.ts";
@@ -79,10 +79,7 @@ export function registerDashboardLinks(
       const from = data.linePos(file, start);
       const to = data.linePos(file, end);
       if (!from || !to) return [];
-      return new Location(
-        projectUri(folder, file),
-        new Range(from.line - 1, from.col - 1, to.line - 1, to.col - 1),
-      );
+      return projectLocation(folder, { path: file, start: from, end: to });
     });
   }
   return Disposable.from(

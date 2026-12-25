@@ -5,10 +5,10 @@ import {
   isPair,
   isScalar,
   type Node,
-  parseDocument,
   visit,
 } from "yaml";
 
+import { parseYaml } from "../parse.ts";
 import { column } from "../spans.ts";
 import { flowLines } from "./lines.ts";
 import { blockText, foldedText, isProse, quotedText } from "./text.ts";
@@ -28,11 +28,7 @@ type Target = {
 const longText = 40;
 
 const read = (text: string) =>
-  parseDocument(text, {
-    stringKeys: true,
-    schema: "failsafe",
-    logLevel: "silent",
-  });
+  parseYaml(text, { schema: "failsafe", logLevel: "silent" });
 
 // The same value, written in another way.
 export function rewrites(text: string, from: number, to: number): Rewrite[] {

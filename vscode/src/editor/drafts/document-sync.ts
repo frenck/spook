@@ -1,5 +1,4 @@
 import {
-  commands,
   type ExtensionContext,
   StatusBarAlignment,
   type TextDocument,
@@ -11,7 +10,9 @@ import {
 import { displayName } from "../../connection/home.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { accessible } from "../accessibility.ts";
 import { tooOldMessage } from "../too-old.ts";
 import { canCreate } from "./create.ts";
@@ -89,11 +90,9 @@ export function documentSync(
   function showSave(draft: Draft, home: Remote) {
     // Recovered drafts can outlive a change in the home's capabilities.
     // Publishing an existing draft reads the stored revision before writing.
-    const { capabilities } = home.client.result;
     const supported = draft.isNew
       ? canCreate(home, draft.kind)
-      : capabilities.includes(`${draft.kind}.open`) &&
-        capabilities.includes(`${draft.kind}.save`);
+      : can(home, `${draft.kind}.open`) && can(home, `${draft.kind}.save`);
     if (!supported || workspace.fs.isWritableFileSystem("spook") === false) {
       status.text = "$(lock) " + t("Save unavailable");
       status.tooltip = supported
@@ -180,11 +179,7 @@ export function documentSync(
   function showPrevious(available: boolean) {
     if (available === previousRevision) return;
     previousRevision = available;
-    void commands.executeCommand(
-      "setContext",
-      "spook.previousRevision",
-      available,
-    );
+    void setContext("spook.previousRevision", available);
   }
 
   function unseenNews(draft: Draft, dirty: boolean) {

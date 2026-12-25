@@ -10,7 +10,7 @@ import {
 } from "yaml";
 
 import { lineStart } from "../../yaml/lines.ts";
-import type { Range } from "./check.ts";
+import type { Span } from "../../yaml/spans.ts";
 import { Refusal } from "./refusal.ts";
 import type { Part } from "./shown.ts";
 
@@ -120,7 +120,7 @@ export function placesIn(text: string) {
   }
 
   // With the comments above it, for one with lines of its own.
-  function placeOf({ at, node }: Part): Range {
+  function placeOf({ at, node }: Part): Span {
     if (at && "list" in at && !at.list.flow) return units(at.list)[at.index];
     if (!node?.range) throw new Refusal("unsafe");
     return { start: node.range[0], end: node.range[1] };
@@ -156,7 +156,7 @@ export function flowStart(list: YAMLSeq, index: number) {
 }
 
 // Everything between brackets, without the commas.
-export function flowPlaces(node: YAMLSeq | YAMLMap): Range[] {
+export function flowPlaces(node: YAMLSeq | YAMLMap): Span[] {
   return node.items.map((item, index) => {
     if (isSeq(node) && isNode(item))
       return { start: flowStart(node, index), end: item.range![1] };

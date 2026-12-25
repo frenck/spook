@@ -1,14 +1,14 @@
-import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { isMap, isScalar, type YAMLMap } from "yaml";
 
 import { actionSteps } from "../automations/automation-rows.ts";
 import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
 import { literalMaps } from "../configuration/literal-maps.ts";
 import {
-  type Parsed,
   sectionYaml,
   type ValidationSection,
 } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { directScript } from "./identities.ts";
 import { scriptTarget } from "./target.ts";
 
@@ -37,12 +37,8 @@ export function* scriptCalls(
   kind?: ValidationSection["kind"],
   base = 0,
   // The tree of the text, when there is one already.
-  tree: () => Parsed = () =>
-    parseDocument(text, {
-      stringKeys: true,
-      prettyErrors: false,
-      customTags: placeholders,
-    }),
+  tree: () => YamlDocument = () =>
+    parseYaml(text, { customTags: placeholders }),
 ): Generator<{ site: Call; inputs?: YAMLMap }> {
   if (!text.includes("script.") || kind === "dashboard") return;
   const doc = tree();

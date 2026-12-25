@@ -1,4 +1,4 @@
-import { isMap, type Node, parseDocument, visit, type YAMLMap } from "yaml";
+import { isMap, type Node, visit, type YAMLMap } from "yaml";
 
 import { instance } from "../configuration/blueprints/inputs.ts";
 import { definitionPath } from "../configuration/blueprints/usage.ts";
@@ -8,6 +8,7 @@ import type { Project } from "../configuration/project.ts";
 import { sectionMapping, sections } from "../configuration/sections.ts";
 import type { SearchFile } from "../search/home-search.ts";
 import { type MacroUse, macroUses } from "../templates/macros/uses.ts";
+import { parseYaml } from "../yaml/parse.ts";
 import type { Call } from "./fit.ts";
 import {
   isUseOf,
@@ -44,11 +45,7 @@ export type Uses = {
 };
 
 function parsed(text: string) {
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    logLevel: "error",
-    prettyErrors: false,
-  });
+  const doc = parseYaml(text);
   if (!doc.errors.length) return doc.contents;
 }
 

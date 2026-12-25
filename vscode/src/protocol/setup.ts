@@ -1,4 +1,5 @@
 import type { EditorClient } from "./client.ts";
+import { errorCode } from "./values.ts";
 
 export type SetupIssue =
   "missing" | "unconfigured" | "inactive" | "disabled" | "outdated";
@@ -27,8 +28,7 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
     });
     if (manifest?.domain !== "spook") return "invalid_response";
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "not_found")
-      throw new SetupRequired("missing");
+    if (errorCode(error) === "not_found") throw new SetupRequired("missing");
     throw error;
   }
 

@@ -1,12 +1,4 @@
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  visit,
-  type YAMLMap,
-} from "yaml";
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import { mapping } from "../../../protocol/values.ts";
@@ -21,6 +13,8 @@ import {
   validTargetId,
 } from "../../targets/target-references.ts";
 import type { TargetKind } from "../../targets/target-registry.ts";
+import { parseYaml } from "../../yaml/parse.ts";
+import { isPlain } from "../../yaml/plain.ts";
 
 type Field = (typeof targetFields)[number];
 type Selection = Partial<Record<Field, string[]>>;
@@ -131,14 +125,7 @@ function* owners(root: YAMLMap): Generator<Owner> {
 
 // Parse only what can be read without guessing: no errors, no aliases, anchors,
 // tags or merge keys, no blueprint and one unambiguous action section.
-export function parseTargetDocument(
-  text: string,
-  doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    logLevel: "error",
-  }),
-) {
+export function parseTargetDocument(text: string, doc = parseYaml(text)) {
   const root = doc.contents;
   if (
     doc.errors.length ||
@@ -150,21 +137,7 @@ export function parseTargetDocument(
     ).length > 1
   )
     return;
-  let ambiguous = false;
-  visit(doc, {
-    Node(_, node) {
-      if (
-        isAlias(node) ||
-        node.anchor ||
-        node.tag ||
-        (isMap(node) && node.has("<<"))
-      ) {
-        ambiguous = true;
-        return visit.BREAK;
-      }
-    },
-  });
-  if (!ambiguous) return root;
+  if (isPlain(doc)) return root;
 }
 
 function targetPair(row: YAMLMap) {

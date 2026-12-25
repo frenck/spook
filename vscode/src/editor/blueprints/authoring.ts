@@ -3,7 +3,6 @@ import {
   Disposable,
   Hover,
   languages,
-  Range,
   type TextDocument,
 } from "vscode";
 
@@ -12,6 +11,7 @@ import type { ResolveSource } from "../completion/source.ts";
 import { inputKey } from "../configuration/blueprints/usage.ts";
 import { scalarText } from "../configuration/tags.ts";
 import type { Entity } from "../home/entities.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import {
   blueprintCard,
   blueprintHover,
@@ -217,10 +217,7 @@ export function registerBlueprintAuthoring(
         }
         return new Hover(
           blueprintMarkdown(hit.card),
-          new Range(
-            doc.positionAt(source.start + hit.start),
-            doc.positionAt(source.start + hit.end),
-          ),
+          rangeOf(doc, hit, source.start),
         );
       },
     },

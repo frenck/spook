@@ -6,7 +6,6 @@ import {
   DiagnosticSeverity,
   type ExtensionContext,
   languages,
-  Range,
   type TextDocument,
   type Uri,
   window,
@@ -16,6 +15,8 @@ import {
 
 import type { Remote } from "../../connection/session.ts";
 import { countText, t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { checkSections } from "../configuration/check-sections.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
@@ -27,6 +28,7 @@ import {
   calmProblems,
   showEveryProblem,
 } from "../validation/calm/calm-problems.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { validatedStateEdit } from "./state-edit.ts";
 import { checkTemplates } from "./template-check.ts";
 
@@ -49,9 +51,9 @@ const maxSections = 24;
 function problemsOf(doc: TextDocument, findings: Finding[]) {
   const candidates = new Map<Diagnostic, Finding>();
   const items = findings.map((finding) => {
-    const { start, end, message, renamed, severity: level } = finding;
+    const { message, renamed, severity: level } = finding;
     const item = new Diagnostic(
-      new Range(doc.positionAt(start), doc.positionAt(end)),
+      rangeOf(doc, finding),
       message,
       severity[level],
     );
@@ -150,7 +152,7 @@ export function registerTemplateChecks(
         );
       return;
     }
-    if (!home.client.result.capabilities.includes("template.check")) {
+    if (!can(home, "template.check")) {
       if (explicit) void tellTooOld(home, "templates");
       return;
     }
@@ -253,9 +255,7 @@ export function registerTemplateChecks(
       if (latest() && !fixes.has(doc)) issues.delete(doc.uri);
       if (latest() && explicit)
         void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : t("Could not check templates."),
+          messageOf(error, t("Could not check templates.")),
         );
     }
   }

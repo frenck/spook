@@ -23,7 +23,8 @@ import type { Away } from "../../connection/away.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { errorCode } from "../../protocol/values.ts";
+import { answerLost, errorCode } from "../../protocol/values.ts";
+import { join } from "../configuration/paths.ts";
 import {
   configurationScheme as scheme,
   type HomeWorkspace,
@@ -36,7 +37,6 @@ import {
   folderListings,
   isBelow,
   isSystemFile,
-  join,
   nameOf,
   parentOf,
 } from "./listings.ts";
@@ -651,9 +651,7 @@ export function configurationFolder(
 
   // No answer is not a no. It can have been done.
   const lost = (error: unknown) =>
-    errorCode(error) === "disconnected" ||
-    errorCode(error) === "timeout" ||
-    (errorCode(error) === "error" && !connected);
+    answerLost(error) || (errorCode(error) === "error" && !connected);
 
   // The path is of a file that an editor saves.
   function refusedWrite(error: unknown, open?: string) {

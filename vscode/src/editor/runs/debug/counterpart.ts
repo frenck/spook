@@ -1,5 +1,6 @@
 import type { Remote } from "../../../connection/session.ts";
 import { t } from "../../../i18n.ts";
+import { can } from "../../../protocol/capabilities.ts";
 import { editorError } from "../../../protocol/client.ts";
 import type { Flow } from "../../navigation/script-calls.ts";
 import { WorkspaceIndex } from "../../workspace/workspace-model.ts";
@@ -57,7 +58,7 @@ export async function managedCounterpart(
       message: t("Several definitions share this ID. Choose the item in Home."),
     };
   const { kind, id } = found;
-  if (!remote.client.result.capabilities.includes("editor.files"))
+  if (!can(remote, "editor.files"))
     return {
       message: t(
         "This home cannot list managed files. Choose a saved automation or script from Home Assistant.",

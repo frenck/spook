@@ -3,12 +3,12 @@ import {
   CodeActionKind,
   CodeActionTriggerKind,
   languages,
-  Range,
   WorkspaceEdit,
 } from "vscode";
 
 import { type ResolveSource, yamlSelector } from "../completion/source.ts";
 import { sectionEditable } from "../configuration/sections.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { scriptCallFix } from "./call-style.ts";
 
 export function registerScriptCalls(resolve: ResolveSource) {
@@ -56,10 +56,7 @@ export function registerScriptCalls(resolve: ResolveSource) {
         const action = new CodeAction(fix.title, kind);
         action.edit = new WorkspaceEdit();
         for (const change of fix.changes) {
-          const span = new Range(
-            doc.positionAt(start + change.start),
-            doc.positionAt(start + change.end),
-          );
+          const span = rangeOf(doc, change, start);
           action.edit.replace(doc.uri, span, change.text);
         }
         return [action];

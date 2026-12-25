@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
+import { lineStart } from "../../yaml/lines.ts";
+import { column } from "../../yaml/spans.ts";
 import { atKey } from "./cursor.ts";
 import type { Analysis, Section } from "./types.ts";
 
@@ -251,11 +253,11 @@ export function helpers({ domain, text, node, named }: Section): Analysis {
           value.range
         ) {
           // A blank line under an empty helper has no mapping yet.
-          const column = start - text.lastIndexOf("\n", start - 1) - 1;
-          const line = text.lastIndexOf("\n", offset - 1) + 1;
+          const indent = column(text, start);
+          const line = lineStart(text, offset);
           if (
             line <= start ||
-            offset - line <= column ||
+            offset - line <= indent ||
             text.slice(value.range[0], offset).trim()
           )
             continue;

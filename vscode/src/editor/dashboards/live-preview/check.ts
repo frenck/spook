@@ -8,11 +8,10 @@ import {
   Parser,
 } from "yaml";
 
+import type { Span } from "../../yaml/spans.ts";
 import { same } from "./plan.ts";
 import { Refusal } from "./refusal.ts";
 import type { Shown } from "./shown.ts";
-
-export type Range = { start: number; end: number };
 
 type Found = { what: string; at: number };
 
@@ -81,7 +80,7 @@ function inventory(text: string, { doc, meaning }: Shown) {
   return { comments, tags, anchors, aliases, odd, wrong };
 }
 
-const isIn = (ranges: readonly Range[], at: number) =>
+const isIn = (ranges: readonly Span[], at: number) =>
   ranges.some(({ start, end }) => at >= start && at < end);
 
 function counted(all: readonly string[]) {
@@ -105,9 +104,9 @@ type Checked = {
   // What the page asked for. Not known when the text is newer than the page.
   config?: unknown;
   // What went on purpose, with everything in it.
-  gone: readonly Range[];
+  gone: readonly Span[];
   // Values that somebody replaced. A comment in there was not theirs to lose.
-  replaced: readonly Range[];
+  replaced: readonly Span[];
 };
 
 // The last look at a change, at the very text that ends up in the document.
@@ -124,7 +123,7 @@ export function checkChange(change: Checked) {
   const old = inventory(before, read(before));
   const now = inventory(after, shown);
 
-  const left = (found: Found[], ...ranges: (readonly Range[])[]) =>
+  const left = (found: Found[], ...ranges: (readonly Span[])[]) =>
     found.filter(({ at }) => !isIn(ranges.flat(), at)).map(({ what }) => what);
   const all = (found: Found[]) => found.map(({ what }) => what);
 

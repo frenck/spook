@@ -12,7 +12,11 @@ import {
 import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import { setContext } from "../../context-key.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { listenTo } from "../../protocol/events.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { sidebarVoice, tellAway } from "../away-notice.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
 import { focusedTreeItem } from "../focused-tree-item.ts";
@@ -256,11 +260,7 @@ export function registerExplorer(
   function redraw(query = filter) {
     if (filter !== query) {
       filter = query;
-      void commands.executeCommand(
-        "setContext",
-        "spook.explorerFiltered",
-        !!filter,
-      );
+      void setContext("spook.explorerFiltered", !!filter);
     }
     // A drag is scoped to a root. Do not revive an earlier root when
     // switching back to categories or clearing a filter.
@@ -359,47 +359,37 @@ export function registerExplorer(
       timer = setTimeout(() => void refresh(), 400);
     }
     const events = ["lovelace_updated"];
-    if (remote.client.result.capabilities.includes("dashboard.sources"))
-      events.push("panels_updated");
-    const labels = remote.client.result.capabilities.includes(
-      "editor.change_labels",
-    );
+    if (can(remote, "dashboard.sources")) events.push("panels_updated");
+    const labels = can(remote, "editor.change_labels");
     const groups = canReadCategories(remote);
     if (groups) events.push("category_registry_updated");
     if (labels) events.push("label_registry_updated");
     if (groups || labels) events.push("entity_registry_updated");
-    const subscriptions = events.map((event_type) =>
-      remote.client
-        .subscribe("subscribe_events", { event_type }, (event) => {
-          if (!active()) return;
-          if (event_type === "label_registry_updated") {
-            revision++;
-          } else if (
-            event_type === "lovelace_updated" ||
-            event_type === "panels_updated"
-          ) {
-            revision++;
-          } else {
-            if (!affectsCategories(event_type, event)) return;
-            categories = undefined;
-            revision++;
-          }
-          schedule();
-        })
-        .catch(() => undefined),
-    );
-    subscriptions.push(
-      subscribeExplorerStates(remote, active, schedule, patchStates).catch(
-        () => undefined,
-      ),
-    );
+    const stopListening = listenTo(remote.client, events, (type, event) => {
+      if (!active()) return;
+      const ofCategories =
+        type === "category_registry_updated" ||
+        type === "entity_registry_updated";
+      if (ofCategories) {
+        if (!affectsCategories(type, event)) return;
+        categories = undefined;
+      }
+      revision++;
+      schedule();
+    });
+    const states = subscribeExplorerStates(
+      remote,
+      active,
+      schedule,
+      patchStates,
+    ).catch(() => undefined);
     // How long ago something ran changes without any news from the home.
     const minute = setInterval(drawChanged, 60_000);
     return () => {
       stopped = true;
       clearInterval(minute);
-      for (const subscription of subscriptions)
-        void subscription.then((stop) => stop?.());
+      stopListening();
+      void states.then((stop) => stop?.());
     };
   }
 
@@ -459,7 +449,7 @@ export function registerExplorer(
   function byLabelOff() {
     if (!byLabel) return;
     byLabel = false;
-    void commands.executeCommand("setContext", "spook.labelGroups", false);
+    void setContext("spook.labelGroups", false);
   }
 
   function contains(file: ExplorerFile) {
@@ -556,9 +546,7 @@ export function registerExplorer(
           );
         } catch (error) {
           void window.showErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t("Could not open this document."),
+            messageOf(error, t("Could not open this document.")),
           );
         }
       },
@@ -619,9 +607,7 @@ export function registerExplorer(
         } catch (error) {
           if (current === remote)
             void window.showErrorMessage(
-              error instanceof Error
-                ? error.message
-                : t("Could not add this entity to Watch."),
+              messageOf(error, t("Could not add this entity to Watch.")),
             );
         }
       },
@@ -661,7 +647,7 @@ export function registerExplorer(
         return;
       byLabel = choice.labels;
       generation++;
-      void commands.executeCommand("setContext", "spook.labelGroups", byLabel);
+      void setContext("spook.labelGroups", byLabel);
       redraw();
       revealActive();
     }),

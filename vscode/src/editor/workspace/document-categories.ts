@@ -1,5 +1,6 @@
 import { displayName } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
+import { can } from "../../protocol/capabilities.ts";
 import { mapping } from "../../protocol/values.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 
@@ -7,10 +8,9 @@ type DocumentCategory = { id: string; name: string };
 export type DocumentCategories = ReadonlyMap<string, DocumentCategory>;
 
 export function canReadCategories(remote: Remote, only?: DocumentKind) {
-  const { capabilities } = remote.client.result;
-  if (!capabilities.includes("editor.categories")) return false;
+  if (!can(remote, "editor.categories")) return false;
   return (["automation", "script"] as const).some(
-    (kind) => (!only || only === kind) && capabilities.includes(`${kind}.open`),
+    (kind) => (!only || only === kind) && can(remote, `${kind}.open`),
   );
 }
 

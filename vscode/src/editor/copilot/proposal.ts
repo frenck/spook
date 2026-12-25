@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 
+import { setContext } from "../../context-key.ts";
 import { countText, t } from "../../i18n.ts";
 import { possibleCredential } from "../configuration/credentials.ts";
 import { flowContext } from "../configuration/package-scope.ts";
@@ -8,6 +9,7 @@ import type { ConfigurationSource } from "../configuration/workspace.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { SummaryAbove } from "../summary/above.ts";
+import { rangeOf } from "../yaml/ranges.ts";
 import { registerYamlReview } from "../yaml/review.ts";
 import { editorToolsEnabled } from "./chat.ts";
 import { prepareReplacement } from "./replacement.ts";
@@ -47,11 +49,7 @@ export function registerProposalReview(
     if (!pending) return;
     pending = undefined;
     clearInterval(timer);
-    void vscode.commands.executeCommand(
-      "setContext",
-      "spook.proposalReady",
-      false,
-    );
+    void setContext("spook.proposalReady", false);
   }
 
   function enabled() {
@@ -226,10 +224,7 @@ export function registerProposalReview(
     const target = vscode.window.activeTextEditor;
     if (target?.document !== doc) return changed();
     const applied = await target.edit((edit) =>
-      edit.replace(
-        new vscode.Range(doc.positionAt(start), doc.positionAt(end)),
-        replacement,
-      ),
+      edit.replace(rangeOf(doc, { start, end }), replacement),
     );
     if (!applied) changed();
   }
@@ -346,9 +341,7 @@ export function registerProposalReview(
       if (pending && !pending.valid()) clear();
     }, 1000);
     // The menus compare this with their own document: it stays on this one.
-    void vscode.commands.executeCommand("setContext", "spook.proposalReady", [
-      doc.uri.toString(),
-    ]);
+    void setContext("spook.proposalReady", [doc.uri.toString()]);
     notify(id);
     return {
       status: "staged",
