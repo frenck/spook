@@ -290,13 +290,15 @@ async def test_cancelled_while_it_writes(
     )
 
     # Stopping cancels everything Home Assistant knows of, and more than once.
+    # pylint: disable-next=protected-access
+    running = hass._background_tasks  # noqa: SLF001
     for _ in range(2):
-        for task in hass._background_tasks - {second}:  # noqa: SLF001
+        for task in running - {second}:
             task.cancel()
         await asyncio.sleep(0.05)
         assert not first.done()
         assert not second.done()
-    assert done == []
+    assert not done
 
     release.set()
     with pytest.raises(asyncio.CancelledError):
