@@ -158,18 +158,15 @@ test("a step says how long it took and why it failed, and still fails", async (t
 });
 
 test("the log knows every capability Spook can answer with", async () => {
-  const session = await readFile(
+  const source = await readFile(
     new URL(
-      "../../custom_components/spook/ectoplasms/spook/editor/session.py",
+      "../../custom_components/spook/ectoplasms/spook/editor/capabilities.py",
       import.meta.url,
     ),
     "utf8",
   );
-  const start = session.indexOf("capabilities = [");
-  const body = session.slice(
-    start,
-    session.indexOf("return capabilities", start),
-  );
+  const start = source.indexOf("_NEEDS: ");
+  const body = source.slice(start, source.indexOf("\n}\n", start));
   const names = [...body.matchAll(/"([a-z]+\.[a-z_]+)"/g)].map(([, id]) => id);
   assert.ok(names.length > 40);
   assert.deepEqual([...new Set(names)].sort(), [...capabilityNames].sort());

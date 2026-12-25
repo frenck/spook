@@ -8,7 +8,6 @@ import voluptuous as vol
 
 from homeassistant.core import callback
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......house.note_tools import (
     async_user_names,
     note_target_of_thing,
@@ -16,10 +15,10 @@ from ......house.note_tools import (
 )
 from ......house.notes import async_get_notes
 from ......house.things import THING_KINDS, Thing
-from ....editor.session import NOTES, editor_request
+from ....editor.capabilities import NOTES
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -76,7 +75,7 @@ def _notes_of_thing(
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Read the notes on a few things for a negotiated administrator session."""
 
     command = NOTES
@@ -94,23 +93,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self, hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
-    ) -> None:
-        """Check access before reading the notes and before returning them."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            notes = await async_get_notes(hass)
-            user_names = await async_user_names(hass)
-            check()
-            connection.send_result(
-                msg["id"],
-                {
-                    "things": [
-                        _notes_of_thing(
-                            hass, notes, Thing(thing["kind"], thing["id"]), user_names
-                        )
-                        for thing in msg["things"]
-                    ]
-                },
-            )
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Return the newest notes on each thing."""
+        notes = await async_get_notes(hass)
+        user_names = await async_user_names(hass)
+        return {
+            "things": [
+                _notes_of_thing(
+                    hass, notes, Thing(thing["kind"], thing["id"]), user_names
+                )
+                for thing in msg["things"]
+            ]
+        }

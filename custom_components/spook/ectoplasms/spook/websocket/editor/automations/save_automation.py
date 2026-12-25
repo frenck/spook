@@ -1,8 +1,8 @@
 """Spook - Your homie."""
 
 from ......writing.managed_editor import AUTOMATIONS
+from ....editor.capabilities import SAVE_AUTOMATION
 from ....editor.documents import SaveCommand
-from ....editor.session import SAVE_AUTOMATION
 
 
 # pylint: disable-next=too-few-public-methods

@@ -1,8 +1,8 @@
 """Spook - Your homie."""
 
 from ......dashboards.editor import DASHBOARDS
+from ....editor.capabilities import SAVE_DASHBOARD
 from ....editor.documents import SaveCommand
-from ....editor.session import SAVE_DASHBOARD
 
 
 # pylint: disable-next=too-few-public-methods

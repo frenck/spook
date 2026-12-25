@@ -1,8 +1,8 @@
 """Spook - Your homie."""
 
 from ......writing.managed_editor import SCENES
+from ....editor.capabilities import DELETE_SCENE
 from ....editor.documents import DeleteCommand
-from ....editor.session import DELETE_SCENE
 
 
 # pylint: disable-next=too-few-public-methods

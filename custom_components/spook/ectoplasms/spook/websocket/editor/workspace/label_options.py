@@ -8,17 +8,16 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 
-from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import LABEL_OPTIONS
 from ....editor.labels import label_options
-from ....editor.session import LABEL_OPTIONS, editor_request
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """List labels available for one managed document."""
 
     command = LABEL_OPTIONS
@@ -28,15 +27,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Require a compatible editor on the authenticated connection."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            options = await label_options(hass, msg["entity_id"])
-            check()
-            connection.send_result(msg["id"], options)
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Return the choices, and the document and entry they are about."""
+        return await label_options(hass, msg["entity_id"])

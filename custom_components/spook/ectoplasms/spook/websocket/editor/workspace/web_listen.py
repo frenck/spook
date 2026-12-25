@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, override
 
 from ......base.websocket import AbstractSpookWebSocketCommand
-from ....editor.session import WEB_LISTEN, editor_request
+from ....editor.capabilities import WEB_LISTEN
+from ....editor.session import editor_request
 from ....editor.web_handoff import async_listen
 
 if TYPE_CHECKING:

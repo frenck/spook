@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
-from ....editor.session import WEB_SEND
+from ....editor.capabilities import WEB_SEND
 from ....editor.web_handoff import dispatch
 
 if TYPE_CHECKING:

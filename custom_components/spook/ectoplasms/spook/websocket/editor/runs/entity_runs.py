@@ -13,14 +13,13 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......runs.editor_traces import async_search
-from ....editor.session import ENTITY_RUNS, editor_request
+from ....editor.capabilities import ENTITY_RUNS
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
@@ -142,7 +141,7 @@ def _evidence(
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Report links to an entity without inferring the cause of a state change."""
 
     command = ENTITY_RUNS
@@ -150,20 +149,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {vol.Required("entity_id"): cv.entity_id}
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Check the editor session before and after the search."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            entity_id = msg["entity_id"]
-            state = hass.states.get(entity_id)
-            context_id = state.context.id if state else None
-            result = await async_search(
-                hass, lambda trace: _evidence(trace, entity_id, context_id)
-            )
-            check()
-            connection.send_result(msg["id"], result)
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Search the retained runs."""
+        entity_id = msg["entity_id"]
+        state = hass.states.get(entity_id)
+        context_id = state.context.id if state else None
+        return await async_search(
+            hass, lambda trace: _evidence(trace, entity_id, context_id)
+        )

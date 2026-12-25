@@ -18,7 +18,7 @@ import re
 from typing import TYPE_CHECKING, Any, Final
 
 from ..templates.reading import is_template_string
-from .extraction import VALUE_KEYS, is_switched_off
+from .extraction import NEVER_RENDERED_KEYS, VALUE_KEYS, is_switched_off
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -34,9 +34,7 @@ _LONGEST: Final = 255
 # IDs with a shape of their own. Anything else can be an ordinary word.
 _IDS: Final = frozenset({"entity", "device"})
 
-# Texts for people, which Home Assistant shows and never renders.
-_NEVER_RENDERED: Final = frozenset({"alias", "description", "fields", "note"})
-# Texts for people too, but these can hold a template.
+# Texts for people that can hold a template, unlike `NEVER_RENDERED_KEYS`.
 _TITLES: Final = frozenset({"heading", "name", "title"})
 
 # How a finding about an attribute or a state starts: with its entity.
@@ -137,7 +135,7 @@ def _is_for_people(key: str, value: Any, *, is_value: bool) -> bool:
     if key in _TITLES:
         return isinstance(value, str) and not is_template_string(value)
 
-    return key in _NEVER_RENDERED and not is_value
+    return key in NEVER_RENDERED_KEYS and not is_value
 
 
 def _written(text: _Text, wanted: str) -> str | None:

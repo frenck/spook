@@ -14,12 +14,11 @@ from homeassistant.helpers import (
 )
 
 from ......base.core_compat import async_get_child_devices, async_get_device_entries
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......references.entity_renames import async_get_entity_renames
-from ....editor.session import TARGET_REGISTRY, editor_request
+from ....editor.capabilities import TARGET_REGISTRY
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
@@ -129,7 +128,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Read the current home registries for target completion."""
 
     command = TARGET_REGISTRY
@@ -137,13 +136,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {}
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Return a consistent snapshot in one event loop turn."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            connection.send_result(msg["id"], _snapshot(hass))
+        return _snapshot(hass)

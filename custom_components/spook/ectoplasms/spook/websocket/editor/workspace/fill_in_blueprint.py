@@ -9,7 +9,8 @@ import voluptuous as vol
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.blueprint_writing import KINDS
 from ....editor.blueprints import BlueprintError, async_fill_in
-from ....editor.session import FILL_IN_BLUEPRINT, editor_request
+from ....editor.capabilities import FILL_IN_BLUEPRINT
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

@@ -10,7 +10,8 @@ import voluptuous as vol
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......dashboards.editor import DASHBOARDS
 from ......icons.editor_icons import ICON_ID
-from ....editor.session import DASHBOARD_ICON, editor_request
+from ....editor.capabilities import DASHBOARD_ICON
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

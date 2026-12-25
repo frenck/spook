@@ -28,35 +28,33 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from ..recorder_database.questions import recorder_can_answer
-from .trace_errors import safe_error_message
-from .why import (
-    _SAME_ROW,
-    FROM_TRACE,
-    WhyError,
-    _acted_on,
-    _AutomationsInWindow,
-    _calls_before,
-    _Change,
-    _finding,
-    _list,
-    _missed,
-    _name,
-    _platform,
-    _seen,
-    _steps,
-    _stored_traces,
-    _told,
-    _triggers,
-    _Why,
-    shown,
-    sources,
+from .automations_in_window import (
+    AutomationsInWindow,
+    configured_triggers,
+    stored_traces,
 )
+from .calls import as_list
+from .investigation import (
+    FROM_TRACE,
+    Change,
+    WhyError,
+    acted_on,
+    calls_before,
+    name_of,
+    read_trace,
+    sources,
+    steps_of,
+)
+from .trace_errors import safe_error_message
+from .why import SAME_ROW, Why
+from .words import make_finding, missed_by_trigger, platform_of, seen_in, shown
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
-    from .why import _Context, _Event, _RecordedRun, _Run
+    from .automations_in_window import RecordedRun
+    from .investigation import Context, Event, Run
 
 # How long the editor waits for an answer. It gives up on a request itself
 # after half a minute, and then hears nothing of what went wrong.
@@ -120,13 +118,13 @@ def _entities(hass: HomeAssistant, answer: Any) -> JsonObjectType:
             pending.extend(part.values())
             found.update(
                 entity_id
-                for entity_id in _list(part.get(ATTR_ENTITY_ID))
+                for entity_id in as_list(part.get(ATTR_ENTITY_ID))
                 if isinstance(entity_id, str)
             )
 
     entities: JsonObjectType = {}
     for entity_id in sorted(found):
-        entity: JsonObjectType = {"name": _name(hass, entity_id)}
+        entity: JsonObjectType = {"name": name_of(hass, entity_id)}
         if (state := hass.states.get(entity_id)) is not None:
             entity["state"] = state.state
             for key, attribute in (
@@ -158,17 +156,17 @@ def _has_device(hass: HomeAssistant, entity_id: str) -> bool:
     return entry is not None and entry.device_id is not None
 
 
-class _EditorWhy(_Why):
+class _EditorWhy(Why):
     """Follows a change back, and tells it in facts."""
 
     @override
-    def _change_link(self, change: _Change) -> JsonObjectType:
+    def _change_link(self, change: Change) -> JsonObjectType:
         """Return a state change as a link in the chain."""
         link = _facts(super()._change_link(change))
         return {**link, "when": _exactly(change.when)}
 
     @override
-    def _run_link(self, run: _Run, change: _Change) -> JsonObjectType:
+    def _run_link(self, run: Run, change: Change) -> JsonObjectType:
         """Return a run as a link: where it acted, and what started it."""
         link: JsonObjectType = {
             "step": run.domain,
@@ -189,14 +187,14 @@ class _EditorWhy(_Why):
             link["trigger"] = trigger
         return link
 
-    def _what_it_did(self, run: _Run, change: _Change) -> JsonObjectType:
+    def _what_it_did(self, run: Run, change: Change) -> JsonObjectType:
         """Return the action of a run that made a change, and where it is."""
-        if (acted := _acted_on(self.hass, run, change, self.traces)) is not None:
+        if (acted := acted_on(self.hass, run, change, self.traces)) is not None:
             action, path = acted
             # A script it started did it: then the step that started the
             # script is the one in this automation.
             return {"action": action, "at_step": path.partition(" > ")[0]}
-        if (calls := len(_calls_before(self.hass, run, change, self.traces))) > 1:
+        if (calls := len(calls_before(self.hass, run, change, self.traces))) > 1:
             return {"calls": calls}
 
         # Not on the entity itself, but on a group or a scene it is in.
@@ -208,7 +206,7 @@ class _EditorWhy(_Why):
             ):
                 continue
             through = replace(change, entity_id=state.entity_id)
-            if (acted := _acted_on(self.hass, run, through, self.traces)) is None:
+            if (acted := acted_on(self.hass, run, through, self.traces)) is None:
                 continue
             action, path = acted
             return {
@@ -219,13 +217,13 @@ class _EditorWhy(_Why):
         return {}
 
     @override
-    def _cause_link(self, cause: _Change | _Event) -> JsonObjectType:
+    def _cause_link(self, cause: Change | Event) -> JsonObjectType:
         """Return a cause as a link in the chain."""
         return {**super()._cause_link(cause), "when": _exactly(cause.when)}
 
     @staticmethod
     @override
-    def _trigger_end(run: _Run) -> JsonObjectType:
+    def _trigger_end(run: Run) -> JsonObjectType:
         """Return the end of a chain at an automation that started on its own."""
         return {
             "kind": "trigger",
@@ -234,7 +232,7 @@ class _EditorWhy(_Why):
         }
 
     @override
-    async def _person_end(self, context: _Context, user_id: str) -> JsonObjectType:
+    async def _person_end(self, context: Context, user_id: str) -> JsonObjectType:
         """Return the end of a chain at the user who asked, by their name."""
         end = await super()._person_end(context, user_id)
         user, person = end["user"], end["person"]
@@ -246,7 +244,7 @@ class _EditorWhy(_Why):
         }
 
 
-def _trigger_of_run(run: _Run) -> JsonObjectType | None:
+def _trigger_of_run(run: Run) -> JsonObjectType | None:
     """Return which trigger started a run, as far as its trace says."""
     trigger = run.trigger or {}
     path = next(
@@ -282,7 +280,7 @@ async def async_editor_why(
             # A moment from an answer is rounded, and the change it is of can
             # be a hair later on record.
             change = await why.async_first_change(
-                entity_id, None if when is None else when + _SAME_ROW
+                entity_id, None if when is None else when + SAME_ROW
             )
             chain, end = await why.async_follow(change)
     except WhyError as err:
@@ -304,7 +302,7 @@ async def async_editor_why(
     return answer
 
 
-class _EditorWhyNot(_AutomationsInWindow):
+class _EditorWhyNot(AutomationsInWindow):
     """Looks at one automation for itself, whatever it acts on."""
 
     @override
@@ -315,9 +313,9 @@ class _EditorWhyNot(_AutomationsInWindow):
         """
         return [
             trigger
-            for written in _triggers(automation)
+            for written in configured_triggers(automation)
             for trigger in (
-                _list(written["triggers"])
+                as_list(written["triggers"])
                 if set(written) == {"triggers"}
                 else [written]
             )
@@ -330,7 +328,7 @@ class _EditorWhyNot(_AutomationsInWindow):
     ) -> JsonObjectType:
         """Return what one stored run says, with what it saw."""
         found = super()._from_trace(extended, not_triggered=not_triggered)
-        steps = _steps(extended)
+        steps = steps_of(extended)
 
         if found["finding"] == "condition_said_no":
             return {**found, **_condition_that_failed(extended, steps)}
@@ -348,7 +346,7 @@ class _EditorWhyNot(_AutomationsInWindow):
         config: Any,
     ) -> JsonObjectType:
         """Return that it ran, and the condition its actions stopped at."""
-        return _finding(
+        return make_finding(
             "ran",
             "It ran.",
             {FROM_TRACE},
@@ -359,7 +357,7 @@ class _EditorWhyNot(_AutomationsInWindow):
         )
 
     @override
-    def _ran_without_trace(self, runs: list[_RecordedRun]) -> JsonObjectType:
+    def _ran_without_trace(self, runs: list[RecordedRun]) -> JsonObjectType:
         """Return the runs only the recorder saw, and the last of them."""
         return {
             **super()._ran_without_trace(runs),
@@ -369,7 +367,7 @@ class _EditorWhyNot(_AutomationsInWindow):
 
     @override
     def _never_triggered(
-        self, automation: Any, runs: list[_RecordedRun] | None, *, covered: bool
+        self, automation: Any, runs: list[RecordedRun] | None, *, covered: bool
     ) -> list[JsonObjectType]:
         """Return each trigger, where it is, and what it watched did."""
         [found] = super()._never_triggered(automation, runs, covered=covered)
@@ -378,7 +376,7 @@ class _EditorWhyNot(_AutomationsInWindow):
         found["triggers"] = [
             {
                 **shown(trigger),
-                "platform": _platform(trigger),
+                "platform": platform_of(trigger),
                 "path": f"trigger/{index}",
                 "enabled": trigger.get(CONF_ENABLED) is not False,
                 "watched": self._watched(trigger),
@@ -399,7 +397,7 @@ class _EditorWhyNot(_AutomationsInWindow):
             if history.before is None and summary["changes"]:
                 summary["changes"] -= 1
 
-            missed = _missed(
+            missed = missed_by_trigger(
                 trigger,
                 history.before,
                 [state for _when, state in history.distinct_changes()],
@@ -409,13 +407,13 @@ class _EditorWhyNot(_AutomationsInWindow):
                 summary["missed"] = missed
             summaries.append(_facts(summary))
 
-        if _platform(trigger) not in ("state", "numeric_state"):
+        if platform_of(trigger) not in ("state", "numeric_state"):
             return summaries
         return [
             *summaries,
             *(
                 {ATTR_ENTITY_ID: entity_id, "not_on_record": True}
-                for entity_id in _list(trigger.get(ATTR_ENTITY_ID))
+                for entity_id in as_list(trigger.get(ATTR_ENTITY_ID))
                 if entity_id not in self.histories
             ),
         ]
@@ -460,7 +458,7 @@ def _condition_that_failed(
     """
     said_no = _said_no(steps)
     config = extended.get("config") or {}
-    conditions = _list(config.get("conditions", config.get("condition")))
+    conditions = as_list(config.get("conditions", config.get("condition")))
     path, facts = "condition", None
     while (
         failed := next(
@@ -475,11 +473,11 @@ def _condition_that_failed(
         index, condition = failed
         path = f"{path}/{index}"
         facts = {"at_step": path, "condition": shown(condition)}
-        if (seen := _seen(condition, steps, path)) is not None:
+        if (seen := seen_in(condition, steps, path)) is not None:
             facts["seen"] = seen
         if not isinstance(condition, dict) or condition.get("condition") != "and":
             break
-        conditions = _list(condition.get("conditions"))
+        conditions = as_list(condition.get("conditions"))
         path = f"{path}/conditions"
     return facts or {}
 
@@ -561,7 +559,7 @@ async def _async_one_automation(
     for index, trace in enumerate(why_not.traces_of(automation)):
         if index and index % _TRACES_AT_ONCE == 0:
             await asyncio.sleep(0)
-        traces.append(_told(trace))
+        traces.append(read_trace(trace))
 
     row = why_not.analyze_traces(automation, traces)
     findings = sorted(
@@ -577,7 +575,7 @@ async def _async_one_automation(
     return {
         "item_id": automation.unique_id,
         "mode": config.get("mode", "single"),
-        "stored_traces": _stored_traces(automation),
+        "stored_traces": stored_traces(automation),
         "runs": row["runs_in_window"],
         "runs_incomplete": "runs_incomplete" in row,
         "findings": findings,

@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import EDIT_CATEGORY
 from ....editor.categories import edit_category
-from ....editor.session import EDIT_CATEGORY, editor_request
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

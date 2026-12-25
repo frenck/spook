@@ -12,7 +12,9 @@ export function registryTarget(
 ) {
   const node = source && "ref" in source ? source : undefined;
   const uri =
-    source && !("ref" in source) ? source : window.activeTextEditor?.document.uri;
+    source && !("ref" in source)
+      ? source
+      : window.activeTextEditor?.document.uri;
   const draft = !node && uri ? lookup(uri) : undefined;
   const ref = node?.ref ?? draft?.ref;
   if (

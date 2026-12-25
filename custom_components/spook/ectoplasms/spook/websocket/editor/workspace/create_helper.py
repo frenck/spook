@@ -10,8 +10,9 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......ui_helpers.managing import EntityIdTakenError
+from ....editor.capabilities import CREATE_HELPER
 from ....editor.helpers import async_create_helper, can_be_created
-from ....editor.session import CREATE_HELPER, editor_request
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

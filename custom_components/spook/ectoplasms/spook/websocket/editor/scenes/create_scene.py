@@ -1,8 +1,8 @@
 """Spook - Your homie."""
 
 from ......writing.managed_editor import SCENES
+from ....editor.capabilities import CREATE_SCENE
 from ....editor.documents import CreateCommand
-from ....editor.session import CREATE_SCENE
 
 
 # pylint: disable-next=too-few-public-methods

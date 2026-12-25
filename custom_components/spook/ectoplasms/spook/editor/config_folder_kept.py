@@ -24,7 +24,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util.hass_dict import HassKey
 
 from ....writing.config_folder import FolderRefusedError, is_folder
-from ....writing.config_folder_files import let_go, put_back
+from ....writing.config_folder_deleting import let_go, put_back
 from .config_folder import databases_of, open_home
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
     from ....writing.config_folder import Why
-    from ....writing.config_folder_files import Kept
+    from ....writing.config_folder_deleting import Kept
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -10,7 +10,8 @@ from homeassistant.components.websocket_api import ERR_NOT_FOUND
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......runs.editor_traces import async_run_ending
-from ....editor.session import RUN_ENDING, editor_request
+from ....editor.capabilities import RUN_ENDING
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

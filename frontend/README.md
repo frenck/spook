@@ -240,6 +240,8 @@ Two small files, one on each side:
   `custom_components/spook/base/websocket.py` for how.
 - Its twin in `shared/src/websocket/<name>.ts`: the shape of its answer, and
   a function that asks it with `callSpookCommand`. `info.ts` is the example.
+  A command only the extension for VS Code asks has no twin here: its client
+  is in `vscode/`.
 
 Import it by its path, `@spook/shared/websocket/<name>`. There is no index
 file to add it to.

@@ -18,8 +18,9 @@ from ......base.websocket import AbstractSpookWebSocketCommand
 from ......runs.loaded import loaded_config, loaded_entity, loaded_revision
 from ......runs.trace_runs import stored_traces
 from ......writing import config_writing
-from ....editor.session import RUN_NOW, editor_request
-from .dry_run import EDITORS, async_is_loaded, async_saved
+from ......writing.saved_version import CAN_RUN, async_is_loaded, async_saved
+from ....editor.capabilities import RUN_NOW
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -60,7 +61,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = RUN_NOW
     admin_only = True
     schema = {
-        vol.Required("kind"): vol.In(tuple(EDITORS)),
+        vol.Required("kind"): vol.In(tuple(CAN_RUN)),
         vol.Required("key"): vol.All(str, vol.Length(min=1)),
         # The version it is about. Any other one does not run.
         vol.Required("revision"): vol.All(str, vol.Length(min=1)),
@@ -83,7 +84,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         Not running it is an answer too, and no error: an error leaves open
         whether it ran.
         """
-        editor = EDITORS[msg["kind"]]
+        editor = CAN_RUN[msg["kind"]]
         with editor_request(hass, connection, msg["id"]) as check:
             check()
             context = connection.context(msg)

@@ -8,17 +8,16 @@ import voluptuous as vol
 
 from homeassistant.helpers import instance_id
 
-from .....base.websocket import AbstractSpookWebSocketCommand
 from ...editor.addresses import async_starts, own_addresses
-from ...editor.session import ADDRESSES, editor_request
+from ...editor.capabilities import ADDRESSES
+from ...editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Say who this home is to a negotiated administrator session."""
 
     command = ADDRESSES
@@ -29,23 +28,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Only answer about the one start that was asked for."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            home = await instance_id.async_get(hass)
-            starts = await async_starts(hass)
-            check()
-            result: dict[str, Any] = {
-                "id": home,
-                "start": starts.ids[-1],
-                "addresses": own_addresses(hass),
-            }
-            if "seen" in msg and starts.readable:
-                result["knows"] = msg["seen"] in starts.ids
-            connection.send_result(msg["id"], result)
+        home = await instance_id.async_get(hass)
+        starts = await async_starts(hass)
+
+        result: dict[str, Any] = {
+            "id": home,
+            "start": starts.ids[-1],
+            "addresses": own_addresses(hass),
+        }
+        if "seen" in msg and starts.readable:
+            result["knows"] = msg["seen"] in starts.ids
+        return result

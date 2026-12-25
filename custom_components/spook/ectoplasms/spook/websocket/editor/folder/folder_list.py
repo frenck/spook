@@ -9,8 +9,8 @@ import voluptuous as vol
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_folder import MAX_PATH, FolderRefusedError, Reason
 from ......writing.config_folder_files import MAX_LISTED, list_folder
+from ....editor.capabilities import FOLDER_LIST
 from ....editor.config_folder import folder_request, refusal
-from ....editor.session import FOLDER_LIST
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

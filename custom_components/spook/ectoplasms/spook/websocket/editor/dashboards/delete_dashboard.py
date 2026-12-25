@@ -1,8 +1,8 @@
 """Delete a managed dashboard by revision."""
 
 from ......dashboards.editor import DASHBOARDS
+from ....editor.capabilities import DELETE_DASHBOARD
 from ....editor.documents import DeleteCommand
-from ....editor.session import DELETE_DASHBOARD
 
 
 # pylint: disable-next=too-few-public-methods

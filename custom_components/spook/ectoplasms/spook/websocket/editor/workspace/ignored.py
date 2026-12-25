@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Any, Final, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import IGNORED
 from ....editor.ignored import KINDS, async_ignored
-from ....editor.session import IGNORED, editor_request
+from ....editor.session import editor_request
 from ....rules import async_set_up_rules
 
 if TYPE_CHECKING:

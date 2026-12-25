@@ -3,8 +3,8 @@
 import voluptuous as vol
 
 from ......dashboards.editor import DASHBOARDS
+from ....editor.capabilities import OPEN_DASHBOARD
 from ....editor.documents import OpenCommand
-from ....editor.session import OPEN_DASHBOARD
 
 
 # pylint: disable-next=too-few-public-methods

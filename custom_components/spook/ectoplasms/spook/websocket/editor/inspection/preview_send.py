@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import PREVIEW_SEND
 from ....editor.inspection import PAIR, async_preview_send
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     """Hand a message to the other side of a dashboard preview."""
 
-    command = "spook/editor/preview_send"
+    command = PREVIEW_SEND
     admin_only = True
     schema = {**PAIR, vol.Required("message"): dict}
 

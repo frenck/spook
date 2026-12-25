@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import secrets
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import callback
 from homeassistant.util.hass_dict import HassKey
@@ -48,13 +48,21 @@ def _active(hass: HomeAssistant) -> dict[str, _Listener]:
     return listeners
 
 
-def sessions(hass: HomeAssistant, user_id: str) -> list[str]:
+def _sessions(hass: HomeAssistant, user_id: str) -> list[str]:
     """List only the requesting administrator's active web editors."""
     return sorted(
         session
         for session, listener in _active(hass).items()
         if listener.user_id == user_id
     )
+
+
+def ticket_answer(hass: HomeAssistant, user_id: str, ticket: str) -> dict[str, Any]:
+    """Return a ticket, with the web editors it can go to when there are any."""
+    answer: dict[str, Any] = {"ticket": ticket}
+    if recipients := _sessions(hass, user_id):
+        answer["sessions"] = recipients
+    return answer
 
 
 @callback

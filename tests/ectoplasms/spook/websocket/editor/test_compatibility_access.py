@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from homeassistant.components.websocket_api import DOMAIN as WEBSOCKET_API_DOMAIN
+
+from custom_components.spook.const import SPOOK_PACKAGE, SPOOK_ROOT
 from tests.ectoplasms.spook.websocket.editor.requests import (
     ADDRESSES,
     DOCUMENT_CATEGORIES,
@@ -59,6 +63,43 @@ if TYPE_CHECKING:
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+EDITOR_COMMANDS = SPOOK_ROOT / "ectoplasms/spook/websocket/editor"
+
+
+async def test_every_command_is_for_administrators(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    editor_home: ConfigEntry,
+) -> None:
+    """Nobody else gets past the door of any command, also of one added later.
+
+    The commands come from the folder and not from a list, so nobody has to
+    remember to add one here.
+    """
+    _ = editor_home
+    commands = []
+    for file in sorted(EDITOR_COMMANDS.rglob("*.py")):
+        if file.name != "__init__.py":
+            module = ".".join(file.relative_to(SPOOK_ROOT).with_suffix("").parts)
+            command = import_module(f"{SPOOK_PACKAGE}.{module}").SpookWebSocketCommand
+            commands.append(command.command)
+    assert commands
+
+    # What a command wants to know does not matter here. Without its schema,
+    # each one takes a message that says nothing.
+    handlers = hass.data[WEBSOCKET_API_DOMAIN]
+    for name in commands:
+        handler, _schema = handlers[name]
+        handlers[name] = (handler, False)
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    answers = {name: await ask(client, {"type": name}) for name in commands}
+
+    assert {
+        name: answer.get("error", {}).get("code") for name, answer in answers.items()
+    } == dict.fromkeys(commands, "unauthorized")
 
 
 @pytest.mark.parametrize(

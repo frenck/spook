@@ -25,7 +25,9 @@ from homeassistant.core import Context
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.runs.why import WhyError, async_why, async_why_not
+from custom_components.spook.runs.investigation import WhyError
+from custom_components.spook.runs.why import async_why
+from custom_components.spook.runs.why_not import async_why_not
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (
     async_automations,

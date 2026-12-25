@@ -27,8 +27,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..house.integration_diagnostics import without_secrets
 from ..services import AbstractSpookEntityComponentService
+from .arguments import as_time
 from .trace_errors import safe_error_message
-from .why import as_time
 
 if TYPE_CHECKING:
     from homeassistant.components.trace.models import BaseTrace, TraceData

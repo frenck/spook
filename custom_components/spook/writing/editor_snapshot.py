@@ -11,11 +11,9 @@ from typing import TYPE_CHECKING, Any
 from ..dashboards.editor import DASHBOARDS
 from .config_writing import ConfigConflictError, ConfigStorageError, without_id
 from .managed_editor import (
-    AUTOMATIONS,
-    SCENES,
-    SCRIPTS,
     InvalidDraftError,
     NotEditableError,
+    editors,
 )
 
 if TYPE_CHECKING:
@@ -122,10 +120,7 @@ async def _matches_in_home(
 ) -> AsyncIterator[_File | None]:
     """Use only editable sources. A missing result marks an incomplete search."""
     candidate = _candidate(query) if query else None
-    editors = (
-        (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)
-    )
-    for editor in editors:
+    for editor in editors(include_scenes=include_scenes):
         try:
             entities = await editor.async_files(hass)
         except NotEditableError, ConfigStorageError:

@@ -8,17 +8,12 @@ import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_folder import MAX_PATH
-from ......writing.config_folder_files import (
-    Kept,
-    Seen,
-    copy,
-    delete,
-    make_folder,
-    rename,
-)
+from ......writing.config_folder_copying import copy
+from ......writing.config_folder_deleting import Kept, Seen, delete
+from ......writing.config_folder_files import make_folder, rename
+from ....editor.capabilities import FOLDER_CHANGE
 from ....editor.config_folder import folder_request
 from ....editor.config_folder_kept import async_keep, replacing
-from ....editor.session import FOLDER_CHANGE
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -19,9 +19,7 @@ from ....issues.exclusions import async_get_issue_owners
 from ....references.finding_places import find_place
 from ....writing.config_writing import ConfigConflictError, ConfigStorageError
 from ....writing.managed_editor import (
-    AUTOMATIONS,
-    SCENES,
-    SCRIPTS,
+    EDITORS,
     InvalidDraftError,
     NotEditableError,
 )
@@ -72,8 +70,6 @@ _TICKETS: HassKey[dict[str, _Ticket]] = HassKey("spook_editor_handoffs")
 _LIMIT: Final = 64
 _LIFETIME: Final = 60
 
-_EDITORS: Final = {"automation": AUTOMATIONS, "script": SCRIPTS, "scene": SCENES}
-
 
 async def saved_document(
     hass: HomeAssistant, kind: str, key: str
@@ -85,7 +81,7 @@ async def saved_document(
                 return None
             dashboard = await DASHBOARDS.async_open(hass, key)
             return SavedDocument(kind, key, key, dashboard.config)
-        if (editor := _EDITORS.get(kind)) is not None:
+        if (editor := EDITORS.get(kind)) is not None:
             files = await editor.async_files(hass)
             for entity_id, (stored_key, config) in files.items():
                 if stored_key == key:
@@ -110,7 +106,7 @@ async def saved_documents(
     """
     documents: dict[str, dict[str, str]] = {}
 
-    for kind, editor in _EDITORS.items():
+    for kind, editor in EDITORS.items():
         entity_ids = [item for item in ids if item.startswith(f"{kind}.")]
         if not entity_ids:
             continue

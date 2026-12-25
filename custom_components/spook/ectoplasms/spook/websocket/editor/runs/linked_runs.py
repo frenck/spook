@@ -8,14 +8,13 @@ import voluptuous as vol
 
 from homeassistant.components.trace.util import async_get_trace
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......runs.editor_traces import async_search, summary
-from ....editor.session import LINKED_RUNS, editor_request
+from ....editor.capabilities import LINKED_RUNS
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
@@ -82,7 +81,7 @@ async def _links(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Report callers and children recorded by Home Assistant."""
 
     command = LINKED_RUNS
@@ -95,15 +94,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Check the editor session before and after the search."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            result = await _links(hass, msg)
-            check()
-            connection.send_result(msg["id"], result)
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Search the retained runs."""
+        return await _links(hass, msg)

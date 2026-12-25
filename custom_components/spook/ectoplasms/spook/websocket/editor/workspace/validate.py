@@ -20,7 +20,8 @@ from ......dashboards.lifecycle import check_config
 from ......dry_run.devices import async_not_loaded
 from ......writing.config_views import async_check_config, draft_key
 from ......writing.editor_lint import editor_lint
-from ....editor.session import VALIDATE, editor_request
+from ....editor.capabilities import VALIDATE
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -9,8 +9,8 @@ import voluptuous as vol
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_folder import MAX_PATH
 from ......writing.config_folder_files import look
+from ....editor.capabilities import FOLDER_LOOK
 from ....editor.config_folder import folder_request
-from ....editor.session import FOLDER_LOOK
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

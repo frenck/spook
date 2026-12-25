@@ -13,7 +13,7 @@ from ....base.websocket import AbstractSpookWebSocketCommand
 from ....writing import config_writing
 from ....writing.last_writes import Writer, last_write, writing_as
 from ....writing.managed_editor import AUTOMATIONS, SCRIPTS, NotEditableError
-from .session import editor_request
+from .session import EditorCommand, editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -48,7 +48,7 @@ async def document_entry(
 
 
 # pylint: disable-next=too-few-public-methods
-class OpenCommand(AbstractSpookWebSocketCommand):
+class OpenCommand(EditorCommand):
     """Open one existing UI-managed document."""
 
     editor: ManagedEditor | DashboardEditor
@@ -58,21 +58,13 @@ class OpenCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Require a compatible editor on the authenticated connection."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            document = await self.editor.async_open(hass, msg[self.identifier])
-            check()
-            answer = {**asdict(document), "ownership": "managed"}
-            if (written := last_write(hass, document.revision)) is not None:
-                answer["written"] = asdict(written)
-            connection.send_result(msg["id"], answer)
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Return the document, and who wrote it last when Spook knows."""
+        document = await self.editor.async_open(hass, msg[self.identifier])
+        answer = {**asdict(document), "ownership": "managed"}
+        if (written := last_write(hass, document.revision)) is not None:
+            answer["written"] = asdict(written)
+        return answer
 
 
 # pylint: disable-next=too-few-public-methods

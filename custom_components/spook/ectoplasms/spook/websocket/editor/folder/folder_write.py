@@ -8,7 +8,8 @@ import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_folder import MAX_PATH
-from ......writing.config_folder_files import Kept, finish_draft, start_draft
+from ......writing.config_folder_drafts import finish_draft, start_draft
+from ....editor.capabilities import FOLDER_WRITE
 from ....editor.config_folder import (
     BASE64_PART,
     EXPECTED,
@@ -17,7 +18,6 @@ from ....editor.config_folder import (
     folder_request,
 )
 from ....editor.config_folder_kept import replacing
-from ....editor.session import FOLDER_WRITE
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from ......writing.config_folder import ConfigFolder
+    from ......writing.config_folder_deleting import Kept
 
 
 def _write(  # noqa: PLR0913 # pylint: disable=too-many-arguments

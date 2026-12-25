@@ -10,8 +10,9 @@ from homeassistant.helpers import config_validation as cv
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......icons.editor_icons import ICON_ID
+from ....editor.capabilities import CHANGE_ICON
 from ....editor.icons import change_icon
-from ....editor.session import CHANGE_ICON, editor_request
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

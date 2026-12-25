@@ -9,9 +9,9 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import HANDOFF
 from ....editor.handoff import finding_place, issue, saved_document
-from ....editor.session import HANDOFF
-from ....editor.web_handoff import sessions
+from ....editor.web_handoff import ticket_answer
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -56,7 +56,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             place = finding_place(hass, document, issue_id)
 
         token = issue(hass, connection.user.id, document, place)
-        result: dict[str, Any] = {"ticket": token}
-        if recipients := sessions(hass, connection.user.id):
-            result["sessions"] = recipients
-        connection.send_result(msg["id"], result)
+        connection.send_result(
+            msg["id"], ticket_answer(hass, connection.user.id, token)
+        )

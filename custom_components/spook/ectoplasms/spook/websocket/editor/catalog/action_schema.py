@@ -6,17 +6,16 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.input_schema import input_schema
-from ....editor.session import ACTION_SCHEMA, editor_request
+from ....editor.capabilities import ACTION_SCHEMA
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Describe the inputs of a registered action without calling it."""
 
     command = ACTION_SCHEMA
@@ -28,24 +27,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     }
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Resolve the action on the event loop and export its validator off it."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            domain, name = msg["action"].split(".")
-            service = hass.services.async_services_for_domain(domain).get(name)
+        domain, name = msg["action"].split(".")
+        service = hass.services.async_services_for_domain(domain).get(name)
+        if service is None or service.schema is None:
+            return {"schema": None}
+
+        schema = await hass.async_add_executor_job(input_schema, service.schema)
+        # Another one can have taken its place meanwhile.
+        if hass.services.async_services_for_domain(domain).get(name) is not service:
             schema = None
-            if service and service.schema is not None:
-                schema = await hass.async_add_executor_job(input_schema, service.schema)
-                check()
-                if (
-                    hass.services.async_services_for_domain(domain).get(name)
-                    is not service
-                ):
-                    schema = None
-            connection.send_result(msg["id"], {"schema": schema})
+        return {"schema": schema}

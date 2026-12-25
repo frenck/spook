@@ -453,3 +453,15 @@ class ManagedEditor:
 AUTOMATIONS: Final = ManagedEditor(config_writing.kind_of(AUTOMATION_DOMAIN))
 SCRIPTS: Final = ManagedEditor(config_writing.kind_of(SCRIPT_DOMAIN))
 SCENES: Final = ManagedEditor(config_writing.kind_of(SCENE_DOMAIN))
+
+# By the domain of what they edit.
+EDITORS: Final = {
+    AUTOMATION_DOMAIN: AUTOMATIONS,
+    SCRIPT_DOMAIN: SCRIPTS,
+    SCENE_DOMAIN: SCENES,
+}
+
+
+def editors(*, include_scenes: bool) -> tuple[ManagedEditor, ...]:
+    """Return the editors to list. Who knows no scenes does not ask for them."""
+    return (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)

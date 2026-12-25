@@ -1,8 +1,8 @@
 """Spook - Your homie."""
 
 from ......writing.managed_editor import SCRIPTS
+from ....editor.capabilities import DELETE_SCRIPT
 from ....editor.documents import DeleteCommand
-from ....editor.session import DELETE_SCRIPT
 
 
 # pylint: disable-next=too-few-public-methods

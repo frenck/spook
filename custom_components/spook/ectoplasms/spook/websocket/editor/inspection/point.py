@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import POINT
 from ....editor.inspection import PAIR, async_point
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ def _index(value: object) -> int:
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     """Send a selection to the other side of a paired session."""
 
-    command = "spook/editor/point"
+    command = POINT
     admin_only = True
     schema = {
         **PAIR,

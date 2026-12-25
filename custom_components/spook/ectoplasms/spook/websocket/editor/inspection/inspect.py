@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import INSPECT
 from ....editor.inspection import PAIR, async_inspect
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     """Pair this editor or browser with its peer."""
 
-    command = "spook/editor/inspect"
+    command = INSPECT
     admin_only = True
     schema = {**PAIR, vol.Optional("preview"): bool}
 

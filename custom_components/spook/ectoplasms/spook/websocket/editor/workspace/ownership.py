@@ -11,13 +11,12 @@ from homeassistant.const import CONF_PATH
 from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_writing import ConfigStorageError
-from ......writing.managed_editor import AUTOMATIONS, SCENES, SCRIPTS, NotEditableError
-from ....editor.session import OWNERSHIP, editor_request
+from ......writing.managed_editor import EDITORS, SCENES, NotEditableError
+from ....editor.capabilities import OWNERSHIP
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
     from ......writing.managed_editor import ManagedEditor
@@ -69,7 +68,7 @@ async def _ownership(
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """List ownership for a negotiated administrator session."""
 
     command = OWNERSHIP
@@ -77,29 +76,22 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {}
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Leave ownership unknown when the editor cannot verify its file."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            rows: list[dict[str, Any]] = []
-            for editor in (AUTOMATIONS, SCRIPTS, SCENES):
-                with suppress(NotEditableError, ConfigStorageError):
-                    rows.extend(await _ownership(hass, editor))
-            entities = er.async_get(hass)
-            labels = lr.async_get(hass)
-            for row in rows:
-                if entry := entities.async_get(row["entity_id"]):
-                    names = sorted(
-                        label.name
-                        for key in entry.labels
-                        if (label := labels.async_get_label(key))
-                    )
-                    if names:
-                        row["labels"] = names
-            check()
-            connection.send_result(msg["id"], rows)
+        rows: list[dict[str, Any]] = []
+        for editor in EDITORS.values():
+            with suppress(NotEditableError, ConfigStorageError):
+                rows.extend(await _ownership(hass, editor))
+
+        entities = er.async_get(hass)
+        labels = lr.async_get(hass)
+        for row in rows:
+            if entry := entities.async_get(row["entity_id"]):
+                names = sorted(
+                    label.name
+                    for key in entry.labels
+                    if (label := labels.async_get_label(key))
+                )
+                if names:
+                    row["labels"] = names
+        return rows

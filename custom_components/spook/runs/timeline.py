@@ -49,7 +49,7 @@ from ..recorder_database.questions import (
     recorder_can_answer,
     recorder_stopped,
 )
-from .why import DEFAULT_WINDOW, as_time
+from .arguments import DEFAULT_WINDOW, as_time
 
 if TYPE_CHECKING:
     from collections.abc import Callable

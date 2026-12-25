@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, Final, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import HANDOFF_TEMPLATE
 from ....editor.handoff import issue_template
-from ....editor.session import HANDOFF_TEMPLATE
-from ....editor.web_handoff import sessions
+from ....editor.web_handoff import ticket_answer
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -43,7 +43,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Return only an opaque ticket, never the text."""
         token = issue_template(hass, connection.user.id, msg["template"])
-        result: dict[str, Any] = {"ticket": token}
-        if recipients := sessions(hass, connection.user.id):
-            result["sessions"] = recipients
-        connection.send_result(msg["id"], result)
+        connection.send_result(
+            msg["id"], ticket_answer(hass, connection.user.id, token)
+        )

@@ -27,7 +27,8 @@ from ......base.websocket import (
     async_end_with_spook,
 )
 from ......const import DOMAIN
-from ....editor.session import DEBUG_SCOPE, current_session, editor_request
+from ....editor.capabilities import DEBUG_SCOPE
+from ....editor.session import current_session, editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

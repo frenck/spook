@@ -452,7 +452,7 @@ async def test_a_question_that_takes_too_long(hass: HomeAssistant) -> None:
 
     with (
         patch.object(editor_why, "ANSWERS_WITHIN", 0.01),
-        patch("custom_components.spook.runs.why._async_traces", _never),
+        patch("custom_components.spook.runs.investigation._async_traces", _never),
     ):
         assert (await async_editor_why(hass, _HALL, None))["problem"] == "too_slow"
         answer = await async_editor_why_not(hass, _AUTOMATION)

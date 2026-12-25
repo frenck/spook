@@ -16,12 +16,9 @@ from homeassistant.util.hass_dict import HassKey
 from ......base.websocket import AbstractSpookWebSocketCommand, async_end_with_spook
 from ......const import DOMAIN
 from ......writing.config_folder import MAX_PATH, FolderRefusedError, Reason
-from ......writing.config_folder_files import (
-    MAX_FILE,
-    Kept,
-    finish_draft,
-    start_draft,
-)
+from ......writing.config_folder_drafts import finish_draft, start_draft
+from ......writing.config_folder_files import MAX_FILE
+from ....editor.capabilities import FOLDER_UPLOAD
 from ....editor.config_folder import (
     BASE64_PART,
     EXPECTED,
@@ -30,14 +27,14 @@ from ....editor.config_folder import (
     folder_request,
 )
 from ....editor.config_folder_kept import async_put_back, async_take_kept
-from ....editor.session import FOLDER_UPLOAD
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
     from ......writing.config_folder import ConfigFolder
-    from ......writing.config_folder_files import Draft
+    from ......writing.config_folder_deleting import Kept
+    from ......writing.config_folder_drafts import Draft
     from ....editor.config_folder import FolderAccess
 
 # How many files can be on their way into one home at the same time.

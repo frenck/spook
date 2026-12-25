@@ -7,30 +7,24 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ......base.websocket import AbstractSpookWebSocketCommand
 from ......dashboards.editor import DASHBOARDS
 from ......writing.config_writing import ConfigConflictError, ConfigStorageError
 from ......writing.managed_editor import (
-    AUTOMATIONS,
-    SCENES,
-    SCRIPTS,
     InvalidDraftError,
     NotEditableError,
+    editors,
 )
-from ....editor.session import FILES, editor_request
+from ....editor.capabilities import FILES
+from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
-    from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
 
 async def _files(hass: HomeAssistant, *, include_scenes: bool) -> list[dict[str, str]]:
     """Return addresses only. Opening a file reads its latest saved revision."""
     files: list[dict[str, str]] = []
-    editors = (
-        (AUTOMATIONS, SCRIPTS, SCENES) if include_scenes else (AUTOMATIONS, SCRIPTS)
-    )
-    for editor in editors:
+    for editor in editors(include_scenes=include_scenes):
         # One unreadable file must not hide the documents of the others. Say so:
         # an editor would take documents that are gone from the list as deleted.
         try:
@@ -54,7 +48,7 @@ async def _files(hass: HomeAssistant, *, include_scenes: bool) -> list[dict[str,
 
 
 # pylint: disable-next=too-few-public-methods
-class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+class SpookWebSocketCommand(EditorCommand):
     """Expose the managed file index to a negotiated administrator session."""
 
     command = FILES
@@ -62,15 +56,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     schema = {vol.Optional("include_scenes", default=False): bool}
 
     @override
-    async def async_handle(
-        self,
-        hass: HomeAssistant,
-        connection: ActiveConnection,
-        msg: dict[str, Any],
-    ) -> None:
-        """Recheck the session after reading the editor files."""
-        with editor_request(hass, connection, msg["id"]) as check:
-            check()
-            files = await _files(hass, include_scenes=msg["include_scenes"])
-            check()
-            connection.send_result(msg["id"], files)
+    async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+        """Read the index of the editor files."""
+        return await _files(hass, include_scenes=msg["include_scenes"])

@@ -9,8 +9,9 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.capabilities import CHANGE_CATEGORY
 from ....editor.categories import change_category
-from ....editor.session import CHANGE_CATEGORY, editor_request
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

@@ -22,6 +22,7 @@ _SPOOK = Path(dry_run.__file__).parent.parent
 _USES = [
     *sorted((_SPOOK / "dry_run").glob("*.py")),
     _SPOOK / "ectoplasms/spook/websocket/editor/runs/dry_run.py",
+    _SPOOK / "writing/saved_version.py",
 ]
 
 

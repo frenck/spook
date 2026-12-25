@@ -18,7 +18,12 @@ import pytest
 
 from homeassistant.exceptions import Unauthorized
 
-from custom_components.spook.writing import config_folder_files
+from custom_components.spook.writing import (
+    config_folder_copying,
+    config_folder_deleting,
+    config_folder_drafts,
+    config_folder_files,
+)
 from custom_components.spook.writing.config_folder import (
     MAX_NAME_BYTES,
     ConfigFolder,
@@ -28,22 +33,26 @@ from custom_components.spook.writing.config_folder import (
     database_rules,
     open_folder,
 )
-from custom_components.spook.writing.config_folder_files import (
-    MAX_FILE,
+from custom_components.spook.writing.config_folder_copying import copy
+from custom_components.spook.writing.config_folder_deleting import (
     Kept,
     Seen,
-    copy,
     delete,
-    finish_draft,
     let_go,
+    put_back,
+)
+from custom_components.spook.writing.config_folder_drafts import (
+    finish_draft,
+    start_draft,
+)
+from custom_components.spook.writing.config_folder_files import (
+    MAX_FILE,
     list_folder,
     look,
     make_folder,
     marker_of_text,
-    put_back,
     read_part,
     rename,
-    start_draft,
 )
 
 from .config_folder_home import CLOSED_FILES, SIGN_IN, everything, fill, names_in, write
@@ -619,14 +628,14 @@ def test_limits(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     free = os.statvfs(home)
     available = free.f_bavail * free.f_frsize
-    monkeypatch.setattr(config_folder_files, "KEEP_FREE", available)
+    monkeypatch.setattr(config_folder_drafts, "KEEP_FREE", available)
     with open_folder(home) as folder, pytest.raises(FolderRefusedError) as caught:
         start_draft(folder, "new.txt", 2 * 1024 * 1024)
     assert caught.value.reason is Reason.NO_SPACE
 
     # A small change still fits: it can be the one that makes room.
     do(home, save, "new.txt", "x", None)
-    monkeypatch.setattr(config_folder_files, "KEEP_FREE_FOR_SMALL", 2 * available)
+    monkeypatch.setattr(config_folder_drafts, "KEEP_FREE_FOR_SMALL", 2 * available)
     assert refused(home, save, "newer.txt", "x", None) is Reason.NO_SPACE
     assert refused(home, copy, "new.txt", "copy", allowed) is Reason.NO_SPACE
 
@@ -642,7 +651,7 @@ def test_copy_limits(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A copy has an end as well."""
     for number in range(5):
         write(home / "many" / str(number), "x")
-    monkeypatch.setattr(config_folder_files, "MAX_COPIED", 3)
+    monkeypatch.setattr(config_folder_copying, "MAX_COPIED", 3)
     assert refused(home, copy, "many", "more", allowed) is Reason.TOO_LARGE
 
     # Folders with nothing in them count too: each one is made.
@@ -653,7 +662,7 @@ def test_copy_limits(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     do(home, copy, "folders", "more", allowed)
     assert names_in(home / "more") == ["0", "1", "2"]
 
-    monkeypatch.setattr(config_folder_files, "MAX_FILE", 0)
+    monkeypatch.setattr(config_folder_copying, "MAX_FILE", 0)
     assert refused(home, copy, "many/1", "one", allowed) is Reason.TOO_LARGE
 
 
@@ -679,7 +688,7 @@ def test_left_behind(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert all(path.exists() for path in (old, young, folder))
 
     now = time.time() + 2 * ONE_DAY
-    monkeypatch.setattr(config_folder_files.time, "time", lambda: now)
+    monkeypatch.setattr(config_folder_deleting.time, "time", lambda: now)
     os.utime(young, (now, now))
     do(home, save, "packages/newer.yaml", "x", None)
     assert (old.exists(), young.exists(), folder.exists()) == (False, True, False)
@@ -883,7 +892,7 @@ def test_put_back_not_at_all(home: Path, monkeypatch: pytest.MonkeyPatch) -> Non
             put_back(kept)
 
     later = time.time() + 30 * ONE_DAY
-    monkeypatch.setattr(config_folder_files.time, "time", lambda: later)
+    monkeypatch.setattr(config_folder_deleting.time, "time", lambda: later)
     do(home, save, "packages/new.yaml", "x", None)
     assert left_in(home / "packages") == [kept.temporary]
     put_back(kept)

@@ -12,7 +12,8 @@ from homeassistant.helpers import config_validation as cv
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......runs.editor_traces import async_recent_runs
 from ......writing.config_writing import entity_id_of, kind_of
-from ....editor.session import RECENT_RUNS, editor_request
+from ....editor.capabilities import RECENT_RUNS
+from ....editor.session import editor_request
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection

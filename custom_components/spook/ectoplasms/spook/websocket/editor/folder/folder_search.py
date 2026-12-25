@@ -8,8 +8,8 @@ import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ......writing.config_folder_search import search
+from ....editor.capabilities import FOLDER_SEARCH
 from ....editor.config_folder import folder_request
-from ....editor.session import FOLDER_SEARCH
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
