@@ -27,6 +27,9 @@ export type FolderResults = {
 export const searchesFolder = (remote: Remote) =>
   remote.client.result.capabilities.includes("editor.folder");
 
+// The list has room for this many out of one open file.
+const mostOpen = 50;
+
 const isBelow = (folders: string[], path: string) =>
   folders.some((folder) => path.toLowerCase().startsWith(folder + "/"));
 
@@ -38,6 +41,7 @@ function openMatches(
   skip: string[],
 ) {
   const found = new Map<string, FolderMatch[]>();
+  let cut = false;
   for (const doc of workspace.textDocuments) {
     if (!doc.isDirty || doc.isClosed) continue;
     const place = configurationHome(context, doc.uri);
@@ -45,15 +49,15 @@ function openMatches(
 
     const path = doc.uri.path.slice(place.root.path.length + 1);
     if (isBelow(skip, path)) continue;
+    // One more than fits, to know whether something is left out.
+    const matches = textMatches(doc.getText(), query, mostOpen + 1);
+    if (matches.length > mostOpen) cut = true;
     found.set(
       path,
-      textMatches(doc.getText(), query, 50).map((match) => ({
-        path,
-        ...match,
-      })),
+      matches.slice(0, mostOpen).map((match) => ({ path, ...match })),
     );
   }
-  return found;
+  return { found, cut };
 }
 
 export async function searchConfigurationFolder(
@@ -67,10 +71,10 @@ export async function searchConfigurationFolder(
     const open = openMatches(context, remote.home, query, skip);
     return {
       matches: [
-        ...[...open.values()].flat(),
-        ...matches.filter(({ path }) => !open.has(path)),
+        ...[...open.found.values()].flat(),
+        ...matches.filter(({ path }) => !open.found.has(path)),
       ],
-      cut,
+      cut: cut || open.cut,
       unread,
     };
   } catch {

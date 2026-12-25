@@ -40,9 +40,14 @@ export function buildCalls(
     group.push(item);
     files.set(item.path, group);
   }
-  for (const [path, owners] of files) {
+  const byStart = (a: { start: number }, b: { start: number }) =>
+    a.start - b.start;
+  for (const [path, group] of files) {
+    // Both come in the order of the integrations, and packages after the rest,
+    // wherever they are in the file.
+    const owners = [...group].sort(byStart);
     let i = 0;
-    for (const link of links(path)) {
+    for (const link of [...links(path)].sort(byStart)) {
       if (link.entity) targets.add(link.id);
       if (!link.invokes) continue;
       while (i < owners.length && owners[i].end <= link.start) i++;

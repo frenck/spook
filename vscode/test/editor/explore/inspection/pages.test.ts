@@ -399,8 +399,12 @@ test("history keeps rapid transitions during and after a Recorder request withou
     ],
   });
   await wait(0);
+  // What uses the entity answers on the same page, in its own time.
   const states = () =>
-    tab.messages.at(-1)?.history?.items.map((item) => item.state);
+    tab.messages
+      .filter((message) => message.history)
+      .at(-1)
+      ?.history?.items.map((item) => item.state);
   assert.deepEqual(states(), ["85", "86", "85", "87", "85"]);
   change("86", 5);
   change("85", 6);

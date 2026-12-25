@@ -14,6 +14,7 @@ export function evidenceRanges(
   kind: DocumentKind,
   text: string,
   target: Focus,
+  scriptAction?: string | null,
 ): EvidenceRange[] {
   if (kind === "scene" && target.kind === "entity") {
     const doc = parseDocument(text, { logLevel: "error" });
@@ -31,21 +32,26 @@ export function evidenceRanges(
     }
     return [];
   }
-  const found =
+  const found: (EvidenceRange & { id: string; call?: true })[] | undefined =
     target.kind === "entity"
-      ? entityUses(text, kind)?.map(({ id, start }) => ({
+      ? entityUses(text, kind)?.map(({ id, start, call }) => ({
           id,
           start,
           end: start + id.length,
+          call,
         }))
       : scanTargets(text, kind, true)?.filter(({ kind }) => kind === "device");
   if (!found) return [];
 
+  // A script that was renamed is still called by its key. Another script can
+  // have the entity ID as its key by now.
+  const called = scriptAction === undefined ? target.id : scriptAction;
   const ranges = new Map<number, EvidenceRange>();
-  for (const { id, start, end } of found) {
+  for (const { id, start, end, call } of found) {
     // The readers already check this, but a range that does not cover the ID
     // itself would point the user at the wrong text.
-    if (id !== target.id || text.slice(start, end) !== id) continue;
+    if (id !== (call ? called : target.id) || text.slice(start, end) !== id)
+      continue;
     ranges.set(start, { start, end });
   }
 

@@ -174,7 +174,8 @@ test("colors and script names use the file that is parsed already", () => {
   const cursor = text.indexOf("script.") + "script.".length;
   parsed.length = 0;
 
-  assert.equal(scriptPosition(doc, "automation", cursor)?.kind, "action");
+  const parts = documentSections(doc, "automation");
+  assert.equal(scriptPosition(text, parts, cursor)?.kind, "action");
   assert.equal(colorValues(doc, "automation").length, 1);
   // Only the automation at the cursor is read again, to see what fits there.
   assert.ok(!parsed.includes(text));

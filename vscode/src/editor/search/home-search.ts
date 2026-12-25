@@ -13,6 +13,7 @@ import type { LocalDraft } from "../drafts/restore.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import { render, type DocumentRef } from "../drafts/draft.ts";
+import { directScript } from "../scripts/identities.ts";
 import {
   match,
   referenceMatches,
@@ -91,6 +92,28 @@ export function overlayFiles(saved: SearchFile[], open: SearchFile[]) {
   const files = new Map(saved.map((file) => [identity(file), file]));
   for (const file of open) files.set(identity(file), file);
   return [...files.values()];
+}
+
+// A renamed script keeps its key in the actions that call it, so its saved uses
+// are behind two spellings.
+export async function savedUses(
+  remote: Remote,
+  id: string,
+  scriptAction?: string | null,
+  includeScenes = false,
+) {
+  const queries =
+    scriptAction && scriptAction !== id ? [id, scriptAction] : [id];
+  const found = await Promise.all(
+    queries.map((query) => savedFiles(remote, query, includeScenes)),
+  );
+  return {
+    files: overlayFiles(
+      found.flatMap(({ files }) => files),
+      [],
+    ),
+    truncated: found.some(({ truncated }) => truncated),
+  };
 }
 
 function* actionSlots(root: YAMLMap, dashboard: boolean) {
@@ -204,11 +227,14 @@ export async function deletionImpact(
   key: string,
 ) {
   const { query, mode } = documentQuery(ref);
-  const saved = await savedFiles(remote, query);
+  const called = "script." + key;
+  const action =
+    ref.kind !== "script" ? undefined : directScript(called) ? called : null;
+  const saved = await savedUses(remote, query, action);
   saved.files = saved.files.filter(
     (file) => file.key !== key || file.ref.kind !== ref.kind,
   );
-  const result = searchFiles(saved, [], query, mode);
+  const result = searchFiles(saved, [], query, mode, 500, action);
   const ids = [...new Set(result.hits.map((hit) => hit.file.ref.id))];
   const detail = ids.length
     ? t(

@@ -613,6 +613,16 @@ test("pinning holds one document while the editor moves on", async (t) => {
   assert.equal(h.find("light.porch"), undefined);
 });
 
+test("a percent in the name of a file is just that", async (t) => {
+  const h = host(t);
+  const doc = document("/config/100% of 20%25.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  h.registered.get("spook.pinOutline")!();
+  assert.equal(h.tree.description, "100% of 20%25.yaml · Pinned");
+});
+
 test("pinned navigation opens the pinned document, not the active one", async (t) => {
   const h = host(t);
   const first = document("/config/first.yaml");

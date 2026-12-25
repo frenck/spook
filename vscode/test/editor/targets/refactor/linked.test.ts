@@ -26,6 +26,8 @@ const { configurationProjects } =
   await import("../../../../src/editor/configuration/workspace.ts");
 const { linkedFiles } =
   await import("../../../../src/editor/targets/refactor/linked.ts");
+const { planChanges } =
+  await import("../../../../src/editor/targets/refactor/plan.ts");
 hooks.deregister();
 
 function host() {
@@ -77,7 +79,15 @@ function host() {
       () => true,
       () => cancelled,
     );
-  return { scan, reads, unlink: () => (linked = false), projects, root, uri };
+  return {
+    files,
+    scan,
+    reads,
+    unlink: () => (linked = false),
+    projects,
+    root,
+    uri,
+  };
 }
 
 test("reads only linked sources, preferring unsaved YAML", async () => {
@@ -86,9 +96,9 @@ test("reads only linked sources, preferring unsaved YAML", async () => {
   assert.deepEqual(
     files.map(({ label, kind }) => [label, kind]),
     [
-      ["configuration.yaml", { domain: undefined }],
-      ["rules.yaml", { domain: "automation" }],
-      ["scripts.yaml", { domain: "script" }],
+      ["configuration.yaml", { domain: undefined, area: "root" }],
+      ["rules.yaml", { domain: "automation", area: "automation" }],
+      ["scripts.yaml", { domain: "script", area: "script" }],
       ["wall.yaml", "dashboard"],
     ],
   );
@@ -102,6 +112,33 @@ test("reads only linked sources, preferring unsaved YAML", async () => {
     files.some((file) => file.current()),
     false,
   );
+});
+
+test("included packages and templates are part of the configuration too", async () => {
+  const { scan, files } = host();
+  Object.assign(files, {
+    "configuration.yaml":
+      "homeassistant: {packages: !include packages.yaml}\ntemplate: !include templates.yaml\nsensor: !include sensors.yaml",
+    "packages.yaml":
+      "hall:\n  automation:\n    - triggers:\n        - trigger: state\n          entity_id: light.old\n",
+    "templates.yaml":
+      "- triggers:\n    - trigger: state\n      entity_id: light.old\n  sensor: []\n",
+    "sensors.yaml": "- entity_id: light.old\n",
+  });
+  const found = (await scan()).files;
+  const change = (label: string) => {
+    const file = found.find((file) => file.label === label);
+    const ref = { kind: "entity" as const, id: "light.old", start: 0, end: 0 };
+    return (
+      file &&
+      planChanges(file, ref, "light.new")?.map(({ start, end }) =>
+        file.text.slice(start, end),
+      )
+    );
+  };
+  assert.deepEqual(change("packages.yaml"), ["light.old"]);
+  assert.deepEqual(change("templates.yaml"), ["light.old"]);
+  assert.equal(change("sensors.yaml"), undefined);
 });
 
 test("respects cancellation, workspace trust and project changes", async () => {

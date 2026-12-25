@@ -3,10 +3,18 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { CodeAction } from "vscode";
+import {
+  documentSections,
+  type Section,
+} from "../../../src/editor/configuration/sections.ts";
+import { templateFlows } from "../../../src/editor/configuration/template-flows.ts";
 import type { OfferHelper } from "../../../src/editor/helpers/create.ts";
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { EntityRenames } from "../../../src/editor/targets/target-health.ts";
-import { targetReferences } from "../../../src/editor/targets/target-references.ts";
+import {
+  configurationTargets,
+  targetReferences,
+} from "../../../src/editor/targets/target-references.ts";
 import { templateEntityReferences } from "../../../src/editor/targets/template-references.ts";
 
 const stub =
@@ -57,6 +65,7 @@ async function fixture(
   renamed: boolean,
   triggerKind: number,
   offerHelper?: OfferHelper,
+  parts?: Section[],
 ) {
   const start = text.indexOf("light.old");
   const source = { current: true };
@@ -103,7 +112,9 @@ async function fixture(
       kind: uri === managed ? "script" : { domain: "script" },
       current: () => source.current,
       templates: templateEntityReferences(text, "script"),
-      refs: targetReferences(text, "script"),
+      refs: parts
+        ? configurationTargets(parts)
+        : targetReferences(text, "script"),
     }),
     () => renames,
     offerHelper,
@@ -229,6 +240,54 @@ test("explicit missing target fixes offer review of one picked occurrence alongs
   }
 });
 
+const reused = `sequence:
+  - action: light.turn_on
+    target: &lamps
+      entity_id: light.old
+  - action: light.turn_off
+    target: *lamps
+  - action: light.toggle
+    target:
+      entity_id: [light.old, light.old]
+`;
+
+test("a fix inside an anchor would change every alias of it, so it is refused", async () => {
+  for (const uri of [managed, linked]) {
+    const host = await fixture(reused, uri, true, Invoke);
+    const warned: string[] = [];
+    window.showWarningMessage = (message: string) => warned.push(message);
+    for (const action of host.actions.slice(0, 2)) {
+      assert.match(action.title, /light\.old/);
+      const { command, arguments: given } = action.command!;
+      await commands[command](...given!);
+    }
+    assert.deepEqual(
+      warned,
+      Array(2).fill("Edit anchored or tagged YAML manually."),
+    );
+    assert.deepEqual(host.applied, []);
+  }
+});
+
+test("replacing every occurrence leaves the ones inside an anchor", async () => {
+  // The anchored one is last here, so the fix is about the others.
+  const [head, ...steps] = reused.split(/^(?=  - )/m);
+  const text = head + [steps[2], steps[0], steps[1]].join("");
+  const host = await fixture(text, linked, false, Invoke);
+  const all = host.actions.find(({ title }) => title.includes("all"));
+  assert.equal(
+    all?.title,
+    "Review replacing all 2 occurrences of light.old in this file…",
+  );
+  window.showQuickPick = (items: { id: string }[]) =>
+    items.find(({ id }) => id === "light.new");
+  await host.execute(all);
+  assert.deepEqual(
+    host.applied.map((edit) => (edit as { start: number }).start),
+    [...text.matchAll(/light\.old/g)].slice(0, 2).map(({ index }) => index),
+  );
+});
+
 test("creating a helper is first only when nothing looks like it", async () => {
   const title = "Create This Helper…";
   const offered: unknown[] = [];
@@ -274,6 +333,27 @@ test("the preferred rename fix replaces only the selected literal", async () => 
   assert.deepEqual(applied, [
     { uri: managed, start, end: start + "light.old".length, text: "light.new" },
   ]);
+});
+
+test("a fix works wherever the problem was found, also in packages and templates", async () => {
+  const flow =
+    "triggers:\n      - trigger: state\n        entity_id: light.old\n";
+  const document = (text: string) => ({ version: 1, getText: () => text });
+  const packages = "hall:\n  automation:\n    - alias: Hall\n      " + flow;
+  const templates = "template:\n  - sensor: []\n    " + flow;
+  for (const [text, parts] of [
+    [packages, documentSections(document(packages), "packages")],
+    [templates, templateFlows(document(templates), "root")],
+  ] as const) {
+    const host = await fixture(text, linked, true, Automatic, undefined, [
+      ...parts,
+    ]);
+    await host.execute(host.actions[0]);
+    const start = text.indexOf("light.old");
+    assert.deepEqual(host.applied, [
+      { uri: linked, start, end: start + 9, text: "light.new" },
+    ]);
+  }
 });
 
 test("a changed redirect cancels the fix even if both destinations exist", async () => {

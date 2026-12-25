@@ -11,7 +11,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import type { Draft } from "../drafts/draft.ts";
+import type { Draft, DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { OfferHelper } from "../helpers/create.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
@@ -21,12 +21,18 @@ import {
   targetIssues,
   type TargetIssue,
 } from "./target-health.ts";
-import { templateEntityReferences } from "./template-references.ts";
+import {
+  configurationTemplates,
+  templateEntityReferences,
+} from "./template-references.ts";
 import { registerTargetFixes } from "./target-fixes.ts";
 import { missingIn, sayMissing } from "./ignore/missing.ts";
 import { yamlSelector } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
-import { configurationYaml } from "../configuration/sections.ts";
+import {
+  cachedAnalysis,
+  configurationYaml,
+} from "../configuration/sections.ts";
 import {
   calmProblems,
   sortedProblems,
@@ -37,6 +43,16 @@ import {
   targetReferences,
   type TargetReference,
 } from "./target-references.ts";
+
+// Every hover, check and light bulb on the same text asks for these.
+const targetsIn = cachedAnalysis((doc, kind) =>
+  targetReferences(doc.getText(), kind as DocumentKind),
+);
+const templatesIn = cachedAnalysis((doc, kind) =>
+  kind === "automation" || kind === "script"
+    ? templateEntityReferences(doc.getText(), kind)
+    : [],
+);
 
 export function registerTargetProblems(
   context: ExtensionContext,
@@ -107,6 +123,8 @@ export function registerTargetProblems(
     const { shown, quiet } = sortedProblems(uri);
     return quiet.some(about) && !shown.some(about);
   }
+  // Not everybody who asks needs the references, and finding them reads all of
+  // the text.
   async function resolve(doc: TextDocument) {
     const ignored = (ref: Pick<TargetReference, "kind" | "id">) =>
       isIgnored(doc.uri, ref);
@@ -121,18 +139,16 @@ export function registerTargetProblems(
           ? ("dashboard" as const)
           : { domain: source.domain },
         sections: source.sections,
-        templates: source.dashboard
-          ? []
-          : source.sections.flatMap(({ text, start, kind }) =>
-              templateEntityReferences(text, kind).map((ref) => ({
-                ...ref,
-                start: start + ref.start,
-                end: start + ref.end,
-              })),
-            ),
-        refs: source.dashboard
-          ? targetReferences(doc.getText(), "dashboard")
-          : configurationTargets(source.sections),
+        get templates() {
+          return source.dashboard
+            ? []
+            : configurationTemplates(source.sections);
+        },
+        get refs() {
+          return source.dashboard
+            ? targetsIn(doc, "dashboard")
+            : configurationTargets(source.sections);
+        },
       };
     }
     const draft = lookup(doc.uri);
@@ -143,11 +159,12 @@ export function registerTargetProblems(
       data,
       ignored,
       kind: draft.kind,
-      templates:
-        draft.kind === "dashboard" || draft.kind === "scene"
-          ? []
-          : templateEntityReferences(doc.getText(), draft.kind),
-      refs: targetReferences(doc.getText(), draft.kind),
+      get templates() {
+        return templatesIn(doc, draft.kind);
+      },
+      get refs() {
+        return targetsIn(doc, draft.kind);
+      },
       busy: () => draft.busy || !!draft.accessIssue,
       current: () =>
         !doc.isClosed &&

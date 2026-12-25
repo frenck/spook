@@ -87,3 +87,33 @@ test("goes to the place where it is used, wherever that is now", async () => {
   assert.equal(host.said.length, 2);
   assert.equal(host.shown.length, 2);
 });
+
+test("the draft of another home with the same key is not the one", async () => {
+  host.shown.length = 0;
+  const draft = (uri: string, home: string) => ({
+    uri,
+    draft: { home, key: "one", kind: "automation" },
+    getText: () => "alias: One\n",
+    positionAt: (at: number) => at,
+  });
+  const drafts = [draft("draft of a", "a"), draft("draft of b", "b")];
+  host.workspace.textDocuments.push(...drafts);
+  const state = { home: "b" as string | undefined };
+  const open = userOpener({
+    current: () => (state.home ? { home: state.home } : undefined) as Remote,
+    away: () => (state.home ? undefined : { home: "a" }) as never,
+    lookup: (uri) =>
+      drafts.find((doc) => doc.uri === (uri as never))?.draft as never,
+    openReference: async () => assert.fail("it is open already"),
+    openLoaded: async () => {},
+  });
+
+  await open(inHome, target);
+  state.home = undefined;
+  await open(inHome, target);
+  assert.deepEqual(
+    host.shown.map(([uri]: [string]) => uri),
+    ["draft of b", "draft of a"],
+  );
+  host.workspace.textDocuments.length = 0;
+});

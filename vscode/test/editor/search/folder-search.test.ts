@@ -40,6 +40,19 @@ test("the home searches its files, and unsaved text here counts instead of the f
   assert.equal(result.failed, undefined);
 });
 
+test("an unsaved file with more than fits says so", async () => {
+  const server = fakeHome({ "b.yaml": "lamp: on\n" });
+  server.answers.search = () => ({ matches: [], cut: false, unread: 0 });
+  for (const count of [0, 50, 51]) {
+    const view = openWindow(server);
+    view.open("b.yaml", "lamp\n".repeat(count), true);
+    const { context, remote } = view;
+    const result = await searchConfigurationFolder(context, remote, "lamp", []);
+    assert.equal(result.matches.length, Math.min(count, 50));
+    assert.equal(result.cut, count > 50);
+  }
+});
+
 test("a folder that is left out stays out, also with unsaved text in it", async () => {
   const server = fakeHome({ "www/a.js": "lamp\n" });
   const view = openWindow(server);

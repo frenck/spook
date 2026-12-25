@@ -1,7 +1,7 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { actionName, rows } from "../completion/action-position.ts";
 import { automationSlots } from "../automations/automation-rows.ts";
-import type { Section } from "../configuration/sections.ts";
+import { cachedSections } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { cardTargets } from "../dashboards/card-targets.ts";
 import { safeMaps } from "../dashboards/reference-source.ts";
@@ -217,15 +217,9 @@ export function targetReferences(
   return scanTargets(text, kind) ?? [];
 }
 
-export function configurationTargets(sections: Section[]): TargetReference[] {
-  return sections.flatMap(({ kind, text, start }) =>
-    (scanTargets(text, kind, true) ?? []).map((ref) => ({
-      ...ref,
-      start: start + ref.start,
-      end: start + ref.end,
-    })),
-  );
-}
+export const configurationTargets = cachedSections(
+  ({ kind, text }) => scanTargets(text, kind, true) ?? [],
+);
 
 // An invalid draft must not be reported as a successful check with no findings.
 export function scanTargets(

@@ -164,3 +164,23 @@ test("a dashboard starts a script with a tap, or shows it", () => {
     { at: "script.hallway" },
   ]);
 });
+
+test("an action on a dashboard is no use of the script with that entity", () => {
+  // The script with the key night became script.hall after a rename.
+  const root = parseDocument(`views:
+  - cards:
+      - type: button
+        entity: script.shown
+        tap_action:
+          action: perform-action
+          perform_action: script.hall
+`).contents;
+  assert.ok(isMap(root));
+  assert.deepEqual(
+    scriptUses(root, true).map(({ id, direct }) => [id, direct]),
+    [
+      ["script.hall", true],
+      ["script.shown", false],
+    ],
+  );
+});

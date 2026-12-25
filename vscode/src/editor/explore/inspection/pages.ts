@@ -15,6 +15,7 @@ import { liveAttributes } from "./live-attributes.ts";
 import { usedIn, type Usage } from "./usage.ts";
 import { mapping } from "../../../protocol/values.ts";
 import type { HomeData } from "../../home/home-data.ts";
+import { scriptAction } from "../../scripts/identities.ts";
 import { memberIcons, usageIcons } from "./member-icons.ts";
 import { page } from "./page.ts";
 
@@ -207,7 +208,9 @@ export function livePages(
       found = undefined;
       searching = true;
       try {
-        const result = await usedIn(remote, target.id, device);
+        const action = await scriptAction(tools.data?.(), target.id);
+        if (!visible() || version !== searchVersion) return;
+        const result = await usedIn(remote, target.id, device, action);
         if (!visible() || version !== searchVersion) return;
         searching = false;
         const matches = result.items;

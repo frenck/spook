@@ -88,6 +88,27 @@ export const documentSections = cachedAnalysis((doc, domain) => {
   return found;
 });
 
+// Read each section once, in offsets of the file. A new version of the file
+// brings new sections, and the old ones go with what was found in them.
+export function cachedSections<T extends { start: number; end: number }>(
+  read: (section: Section) => T[],
+) {
+  const cache = new WeakMap<Section, T[]>();
+  return (sections: readonly Section[]) =>
+    sections.flatMap((section) => {
+      let found = cache.get(section);
+      if (!found) {
+        found = read(section).map((item) => ({
+          ...item,
+          start: section.start + item.start,
+          end: section.start + item.end,
+        }));
+        cache.set(section, found);
+      }
+      return found;
+    });
+}
+
 // Original nodes carry file offsets, while section.text has relative offsets.
 const mappings = new WeakMap<Section, YAMLMap>();
 export function sectionMapping(section: Section) {
@@ -200,6 +221,24 @@ const protectedRanges = cachedAnalysis((source) => {
   return ranges;
 });
 
+// Whether an edit here could change something elsewhere: what is inside an
+// anchor counts for every alias of it.
+export function inProtectedYaml(
+  source: ConfigurationDocument,
+  start: number,
+  end: number,
+) {
+  const ranges = protectedRanges(source);
+  let low = 0;
+  let high = ranges.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (ranges[mid][1] <= start) low = mid + 1;
+    else high = mid;
+  }
+  return low < ranges.length && ranges[low][0] < end;
+}
+
 export function checkSectionEdit(
   source: ConfigurationDocument,
   section: Pick<Section, "start" | "text">,
@@ -207,17 +246,7 @@ export function checkSectionEdit(
   if (configurationYaml(source).errors.length)
     throw new Error(t("Resolve YAML errors before editing this section."));
   // A collection above the section could be reused elsewhere by an alias.
-  const ranges = protectedRanges(source);
-  let low = 0;
-  let high = ranges.length;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (ranges[mid][1] <= section.start) low = mid + 1;
-    else high = mid;
-  }
-  if (
-    low < ranges.length &&
-    ranges[low][0] < section.start + section.text.length
-  )
+  const end = section.start + section.text.length;
+  if (inProtectedYaml(source, section.start, end))
     throw new Error(t("Edit anchored or tagged YAML manually."));
 }

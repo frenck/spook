@@ -101,6 +101,8 @@ export async function showUsers(options: {
   // Asks for everything there is to know, and once more when somebody says so.
   refresh(again: boolean): Promise<void>;
   open(user: User): Promise<void>;
+  // Hands over a way to close the list from outside.
+  opened?(close: () => void): void;
 }) {
   const first = options.view();
   if (!first) return;
@@ -126,6 +128,8 @@ export async function showUsers(options: {
     picker.busy = true;
     try {
       await options.refresh(again);
+    } catch {
+      // What was found before it went wrong is still worth showing.
     } finally {
       if (!closed) picker.busy = false;
     }
@@ -144,6 +148,9 @@ export async function showUsers(options: {
       });
       picker.onDidHide(() => resolve(undefined));
       picker.show();
+      options.opened?.(() => {
+        if (!closed) picker.hide();
+      });
       void refresh(false);
     });
     closed = true;

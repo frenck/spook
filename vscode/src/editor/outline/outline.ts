@@ -83,7 +83,8 @@ type Following = Target & {
 };
 
 function fileName(doc: TextDocument) {
-  return decodeURIComponent(doc.uri.path.split("/").pop() ?? "");
+  // VS Code already decoded the path, so a percent in it is part of the name.
+  return doc.uri.path.split("/").pop() ?? "";
 }
 
 // Follow the active managed or linked document in a view of its own.

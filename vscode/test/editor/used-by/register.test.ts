@@ -456,6 +456,41 @@ test("select the line to see them by name, and to go to one", async (context) =>
   assert.deepEqual(house.opened, ["Evening"]);
 });
 
+test("a list of one home closes when another one comes", async (context) => {
+  const { connect, script: open, settle, house } = setUp(context);
+  connect();
+  const doc = open(script);
+  await settle();
+  const [{ command }] = await provider.item.provideCodeLenses(doc);
+  const selecting = host.registered.get(command.command)(...command.arguments);
+  await settle();
+
+  house.items = [];
+  connect("other");
+  host.pickers[0].choose("Evening");
+  await settle();
+  await selecting;
+  assert.deepEqual(house.opened, []);
+});
+
+test("a check that goes wrong leaves the list as it was", async (context) => {
+  const { connect, drafts, script: open, settle } = setUp(context);
+  connect();
+  const doc = open(script);
+  await settle();
+  const [{ command }] = await provider.item.provideCodeLenses(doc);
+  drafts.get = () => {
+    throw new Error("Cannot be read now");
+  };
+  const selecting = host.registered.get(command.command)(...command.arguments);
+  await settle();
+  const [picker] = host.pickers;
+  assert.equal(picker.busy, false);
+  assert.match(picker.items[0].label, /Evening/);
+  picker.hide();
+  await selecting;
+});
+
 const files = {
   "configuration.yaml":
     "automation: !include automations.yaml\nscript: !include scripts.yaml\n",
@@ -494,6 +529,16 @@ test("a linked file counts the home too, unless somebody said not to ask", async
     (await lines(doc))[1],
     "2 Called by 1 automation · only the files were counted",
   );
+});
+
+test("a script of another home does not count the folder of this one", async (context) => {
+  const { connect, script: open, lines, settle } = setUp(context, files);
+  connect("other");
+  const doc = open(script);
+  await settle();
+  assert.deepEqual(await lines(doc), [
+    "0 Could not read who calls this script",
+  ]);
 });
 
 test("the line moves along at once with a line above it", async (context) => {

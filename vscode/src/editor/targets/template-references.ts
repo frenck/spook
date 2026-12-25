@@ -1,4 +1,5 @@
 import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { cachedSections } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { scalarOffsets } from "../templates/calls/problems.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
@@ -111,3 +112,7 @@ export function templateEntityReferences(
   });
   return result.sort((a, b) => a.start - b.start);
 }
+
+export const configurationTemplates = cachedSections(({ kind, text }) =>
+  templateEntityReferences(text, kind),
+);

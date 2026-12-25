@@ -25,7 +25,12 @@ import {
   type Replacement,
 } from "./edits.ts";
 import { catalogsFor, fitsWhereUsed } from "./fits.ts";
-import { itemKey, missingItems, type MissingItem } from "./items.ts";
+import {
+  independent,
+  itemKey,
+  missingItems,
+  type MissingItem,
+} from "./items.ts";
 import { askReplacement, type Choice } from "./question.ts";
 import { placesOf, usesText } from "./uses.ts";
 
@@ -103,6 +108,7 @@ export function registerMissingReplacement(
 
     check();
     checkReplaceable(text, kind);
+    const references = independent(doc, source);
     const places = placesOf(text, kind, sections);
     const catalogs = await catalogsFor(data, places);
     check();
@@ -117,7 +123,7 @@ export function registerMissingReplacement(
         check();
         if (!inventory)
           throw new Error(t("Could not verify the current targets."));
-        const items = missingItems(source, inventory, { lookup: renamed });
+        const items = missingItems(references, inventory, { lookup: renamed });
         return { inventory, items };
       },
       forget: () => data.invalidateTargets(),
@@ -198,6 +204,19 @@ export function registerMissingReplacement(
     });
   }
 
+  // Everything is still missing, and what comes in its place is still there.
+  function stillRight(
+    { items, inventory }: Found,
+    replacements: Replacement[],
+  ) {
+    const missing = new Set(items.map(itemKey));
+    return replacements.every(
+      ({ item, id }) =>
+        missing.has(itemKey(item)) &&
+        availableReplacement(inventory, item.kind, id),
+    );
+  }
+
   function nothingMissing() {
     void window.showInformationMessage(
       t("What you chose for is no longer missing. Nothing is replaced."),
@@ -237,66 +256,78 @@ export function registerMissingReplacement(
       const gone = chosen(items, choices).find(
         ({ item, id }) => !availableReplacement(inventory, item.kind, id),
       );
-      if (!gone) break;
-      choices.delete(itemKey(gone.item));
-      note = t("{0} is no longer in this home. Choose again.", gone.id);
-      start = items.indexOf(gone.item);
-    }
+      if (gone) {
+        choices.delete(itemKey(gone.item));
+        note = t("{0} is no longer in this home. Choose again.", gone.id);
+        start = items.indexOf(gone.item);
+        continue;
+      }
 
-    const replacements = chosen(found.items, choices);
-    if (!replacements.length) return nothingMissing();
-    const edits = replacementEdits(page.text, replacements);
-    const next = appliedText(page.text, edits);
-    checkReplaceable(next, page.kind);
+      const replacements = chosen(found.items, choices);
+      if (!replacements.length) return nothingMissing();
+      const edits = replacementEdits(page.text, replacements);
+      const next = appliedText(page.text, edits);
+      checkReplaceable(next, page.kind);
 
-    // Somebody can look at another file while a question is open.
-    const editor =
-      window.activeTextEditor?.document === doc
-        ? window.activeTextEditor
-        : await window.showTextDocument(doc, { viewColumn, preview: false });
-    const others = otherMentions(next, replacements);
-    const approved = await review(
-      editor,
-      t("Replace missing items"),
-      next,
-      () => page.current() && session.visit === visit,
-      [
-        t(
-          "To replace: {0}. To leave as is: {1}.",
-          replacements.length,
-          found.items.length - replacements.length,
-        ),
-        ...(returned.size
-          ? [t("In your home by now: {0}.", listText([...returned]))]
-          : []),
-        ...(others
-          ? [
-              countText(
-                others,
-                "{0} other mention stays, like in a comment or a template that Spook cannot be sure about.",
-                "{0} other mentions stay, like in a comment or a template that Spook cannot be sure about.",
-              ),
-            ]
-          : []),
-        doc.uri.scheme === "spook"
-          ? t("Apply to the draft without publishing?")
-          : t("Apply to the file? Auto Save may write it to disk."),
-      ].join(" "),
-    );
-    if (session.visit !== visit) return false;
-    page.check();
-    if (!approved) return false;
-
-    const edit = new WorkspaceEdit();
-    for (const { start, end, text } of edits)
-      edit.replace(
-        doc.uri,
-        new Range(doc.positionAt(start), doc.positionAt(end)),
-        text,
+      // Somebody can look at another file while a question is open.
+      const editor =
+        window.activeTextEditor?.document === doc
+          ? window.activeTextEditor
+          : await window.showTextDocument(doc, { viewColumn, preview: false });
+      const others = otherMentions(next, replacements);
+      const approved = await review(
+        editor,
+        t("Replace missing items"),
+        next,
+        () => page.current() && session.visit === visit,
+        [
+          t(
+            "To replace: {0}. To leave as is: {1}.",
+            replacements.length,
+            found.items.length - replacements.length,
+          ),
+          ...(returned.size
+            ? [t("In your home by now: {0}.", listText([...returned]))]
+            : []),
+          ...(others
+            ? [
+                countText(
+                  others,
+                  "{0} other mention stays, like in a comment or a template that Spook cannot be sure about.",
+                  "{0} other mentions stay, like in a comment or a template that Spook cannot be sure about.",
+                ),
+              ]
+            : []),
+          doc.uri.scheme === "spook"
+            ? t("Apply to the draft without publishing?")
+            : t("Apply to the file? Auto Save may write it to disk."),
+        ].join(" "),
       );
-    if (!(await workspace.applyEdit(edit)))
-      throw new Error(t("VS Code could not apply the reviewed changes."));
-    return true;
+      if (session.visit !== visit) return false;
+      page.check();
+      if (!approved) return false;
+
+      // The difference can be open for a while. When the home is not the same
+      // anymore, ask again instead of writing less than somebody agreed to.
+      page.forget();
+      const latest = await page.missing();
+      if (session.visit !== visit) return false;
+      if (!stillRight(latest, replacements)) {
+        start = -1;
+        continue;
+      }
+
+      const edit = new WorkspaceEdit();
+      for (const { start, end, text } of edits)
+        edit.replace(
+          doc.uri,
+          new Range(doc.positionAt(start), doc.positionAt(end)),
+          text,
+        );
+      if (!(await workspace.applyEdit(edit)))
+        throw new Error(t("VS Code could not apply the reviewed changes."));
+      return true;
+    }
   }
 
   // Closing a question by accident should not cost anybody their choices. A

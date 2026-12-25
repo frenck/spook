@@ -189,6 +189,25 @@ test("linked files check literal targets beside Home Assistant references", () =
   );
 });
 
+test("a file is read once, and each new version again in its own offsets", () => {
+  const one =
+    "- actions:\n    - action: light.turn_on\n      target: {area_id: hall}\n";
+  const other = one.replace("hall", "attic");
+  const parts = sections(one + other, "automation");
+  const refs = configurationTargets(parts);
+  assert.deepEqual(
+    refs.map(({ id }) => id),
+    ["hall", "attic"],
+  );
+  configurationTargets(parts).forEach((ref, i) => assert.equal(ref, refs[i]));
+
+  const text = one + "# A line more\n" + other;
+  const shifted = configurationTargets(sections(text, "automation"));
+  for (const ref of shifted)
+    assert.equal(text.slice(ref.start, ref.end), ref.id);
+  assert.notEqual(shifted[1].start, refs[1].start);
+});
+
 test("dashboard refactors include literal utility and picture fields in real card slots", () => {
   assert.deepEqual(
     targets(

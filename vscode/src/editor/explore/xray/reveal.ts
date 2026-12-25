@@ -10,8 +10,10 @@ export async function revealEvidence(
   target: Focus,
   current: () => boolean,
   direct = false,
+  scriptAction?: string | null,
 ) {
-  const ranges = evidenceRanges(owner.kind, doc.getText(), target);
+  const text = doc.getText();
+  const ranges = evidenceRanges(owner.kind, text, target, scriptAction);
   const version = doc.version;
   let match = ranges[0];
   if (!direct && ranges.length > 1) {
@@ -20,7 +22,7 @@ export async function revealEvidence(
         const { line, character } = doc.positionAt(range.start);
         return {
           label: t("Line {0}, column {1}", line + 1, character + 1),
-          description: target.id,
+          description: text.slice(range.start, range.end),
           range,
         };
       }),

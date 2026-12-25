@@ -31,10 +31,17 @@ async function show(doc: TextDocument, start = 0) {
 export function userOpener(options: Options) {
   const { current, away, lookup, openReference, openLoaded } = options;
 
-  function onScreen(key: string, ref: DocumentRef) {
+  // Another home can have one with the same key, and its draft can still be open.
+  function onScreen(key: string, ref: DocumentRef, home?: string) {
     return workspace.textDocuments.find((doc) => {
       const draft = !doc.isClosed && lookup(doc.uri);
-      return draft && draft.key === key && draft.kind === ref.kind;
+      return (
+        draft &&
+        draft.home === home &&
+        draft.key === key &&
+        draft.kind === ref.kind &&
+        !draft.accessIssue
+      );
     });
   }
 
@@ -56,7 +63,8 @@ export function userOpener(options: Options) {
 
     const { ref, key } = place;
     const doc =
-      onScreen(key, ref) ?? (remote && (await openReference(remote, ref, key)));
+      onScreen(key, ref, remote?.home ?? gone?.home) ??
+      (remote && (await openReference(remote, ref, key)));
     if (!doc) return gone && tellAway(gone);
     // Somebody can have changed it since it was counted.
     const [found] = usersIn({ ref, key, text: doc.getText() }, target);

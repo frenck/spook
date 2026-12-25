@@ -15,7 +15,7 @@ import {
   type Uri,
 } from "vscode";
 import { yamlSelector } from "../completion/source.ts";
-import type { Section } from "../configuration/sections.ts";
+import { inProtectedYaml, type Section } from "../configuration/sections.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
   needsRepair,
@@ -27,7 +27,7 @@ import {
 } from "./target-health.ts";
 import type { OfferHelper } from "../helpers/create.ts";
 import { catalogsFor, fitsWhereUsed } from "./missing/fits.ts";
-import { missingItems } from "./missing/items.ts";
+import { independent, missingItems } from "./missing/items.ts";
 import { placesOf } from "./missing/uses.ts";
 import { type TargetReference } from "./target-references.ts";
 import { repairEdits, type TargetDocument } from "./target-repairs.ts";
@@ -88,8 +88,11 @@ export function registerTargetFixes(
     if (template ? !rename || all : !source.refs.some(same)) return;
     if (rename && sessions.get(data) !== rename.session) return;
     const text = doc.getText();
+    // One fix on a line never changes the actions that reuse that line.
+    if (inProtectedYaml(doc, ref.start, ref.end))
+      throw new Error(t("Edit anchored or tagged YAML manually."));
     const refs = all
-      ? source.refs.filter(
+      ? independent(doc, source).refs.filter(
           (other) => other.id === ref.id && other.kind === ref.kind,
         )
       : [ref];
@@ -165,7 +168,7 @@ export function registerTargetFixes(
     if (template && text.slice(ref.start, ref.end) !== ref.id) return;
     const edits = template
       ? [{ start: ref.start, end: ref.end, text: picked.id }]
-      : repairEdits(text, kind, refs, picked.id);
+      : repairEdits(text, kind, refs, picked.id, source.refs);
     const edit = new WorkspaceEdit();
     const review =
       edits.length > 1 || choice?.review
@@ -238,14 +241,14 @@ export function registerTargetFixes(
             token.isCancellationRequested
           )
             return;
-          const { data, refs } = source;
+          const { data } = source;
           const version = doc.version;
           const start = doc.offsetAt(range.start);
           const end = doc.offsetAt(range.end);
           const overlaps = (item: TargetReference) =>
             item.start <= end && item.end >= start;
           const template = source.templates?.find(overlaps);
-          const ref = template ?? refs.find(overlaps);
+          const ref = template ?? source.refs.find(overlaps);
           if (!ref) return;
           const inventory = await data.inventory().catch(() => undefined);
           if (
@@ -258,7 +261,8 @@ export function registerTargetFixes(
             return;
           const issue = targetIssues([ref], inventory, renames())[0];
           if (!issue || !needsRepair(issue)) return;
-          const count = refs.filter(
+          const editable = independent(doc, source);
+          const count = editable.refs.filter(
             (item) => item.kind === ref.kind && item.id === ref.id,
           ).length;
           function fix(title: string, all: boolean, choice?: Replacement) {
@@ -329,7 +333,7 @@ export function registerTargetFixes(
           else if (helper) actions.push(helper.action);
           const missing =
             issue.status === "missing"
-              ? missingItems(source, inventory, renames()).length
+              ? missingItems(editable, inventory, renames()).length
               : 0;
           if (missing > 1) {
             const title = countText(

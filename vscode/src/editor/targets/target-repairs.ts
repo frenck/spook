@@ -1,6 +1,7 @@
 import { compareText, t } from "../../i18n.ts";
 import { parseDocument } from "yaml";
-import { sections } from "../configuration/sections.ts";
+import { documentSections } from "../configuration/sections.ts";
+import { templateFlows } from "../configuration/template-flows.ts";
 import { referenceTags } from "../configuration/tags.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import { parseDraft, type DocumentKind } from "../drafts/draft.ts";
@@ -107,13 +108,28 @@ export function repairOptions(
     .map(({ target, best, misfit }) => ({ target, best, misfit }));
 }
 
-export type TargetDocument = DocumentKind | { domain?: string };
+// What a linked file holds depends on where it is included. Without its area,
+// what template blocks do is not looked at.
+type LinkedDocument = { domain?: string; area?: string };
+export type TargetDocument = DocumentKind | LinkedDocument;
+
+export function linkedTargets(text: string, { domain, area }: LinkedDocument) {
+  const doc = { version: 0, getText: () => text };
+  return configurationTargets([
+    ...documentSections(doc, domain),
+    ...templateFlows(doc, area),
+  ]);
+}
 
 export function repairEdits(
   text: string,
   kind: TargetDocument,
   refs: TargetReference[],
   replacement: string,
+  // Every target in this text, for whoever has read it already.
+  scanned = typeof kind === "string"
+    ? targetReferences(text, kind)
+    : linkedTargets(text, kind),
 ) {
   const first = refs[0];
   if (
@@ -124,10 +140,6 @@ export function repairEdits(
     throw new Error(t("Choose a different target of the same kind."));
 
   // A stale selection could now point at an identical string in a comment or alias.
-  const scanned =
-    typeof kind === "string"
-      ? targetReferences(text, kind)
-      : configurationTargets(sections(text, kind.domain));
   const current = new Map(scanned.map((ref) => [ref.start, ref]));
   const edits = [];
   let previous = 0;

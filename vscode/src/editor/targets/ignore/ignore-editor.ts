@@ -61,11 +61,14 @@ export function registerIgnore(
   let home: string | undefined;
   let remote: Remote | undefined;
   const answers = new Map<string, Answer>();
+  // Which question each answer is from. A slow one can be overtaken.
+  const answered = new Map<string, number>();
+  let questions = 0;
   const failed = new Set<string>();
   // Which items the warnings of each open document are about.
   const seen = new Map<string, { uri: Uri; items: Map<string, Item> }>();
   // Where a warning in a file belongs, or that nobody knows for sure.
-  const placed = new WeakMap<Diagnostic, Named | "unsure">();
+  let placed = new WeakMap<Diagnostic, Named | "unsure">();
   const placing = new Set<TextDocument>();
   // The text of a file as it is on disk, for the ones that have warnings.
   const onDisk = new WeakMap<TextDocument, string>();
@@ -78,15 +81,21 @@ export function registerIgnore(
   async function read(items: Item[]) {
     const at = remote;
     if (!items.length || !at || !knows()) return;
+    const number = ++questions;
     const next = await readIgnored(at, items).catch(() => undefined);
     if (remote !== at) return;
 
-    const ids = items.map(itemId);
+    const ids = items
+      .map(itemId)
+      .filter((id) => (answered.get(id) ?? 0) < number);
     for (const id of ids) {
       const answer = next?.get(id);
-      if (answer) answers.set(id, answer);
+      if (answer) {
+        answers.set(id, answer);
+        answered.set(id, number);
+        failed.delete(id);
+      }
       // What was known stays. Without anything known, a warning shows.
-      if (answer) failed.delete(id);
       else if (!answers.has(id)) failed.add(id);
     }
     for (const { uri, items: about } of seen.values())
@@ -118,9 +127,11 @@ export function registerIgnore(
     if (placing.has(doc)) return;
     placing.add(doc);
     const { version } = doc;
+    const of = home;
     const at = await itemsIn(doc).catch(() => undefined);
     placing.delete(doc);
-    if (doc.isClosed || doc.version !== version) return weighProblems(doc.uri);
+    if (doc.isClosed || doc.version !== version || home !== of)
+      return weighProblems(doc.uri);
     const { shown, quiet } = sortedProblems(doc.uri);
     for (const item of [...shown, ...quiet])
       if (missingIn(item) && !placed.has(item))
@@ -437,8 +448,14 @@ export function registerIgnore(
       if (address !== home) {
         home = address;
         answers.clear();
+        answered.clear();
         seen.clear();
         offers.clear();
+        // What waits to be asked is about the items of the home before.
+        clearTimeout(asking);
+        asking = undefined;
+        wanted.clear();
+        placed = new WeakMap();
       }
       failed.clear();
       if (!next) return;

@@ -1,4 +1,8 @@
 import {
+  inProtectedYaml,
+  type ConfigurationDocument,
+} from "../../configuration/sections.ts";
+import {
   targetIssues,
   type EntityRenames,
   type Inventory,
@@ -27,6 +31,16 @@ export function itemKey({ kind, id }: Pick<MissingItem, "kind" | "id">) {
 // What somebody chooses for a device or a place helps to find the entities
 // that belong to it, so entities are asked last.
 const order: TargetKind[] = ["device", "area", "floor", "label", "entity"];
+
+// A change inside an anchor reaches every alias of it, so that stays as it is.
+export function independent(
+  doc: ConfigurationDocument,
+  { refs, templates = [] }: References,
+) {
+  const alone = ({ start, end }: TargetReference) =>
+    !inProtectedYaml(doc, start, end);
+  return { refs: refs.filter(alone), templates: templates.filter(alone) };
+}
 
 // Every different thing in the document that this home does not have. The
 // same entity on four lines is one of them. A disabled one is still there.

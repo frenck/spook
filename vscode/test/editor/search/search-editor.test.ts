@@ -775,6 +775,17 @@ test("Find All References never reports silence for what it could not read", asy
   assert.match(h.messages[0], /Not read: linked files, managed YAML/);
 });
 
+test("a linked file says it as well when its home could not be searched", async () => {
+  const h = host();
+  h.state.impactCalls.push = () => {
+    throw new Error("Something nobody thought of");
+  };
+  assert.equal(await h.runLinked(), undefined);
+  assert.deepEqual(h.messages, [
+    "Could not check references in Home Assistant.",
+  ]);
+});
+
 // Searches for "wake", with this in the configuration folder.
 async function searchFolder(folder: object, choices: string[] = []) {
   const h = host();

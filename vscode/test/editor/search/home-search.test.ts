@@ -92,6 +92,64 @@ test("deletion checks saved references, excluding only the exact target", async 
   assert.match(impact.detail, /automation.start/);
   assert.match(impact.detail, /partial/);
 });
+test("deletion finds who calls a renamed script by its key", async () => {
+  const files = [
+    { ...automation, id: "automation.direct", key: "direct" },
+    {
+      ...automation,
+      id: "automation.both",
+      key: "both",
+      config: {
+        actions: [
+          { action: "script.wake" },
+          { action: "script.turn_on", target: { entity_id: "script.morning" } },
+        ],
+      },
+    },
+    {
+      ...automation,
+      id: "automation.other_script",
+      key: "other",
+      config: { actions: [{ action: "script.morning" }] },
+    },
+    { ...script, id: "script.morning" },
+  ];
+  const home = {
+    client: {
+      result: { capabilities: ["editor.search"] },
+      // The home only looks for the text it gets.
+      request: async (_type: string, { query }: { query: string }) => ({
+        files: files.filter(({ config }) =>
+          JSON.stringify(config).includes(query),
+        ),
+        truncated: query === "script.wake",
+      }),
+    },
+  } as unknown as Remote;
+  const ref = { kind: "script", id: "script.morning" } as const;
+
+  const impact = await deletionImpact(home, ref, "wake");
+  assert.deepEqual(
+    impact.result.hits.map(({ file, match }) => [
+      file.ref.id,
+      match.end - match.start,
+    ]),
+    [
+      ["automation.both", "script.wake".length],
+      ["automation.both", "script.morning".length],
+      ["automation.direct", "script.wake".length],
+    ],
+  );
+  assert.match(impact.detail, /Results are partial/);
+
+  const { request } = home.client;
+  home.client.request = (async (type: string, fields: { query: string }) => {
+    if (fields.query === "script.wake") throw new Error("busy");
+    return request(type, fields);
+  }) as typeof request;
+  await assert.rejects(deletionImpact(home, ref, "wake"), /busy/);
+});
+
 test("dashboard links match a complete path segment", () => {
   const file: SearchFile = {
     ref: { kind: "dashboard", id: "other" },

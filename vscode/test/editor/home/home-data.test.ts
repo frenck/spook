@@ -199,3 +199,65 @@ test("a change to what is ignored is heard, when the home can tell what is", () 
     stop();
   }
 });
+
+test("an inventory never holds what the home said before a change", async () => {
+  for (const type of ["spook/editor/target_registry", "get_states"]) {
+    const answers: ((value: unknown) => void)[] = [];
+    const now: Record<string, unknown> = {
+      "spook/editor/target_registry": {
+        entities: [],
+        devices: [],
+        areas: [],
+        floors: [],
+        labels: [],
+      },
+      get_states: [],
+    };
+    const data = homeData(
+      {
+        async request<T>(asked: string) {
+          if (asked !== type) return now[asked] as T;
+          return new Promise<T>((resolve) =>
+            answers.push(resolve as (value: unknown) => void),
+          );
+        },
+      },
+      ["target.registry"],
+    );
+    const { events, stop } = watch(data);
+    const changed = () => events.get("entity_registry_updated")!({});
+    const settled = () => new Promise((resolve) => setImmediate(resolve));
+    const old = {
+      "spook/editor/target_registry": {
+        ...(now["spook/editor/target_registry"] as object),
+        entities: [{ id: "light.gone" }],
+      },
+      get_states: [{ entity_id: "light.gone", state: "on", attributes: {} }],
+    }[type];
+
+    const asked = data.inventory();
+    await settled();
+    changed();
+    answers[0](old);
+    await settled();
+    assert.equal(answers.length, 2, "asks once more");
+    answers[1](now[type]);
+    const inventory = await asked;
+    assert.ok(inventory);
+    assert.equal(inventory.registry.lookup("entity", "light.gone"), undefined);
+    assert.equal(inventory.states.has("light.gone"), false);
+
+    // A home that keeps changing has no answer to rely on.
+    changed();
+    const busy = data.inventory();
+    await settled();
+    changed();
+    answers[2](old);
+    await settled();
+    changed();
+    answers[3](old);
+    assert.equal(await busy, undefined);
+    assert.equal(answers.length, 4);
+    stop();
+  }
+});

@@ -151,3 +151,41 @@ test("only entity slots follow registry renames, including selection on a non-ca
     assert.equal(ambiguous.outgoing.get(dawn)?.get(morning)?.length, 1);
   }
 });
+
+test("a package before or after the root automation keeps its calls", async () => {
+  const inside = `homeassistant:
+  packages:
+    some:
+      automation:
+        alias: Inside
+        actions:
+          - action: script.wake
+`;
+  const outside = `automation:
+  alias: Outside
+  actions:
+    - action: script.wake
+`;
+  const script = "script:\n  wake:\n    sequence: []\n";
+  for (const parts of [
+    [inside, outside, script],
+    [script, outside, inside],
+  ]) {
+    const text = parts.join("");
+    const data = await project({
+      read: async () => text,
+      list: async () => [{ name: "configuration.yaml", directory: false }],
+    });
+    const calls = data.calls();
+    const wake = calls.at("configuration.yaml", text.indexOf("wake:"))!;
+    const callers = [...calls.incoming.get(wake)!];
+    assert.deepEqual(callers.map(([{ name }]) => name).sort(), [
+      "Inside",
+      "Outside",
+    ]);
+    for (const [caller, sites] of callers) {
+      assert.equal(sites.length, 1);
+      assert.equal(calls.outgoing.get(caller)?.get(wake)?.[0], sites[0]);
+    }
+  }
+});

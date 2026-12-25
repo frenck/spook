@@ -1,4 +1,5 @@
 import { workspace, type Uri, type WorkspaceFolder } from "vscode";
+import { flowContext } from "../../configuration/package-scope.ts";
 import { readSources } from "../../configuration/source-reads.ts";
 import {
   folderOf,
@@ -15,6 +16,17 @@ type LinkedFile = {
   kind: TargetDocument;
   current: () => boolean;
 };
+
+// Files with automations and scripts, or with a part of the configuration that
+// can have them.
+const areas = new Set([
+  "root",
+  "package",
+  "packages",
+  "homeassistant",
+  "template",
+  "dashboard",
+]);
 
 export async function linkedFiles(
   projects: ReturnType<typeof configurationProjects>,
@@ -56,9 +68,7 @@ export async function linkedFiles(
       const area = included ? data.area(path) : "dashboard";
       const domain = included ? data.domain(path) : undefined;
       if (
-        area !== "root" &&
-        area !== "package" &&
-        area !== "dashboard" &&
+        !areas.has(area ?? "") &&
         domain !== "automation" &&
         domain !== "script"
       )
@@ -72,13 +82,17 @@ export async function linkedFiles(
         uri,
         label: path,
         description: folder.name,
-        kind: area === "dashboard" ? "dashboard" : { domain },
+        kind:
+          area === "dashboard"
+            ? "dashboard"
+            : { domain: flowContext({ data, path }), area },
         current: owns,
       });
     }
     const sources = readSources(
       candidates,
-      async (file) => (file.current() ? data.readSource(file.label) : undefined),
+      async (file) =>
+        file.current() ? data.readSource(file.label) : undefined,
       () => active() && valid(),
     );
     for await (const { item, text } of sources) {

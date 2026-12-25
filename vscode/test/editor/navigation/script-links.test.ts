@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { configurationIndex } from "../../../src/editor/navigation/configuration-symbols.ts";
 import test from "node:test";
+import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
   scriptNavigation,
   scriptPosition,
 } from "../../../src/editor/navigation/script-links.ts";
 import { scriptIdentities } from "../../../src/editor/scripts/identities.ts";
-
-function positionIn(text: string, domain: string | undefined, cursor: number) {
-  return scriptPosition({ version: 1, getText: () => text }, domain, cursor);
-}
 
 function scriptLinks(text: string, domain?: string) {
   return configurationIndex(text, domain, "example.yaml", false).scripts;
@@ -123,7 +120,11 @@ automation:
         then:
           - ${key}: 'script.arrival' # keep
 `.replaceAll("\n", "\r\n");
-    const span = positionIn(text, undefined, text.indexOf("arrival"));
+    const span = scriptPosition(
+      text,
+      sections(text, undefined),
+      text.indexOf("arrival"),
+    );
     assert.equal(span?.kind, "action");
     assert.equal(text.slice(span.start, span.end), "script.arrival");
   }
@@ -137,7 +138,11 @@ test("offer scripts in target lists and exclude existing IDs", () => {
       target:
         entity_id: [script.first, "script."]
 `;
-    const span = positionIn(text, "script", text.lastIndexOf("script.") + 7);
+    const span = scriptPosition(
+      text,
+      sections(text, "script"),
+      text.lastIndexOf("script.") + 7,
+    );
     assert.equal(span?.kind, "entity");
     assert.deepEqual(span.existing, ["script.first"]);
     assert.equal(text.slice(span.start, span.end), "script.");
@@ -146,7 +151,10 @@ test("offer scripts in target lists and exclude existing IDs", () => {
 
 test("complete empty actions but never unrelated or dynamic values", () => {
   const text = "- actions:\n    - action: ";
-  assert.equal(positionIn(text, "automation", text.length)?.kind, "action");
+  assert.equal(
+    scriptPosition(text, sections(text, "automation"), text.length)?.kind,
+    "action",
+  );
   for (const row of [
     "action: !secret ",
     "action: light.turn_on\n      target:\n        entity_id: ",
@@ -155,7 +163,10 @@ test("complete empty actions but never unrelated or dynamic values", () => {
     "action: notify.test\n      data:\n        action: ",
   ]) {
     const value = "- actions:\n    - " + row + "script.";
-    assert.equal(positionIn(value, "automation", value.length), undefined);
+    assert.equal(
+      scriptPosition(value, sections(value, "automation"), value.length),
+      undefined,
+    );
   }
 });
 

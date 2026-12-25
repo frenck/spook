@@ -35,12 +35,16 @@ export type CountSources = {
 
 export function targetOf(
   { kind, id }: Subject,
-  { path = "" }: Pick<Page, "path">,
+  { path = "", home }: Pick<Page, "path" | "home">,
   reader: HomeReader,
 ): Target {
   switch (kind) {
     case "script":
-      return { kind, script: scriptName(id, owners(reader).value) };
+      // Another home can have given the same script another entity.
+      return {
+        kind,
+        script: scriptName(id, home ? owners(reader).value : undefined),
+      };
     case "blueprint":
       return { kind, ...blueprintPlace(id) };
     case "macro":

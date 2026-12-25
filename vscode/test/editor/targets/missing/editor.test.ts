@@ -224,6 +224,42 @@ test("something that is in the home by now stays as it is", async () => {
   assert.match(only.said[0], /no longer missing\. Nothing is replaced\.$/);
 });
 
+test("a home that changes while the difference is open gets another look", async () => {
+  // The replacement went away, so nothing is written until somebody chose again.
+  const host = missingHost(forum, home);
+  host.approve = () => {
+    host.approve = true;
+    host.home.entities = entities("light.desk", "binary_sensor.door");
+    return true;
+  };
+  await host.run("office", "Skip", "light.lamp", "Skip", (picker) => {
+    assert.equal(host.edits.length, 0);
+    assert.match(
+      picker.placeholder,
+      /^light\.lamp is no longer in this home\. Choose again\./,
+    );
+    return "light.desk";
+  });
+  assert.equal(host.reviews.length, 2);
+  assert.equal(host.edits.length, 1);
+  assert.match(host.text, /\[light\.desk, 'light\.old_two'\]/);
+  assert.match(host.text, /area_id: office/);
+
+  // What was missing came back. That is a smaller change, so it is shown first.
+  const back = missingHost(forum, home);
+  back.approve = () => {
+    back.approve = true;
+    back.home.entities.push({ id: "light.old" });
+    return true;
+  };
+  await back.run("office", "Skip", "light.lamp", "Skip");
+  assert.equal(back.pickers.length, 4, "nothing is asked twice");
+  assert.equal(back.reviews.length, 2);
+  assert.match(back.reviews[1].question, /In your home by now: light\.old\./);
+  assert.equal(back.edits.length, 1);
+  assert.match(back.text, /\[light\.old, 'light\.old_two'\]/);
+});
+
 test("somebody can look at another file while a question is open", async () => {
   const host = missingHost(forum, home);
   await host.run("office", "Skip", "Skip", (picker) => {
@@ -319,6 +355,12 @@ test("linked files keep line endings, anchors, tags and entity all or none", asy
         target:
           entity_id: &lamp light.anchored
           area_id: 'old_room'
+      - action: light.turn_on
+        target: &room
+          entity_id: light.old
+          area_id: old_room
+      - action: light.turn_off
+        target: *room
       - action: light.turn_off
         target:
           entity_id: all

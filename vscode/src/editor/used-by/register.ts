@@ -125,6 +125,7 @@ export function registerUsedBy(options: Options) {
   const saved = savedTexts();
   const reader = homeReader(() => checkVisible(0));
   let settle: ReturnType<typeof setTimeout> | undefined;
+  let closeList: (() => void) | undefined;
 
   // A home that dropped still has its folders. Nobody unlinked them.
   const homes = new Map<string, string | undefined>();
@@ -245,6 +246,7 @@ export function registerUsedBy(options: Options) {
       const page = await pageOf(doc);
       if (!valid() || page === "later") return;
       if (!page) return forget(doc.uri);
+      if (!page.current()) return;
 
       const { subjects } = page;
       const known = (id: string) =>
@@ -269,10 +271,9 @@ export function registerUsedBy(options: Options) {
           exact: exact === subject.id,
         };
         const view = await viewOf(page, subject, known(subject.id), asked);
-        if (!valid()) return;
+        if (!valid() || !page.current()) return;
         views.push({ ...view, line: line(subject) });
       }
-      if (!page.current()) return;
       publish(doc, page, views);
       show(key, views);
     } finally {
@@ -336,7 +337,9 @@ export function registerUsedBy(options: Options) {
       ({ uri, isClosed }) => !isClosed && uri.toString() === key,
     );
     if (!doc) return;
+    const { home } = reader;
     await showUsers({
+      opened: (close) => (closeList = close),
       view: () => viewAt(key, id),
       // The line can do with one answer for a whole file. Somebody who wants to
       // see them gets the full answer.
@@ -353,6 +356,8 @@ export function registerUsedBy(options: Options) {
             ? page.subjects.find((item) => item.id === id)
             : undefined;
         if (!page || page === "later" || !subject) return;
+        // Reading the page takes a moment. A file is the same for every home.
+        if (reader.home !== home && !("path" in user.place)) return;
         await options.open(user, targetOf(subject, page, reader));
       },
     });
@@ -441,6 +446,8 @@ export function registerUsedBy(options: Options) {
     homeChanged,
     changeHome(remote: Remote | undefined, home: string | undefined) {
       if (home !== reader.home) {
+        // The rows of a home lead nowhere in the next one.
+        if (reader.home) closeList?.();
         homes.clear();
         shown.clear();
         problems.clear();

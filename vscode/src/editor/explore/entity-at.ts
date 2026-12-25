@@ -15,7 +15,8 @@ const helpers = new Set([
   "is_hidden_entity",
 ]);
 
-type Use = { id: string; start: number };
+// A call names a script by its key, which is not always its entity ID.
+type Use = { id: string; start: number; call?: true };
 
 // Scan the original YAML so block indentation, doubled single quotes and
 // escaped double quotes don't shift the entity relative to the cursor.
@@ -57,16 +58,18 @@ export function entityUses(
   { doc, lines } = parseEntitySource(text),
 ): Use[] | undefined {
   if (doc.errors.length || doc.warnings.length) return;
-  const uses = new Map<number, string>();
+  const uses = new Map<number, Use>();
   if (kind) {
     if (!isMap(doc.contents)) return;
     for (const target of targetsInMap(text, kind, doc.contents))
-      if (target.kind === "entity") uses.set(target.start, target.id);
+      if (target.kind === "entity")
+        uses.set(target.start, { id: target.id, start: target.start });
   }
   if (kind && kind !== "dashboard" && isMap(doc.contents)) {
     const scripts = collectScriptLinks(text, lines);
     scripts.calls(doc.contents);
-    for (const link of scripts.links) uses.set(link.start, link.id);
+    for (const { id, start, entity } of scripts.links)
+      uses.set(start, { id, start, ...(!entity && { call: true }) });
   }
   visit(doc, {
     Scalar(key, node) {
@@ -79,10 +82,10 @@ export function entityUses(
         return;
       const [start, end] = node.range;
       for (const ref of templateUses(text.slice(start, end), start))
-        uses.set(ref.start, ref.id);
+        uses.set(ref.start, ref);
     },
   });
-  return Array.from(uses, ([start, id]) => ({ id, start }));
+  return [...uses.values()];
 }
 
 export function sourceEntity(source: CompletionSource, offset: number) {

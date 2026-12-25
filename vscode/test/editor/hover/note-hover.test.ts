@@ -99,7 +99,10 @@ function fixture(options: {
   registerNoteHover(
     (async () => ({
       data,
-      refs: targetReferences(text, "automation"),
+      get refs() {
+        assert.ok(supported, "a home without notes needs no references");
+        return targetReferences(text, "automation");
+      },
       templates: [],
       current: () => state.current,
     })) as unknown as Parameters<typeof registerNoteHover>[0],

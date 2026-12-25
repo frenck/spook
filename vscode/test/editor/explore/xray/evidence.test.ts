@@ -74,6 +74,26 @@ test("mark direct script calls but not service names that look like entities", (
   );
 });
 
+test("a call by key is evidence for the script that has the key", () => {
+  const text = `sequence:
+  - action: script.wake
+  - action: script.morning
+  - action: script.turn_on
+    target:
+      entity_id: script.morning`;
+  const read = (id: string, action?: string | null) =>
+    marked(
+      text,
+      evidenceRanges("script", text, { kind: "entity", id }, action),
+    );
+  assert.deepEqual(read("script.morning", "script.wake"), [
+    "script.wake",
+    "script.morning",
+  ]);
+  assert.deepEqual(read("script.morning", null), ["script.morning"]);
+  assert.deepEqual(read("script.wake", "script.night"), []);
+});
+
 test("mark device IDs in device triggers, actions and targets only", () => {
   const text = `triggers:
   - trigger: device

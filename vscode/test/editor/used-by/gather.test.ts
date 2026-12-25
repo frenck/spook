@@ -86,6 +86,8 @@ async function count(
     path?: string;
     helpers?: number;
     managed?: true;
+    // Whether the file is of the home that is there.
+    linked?: boolean;
   },
 ) {
   const { files, connected = true, open = [], path, helpers = 0 } = options;
@@ -94,7 +96,7 @@ async function count(
   if (connected) reader.changeHome(remote, "home");
   const page: Page = {
     subjects: [subject],
-    home: connected,
+    home: connected && options.linked !== false,
     folders: files ? [await folder(files)] : [],
     ...(path && { path }),
     ...(options.managed && { managed: true }),
@@ -187,6 +189,23 @@ test("a renamed script is found by its action and by its entity", async () => {
     "automation By entity",
   ]);
   assert.ok(found.asked.includes("script.hallway"));
+});
+
+test("a file of its own has nothing to do with the names of a home", async () => {
+  const own = {
+    ...files,
+    "automations.yaml": `- alias: Evening
+  actions:
+    - action: script.turn_on
+      target: {entity_id: script.hall}
+`,
+  };
+  const rows = [
+    { entity_id: "script.hallway", script_key: "hall", ownership: "managed" },
+  ];
+  const found = await count(hall, { files: own, rows, linked: false });
+  assert.deepEqual(names(found), ["automation Evening"]);
+  assert.deepEqual(found.asked, []);
 });
 
 test("a script that calls itself is not somebody else", async () => {

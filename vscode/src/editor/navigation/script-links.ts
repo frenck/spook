@@ -5,10 +5,7 @@ import {
   at,
   positionAt,
 } from "../completion/action-position.ts";
-import {
-  documentSections,
-  type ConfigurationDocument,
-} from "../configuration/sections.ts";
+import type { Section } from "../configuration/sections.ts";
 import type { scriptIdentities } from "../scripts/identities.ts";
 
 type Identities = ReturnType<typeof scriptIdentities>;
@@ -58,17 +55,20 @@ function* scriptSlots(root: YAMLMap) {
   }
 }
 
+// Most requests come from typing a space elsewhere in a large YAML file, so
+// ask this before anything reads that file.
+export function mayNameScript(text: string, cursor: number) {
+  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
+  return /^ *(?:- +)*(?:(?:action|service|entity_id):[ \t]+|- +)/.test(before);
+}
+
 export function scriptPosition(
-  doc: ConfigurationDocument,
-  domain: string | undefined,
+  text: string,
+  sections: readonly Section[],
   cursor: number,
 ) {
-  const text = doc.getText();
-  // Most requests come from typing a space elsewhere in a large YAML file.
-  const before = text.slice(text.lastIndexOf("\n", cursor - 1) + 1, cursor);
-  if (!/^ *(?:- +)*(?:(?:action|service|entity_id):[ \t]+|- +)/.test(before))
-    return;
-  const part = documentSections(doc, domain).find(
+  if (!mayNameScript(text, cursor)) return;
+  const part = sections.find(
     ({ start, end }) => start <= cursor && cursor <= end,
   );
   if (!part) return;

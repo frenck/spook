@@ -312,6 +312,41 @@ test("a stale failure cannot replace a newer refresh result on the same home", a
   assert.match(h.view.message ?? "", /Could not load entities/);
 });
 
+for (const visible of [false, true]) {
+  test(`a command gets the newer entities when the home changes while it loads, ${visible ? "visible" : "hidden"}`, async () => {
+    const h = host();
+    let finish!: (value: typeof states) => void;
+    let request = new Promise<typeof states>((resolve) => {
+      finish = resolve;
+    });
+    h.tree.connect(h.remote("house"), { ...h.data, entities: () => request });
+    h.visible(visible);
+    const command = h.tree.load();
+
+    request = Promise.resolve([{ id: "light.new", state: "on" }]);
+    const event = h.tree.refresh();
+    finish(states);
+    await event;
+
+    const catalog = await command;
+    assert.ok(catalog?.entities.has("light.new"));
+    assert.equal(h.tree.leaf("light.new")?.entity?.state, "on");
+  });
+}
+
+test("a command that waits for entities gets none from another home", async () => {
+  const h = host();
+  let finish!: (value: typeof states) => void;
+  const request = new Promise<typeof states>((resolve) => {
+    finish = resolve;
+  });
+  h.tree.connect(h.remote("house"), { ...h.data, entities: () => request });
+  const command = h.tree.load();
+  h.tree.connect(h.remote("next"), { ...h.data });
+  finish(states);
+  assert.equal(await command, undefined);
+});
+
 test("hiding the tree skips background inventory work unless an explicit load joined", async () => {
   for (const reveal of [false, true]) {
     const h = host();

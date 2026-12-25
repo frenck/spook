@@ -126,11 +126,17 @@ export function scriptUses(root: YAMLMap, dashboard: boolean): ScriptUse[] {
     return uses;
   }
 
-  for (const { node, row, data } of dashboardCalls(root)) add(node, row, data);
-  // A script that is on a dashboard is there to be started.
+  const actions = new Set<unknown>();
+  for (const { node, row, data } of dashboardCalls(root)) {
+    add(node, row, data);
+    actions.add(node);
+  }
+
+  // A script that is on a dashboard is there to be started. An action has the
+  // key of a script, which another one can have as its entity.
   visit(root, {
     Scalar(key, node) {
-      const id = key !== "key" && text(node);
+      const id = key !== "key" && !actions.has(node) && text(node);
       if (id && node.range && directScript(id))
         uses.push({ id, direct: false, start: node.range[0] });
     },

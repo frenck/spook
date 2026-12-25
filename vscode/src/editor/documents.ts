@@ -10,6 +10,7 @@ import { previousRevisions } from "./drafts/previous.ts";
 import { registerReview } from "../reviews/prompt.ts";
 import { registerConfigHelperHint } from "./configuration/config-helper.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
+import { scriptAction } from "./scripts/identities.ts";
 import { registerEntitySummary } from "./navigation/entities/summary.ts";
 import { registerInspectionActions } from "./templates/inspection-actions.ts";
 import { registerNavigationChecks } from "./dashboards/navigation-checks.ts";
@@ -264,7 +265,6 @@ export function registerDocuments(
     refreshNavigation();
     refreshOutline(away);
     targets.refreshConfiguration();
-    names.refresh();
     yaml.refreshConfiguration();
     recount?.();
     hints.refresh();
@@ -284,6 +284,7 @@ export function registerDocuments(
       competing.refresh();
       recheckFiles?.();
       refreshConfiguration();
+      names.refresh();
     },
     connectLinked,
   );
@@ -671,6 +672,9 @@ export function registerDocuments(
       refreshConfiguration();
     },
     onRefresh: async () => {
+      // Another file can follow from an edit. The one somebody types in moves
+      // its names along by itself, so they wait for a pause.
+      names.refresh();
       await linked.refreshStatus();
       updateTemplateTopic();
       await fileValidation.refresh();
@@ -1140,6 +1144,7 @@ export function registerDocuments(
       const uri = await attach(remote.home, owner, item);
       if (remote !== connected) return;
       const doc = await files.openRegistered(uri);
+      const action = await scriptAction(data, target.id);
       if (remote === connected)
         await revealEvidence(
           doc,
@@ -1147,6 +1152,7 @@ export function registerDocuments(
           target,
           () => remote === connected,
           direct,
+          action,
         );
     },
     original: (uri) => lookup(uri)?.original,

@@ -567,12 +567,12 @@ export function entityTree(
     await context.globalState.update(groupingKey, grouping);
   }
 
-  let pending:
-    { result: Promise<Catalog | undefined>; explicit: boolean } | undefined;
+  type Load = { result: Promise<Catalog | undefined>; explicit: boolean };
+  let pending: Load | undefined;
   let previous: Awaited<ReturnType<HomeData["entities"]>> | undefined;
   let previousRegistry: Awaited<ReturnType<HomeData["targets"]>>;
   let previousTitles: DomainTitles;
-  function load(explicit: boolean) {
+  function load(explicit: boolean): Load["result"] | undefined {
     const source = data;
     if (!source) return;
     if (away) return Promise.resolve(catalog);
@@ -588,8 +588,11 @@ export function entityTree(
       source.stateLabels?.(),
     ])
       .then(([registry, states, titles, labels]) => {
-        if (request !== pending?.result || source !== data) return;
-        if (!view.visible && !pending.explicit) {
+        if (source !== data) return;
+        // A registry event replaced this load. A command that waits for it
+        // still gets its answer, also when nothing else asks for a new one.
+        if (pending !== own) return own.explicit ? load(true) : undefined;
+        if (!view.visible && !own.explicit) {
           // A reveal can join before finally runs. Never share a skipped load.
           pending = undefined;
           return;
@@ -620,16 +623,17 @@ export function entityTree(
         return catalog;
       })
       .catch((error) => {
-        if (request === pending?.result && view.visible) {
+        if (pending === own && view.visible) {
           trouble = t("Could not load entities. Refresh to try again.");
           tell();
         }
         throw error;
       })
       .finally(() => {
-        if (pending?.result === request) pending = undefined;
+        if (pending === own) pending = undefined;
       });
-    pending = { result: request, explicit };
+    const own: Load = { result: request, explicit };
+    pending = own;
     return request;
   }
 

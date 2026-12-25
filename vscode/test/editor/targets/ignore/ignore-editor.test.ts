@@ -564,6 +564,108 @@ test("a lost connection changes nothing on screen, another home forgets everythi
   assert.deepEqual(tab.lines(), ["light.old_lamp"]);
 });
 
+const other = "https://other.example.test/";
+
+test("a question that waits is never put to another home", async (t) => {
+  const vscode = studio(t);
+  const [first, second] = [house(), house()];
+  vscode.connect(first);
+  vscode.open("only_in_first").find("light.old_lamp");
+  vscode.ignores.changeHome(second.remote, other);
+  await vscode.settle();
+  assert.deepEqual([first.asked, second.asked], [[], []]);
+
+  // The next question of the new home still goes out.
+  vscode.open("hall", undefined, { home: other }).find("light.old_lamp");
+  await vscode.settle();
+  assert.deepEqual(second.asked, [["automation:hall"]]);
+});
+
+test("where a line in a file belongs is read again in another home", async (t) => {
+  let answer!: (at: () => object | undefined) => void;
+  let reads = 0;
+  const vscode = studio(t, () => {
+    reads++;
+    return new Promise((resolve) => {
+      answer = resolve as typeof answer;
+    });
+  });
+  const [first, second] = [house(), house()];
+  vscode.connect(first);
+  const uri = {
+    scheme: "file",
+    toString: () => "file:///automations.yaml",
+  } as VSCodeUri;
+  vscode.docs.push({
+    uri,
+    getText: () => "light.old_lamp",
+    offsetAt: () => 0,
+  } as unknown as TextDocument);
+  const find = () =>
+    vscode.problems.set(uri, [
+      sayMissing({ message: "line", range: range(0) } as never, {
+        finds: "entity",
+        id: "light.old_lamp",
+      }),
+    ]);
+  const inFirst = () => ({ kind: "automation", key: "hall", name: () => "" });
+  find();
+  vscode.ignores.changeHome(second.remote, other);
+  answer(inFirst);
+  await vscode.settle();
+  assert.equal(reads, 2);
+  answer(() => undefined);
+  await vscode.settle();
+  assert.deepEqual(second.asked, []);
+
+  // Also what was known already is only known for that home.
+  vscode.ignores.changeHome(first.remote, address);
+  find();
+  answer(inFirst);
+  await vscode.settle();
+  await vscode.settle();
+  assert.deepEqual(first.asked, [["automation:hall"]]);
+  vscode.ignores.changeHome(second.remote, other);
+  vscode.fire("select", { textEditor: { document: { uri } } });
+  vscode.problems.set(uri, [...sortedProblems(uri).shown]);
+  await vscode.settle();
+  assert.deepEqual(second.asked, []);
+});
+
+test("an older answer never replaces a newer one", async (t) => {
+  const vscode = studio(t);
+  const home = house({});
+  const { request } = home.remote.client;
+  const waiting: (() => void)[] = [];
+  let hold = false;
+  home.remote.client.request = (async (
+    ...asked: Parameters<typeof request>
+  ) => {
+    const answer = await request.apply(home.remote.client, asked);
+    if (hold) await new Promise<void>((resolve) => waiting.push(resolve));
+    return answer;
+  }) as typeof request;
+  vscode.connect(home);
+  const tab = vscode.open();
+  tab.find("light.old_lamp");
+  await vscode.settle();
+  assert.deepEqual(tab.lines(), ["light.old_lamp"]);
+
+  hold = true;
+  vscode.tell();
+  await vscode.settle(500);
+  home.findings[0].ignored = true;
+  vscode.tell();
+  await vscode.settle(500);
+  const [older, newer] = waiting;
+  newer();
+  await vscode.settle();
+  assert.deepEqual(tab.lines(), []);
+  older();
+  await vscode.settle();
+  assert.deepEqual(tab.lines(), []);
+});
+
 test("two windows and two tabs tell the same", async (t) => {
   const vscode = studio(t);
   const home = house({});

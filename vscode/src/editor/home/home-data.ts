@@ -204,12 +204,15 @@ export function homeData(
       : undefined,
     async inventory() {
       if (!supportsTargets) return;
-      const [registry, states] = await Promise.all([targets(), entities()]);
-      if (!registry.complete || !states.complete) return;
-      return {
-        registry,
-        states: states.byId,
-      };
+      // The home can change while it answers, and a repair relies on this. Ask
+      // once more, then say nothing over something old.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const asked = [targets, entities];
+        const [registry, states] = await Promise.all([targets(), entities()]);
+        if (asked[0] !== targets || asked[1] !== entities) continue;
+        if (!registry.complete || !states.complete) return;
+        return { registry, states: states.byId };
+      }
     },
     supportsTargets,
     async targets() {

@@ -8,14 +8,13 @@ import {
   parseDocument,
   visit,
 } from "yaml";
-import { sections } from "../../configuration/sections.ts";
 import { placeholders } from "../../configuration/tags.ts";
+import { scanTargets, type TargetReference } from "../target-references.ts";
 import {
-  configurationTargets,
-  scanTargets,
-  type TargetReference,
-} from "../target-references.ts";
-import { repairEdits, type TargetDocument } from "../target-repairs.ts";
+  linkedTargets,
+  repairEdits,
+  type TargetDocument,
+} from "../target-repairs.ts";
 
 export type Input = { text: string; kind: TargetDocument };
 export type Change = {
@@ -43,7 +42,7 @@ export function planChanges(
   const refs =
     typeof kind === "string"
       ? scanTargets(text, kind)
-      : configurationTargets(sections(text, kind.domain));
+      : linkedTargets(text, kind);
   if (!refs) return;
   const matches = refs.filter(
     ({ id, kind }) => id === ref.id && kind === ref.kind,
@@ -91,7 +90,7 @@ export function planChanges(
   if (unsafe) return;
   if (!matches.length) return [];
   try {
-    return repairEdits(text, kind, matches, replacement).map((edit) => {
+    return repairEdits(text, kind, matches, replacement, refs).map((edit) => {
       const { line, col } = lineCounter.linePos(edit.start);
       return { ...edit, line: line - 1, column: col - 1 };
     });

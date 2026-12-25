@@ -70,6 +70,74 @@ test("Used in keeps one safe navigation target per saved document with literal e
   ]);
 });
 
+test("Used in follows a renamed script by its key, and leaves another script alone", async () => {
+  const files = [
+    {
+      ...file("automation", {
+        alias: "Caller",
+        actions: [{ action: "script.wake" }],
+      }),
+      id: "automation.caller",
+      key: "caller",
+    },
+    {
+      ...file("automation", {
+        alias: "Turns it on",
+        actions: [
+          { action: "script.turn_on", target: { entity_id: "script.morning" } },
+        ],
+      }),
+      id: "automation.target",
+      key: "target",
+    },
+    {
+      ...file("automation", {
+        alias: "Calls the other one",
+        actions: [{ action: "script.morning" }],
+      }),
+      id: "automation.other",
+      key: "other",
+    },
+  ];
+  const home = {
+    client: {
+      result: { capabilities: ["editor.search"] },
+      request: async (_type: string, { query }: { query: string }) => ({
+        files: files.filter(({ config }) =>
+          JSON.stringify(config).includes(query),
+        ),
+        truncated: false,
+      }),
+    },
+  } as unknown as Remote;
+  const used = async (id: string, action?: string | null) => {
+    const { items, mentions, truncated } = await usedIn(
+      home,
+      id,
+      false,
+      action,
+    );
+    return { labels: items.map(({ label }) => label), mentions, truncated };
+  };
+
+  assert.deepEqual(await used("script.morning", "script.wake"), {
+    labels: ["Caller", "Turns it on"],
+    mentions: 0,
+    truncated: false,
+  });
+  // Without a key nobody can say who calls it.
+  assert.deepEqual(await used("script.morning", null), {
+    labels: ["Turns it on"],
+    mentions: 0,
+    truncated: true,
+  });
+  assert.deepEqual(await used("script.wake", "script.night"), {
+    labels: [],
+    mentions: 0,
+    truncated: false,
+  });
+});
+
 test("Used in rejects invalid document identities and unnegotiated search", async () => {
   await assert.rejects(
     usedIn(remote([{ ...file("script", {}), id: "../bad" }]), id, false),

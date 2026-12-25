@@ -845,7 +845,16 @@ export function registerSearch(
         const catalog = await entities()?.catch(() => undefined);
         if (!valid() || !catalog?.some((entry) => entry.id === id)) return;
         // The configuration provider already contributes the local locations.
-        return nativeReferences(remote, id, valid, false);
+        // Those alone would look like all there is.
+        try {
+          return await nativeReferences(remote, id, valid, false);
+        } catch {
+          if (valid())
+            void window.showWarningMessage(
+              t("Could not check references in Home Assistant."),
+            );
+          return;
+        }
       },
     }),
   );

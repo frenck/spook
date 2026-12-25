@@ -1,6 +1,7 @@
 import { scriptLookup } from "./script-lookup.ts";
 import { scriptFieldReferences } from "../configuration/script-references.ts";
 import { flowContext } from "../configuration/package-scope.ts";
+import { documentSections } from "../configuration/sections.ts";
 import {
   CompletionItem,
   CompletionItemKind,
@@ -15,7 +16,7 @@ import {
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import { projectUri } from "../configuration/workspace.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { scriptPosition } from "./script-links.ts";
+import { mayNameScript, scriptPosition } from "./script-links.ts";
 
 type Live = (doc: TextDocument) => Promise<HomeData | undefined>;
 
@@ -34,6 +35,8 @@ export function registerScriptCompletion(
     {
       async provideCompletionItems(doc, position, token) {
         const version = doc.version;
+        const offset = doc.offsetAt(position);
+        if (!mayNameScript(doc.getText(), offset)) return;
         const source = await local.source(doc);
         if (!source) return;
         const current = () =>
@@ -48,9 +51,9 @@ export function registerScriptCompletion(
         );
         if (!scripts.length) return;
         const span = scriptPosition(
-          doc,
-          flowContext(source),
-          doc.offsetAt(position),
+          doc.getText(),
+          documentSections(doc, flowContext(source)),
+          offset,
         );
         if (!span) return;
         const snapshot =

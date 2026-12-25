@@ -92,13 +92,15 @@ export function pages(sources: PageSources) {
   function draftPage(doc: TextDocument): Page | undefined {
     const draft = lookup(doc.uri);
     if (draft?.kind !== "script" || draft.isNew || draft.accessIssue) return;
+    const at = home();
     const read: Read = (text) => [scriptSubject(draft.key, text)];
     return {
       subjects: read(doc.getText()),
       ...(draft.original !== undefined && { before: read(draft.original) }),
-      home: draft.home === home(),
+      home: draft.home === at,
       managed: true,
-      current: () => lookup(doc.uri) === draft && !draft.accessIssue,
+      current: () =>
+        home() === at && lookup(doc.uri) === draft && !draft.accessIssue,
     };
   }
 
@@ -147,6 +149,7 @@ export function pages(sources: PageSources) {
     path?: string,
   ): Promise<Page | undefined> {
     if (!subjects.length) return;
+    const at = home();
     const text = await saved(doc);
     const found = await folderFor(folder, path !== undefined);
     return {
@@ -158,7 +161,7 @@ export function pages(sources: PageSources) {
       home: asksHome() && belongs(folder),
       ...(found && { folders: [found] }),
       ...(path !== undefined && { path }),
-      current: () => true,
+      current: () => home() === at,
     };
   }
 
@@ -168,7 +171,10 @@ export function pages(sources: PageSources) {
     async get(doc: TextDocument): Promise<Page | "later" | undefined> {
       if (doc.uri.scheme === "spook") {
         const page = draftPage(doc);
-        return page && { ...page, folders: await draftFolders() };
+        // The folders belong to the home that is here now.
+        return (
+          page && { ...page, folders: page.home ? await draftFolders() : [] }
+        );
       }
       if (doc.uri.scheme === shared) return sharedPage(doc);
       if (!workspace.isTrusted) return;

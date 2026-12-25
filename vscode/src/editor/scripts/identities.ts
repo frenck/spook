@@ -1,3 +1,4 @@
+import type { HomeData } from "../home/home-data.ts";
 import { ownershipRows, type Ownership } from "../workspace/ownership.ts";
 
 const controls = new Set([
@@ -16,7 +17,34 @@ export function scriptIdentities(rows: unknown) {
   return registeredScripts(ownershipRows(rows));
 }
 
-export function registeredScripts(owners: ReadonlyMap<string, Ownership>) {
+// How an action spells the script behind an entity. Null when the home does not
+// say, undefined when it cannot: then the entity ID is all there is to go by.
+export async function scriptAction(
+  home: Pick<HomeData, "scripts" | "supportsScriptIdentities"> | undefined,
+  id: string,
+) {
+  if (!id.startsWith("script.") || !home?.supportsScriptIdentities) return;
+  const scripts = await home.scripts().catch(() => undefined);
+  return scripts?.action(id) ?? null;
+}
+
+type Owners = ReadonlyMap<string, Ownership>;
+type Registered = {
+  entity(action: string): string | undefined;
+  action(entity: string): string | undefined;
+};
+
+// A home answers with a new map each time, so one map always says the same.
+// Counting the users of a whole file asks for every script in it.
+const known = new WeakMap<Owners, Registered>();
+
+export function registeredScripts(owners: Owners) {
+  let scripts = known.get(owners);
+  if (!scripts) known.set(owners, (scripts = readScripts(owners)));
+  return scripts;
+}
+
+function readScripts(owners: Owners): Registered {
   const entities = new Map<string, string>();
   const actions = new Map<string, string>();
   const ambiguous = new Set<string>();

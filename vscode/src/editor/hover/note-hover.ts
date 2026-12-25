@@ -162,6 +162,7 @@ export function registerNoteHover(
   return languages.registerHoverProvider(yamlSelector, {
     async provideHover(doc: TextDocument, position, token) {
       const source = await resolve(doc);
+      // Finding the place reads all of the YAML, so only when it is of use.
       const notesOn = source?.data.notesOn;
       if (!notesOn || token.isCancellationRequested || !source.current())
         return;

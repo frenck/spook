@@ -73,6 +73,7 @@ test("directory scripts complete local actions once, preserving aliases, source 
     const text = files[path].replace("script.we", value);
     return languages.complete(
       {
+        version: 1,
         getText: () => text,
         offsetAt: () => text.length,
         positionAt: (i: number) => i,
@@ -222,6 +223,24 @@ test("target suggestions follow ownership, omit unknowns and deduplicate registe
   assert.deepEqual(await f.complete(), []);
   f.disconnect();
   assert.deepEqual(await f.complete(), ["script.welcome", "script.porch"]);
+});
+
+test("a space elsewhere in a file does not even ask for the project", async () => {
+  let asked = 0;
+  registerScriptCompletion({
+    selector: [],
+    source: async () => void asked++,
+  } as unknown as Parameters<typeof registerScriptCompletion>[0]);
+  const complete = (offset: number) =>
+    languages.complete(
+      { version: 1, getText: () => yaml, offsetAt: (i: number) => i },
+      offset,
+      {},
+    );
+  await complete(yaml.indexOf("visitors"));
+  assert.equal(asked, 0);
+  await complete(yaml.indexOf("script.porch"));
+  assert.equal(asked, 1);
 });
 
 test("failed, ambiguous or stale ownership cannot navigate or suggest an unrelated script", async () => {
