@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import os
 import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -37,6 +39,8 @@ if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
+
+    from custom_components.spook.writing.config_folder import ConfigFolder
 
 EACH = pytest.mark.parametrize(
     "command", EVERYTHING, ids=lambda command: command["type"]
@@ -250,6 +254,59 @@ async def test_turns(
     for _ in range(asked):
         assert (await client.receive_json())["result"] == {"folders": []}
     assert most == config_folder.AT_A_TIME
+
+
+@pytest.mark.parametrize("fails", [False, True])
+async def test_cancelled_while_it_writes(
+    hass: HomeAssistant,
+    home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    fails: bool,
+) -> None:
+    """A request that is cancelled keeps the others out until its disk is still."""
+    _ = home
+    # Who it is does not matter here, only what is still busy.
+    monkeypatch.setattr(config_folder.FolderAccess, "check", lambda _: None)
+    access = config_folder.FolderAccess(hass, Mock(), Mock())
+    busy, release = threading.Event(), threading.Event()
+    done: list[str] = []
+
+    def slowly(_: ConfigFolder) -> None:
+        """Write until the test says so."""
+        busy.set()
+        release.wait(5)
+        done.append("first")
+        if fails:
+            raise OSError
+
+    first = hass.async_create_background_task(
+        access.change(("automations.yaml",), slowly), "first"
+    )
+    assert await asyncio.to_thread(busy.wait, 5)
+    second = hass.async_create_background_task(
+        access.change(("automations.yaml",), lambda _: done.append("second")), "second"
+    )
+
+    # Stopping cancels everything Home Assistant knows of, and more than once.
+    for _ in range(2):
+        for task in hass._background_tasks - {second}:  # noqa: SLF001
+            task.cancel()
+        await asyncio.sleep(0.05)
+        assert not first.done()
+        assert not second.done()
+    assert done == []
+
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    await second
+    assert done == ["first", "second"]
+
+    del first
+    gc.collect()
+    assert "never retrieved" not in caplog.text
 
 
 async def test_loop_stays_free(

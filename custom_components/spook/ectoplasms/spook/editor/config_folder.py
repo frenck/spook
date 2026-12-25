@@ -132,7 +132,7 @@ class FolderAccess:
             self.check()
             root = Path(self.hass.config.config_dir)
             databases = databases_of(self.hass)
-            result = await self.hass.async_add_executor_job(in_folder)
+            result = await _async_until_done(self.hass, in_folder)
         finally:
             turns.free.release()
 
@@ -164,6 +164,34 @@ class FolderAccess:
                 await stack.enter_async_context(lock)
 
             return await self.run(job, *args, **kwargs)
+
+
+async def _async_until_done[ResultT](
+    hass: HomeAssistant, job: Callable[[], ResultT]
+) -> ResultT:
+    """Do something in the executor, and never leave before it is done.
+
+    Home Assistant cancels a request when it stops, but no thread stops for
+    that. Whoever holds a turn or a lock around this keeps it until the disk is
+    left alone.
+    """
+    # Not through Home Assistant: it would cancel this future as well, which
+    # then says it is done while the thread still writes.
+    working = hass.loop.run_in_executor(None, job)
+    cancelled: asyncio.CancelledError | None = None
+
+    while not working.done():
+        try:
+            await asyncio.wait([working])
+        except asyncio.CancelledError as err:
+            cancelled = err
+
+    if cancelled is not None:
+        # Looked at, or asyncio logs an error that nobody asked about.
+        working.exception()
+        raise cancelled
+
+    return working.result()
 
 
 async def async_seen(
