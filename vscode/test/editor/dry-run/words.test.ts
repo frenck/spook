@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reason, type Reason } from "../../../src/editor/dry-run/facts.ts";
+import type { Reason } from "../../../src/editor/dry-run/facts.ts";
+import { reason } from "../../../src/editor/dry-run/read-answer.ts";
 import {
   lasting,
   reasonWords,

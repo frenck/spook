@@ -10,19 +10,16 @@ import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder, type Mood } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
-import { answerTargets, besideAnswer } from "../answer/panel.ts";
+import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { Entity } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeClockNotice, homeMoment } from "../home-time.ts";
 import { plain, speaker, type Labels } from "../why/speaker.ts";
 import type { Row } from "../why/story.ts";
 import { compareStory } from "./compare-story.ts";
-import {
-  dryRunAnswer,
-  type DryRunAnswer,
-  type DryRunQuestion,
-} from "./facts.ts";
+import type { DryRunAnswer, DryRunQuestion } from "./facts.ts";
 import { tryPage } from "./page.ts";
+import { dryRunAnswer } from "./read-answer.ts";
 import { aboutText, runStory, type RunAnswer, type Spot } from "./story.ts";
 import {
   Gone,
@@ -90,7 +87,6 @@ export function registerTryPanel(
     | undefined;
 
   function show(first: Remote, asked: Subject) {
-    let remote = first;
     let subject = asked;
     const panel = window.createWebviewPanel(
       "spook.tryNow",
@@ -110,9 +106,6 @@ export function registerTryPanel(
     const changed = new Map<string, string>();
     // Somebody chose to ask without a trigger.
     let noTrigger = false;
-    let asking = false;
-    let offline = false;
-    let request = 0;
     let drawn: object = {};
     // Whether the text changed since it was read for the answer on screen.
     let touched = false;
@@ -120,7 +113,8 @@ export function registerTryPanel(
     let looking: ReturnType<typeof setTimeout> | undefined;
 
     const present = () => open?.panel === panel;
-    const valid = () => present() && !offline && current() === remote;
+    const life = answerLife(first, current, present);
+    const { valid } = life;
 
     function rowOf(row: Row<Place>): object {
       const label = t("Show Line");
@@ -255,14 +249,6 @@ export function registerTryPanel(
         : "";
     }
 
-    function statusText() {
-      const at = answered()?.answer.askedAt;
-      const from =
-        at === undefined ? "" : t("Asked at {0}", homeMoment(remote, at));
-      if (offline) return [t("Disconnected"), from].filter(Boolean).join(" · ");
-      return asking ? t("Asking your home…") : from;
-    }
-
     // A mistake in the YAML is all there is to say about it.
     function valuesShown() {
       const told = answered();
@@ -293,8 +279,8 @@ export function registerTryPanel(
       [...changed].every(([key, typed]) => asked.get(key) === typed);
 
     function mood(): Mood | undefined {
-      if (offline) return;
-      if (!shown) return asking ? "looking" : undefined;
+      if (life.offline) return;
+      if (!shown) return life.asking ? "looking" : undefined;
       const answer = answered()?.answer;
       return answer?.told === "nothing" && !aboutYaml.has(answer.why.code)
         ? "puzzled"
@@ -314,10 +300,10 @@ export function registerTryPanel(
       const hint = !!told && !sameAsAsked(told.changed);
       void panel.webview.postMessage({
         ...drawn,
-        home: homeName(remote),
+        home: homeName(life.remote),
         version: targets.version,
         focus,
-        status: statusText(),
+        status: life.status(told?.answer.askedAt),
         about: about(),
         stale,
         hint,
@@ -327,8 +313,8 @@ export function registerTryPanel(
         other: otherText(),
         values: valuesShown().map(valueText),
         really: changed.size > 0,
-        asking,
-        offline,
+        asking: life.asking,
+        offline: life.offline,
       });
     }
 
@@ -342,7 +328,7 @@ export function registerTryPanel(
 
     function draw(focus = false) {
       targets.renew();
-      const zone = homeClockNotice(remote);
+      const zone = homeClockNotice(life.remote);
       const { result, rows, notes } = viewOf(shown);
       drawn = {
         heading: headingText(),
@@ -371,7 +357,7 @@ export function registerTryPanel(
       const labels = home?.stateLabels?.().catch(() => undefined);
       const entities = home?.entities?.().catch(() => undefined);
       const answer = dryRunAnswer(
-        await remote.client.request("spook/editor/dry_run", question),
+        await life.remote.client.request("spook/editor/dry_run", question),
         subject.kind,
       );
       return {
@@ -412,9 +398,7 @@ export function registerTryPanel(
     }
 
     async function ask(how: How = {}) {
-      const mine = ++request;
-      const here = () => mine === request && valid();
-      asking = true;
+      const here = life.begin();
       tell();
       try {
         touched = false;
@@ -437,7 +421,7 @@ export function registerTryPanel(
         if (!here()) return;
         failed(error);
       }
-      asking = false;
+      life.done();
       draw();
       if (touched) look();
     }
@@ -474,9 +458,9 @@ export function registerTryPanel(
 
     async function compareText() {
       const from = shown;
-      if (!present() || asking || from?.text === undefined) return;
+      if (!present() || life.asking || from?.text === undefined) return;
       const now = await textOf(subject);
-      if (!present() || asking || shown !== from) return;
+      if (!present() || life.asking || shown !== from) return;
       if (stale === (now !== from.text)) return;
       stale = !stale;
       tell();
@@ -527,7 +511,7 @@ export function registerTryPanel(
           noTrigger = false;
           return tell();
       }
-      if (!valid() || asking) return;
+      if (!valid() || life.asking) return;
       switch (message.action) {
         case "again":
           return ask({ compare: comparing() });
@@ -551,7 +535,7 @@ export function registerTryPanel(
     open = {
       panel,
       ask(next, asked, how) {
-        remote = next;
+        life.use(next);
         if (!subject.same(asked)) {
           subject = asked;
           shown = name = undefined;
@@ -563,24 +547,16 @@ export function registerTryPanel(
         void ask(how);
       },
       changeHome(next, away) {
-        if (remote.home !== (next?.home ?? away)) {
-          panel.dispose();
-          return;
-        }
-        if (next === remote || (!next && offline)) return;
-        offline = !next;
-        if (next) remote = next;
+        const follows = life.follow(next, away);
+        if (follows === "leave") panel.dispose();
+        if (follows !== "changed") return;
         // A question that was cut off is not asked again by itself.
-        if (asking) {
-          request++;
-          asking = false;
-          if (!shown) {
-            shown = {
-              wrong: t("The connection was lost before there was an answer."),
-            };
-            draw();
-            return;
-          }
+        if (life.cutOff() && !shown) {
+          shown = {
+            wrong: t("The connection was lost before there was an answer."),
+          };
+          draw();
+          return;
         }
         tell();
       },
@@ -588,13 +564,13 @@ export function registerTryPanel(
     const names = onHomeNames(() => tell());
     panel.onDidDispose(() => {
       names.dispose();
-      request++;
+      life.cutOff();
       clearTimeout(looking);
       edits.dispose();
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = tryPage(homeName(remote), panel.webview);
+    panel.webview.html = tryPage(homeName(life.remote), panel.webview);
     return open;
   }
 

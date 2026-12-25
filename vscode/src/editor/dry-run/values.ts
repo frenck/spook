@@ -9,7 +9,7 @@ import { measures, statesOf } from "../target-insertion/entity-first/states.ts";
 import { text } from "../why/facts.ts";
 import type { Labels, Speaker } from "../why/speaker.ts";
 import type { DryRunQuestion, Field, LookedAt, Run, Trigger } from "./facts.ts";
-import type { Pretended } from "./step-words.ts";
+import type { Pretended } from "./told.ts";
 import type { RunAnswer } from "./story.ts";
 import { written } from "./words.ts";
 

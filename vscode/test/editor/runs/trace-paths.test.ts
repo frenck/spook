@@ -43,6 +43,13 @@ test("recorded paths index grouped triggers, logical checks and entity results",
   });
 });
 
+test("an empty group of triggers does not count, like in Home Assistant", () => {
+  const text =
+    "triggers:\n  - triggers:\n  - triggers: []\n  - trigger: state\nactions: []\n";
+  check(text, "automation", { "trigger/0": "- trigger: state" });
+  assert.equal(traceRanges(text, "automation", ["trigger/1"]).size, 0);
+});
+
 test("legacy keys, singleton actions, conditions and nested if paths", () => {
   const text = render({
     trigger: { platform: "time" },

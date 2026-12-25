@@ -1,7 +1,7 @@
 import { parseDocument, stringify } from "yaml";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
-import type { Recording } from "../runs/trace-viewer.ts";
+import type { Recording } from "../runs/recording.ts";
 
 export type Sample = Pick<Recording, "inputs" | "domain" | "run" | "clock">;
 export type Samples = Record<string, unknown>;

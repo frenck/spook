@@ -139,6 +139,10 @@ test("a trigger that no run recorded has to be what was answered", () => {
   assert.equal(at({ ...asked, platform: "sun" }), other);
   assert.equal(at(asked, "alias: Hallway\ntriggers: []\n"), other);
   assert.equal(at(asked, "alias: [\n"), other);
+
+  // Home Assistant leaves an empty group out, and counts on from there.
+  const group = saved.replace("triggers:\n", "triggers:\n  - triggers:\n");
+  assert.equal(at(asked, group), "- trigger: state");
 });
 
 function fixture(value: unknown) {

@@ -18,6 +18,15 @@ function stateReference(value: unknown): value is string {
   );
 }
 
+// A number, or a quoted one.
+function decimal(value: unknown) {
+  const quoted =
+    typeof value === "string" && /^[-+]?\d+(?:\.\d+)?$/.test(value);
+  if (!quoted && typeof value !== "number") return;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
 function name(id: string) {
   return readableKey(id.split(".")[1]);
 }
@@ -112,16 +121,13 @@ function condition(config: unknown) {
       const value = config[bound];
       if (value === undefined) continue;
       const threshold = bound === "above" ? "above {0}" : "below {0}";
-      // A quoted decimal also matches the general domain.object pattern.
-      if (
-        typeof value === "string" &&
-        /^[-+]?\d+(?:\.\d+)?$/.test(value) &&
-        Number.isFinite(Number(value))
-      ) {
+      // First, because a quoted decimal also looks like the ID of an entity.
+      const amount = decimal(value);
+      if (amount !== undefined) {
         requirements.push(
           t(
             threshold,
-            Number(value).toLocaleString(locale, {
+            amount.toLocaleString(locale, {
               maximumSignificantDigits: 17,
               useGrouping: false,
             }),
@@ -130,16 +136,6 @@ function condition(config: unknown) {
       } else if (entityId(value)) {
         limits.push(value);
         requirements.push(t(threshold, display(value)));
-      } else if (typeof value === "number" && Number.isFinite(value)) {
-        requirements.push(
-          t(
-            threshold,
-            Number(value).toLocaleString(locale, {
-              maximumSignificantDigits: 17,
-              useGrouping: false,
-            }),
-          ),
-        );
       } else return;
     }
   }

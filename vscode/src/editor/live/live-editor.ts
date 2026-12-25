@@ -3,29 +3,22 @@ import { registerLinkedLive } from "./linked-live.ts";
 import { conditionFeed } from "./condition-feed.ts";
 import { conditionValues } from "./condition-rule.ts";
 import {
-  ColorThemeKind,
   commands,
-  Selection,
-  Range,
-  ThemeColor,
   window,
   workspace,
-  type DecorationOptions,
   type ExtensionContext,
   type TextDocument,
-  type TextEditor,
-  type TextEditorDecorationType,
-  Uri,
+  type Uri,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
 import type { Entity } from "../home/entities.ts";
-import { display } from "../explore/inspection/attributes.ts";
-import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { practiceRemote, practiceScheme } from "../practice/hallway.ts";
+import { pickCheck } from "./checks-picker.ts";
 import { LiveDraft } from "./live-draft.ts";
 import type { LineEnds } from "./line-ends.ts";
 import { liveFeedback, liveMarks, type LineMark } from "./live-marks.ts";
+import { highContrast, livePainter, type About } from "./live-paint.ts";
 
 const verdictSource = () =>
   t("Evaluated by Home Assistant. No actions are run.");
@@ -34,47 +27,14 @@ const practiceSource = () =>
     "Practice home. Its sensors have fixed values. Nothing is switched or saved.",
   );
 
-const colors = {
-  quiet: "descriptionForeground",
-  flash: "editorInfo.foreground",
-};
-
 export function registerLiveEditor(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   resolve: Parameters<typeof registerLinkedLive>[2],
   ends: LineEnds,
 ) {
-  const conditionIcon = (name: string) =>
-    window.createTextEditorDecorationType({
-      gutterIconPath: Uri.joinPath(
-        context.extensionUri,
-        "media",
-        `${name}.svg`,
-      ),
-      gutterIconSize: "contain",
-    });
-  // A condition that does not pass is an answer, not an error. Red stays for
-  // something broken. Without a connection, both step back into a dashed ring.
-  const icons = {
-    pass: conditionIcon("pass"),
-    fail: conditionIcon("not-passed"),
-    passEarlier: conditionIcon("pass-earlier"),
-    failEarlier: conditionIcon("not-passed-earlier"),
-  };
-  const annotations = window.createTextEditorDecorationType({});
-  const flash = window.createTextEditorDecorationType({
-    isWholeLine: true,
-    backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
-  });
-  // High contrast themes draw little or no background, so outline the
-  // triggered block with the theme's own contrast border instead.
-  const contrastFlash = window.createTextEditorDecorationType({
-    isWholeLine: true,
-    outlineColor: new ThemeColor("contrastActiveBorder"),
-    outlineStyle: "dashed",
-    outlineWidth: "1px",
-  });
+  const painter = livePainter(context, ends);
+
   type View = {
     live: LiveDraft;
     timer?: ReturnType<typeof setTimeout>;
@@ -149,77 +109,6 @@ export function registerLiveEditor(
 
   const feedback = () =>
     liveFeedback(workspace.getConfiguration("spook.live").get("feedback"));
-  const highContrast = () => {
-    const theme = window.activeColorTheme.kind;
-    return (
-      theme === ColorThemeKind.HighContrast ||
-      theme === ColorThemeKind.HighContrastLight
-    );
-  };
-
-  async function showChecks() {
-    const editor = window.activeTextEditor;
-    if (!editor) return;
-    const doc = editor.document;
-    const version = doc.version;
-    const view = views.get(doc);
-    if (!view) {
-      void window.showInformationMessage(
-        t("Live checks aren’t ready for this document."),
-      );
-      return;
-    }
-    const rows = marksFor(doc, view)
-      .lines.filter((mark) => mark.endLine < doc.lineCount)
-      .sort((a, b) => a.line - b.line)
-      .map((mark) => ({
-        // Keep the verdict and its evidence together when detail is hidden.
-        label: [
-          t("Line {0} · {1}", mark.line + 1, display(mark.description, 300)),
-          ...evidence(mark, view).map(({ label, value }) =>
-            display(
-              mark.earlier
-                ? label + ": " + value
-                : t("{0} currently reads {1}", label, value),
-              300,
-            ),
-          ),
-        ].join(" · "),
-        detail:
-          [
-            mark.rule && display(mark.rule, 300),
-            mark.icon && source(mark, view),
-          ]
-            .filter(Boolean)
-            .join(" ") || undefined,
-        line: mark.line,
-      }));
-    if (!rows.length) {
-      void window.showInformationMessage(
-        t("No live trigger or condition checks to show here."),
-      );
-      return;
-    }
-    const selected = await window.showQuickPick(rows, {
-      title: t("Live checks · Snapshot"),
-      placeHolder: t("Choose a trigger or condition to go to its YAML"),
-      matchOnDetail: true,
-    });
-    if (
-      !selected ||
-      window.activeTextEditor !== editor ||
-      doc.isClosed ||
-      doc.version !== version ||
-      views.get(doc) !== view
-    )
-      return;
-    const target = doc.lineAt(selected.line).range;
-    editor.selection = new Selection(target.start, target.end);
-    editor.revealRange(target);
-
-    // Without this, the focus stays in the view or status bar it started from.
-    await commands.executeCommand("workbench.action.focusActiveEditorGroup");
-  }
 
   // What the condition looked at, now or when the connection dropped.
   function evidence({ condition, earlier }: LineMark, view?: View) {
@@ -234,28 +123,19 @@ export function registerLiveEditor(
     return earlier ? t("No connection since {0}.", earlier) : verdictSource();
   }
 
-  // The answer first, then why, then where it comes from.
-  function hoverFor(mark: LineMark, view?: View) {
-    const { icon, earlier, description } = mark;
-    // A practice home has no now: what it reads never changes.
-    const current = icon && !earlier && !view?.practice;
-    return cardMarkdown({
-      kind: icon ?? mark.kind,
-      title: current ? t("{0} now", description) : description,
-      description: mark.rule,
-      facts:
-        icon || earlier
-          ? [
-              ...(icon ? evidence(mark, view) : []),
-              { label: t("Live check"), value: source(mark, view) },
-            ]
-          : undefined,
-    });
+  const isLocal = (doc: TextDocument) =>
+    doc.isDirty || !!lookup(doc.uri)?.snapshot;
+
+  function aboutOf(doc: TextDocument, view?: View): About {
+    return {
+      local: isLocal(doc),
+      practice: view?.practice,
+      evidence: (mark) => evidence(mark, view),
+      source: (mark) => source(mark, view),
+    };
   }
 
   function marksFor(doc: TextDocument, view: View | undefined) {
-    const draft = lookup(doc.uri);
-    const local = doc.isDirty || !!draft?.snapshot;
     const practice = view?.practice;
     return view
       ? // What a practice home cannot decide gets no mark. It has nothing to
@@ -265,7 +145,7 @@ export function registerLiveEditor(
           {
             feedback: practice ? "results" : feedback(),
             practice,
-            local,
+            local: isLocal(doc),
             file: doc.uri.scheme !== "spook",
             reduceMotion: workspace
               .getConfiguration("workbench")
@@ -276,112 +156,28 @@ export function registerLiveEditor(
       : { lines: [], templates: [] };
   }
 
-  // VS Code draws a whole kind of mark again when it gets one, also the same.
-  const drawn = new WeakMap<
-    TextEditor,
-    Map<TextEditorDecorationType, string>
-  >();
-  function draw(
-    editor: TextEditor,
-    kind: TextEditorDecorationType,
-    options: DecorationOptions[],
-  ) {
-    const known = drawn.get(editor) ?? new Map();
-    drawn.set(editor, known);
-    // A MarkdownString keeps its text out of JSON.
-    const next = JSON.stringify(options, (key, value) =>
-      key === "hoverMessage" ? value?.value : value,
-    );
-    if ((known.get(kind) ?? "[]") === next) return;
-    known.set(kind, next);
-    editor.setDecorations(kind, options);
-  }
-
   function paint(doc: TextDocument) {
     const view = views.get(doc);
-    const marks = marksFor(doc, view);
-    const local = doc.isDirty || !!lookup(doc.uri)?.snapshot;
-    const contrast = highContrast();
-    const conditions: Record<keyof typeof icons, DecorationOptions[]> = {
-      pass: [],
-      fail: [],
-      passEarlier: [],
-      failEarlier: [],
-    };
-    const lines = marks.lines.filter((mark) => mark.endLine < doc.lineCount);
-    ends.claim(
-      doc,
-      "live",
-      lines.flatMap((mark) => (mark.label ? mark.line : [])),
+    painter.paint(doc, marksFor(doc, view), aboutOf(doc, view));
+  }
+
+  async function showChecks() {
+    const editor = window.activeTextEditor;
+    if (!editor) return;
+    const doc = editor.document;
+    const view = views.get(doc);
+    if (!view) {
+      void window.showInformationMessage(
+        t("Live checks aren’t ready for this document."),
+      );
+      return;
+    }
+    await pickCheck(
+      editor,
+      marksFor(doc, view).lines,
+      aboutOf(doc, view),
+      () => views.get(doc) === view,
     );
-    const labels: DecorationOptions[] = [];
-    const highlights: DecorationOptions[] = [];
-    for (const mark of marks.templates) {
-      labels.push({
-        range: new Range(doc.positionAt(mark.start), doc.positionAt(mark.end)),
-        hoverMessage: cardMarkdown({
-          kind: "template",
-          title: local ? t("Draft template") : t("Template result"),
-          value: mark.value,
-          facts: mark.earlier
-            ? [
-                {
-                  label: t("Live check"),
-                  value: t("No connection since {0}.", mark.earlier),
-                },
-              ]
-            : undefined,
-        }),
-      });
-    }
-
-    for (const mark of lines) {
-      const range = doc.lineAt(mark.line).range;
-      const hoverMessage = hoverFor(mark, view);
-      const speaks = mark.label && ends.free(doc, "live", mark.line);
-      const after = speaks
-        ? {
-            contentText: mark.label,
-            margin: "0 0 0 2em",
-            color: new ThemeColor(colors[mark.color]),
-          }
-        : undefined;
-      if (mark.icon) {
-        // Keep one gutter glyph. A separate range gives the whole YAML block
-        // a hover without repeating the glyph on each input line.
-        labels.push({
-          range: range.union(doc.lineAt(mark.endLine).range),
-          hoverMessage,
-        });
-        const icon = mark.earlier
-          ? (`${mark.icon}Earlier` as const)
-          : mark.icon;
-        conditions[icon].push({
-          range,
-          renderOptions: after && { after },
-        });
-      } else {
-        labels.push({ range, hoverMessage, renderOptions: { after } });
-        if (mark.endLine > mark.line)
-          labels.push({
-            range: doc
-              .lineAt(mark.line + 1)
-              .range.union(doc.lineAt(mark.endLine).range),
-            hoverMessage,
-          });
-      }
-      if (mark.highlight)
-        highlights.push({ range: range.union(doc.lineAt(mark.endLine).range) });
-    }
-
-    for (const editor of window.visibleTextEditors) {
-      if (editor.document !== doc) continue;
-      for (const icon of Object.keys(icons) as (keyof typeof icons)[])
-        draw(editor, icons[icon], conditions[icon]);
-      draw(editor, annotations, labels);
-      draw(editor, contrast ? contrastFlash : flash, highlights);
-      draw(editor, contrast ? flash : contrastFlash, []);
-    }
   }
 
   function detach(doc: TextDocument) {
@@ -567,10 +363,8 @@ export function registerLiveEditor(
         for (const doc of views.keys()) detach(doc);
       },
     },
-    ...Object.values(icons),
-    annotations,
-    flash,
-    contrastFlash,
+    // After the last time that something is drawn.
+    painter,
   );
   ends.onDidChange("live", (doc) => {
     if (views.has(doc)) paint(doc);

@@ -4,6 +4,7 @@ import type { Remote } from "../../../connection/session.ts";
 import { mapping } from "../../../protocol/values.ts";
 import { editorAPI } from "../../drafts/api.ts";
 import { parseDraft, type Draft } from "../../drafts/draft.ts";
+import { listOf } from "../list-of.ts";
 import { stepChanges, type ChangeRow } from "../step-changes.ts";
 import { recordedRun, timestamp, type RecordedVisit } from "../trace-data.ts";
 import { traceRanges } from "../trace-paths.ts";
@@ -23,11 +24,6 @@ type Inspection = {
   earlier: { path: string; line: number; variables: Variable[] }[];
 };
 
-// One that is still empty, like an else: with nothing below it, has no steps.
-function list(value: unknown) {
-  return Array.isArray(value) ? value : value == null ? [] : [value];
-}
-
 // A breakpoint belongs to a script action. Conditions inside an if or
 // choose and data mappings also have trace paths, but cannot pause here.
 function actionLines(
@@ -37,11 +33,11 @@ function actionLines(
 ) {
   const paths: string[] = [];
   function walk(prefix: string, steps: unknown): boolean {
-    for (const [index, step] of list(steps).entries()) {
+    for (const [index, step] of listOf(steps).entries()) {
       if (!mapping(step)) return false;
       const path = prefix + "/" + index;
       paths.push(path);
-      for (const [i, branch] of list(step.parallel).entries()) {
+      for (const [i, branch] of listOf(step.parallel).entries()) {
         const actions =
           mapping(branch) && Object.hasOwn(branch, "sequence")
             ? branch.sequence
@@ -55,7 +51,7 @@ function actionLines(
         !walk(path + "/repeat/sequence", step.repeat.sequence)
       )
         return false;
-      for (const [i, choice] of list(step.choose).entries())
+      for (const [i, choice] of listOf(step.choose).entries())
         if (
           !mapping(choice) ||
           !walk(path + "/choose/" + i + "/sequence", choice.sequence)

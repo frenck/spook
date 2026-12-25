@@ -57,11 +57,11 @@ export function texts(value: unknown): string[] {
   return [value].flat().filter((item) => typeof item === "string");
 }
 
-function unreadable(): never {
+export function unreadable(): never {
   throw new Error(t("Spook gave an answer this extension cannot read."));
 }
 
-function named(value: unknown) {
+export function named(value: unknown) {
   const entities = new Map<string, Named>();
   if (!mapping(value)) return entities;
   for (const [id, entity] of Object.entries(value)) {

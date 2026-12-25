@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext, Uri } from "vscode";
-import type { Recording } from "../../../src/editor/runs/trace-viewer.ts";
+import type { Recording } from "../../../src/editor/runs/recording.ts";
 
 const api =
   "data:text/javascript," +

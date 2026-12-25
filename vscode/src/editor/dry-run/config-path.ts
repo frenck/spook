@@ -1,16 +1,10 @@
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { listOf } from "../runs/list-of.ts";
 import { stepLabel } from "../runs/step-labels.ts";
 import { placeOf } from "./facts.ts";
 
 type Config = Record<string, unknown>;
-
-// Home Assistant takes one item for a list of one.
-function item(list: unknown, index: string) {
-  return (Array.isArray(list) ? list : list == null ? [] : [list])[
-    Number(index)
-  ];
-}
 
 // The older names, and `and:` for a condition with conditions.
 const alsoCalled: Record<string, string[]> = {
@@ -24,7 +18,7 @@ export function nodeAt(config: Config, path: string): unknown {
   let node: unknown = config;
   let before = "";
   for (const part of path.split("/")) {
-    if (/^\d+$/.test(part)) node = item(node, part);
+    if (/^\d+$/.test(part)) node = listOf(node)[Number(part)];
     // The conditions of an `if` are in it, without a name of their own.
     else if (part !== "condition" || before !== "if") {
       if (!mapping(node)) return;

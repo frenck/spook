@@ -11,7 +11,7 @@ import {
   type TextEditor,
 } from "vscode";
 import { draftSteps } from "./trace-paths.ts";
-import type { Recording, RunSource } from "./trace-viewer.ts";
+import type { Recording, RunSource } from "./recording.ts";
 
 export type MatchesDraft = (doc: TextDocument, source: RunSource) => boolean;
 export type ReopenDraft = (source: RunSource) => Promise<TextDocument>;

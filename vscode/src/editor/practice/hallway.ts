@@ -53,6 +53,8 @@ function configuration() {
 
 export const practiceText = () => render(configuration());
 
+// Not listOf from a recorded run: what is missing has to stay in here, as
+// something this home cannot decide.
 function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value];
 }

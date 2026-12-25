@@ -1,7 +1,8 @@
 import { t } from "../../i18n.ts";
 import type { Speaker } from "../why/speaker.ts";
 import type { Condition, End, Run, ScriptRun, Step } from "./facts.ts";
-import type { stepWords, Told } from "./step-words.ts";
+import type { stepWords } from "./step-words.ts";
+import type { Told } from "./told.ts";
 
 type Words = ReturnType<typeof stepWords>;
 

@@ -4,7 +4,8 @@ import type { Row, Story } from "../why/story.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import { placeOf, type DryRunAnswer, type Reason, type Run } from "./facts.ts";
 import { effects, runRows } from "./rows.ts";
-import { stepWords, type Pretended, type Told } from "./step-words.ts";
+import { stepWords } from "./step-words.ts";
+import type { Pretended, Told } from "./told.ts";
 import { reasonWords } from "./words.ts";
 
 export type RunAnswer = Extract<DryRunAnswer, { told: "run" }>;

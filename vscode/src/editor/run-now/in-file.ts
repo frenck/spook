@@ -15,7 +15,7 @@ import { linkedSection } from "../live/linked-section.ts";
 import type { Flow } from "../navigation/script-calls.ts";
 import { definitionAt } from "../runs/debug/counterpart.ts";
 import type { ExplorerFile } from "../workspace/explorer-model.ts";
-import type { FileItem } from "./register.ts";
+import type { FileItem } from "./looking.ts";
 
 type Config = Record<string, unknown>;
 

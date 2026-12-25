@@ -3,7 +3,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { TextDocument } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
-import type { Recording } from "../../../src/editor/runs/trace-viewer.ts";
+import type { Recording } from "../../../src/editor/runs/recording.ts";
 import type { Step } from "../../../src/editor/runs/trace-data.ts";
 
 const stub =

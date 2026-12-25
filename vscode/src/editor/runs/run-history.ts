@@ -40,11 +40,8 @@ import type { MatchesDraft, ReopenDraft } from "./trace-navigation.ts";
 import { stepLabels } from "./step-labels.ts";
 import { recordedInputs } from "./recorded-inputs.ts";
 import { traceRanges } from "./trace-paths.ts";
-import {
-  registerTraceViewer,
-  type RunSource,
-  type Recording,
-} from "./trace-viewer.ts";
+import type { Recording, RunSource } from "./recording.ts";
+import { registerTraceViewer } from "./trace-viewer.ts";
 
 type Item = RunItem & { home: string; key?: string };
 

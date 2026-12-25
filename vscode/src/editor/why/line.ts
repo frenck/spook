@@ -5,6 +5,7 @@ import { mapping } from "../../protocol/values.ts";
 import { parseDraft, render, type Draft } from "../drafts/draft.ts";
 import { sameContent } from "../drafts/merge-plan.ts";
 import { around, type Span } from "../dry-run/lines.ts";
+import { listOf } from "../runs/list-of.ts";
 import { recordedRun } from "../runs/trace-data.ts";
 import { draftStep, traceRanges } from "../runs/trace-paths.ts";
 import type { Fact } from "./facts.ts";
@@ -30,13 +31,11 @@ function first(find: (path: string) => Span | undefined, path: string) {
 
 // Home Assistant takes the triggers out of a group of them, one level deep.
 function triggersOf(config: Config) {
-  return [config.triggers ?? config.trigger ?? []]
-    .flat()
-    .flatMap((trigger) =>
-      mapping(trigger) && Object.keys(trigger).join() === "triggers"
-        ? [trigger.triggers].flat()
-        : [trigger],
-    );
+  return listOf(config.triggers ?? config.trigger).flatMap((trigger) =>
+    mapping(trigger) && Object.keys(trigger).join() === "triggers"
+      ? listOf(trigger.triggers)
+      : [trigger],
+  );
 }
 
 function sameTrigger(config: Config, path: string, asked: Fact) {

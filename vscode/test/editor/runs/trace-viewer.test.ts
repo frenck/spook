@@ -6,7 +6,7 @@ import type {
   RecordedVisit,
   Step,
 } from "../../../src/editor/runs/trace-data.ts";
-import type { Recording } from "../../../src/editor/runs/trace-viewer.ts";
+import type { Recording } from "../../../src/editor/runs/recording.ts";
 
 const stub =
   "data:text/javascript," +
@@ -628,7 +628,9 @@ test("the first line tells the run, and what somebody has to know before reading
 
 test("the line that failed says why in one line, and the hover has all of it", async () => {
   const around = { ...failure, path: "action", time: 0 };
-  const long = "Unknown entity light.hall. " + "And more. ".repeat(20);
+  // The emoji is right where the line is cut.
+  const long =
+    "Unknown entity light.hall. ".padEnd(98, "And more. ") + "💡 And more.";
   const h = await viewer(
     [around, failure],
     undefined,
@@ -648,7 +650,7 @@ test("the line that failed says why in one line, and the hover has all of it", a
     },
   );
   assert.equal(h.ends[0], "Failed");
-  assert.match(h.ends[1], /^Failed here: Unknown entity light\.hall\. .*…$/);
+  assert.match(h.ends[1], /^Failed here: Unknown entity light\.hall\. .*💡…$/u);
   assert.ok(h.ends[1].length < 120);
   const [outer, inner] = h.hovers("media/fail.svg");
   assert.ok(inner.includes(long));

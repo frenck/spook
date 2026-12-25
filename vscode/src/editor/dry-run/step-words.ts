@@ -1,16 +1,13 @@
 import { countText, listText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { display } from "../explore/inspection/attributes.ts";
-import { readableKey } from "../home/domain-names.ts";
-import { ruleList } from "../live/rule-format.ts";
-import { scheduleRule } from "../live/schedule-condition.ts";
-import { text, texts } from "../why/facts.ts";
+import { text } from "../why/facts.ts";
 import { condition as plainState } from "../why/question.ts";
 import type { Speaker } from "../why/speaker.ts";
+import { conditionWords } from "./condition-words.ts";
 import { nodeAt, stepName } from "./config-path.ts";
 import {
   type Change,
-  type Condition,
   type DoorName,
   type End,
   type Reason,
@@ -20,22 +17,8 @@ import {
   type Value,
   type Verdict,
 } from "./facts.ts";
+import { mark, told, type Pretended, type Told } from "./told.ts";
 import { lasting, reasonWords, written } from "./words.ts";
-
-// What somebody pretends: how things are, and what time it is.
-export type Pretended = {
-  state: (id: string) => boolean;
-  attribute: (id: string, name: string) => boolean;
-  time: boolean;
-};
-
-export type Told = {
-  text: string;
-  more: string[];
-  rows: Told[];
-  // Where it is in the YAML, as a path of a trace.
-  path?: string;
-};
 
 type Entity = Verdict & { id: string };
 
@@ -66,8 +49,6 @@ export function stepWords({
     step: nameOf,
   });
   const names = (ids: string[]) => listText(ids.map(speak.entity));
-  const mark = (said: string, really: boolean) =>
-    really ? t("{0} (pretended)", said) : said;
 
   // What says why, and not what happens. After a wait it is the same for every
   // step, and then reading it once is enough.
@@ -75,14 +56,6 @@ export function stepWords({
   function explains(line: string) {
     explanations.add(line);
     return line;
-  }
-
-  function told(first: string, ...more: (string | undefined)[]): Told {
-    return {
-      text: first,
-      more: [...new Set(more.filter((one) => !!one) as string[])],
-      rows: [],
-    };
   }
 
   // What the walk saw of an entity, at this step or else the closest one around
@@ -97,6 +70,15 @@ export function stepWords({
       .sort((one, other) => other.at.length - one.at.length);
     return (here ?? found[0])?.state ?? entities.get(id)?.state;
   }
+
+  const condition = conditionWords({
+    speak,
+    config,
+    run,
+    pretended,
+    words,
+    stateAt,
+  });
 
   const stateText = (id: string, state: unknown) =>
     mark(speak.state(id, state), pretended.state(id));
@@ -565,7 +547,7 @@ export function stepWords({
         return call(step);
       case "condition":
         return step.checked.length
-          ? conditionWords(step.checked[0])
+          ? condition(step.checked[0])
           : told(nameOf(step.path));
       case "repeat":
         return loop(step);
@@ -573,7 +555,7 @@ export function stepWords({
       case "choose":
         return {
           ...told(branch(step)),
-          rows: step.checked.map(conditionWords),
+          rows: step.checked.map(condition),
         };
       case "delay":
       case "wait_template":
@@ -621,180 +603,6 @@ export function stepWords({
     }
   }
 
-  function wanted(row: Record<string, unknown>, id: string) {
-    if (row.condition === "state") {
-      const states = texts(row.state);
-      if (!states.length) return;
-      const choice = ruleList(
-        states.map((state) =>
-          row.attribute === undefined ? speak.state(id, state) : written(state),
-        ),
-        "disjunction",
-      );
-      return row.for === undefined
-        ? t("It has to be: {0}.", choice)
-        : t("It has to be this for long enough: {0}.", choice);
-    }
-    if (row.condition !== "numeric_state") return;
-    const limit = (value: unknown) =>
-      typeof value === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(value)
-        ? speak.entity(value)
-        : row.attribute === undefined
-          ? speak.measured(id, value)
-          : written(value);
-    const above = row.above ?? undefined;
-    const below = row.below ?? undefined;
-    if (above !== undefined && below !== undefined)
-      return t(
-        "It has to be above {0} and below {1}.",
-        limit(above),
-        limit(below),
-      );
-    if (above !== undefined) return t("It has to be above {0}.", limit(above));
-    if (below !== undefined) return t("It has to be below {0}.", limit(below));
-  }
-
-  // The value of each entity, the way the condition saw it.
-  function seen(checked: Condition, row: Record<string, unknown>) {
-    const ids = texts(row.entity_id);
-    const attribute = text(row.attribute);
-    return ids.flatMap((id) => {
-      if (
-        run.lookedAt.some((look) => look.about === "missing" && look.id === id)
-      )
-        return [t("Not in Home Assistant: {0}.", speak.entity(id))];
-      if (attribute) {
-        const looked = run.lookedAt.find(
-          (look) =>
-            look.about === "attribute" &&
-            look.id === id &&
-            look.attribute === attribute,
-        );
-        if (looked?.about !== "attribute") return [];
-        const { value } = looked;
-        if (value && value.known !== "all") return [];
-        const name = speak.entity(id) + " · " + display(attribute, 60);
-        const held = value
-          ? mark(written(value.value), pretended.attribute(id, attribute))
-          : t("(empty)");
-        return [t("{0}: {1}", name, held) + "."];
-      }
-      const state = stateAt(id, checked.path);
-      if (state === undefined) return [];
-      const shown =
-        row.condition === "numeric_state"
-          ? mark(speak.measured(id, state), pretended.state(id))
-          : stateText(id, state);
-      return [t("{0}: {1}", speak.entity(id), shown) + "."];
-    });
-  }
-
-  // The YAML of a condition in a script or a blueprint is not here. What it saw
-  // says most of it, when it looked at one thing.
-  function fromWhatItSaw({ kind, path, saw }: Condition) {
-    const node: Record<string, unknown> = { condition: kind };
-    const [look, ...others] = run.lookedAt.filter(
-      ({ at, about }) =>
-        at === path && (about === "state" || about === "attribute"),
-    );
-    if (!look || others.length || !("id" in look)) return node;
-    node.entity_id = look.id;
-    if (look.about === "attribute") node.attribute = look.attribute;
-    // With a duration in it, the state alone is not what it is about.
-    const seen = saw?.known === "all" && mapping(saw.value) ? saw.value : {};
-    if (seen.duration !== undefined) return node;
-    return {
-      ...node,
-      state: seen.wanted_state,
-      above: seen.wanted_state_above,
-      below: seen.wanted_state_below,
-    };
-  }
-
-  function detail(checked: Condition): string[] {
-    const { kind, path } = checked;
-    const inFile = nodeAt(config, path);
-    const node = mapping(inFile) ? inFile : fromWhatItSaw(checked);
-    if (kind === "and") return [t("All of these have to pass.")];
-    if (kind === "or") return [t("One of these has to pass.")];
-    if (kind === "not") return [t("None of these should pass.")];
-
-    const lines = [];
-    const alias = text(node.alias);
-    if (alias) lines.push(t("It is called “{0}”.", display(alias, 80)));
-    if (kind === "template") return lines;
-    if (kind === "state" || kind === "numeric_state") {
-      const need = wanted(node, texts(node.entity_id)[0] ?? "");
-      return [...seen(checked, node), ...(need ? [need] : []), ...lines];
-    }
-
-    const clock =
-      checked.saw?.known === "all" && mapping(checked.saw.value)
-        ? text(checked.saw.value.now_time)
-        : undefined;
-    if (clock)
-      lines.push(
-        t("The time is {0}.", mark(clock.slice(0, 5), pretended.time)),
-      );
-    const rule =
-      node === inFile &&
-      scheduleRule(
-        Object.fromEntries(
-          Object.entries(node).filter(
-            ([key]) => key !== "alias" && key !== "enabled",
-          ),
-        ),
-      );
-    if (rule) lines.push(rule);
-    else if (!clock)
-      lines.push(
-        t("It is a condition of the type {0}.", display(readableKey(kind), 60)),
-      );
-    return lines;
-  }
-
-  function conditionWords(checked: Condition): Told {
-    const rows = checked.parts.map(conditionWords);
-    const base = { rows, path: checked.path };
-    const errors = checked.templateErrors.map(words);
-    switch (checked.says) {
-      case "yes":
-        return {
-          ...told(t("Condition passes."), ...detail(checked), ...errors),
-          ...base,
-        };
-      case "no":
-        return {
-          ...told(
-            checked.error
-              ? t("Condition does not pass, because it goes wrong.")
-              : t("Condition does not pass."),
-            checked.error && words(checked.error),
-            ...detail(checked),
-            ...errors,
-          ),
-          ...base,
-        };
-      case "unknown":
-        return {
-          ...told(
-            t("Whether this condition passes is not known."),
-            words(checked.why),
-          ),
-          ...base,
-        };
-      case "skipped":
-        return {
-          ...told(
-            checked.because === "disabled"
-              ? t("Condition is disabled, so it counts as passed.")
-              : t("Condition is not looked at: the ones before it decide."),
-          ),
-          ...base,
-        };
-    }
-  }
-
   function step(row: Step): Told {
     if (row.disabled)
       return {
@@ -819,7 +627,7 @@ export function stepWords({
     scriptEnd,
     onlyScript,
     together,
-    condition: conditionWords,
+    condition,
     reason: (reason: Reason) => words(reason),
     isExplanation: (line: string) => explanations.has(line),
     stepName: nameOf,

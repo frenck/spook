@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
-import {
-  dryRunAnswer,
-  type DryRunQuestion,
-  type Kind,
+import type {
+  DryRunQuestion,
+  Kind,
 } from "../../../src/editor/dry-run/facts.ts";
+import { dryRunAnswer } from "../../../src/editor/dry-run/read-answer.ts";
 import type { RunAnswer } from "../../../src/editor/dry-run/story.ts";
 import { pretendedIn } from "../../../src/editor/dry-run/values.ts";
 import type { Entity } from "../../../src/editor/home/entities.ts";

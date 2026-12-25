@@ -11,7 +11,7 @@ import {
 } from "../../../src/editor/runs/run-story.ts";
 import { recordedRun, runs } from "../../../src/editor/runs/trace-data.ts";
 import { stepLabels } from "../../../src/editor/runs/step-labels.ts";
-import type { Recording } from "../../../src/editor/runs/trace-viewer.ts";
+import type { Recording } from "../../../src/editor/runs/recording.ts";
 import { useDutch } from "../../dutch.ts";
 
 const day = "2026-03-01T";

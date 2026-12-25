@@ -1,24 +1,19 @@
 import { serverText, t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { compact } from "../hover/hover-card.ts";
+import { listOf } from "./list-of.ts";
 
 type Data = Record<string, unknown>;
 
 const entityPattern = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-
-// Home Assistant traces the validated lists, but stores the original YAML
-// configuration. A single mapping can stand for a one-item list.
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : value == null ? [] : [value];
-}
 
 function only(row: Data, ...keys: string[]) {
   const found = keys.filter((key) => Object.hasOwn(row, key));
   return found.length === 1 ? row[found[0]] : undefined;
 }
 
-function clean(text: string) {
-  const line = text.replace(/[\p{Cc}\s]+/gu, " ").trim();
-  return line.length > 80 ? line.slice(0, 79) + "…" : line;
+export function oneLine(text: string) {
+  return compact(text, 80);
 }
 
 function humanize(type: string) {
@@ -29,7 +24,7 @@ function humanize(type: string) {
 
 function entities(row: Data, skip?: string) {
   const target = mapping(row.target) ? row.target : {};
-  const ids = [...list(row.entity_id), ...list(target.entity_id)].filter(
+  const ids = [...listOf(row.entity_id), ...listOf(target.entity_id)].filter(
     (id): id is string =>
       typeof id === "string" && entityPattern.test(id) && id !== skip,
   );
@@ -88,14 +83,14 @@ function action(row: Data) {
 
 // Indexes are digits only: Number() would also read "1e2" or "0x1".
 function at(items: unknown, part: string | undefined) {
-  return part && /^\d+$/.test(part) ? list(items)[Number(part)] : undefined;
+  return part && /^\d+$/.test(part) ? listOf(items)[Number(part)] : undefined;
 }
 
 function named(value: unknown, fallback: (row: Data) => string) {
   if (!mapping(value)) return;
   const alias = value.alias;
   return typeof alias === "string" && alias.trim()
-    ? clean(alias)
+    ? oneLine(alias)
     : fallback(value);
 }
 
@@ -112,12 +107,13 @@ function resolve(
   let label: string | undefined;
 
   if (head === "trigger") {
-    const triggers = list(only(config, "trigger", "triggers")).flatMap((row) =>
-      mapping(row) &&
-      Object.keys(row).length === 1 &&
-      Object.hasOwn(row, "triggers")
-        ? list(row.triggers)
-        : [row],
+    const triggers = listOf(only(config, "trigger", "triggers")).flatMap(
+      (row) =>
+        mapping(row) &&
+        Object.keys(row).length === 1 &&
+        Object.hasOwn(row, "triggers")
+          ? listOf(row.triggers)
+          : [row],
     );
     const row = at(triggers, parts.shift());
     return parts.length ? undefined : named(row, trigger);

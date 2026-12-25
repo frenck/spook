@@ -11,9 +11,12 @@ import {
 type Span = { start: number; end: number };
 
 // Home Assistant traces the validated lists, but stores the original YAML
-// configuration. A single mapping or template can stand for a one-item list.
+// configuration. A single mapping or template can stand for a one-item list,
+// and a key with nothing below it for a list of none.
 function list(node: unknown): unknown[] {
-  return isSeq(node) ? node.items : node == null ? [] : [node];
+  if (isSeq(node)) return node.items;
+  const empty = node == null || (isScalar(node) && node.value === null);
+  return empty ? [] : [node];
 }
 
 function section(row: YAMLMap, ...keys: string[]) {

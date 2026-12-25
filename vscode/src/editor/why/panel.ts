@@ -4,7 +4,7 @@ import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { ghostFolder, type Mood } from "../../pages/ghost.ts";
 import { mapping } from "../../protocol/values.ts";
-import { answerTargets, besideAnswer } from "../answer/panel.ts";
+import { answerLife, answerTargets, besideAnswer } from "../answer/panel.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { homeMoment, homeClockNotice } from "../home-time.ts";
 import {
@@ -87,7 +87,6 @@ export function registerWhyPanel(
     | undefined;
 
   function show(first: Remote) {
-    let remote = first;
     const panel = window.createWebviewPanel(
       "spook.why",
       t("Why"),
@@ -100,14 +99,12 @@ export function registerWhyPanel(
     );
     const before: Visit[] = [];
     let visit: Visit | undefined;
-    let asking = false;
-    let offline = false;
     const targets = answerTargets<Target>();
-    let request = 0;
     let drawn: object = {};
 
     const present = () => open?.panel === panel;
-    const valid = () => present() && !offline && current() === remote;
+    const life = answerLife(first, current, present);
+    const { valid } = life;
 
     const knownNow = (id: string) => visit?.told?.answer.entities.get(id);
 
@@ -155,7 +152,12 @@ export function registerWhyPanel(
         return { heading: name, rows: [{ text: [failed] }], notes: [] };
       if (!told) return { heading: name, rows: [], notes: [] };
       const { answer, labels } = told;
-      const speak = speaker(remote, answer.entities, labels, answer.askedAt);
+      const speak = speaker(
+        life.remote,
+        answer.entities,
+        labels,
+        answer.askedAt,
+      );
       return "findings" in answer
         ? whyNotStory(answer, speak)
         : whyStory(answer, speak);
@@ -177,37 +179,30 @@ export function registerWhyPanel(
     function aboutText({ question, told }: Visit) {
       const { at } = question.period;
       if (!told || told.answer.problem)
-        return at ? t("Around {0}", atText(remote, at)) : "";
+        return at ? t("Around {0}", atText(life.remote, at)) : "";
       const { answer } = told;
       if ("findings" in answer)
         return t(
           "Looked from {0} to {1}.",
-          homeMoment(remote, answer.start, answer.askedAt),
-          homeMoment(remote, answer.end, answer.askedAt),
+          homeMoment(life.remote, answer.start, answer.askedAt),
+          homeMoment(life.remote, answer.end, answer.askedAt),
         );
-      return at ? t("This is how it was around {0}.", atText(remote, at)) : "";
+      return at
+        ? t("This is how it was around {0}.", atText(life.remote, at))
+        : "";
     }
 
     function periodText({ kind, period }: Question) {
-      if (period.at) return t("Around {0}", atText(remote, period.at)) + "…";
+      if (period.at)
+        return t("Around {0}", atText(life.remote, period.at)) + "…";
       return kind === "whyNot"
         ? hoursText(period.hours ?? 24) + "…"
         : t("Another Moment…");
     }
 
-    function statusText() {
-      const answered = visit?.told?.answer.askedAt;
-      const from =
-        answered === undefined
-          ? ""
-          : t("Asked at {0}", homeMoment(remote, answered));
-      if (offline) return [t("Disconnected"), from].filter(Boolean).join(" · ");
-      return asking ? t("Asking your home…") : from;
-    }
-
     function mood(): Mood | undefined {
-      if (!visit || offline || visit.failed) return;
-      if (!visit.told) return asking ? "looking" : undefined;
+      if (!visit || life.offline || visit.failed) return;
+      if (!visit.told) return life.asking ? "looking" : undefined;
       const { problem } = visit.told.answer;
       return problem && nobodyKnows.has(problem) ? "puzzled" : undefined;
     }
@@ -215,7 +210,7 @@ export function registerWhyPanel(
     // With an answer, the next step is anybody's guess. Without one it is to
     // ask again.
     function mainButton() {
-      if (!visit || asking) return "";
+      if (!visit || life.asking) return "";
       const { told } = visit;
       return !told || told.answer.problem === "too_slow" ? "again" : "";
     }
@@ -227,22 +222,22 @@ export function registerWhyPanel(
       const { question } = visit;
       void panel.webview.postMessage({
         ...drawn,
-        home: homeName(remote),
+        home: homeName(life.remote),
         version: targets.version,
         focus,
         left,
         mood: mood(),
         main: mainButton(),
-        status: statusText(),
+        status: life.status(visit.told?.answer.askedAt),
         about: aboutText(visit),
         time: periodText(question),
         back: before.length > 0,
         other:
           question.kind === "why" &&
           question.id.startsWith("automation.") &&
-          remote.client.result.capabilities.includes("automation.why_not"),
-        asking,
-        offline,
+          life.remote.client.result.capabilities.includes("automation.why_not"),
+        asking: life.asking,
+        offline: life.offline,
       });
     }
 
@@ -251,7 +246,7 @@ export function registerWhyPanel(
       targets.renew();
       const { heading, rows, notes } = storyOf(visit);
       const question = questionText(visit);
-      const zone = homeClockNotice(remote);
+      const zone = homeClockNotice(life.remote);
       panel.title = question;
       drawn = {
         heading,
@@ -272,14 +267,14 @@ export function registerWhyPanel(
       const answer =
         kind === "why"
           ? whyAnswer(
-              await remote.client.request("spook/editor/why", {
+              await life.remote.client.request("spook/editor/why", {
                 entity_id: id,
                 ...(period.at && { when: period.at }),
               }),
               id,
             )
           : whyNotAnswer(
-              await remote.client.request("spook/editor/why_not", {
+              await life.remote.client.request("spook/editor/why_not", {
                 entity_id: id,
                 ...(period.at ? { at: period.at } : { hours: period.hours }),
               }),
@@ -288,11 +283,8 @@ export function registerWhyPanel(
       return { answer, labels: await labels };
     }
 
-    async function ask(subject: Visit) {
-      const asked = ++request;
-      asking = true;
+    async function ask(subject: Visit, here = life.begin()) {
       tell();
-      const here = () => asked === request && valid();
       try {
         const told = await read(subject.question);
         if (!here()) return;
@@ -310,7 +302,7 @@ export function registerWhyPanel(
             t("Could not ask again. This is still the answer from before."),
           );
       }
-      asking = false;
+      life.done();
       draw();
     }
 
@@ -318,16 +310,15 @@ export function registerWhyPanel(
       if (visit) before.push({ ...visit, left });
       if (before.length > 50) before.shift();
       visit = { question };
-      asking = true;
+      const here = life.begin();
       draw(true);
-      void ask(visit);
+      void ask(visit, here);
     }
 
     function back() {
       const previous = before.pop();
       if (!previous) return;
-      request++;
-      asking = false;
+      life.cutOff();
       visit = previous;
       draw(!visit.left, visit.left);
     }
@@ -337,7 +328,7 @@ export function registerWhyPanel(
       if (!from) return;
       const { question, told } = from;
       const period = await choosePeriod(
-        remote,
+        life.remote,
         question.kind === "whyNot",
         told?.answer.keepDays,
       );
@@ -353,13 +344,13 @@ export function registerWhyPanel(
       const left = leftAt(message);
       switch (message.action) {
         case "again":
-          if (!asking) await ask(visit);
+          if (!life.asking) await ask(visit);
           return;
         case "time":
-          if (!asking) await changePeriod(left);
+          if (!life.asking) await changePeriod(left);
           return;
         case "other":
-          if (!asking)
+          if (!life.asking)
             go(
               { ...visit.question, kind: "whyNot", period: { hours: 24 } },
               left,
@@ -371,38 +362,32 @@ export function registerWhyPanel(
       if ("ask" in picked) go(picked.ask, left);
       else if ("line" in picked)
         await besideAnswer(panel, valid, () =>
-          actions.line(remote, picked.line, valid),
+          actions.line(life.remote, picked.line, valid),
         );
       else
-        await besideAnswer(panel, valid, () => actions.run(remote, picked.run));
+        await besideAnswer(panel, valid, () =>
+          actions.run(life.remote, picked.run),
+        );
     }
 
     open = {
       panel,
       ask(next, question) {
-        remote = next;
+        life.use(next);
         go(question);
       },
       changeHome(next, away) {
-        if (remote.home !== (next?.home ?? away)) {
-          panel.dispose();
-          return;
-        }
-        if (next === remote || (!next && offline)) return;
-        offline = !next;
-        if (next) remote = next;
+        const follows = life.follow(next, away);
+        if (follows === "leave") panel.dispose();
+        if (follows !== "changed") return;
         // Nobody is told the answer of a question that was cut off, and it is
         // not asked again by itself.
-        if (asking && visit) {
-          request++;
-          asking = false;
-          if (!visit.told) {
-            visit.failed = t(
-              "The connection was lost before there was an answer.",
-            );
-            draw();
-            return;
-          }
+        if (life.cutOff() && visit && !visit.told) {
+          visit.failed = t(
+            "The connection was lost before there was an answer.",
+          );
+          draw();
+          return;
         }
         tell();
       },
@@ -410,11 +395,11 @@ export function registerWhyPanel(
     const names = onHomeNames(() => tell());
     panel.onDidDispose(() => {
       names.dispose();
-      request++;
+      life.cutOff();
       if (present()) open = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => void run(message));
-    panel.webview.html = whyPage(homeName(remote), panel.webview);
+    panel.webview.html = whyPage(homeName(life.remote), panel.webview);
     return open;
   }
 

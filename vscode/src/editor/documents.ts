@@ -130,7 +130,7 @@ import { registerRunTimeline } from "./runs/timeline.ts";
 import { registerHistory } from "./runs/run-history.ts";
 import { practiceHome, practiceRemote } from "./practice/hallway.ts";
 import { practiceUri, registerPractice } from "./practice/practice.ts";
-import type { RunSource } from "./runs/trace-viewer.ts";
+import type { RunSource } from "./runs/recording.ts";
 import { underCursor } from "./run-now/in-file.ts";
 import { registerRunNow } from "./run-now/register.ts";
 import { impactLocations } from "./search/impact-locations.ts";

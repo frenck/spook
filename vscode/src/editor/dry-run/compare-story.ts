@@ -2,7 +2,7 @@ import { listText, t } from "../../i18n.ts";
 import { plain, type Speaker } from "../why/speaker.ts";
 import type { Row } from "../why/story.ts";
 import { placeOf, type Compared, type Difference, type Step } from "./facts.ts";
-import type { Pretended } from "./step-words.ts";
+import type { Pretended } from "./told.ts";
 import type { Where } from "./subject.ts";
 import {
   endWords,

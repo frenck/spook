@@ -2,7 +2,7 @@ import { countText, t } from "../../i18n.ts";
 import { stepOutcome } from "./presentation.ts";
 import { inputDiff } from "./input-diff.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
-import type { Recording } from "./trace-viewer.ts";
+import type { Recording } from "./recording.ts";
 import type { Step } from "./trace-data.ts";
 
 // Keep the fixed waitDetail labels, never the remaining time or raw result.

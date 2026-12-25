@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { dryRunAnswer } from "../../../src/editor/dry-run/facts.ts";
+import { dryRunAnswer } from "../../../src/editor/dry-run/read-answer.ts";
 import { question, type Told } from "../../../src/editor/run-now/question.ts";
 
 type Raw = Record<string, unknown>;

@@ -3,9 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { traceRanges } from "../../../src/editor/runs/trace-paths.ts";
 import {
-  dryRunAnswer,
   placeOf,
-  reason,
   type Code,
   type DryRunAnswer,
   type Kind,
@@ -13,6 +11,10 @@ import {
   type Value,
   type Worded,
 } from "../../../src/editor/dry-run/facts.ts";
+import {
+  dryRunAnswer,
+  reason,
+} from "../../../src/editor/dry-run/read-answer.ts";
 
 // Real answers of a home. tests/dry_run/test_facts_extension.py writes them,
 // and fails when a home would answer otherwise.

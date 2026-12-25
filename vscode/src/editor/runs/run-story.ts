@@ -2,7 +2,8 @@ import { locale, t } from "../../i18n.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import { homeMoment } from "../home-time.ts";
-import type { Recording } from "./trace-viewer.ts";
+import type { Recording } from "./recording.ts";
+import { oneLine } from "./step-labels.ts";
 import {
   runDuration,
   timestamp,
@@ -117,9 +118,7 @@ export function fullError(value: unknown, step?: Step) {
 }
 
 function clean(value: unknown) {
-  if (typeof value !== "string") return;
-  const line = value.replace(/[\p{Cc}\s]+/gu, " ").trim();
-  return line.length > 80 ? line.slice(0, 79) + "…" : line;
+  return typeof value === "string" ? oneLine(value) : undefined;
 }
 
 function rows(trace: unknown, path: string) {
