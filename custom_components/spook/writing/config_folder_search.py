@@ -159,10 +159,14 @@ def _search_file(job: _Search, place: Place) -> None:
     if b"\x00" in data[:_LOOK_FOR_BINARY]:
         return
 
-    found = 0
     # A mark at the start is not a part of the first line in an editor.
-    lines = _LINE_ENDS.split(data.decode("utf-8-sig", "replace"))
-    for number, line in enumerate(lines):
+    text = data.decode("utf-8-sig", "replace")
+    # Most files do not have the text, and need no lines.
+    if next(_in_pieces(job, text), None) is None:
+        return
+
+    found = 0
+    for number, line in enumerate(_LINE_ENDS.split(text)):
         for match in _in_pieces(job, line):
             if found >= MAX_MATCHES_IN_FILE:
                 job.cut = True

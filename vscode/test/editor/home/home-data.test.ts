@@ -264,6 +264,37 @@ test("an inventory never holds what the home said before a change", async () => 
   }
 });
 
+test("the targets are asked again when they change halfway", async () => {
+  const answers: ((value: unknown) => void)[] = [];
+  const data = homeData(
+    {
+      request: <T>() =>
+        new Promise<T>((resolve) =>
+          answers.push(resolve as (value: unknown) => void),
+        ),
+    },
+    ["target.registry"],
+  );
+  const { events, stop } = watch(data);
+  const changed = () => events.get("device_registry_updated")!({});
+  const home = (id: string) => ({ entities: [{ id }] });
+
+  const asked = data.targets();
+  changed();
+  answers[0](home("light.old"));
+  await setImmediate();
+  assert.equal(answers.length, 2);
+  answers[1](home("light.new"));
+  const registry = await asked;
+  assert.ok(registry?.lookup("entity", "light.new"));
+  assert.equal(registry?.lookup("entity", "light.old"), undefined);
+
+  // Nothing changed since, so this does not ask again.
+  assert.equal(await data.targets(), registry);
+  assert.equal(answers.length, 2);
+  stop();
+});
+
 test("typing does not get all states every few seconds, a hover does", async (t) => {
   t.mock.timers.enable({ apis: ["Date"] });
   let reads = 0;

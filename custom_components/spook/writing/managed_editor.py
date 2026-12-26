@@ -304,7 +304,7 @@ class ManagedEditor:
             if not key:
                 message = "The name cannot be used as a script ID."
                 raise InvalidDraftError(message)
-            current = await config_writing.async_current(hass, self.kind)
+            current = await config_writing.async_current(hass, self.kind, snapshot=True)
             self._check_available(hass, current, key)
             revision = await self._async_validate(hass, key, config)
 
@@ -338,7 +338,7 @@ class ManagedEditor:
             config_writing.writing(hass),
             config_writing.mutation_lock(hass, self.kind),
         ):
-            current = await config_writing.async_current(hass, self.kind)
+            current = await config_writing.async_current_to_change(hass, self.kind)
             check_access()
             self._check_storage(current)
             self._check_revision(hass, current, key, revision)
@@ -374,7 +374,7 @@ class ManagedEditor:
     ) -> SaveResult:
         """Update an existing document only if the opened revision still matches."""
         async with config_writing.writing(hass):
-            current = await config_writing.async_current(hass, self.kind)
+            current = await config_writing.async_current(hass, self.kind, snapshot=True)
             self._check_storage(current)
             before = self._check_revision(hass, current, key, revision)
             if config.get(CONF_ID, key) != key or (
@@ -424,7 +424,7 @@ class ManagedEditor:
         # Reload runs outside the mutation lock. Another editor can win here.
         # Never hand out that editor's revision as the basis for our next save.
         try:
-            current = await config_writing.async_current(hass, self.kind)
+            current = await config_writing.async_current(hass, self.kind, snapshot=True)
             self._check_storage(current)
             latest = config_writing.stored(hass, self.kind, current, key)
             if (

@@ -100,20 +100,26 @@ export function homeData(
   });
   let entities = loadEntities();
   let actionCache = loadActions();
+
+  // The home can change while it answers, and then a part of the answer is old.
+  // Ask once more, and after that say nothing over something old.
+  async function unchanged<T>(current: () => () => Promise<T>) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const asked = current();
+      const answer = await asked();
+      if (asked === current()) return answer;
+    }
+  }
+
   async function actions(): Promise<
     Awaited<ReturnType<typeof actionCache>> & {
       draftScripts?: ReadonlySet<string>;
       removedScriptFields?: ReadonlyMap<string, ReadonlySet<string>>;
     }
   > {
-    // A service can disappear during get_services. Join the new catalog
-    // once, then withhold suggestions and warnings if it changes again.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const current = actionCache;
-      const result = await current();
-      if (current === actionCache) return result;
-    }
-    return { services: undefined, actions: [], known: undefined };
+    // Without an answer there are no suggestions and no warnings.
+    const answer = await unchanged(() => actionCache);
+    return answer ?? { services: undefined, actions: [], known: undefined };
   }
 
   const supportsSchemas = capabilities.includes("action.schema");
@@ -222,7 +228,7 @@ export function homeData(
     supportsTargets,
     async targets() {
       if (!supportsTargets) return;
-      return targets().catch(() => undefined);
+      return unchanged(() => targets).catch(() => undefined);
     },
     invalidateEntities() {
       entities = loadEntities();

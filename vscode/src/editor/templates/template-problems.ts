@@ -20,7 +20,7 @@ import { configurationYaml, type Section } from "../configuration/sections.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { tellTooOld } from "../open-update.ts";
 import { showEveryProblem } from "../validation/calm/calm-problems.ts";
-import { checkTemplates } from "./template-check.ts";
+import { TemplateAnswers } from "./template-answers.ts";
 import {
   type Finding,
   type Scope,
@@ -58,6 +58,7 @@ const isVisible = (doc: TextDocument) =>
 // Asks the home about the templates of a file, a moment after the last change.
 class TemplateChecks {
   private readonly findings: TemplateFindings;
+  private readonly answers = new TemplateAnswers();
   private readonly pending = new Map<
     TextDocument,
     ReturnType<typeof setTimeout>
@@ -171,13 +172,16 @@ class TemplateChecks {
       // Never send the containing configuration file. Stop between sections if
       // the file, connection or folder link changed.
       const found: Finding[] = [];
-      for (const scope of scopes.slice(0, maxSections)) {
+      // The person who asks for a check gets answers of now.
+      if (explicit) this.answers.forget(doc);
+      const questions = this.answers.questions(
+        home.client,
+        doc,
+        scopes.slice(0, maxSections),
+      );
+      for (const { scope, ask } of questions) {
         if (!latest() || (!draft && !explicit && !isVisible(doc))) return;
-        const answer = await checkTemplates(
-          home.client,
-          scope.text,
-          scope.kind,
-        );
+        const answer = await ask();
         if (!latest()) return;
         for (const finding of answer) {
           found.push({
@@ -229,8 +233,14 @@ class TemplateChecks {
     return true;
   }
 
+  // The next check asks about everything again. What is on the screen stays.
+  forgetAnswers() {
+    this.answers.clear();
+  }
+
   refresh() {
     this.generation++;
+    this.forgetAnswers();
     this.findings.clear();
     for (const doc of this.pending.keys()) this.cancel(doc);
     for (const doc of workspace.textDocuments)
@@ -245,6 +255,7 @@ class TemplateChecks {
 
   forget(doc: TextDocument) {
     this.outdate(doc);
+    this.answers.forget(doc);
     this.findings.hide(doc);
   }
 
@@ -323,5 +334,6 @@ export function registerTemplateChecks(
   );
   return Object.assign((remote?: Remote) => checks.connect(remote), {
     refreshFiles,
+    forgetAnswers: () => checks.forgetAnswers(),
   });
 }

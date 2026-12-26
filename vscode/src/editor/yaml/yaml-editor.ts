@@ -168,5 +168,6 @@ export function registerYamlEditor(
     refreshActions,
     refreshVisible,
     refreshFileTemplates: checks.refreshFiles,
+    forgetTemplateAnswers: checks.forgetAnswers,
   };
 }

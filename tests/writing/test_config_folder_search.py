@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from custom_components.spook.writing import config_folder_search
 from custom_components.spook.writing.config_folder import open_folder
@@ -62,6 +63,23 @@ def test_where(home: Path) -> None:
     assert matches[0]["preview"] == "😀 a.*b\u2028 A.*B"
     last = find(home, "last")["matches"][0]
     assert (last["line"], last["preview"][-1]) == (2, "…")
+
+
+def test_lines_only_where_it_is(tmp_path: Path) -> None:
+    """A file without the text is not cut into lines."""
+    write(tmp_path / "a.yaml", "one\ntwo\n")
+    write(tmp_path / "b.yaml", "one\nNeedle\n")
+    # pylint: disable-next=protected-access
+    line_ends = config_folder_search._LINE_ENDS  # noqa: SLF001
+    with patch.object(config_folder_search, "_LINE_ENDS", wraps=line_ends) as cut:
+        matches = find(tmp_path, "needle")["matches"]
+        assert [(match["path"], match["line"]) for match in matches] == [("b.yaml", 1)]
+        # Over the end of a line is not in a line.
+        assert not find(tmp_path, "one\ntwo")["matches"]
+    assert [call.args[0] for call in cut.split.mock_calls] == [
+        "one\nNeedle\n",
+        "one\ntwo\n",
+    ]
 
 
 def test_long_line(home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

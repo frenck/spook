@@ -180,6 +180,7 @@ test("a home has started", async () => {
     "registerUsedBy.homeChanged()",
     "registerValidation.refreshScriptNotes()",
     "registerLiveEditor.homeStarted()",
+    "registerYamlEditor.forgetTemplateAnswers()",
     "registerYamlEditor.refreshActions()",
     "registerLocalDrafts.refresh()",
     "lostSaves.changeHome(house)",
@@ -197,6 +198,7 @@ test("something changes in a home", async () => {
     "registerActionBrowser.refresh()",
     "registerOperations.servicesChanged()",
     "registerUsedBy.homeChanged()",
+    "registerYamlEditor.forgetTemplateAnswers()",
     "registerYamlEditor.refreshActions()",
     'registerLocalDrafts.incoming("service_registered", "event")',
     'documentSync.refresh("service_registered", "event")',
@@ -211,6 +213,7 @@ test("something changes in a home", async () => {
   assert.deepEqual(await hears("entity_registry_updated"), [
     "registerEntities.registryChanged()",
     "registerUsedBy.homeChanged()",
+    "registerYamlEditor.forgetTemplateAnswers()",
     "registerYamlEditor.refreshVisible()",
     'registerLocalDrafts.incoming("entity_registry_updated", "event")',
     'documentSync.refresh("entity_registry_updated", "event")',
@@ -234,6 +237,7 @@ test("this window saves something", async () => {
     ...explorer,
     "registerUsedBy.homeChanged()",
     "registerRunTimeline()",
+    "registerYamlEditor.forgetTemplateAnswers()",
   ]);
   assert.deepEqual(await during(() => refreshExplorer(true)), [
     "homeData.invalidateActions()",
@@ -242,6 +246,7 @@ test("this window saves something", async () => {
     "registerUsedBy.homeChanged()",
     "registerRunTimeline()",
     "registerValidation.refreshScriptNotes()",
+    "registerYamlEditor.forgetTemplateAnswers()",
     "registerYamlEditor.refreshActions()",
   ]);
 });

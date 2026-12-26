@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import dataclass, field
 from functools import partial
 from io import StringIO
@@ -65,6 +65,7 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import dump, parse_yaml
 
 from ..base.core_compat import async_set_raw_blueprint_inputs
+from ..base.garbage_collection import GARBAGE_COLLECTION
 from ..const import DOMAIN
 from ..llm_tools.base import error
 from ..runs.trace_errors import safe_error_message
@@ -182,15 +183,16 @@ def stored(hass: HomeAssistant, kind: Kind, current: Any, key: str) -> Any:
     return _view(hass, kind)._get_value(hass, current, key)  # noqa: SLF001
 
 
-def _write(path: str, current: Any) -> None:
+def _write(path: str, current: Any) -> str:
     """Dump the file contents to YAML and write them, the way the editor does.
 
     Dumped before the file is opened, so a dump that fails leaves the file
     as it was. A big file takes a while to dump, so both run off the event
-    loop.
+    loop. Returns the text that is in the file now.
     """
     contents = dump(current)
     write_utf8_file_atomic(path, contents)
+    return contents
 
 
 async def async_until_done[ResultT](
@@ -223,7 +225,15 @@ async def async_until_done[ResultT](
 
 async def async_write(hass: HomeAssistant, kind: Kind, current: Any) -> None:
     """Write the file back, the way the editor's view writes it."""
-    await async_until_done(hass, partial(_write, hass.config.path(kind.file), current))
+    contents = await async_until_done(
+        hass, partial(_write, hass.config.path(kind.file), current)
+    )
+
+    # Whoever reads the file next only has to parse what changed. Without a
+    # source there is nothing to compare with, like for a file that is too large.
+    snapshot = hass.data.get(_SNAPSHOTS, {}).get(kind)
+    if snapshot is not None and snapshot.source is not None:
+        snapshot.written = contents
 
 
 def mutation_lock(hass: HomeAssistant, kind: Kind) -> asyncio.Lock:
@@ -289,6 +299,44 @@ _KEEPS_SNAPSHOT: Final = 600
 # what is in front of it, which is ten times as fast in a large file.
 _YAML_TAG: Final = re.compile(r"!(?<![^\s\[{,:\ufeff]!)[a-zA-Z%<!]")
 
+# Where an item starts in a dump: `- id: …` in a list, `wake_up:` in a mapping.
+# Everything inside an item is indented, and what looks like an item in a text is
+# in quotes. Only a list right in a mapping is not indented.
+_LIST_ITEM: Final = re.compile(r"^(?=- )", re.MULTILINE)
+_MAPPING_ITEM: Final = re.compile(r"^(?=[^ \n])(?!- )", re.MULTILINE)
+# The dump makes an anchor for something that two items share.
+_ANCHOR: Final = re.compile(r"[&*]id\d")
+
+
+def _parse_changes(written: str, source: str, parsed: Any) -> Any:
+    """Return what was written, parsing only the items that `source` does not have.
+
+    Both are dumps. An item with the same text is the same item. Any other is
+    read back, also the one that was just saved: YAML can make something else of
+    a value than what went in. None when it cannot be done per item.
+    """
+    is_list = isinstance(parsed, list)
+    start = _LIST_ITEM if is_list else _MAPPING_ITEM
+    before, after = start.split(source)[1:], start.split(written)[1:]
+    items = parsed if is_list else parsed.items()
+    # A long name, or one with a line end, takes two lines: `? name` and `: item`.
+    # Then there are more starts than items, never fewer.
+    if _ANCHOR.search(source) or len(before) != len(items):
+        return None
+
+    # Handed out once, so two items with the same text do not become one.
+    known = dict(zip(before, items, strict=True))
+    found = [known.pop(text, None) for text in after]
+    changed = [text for text, item in zip(after, found, strict=True) if item is None]
+    if changed:
+        read = parse_yaml("".join(changed))
+        if len(read) != len(changed):
+            return None
+        fresh = iter(read if is_list else read.items())
+        found = [next(fresh) if item is None else item for item in found]
+
+    return found if is_list else dict(found)
+
 
 @dataclass(slots=True)
 class _EditorSnapshot:
@@ -297,24 +345,36 @@ class _EditorSnapshot:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     source: str | None = None
     parsed: Any = None
+    #: Whether Spook wrote `source`. A file from anyone else is parsed whole.
+    dumped: bool = False
+    #: What Spook wrote to the file last, until it is read back.
+    written: str | None = None
     #: Calls off that it is forgotten.
     keep: CALLBACK_TYPE | None = None
 
-    def read(self, path: Path) -> tuple[str | None, Any]:
+    def read(self, path: Path) -> tuple[str | None, Any, bool]:
         """Compare actual text, even for replacements preserving size and mtime."""
         if not path.is_file():
-            return None, None
+            return None, None, False
         with path.open(encoding="utf-8") as stream:
             text = stream.read(_MAX_SNAPSHOT_CHARACTERS + 1)
         # Let the editor resolve includes, environment variables and other
         # YAML tags afresh. Bound the amount retained for large homes.
         if len(text) > _MAX_SNAPSHOT_CHARACTERS or _YAML_TAG.search(text):
-            return None, None
+            return None, None, False
         if text == self.source:
-            return text, self.parsed
-        with StringIO(text) as stream:
+            return text, self.parsed, self.dumped
+
+        dumped, parsed = text == self.written, None
+        # Garbage collection in the middle of it holds up all of Home Assistant,
+        # for up to half a second in a large home.
+        with GARBAGE_COLLECTION.paused(), StringIO(text) as stream:
             stream.name = str(path)
-            return text, parse_yaml(stream)
+            if dumped and self.dumped:
+                parsed = _parse_changes(text, self.source, self.parsed)
+            if parsed is None:
+                parsed = parse_yaml(stream)
+        return text, parsed, dumped
 
 
 _SNAPSHOTS: HassKey[dict[Kind, _EditorSnapshot]] = HassKey("spook_editor_snapshots")
@@ -367,9 +427,12 @@ async def async_current(
         async with cache.lock:
             try:
                 # A cancelled executor job must never publish an older snapshot.
-                cache.source, cache.parsed = await hass.async_add_executor_job(
+                read = await hass.async_add_executor_job(
                     cache.read, Path(hass.config.path(kind.file))
                 )
+                cache.source, cache.parsed, cache.dumped = read
+                if cache.source in (None, cache.written):
+                    cache.written = None
             except (OSError, UnicodeError, HomeAssistantError) as err:
                 message = f"Could not read {kind.file}: {err}. Nothing changed."
                 raise ConfigStorageError(message) from err
@@ -381,6 +444,21 @@ async def async_current(
     return current
 
 
+async def async_current_to_change(hass: HomeAssistant, kind: Kind) -> Any:
+    """Read the editor file to put one item in it, or to take one out.
+
+    Only the list or mapping around the items is a copy. The view replaces an
+    item as a whole and leaves the others alone, except that it gives an ID to
+    those without one. Then nothing of it is shared.
+    """
+    current = await async_current(hass, kind, snapshot=True)
+    if isinstance(current, list) and any(
+        isinstance(item, dict) and CONF_ID not in item for item in current
+    ):
+        return await async_current(hass, kind)
+    return copy(current)
+
+
 async def async_commit(
     hass: HomeAssistant,
     save: Save,
@@ -390,7 +468,7 @@ async def async_commit(
     """Apply one change to the latest file while holding the editor's lock."""
     kind = save.kind
     async with mutation_lock(hass, kind):
-        current = await async_current(hass, kind)
+        current = await async_current_to_change(hass, kind)
         if guard is not None:
             guard(current)
         if stored(hass, kind, current, save.key) != save.before:

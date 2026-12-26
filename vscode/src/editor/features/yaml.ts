@@ -4,6 +4,13 @@ import { forgetTokens } from "../yaml/tokens.ts";
 import { registerYamlEditor } from "../yaml/yaml-editor.ts";
 import type { Shared } from "./shared.ts";
 
+// What happens in a home without making a template right or wrong.
+const besideTemplates = new Set([
+  "lovelace_updated",
+  "panels_updated",
+  "repairs_issue_registry_updated",
+]);
+
 // YAML itself: what is wrong with it, its colors and its icons, and a start for
 // what is not written yet.
 export function registerYaml({
@@ -50,13 +57,18 @@ export function registerYaml({
   const follower: HomeFollower = {
     leave: () => forgetTokens(),
     homeChanged: ({ remote }) => yaml.changeHome(remote),
-    homeStarted: () => yaml.refreshActions(),
+    homeStarted() {
+      yaml.forgetTemplateAnswers();
+      yaml.refreshActions();
+    },
     heard(type) {
+      if (!besideTemplates.has(type)) yaml.forgetTemplateAnswers();
       if (type === "service_registered" || type === "service_removed")
         yaml.refreshActions();
       if (type === "entity_registry_updated") yaml.refreshVisible();
     },
     saved(script) {
+      yaml.forgetTemplateAnswers();
       if (script) yaml.refreshActions();
     },
   };

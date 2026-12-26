@@ -411,6 +411,65 @@ async def test_edit_twice(
         revision = result.revision
 
 
+async def test_edit_parses_only_the_edit(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """Save, create and delete look at the file many times, and read it once."""
+    editor = managed_editor.AUTOMATIONS
+    hallway.config["alias"] = "First name"
+    first = await _save(hass, hallway)
+
+    hallway.config["alias"] = "New name"
+    with (
+        patch.object(
+            config_writing, "parse_yaml", wraps=config_writing.parse_yaml
+        ) as parse,
+        patch("homeassistant.components.config.view.load_yaml") as load,
+    ):
+        saved = await _save(hass, replace(hallway, revision=first.revision))
+        assert saved.loaded
+        created = await editor.async_create(
+            hass,
+            {"alias": "Another", "triggers": [], "actions": []},
+            Context(),
+            check_access=Mock(),
+        )
+        assert created.loaded
+        deleted = await editor.async_delete(
+            hass, created.key, created.revision, check_access=Mock()
+        )
+        assert deleted.loaded
+    load.assert_not_called()
+
+    # The one that was saved, and the one that was created.
+    edit, addition = (call.args[0] for call in parse.mock_calls)
+    assert "New name" in edit
+    assert "Wake up" not in edit
+    assert "Another" in addition
+    assert "New name" not in addition
+    aliases = [item["alias"] for item in _file(hass, "automations.yaml")]
+    assert aliases == ["Wake up", "New name"]
+
+
+async def test_edits_at_the_same_time(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """Of two drafts of one automation the first wins. Another one is not held up."""
+    editor = managed_editor.AUTOMATIONS
+    other = await editor.async_open(hass, "automation.wake_up")
+    first, second, sibling = await asyncio.gather(
+        _save(hass, replace(hallway, config={**hallway.config, "alias": "First"})),
+        _save(hass, replace(hallway, config={**hallway.config, "alias": "Second"})),
+        _save(hass, replace(other, config={**other.config, "alias": "Wake up early"})),
+        return_exceptions=True,
+    )
+    assert isinstance(second, config_writing.ConfigConflictError)
+    assert first.loaded
+    assert sibling.loaded
+    aliases = [item["alias"] for item in _file(hass, "automations.yaml")]
+    assert aliases == ["Wake up early", "First"]
+
+
 async def test_edit_changed_during_reload(
     hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:

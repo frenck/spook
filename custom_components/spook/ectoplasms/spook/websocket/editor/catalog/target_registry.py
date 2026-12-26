@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from itertools import chain
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.helpers import (
     area_registry as ar,
@@ -19,7 +20,13 @@ from ....editor.capabilities import TARGET_REGISTRY
 from ....editor.session import EditorCommand
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterable
+
     from homeassistant.core import HomeAssistant
+
+# How many entities or devices are described before Home Assistant gets a turn
+# for its own work.
+_PER_TURN: Final = 500
 
 
 def _target(identifier: str, **fields: Any) -> dict[str, Any]:
@@ -63,8 +70,21 @@ def _device_filters(device: dr.BaseDeviceEntry) -> dict[str, str | None]:
     }
 
 
-def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
-    """Keep only the fields used for suggestions and resolving target IDs."""
+async def _in_turns[ThingT](things: Iterable[ThingT]) -> AsyncIterator[ThingT]:
+    """Go over what is there now, with turns for Home Assistant in between."""
+    for number, thing in enumerate([*things], 1):
+        if number % _PER_TURN == 0:
+            await asyncio.sleep(0)
+        yield thing
+
+
+async def _async_snapshot(hass: HomeAssistant) -> dict[str, Any]:
+    """Keep only the fields used for suggestions and resolving target IDs.
+
+    A registry can change between two turns, and then a part of the answer is
+    from before that. The editor hears of the change before it gets the answer,
+    and asks again.
+    """
     devices = dr.async_get(hass)
     renames = async_get_entity_renames(hass).async_replacements(limit=256)
     return {
@@ -72,8 +92,13 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
         "entities": [
             _target(
                 entry.entity_id,
-                name=er.async_get_full_entity_name(hass, entry),
-                aliases=er.async_get_entity_aliases(hass, entry),
+                name=(name := er.async_get_full_entity_name(hass, entry)),
+                # What `er.async_get_entity_aliases` gives. That one works out the
+                # name again, which is most of the work in here.
+                aliases=[
+                    (name if alias is er.COMPUTED_NAME else alias).strip()
+                    for alias in entry.aliases
+                ],
                 area_id=entry.area_id,
                 device_id=entry.device_id,
                 labels=sorted(entry.labels),
@@ -82,7 +107,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
                 category=entry.entity_category,
                 integrations=[entry.platform],
             )
-            for entry in er.async_get(hass).entities.values()
+            async for entry in _in_turns(er.async_get(hass).entities.values())
         ],
         "devices": [
             _target(
@@ -95,8 +120,10 @@ def _snapshot(hass: HomeAssistant) -> dict[str, Any]:
                 integrations=_integrations(hass, device),
                 **_device_filters(device),
             )
-            for device in chain(
-                async_get_device_entries(devices), async_get_child_devices(devices)
+            async for device in _in_turns(
+                chain(
+                    async_get_device_entries(devices), async_get_child_devices(devices)
+                )
             )
         ],
         "areas": [
@@ -137,5 +164,5 @@ class SpookWebSocketCommand(EditorCommand):
 
     @override
     async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
-        """Return a consistent snapshot in one event loop turn."""
-        return _snapshot(hass)
+        """Return what there is to target."""
+        return await _async_snapshot(hass)

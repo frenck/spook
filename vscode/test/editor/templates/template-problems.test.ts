@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { Diagnostic, ExtensionContext } from "vscode";
@@ -11,6 +11,7 @@ import { actionIssues } from "../../../src/editor/validation/action-issues.ts";
 import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { fakeRemote } from "../../home.ts";
+import { turns } from "../../wait-for.ts";
 
 const { commands, window, languages, workspace, CodeActionKind, Range } =
   fakeVscode({
@@ -34,8 +35,12 @@ const { commands, window, languages, workspace, CodeActionKind, Range } =
     workspace: {
       isTrusted: true,
       onDidOpenTextDocument() {},
-      onDidCloseTextDocument() {},
-      onDidChangeTextDocument() {},
+      onDidCloseTextDocument(fn) {
+        this.closed = fn;
+      },
+      onDidChangeTextDocument(fn) {
+        this.changed = fn;
+      },
       onDidSaveTextDocument() {},
       onDidChangeConfiguration() {},
       onDidGrantWorkspaceTrust() {},
@@ -79,8 +84,10 @@ function fixture(
     toString: () => scheme + ":/ghost.yaml",
   };
   let linked = true;
+  let failure: Error | undefined;
   const sent: string[] = [];
-  const doc = fakeDocument(text, { uri });
+  let typed = text;
+  const doc = fakeDocument(() => typed, { uri });
   const draft = { home: "https://one.test", kind: "script" } as Draft;
   const remote = fakeRemote({
     home: draft.home,
@@ -90,6 +97,7 @@ function fixture(
       if (scheme !== "spook") {
         const { text } = payload as { text: string };
         sent.push(text);
+        if (failure) throw failure;
         const start = text.lastIndexOf("On");
         return { findings: [{ ...finding, from: start, to: start + 2 }] };
       }
@@ -143,6 +151,16 @@ function fixture(
       changeHome.refreshFiles();
     },
     reconnect: () => changeHome({ ...remote }),
+    forgetAnswers: changeHome.forgetAnswers,
+    fail(error?: Error) {
+      failure = error;
+    },
+    type(text: string) {
+      typed = text;
+      doc.version++;
+      workspace.changed({ document: doc, contentChanges: [{}] });
+    },
+    close: () => workspace.closed(doc),
     published: () => published,
     reply(next: unknown) {
       issue = next;
@@ -392,4 +410,115 @@ test("automatic template checks skip managed drafts containing apparent credenti
   t.mock.timers.tick(750);
   await setImmediate();
   assert.equal(safe.sent.length, 1);
+});
+
+const wait = (name: string, state: string) =>
+  `${name}:\n  sequence:\n    - wait_template: "{{ is_state('light.${name}', '${state}') }}"\n`;
+
+// A file with three scripts, that was checked once.
+async function checkedFile(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const pieces = ["one", "two", "three"].map((name) => wait(name, "On"));
+  const h = fixture(finding, pieces.join(""), "file", true);
+
+  async function pause() {
+    t.mock.timers.tick(750);
+    await turns();
+    return h.sent.splice(0).length;
+  }
+  assert.equal(await pause(), 3);
+  return { h, pieces, pause };
+}
+
+test("a pause asks about the script that changed, and marks all of them", async (t) => {
+  const { h, pieces, pause } = await checkedFile(t);
+  assert.equal(h.published().length, 3);
+
+  // The others moved, and their findings with them.
+  pieces[0] = "# Mine\n" + wait("one", "Newer On");
+  h.type(pieces.join(""));
+  t.mock.timers.tick(750);
+  await turns();
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent.splice(0)[0], /Newer On/);
+  const text = h.doc.getText();
+  assert.deepEqual(
+    h.published().map(({ range }) => h.doc.offsetAt(range.start)),
+    [...text.matchAll(/On/g)].map(({ index }) => index),
+  );
+
+  h.type("# Nothing for the home\n" + pieces.join(""));
+  assert.equal(await pause(), 0);
+  assert.equal(h.published().length, 3);
+
+  // Back to how it was: that answer went with the piece.
+  pieces[0] = wait("one", "On");
+  h.type(pieces.join(""));
+  assert.equal(await pause(), 1);
+});
+
+test("answers go with the home, the document, and after a minute", async (t) => {
+  const { h, pieces, pause } = await checkedFile(t);
+  const text = pieces.join("");
+  const again = () => {
+    h.type(text);
+    return pause();
+  };
+  assert.equal(await again(), 0);
+
+  // An entity, an action or a reload: what is right can be wrong now.
+  h.forgetAnswers();
+  assert.equal(await again(), 3);
+  assert.equal(await again(), 0);
+
+  h.reconnect();
+  assert.equal(await pause(), 3);
+
+  t.mock.timers.tick(60_000);
+  assert.equal(await again(), 3);
+
+  h.close();
+  assert.equal(await again(), 3);
+
+  // Who asks for a check gets one of now, and typing goes on from there.
+  await h.check();
+  assert.equal(h.sent.splice(0).length, 3);
+  assert.equal(await again(), 0);
+});
+
+test("who asks for a check does not get an answer that was on its way", async (t) => {
+  const { h, pieces } = await checkedFile(t);
+  h.forgetAnswers();
+  h.type(pieces.join(""));
+  t.mock.timers.tick(750);
+  while (!h.sent.length) await Promise.resolve();
+  assert.equal(h.sent.splice(0).length, 1);
+
+  await h.check();
+  assert.equal(h.sent.length, 3);
+  assert.equal(h.published().length, 3);
+});
+
+test("pieces with the same text share a question", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const one = wait("one", "On");
+  const text = one + one.replace("one:", "two:") + "three: {}\n";
+  const h = fixture(finding, text, "file", true);
+  t.mock.timers.tick(750);
+  await turns();
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.published().length, 2);
+});
+
+test("a check that failed is asked again", async (t) => {
+  const { h, pieces, pause } = await checkedFile(t);
+  h.forgetAnswers();
+  h.fail(new Error("Gone"));
+  h.type(pieces.join(""));
+  assert.equal(await pause(), 1);
+
+  h.fail();
+  h.type(pieces.join(""));
+  assert.equal(await pause(), 3);
+  assert.equal(h.published().length, 3);
 });

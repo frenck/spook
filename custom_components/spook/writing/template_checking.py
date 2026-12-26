@@ -27,6 +27,7 @@ where it is: see `Context`.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field, replace
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal
@@ -138,6 +139,9 @@ ROLES: Final = {
 
 # Past this, the editor holds something else than a template to check.
 MAX_TEXT_LENGTH: Final = 100_000
+
+# How many templates are read before Home Assistant gets a turn for its own work.
+_PER_TURN: Final = 25
 
 
 @dataclass(frozen=True, slots=True)
@@ -1031,7 +1035,9 @@ async def async_check_text(
     written_out: list[Placed] = []
     shadowed = context.variables
     if mode == "yaml":
-        found, config = read_yaml(text)
+        # Every pause in the typing reads it all again, and a long automation
+        # takes a while. It only needs the text, so it can go off the event loop.
+        found, config = await hass.async_add_executor_job(read_yaml, text)
         templates, actions = found.templates, found.actions
         # Read once: every round of typing is a new configuration, and
         # nobody hands this one in again.
@@ -1061,7 +1067,10 @@ async def async_check_text(
     if context.kind == "dashboard":
         shadowed |= _MARKDOWN_VARIABLES
 
-    for template in templates:
+    # This only reads them. What they look up is held against the home below.
+    for number, template in enumerate(templates, 1):
+        if number % _PER_TURN == 0:
+            await asyncio.sleep(0)
         template.reading = read_template(template.template, shadowed)
         template.references = (
             whole_literal_lookups(template.reading)
