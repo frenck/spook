@@ -256,8 +256,13 @@ class LintRepairMixin:  # pylint: disable=too-few-public-methods
         self._found[entity.entity_id] = found
         return {*found.own, *found.blueprint}
 
-    # pylint: disable-next=unused-argument
-    def _async_create_issues_for(self, entity: Any, references: list[str]) -> None:  # noqa: ARG002
+    def _async_create_issues_for(
+        self,
+        entity: Any,
+        references: list[str],  # noqa: ARG002 # pylint: disable=unused-argument
+        *,
+        only_renamed: bool = False,  # noqa: ARG002 # pylint: disable=unused-argument
+    ) -> None:
         """File what is the owner's, and what is the blueprint's, apart."""
         found = self._found.pop(entity.entity_id)
         placeholders = {
