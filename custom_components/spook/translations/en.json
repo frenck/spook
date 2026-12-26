@@ -2406,11 +2406,11 @@
       "title": "The blueprint of {automation} has parts that can never work"
     },
     "automation_settings_that_do_nothing": {
-      "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait waits for good.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
       "title": "{automation} has settings that do nothing"
     },
     "automation_settings_that_do_nothing_blueprint": {
-      "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait waits for good.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
       "title": "The blueprint of {automation} has settings that do nothing"
     },
     "automation_split_device_event_triggers": {
@@ -2814,11 +2814,11 @@
       "title": "The blueprint of {script} has parts that can never work"
     },
     "script_settings_that_do_nothing": {
-      "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait waits for good.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
       "title": "{script} has settings that do nothing"
     },
     "script_settings_that_do_nothing_blueprint": {
-      "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait waits for good.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
       "title": "The blueprint of {script} has settings that do nothing"
     },
     "script_split_device_references": {
@@ -8758,7 +8758,8 @@
           "number": "The number moved"
         },
         "model_versions": {
-          "1": "The first version."
+          "1": "The first version.",
+          "2": "New checks: parts of automations, scripts and scenes that can never work, and settings that do nothing."
         },
         "model_learn_more": "Every version"
       },

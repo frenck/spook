@@ -252,8 +252,8 @@
     },
     {
       "id": "configuration",
-      "hash": "d7b9df231e87b07d",
-      "source": "c32716cfa56fe285",
+      "hash": "2699100e0ad6db46",
+      "source": "191e12040c2c5f5b",
       "glossary": {
         "Automations and scripts": "Automatisations et scripts",
         "Dashboards": "Tableaux de bord",
@@ -288,21 +288,20 @@
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "reliable",
-      "hash": "dd48ca01a6f077aa",
-      "source": "1bede48a14cd70b7",
+      "hash": "5707a3dc0e92000a",
+      "source": "e192eb37f05ffd7f",
       "glossary": {
         "Counts after": "Compte après",
-        "dashboard": "tableau de bord",
         "device": "appareil",
         "integration": "intégration",
         "repair": "correction"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "up-to-date",
@@ -317,13 +316,17 @@
     },
     {
       "id": "recoverable",
-      "hash": "f2c4ea64ca31f932",
-      "source": "bfe69ddb46d623af",
+      "hash": "706de7711bc66ade",
+      "source": "64b2af6404301496",
       "glossary": {
+        "Home": "Accueil",
+        "action": "action",
+        "automation": "automatisation",
+        "cover": "ouverture",
         "restart": "redémarrer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "secure",
@@ -358,23 +361,27 @@
     },
     {
       "id": "check-states",
-      "hash": "0361b0b7264c3230",
-      "source": "c963cee898d7949a",
+      "hash": "ffbaca1b2a2fa00f",
+      "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Corrections",
         "Checks": "Vérifications",
+        "Home": "Accueil",
+        "What I skip": "Ce que j'écarte",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "integration": "intégration",
+        "integration entry": "entrée d'intégration",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
         "restart": "redémarrer",
         "script": "script",
         "state": "état",
+        "list": "liste",
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "ignored-is-not-passed",
@@ -416,14 +423,17 @@
     },
     {
       "id": "model-versions",
-      "hash": "15cd9707078de141",
-      "source": "ee33cd7ef31db330",
+      "hash": "609056a3e2c33d8a",
+      "source": "a994abf13edf616d",
       "glossary": {
+        "automation": "automatisation",
         "repair": "correction",
+        "scene": "scène",
+        "script": "script",
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     }
   ]
 }

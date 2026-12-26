@@ -39,6 +39,8 @@ async def test_a_light_set_by_mireds_only_is_reported(
                             "color_temp_kelvin": 2700,
                         },
                         "light.porch": {"state": "on", "color_temp": None},
+                        # Turned off, a light is only turned off.
+                        "light.attic": {"state": "off", "color_temp": 370},
                         "switch.popcorn": {"state": "on"},
                     },
                 }

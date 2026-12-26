@@ -48,8 +48,9 @@ DOES_NOTHING: Final = ("mode_setting_unused", "wait_without_timeout")
 # leave them to the repairs.
 CARRIED_BY_REPAIRS: Final = frozenset({*CANNOT_WORK, *DOES_NOTHING})
 
-# One step of where a finding sits: a key, and the index of a list under it.
-_STEP: Final = re.compile(r"([^.\[\]]+)(?:\[(\d+)\])?")
+# One step of where a finding sits: a key, or the index of a list. A list
+# can hold lists, like the branches of a `parallel`: `parallel[0][1]`.
+_STEP: Final = re.compile(r"\[(\d+)\]|([^.\[\]]+)")
 
 
 def rules_of(rule_ids: tuple[str, ...]) -> tuple[Rule, ...]:
@@ -81,14 +82,16 @@ def _node_at(config: Any, where: str) -> Any:
     written as one item instead of a list sits at the path without an index.
     """
     node = config
-    for key, index in _STEP.findall(where):
-        if not isinstance(node, dict):
-            return None
-        node = node.get(key)
-        if index:
-            if not isinstance(node, list) or int(index) >= len(node):
+    for index, key in _STEP.findall(where):
+        if key:
+            if not isinstance(node, dict):
                 return None
-            node = node[int(index)]
+            node = node.get(key)
+            continue
+
+        if not isinstance(node, list) or int(index) >= len(node):
+            return None
+        node = node[int(index)]
     return node
 
 
@@ -182,24 +185,41 @@ async def async_lint_findings(
     in_blueprint = {
         (rule.id, hit.where, hit.found) for rule, hit in lint(hass, kind, body, rules)
     }
+    overridden = _overridden_keys(entity)
+    blueprints = [
+        (rule, hit)
+        for rule, hit in found
+        if (rule.id, hit.where, hit.found) in in_blueprint
+        and not _keys_of(rule, hit) & overridden
+    ]
     return LintFindings(
-        own=_lines(
-            [
-                (rule, hit)
-                for rule, hit in found
-                if (rule.id, hit.where, hit.found) not in in_blueprint
-            ],
-            config,
-        ),
-        blueprint=_lines(
-            [
-                (rule, hit)
-                for rule, hit in found
-                if (rule.id, hit.where, hit.found) in in_blueprint
-            ],
-            config,
-        ),
+        own=_lines([finding for finding in found if finding not in blueprints], config),
+        blueprint=_lines(blueprints, config),
     )
+
+
+def _overridden_keys(entity: Any) -> set[str]:
+    """Return the top-level keys an automation or script sets over its blueprint.
+
+    Home Assistant lets one made from a blueprint set its own `mode`, or
+    even its own `actions`, over the blueprint's (`BlueprintInputs.
+    async_substitute`). What is found there is the owner's, even where the
+    blueprint has the same.
+    """
+    inputs = getattr(entity, "raw_blueprint_inputs", None)
+    if not isinstance(inputs, dict):
+        return set()
+    return set(inputs) - {blueprint.CONF_USE_BLUEPRINT}
+
+
+def _keys_of(rule: Rule, hit: Hit) -> set[str]:
+    """Return the top-level keys a finding depends on."""
+    first = _STEP.match(hit.where)
+    keys = {first.group(2)} if first and first.group(2) else set()
+    # Whether `max` does anything depends on the mode next to it.
+    if rule.id == "mode_setting_unused":
+        keys.add("mode")
+    return keys
 
 
 class LintRepairMixin:  # pylint: disable=too-few-public-methods

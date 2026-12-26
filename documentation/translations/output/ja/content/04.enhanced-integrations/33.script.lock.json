@@ -535,8 +535,8 @@
     },
     {
       "id": "parts-that-can-never-work",
-      "hash": "db4f9ab1c36a94ad",
-      "source": "f774b51251828e12",
+      "hash": "1bc78df553081013",
+      "source": "3740b656587795b2",
       "glossary": {
         "action": "アクション",
         "blueprint": "ブループリント",
@@ -558,8 +558,8 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "c03763cf1fd79ba8",
-      "source": "5ec4c6668c1e5ba4",
+      "hash": "19a996ab08145eb9",
+      "source": "89141d2fe91ee792",
       "glossary": {
         "blueprint": "ブループリント",
         "label": "ラベル",

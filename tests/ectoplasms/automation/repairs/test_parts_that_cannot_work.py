@@ -171,6 +171,8 @@ async def test_a_disabled_part_is_left_alone(
         conditions=[{**_numeric(30, 10), "enabled": False}],
         actions=[
             {"action": "ghost.ask", "enabled": False},
+            # Home Assistant takes text for false too.
+            {"action": "ghost.ask", "enabled": "off"},
             {
                 "if": [{"condition": "state", "entity_id": "sun.sun", "state": "x"}],
                 "then": [
@@ -185,6 +187,29 @@ async def test_a_disabled_part_is_left_alone(
     )
 
     assert await _found(hass, issue_registry) is None
+
+
+async def test_a_condition_in_a_parallel_branch_shows_its_thresholds(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a branch written as a list of steps is read to the condition in it."""
+    await _set_up(
+        hass,
+        actions=[
+            {
+                "parallel": [
+                    [
+                        {"delay": 1},
+                        _numeric(30, 10),
+                    ]
+                ]
+            }
+        ],
+    )
+
+    assert await _found(hass, issue_registry) == (
+        "- `actions[0].parallel[0][1]`: `above: 30`, `below: 10`"
+    )
 
 
 async def test_an_action_that_is_not_there_yet_is_looked_at_once_it_is(

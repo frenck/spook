@@ -531,8 +531,8 @@
     },
     {
       "id": "parts-that-can-never-work",
-      "hash": "e2fe4621123a66d0",
-      "source": "f774b51251828e12",
+      "hash": "9f365fc136c358bb",
+      "source": "3740b656587795b2",
       "glossary": {
         "action": "动作",
         "blueprint": "蓝图",
@@ -554,8 +554,8 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "faad768af1484060",
-      "source": "5ec4c6668c1e5ba4",
+      "hash": "05d63be503f85c08",
+      "source": "89141d2fe91ee792",
       "glossary": {
         "blueprint": "蓝图",
         "label": "标签",

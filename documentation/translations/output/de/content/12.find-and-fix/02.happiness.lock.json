@@ -235,8 +235,8 @@
     },
     {
       "id": "configuration",
-      "hash": "5da3d104ecc6c0ce",
-      "source": "c32716cfa56fe285",
+      "hash": "a13d787ce9d59c4e",
+      "source": "191e12040c2c5f5b",
       "glossary": {
         "Automations and scripts": "Automatisierungen und Skripte",
         "Dashboards": "Dashboards",
@@ -268,21 +268,20 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "reliable",
-      "hash": "9187fe17ae0a985f",
-      "source": "1bede48a14cd70b7",
+      "hash": "d7f82015fdc95093",
+      "source": "e192eb37f05ffd7f",
       "glossary": {
         "Counts after": "Zählt nach",
-        "dashboard": "Dashboard",
         "device": "Gerät",
         "integration": "Integration",
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "up-to-date",
@@ -297,13 +296,16 @@
     },
     {
       "id": "recoverable",
-      "hash": "b51070ce9352f24f",
-      "source": "bfe69ddb46d623af",
+      "hash": "3958724b565e4b15",
+      "source": "64b2af6404301496",
       "glossary": {
+        "Home": "Start",
+        "action": "Aktion",
+        "automation": "Automation",
         "restart": "neu starten"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "secure",
@@ -337,14 +339,17 @@
     },
     {
       "id": "check-states",
-      "hash": "390ef85855b88442",
-      "source": "c963cee898d7949a",
+      "hash": "86910a008ada5396",
+      "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Reparaturen",
         "Checks": "Prüfungen",
+        "Home": "Start",
+        "What I skip": "Was ich auslasse",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "integration": "Integration",
+        "integration entry": "Integrationseintrag",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
         "restart": "neu starten",
@@ -352,7 +357,7 @@
         "state": "Zustand"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "ignored-is-not-passed",
@@ -391,13 +396,16 @@
     },
     {
       "id": "model-versions",
-      "hash": "1a62f16b22d2ee6b",
-      "source": "ee33cd7ef31db330",
+      "hash": "ad15669f4691b09f",
+      "source": "a994abf13edf616d",
       "glossary": {
-        "repair": "Reparatur"
+        "automation": "Automation",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     }
   ]
 }

@@ -524,8 +524,8 @@
     },
     {
       "id": "parts-that-can-never-work",
-      "hash": "27fb8a97ca9a5480",
-      "source": "f774b51251828e12",
+      "hash": "ce508e77393b307e",
+      "source": "3740b656587795b2",
       "glossary": {
         "action": "acción",
         "blueprint": "plano",
@@ -547,8 +547,8 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "98f714b543349670",
-      "source": "5ec4c6668c1e5ba4",
+      "hash": "bd674d00320a5d77",
+      "source": "89141d2fe91ee792",
       "glossary": {
         "blueprint": "plano",
         "label": "etiqueta",

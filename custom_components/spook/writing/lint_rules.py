@@ -38,6 +38,7 @@ from homeassistant.const import (
     CONF_ENABLED,
     CONF_SERVICE,
     CONF_VALUE_TEMPLATE,
+    STATE_ON,
 )
 from homeassistant.core import SupportsResponse, valid_entity_id
 from homeassistant.helpers import config_validation as cv
@@ -47,6 +48,7 @@ from ..dashboards.extraction import cards_of_type, is_view_node
 from ..dry_run.verdicts import not_safe_to_repeat, repeat_safe
 from ..references.extraction import (
     VALUE_KEYS,
+    is_switched_off,
     names_given_to_templates,
     without_disabled_steps,
     without_never_rendered,
@@ -175,11 +177,12 @@ def _runs(part: Any) -> bool:
     """Return whether a trigger, condition or step is one that runs.
 
     A disabled one is left out, the way the repairs leave it out
-    (`without_disabled_steps`). Skipped here rather than read from that
-    copy: the copy drops items from lists, and every place after one would
-    then point at the wrong item of the configuration as written.
+    (`without_disabled_steps`), also when it says so as text, like
+    `enabled: "off"`. Skipped here rather than read from that copy: the
+    copy drops items from lists, and every place after one would then
+    point at the wrong item of the configuration as written.
     """
-    return isinstance(part, dict) and part.get(CONF_ENABLED) is not False
+    return isinstance(part, dict) and not is_switched_off(part)
 
 
 def _walk_triggers(value: Any, path: str, places: list[Place]) -> None:
@@ -636,10 +639,12 @@ def _light_mireds(draft: Draft) -> Iterator[Hit]:
 
 
 def _scene_light_mireds(draft: Draft) -> Iterator[Hit]:
-    """Find lights a scene sets by `color_temp` only.
+    """Find lights a scene turns on by `color_temp` only.
 
     A scene that also has `color_temp_kelvin`, as one captured before the
-    change has, is set by that, and is fine.
+    change has, is set by that, and is fine. So is a light the scene turns
+    off: Home Assistant only turns it off, and reads nothing else of it
+    (`light/reproduce_state.py`).
     """
     entities = draft.config.get("entities")
     if not isinstance(entities, Mapping):
@@ -648,7 +653,7 @@ def _scene_light_mireds(draft: Draft) -> Iterator[Hit]:
     for entity_id, state in entities.items():
         if not isinstance(entity_id, str) or not entity_id.startswith("light."):
             continue
-        if not isinstance(state, Mapping):
+        if not isinstance(state, Mapping) or state.get("state") != STATE_ON:
             continue
         # The scene editor of 2021.4 to 2022.10 kept `color_temp: null` for a
         # light that was off or in another colour mode: that sets nothing.

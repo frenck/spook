@@ -432,8 +432,8 @@
     },
     {
       "id": "parts-that-can-never-work",
-      "hash": "9b528a1a9043d45b",
-      "source": "f774b51251828e12",
+      "hash": "e31f0419ff23ebfc",
+      "source": "3740b656587795b2",
       "glossary": {
         "action": "ação",
         "blueprint": "blueprint",
@@ -451,8 +451,8 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "6db3809a85a22bf4",
-      "source": "5ec4c6668c1e5ba4",
+      "hash": "e09e2f35480faac4",
+      "source": "89141d2fe91ee792",
       "glossary": {
         "blueprint": "blueprint",
         "label": "etiqueta",

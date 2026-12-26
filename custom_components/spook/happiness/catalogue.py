@@ -10,7 +10,7 @@ from typing import Final
 # Anything that can move the number in a home where nothing changed bumps
 # this: a check added, removed or moved, a weight, a cap, the arithmetic.
 # A rule getting better at finding things does not, and neither do the moods.
-MODEL_VERSION: Final = 1
+MODEL_VERSION: Final = 2
 
 
 class Lens(StrEnum):
@@ -94,7 +94,7 @@ _SPOOK_RULES: Final = {
         "automation_limited_template_functions": WEIGHT_BROKEN,
         "automation_never_true_templates": WEIGHT_BROKEN,
         "automation_parts_that_cannot_work": WEIGHT_BROKEN,
-        "automation_settings_that_do_nothing": WEIGHT_NOTICED,
+        "automation_settings_that_do_nothing": WEIGHT_AMISS,
         "automation_split_device_event_triggers": WEIGHT_BROKEN,
         "automation_split_device_references": WEIGHT_AMISS,
         "automation_state_compared_with_number": WEIGHT_BROKEN,
@@ -121,7 +121,7 @@ _SPOOK_RULES: Final = {
         "script_limited_template_functions": WEIGHT_BROKEN,
         "script_never_true_templates": WEIGHT_BROKEN,
         "script_parts_that_cannot_work": WEIGHT_BROKEN,
-        "script_settings_that_do_nothing": WEIGHT_NOTICED,
+        "script_settings_that_do_nothing": WEIGHT_AMISS,
         "script_split_device_references": WEIGHT_AMISS,
         "script_state_compared_with_number": WEIGHT_BROKEN,
         "script_state_used_as_number": WEIGHT_BROKEN,

@@ -176,3 +176,66 @@ async def test_what_is_the_blueprints_is_said_to_be(
         issues["automation_settings_that_do_nothing_blueprint"]["blueprint"]
         == "frenck/dark.yaml"
     )
+
+
+SINGLE = """
+blueprint:
+  name: One at a time
+  domain: automation
+mode: single
+max: 3
+triggers:
+  - trigger: event
+    event_type: haunt
+actions: []
+"""
+
+
+@pytest.mark.parametrize(
+    ("override", "expected"),
+    [
+        ({}, "automation_settings_that_do_nothing_blueprint"),
+        ({"mode": "restart"}, "automation_settings_that_do_nothing"),
+    ],
+)
+async def test_what_the_automation_sets_over_its_blueprint_is_its_own(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+    override: dict[str, Any],
+    expected: str,
+) -> None:
+    """Test a key the automation sets over the blueprint makes the finding its own.
+
+    The blueprint's `max` does nothing with its own `mode`, and as much with
+    the mode the automation sets over it. That one the automation can change.
+    """
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "automation" / "frenck" / "single.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(SINGLE, encoding="utf-8")
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "use_blueprint": {"path": "frenck/single.yaml", "input": {}},
+                    **override,
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("automation.haunted").state == "on"
+
+    await SpookRepair(hass).async_inspect()
+
+    assert [
+        (issue.translation_key, issue.translation_placeholders["found"])
+        for (domain, issue_id), issue in issue_registry.issues.items()
+        if domain == DOMAIN and issue_id.startswith(ISSUE)
+    ] == [(expected, "- `max: 3`")]
