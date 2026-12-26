@@ -31,6 +31,18 @@ test("leaves references, empty values and settings alone", () => {
     assert.equal(possibleCredential(text), false, text);
 });
 
+test("reads a key the way YAML does", () => {
+  for (const key of ["pass\\u0077ord", "pass\\x77ord", "pass\\U00000077ord"]) {
+    assert.equal(possibleCredential(`"${key}": example_password`), true, key);
+    assert.equal(
+      possibleCredential(`"${key}":\n  example_password`),
+      true,
+      key,
+    );
+    assert.equal(possibleCredential(`"${key}": !secret mqtt`), false, key);
+  }
+});
+
 test("stays fast on long runs of blank lines and comments", () => {
   const start = performance.now();
   possibleCredential("password:" + " \n# comment".repeat(50_000));
