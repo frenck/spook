@@ -242,6 +242,88 @@ def test_other_cited_files_are_watched_too() -> None:
     assert list(_check(github, entry).change.diffs) == ["helpers.py"]
 
 
+def _manifest(**changes: Any) -> bytes:
+    """Return the manifest of the fake, with keys changed or added."""
+    manifest = {"domain": "meshtastic", "config_flow": True, **changes}
+    return (json.dumps(manifest, indent=2) + "\n" * 20).encode()
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        pytest.param(_manifest(version="0.9.0"), id="version"),
+        pytest.param(_manifest(codeowners=["@someone"]), id="codeowners"),
+        pytest.param(
+            _manifest(categories=["hub"], connectivity=["network"]),
+            id="categories and connectivity",
+        ),
+        pytest.param(
+            _manifest(
+                documentation="https://example.com/docs",
+                issue_tracker="https://example.com/issues",
+            ),
+            id="documentation and issue tracker",
+        ),
+        pytest.param(
+            json.dumps({"config_flow": True, "domain": "meshtastic"}).encode(),
+            id="the same content, written another way",
+        ),
+    ],
+)
+def test_a_manifest_that_changed_harmlessly_is_quiet(manifest: bytes) -> None:
+    """A release that only says something else about the integration: no issue."""
+    github = FakeGitHub()
+    _released(github, FLOW)
+    github.files[(REPOSITORY, "v0.9.0", FOLDER + "manifest.json")] = manifest
+
+    result = _check(github)
+
+    assert result.problems == []
+    assert result.change is None
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        pytest.param(_manifest(requirements=["meshtastic==2.8.0"]), id="requirements"),
+        pytest.param(_manifest(zeroconf=["_meshtastic._tcp.local."]), id="a matcher"),
+        pytest.param(_manifest(domain="meshtastic_2"), id="the domain"),
+        pytest.param(_manifest(something_new=True), id="a key it does not know"),
+        pytest.param(
+            _manifest(version="0.9.0", requirements=["meshtastic==2.8.0"]),
+            id="the version and requirements",
+        ),
+        pytest.param(b"{ not json", id="a manifest that does not parse"),
+    ],
+)
+def test_a_manifest_change_that_can_matter_is_a_change(manifest: bytes) -> None:
+    """Anything but the harmless keys is read again, a library bump too."""
+    github = FakeGitHub()
+    _released(github, FLOW)
+    github.files[(REPOSITORY, "v0.9.0", FOLDER + "manifest.json")] = manifest
+
+    change = _check(github).change
+
+    assert list(change.diffs) == ["manifest.json"]
+    assert change.hashes["manifest.json"] == _sha(manifest)
+
+
+def test_a_harmless_manifest_change_next_to_another_change_stays_in() -> None:
+    """The issue opens for the flow, with the manifest's diff and its new hash."""
+    github = FakeGitHub()
+    manifest = _manifest(version="0.9.0")
+    new_flow = FLOW.replace(b"line 476\n", b"line 476, but stricter\n")
+    _released(github, new_flow)
+    github.files[(REPOSITORY, "v0.9.0", FOLDER + "manifest.json")] = manifest
+
+    change = _check(github).change
+
+    assert list(change.diffs) == ["manifest.json", "config_flow.py"]
+    assert '+  "version": "0.9.0"' in change.diffs["manifest.json"]
+    assert change.hashes["manifest.json"] == _sha(manifest)
+    assert change.hashes["config_flow.py"] == _sha(new_flow)
+
+
 def test_an_integration_in_the_root_of_its_repository() -> None:
     """The Marketplace's `content_in_root`: no `custom_components` folder."""
     github = FakeGitHub()
