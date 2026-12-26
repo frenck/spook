@@ -4,7 +4,7 @@ Three kinds of problem, each read from what already says it:
 
 - A device that is not reachable: none of its enabled entities says
   otherwise (`xray.async_device_state`), with since when that is
-  (`xray/unreachable.py`).
+  (`xray/unreachable.py`). Not one that Spook's list or label keeps out.
 - A battery that runs low, at Spook's level (`xray.async_device_battery_low`,
   the same reading as Spook's happiness).
 - An open repair, Spook's or one of Home Assistant's own. Ignored ones are
