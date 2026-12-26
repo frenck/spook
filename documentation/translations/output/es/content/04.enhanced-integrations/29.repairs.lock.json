@@ -117,8 +117,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "2072aa0ca3cb9a93",
-      "source": "2426c96a2ace79fd",
+      "hash": "659e960be1c77520",
+      "source": "ad56ee9e690b82f3",
       "glossary": {
         "Add action": "Añadir acción",
         "Repairs: Create issue 👻": "Repairs: Crear un problema 👻",
@@ -133,6 +133,7 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obligatorio",
+        "Ignore": "Ignorar",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -145,6 +146,7 @@
         "repairs dashboard": "página de reparaciones",
         "restart": "reiniciar",
         "script": "script",
+        "snooze": "posponer",
         "technical details": "detalles técnicos",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
@@ -164,7 +166,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-26"
     },
     {
       "id": "ignore-all-issues",

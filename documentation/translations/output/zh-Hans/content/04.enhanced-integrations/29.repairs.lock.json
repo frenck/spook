@@ -115,8 +115,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "b6ab8520cf6d96ff",
-      "source": "2426c96a2ace79fd",
+      "hash": "9eea21458a4e2b63",
+      "source": "ad56ee9e690b82f3",
       "glossary": {
         "Add action": "添加动作",
         "Repairs: Create issue 👻": "Repairs: 创建问题 👻",
@@ -131,6 +131,7 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Ignore": "忽略",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -143,6 +144,7 @@
         "repairs dashboard": "修复页面",
         "restart": "重启",
         "script": "脚本",
+        "snooze": "打盹",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "example actions in YAML": "YAML 动作示例",
@@ -164,7 +166,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-26"
     },
     {
       "id": "ignore-all-issues",
