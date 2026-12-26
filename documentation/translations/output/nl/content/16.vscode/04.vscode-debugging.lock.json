@@ -53,14 +53,14 @@
     },
     {
       "id": "keeping-more-runs",
-      "hash": "3a29d94d3a4f5167",
-      "source": "db42893b1b1d6ad2",
+      "hash": "d6bea02201f8f42a",
+      "source": "9868d53a73714ccc",
       "glossary": {
         "automation": "automatisering",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "going-through-it",
@@ -132,8 +132,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "12bbab4fccdeab0b",
-      "source": "73e07600334aee20",
+      "hash": "8aa45bf5d655dad3",
+      "source": "4bcc57b6d7e44207",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -144,12 +144,12 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "pausing-a-run",
-      "hash": "82572df1096d43ce",
-      "source": "9e60a0999382db0a",
+      "hash": "c73b10fa0404a669",
+      "source": "50e317e2217458d0",
       "glossary": {
         "Variables": "Variables",
         "Continue": "Continue",
@@ -160,7 +160,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "what-would-this-do-now",

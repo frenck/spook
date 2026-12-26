@@ -69,8 +69,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "28b4e89ee21e4f3b",
-      "source": "9b80221af6c68f94",
+      "hash": "29ae31a51e056cb1",
+      "source": "ea701093e39dca04",
       "glossary": {
         "Enter": "Enter",
         "attribute": "attribuut",
@@ -81,7 +81,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "how-it-looks",
@@ -131,21 +131,21 @@
     },
     {
       "id": "copilot",
-      "hash": "e83a6f0ecfbc2edd",
-      "source": "32736b5574a65512",
+      "hash": "006ace43f6a58c4c",
+      "source": "debe4dc1d1494577",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "7715525c48c2e9f3",
-      "source": "36ddfaa5c22d7777",
+      "hash": "36dd9c5b5165df36",
+      "source": "e96096d524170188",
       "glossary": {
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "the-rest",

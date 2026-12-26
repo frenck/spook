@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "ef01c202bf7aa6cc",
-      "source": "59fc0f4ac6656c33",
+      "hash": "8ce84aa0c3d84d49",
+      "source": "6b98b066f204addd",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -49,12 +49,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "96448983ffe997d6",
-      "source": "ff4531ae6b574409",
+      "hash": "4ff67b98a36d38f2",
+      "source": "cab1d647fea4f63d",
       "glossary": {
         "File": "ファイル",
         "Save": "保存",
@@ -69,7 +69,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "check-before-you-save",
@@ -94,8 +94,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "a554b4b635beb21c",
-      "source": "787414e3972e5d10",
+      "hash": "dfa9ce4c8b07c670",
+      "source": "7330c4da625fd29b",
       "glossary": {
         "Automations": "オートメーション",
         "Scripts": "スクリプト",
@@ -113,15 +113,16 @@
         "scene": "シーン",
         "script": "スクリプト",
         "sidebar": "サイドバー",
-        "state": "状態"
+        "state": "状態",
+        "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "6059daac2019fd98",
-      "source": "eee2e68bea611b18",
+      "hash": "09b724b4f3a003f7",
+      "source": "c5c0fdfb0dc906da",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
@@ -134,7 +135,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     }
   ]
 }

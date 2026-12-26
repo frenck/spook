@@ -71,8 +71,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "dd718f46bf2afe79",
-      "source": "9b80221af6c68f94",
+      "hash": "1f8ce937f5c3149b",
+      "source": "ea701093e39dca04",
       "glossary": {
         "Enter": "Enter",
         "attribute": "属性",
@@ -84,7 +84,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "how-it-looks",
@@ -134,21 +134,21 @@
     },
     {
       "id": "copilot",
-      "hash": "e83a6f0ecfbc2edd",
-      "source": "32736b5574a65512",
+      "hash": "006ace43f6a58c4c",
+      "source": "debe4dc1d1494577",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "8e1f1de69238f530",
-      "source": "36ddfaa5c22d7777",
+      "hash": "27cb948e8db63f6f",
+      "source": "e96096d524170188",
       "glossary": {
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "the-rest",

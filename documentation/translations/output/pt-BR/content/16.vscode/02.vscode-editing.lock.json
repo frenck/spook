@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "e9b9c543b5d756b9",
-      "source": "59fc0f4ac6656c33",
+      "hash": "f3cc3c79fd77394d",
+      "source": "6b98b066f204addd",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -48,12 +48,12 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "bb217c848316b13f",
-      "source": "ff4531ae6b574409",
+      "hash": "06358ec95d495396",
+      "source": "cab1d647fea4f63d",
       "glossary": {
         "File": "Arquivo",
         "Save": "Salvar",
@@ -66,7 +66,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "check-before-you-save",
@@ -91,8 +91,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "c0a98c1219e2d632",
-      "source": "787414e3972e5d10",
+      "hash": "f569cc6d7643bbb5",
+      "source": "7330c4da625fd29b",
       "glossary": {
         "Automations": "Automações",
         "Scripts": "Scripts",
@@ -110,15 +110,16 @@
         "scene": "cena",
         "script": "script",
         "sidebar": "barra lateral",
-        "state": "estado"
+        "state": "estado",
+        "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "70b3f6c07a461c02",
-      "source": "eee2e68bea611b18",
+      "hash": "2c7599f40120da3f",
+      "source": "c5c0fdfb0dc906da",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automação",
@@ -129,7 +130,7 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     }
   ]
 }

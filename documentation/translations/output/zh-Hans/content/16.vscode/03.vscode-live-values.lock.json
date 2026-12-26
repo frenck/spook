@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "fea1b5e88a2e8ed6",
-      "source": "c64e3631d83f14aa",
+      "hash": "1e400b6e225fcf52",
+      "source": "29bb1e395979fb8d",
       "glossary": {
         "Enter": "Enter",
         "action": "动作",
@@ -58,7 +58,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "hover-for-the-answer",
@@ -79,8 +79,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "f136c4193635a1be",
-      "source": "bb951354088cf311",
+      "hash": "77e30a1e88742088",
+      "source": "fe1733c71214156a",
       "glossary": {
         "does not pass": "不满足",
         "Enter": "Enter",
@@ -92,7 +92,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "templates-with-their-result",
@@ -129,8 +129,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "59916166c62b4134",
-      "source": "5f7a646ddfde78b9",
+      "hash": "2393c6359e41831e",
+      "source": "f1c0a23ce5439e30",
       "glossary": {
         "automation": "自动化",
         "entity": "实体",
@@ -141,7 +141,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "what-goes-where",

@@ -40,7 +40,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "no-runs",
@@ -54,14 +54,14 @@
     },
     {
       "id": "keeping-more-runs",
-      "hash": "0aa536b53d9f157f",
-      "source": "db42893b1b1d6ad2",
+      "hash": "8aa80e9512ba33fc",
+      "source": "9868d53a73714ccc",
       "glossary": {
         "automation": "automazione",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "going-through-it",
@@ -133,8 +133,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "1257bb9b47791f15",
-      "source": "73e07600334aee20",
+      "hash": "e64f823b5b6b39a4",
+      "source": "4bcc57b6d7e44207",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -146,12 +146,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "pausing-a-run",
-      "hash": "33c057aa892285a2",
-      "source": "9e60a0999382db0a",
+      "hash": "7a79f361fedfc944",
+      "source": "50e317e2217458d0",
       "glossary": {
         "Variables": "Variabili",
         "Continue": "Continua",
@@ -161,8 +161,8 @@
         "script": "script",
         "trigger": "attivazione"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-would-this-do-now",

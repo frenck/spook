@@ -60,15 +60,15 @@
     },
     {
       "id": "using-a-script",
-      "hash": "6adb45328ecc0951",
-      "source": "8c7951b4286af137",
+      "hash": "db70b3eded4dabb1",
+      "source": "a038d33c45fe607f",
       "glossary": {
         "action": "Aktion",
         "script": "Skript",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "which-trigger-was-it",

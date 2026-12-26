@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "45ab097f3172db3b",
-      "source": "57c5ad8a559772ba",
+      "hash": "c6ff9e0a959d73cb",
+      "source": "4748e396f50d411c",
       "glossary": {
         "automation": "automatización",
         "condition": "condición",
@@ -54,27 +54,28 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "next-time",
-      "hash": "4d482dd86b0191ea",
-      "source": "4eea63b937e6664b",
+      "hash": "d0c18b5362becc68",
+      "source": "7c383d6c35eeeaf9",
       "glossary": {
+        "Security": "Seguridad",
         "device": "dispositivo",
         "restart": "reiniciar",
         "sidebar": "panel lateral"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "one-home-more-than-one-address",
-      "hash": "60577034fd46e7f6",
-      "source": "b4251e65623d9e40",
+      "hash": "74a82aa9d99397e4",
+      "source": "5b23046041efcc9f",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "in-studio-code-server",
@@ -99,8 +100,8 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "d8976933fed2e56d",
-      "source": "34732cab83a16ad0",
+      "hash": "c21f85b150f78201",
+      "source": "45d08f525f4e38d4",
       "glossary": {
         "Repairs": "Reparaciones",
         "automation": "automatización",
@@ -112,7 +113,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "looking-the-part",

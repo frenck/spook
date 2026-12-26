@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "e9758ebe648fbcde",
-      "source": "4a5da2a89027b8a0",
+      "hash": "b53cdadeacce038f",
+      "source": "30592cec5ff9af12",
       "glossary": {
         "automation": "automatización",
         "dashboard": "panel de control",
@@ -56,12 +56,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "8b5f445bda6c0845",
-      "source": "adcdb585ac1f5471",
+      "hash": "20f268012c70cee1",
+      "source": "fe73ee0250fc38e6",
       "glossary": {
         "Watch": "Seguimiento",
         "blueprint": "plano",
@@ -74,7 +74,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "when-something-is-not-right",

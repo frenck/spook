@@ -40,7 +40,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "no-runs",
@@ -54,14 +54,14 @@
     },
     {
       "id": "keeping-more-runs",
-      "hash": "6512f3d53b2dc76f",
-      "source": "db42893b1b1d6ad2",
+      "hash": "6a2c6ba8352aec80",
+      "source": "9868d53a73714ccc",
       "glossary": {
         "automation": "オートメーション",
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "going-through-it",
@@ -133,8 +133,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "5513ab2e2f72adc7",
-      "source": "73e07600334aee20",
+      "hash": "1b279cf569f82b7a",
+      "source": "4bcc57b6d7e44207",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -146,12 +146,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "pausing-a-run",
-      "hash": "bf6e5c159bc830e5",
-      "source": "9e60a0999382db0a",
+      "hash": "a8de15809d1f6578",
+      "source": "50e317e2217458d0",
       "glossary": {
         "Variables": "変数",
         "Continue": "続行",
@@ -161,8 +161,8 @@
         "script": "スクリプト",
         "trigger": "トリガー"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-would-this-do-now",

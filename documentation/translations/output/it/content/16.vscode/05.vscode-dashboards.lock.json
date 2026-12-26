@@ -15,18 +15,18 @@
     },
     {
       "id": "intro",
-      "hash": "be33a24a4876006b",
-      "source": "f84fe165d60385fd",
+      "hash": "7d55035517a5f00e",
+      "source": "b9d57fb72fcda720",
       "glossary": {
         "dashboard": "plancia"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "opening-one",
-      "hash": "63697cd74b42cc62",
-      "source": "258ac796c25e9796",
+      "hash": "d75eb8ef58f4bdba",
+      "source": "a91ec47d552377e6",
       "glossary": {
         "Dashboards": "Plance",
         "automation": "automazione",
@@ -35,7 +35,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "writing-cards",
@@ -54,27 +54,27 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "seeing-it",
-      "hash": "c9e4c71646fd463d",
-      "source": "bab5bfb5ad14a1da",
+      "hash": "356d13edf4a0afd9",
+      "source": "69cf0b170b0455d9",
       "glossary": {
         "dashboard": "plancia"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "editing-in-the-preview",
-      "hash": "5a378fb9dfd6de9d",
-      "source": "2fdd4e7793baa58a",
+      "hash": "93b65da0a42e6bef",
+      "source": "07cf8b811508f97b",
       "glossary": {
         "dashboard": "plancia"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "the-saved-one",

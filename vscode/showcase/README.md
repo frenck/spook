@@ -46,8 +46,10 @@ saves these under
 | `vscode-welcome.avif`       | Welcome to Spook, after connecting.                                          |
 | `vscode-window.avif`        | The whole window: the house sidebar and Welcome to Spook, for the home page. |
 | `vscode-dashboard.avif`     | The cards Spook suggests after `type:` in the hallway dashboard.             |
+| `vscode-live.avif`          | The hallway dashboard beside its YAML, with the card of the light outlined.  |
 | `vscode-assistance.avif`    | Spook: AI Assistance… over the hallway automation.                           |
 | `vscode-configuration.avif` | The package in Explorer, after Open Configuration Folder.                    |
+| `vscode-log.avif`           | The log of Home Assistant, and the card of the automation with an error.     |
 
 The names are in `test/activation/studio/screenshot-names.mjs`. The
 website's screenshot report reads them from there. A new shot goes in that
@@ -57,12 +59,19 @@ Studio Code Server has the folder itself, so its command palette leaves out
 Open Configuration Folder. For that shot the capture opens a second window,
 which signs in to the home like VS Code on any other computer.
 
+code-server has no browser tab, so the live dashboard is from VS Code on the
+desktop, in a hidden window. The first run downloads it, like the desktop
+tests. Set `SPOOK_CODE_EXECUTABLE` to use one that is there already.
+
+For the log, the hallway automation first runs once with a mistake in it: a
+percent sign too many in the brightness. After that, the mistake is gone again.
+
 Set `SPOOK_SHOT_DEBUG` to a PNG path to get a picture of the window when a
 step fails.
 
-The listing image in this directory stays untouched. Hovers and the
-suggestion include the fixture's current state and timestamps, so expect
-a difference between runs.
+The listing image in this directory stays untouched. Hovers, the log
+and the suggestion include the fixture's current state and timestamps, so
+expect a difference between runs.
 
 Inspect the images before publishing. Only the simulated home and editor
 should be visible. Never supply a personal profile, home address or token.

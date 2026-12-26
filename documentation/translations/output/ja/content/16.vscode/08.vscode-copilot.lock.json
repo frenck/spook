@@ -23,8 +23,8 @@
     },
     {
       "id": "it-just-knows",
-      "hash": "4b98c4e162fc3733",
-      "source": "c43ae5a01cf31726",
+      "hash": "7874e60019774539",
+      "source": "1783093fb37e6f7b",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -33,32 +33,34 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "asking-about-what-is-in-front-of-you",
-      "hash": "213b6092109cc561",
-      "source": "0764378e8a51ec8f",
+      "hash": "d34ad48077352e6e",
+      "source": "0773c095c8699e11",
       "glossary": {
+        "custom integration": "カスタム統合",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "integration": "統合",
         "logs": "ログ",
         "repair": "修復"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "guided-workflows",
-      "hash": "41930c73d9961f98",
-      "source": "3264c443cf4c9b10",
+      "hash": "f4314872af694fe0",
+      "source": "c6e82f8d76553c83",
       "glossary": {
         "alert": "アラート",
         "automation": "オートメーション"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "checks-copilot-can-run",
@@ -77,26 +79,26 @@
     },
     {
       "id": "reviewing-a-suggestion",
-      "hash": "3d1f751a2a2fb121",
-      "source": "ff7fdd5f812273f9",
+      "hash": "3a8c805db9ba21a9",
+      "source": "faf33851ad9075d8",
       "glossary": {
         "area": "エリア",
         "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "8ccbfc93b41777ac",
-      "source": "c94dddff107e2569",
+      "hash": "cadad80618676d6f",
+      "source": "83b1d579a3223ad1",
       "glossary": {
         "AI agent": "AIエージェント",
         "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     }
   ]
 }

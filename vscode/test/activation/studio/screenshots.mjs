@@ -5,15 +5,18 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  truncateSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { chromium } from "playwright";
 
 import { names } from "../../../../documentation/screenshots/names.ts";
 import { savePicture } from "../../../../documentation/screenshots/pictures.ts";
+import { desktopWindow } from "../desktop-window.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { hallwayHome } from "../hallway/hallway-home.mjs";
 import { runCommand } from "../palette.mjs";
@@ -48,7 +51,7 @@ async function screenshots(language) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), "spook-shots-"));
   const extensions = join(root, "extensions");
   const folder = join(root, "config");
-  let browser, home;
+  let browser, home, session;
   try {
     mkdirSync(folder);
     writeFileSync(
@@ -68,7 +71,7 @@ async function screenshots(language) {
     const command = titles["command.spook.openAutomation"];
     const messages = json("l10n/bundle.l10n" + suffix + ".json");
     browser = await chromium.launch();
-    home = await assistant(root, (config) => {
+    const prepare = (config) => {
       // The test home brings automations and scripts of its own. The website
       // shows only the hallway.
       writeFileSync(join(config, "automations.yaml"), "");
@@ -128,7 +131,9 @@ async function screenshots(language) {
         readFileSync(settings, "utf8").replace(
           "homeassistant:\n",
           "homeassistant:\n  packages: !include_dir_named packages\n",
-        ),
+        ) +
+          // What the automation does, for the log.
+          "logger:\n  default: critical\n  logs:\n    homeassistant.components.automation: info\n",
       );
       mkdirSync(join(config, "packages"));
       writeFileSync(
@@ -148,6 +153,33 @@ async function screenshots(language) {
         join(config, "custom_templates/hallway.jinja"),
         "{% macro dark(lux) %}{{ lux | float(0) < 20 }}{% endmacro %}\n",
       );
+    };
+    home = await assistant(
+      root,
+      prepare,
+      undefined,
+      (created) => (session = created),
+    );
+    // A run that fails, for the log: a percent sign too many.
+    await withSocket(home.url, home.token, async (command) => {
+      const act = (domain, service, target) =>
+        command("call_service", { domain, service, target });
+      const file = join(root, "home/automations.yaml");
+      const log = join(root, "home/home-assistant.log");
+      const text = readFileSync(file, "utf8");
+      writeFileSync(file, text.replace('80 }}"', '80 }}%"'));
+      // Without what Home Assistant says when it starts.
+      truncateSync(log);
+      await act("automation", "reload");
+      await act("input_boolean", "turn_on", {
+        entity_id: "input_boolean.hallway_motion",
+      });
+      for (let i = 0; i < 50; i++) {
+        if (readFileSync(log, "utf8").includes(" ERROR ")) break;
+        await delay(100);
+      }
+      writeFileSync(file, text);
+      await act("automation", "reload");
     });
     // One real run, from a motion event at 12 lx, for the recorded run.
     const motion = await hallwayHome(home);
@@ -156,8 +188,18 @@ async function screenshots(language) {
     } finally {
       motion.close();
     }
-    // A dashboard for the hallway, made in Home Assistant.
+    // A dashboard for the hallway, made in Home Assistant, that looks like the
+    // other pictures of Home Assistant on the website.
     await withSocket(home.url, home.token, async (command) => {
+      await command("call_service", {
+        domain: "frontend",
+        service: "set_theme",
+        service_data: { name: "Spook 👻", name_dark: "Spook 👻" },
+      });
+      await command("frontend/set_user_data", {
+        key: "language",
+        value: { language },
+      });
       await command("lovelace/dashboards/create", {
         url_path: "dashboard-hallway",
         title: hallway,
@@ -185,8 +227,9 @@ async function screenshots(language) {
       const profile = join(root, mode);
       mkdirSync(join(profile, "User"), { recursive: true });
       const theme = json("dist/themes/spook-" + mode + ".json");
+      const settings = join(profile, "User/settings.json");
       writeFileSync(
-        join(profile, "User/settings.json"),
+        settings,
         JSON.stringify({
           "workbench.secondarySideBar.defaultVisibility": "hidden",
           "workbench.colorTheme": theme.name,
@@ -228,6 +271,17 @@ async function screenshots(language) {
           }),
         );
       }
+      async function take(page, shoot) {
+        page.setDefaultTimeout(30000);
+        try {
+          await shoot(page);
+        } catch (error) {
+          // Where it stopped, for whoever runs it next.
+          if (process.env.SPOOK_SHOT_DEBUG)
+            await page.screenshot({ path: process.env.SPOOK_SHOT_DEBUG });
+          throw error;
+        }
+      }
       async function capturing(shoot, connected) {
         await server({
           directory,
@@ -239,16 +293,8 @@ async function screenshots(language) {
           home: connected,
           installed,
           async check(page) {
-            page.setDefaultTimeout(30000);
             await page.setViewportSize({ width: 1370, height: 840 });
-            try {
-              await shoot(page);
-            } catch (error) {
-              // Where it stopped, for whoever runs it next.
-              if (process.env.SPOOK_SHOT_DEBUG)
-                await page.screenshot({ path: process.env.SPOOK_SHOT_DEBUG });
-              throw error;
-            }
+            await take(page, shoot);
           },
         });
       }
@@ -260,6 +306,7 @@ async function screenshots(language) {
           if (!hover) await page.mouse.move(0, 0);
           const picture = await page.screenshot({
             clip,
+            scale: "css",
             animations: "disabled",
           });
           await savePicture(picture, language, mode, "vscode-" + key);
@@ -280,8 +327,41 @@ async function screenshots(language) {
         }
         return { save, besideSidebar };
       }
+      async function themed(page) {
+        await page.waitForFunction(
+          (focus) =>
+            getComputedStyle(document.querySelector(".monaco-workbench"))
+              .getPropertyValue("--vscode-focusBorder")
+              .trim()
+              .toLowerCase() === focus,
+          theme.colors.focusBorder.toLowerCase(),
+        );
+      }
       await capturing(shoot, home);
       await capturing(shootFolder);
+      writeFileSync(
+        settings,
+        JSON.stringify({
+          ...JSON.parse(readFileSync(settings, "utf8")),
+          // The page is as light or dark as the theme.
+          "window.systemColorTheme": "auto",
+          // The shot starts below the address of the page. So does the YAML.
+          "editor.padding.top": 50,
+          "editor.cursorBlinking": "solid",
+          "editor.lightbulb.enabled": "off",
+          "editor.occurrencesHighlight": "off",
+        }),
+      );
+      await desktopWindow({
+        root,
+        profile,
+        folder,
+        home,
+        session,
+        locale,
+        size: { width: 1370, height: 737 },
+        check: (page) => take(page, shootLive),
+      });
       console.log(language, theme.name);
 
       async function shoot(page) {
@@ -301,14 +381,7 @@ async function screenshots(language) {
           .filter({ hasText: "brightness_pct" })
           .first()
           .waitFor();
-        await page.waitForFunction(
-          (focus) =>
-            getComputedStyle(document.querySelector(".monaco-workbench"))
-              .getPropertyValue("--vscode-focusBorder")
-              .trim()
-              .toLowerCase() === focus,
-          theme.colors.focusBorder.toLowerCase(),
-        );
+        await themed(page);
         // The editor from its top, 595 pixels high, grown to take in a
         // widget (like the suggestions) that reaches past it.
         async function capture(key, area = editor, ...widgets) {
@@ -369,11 +442,9 @@ async function screenshots(language) {
         async function run(title) {
           await runCommand(page, "Spook: " + title);
         }
-        async function shot(key, token, label, reading) {
-          const target = editor
-            .locator(".view-line span")
-            .getByText(token)
-            .first();
+        const token = (text) =>
+          editor.locator(".view-line span").getByText(text);
+        async function shot(key, target, label, reading) {
           const hover = page
             .locator(".monaco-hover:visible")
             .filter({ hasText: messages[label] })
@@ -396,8 +467,18 @@ async function screenshots(language) {
           clip.height = 595;
           await save(key, clip, { hover: true });
         }
-        await shot("hallway", "hallway_lux", "Condition passes", /12.*lx/);
-        await shot("brightness", "is_state", "Template result", /100/);
+        await shot(
+          "hallway",
+          token("hallway_lux").first(),
+          "Condition passes",
+          /12.*lx/,
+        );
+        await shot(
+          "brightness",
+          token("is_state").first(),
+          "Template result",
+          /100/,
+        );
         await page.mouse.move(0, 0);
         await page.keyboard.press("Escape");
 
@@ -560,6 +641,96 @@ async function screenshots(language) {
         await page.waitForTimeout(400);
         await wide("assistance", editors);
         await page.keyboard.press("Escape");
+
+        // The log of the home. Its error is of the hallway automation, and
+        // pointing at that shows how it is now.
+        await closeEditors();
+        await run(titles["command.spook.openLog"]);
+        await rows.first().click();
+        await editor
+          .locator(".view-line")
+          .filter({ hasText: "brightness_pct" })
+          .first()
+          .click();
+        await page.keyboard.press("End");
+        await core("Notifications: Clear All Notifications");
+        await shot(
+          "log",
+          token(/^homeassistant\.components/).nth(3),
+          "Runs",
+          alias,
+        );
+      }
+
+      // The real dashboard beside its YAML, in the browser tab that only VS Code
+      // on the desktop has. Under that page, VS Code keeps a picture of it, and
+      // that is what is in the shot.
+      async function shootLive(page) {
+        const { save } = camera(page);
+        const run = (title) => runCommand(page, "Spook: " + titles[title]);
+        const tabFrom = async (title) => {
+          const [tab] = await Promise.all([
+            page.context().waitForEvent("page"),
+            run(title),
+          ]);
+          return tab;
+        };
+        await page
+          .locator(".statusbar-item")
+          .filter({ hasText: homeName })
+          .first()
+          .waitFor();
+        await runCommand(page, "View: Close Primary Side Bar");
+
+        // This signs the browser of VS Code in.
+        const start = await tabFrom("command.spook.openHomeTab");
+        await start.locator("home-assistant-main").waitFor();
+        await runCommand(page, "View: Close All Editors");
+
+        await run("command.spook.openDashboard");
+        await page
+          .locator(".quick-input-widget .monaco-list-row:visible")
+          .filter({ hasText: hallway })
+          .first()
+          .click();
+        const card = page
+          .locator(".monaco-editor:visible .view-line")
+          .filter({ hasText: "light.hallway" })
+          .first();
+        await card.waitFor();
+        const live = await tabFrom("command.spook.previewDashboard");
+        const looksAsAsked = (timeout) =>
+          live.waitForFunction(
+            ([language, dark]) => {
+              const hass = document.querySelector("home-assistant")?.hass;
+              return (
+                hass?.language === language && hass.themes?.darkMode === dark
+              );
+            },
+            [language, mode === "dark"],
+            { timeout },
+          );
+        // Now and then a page never gets its themes. A reload fixes that.
+        await looksAsAsked(6000).catch(async () => {
+          console.log(language, "reloaded the live dashboard");
+          await live.reload();
+          await looksAsAsked(30000);
+        });
+        await live.locator("hui-tile-card").first().waitFor();
+        await themed(page);
+        await runCommand(page, "Notifications: Clear All Notifications");
+        await card.click();
+        await page.keyboard.press("End");
+        // VS Code takes a new picture of the page every second.
+        await page.waitForTimeout(3000);
+
+        const { x, width } = await page
+          .locator(".monaco-workbench .part.editor")
+          .boundingBox();
+        const { y, height } = await page
+          .locator(".browser-container")
+          .boundingBox();
+        await save("live", { x, y, width, height });
       }
 
       // The configuration folder of a home. Studio Code Server has the folder

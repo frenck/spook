@@ -35,8 +35,8 @@
     },
     {
       "id": "the-house",
-      "hash": "2a49c14c35a39a71",
-      "source": "715b8d4af0abd9f6",
+      "hash": "852824dcdc96df1f",
+      "source": "c7b7fa6d3331a17b",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -47,8 +47,8 @@
         "script": "script",
         "state": "état"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "the-ghost",
@@ -96,18 +96,18 @@
     },
     {
       "id": "esphome-devices",
-      "hash": "96cda411cb80ab51",
-      "source": "1d168178ee439466",
+      "hash": "c7e700584e1c3f2f",
+      "source": "f660411052bcf38f",
       "glossary": {
         "device": "appareil"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "finding-things",
-      "hash": "39cc830ebbc57520",
-      "source": "a95bc6d793a853f9",
+      "hash": "4bdc029e50d90263",
+      "source": "13922df3fd733bb0",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -117,46 +117,51 @@
         "entity ID": "ID d'entité",
         "floor": "étage",
         "label": "étiquette",
+        "scene": "scène",
         "script": "script",
         "state": "état",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "repairs-and-logs",
-      "hash": "a82c2b95c03d3b7a",
-      "source": "5e730a14391939a5",
+      "hash": "bb0017e69a63c79e",
+      "source": "74c8403e9439b29e",
       "glossary": {
         "automation": "automatisation",
+        "custom integration": "intégration personnalisée",
         "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
         "integration": "intégration",
         "logs": "journaux",
         "repair": "correction",
         "script": "script",
+        "trigger": "déclencheur",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "a-terminal-on-your-home",
-      "hash": "00c68f902fd563bc",
-      "source": "dd0fb1b52e45b3ac",
+      "hash": "f6eac8ad2c93bf8a",
+      "source": "c065ae168d80ae0f",
       "glossary": {
         "icon": "icône"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "home-assistant-itself",
-      "hash": "0af483fa0d2c8a40",
-      "source": "d969bf1cd0f1a286",
+      "hash": "3ca8309ac5138ea0",
+      "source": "6e0741f658880e79",
       "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     }
   ]
 }

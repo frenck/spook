@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "aa6fbe18a289578e",
-      "source": "4a5da2a89027b8a0",
+      "hash": "5dd2260dc7565b32",
+      "source": "30592cec5ff9af12",
       "glossary": {
         "automation": "automatisering",
         "dashboard": "dashboard",
@@ -56,12 +56,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "d382f5f2745eb5d0",
-      "source": "adcdb585ac1f5471",
+      "hash": "57582833fd7fee67",
+      "source": "fe73ee0250fc38e6",
       "glossary": {
         "Watch": "Bewaking",
         "blueprint": "blueprint",
@@ -73,7 +73,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "when-something-is-not-right",

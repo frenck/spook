@@ -9,6 +9,8 @@ export const shots = [
   "welcome",
   "window",
   "dashboard",
+  "live",
   "assistance",
   "configuration",
+  "log",
 ];

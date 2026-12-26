@@ -23,40 +23,42 @@
     },
     {
       "id": "it-just-knows",
-      "hash": "bdec358fc2486faa",
-      "source": "c43ae5a01cf31726",
+      "hash": "3313db2820463f79",
+      "source": "1783093fb37e6f7b",
       "glossary": {
         "automation": "Automation",
         "dashboard": "Dashboard",
         "script": "Skript",
         "template": "Template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "asking-about-what-is-in-front-of-you",
-      "hash": "4195ec6f24b76b4c",
-      "source": "0764378e8a51ec8f",
+      "hash": "f8786b1a14b577b6",
+      "source": "0773c095c8699e11",
       "glossary": {
+        "custom integration": "benutzerdefinierte Integration",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
+        "integration": "Integration",
         "logs": "Protokolle",
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "guided-workflows",
-      "hash": "2f4191f756dd8ef1",
-      "source": "3264c443cf4c9b10",
+      "hash": "15ef606a699899fa",
+      "source": "c6e82f8d76553c83",
       "glossary": {
         "alert": "Alert",
         "automation": "Automation"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "checks-copilot-can-run",
@@ -74,24 +76,24 @@
     },
     {
       "id": "reviewing-a-suggestion",
-      "hash": "23be65f2c89c6690",
-      "source": "ff7fdd5f812273f9",
+      "hash": "98a924cd772c48c6",
+      "source": "faf33851ad9075d8",
       "glossary": {
         "area": "Bereich",
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "529d91ff5d281129",
-      "source": "c94dddff107e2569",
+      "hash": "023396987ef3ec30",
+      "source": "83b1d579a3223ad1",
       "glossary": {
         "AI agent": "KI-Agent"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     }
   ]
 }

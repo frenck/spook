@@ -54,14 +54,14 @@
     },
     {
       "id": "keeping-more-runs",
-      "hash": "f48160dbc96833b3",
-      "source": "db42893b1b1d6ad2",
+      "hash": "31562d0874c5376e",
+      "source": "9868d53a73714ccc",
       "glossary": {
         "automation": "automatización",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-23"
+      "date": "2026-12-26"
     },
     {
       "id": "going-through-it",
@@ -134,8 +134,8 @@
     },
     {
       "id": "which-run-touched-this-light",
-      "hash": "ed6c4df59ddb6198",
-      "source": "73e07600334aee20",
+      "hash": "7b9a0ae1ca460797",
+      "source": "4bcc57b6d7e44207",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -147,12 +147,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "pausing-a-run",
-      "hash": "2450e2c9d392d44a",
-      "source": "9e60a0999382db0a",
+      "hash": "2c124a66256aa5a4",
+      "source": "50e317e2217458d0",
       "glossary": {
         "Variables": "Variables",
         "Continue": "Continuar",
@@ -162,8 +162,8 @@
         "script": "script",
         "trigger": "disparador"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-would-this-do-now",

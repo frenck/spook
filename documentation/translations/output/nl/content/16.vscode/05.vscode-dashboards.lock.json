@@ -15,18 +15,18 @@
     },
     {
       "id": "intro",
-      "hash": "8d2947af831ccb12",
-      "source": "f84fe165d60385fd",
+      "hash": "813bb334761a1650",
+      "source": "b9d57fb72fcda720",
       "glossary": {
         "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "opening-one",
-      "hash": "26aa83a5df6443c6",
-      "source": "258ac796c25e9796",
+      "hash": "5ae338a5145e5f76",
+      "source": "a91ec47d552377e6",
       "glossary": {
         "Dashboards": "Dashboards",
         "automation": "automatisering",
@@ -34,7 +34,7 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "writing-cards",
@@ -56,23 +56,23 @@
     },
     {
       "id": "seeing-it",
-      "hash": "bd97109432276735",
-      "source": "bab5bfb5ad14a1da",
+      "hash": "00cf8654a4409628",
+      "source": "69cf0b170b0455d9",
       "glossary": {
         "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "editing-in-the-preview",
-      "hash": "e15bd3c2ffbc11e2",
-      "source": "2fdd4e7793baa58a",
+      "hash": "cc757fea769bcaa4",
+      "source": "07cf8b811508f97b",
       "glossary": {
         "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "the-saved-one",

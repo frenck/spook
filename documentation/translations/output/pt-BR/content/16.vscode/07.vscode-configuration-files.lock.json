@@ -26,15 +26,15 @@
     },
     {
       "id": "files-on-your-home",
-      "hash": "c9aeb5861107a37c",
-      "source": "a20adc25805776d1",
+      "hash": "66dafcef0d7ae591",
+      "source": "7cbfab2e88e88078",
       "glossary": {
         "Search": "Pesquisar",
         "automation": "automação",
         "condition": "condição"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "choosing-what-to-share",
@@ -52,11 +52,11 @@
     },
     {
       "id": "saving",
-      "hash": "de48963431929207",
-      "source": "75fc66a9122c54db",
+      "hash": "d1be85408bd2a157",
+      "source": "6b19b6cd3fb94d34",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "a-folder-on-your-computer",

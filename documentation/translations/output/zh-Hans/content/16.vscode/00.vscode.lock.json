@@ -24,8 +24,8 @@
         "automation": "自动化",
         "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-makes-it-different",
@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "1330b518523f3ada",
-      "source": "4a5da2a89027b8a0",
+      "hash": "643a96eaa4322716",
+      "source": "30592cec5ff9af12",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -56,12 +56,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "24691b2789ba4dc6",
-      "source": "adcdb585ac1f5471",
+      "hash": "cab2d7bb9f639c4b",
+      "source": "fe73ee0250fc38e6",
       "glossary": {
         "Watch": "监视",
         "blueprint": "蓝图",
@@ -73,7 +73,7 @@
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "when-something-is-not-right",

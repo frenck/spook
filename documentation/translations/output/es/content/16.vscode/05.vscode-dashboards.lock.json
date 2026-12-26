@@ -15,18 +15,18 @@
     },
     {
       "id": "intro",
-      "hash": "0434f159b47bd977",
-      "source": "f84fe165d60385fd",
+      "hash": "36ec9bdccd431f98",
+      "source": "b9d57fb72fcda720",
       "glossary": {
         "dashboard": "panel de control"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "opening-one",
-      "hash": "9470d322f34bca1b",
-      "source": "258ac796c25e9796",
+      "hash": "702cf493c25e131d",
+      "source": "a91ec47d552377e6",
       "glossary": {
         "Dashboards": "Paneles de control",
         "automation": "automatización",
@@ -35,7 +35,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "writing-cards",
@@ -58,23 +58,23 @@
     },
     {
       "id": "seeing-it",
-      "hash": "c90c3768cb7dcdbf",
-      "source": "bab5bfb5ad14a1da",
+      "hash": "ed79d47388cd5dac",
+      "source": "69cf0b170b0455d9",
       "glossary": {
         "dashboard": "panel de control"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "editing-in-the-preview",
-      "hash": "0b43e146c0f8f2ae",
-      "source": "2fdd4e7793baa58a",
+      "hash": "b9e55b8d6c29ba36",
+      "source": "07cf8b811508f97b",
       "glossary": {
         "dashboard": "panel de control"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "the-saved-one",

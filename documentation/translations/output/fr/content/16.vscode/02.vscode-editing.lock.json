@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "f91713ba51cbbd0d",
-      "source": "59fc0f4ac6656c33",
+      "hash": "e5511d29f6be6183",
+      "source": "6b98b066f204addd",
       "glossary": {
         "Automations": "Automatisations",
         "Scripts": "Scripts",
@@ -49,12 +49,12 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "b8b0f11e5a4cde30",
-      "source": "ff4531ae6b574409",
+      "hash": "3096d759d85f29b7",
+      "source": "cab1d647fea4f63d",
       "glossary": {
         "File": "Fichier",
         "Save": "Enregistrer",
@@ -69,7 +69,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "check-before-you-save",
@@ -95,8 +95,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "82b73a5dc8a3c587",
-      "source": "787414e3972e5d10",
+      "hash": "52db7023fdd7c6fb",
+      "source": "7330c4da625fd29b",
       "glossary": {
         "Automations": "Automatisations",
         "Scripts": "Scripts",
@@ -114,15 +114,16 @@
         "scene": "scène",
         "script": "script",
         "sidebar": "barre latérale",
-        "state": "état"
+        "state": "état",
+        "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "a0a9888c30bcd1df",
-      "source": "eee2e68bea611b18",
+      "hash": "21ddcec974706b94",
+      "source": "c5c0fdfb0dc906da",
       "glossary": {
         "AI agent": "agent IA",
         "automation": "automatisation",
@@ -136,7 +137,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     }
   ]
 }

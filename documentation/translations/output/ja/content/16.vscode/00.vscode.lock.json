@@ -24,8 +24,8 @@
         "automation": "オートメーション",
         "condition": "条件"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-makes-it-different",
@@ -47,8 +47,8 @@
     },
     {
       "id": "where-your-changes-go",
-      "hash": "9992d5b143b45371",
-      "source": "4a5da2a89027b8a0",
+      "hash": "a725dd11a4472c32",
+      "source": "30592cec5ff9af12",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -56,12 +56,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "where-your-data-goes",
-      "hash": "e271c46152080fd4",
-      "source": "adcdb585ac1f5471",
+      "hash": "4cb76a02dc7db03f",
+      "source": "fe73ee0250fc38e6",
       "glossary": {
         "Watch": "ウォッチ",
         "blueprint": "ブループリント",
@@ -73,7 +73,7 @@
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "when-something-is-not-right",

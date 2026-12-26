@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "b3fbdfac710794d0",
-      "source": "c64e3631d83f14aa",
+      "hash": "e69273af23c56dfd",
+      "source": "29bb1e395979fb8d",
       "glossary": {
         "Enter": "Invio",
         "action": "azione",
@@ -59,7 +59,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "hover-for-the-answer",
@@ -80,8 +80,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "008080e4c3e9c579",
-      "source": "bb951354088cf311",
+      "hash": "fdb679caccd532a3",
+      "source": "fe1733c71214156a",
       "glossary": {
         "does not pass": "non soddisfatta",
         "Enter": "Invio",
@@ -94,7 +94,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "templates-with-their-result",
@@ -132,8 +132,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "f4a50268a978abd8",
-      "source": "5f7a646ddfde78b9",
+      "hash": "741c83c6e63843c4",
+      "source": "f1c0a23ce5439e30",
       "glossary": {
         "automation": "automazione",
         "entity": "entità",
@@ -144,7 +144,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "what-goes-where",

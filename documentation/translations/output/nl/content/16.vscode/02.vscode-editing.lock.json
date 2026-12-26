@@ -30,8 +30,8 @@
     },
     {
       "id": "opening-one",
-      "hash": "81b1efe505af826f",
-      "source": "59fc0f4ac6656c33",
+      "hash": "ccd4c098472204fe",
+      "source": "6b98b066f204addd",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -48,12 +48,12 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-and-saving",
-      "hash": "5446c2708a061d1c",
-      "source": "ff4531ae6b574409",
+      "hash": "38357c762901a42e",
+      "source": "cab1d647fea4f63d",
       "glossary": {
         "File": "File",
         "Save": "Save",
@@ -66,7 +66,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "check-before-you-save",
@@ -90,8 +90,8 @@
     },
     {
       "id": "new-duplicate-rename-delete",
-      "hash": "8ebe5db616330724",
-      "source": "787414e3972e5d10",
+      "hash": "5dc975bebf443112",
+      "source": "7330c4da625fd29b",
       "glossary": {
         "Automations": "Automatiseringen",
         "Scripts": "Scripts",
@@ -109,15 +109,16 @@
         "scene": "scène",
         "script": "script",
         "sidebar": "zijbalk",
-        "state": "status"
+        "state": "status",
+        "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "drafts-that-survive",
-      "hash": "e9b680de01d56422",
-      "source": "eee2e68bea611b18",
+      "hash": "e4912069ef692690",
+      "source": "c5c0fdfb0dc906da",
       "glossary": {
         "AI agent": "AI-agent",
         "automation": "automatisering",
@@ -128,7 +129,7 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     }
   ]
 }

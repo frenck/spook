@@ -36,8 +36,8 @@
     },
     {
       "id": "entities-by-their-name",
-      "hash": "c02648b70ba793ce",
-      "source": "c64e3631d83f14aa",
+      "hash": "d5be05642f9173f4",
+      "source": "29bb1e395979fb8d",
       "glossary": {
         "Enter": "Enter",
         "action": "アクション",
@@ -58,7 +58,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "hover-for-the-answer",
@@ -79,8 +79,8 @@
     },
     {
       "id": "conditions-that-check-themselves",
-      "hash": "5ba303e1a2c4d4a0",
-      "source": "bb951354088cf311",
+      "hash": "dd316762fa4e7c63",
+      "source": "fe1733c71214156a",
       "glossary": {
         "does not pass": "不成立",
         "Enter": "Enter",
@@ -92,7 +92,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "templates-with-their-result",
@@ -129,8 +129,8 @@
     },
     {
       "id": "keep-an-eye-on-it",
-      "hash": "31e98a13bbe0cbe5",
-      "source": "5f7a646ddfde78b9",
+      "hash": "f97fd12020a3c21f",
+      "source": "f1c0a23ce5439e30",
       "glossary": {
         "automation": "オートメーション",
         "entity": "エンティティ",
@@ -141,7 +141,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "what-goes-where",

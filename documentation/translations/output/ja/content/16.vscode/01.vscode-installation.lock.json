@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "7ff59c5263dc7018",
-      "source": "57c5ad8a559772ba",
+      "hash": "f8752cfd61d57250",
+      "source": "4748e396f50d411c",
       "glossary": {
         "automation": "オートメーション",
         "condition": "条件",
@@ -54,27 +54,28 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "next-time",
-      "hash": "dd44b197805e141f",
-      "source": "4eea63b937e6664b",
+      "hash": "eddb758c44c54963",
+      "source": "7c383d6c35eeeaf9",
       "glossary": {
+        "Security": "セキュリティ",
         "device": "デバイス",
         "restart": "再起動",
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "one-home-more-than-one-address",
-      "hash": "60577034fd46e7f6",
-      "source": "b4251e65623d9e40",
+      "hash": "74a82aa9d99397e4",
+      "source": "5b23046041efcc9f",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "in-studio-code-server",
@@ -99,8 +100,8 @@
     },
     {
       "id": "opening-it-from-home-assistant",
-      "hash": "20f8173252f0e7ac",
-      "source": "34732cab83a16ad0",
+      "hash": "0fc5c8c42fde63f7",
+      "source": "45d08f525f4e38d4",
       "glossary": {
         "Repairs": "修復",
         "automation": "オートメーション",
@@ -112,7 +113,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "looking-the-part",

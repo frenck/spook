@@ -23,40 +23,42 @@
     },
     {
       "id": "it-just-knows",
-      "hash": "8096251d169322b0",
-      "source": "c43ae5a01cf31726",
+      "hash": "64b3a95cdbc641d7",
+      "source": "1783093fb37e6f7b",
       "glossary": {
         "automation": "automação",
         "dashboard": "dashboard",
         "script": "script",
         "template": "template"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "asking-about-what-is-in-front-of-you",
-      "hash": "b1dd9791ab4a3e21",
-      "source": "0764378e8a51ec8f",
+      "hash": "e3dec8bf62498dd8",
+      "source": "0773c095c8699e11",
       "glossary": {
+        "custom integration": "integração personalizada",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "integration": "integração",
         "logs": "logs",
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "guided-workflows",
-      "hash": "77968d2f4f94e9a0",
-      "source": "3264c443cf4c9b10",
+      "hash": "f96adbafdd35431f",
+      "source": "c6e82f8d76553c83",
       "glossary": {
         "alert": "alerta",
         "automation": "automação"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-21"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "checks-copilot-can-run",
@@ -74,24 +76,24 @@
     },
     {
       "id": "reviewing-a-suggestion",
-      "hash": "26053913ed9ee529",
-      "source": "ff7fdd5f812273f9",
+      "hash": "14477a2f29de2690",
+      "source": "faf33851ad9075d8",
       "glossary": {
         "area": "área",
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "f508439ac3c782f1",
-      "source": "c94dddff107e2569",
+      "hash": "0031c7f15486fe2c",
+      "source": "83b1d579a3223ad1",
       "glossary": {
         "AI agent": "agente de IA"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     }
   ]
 }

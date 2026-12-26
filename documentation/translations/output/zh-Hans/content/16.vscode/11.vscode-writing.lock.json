@@ -61,15 +61,15 @@
     },
     {
       "id": "using-a-script",
-      "hash": "3359f421e2b7c836",
-      "source": "8c7951b4286af137",
+      "hash": "f3a43103ca739529",
+      "source": "a038d33c45fe607f",
       "glossary": {
         "action": "动作",
         "script": "脚本",
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "which-trigger-was-it",

@@ -15,18 +15,18 @@
     },
     {
       "id": "intro",
-      "hash": "08f70c665e594807",
-      "source": "f84fe165d60385fd",
+      "hash": "09f35f4813b28703",
+      "source": "b9d57fb72fcda720",
       "glossary": {
         "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "opening-one",
-      "hash": "2616db8f412afb55",
-      "source": "258ac796c25e9796",
+      "hash": "0f2f7f4752fe11a8",
+      "source": "a91ec47d552377e6",
       "glossary": {
         "Dashboards": "ダッシュボード",
         "automation": "オートメーション",
@@ -35,7 +35,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "writing-cards",
@@ -54,27 +54,27 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "seeing-it",
-      "hash": "e5cb9a07a4bd187a",
-      "source": "bab5bfb5ad14a1da",
+      "hash": "44287d1e753e5dd9",
+      "source": "69cf0b170b0455d9",
       "glossary": {
         "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "editing-in-the-preview",
-      "hash": "4cb35ba828248328",
-      "source": "2fdd4e7793baa58a",
+      "hash": "213c4c85df3aa7cb",
+      "source": "07cf8b811508f97b",
       "glossary": {
         "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-26"
     },
     {
       "id": "the-saved-one",

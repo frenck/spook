@@ -23,13 +23,13 @@
     },
     {
       "id": "connecting",
-      "hash": "c9e1c9d54770a03f",
-      "source": "351cf165095dacfe",
+      "hash": "2d3e95fe4770f0c7",
+      "source": "f5c8a396b9e01815",
       "glossary": {
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "in-a-browser",
@@ -67,13 +67,13 @@
     },
     {
       "id": "in-the-editor",
-      "hash": "ed098b5e31857419",
-      "source": "a648a33e5dc8e6ff",
+      "hash": "86423b4397037d9c",
+      "source": "d4ea2e5cfb38d593",
       "glossary": {
         "YAML": "YAML"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "still-stuck",

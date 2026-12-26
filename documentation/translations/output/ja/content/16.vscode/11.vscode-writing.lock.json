@@ -61,15 +61,15 @@
     },
     {
       "id": "using-a-script",
-      "hash": "158c130e1895c343",
-      "source": "8c7951b4286af137",
+      "hash": "af695df654378ddc",
+      "source": "a038d33c45fe607f",
       "glossary": {
         "action": "アクション",
         "script": "スクリプト",
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-26"
     },
     {
       "id": "which-trigger-was-it",
