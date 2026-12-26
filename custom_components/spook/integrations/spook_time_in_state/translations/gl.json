@@ -1,1 +1,33 @@
-{}
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entidade orixe",
+                    "name": "Nome",
+                    "states": "Contar só cando pasa a estes estados"
+                },
+                "data_description": {
+                    "states": "Déixao baleiro para saber desde cando está a orixe no estado no que está agora. Cúbreo, por exemplo con `on`, para saber desde cando pasou por última vez a ese estado, o que se mantén despois de que volva cambiar."
+                },
+                "description": "Este axudante di desde cando está unha entidade no seu estado, e consérvao tras os reinicios. Que a entidade non estea dispoñible un momento non conta como un cambio.",
+                "title": "Tempo no estado 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entidade orixe",
+                    "states": "Contar só cando pasa a estes estados"
+                },
+                "data_description": {
+                    "states": "Déixao baleiro para saber desde cando está a orixe no estado no que está agora. Cúbreo, por exemplo con `on`, para saber desde cando pasou por última vez a ese estado, o que se mantén despois de que volva cambiar."
+                },
+                "title": "Tempo no estado 👻"
+            }
+        }
+    },
+    "title": "Tempo no estado 👻"
+}
