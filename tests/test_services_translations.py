@@ -278,6 +278,56 @@ async def test_service_translations_are_injected(hass: HomeAssistant) -> None:
     manager.async_clear_service_translation_overrides()
 
 
+async def test_spook_translations_are_gone_through_once(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the work does not grow with actions times strings.
+
+    Spook has hundreds of actions and thousands of strings. Looking through
+    all strings again for every action is what made this slow.
+    """
+    passes: list[str] = []
+
+    class _Counting(dict[str, str]):
+        """Strings that note it when somebody goes through all of them."""
+
+        category = ""
+
+        def items(self) -> Any:
+            passes.append(self.category)
+            return super().items()
+
+    get_cached = spook_services.async_get_cached_translations
+
+    def _get_cached(
+        hass: HomeAssistant, language: str, category: str, integration: str
+    ) -> dict[str, str]:
+        found = get_cached(hass, language, category, integration)
+        if integration != "spook":
+            return found
+        counting = _Counting(found)
+        counting.category = category
+        return counting
+
+    monkeypatch.setattr(spook_services, "async_get_cached_translations", _get_cached)
+
+    manager = SpookServiceManager(hass)
+    manager._service_schemas = {}
+    for name in ("restart", "reload_all", "reload_core_config"):
+        service = MockSpookService(hass)
+        service.service = name
+        manager._services.add(service)
+        manager._service_schemas[f"homeassistant_{name}"] = {}
+
+    await manager.async_inject_service_translations()
+
+    # Once for the actions, once for the labels of their selectors.
+    assert passes == ["services", "selector"]
+
+    manager.async_clear_service_translation_overrides()
+
+
 async def test_service_translation_overrides_are_restored(
     hass: HomeAssistant,
 ) -> None:
