@@ -341,12 +341,13 @@
     },
     {
       "id": "check-states",
-      "hash": "4831e4e036bc598b",
+      "hash": "7a1f6cc2c6ad1a65",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Reparaties",
         "Checks": "Controles",
         "Home": "Home",
+        "Left out": "Buiten gelaten",
         "What I skip": "Wat ik oversla",
         "dashboard": "dashboard",
         "device": "apparaat",

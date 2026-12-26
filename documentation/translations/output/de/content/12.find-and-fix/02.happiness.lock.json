@@ -339,12 +339,13 @@
     },
     {
       "id": "check-states",
-      "hash": "86910a008ada5396",
+      "hash": "29f9895b2ccd6412",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Reparaturen",
         "Checks": "Prüfungen",
         "Home": "Start",
+        "Left out": "Außen vor",
         "What I skip": "Was ich auslasse",
         "dashboard": "Dashboard",
         "device": "Gerät",

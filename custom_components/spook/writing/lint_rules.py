@@ -25,7 +25,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Literal
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from jinja2 import nodes
 
@@ -105,7 +106,7 @@ class Hit:
     found: str
 
 
-@dataclass(slots=True)
+@dataclass
 class Draft:
     """A configuration being linted, with what the rules share of it."""
 
@@ -113,10 +114,21 @@ class Draft:
     kind: LintKind
     config: dict[str, Any]
     places: list[Place]
-    templates: list[tuple[str, str, frozenset[str]]]
-    # The names the configuration gives its templates, which hide what Home
-    # Assistant offers by the same name.
-    given: frozenset[str] = frozenset()
+
+    # Read on first use: the repairs run only a few rules, and none of them
+    # looks at templates, while finding them walks the whole configuration.
+    @cached_property
+    def given(self) -> frozenset[str]:
+        """The names the configuration gives its templates.
+
+        They hide what Home Assistant offers by the same name.
+        """
+        return _names_given(self.kind, self.config)
+
+    @cached_property
+    def templates(self) -> list[tuple[str, str, frozenset[str]]]:
+        """Each template with where it sits, and the names it is given."""
+        return _templates_of(self.kind, self.config, self.given)
 
 
 @dataclass(frozen=True, slots=True)
@@ -638,13 +650,26 @@ def _light_mireds(draft: Draft) -> Iterator[Hit]:
                     yield Hit(f"{place.path}.{data_key}", key)
 
 
+# The colours Home Assistant falls back to for a light without a saved colour
+# mode, other than `color_temp_kelvin` (`COLOR_GROUP` of reproduce_state).
+_SCENE_COLORS: Final = (
+    "hs_color",
+    "rgb_color",
+    "rgbw_color",
+    "rgbww_color",
+    "xy_color",
+)
+
+
 def _scene_light_mireds(draft: Draft) -> Iterator[Hit]:
     """Find lights a scene turns on by `color_temp` only.
 
-    A scene that also has `color_temp_kelvin`, as one captured before the
-    change has, is set by that, and is fine. So is a light the scene turns
-    off: Home Assistant only turns it off, and reads nothing else of it
-    (`light/reproduce_state.py`).
+    Matches how Home Assistant restores a light (`light/reproduce_state.py`).
+    A light the scene turns off is only turned off. With a saved colour mode,
+    only that mode's attribute is read: a leftover `color_temp` next to
+    another mode does nothing, and `color_mode: color_temp` without a
+    `color_temp_kelvin` leaves the light alone. Without a mode, the first
+    colour that is set wins, so the light is fine as long as one is.
     """
     entities = draft.config.get("entities")
     if not isinstance(entities, Mapping):
@@ -657,8 +682,19 @@ def _scene_light_mireds(draft: Draft) -> Iterator[Hit]:
             continue
         # The scene editor of 2021.4 to 2022.10 kept `color_temp: null` for a
         # light that was off or in another colour mode: that sets nothing.
-        if state.get("color_temp") is not None and "color_temp_kelvin" not in state:
-            yield Hit(f"entities.{entity_id}", "color_temp")
+        if state.get("color_temp") is None:
+            continue
+        if state.get("color_temp_kelvin") is not None:
+            continue
+
+        color_mode = state.get("color_mode")
+        if color_mode in (None, "unknown"):
+            if any(state.get(color) is not None for color in _SCENE_COLORS):
+                continue
+        elif color_mode != "color_temp":
+            continue
+
+        yield Hit(f"entities.{entity_id}", "color_temp")
 
 
 def _threshold(value: Any) -> float | None:
@@ -2168,14 +2204,11 @@ def lint(
     if kind in ("automation", "script") and "use_blueprint" in config:
         return []
 
-    given = _names_given(kind, config)
     draft = Draft(
         hass=hass,
         kind=kind,
         config=config,
         places=_places_of(kind, config),
-        templates=_templates_of(kind, config, given),
-        given=given,
     )
     return [
         (rule, hit)

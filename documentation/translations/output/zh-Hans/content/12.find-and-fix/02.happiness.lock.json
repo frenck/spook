@@ -346,12 +346,15 @@
     },
     {
       "id": "check-states",
-      "hash": "f5a964fc117bfea2",
+      "hash": "1b3f6ee7078cdf01",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "修复",
         "Checks": "检查",
+        "Switch check off": "关闭这项检查",
         "Home": "首页",
+        "Left out": "已排除",
+        "Switch check on": "开启这项检查",
         "What I skip": "我跳过的东西",
         "dashboard": "仪表盘",
         "device": "设备",

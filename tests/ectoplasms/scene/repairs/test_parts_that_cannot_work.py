@@ -22,7 +22,7 @@ ISSUE = "scene_parts_that_cannot_work_scene.movie"
 async def test_a_light_set_by_mireds_only_is_reported(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
-    """Test a light set by color_temp alone is reported, and one with kelvin too is not."""
+    """Test a light only color_temp would set is reported, the way scenes restore it."""
     assert await async_setup_component(
         hass,
         "scene",
@@ -41,6 +41,31 @@ async def test_a_light_set_by_mireds_only_is_reported(
                         "light.porch": {"state": "on", "color_temp": None},
                         # Turned off, a light is only turned off.
                         "light.attic": {"state": "off", "color_temp": 370},
+                        # A kelvin of null is no colour at all.
+                        "light.den": {
+                            "state": "on",
+                            "color_temp": 370,
+                            "color_temp_kelvin": None,
+                        },
+                        # The saved mode asks for kelvin, and there is none.
+                        "light.study": {
+                            "state": "on",
+                            "color_mode": "color_temp",
+                            "color_temp": 370,
+                        },
+                        # The saved mode restores its own colour.
+                        "light.garden": {
+                            "state": "on",
+                            "color_mode": "hs",
+                            "hs_color": [30, 50],
+                            "color_temp": 370,
+                        },
+                        # Without a mode, the colour that is set wins.
+                        "light.bar": {
+                            "state": "on",
+                            "hs_color": [30, 50],
+                            "color_temp": 370,
+                        },
                         "switch.popcorn": {"state": "on"},
                     },
                 }
@@ -57,7 +82,11 @@ async def test_a_light_set_by_mireds_only_is_reported(
     assert issue.translation_placeholders == {
         "edit": "/config/scene/edit/movie",
         "entity_id": "scene.movie",
-        "found": "- `light.cinema`: `color_temp`",
+        "found": (
+            "- `light.cinema`: `color_temp`\n"
+            "- `light.den`: `color_temp`\n"
+            "- `light.study`: `color_temp`"
+        ),
         "scene": "Movie",
     }
     assert issue.learn_more_url == "https://spook.boo/scene#lights-a-scene-cannot-set"

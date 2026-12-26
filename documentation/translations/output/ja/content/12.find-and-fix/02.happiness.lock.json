@@ -349,12 +349,13 @@
     },
     {
       "id": "check-states",
-      "hash": "599d4214ea1d83d5",
+      "hash": "ed89c85095c8b3b7",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "修復",
         "Checks": "チェック",
         "Home": "ホーム",
+        "Left out": "除外",
         "What I skip": "スキップするもの",
         "dashboard": "ダッシュボード",
         "device": "デバイス",

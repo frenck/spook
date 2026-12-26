@@ -361,12 +361,13 @@
     },
     {
       "id": "check-states",
-      "hash": "ffbaca1b2a2fa00f",
+      "hash": "d5986b03e4be9988",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Corrections",
         "Checks": "Vérifications",
         "Home": "Accueil",
+        "Left out": "Laissées de côté",
         "What I skip": "Ce que j'écarte",
         "dashboard": "tableau de bord",
         "device": "appareil",

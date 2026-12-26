@@ -361,12 +361,13 @@
     },
     {
       "id": "check-states",
-      "hash": "957af0601a6d7229",
+      "hash": "d466aad8075cb79e",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Riparazioni",
         "Checks": "Controlli",
         "Home": "Home",
+        "Left out": "Lasciati fuori",
         "What I skip": "Cosa salto",
         "dashboard": "plancia",
         "device": "dispositivo",

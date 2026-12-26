@@ -362,12 +362,13 @@
     },
     {
       "id": "check-states",
-      "hash": "fc667a0f6472deb8",
+      "hash": "29e95e396b7aa0c6",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Reparaciones",
         "Checks": "Comprobaciones",
         "Home": "Inicio",
+        "Left out": "Dejadas fuera",
         "What I skip": "Lo que omito",
         "dashboard": "panel de control",
         "device": "dispositivo",
