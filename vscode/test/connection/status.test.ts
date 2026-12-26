@@ -91,6 +91,7 @@ const real = [
   ...tested,
   "i18n.ts",
   "context-key.ts",
+  "manifest.ts",
   "protocol/capabilities.ts",
   "connection/menu.ts",
   "log.ts",

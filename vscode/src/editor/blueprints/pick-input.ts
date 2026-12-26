@@ -11,6 +11,7 @@ import {
 } from "../completion/action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
+import { primitiveText } from "../yaml/plain.ts";
 import { needsStates, selectorCandidates } from "./candidates.ts";
 import type { BlueprintInput } from "./catalog.ts";
 
@@ -203,7 +204,7 @@ export async function pickInput(
     if (initial === undefined) return;
     if (!text && !number) return JSON.stringify(initial);
     // A list or a mapping is no start for a text or a number.
-    return typeof initial === "object" ? "" : String(initial);
+    return primitiveText(initial) ?? "";
   }
   const value = await window.showInputBox({
     title,

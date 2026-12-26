@@ -1,6 +1,7 @@
 import { type ExtensionContext, Uri, workspace } from "vscode";
 
 import { timed } from "../log.ts";
+import { manifestOf } from "../manifest.ts";
 import type { Opening } from "../protocol/client.ts";
 import type { Contract } from "../protocol/compatibility.ts";
 import { type Address, homeURL, studioHome } from "./home.ts";
@@ -21,11 +22,11 @@ export async function ownContract({
   const bytes = await workspace.fs.readFile(
     Uri.joinPath(extensionUri, "dist/contract.json"),
   );
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return JSON.parse(new TextDecoder().decode(bytes)) as Contract;
 }
 
-export function ownVersion(context: ExtensionContext): string {
-  return context.extension.packageJSON.version;
+export function ownVersion(context: ExtensionContext) {
+  return manifestOf(context).version;
 }
 
 export function partsOf(access?: Access): Partial<Exclude<Access, string>> {

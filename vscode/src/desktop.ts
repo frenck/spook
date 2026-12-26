@@ -47,6 +47,7 @@ import { beside, versionFiles } from "./desktop/version-files.ts";
 import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { clearHomePins } from "./editor/workspace/clear-pins.ts";
 import { register } from "./extension.ts";
+import { manifestOf } from "./manifest.ts";
 
 // How to get to a home. Studio Code Server has another way than a computer.
 type WayIn = Pick<ConnectionHost, "signIn" | "pick" | "askAddress"> &
@@ -98,7 +99,7 @@ export function activate(context: ExtensionContext) {
         place,
         token,
         {
-          version: context.extension.packageJSON.version,
+          version: manifestOf(context).version,
           contract: await ownContract(context),
           closed: () => undefined,
           signal,

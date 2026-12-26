@@ -2,6 +2,7 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { parseDraft, render } from "../drafts/draft.ts";
 import { sceneStates } from "../drafts/scene-capture.ts";
+import { primitiveText } from "../yaml/plain.ts";
 
 type Attributes = Record<string, unknown>;
 export type CurrentState = { state: string; attributes: Attributes };
@@ -64,7 +65,7 @@ export function hasState(now: CurrentState | undefined): now is CurrentState {
 
 function stateText(value: unknown) {
   if (typeof value === "boolean") return value ? "on" : "off";
-  return value === undefined || value === null ? undefined : String(value);
+  return primitiveText(value);
 }
 
 // Only the color of the active mode does something. The other ones are the

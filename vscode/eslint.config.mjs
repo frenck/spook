@@ -62,27 +62,15 @@ export default defineConfig(
       "@typescript-eslint/only-throw-error": "off",
       "@typescript-eslint/prefer-promise-reject-errors": "off",
       "@typescript-eslint/no-unused-vars": ["error", unused],
-      // The objects of this extension are closures: their functions need no `this`.
+      // Without an `await`, `async` still turns a throw into a rejection.
+      "@typescript-eslint/require-await": "off",
+      // The types of VS Code, and many here, write a function that needs no
+      // `this` as a method. The rule cannot tell those from a real one.
       "@typescript-eslint/unbound-method": "off",
       "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
         { considerDefaultExhaustiveForUnions: true },
       ],
-    },
-  },
-  {
-    // Still to do, a folder at a time. A rule leaves this list when it is clean.
-    files: ["src/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-base-to-string": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/require-await": "off",
-      "@typescript-eslint/restrict-plus-operands": "off",
-      "@typescript-eslint/restrict-template-expressions": "off",
     },
   },
   {
@@ -102,7 +90,6 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-call": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/require-await": "off",
       "@typescript-eslint/restrict-plus-operands": "off",
       "@typescript-eslint/restrict-template-expressions": "off",
       // node:test waits for its own tests. Awaiting them would run them one by one.

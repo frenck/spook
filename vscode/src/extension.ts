@@ -35,6 +35,7 @@ import {
 import { recentDocuments } from "./editor/workspace/recent.ts";
 import { t } from "./i18n.ts";
 import { note, openLog } from "./log.ts";
+import { manifestOf } from "./manifest.ts";
 import { initializeGhosts } from "./pages/ghost.ts";
 
 // Everything a desktop and a browser have in common. `host` is what they do
@@ -64,7 +65,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   const folder =
     workspaceHome(context, configurationScheme) ?? workspaceHome(context);
   const recent = recentDocuments(context);
-  const version: string = context.extension.packageJSON.version;
+  const { version } = manifestOf(context);
   const status = connectionStatus(folder, version);
   const output = window.createOutputChannel("Spook", { log: true });
   const surroundings = whereItRuns(version, !!host.inStudio);

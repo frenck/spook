@@ -337,5 +337,5 @@ export function chartScript() {
     unknown: t("Unknown"),
     noEarlierReading: t("No earlier reading"),
   };
-  return `const renderChart = (${chartView})(${chartSeries},${scriptValue(labels)});`;
+  return `const renderChart = (${chartView.toString()})(${chartSeries.toString()},${scriptValue(labels)});`;
 }

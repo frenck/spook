@@ -165,7 +165,7 @@ test("treat Home Assistant text as data and allow only nonced styles and script"
     },
     "abc",
   );
-  assert.doesNotMatch(html, /<script>|unsafe-inline|unsafe-eval/);
+  assert.doesNotMatch(html, /<script>|unsafe-inline|unsafe-eval/i);
   assert.match(
     html,
     /data-key="'&quot;&gt;&lt;script&gt;bad\(\)&lt;\/script&gt;&amp;"/,
