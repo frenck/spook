@@ -41,7 +41,7 @@ export async function blueprintInputs(
   if (missing.length)
     throw new Error(
       t(
-        "Fill in the required blueprint inputs before saving — {0}.",
+        "Fill in the required blueprint inputs before saving: {0}.",
         missing.join(", "),
       ),
     );

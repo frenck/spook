@@ -161,7 +161,7 @@ test("action schemas supplement selectors and preserve YAML types", async () => 
     describe(data, { kind: "action" }, "custom.set_mode"),
   ]);
   assert.equal(hover?.detail, "Required · number 0–100");
-  assert.match(action?.description ?? "", /Required fields — mode, level/);
+  assert.match(action?.description ?? "", /Required fields: mode, level/);
   assert.deepEqual(
     fields.map((item) => item.label),
     ["mode", "level", "notify", "preset"],

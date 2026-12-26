@@ -82,7 +82,7 @@ test("editor menu stages a localized question with line numbers, no file attachm
   await ask();
   assert.deepEqual(Object.keys(calls[0]).sort(), ["isPartialQuery", "query"]);
   assert.equal(calls[0].isPartialQuery, true);
-  assert.match(calls[0].query, /Lines 3–6/);
+  assert.match(calls[0].query, /Lines 3 to 6/);
   assert.match(calls[0].query, /#spookContext/);
   assert.doesNotMatch(calls[0].query, /#spookSelection|#spookValidate/);
   assert.doesNotMatch(calls[0].query, /private/);

@@ -100,7 +100,7 @@ test("suggestions combine classic names, subscribed platforms and required field
   );
   assert.ok(fields[0].required);
   const hover = await describe(data, cursor(start + "st|ate"), "state");
-  assert.equal(hover?.description, "Required fields — entity_id");
+  assert.equal(hover?.description, "Required fields: entity_id");
 });
 
 test("dotted triggers and nested conditions use their own options and target filters", async () => {

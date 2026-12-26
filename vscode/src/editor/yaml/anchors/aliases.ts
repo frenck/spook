@@ -82,7 +82,7 @@ export function aliasAnalysis(doc: Document, cursor?: number) {
       let message: string | undefined;
       if (!/^[\w-]+$/.test(node.source))
         message = t(
-          "Use letters A–Z or a–z, digits, underscores or hyphens in an alias name.",
+          "Use letters A to Z or a to z, digits, underscores or hyphens in an alias name.",
         );
       else if (!target)
         message = t(

@@ -202,7 +202,7 @@ export function registerCopilotActions(
         ? ""
         : line === end
           ? t("Line {0}", line)
-          : t("Lines {0}–{1}", line, end);
+          : t("Lines {0} to {1}", line, end);
     const refs = workspace.getConfiguration("spook.ai").get("editorTools", true)
       ? manifestOf(context)
           .contributes.languageModelTools.filter(

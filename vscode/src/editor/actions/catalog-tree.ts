@@ -42,9 +42,9 @@ const connectFirst = () =>
 function groupCount({ scope, actions }: Group) {
   switch (scope) {
     case "trigger":
-      return countText(actions.length, "{0} trigger", "{0} triggers");
+      return countText(actions.length, "1 trigger", "{0} triggers");
     case "condition":
-      return countText(actions.length, "{0} condition", "{0} conditions");
+      return countText(actions.length, "1 condition", "{0} conditions");
     case "action":
       return countText(actions.length, "{0} action", "{0} actions");
   }

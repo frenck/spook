@@ -70,7 +70,7 @@ See also: [YAML style](guide-style.md), [Triggers](guide-triggers.md), [Template
 
   **Not:** light.turn_on with color_temp: 370, or kelvin: 2700
 
-  **Why:** Lights no longer take a colour temperature in mireds (color_temp) or under kelvin. A light action with either fails, and a scene with only color_temp does not set the colour temperature.
+  **Why:** Lights no longer take a color temperature in mireds (color_temp) or under kelvin. A light action with either fails, and a scene with only color_temp does not set the color temperature.
 
   Since Home Assistant 2026.3. Rule `light_mireds` (removed): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/actions/light.turn_on/#options-in-yaml
 

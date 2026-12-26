@@ -101,7 +101,10 @@ function occurrenceNodes(
     const line = lineOf(start);
     return {
       id: prefix + "/" + id + "/" + index,
-      label: line === undefined ? t("Use {0}", index + 1) : t("Line {0}", line),
+      label:
+        line === undefined
+          ? t("Occurrence {0}", index + 1)
+          : t("Line {0}", line),
       description: placeOf(structure, start).join(" › ") || undefined,
       icon: "location",
       target: { start, end: start + id.length },
@@ -173,7 +176,9 @@ function inputNode(
       return {
         id: "input-use/" + name + "/" + index,
         label:
-          line === undefined ? t("Use {0}", index + 1) : t("Line {0}", line),
+          line === undefined
+            ? t("Occurrence {0}", index + 1)
+            : t("Line {0}", line),
         description: "!input " + name,
         icon: "location",
         target,

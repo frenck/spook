@@ -128,7 +128,7 @@ export async function describe(
       detail: action.name || id,
       description: [
         action.description,
-        required.length ? t("Required fields — {0}", required.join(", ")) : "",
+        required.length ? t("Required fields: {0}", required.join(", ")) : "",
       ]
         .filter(Boolean)
         .join("\n\n"),

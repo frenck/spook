@@ -263,6 +263,34 @@ test("connected catalog tree", async (t) => {
   );
 
   await t.test(
+    "a count of one is not read as a kind of trigger or condition",
+    async (t) => {
+      useDutch(t);
+      const catalog = homeData(
+        {
+          async request<T>(type: string) {
+            if (type === "spook/editor/platform_schema")
+              return { platforms: ["light.toggle"] } as T;
+            return {} as T;
+          },
+        },
+        ["platform.schema"],
+      );
+      browser.connect({} as Remote, catalog);
+
+      const labels: string[] = [];
+      for (const root of (await provider.getChildren()).slice(0, 2)) {
+        const [group] = await provider.getChildren(root);
+        const row = await provider.getTreeItem(group);
+        labels.push(row.accessibilityInformation.label);
+      }
+      assert.match(labels[0], /, 1 trigger$/);
+      assert.match(labels[1], /, 1 voorwaarde$/);
+      browser.connect();
+    },
+  );
+
+  await t.test(
     "drag a catalog row onto a matching slot, once, for the same home only",
     async (t) => {
       const controller = window.view.dragAndDropController;

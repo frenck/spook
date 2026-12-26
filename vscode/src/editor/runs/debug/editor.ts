@@ -342,9 +342,7 @@ export function registerDebugger(
             session.configuration.nonce !== approval.nonce
           )
             throw new Error(
-              t(
-                "Use Spook: Attach Debugger from a saved automation or script.",
-              ),
+              t("Use Spook: Attach Debugger to Saved Automation or Script."),
             );
           clearApproval();
           attaching = true;

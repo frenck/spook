@@ -48,7 +48,7 @@ function index(text: string) {
         end,
         code: "anchor.invalid",
         message: t(
-          "Use letters A–Z or a–z, digits, underscores or hyphens in an anchor name.",
+          "Use letters A to Z or a to z, digits, underscores or hyphens in an anchor name.",
         ),
       });
     } else if (names.has(name)) {

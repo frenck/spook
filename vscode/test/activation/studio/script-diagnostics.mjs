@@ -56,7 +56,7 @@ export async function checkScriptDiagnostics(page) {
     .locator(".monaco-editor .squiggly-warning:visible")
     .first()
     .waitFor();
-  await chooseFix(page, "Add script inputs — greeting");
+  await chooseFix(page, "Add script inputs: greeting");
   await greeting.waitFor();
   await lines.filter({ hasText: "room: kitchen" }).waitFor();
   await revert("arrival.yaml", greeting);

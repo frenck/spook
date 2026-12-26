@@ -45,7 +45,7 @@ function platformItem(id: string, meta: Metadata, scope: string): Suggestion {
       typeof meta.description === "string"
         ? meta.description
         : names.length
-          ? t("Options — {0}", names.join(", "))
+          ? t("Options: {0}", names.join(", "))
           : undefined,
   };
 }
@@ -108,7 +108,7 @@ export async function platformSuggestions(
         .filter((field) => field.required)
         .map((field) => field.id);
       if (required.length)
-        item.description = t("Required fields — {0}", required.join(", "));
+        item.description = t("Required fields: {0}", required.join(", "));
       return [item];
     }
     return [...catalog].map(([id, meta]) => platformItem(id, meta, scope));

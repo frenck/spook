@@ -216,7 +216,7 @@ async function scriptInputFixes(request: Request, issue: Diagnostic) {
       range(edit),
       {
         text: edit.text,
-        title: t("Add script inputs — {0}", missing.join(", ")),
+        title: t("Add script inputs: {0}", missing.join(", ")),
         review: t("Review missing script inputs…"),
       },
       issue,
@@ -326,7 +326,7 @@ async function fieldFixes(
   );
   for (const plan of plans ?? []) {
     const action = new CodeAction(
-      t("Add missing required fields — {0}", plan.fields.join(", ")),
+      t("Add missing required fields: {0}", plan.fields.join(", ")),
       CodeActionKind.QuickFix,
     );
     const edit = SnippetTextEdit.replace(

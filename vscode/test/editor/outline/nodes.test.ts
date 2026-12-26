@@ -210,8 +210,8 @@ test("without line numbers, uses are counted instead", () => {
       description,
     ]),
     [
-      ["Use 1", undefined],
-      ["Use 2", undefined],
+      ["Occurrence 1", undefined],
+      ["Occurrence 2", undefined],
     ],
   );
 });
