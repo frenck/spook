@@ -208,16 +208,25 @@ _DEVICE_LISTS: Final = {
 #: of its own and the device it is part of.
 DEVICE_PLACES: Final = frozenset(_DEVICE_LISTS.values())
 
+# Every list of devices that is on the dashboard, also those these tools do
+# not put anything in: the heat devices of Home Assistant 2027.1 and later.
+_DEVICE_LISTS_ON_DASHBOARD: Final = {
+    **_DEVICE_LISTS,
+    "device_consumption_heat": "heat_device",
+}
+
 # Where something is on the energy dashboard, in words.
 _PLACE_WORDS: Final = {
     "device": "an individual device",
     "water_device": "an individual water device",
     "gas_device": "an individual gas device",
+    "heat_device": "an individual heat device",
     "grid": "part of a grid connection",
     "solar": "a solar source",
     "battery": "part of a home battery",
     "gas": "a gas source",
     "water": "a water source",
+    "heat": "a heat source",
     "home": "the meter of the whole home",
 }
 
@@ -330,7 +339,7 @@ def on_dashboard(preferences: Mapping[str, Any]) -> dict[str, set[str]]:
         for statistic_id in _statistics_in(source):
             found[statistic_id].add(source.get("type", "source"))
 
-    for key, place in _DEVICE_LISTS.items():
+    for key, place in _DEVICE_LISTS_ON_DASHBOARD.items():
         for device in preferences.get(key) or []:
             for statistic_id in _statistics_in(device):
                 found[statistic_id].add(place)
@@ -493,7 +502,7 @@ def power_counted_elsewhere(
         if power_entity_id in found and not found & own:
             places.add(source.get("type", "source"))
 
-    for key, place in _DEVICE_LISTS.items():
+    for key, place in _DEVICE_LISTS_ON_DASHBOARD.items():
         for device in preferences.get(key) or []:
             found = _statistics_in(device)
             if power_entity_id in found and not found & own:

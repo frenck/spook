@@ -223,12 +223,19 @@ def takes_list(key: str) -> bool:
     return key in EnergyManager.default_preferences()
 
 
-def _meters(item: Mapping[str, Any]) -> set[str]:
-    """Return the meters of energy an item names."""
+def _statistics(item: Mapping[str, Any]) -> set[str]:
+    """Return the meters of energy and the power sensors an item names."""
+    rate_config = item.get("rate_config")
     return {
         value
-        for key, value in item.items()
-        if (key == "stat_consumption" or key.startswith("stat_energy_"))
+        for key, value in (
+            *item.items(),
+            *(rate_config.items() if isinstance(rate_config, dict) else ()),
+        )
+        if (
+            key in ("stat_consumption", "stat_rate")
+            or key.startswith(("stat_energy_", "stat_rate_"))
+        )
         and isinstance(value, str)
     }
 
@@ -237,14 +244,26 @@ def _is_same(old: Mapping[str, Any], new: Mapping[str, Any]) -> bool:
     """Return whether a new item is an old one, changed or not.
 
     A device is the meter of its consumption. A source is its type and any
-    meter of energy it kept: a grid connection that lost its meter of what
-    goes out, or a battery one of its directions, is still the same one.
+    meter or power sensor it kept: a grid connection that lost its meter of
+    what goes out, or a battery one of its directions, is still the same one.
+    Home Assistant turns down two grid connections, or two batteries, that
+    share one.
     """
     if "stat_consumption" in old or "stat_consumption" in new:
         return old.get("stat_consumption") == new.get("stat_consumption")
     if (old.get("resource"), old.get("type")) != (new.get("resource"), new.get("type")):
         return False
-    return bool(_meters(old) & _meters(new)) or not (_meters(old) or _meters(new))
+    return bool(_statistics(old) & _statistics(new)) or not (
+        _statistics(old) or _statistics(new)
+    )
+
+
+def _in_order_of(old: Mapping[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Return a changed item with its settings in the order they were written."""
+    return {
+        **{key: new[key] for key in old if key in new},
+        **{key: value for key, value in new.items() if key not in old},
+    }
 
 
 def _placed(
@@ -273,7 +292,7 @@ def _placed(
             waiting.append(item)
             continue
 
-        instead[old[match][0]] = [*waiting, item]
+        instead[old[match][0]] = [*waiting, _in_order_of(old[match][1], item)]
         waiting = []
         start = match + 1
     return instead, waiting

@@ -547,3 +547,56 @@ async def test_a_device_put_first_moves_no_device_that_stayed(
         shower,
         second,
     ]
+
+
+@by_resource
+async def test_a_grid_left_with_its_power_sensor_stays_where_it_was(
+    hass: HomeAssistant,
+) -> None:
+    """Test a grid connection that lost its last meter, and kept its power sensor."""
+    grid = {
+        "resource": "electricity",
+        "type": "meter",
+        "stat_energy_from": "sensor.grid_import",
+        "stat_energy_to": None,
+        "stat_cost": None,
+        "entity_energy_price": None,
+        "number_energy_price": None,
+        "stat_compensation": None,
+        "entity_energy_price_export": None,
+        "number_energy_price_export": None,
+        "stat_rate": "sensor.grid_power",
+    }
+    hydrogen = _BY_RESOURCE["sources"][1]
+    solar = _BY_RESOURCE["sources"][2]
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "sources": [grid, hydrogen, solar]})
+
+    changed, kept_solar = energy_lists(manager)["energy_sources"]
+    changed["stat_energy_from"] = None
+    await async_save_energy(manager, {"energy_sources": [changed, kept_solar]})
+
+    assert manager.data is not None
+    assert manager.data["sources"] == [
+        {**grid, "stat_energy_from": None},
+        hydrogen,
+        solar,
+    ]
+
+
+@by_resource
+async def test_settings_keep_the_order_they_were_written_in(
+    hass: HomeAssistant,
+) -> None:
+    """Test an item that stays keeps the order of its settings, its resource too."""
+    fridge = {"stat_consumption": "sensor.fridge", "resource": "electricity"}
+    washer = {"name": "Washer", "resource": "electricity", "stat_consumption": "w"}
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "devices": [fridge, washer]})
+
+    _fridge, kept = energy_lists(manager)["device_consumption"]
+    await async_save_energy(manager, {"device_consumption": [kept]})
+
+    assert manager.data is not None
+    assert manager.data["devices"] == [washer]
+    assert list(manager.data["devices"][0]) == list(washer)
