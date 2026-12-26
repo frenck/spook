@@ -482,10 +482,14 @@ async def _async_saved_configuration(
     """Return what the linter finds in everything saved, one step per rule.
 
     A rule about what fails or is gone is a fix, one about an old way of
-    writing that still works is upkeep.
+    writing that still works is upkeep. A rule a repair carries is left out:
+    what it finds is an open repair already, and a step of its own there.
     """
     # pylint: disable-next=import-outside-toplevel
     from collections import Counter  # noqa: PLC0415
+
+    # pylint: disable-next=import-outside-toplevel
+    from ..writing.lint_repairs import CARRIED_BY_REPAIRS  # noqa: PLC0415
 
     # pylint: disable-next=import-outside-toplevel
     from ..writing.lint_rules import RULES, RULES_BY_ID  # noqa: PLC0415
@@ -494,7 +498,9 @@ async def _async_saved_configuration(
     from ..writing.migration_checking import async_migration_check  # noqa: PLC0415
 
     result = await async_migration_check(hass)
-    per_rule = Counter(row["rule"] for row in result.findings)
+    per_rule = Counter(
+        row["rule"] for row in result.findings if row["rule"] not in CARRIED_BY_REPAIRS
+    )
 
     # In the order of the rules, worst first, for steps that rank the same.
     order = {rule.id: index for index, rule in enumerate(RULES)}

@@ -467,6 +467,39 @@
       "date": "2026-12-12"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "145b3197710f8272",
+      "source": "3f0179f2a3c4ecda",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "ae164b047d435b53",
+      "source": "caa249788d33540c",
+      "glossary": {
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "f7109772a4e6a290",
       "source": "a2813b4143538b1f",
@@ -487,8 +520,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "41721ff160c01d8d",
-      "source": "bae02c5602f6e75a",
+      "hash": "967ff4a27c382571",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -497,12 +530,13 @@
         "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur",
+        "script": "Skript",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

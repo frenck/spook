@@ -585,6 +585,45 @@
       "date": "2026-12-12"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "7cd9103740e525a1",
+      "source": "3f0179f2a3c4ecda",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "condition": "condición",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "no response": "sin respuesta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "82f6b48da4f9e751",
+      "source": "caa249788d33540c",
+      "glossary": {
+        "automation": "automatización",
+        "blueprint": "plano",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "cc4100a84f3a53c7",
       "source": "a2813b4143538b1f",
@@ -608,8 +647,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "1c38a5308f0b6db8",
-      "source": "bae02c5602f6e75a",
+      "hash": "eeb60cebb8ae40d1",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -618,6 +657,7 @@
         "integration": "integración",
         "label": "etiqueta",
         "repair": "reparación",
+        "script": "script",
         "state": "estado",
         "template": "plantilla",
         "trigger": "disparador",
@@ -626,7 +666,7 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",
