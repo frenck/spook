@@ -10,6 +10,7 @@ back exactly as it was, in the same place.
 from __future__ import annotations
 
 import copy
+from unittest.mock import patch
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.energy.data import async_get_manager
@@ -701,3 +702,40 @@ async def test_a_changed_battery_keeps_its_place_next_to_its_twin(
 
     assert manager.data is not None
     assert manager.data["sources"] == [second, hydrogen, second, solar]
+
+
+@by_resource
+async def test_many_devices_are_looked_up_by_their_meter(
+    hass: HomeAssistant,
+) -> None:
+    """Test a home with very many devices saves one more without a wait.
+
+    Each saved device is looked up by its meter, not compared with every
+    one there was: comparing them all is a million and a half comparisons.
+    """
+    devices = [
+        {"resource": "electricity", "stat_consumption": f"sensor.device_{index}"}
+        for index in range(1200)
+    ]
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "devices": devices})
+
+    with patch(
+        "custom_components.spook.energy_dashboard.core_format._is_same",
+        side_effect=AssertionError("compared one by one"),
+    ):
+        await async_save_energy(
+            manager,
+            {
+                "device_consumption": [
+                    *energy_lists(manager)["device_consumption"],
+                    {"stat_consumption": "sensor.new_device"},
+                ]
+            },
+        )
+
+    assert manager.data is not None
+    assert manager.data["devices"] == [
+        *devices,
+        {"resource": "electricity", "stat_consumption": "sensor.new_device"},
+    ]

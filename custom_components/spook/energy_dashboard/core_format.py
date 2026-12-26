@@ -20,6 +20,7 @@ and this can go.
 
 from __future__ import annotations
 
+from collections import defaultdict
 import copy
 from typing import TYPE_CHECKING, Any, Final, cast
 
@@ -275,6 +276,33 @@ def _likeness(old: Mapping[str, Any], new: Mapping[str, Any]) -> tuple[int, int,
     return 1, int(old == new), len(shared)
 
 
+def _matches_of_devices(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> dict[int, int]:
+    """Return which old device each new one is, lined up in order.
+
+    A device is its meter, so it is looked up by it instead of compared with
+    every old one: a home can have very many.
+    """
+    places: dict[Any, list[int]] = defaultdict(list)
+    for old_index, item in enumerate(old):
+        places[item.get("stat_consumption")].append(old_index)
+
+    matches: dict[int, int] = {}
+    start = 0
+    for new_index, item in enumerate(new):
+        candidates = places.get(item.get("stat_consumption")) or []
+        while candidates and candidates[0] < start:
+            candidates.pop(0)
+        if not candidates:
+            continue
+
+        match = candidates.pop(0)
+        matches[new_index] = match
+        start = match + 1
+    return matches
+
+
 def _matches(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> dict[int, int]:
     """Return which old item each new one is, lined up in order.
 
@@ -283,6 +311,9 @@ def _matches(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> dict[int, 
     with the most matches, then the most unchanged, then the most statistics
     shared. On a tie, the earliest.
     """
+    if any("stat_consumption" in item for item in (*old, *new)):
+        return _matches_of_devices(old, new)
+
     nothing = (0, 0, 0)
     best = [[nothing] * (len(new) + 1) for _old in range(len(old) + 1)]
     paired: dict[tuple[int, int], tuple[int, ...]] = {}
