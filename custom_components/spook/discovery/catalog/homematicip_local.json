@@ -6,12 +6,12 @@
   "name": "Homematic(IP) Local for OpenCCU",
   "device": "OpenCCU loom daemon",
   "reviewed": {
-    "ref": "2.13.0",
-    "manifest_sha256": "37a308501048256df74fa0e6e7e674ec3d42d1dae61b8d3739f8944c0b63bcb9",
-    "config_flow_sha256": "9661d94f2b4580c2c1f0fdd7d100966b2088fde7d4c352380600e90a5b039179",
-    "date": "2026-11-30",
+    "ref": "2.14.0",
+    "manifest_sha256": "3e3496c31aa6fa67d7a4af1bb237dda593fbcadbb874893bcf4a6cfbac1488b0",
+    "config_flow_sha256": "6f1d4a53d17e4b52aeab5464bb2a3c115cf2a7227049273beeaff3febea105c3",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "config_flow.py:180 and 2198-2279: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial and per daemon address. config_flow.py:2161-2182: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
+    "evidence": "config_flow.py:182 and 2266-2364: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial (or the key anchor of a CCU that moved to new hardware) and per daemon address; a set up CCU announced at another address gets a card that asks before its entry moves. config_flow.py:2230-2251: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
   },
   "rules": [
     {
