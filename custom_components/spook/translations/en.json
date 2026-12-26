@@ -2814,6 +2814,10 @@
       },
       "title": "{title}"
     },
+    "user_issue_not_fixable": {
+      "description": "{description}",
+      "title": "{title}"
+    },
     "welcome": {
       "fix_flow": {
         "step": {

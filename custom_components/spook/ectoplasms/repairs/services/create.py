@@ -44,7 +44,11 @@ class SpookService(AbstractSpookService):
             issue_domain=call.data["domain"],
             issue_id=f"user_{call.data['issue_id']}",
             severity=call.data["severity"],
-            translation_key="user_issue",
+            # Home Assistant reads the text of an issue without a Submit button
+            # from another place, and one translation key cannot have both.
+            translation_key=(
+                "user_issue" if call.data["fixable"] else "user_issue_not_fixable"
+            ),
             translation_placeholders={
                 "title": call.data["title"],
                 "description": call.data["description"],
