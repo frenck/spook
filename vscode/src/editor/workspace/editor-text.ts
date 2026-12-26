@@ -3,6 +3,6 @@
 export const editorText = (text: string) =>
   text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
 
-// A text from the home for a document that can have Windows line endings.
+// A text with the line endings of the document it goes into.
 export const lineEndsLike = (text: string, document: string) =>
-  document.includes("\r\n") ? text.replace(/\r?\n/g, "\r\n") : text;
+  text.replace(/\r?\n/g, document.includes("\r\n") ? "\r\n" : "\n");

@@ -45,11 +45,13 @@ async function fixture({
   enabled = true,
   store = memoryVersions(),
   fill = true,
+  old = oldText,
 }: {
   tab?: boolean;
   enabled?: boolean;
   store?: VersionStore;
   fill?: boolean;
+  old?: string;
 } = {}) {
   const uri = Uri.from({ scheme: "spook", path: "/home/hall.yaml" });
   const saved = {
@@ -151,7 +153,7 @@ async function fixture({
   if (fill) {
     await store.signedIn(home, "lee");
     await keeper.saved(item, {
-      text: oldText,
+      text: old,
       revision: "old",
       config: { alias: "Old" },
     });
@@ -329,6 +331,18 @@ test("a version is compared with Home Assistant and put back as a draft", async 
   assert.equal(f.draft.revision, "now");
   assert.match(f.told[0], /back as a draft/);
   assert.deepEqual(f.errors, []);
+});
+
+test("a version with Windows line endings goes back into a draft without them", async () => {
+  const f = await fixture({ old: "alias: Old # mine\r\nmode: single\r\n" });
+  const { type } = f.doc;
+  // VS Code gives all lines of an editor the same ending.
+  f.doc.type = (next: string) => type(next.replaceAll("\r\n", "\n"));
+
+  await f.run();
+  assert.deepEqual(f.errors, []);
+  assert.deepEqual(f.calls, ["vscode.diff", "edit", "stage", "show"]);
+  assert.equal(f.draft.text, "alias: Old # mine\nmode: single\n");
 });
 
 test("closing the message, or the list, changes nothing", async () => {
