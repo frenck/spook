@@ -2,13 +2,21 @@ import { t } from "../i18n.ts";
 import { editorError } from "../protocol/client.ts";
 import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { answerLost, errorCode } from "../protocol/values.ts";
-import { type Address, studioHome } from "./home.ts";
+import { type Address, loopback, plainLAN, studioHome } from "./home.ts";
 import { HomeProblem } from "./home-problem.ts";
 
 export type ConnectionProbe = (
   address: Address,
   signal?: AbortSignal,
-) => Promise<"upgraded" | "refused" | "unavailable">;
+) => Promise<
+  | "upgraded"
+  | "refused"
+  | "unavailable"
+  // Something in front of Home Assistant wants a sign-in of its own.
+  | "guarded"
+  // It wants a client certificate, and says so on a page.
+  | "certificate"
+>;
 
 const unreachable = () =>
   t(
@@ -48,6 +56,61 @@ function networkFailure(error: unknown) {
         "Cannot verify the Home Assistant TLS certificate. Check that the address matches a valid, trusted certificate.",
       );
   }
+}
+
+// What stands between Spook and the home. Only when that is certain enough, as
+// signing in stops here. A message never says what the other side sent.
+function inTheWay(address: Address, found: unknown) {
+  const certificate = () =>
+    t(
+      "This address asks for a client certificate. Spook does not support that yet.",
+    );
+  if (found === "certificate") return certificate();
+  if (found === "guarded")
+    return t(
+      "Something in front of Home Assistant asks you to sign in first. Spook cannot get past it.",
+    );
+  if (!(found instanceof Error)) return;
+
+  // OpenSSL and the BoringSSL in VS Code have codes of their own for these, and
+  // often it is EPROTO for everything. Only the text tells them apart.
+  const { message } = found;
+  if (/alert.certificate.required/i.test(message)) return certificate();
+  const url = new URL(address);
+  if (/wrong.version.number/i.test(message)) {
+    url.protocol = "http:";
+    return plainLAN(url) || loopback(url)
+      ? t("This address does not speak HTTPS. Try it with http://.")
+      : t("This address does not speak HTTPS.");
+  }
+
+  // Link takes every connection, and ends it when it cannot pass it on.
+  const closed = "code" in found && found.code === "ECONNRESET";
+  if (closed && url.hostname.endsWith(".ui.nabu.casa"))
+    return t(
+      "Home Assistant Link does not reach your home. Check that remote access is on and that Home Assistant is up to date.",
+    );
+  return;
+}
+
+export const isInTheWay = (error: unknown) =>
+  error instanceof HomeProblem && error.code === "in_the_way";
+
+// Looks for a person who asked for the home, and tells what is in the way. A
+// home that comes back by itself does without: that only has to keep trying.
+export function explaining(probe: ConnectionProbe): ConnectionProbe {
+  function check(address: Address, found: unknown) {
+    const message = inTheWay(address, found);
+    if (message) throw new HomeProblem("in_the_way", message);
+  }
+  return async (address, signal) => {
+    const result = await probe(address, signal).catch((error: unknown) => {
+      check(address, error);
+      throw error;
+    });
+    check(address, result);
+    return result;
+  };
 }
 
 function eitherCause(error: unknown, check: (error: unknown) => boolean) {
@@ -101,6 +164,7 @@ export function networkMayPass(error: unknown) {
 export function worthAnotherTry(error: unknown) {
   return (
     noAnswer(error) ||
+    isInTheWay(error) ||
     eitherCause(error, (cause) => !!networkFailure(cause)) ||
     answerLost(error)
   );
@@ -113,7 +177,8 @@ export async function lookForHome(
   probe: ConnectionProbe,
   signal: AbortSignal,
 ) {
-  const result = await probe(address, signal).catch((error: unknown) => {
+  const look = explaining(probe);
+  const result = await look(address, signal).catch((error: unknown) => {
     if (!signal.aborted && worthAnotherTry(error)) throw error;
   });
   if (result === "unavailable") throw editorError("disconnected");
@@ -183,7 +248,7 @@ export async function connectionFailure(
           "Could not connect to Home Assistant. Check that the address opens in your browser and allows WebSocket connections.",
         );
       try {
-        const result = await probe(address, signal);
+        const result = await explaining(probe)(address, signal);
         if (result === "refused")
           return t(
             "The server refused the WebSocket upgrade. Check that the Home Assistant address and reverse proxy support /api/websocket.",
@@ -191,6 +256,7 @@ export async function connectionFailure(
         if (result === "unavailable") return unavailable();
         return editorError("disconnected").message;
       } catch (cause) {
+        if (cause instanceof HomeProblem) return cause.message;
         return networkFailure(cause) ?? fallback;
       }
     default:

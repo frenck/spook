@@ -69,7 +69,9 @@ export function addressProblem(value: string, place: Place) {
   try {
     const url = new URL(homeAddresses(value)[0]);
     if (place === "web" && plainLAN(url))
-      return t("Use HTTPS or a loopback address in the web editor.");
+      return t(
+        "The web editor needs an HTTPS address, like the one of Home Assistant Link. Without HTTPS, use VS Code on your computer.",
+      );
     if (place === "studio" && url.protocol !== "https:")
       return t("Studio Code Server needs an HTTPS address for another home.");
     return undefined;

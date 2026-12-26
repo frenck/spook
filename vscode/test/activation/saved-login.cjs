@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
 const { join } = require("node:path");
 
 // Simulate another desktop window changing the shared secret while the
@@ -6,7 +7,7 @@ const { join } = require("node:path");
 module.exports = function savedLogin(t, h, root) {
   const ctx = h.extensionContext;
   const contract = require(join(root, "dist/contract.json")),
-    home = "https://test.invalid/";
+    home = "http://localhost:8123/";
   h.api.RelativePattern = class {};
   h.api.workspace.workspaceFolders = [
     { uri: { scheme: "dummy", path: "/test", toString: () => "dummy:/test" } },
@@ -42,7 +43,15 @@ module.exports = function savedLogin(t, h, root) {
   };
   const notify = async () =>
     Promise.all([...listeners].map((fn) => fn({ key: "spook.session" })));
-  global.fetch = async (url) => {
+  global.fetch = async (url, { body }) => {
+    if (url.href === home + "api/spook/editor/proof") {
+      const { nonce, address } = JSON.parse(body);
+      const answer = ["spook editor proof: answer", nonce, address];
+      const proof = createHmac("sha256", login.refreshToken)
+        .update(answer.join("\n"))
+        .digest("hex");
+      return Response.json({ proof });
+    }
     assert.equal(url.href, home + "auth/token");
     return Response.json({ access_token: "test-access" });
   };

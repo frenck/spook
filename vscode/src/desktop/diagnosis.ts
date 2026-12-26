@@ -1,9 +1,44 @@
 import { randomBytes } from "node:crypto";
-import http from "node:http";
+import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 
 import type { ConnectionProbe } from "../connection/diagnosis.ts";
 import { endpoint } from "../connection/home.ts";
+
+// The same path on another host is where the home went to, and not a sign-in.
+function toOtherPage(location: string, { href, hostname, pathname }: URL) {
+  try {
+    const next = new URL(location, href);
+    return next.hostname !== hostname && next.pathname !== pathname;
+  } catch {
+    return false;
+  }
+}
+
+// Home Assistant asks for no sign-in before the WebSocket is there. It does turn
+// away an address that it banned, with a line of plain text.
+function guarded(
+  {
+    statusCode = 0,
+    headers: { location, "content-type": type },
+  }: IncomingMessage,
+  url: URL,
+) {
+  if (statusCode === 401) return true;
+  if (statusCode === 403) return !type?.startsWith("text/plain");
+  const moved = statusCode >= 300 && statusCode < 400;
+  return moved && !!location && toOtherPage(location, url);
+}
+
+// nginx makes the connection first, and then says it on a page of its own.
+async function asksCertificate(response: IncomingMessage) {
+  let page = "";
+  for await (const part of response) {
+    page += String(part);
+    if (page.length > 1024) break;
+  }
+  return page.includes("No required SSL certificate was sent");
+}
 
 // WebSocket hides DNS, TLS and HTTP upgrade failures. Repeat just the
 // upgrade on explicit connect, without authenticating or following redirects.
@@ -32,8 +67,17 @@ export const probeWebSocket: ConnectionProbe = async (address, signal) => {
       resolve(response.statusCode === 101 ? "upgraded" : "refused");
     });
     request.once("response", (response) => {
+      const { statusCode = 0 } = response;
+      if (statusCode === 400 && transport === https) {
+        asksCertificate(response).then(
+          (asks) => resolve(asks ? "certificate" : "refused"),
+          () => resolve("refused"),
+        );
+        return;
+      }
       response.destroy();
-      resolve((response.statusCode ?? 0) >= 500 ? "unavailable" : "refused");
+      if (guarded(response, url)) resolve("guarded");
+      else resolve(statusCode >= 500 ? "unavailable" : "refused");
     });
   });
 };

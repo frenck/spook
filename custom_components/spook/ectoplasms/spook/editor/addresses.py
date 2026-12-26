@@ -11,9 +11,11 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass, field
+from ipaddress import IPv4Network, ip_address
 from typing import TYPE_CHECKING, Final
 from uuid import uuid4
 
+from homeassistant.components.network import async_get_loaded_adapters
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
@@ -29,6 +31,9 @@ STORAGE_VERSION: Final = 1
 
 # An editor that stayed away for more starts than this asks once too often.
 KEPT_STARTS: Final = 100
+
+# Tailscale gives every machine an address out of these.
+TAILSCALE_ADDRESSES: Final = IPv4Network("100.64.0.0/10")
 
 
 @dataclass(slots=True)
@@ -79,8 +84,29 @@ async def async_starts(hass: HomeAssistant) -> _Starts:
         return starts
 
 
+def _tailscale_addresses(hass: HomeAssistant) -> list[str]:
+    """Return where this home is in Tailscale, when it runs on this machine.
+
+    Home Assistant turns on only the network adapter it uses itself, so this
+    looks at the others as well. A certificate is never for such an address.
+    """
+    api = hass.config.api
+    if api is None or api.use_ssl:
+        return []
+
+    return [
+        f"http://{ipv4['address']}:{api.port}"
+        for adapter in async_get_loaded_adapters(hass)
+        for ipv4 in adapter["ipv4"]
+        if ip_address(ipv4["address"]) in TAILSCALE_ADDRESSES
+    ]
+
+
 def own_addresses(hass: HomeAssistant) -> list[str]:
-    """Return the addresses this home knows for itself, the nearest first."""
+    """Return the addresses this home knows for itself.
+
+    The nearest first, then the ones that work from elsewhere.
+    """
     addresses = []
     for options in (
         {"allow_external": False, "allow_cloud": False},
@@ -101,6 +127,8 @@ def own_addresses(hass: HomeAssistant) -> list[str]:
 
         with suppress(CloudNotAvailable):
             addresses.append(async_remote_ui_url(hass))
+
+    addresses.extend(_tailscale_addresses(hass))
 
     return list(dict.fromkeys(addresses))
 

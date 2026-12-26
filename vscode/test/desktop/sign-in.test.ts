@@ -666,6 +666,24 @@ test("connecting yourself does not go to an address that was just removed either
   assert.equal(h.got(outside, token), false);
 });
 
+test("something in the way is only told when no address works, and to a person who asked", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home, [outside]: home }, [allowsBoth]);
+  const { probe } = h.outdoors;
+  t.mock.method(h.outdoors, "probe", async (address: string) =>
+    address === outside ? "guarded" : probe(address),
+  );
+  assert.equal((await h.connect(local))?.address, local);
+
+  // Away from home, nobody answers at the other one.
+  delete h.neighbours[local];
+  await assert.rejects(h.connect(local), { code: "in_the_way" });
+  // This one keeps trying, as before.
+  await assert.rejects(h.resume(local), { code: "EHOSTUNREACH" });
+  assert.deepEqual([h.browsed, h.asked], [[], []]);
+  assert.equal((await h.entry()).refreshToken, token);
+});
+
 test("the one address that was asked for can be gone after the question", async (t) => {
   const home = known(house());
   const h = setup(t, { [local]: home, [outside]: home });

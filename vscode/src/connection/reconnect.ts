@@ -56,7 +56,11 @@ export async function connectLinkedHome(
       t("Link this folder again to confirm its Home Assistant address."),
     );
   if (!desktop && plainLAN(new URL(home)))
-    throw new Error(t("Use HTTPS or a loopback address in the web editor."));
+    throw new Error(
+      t(
+        "The web editor needs an HTTPS address, like the one of Home Assistant Link. Without HTTPS, use VS Code on your computer.",
+      ),
+    );
   if (pinned && pinned !== home)
     throw new Error(
       t(

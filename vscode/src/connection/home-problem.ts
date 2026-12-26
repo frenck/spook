@@ -11,6 +11,8 @@ type ProblemCode =
   | "other_home"
   // It has the ID of this home, and does not remember the last connection.
   | "unsure_home"
+  // Something between here and the home stops every connection.
+  | "in_the_way"
   // Only a person who asks for it can connect to this home from here.
   | "by_hand";
 

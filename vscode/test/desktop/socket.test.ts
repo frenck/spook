@@ -16,7 +16,12 @@ function withoutNativeSocket(t: TestContext) {
 }
 
 async function loopback(t: TestContext) {
-  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  const server = new WebSocketServer({
+    host: "127.0.0.1",
+    port: 0,
+    // Like Home Assistant, for who asks for it.
+    perMessageDeflate: true,
+  });
   t.after(async () => {
     for (const client of server.clients) client.terminate();
     const closed = once(server, "close");
@@ -34,7 +39,7 @@ async function loopback(t: TestContext) {
 
 for (const native of [true, false]) {
   const mode = native
-    ? "prefers the native WebSocket"
+    ? "takes the native WebSocket over plain HTTP"
     : "falls back without a global WebSocket";
   test(
     "desktop " + mode + " and receives text through onmessage",
@@ -44,6 +49,10 @@ for (const native of [true, false]) {
       if (!native) withoutNativeSocket(t);
       const socket = desktopSocket(url);
       if (native) assert.ok(socket instanceof WebSocket);
+      socket.addEventListener("open", () =>
+        // Everything about a home is a lot to send to somebody who is away.
+        assert.match(socket.extensions, /^permessage-deflate/),
+      );
       const closed = new Promise<void>((resolve) => {
         socket.onclose = () => resolve();
       });
@@ -78,3 +87,12 @@ test(
     await closed;
   },
 );
+
+test("a home over HTTPS never depends on the native WebSocket", async (t) => {
+  // Before 1.112, VS Code did not give that one the certificates of the system.
+  t.mock.method(globalThis, "WebSocket", () => assert.fail("native"));
+  const socket = desktopSocket("wss://127.0.0.1:1/api/websocket");
+  await new Promise<void>((resolve) => {
+    socket.onclose = () => resolve();
+  });
+});

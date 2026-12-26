@@ -22,6 +22,8 @@ export type SavedHome = Omit<Home, "only" | "except"> &
     allowsHTTP?: Address[];
     // The person heard that this home shares its name with another one.
     toldSharedName?: boolean;
+    // The person was offered an address of this home for when they are away.
+    offeredAddress?: boolean;
     told?: HomeIdentity;
     // Homes with the same ID that the person wants to keep apart.
     apart?: string[];
@@ -355,6 +357,15 @@ export class Homes {
     return this.edit(home, refreshToken, (entry) => {
       const cleaned = cleanName(name);
       if (cleaned) entry.name = cleaned;
+    });
+  }
+
+  // Says whether the person was not offered one before, in any window.
+  offerAddress(home: string, refreshToken: string) {
+    return this.edit(home, refreshToken, (entry) => {
+      if (entry.offeredAddress) return false;
+      entry.offeredAddress = true;
+      return;
     });
   }
 

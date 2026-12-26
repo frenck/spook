@@ -33,10 +33,12 @@ export type ConnectionDeps = {
     Homes,
     | "choices"
     | "forget"
+    | "get"
     | "list"
     | "addAddress"
     | "removeAddress"
     | "moveAddress"
+    | "offerAddress"
   >;
   ui: ConnectionUI;
   revoke(saved: SavedHome, plainHTTP?: Address): Promise<void>;

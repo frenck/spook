@@ -126,7 +126,7 @@ test("the web editor needs HTTPS or a loopback address, and says so", () => {
   ])
     assert.equal(
       addressProblem(address, "web"),
-      "Use HTTPS or a loopback address in the web editor.",
+      "The web editor needs an HTTPS address, like the one of Home Assistant Link. Without HTTPS, use VS Code on your computer.",
     );
   for (const address of [
     "localhost:8123",

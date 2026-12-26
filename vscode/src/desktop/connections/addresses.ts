@@ -77,7 +77,7 @@ export async function manageAddresses(deps: ConnectionDeps, choice: Choice) {
   }
 }
 
-async function addAddress(
+export async function addAddress(
   deps: ConnectionDeps,
   choice: Choice,
   suggested?: Address,

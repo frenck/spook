@@ -242,6 +242,18 @@ test("an ignored message leaves connecting to another home alone", async (t) => 
   assert.equal((await h.controller.select({ home: other }))?.home, other);
 });
 
+test("no browser opens when something is in the way", async (t) => {
+  const h = start(t, {
+    probe: async () => "guarded",
+    askAddress: async () => undefined,
+  });
+  await h.controller.select({ home });
+  await flush();
+  assert.deepEqual(h.calls, []);
+  assert.match(h.errors[0].message, /^Something in front of Home Assistant/);
+  assert.deepEqual(h.errors[0].actions, ["Try Again", "Change Address…"]);
+});
+
 test("a home that belongs to a folder keeps its address", async (t) => {
   const probe = async () => {
     throw gone;

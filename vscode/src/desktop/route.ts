@@ -1,4 +1,4 @@
-import type { ConnectionProbe } from "../connection/diagnosis.ts";
+import { type ConnectionProbe, isInTheWay } from "../connection/diagnosis.ts";
 import { type Address, loopback } from "../connection/home.ts";
 import { CodedError } from "../protocol/values.ts";
 import {
@@ -48,7 +48,8 @@ export async function* inTurn(
 }
 
 // Which of the addresses of a home answer now, in their own order. Looking
-// sends nothing of a sign-in. Without any answer, the first failure is told.
+// sends nothing of a sign-in. Without any answer, the first failure is told, or
+// the last one where it is clear what is in the way.
 export function answering(
   addresses: readonly Address[],
   probe: ConnectionProbe,
@@ -65,7 +66,12 @@ export function answering(
     function finish() {
       const found = addresses.filter((address) => answers.get(address));
       if (found.length) resolve(found);
-      else reject(failures.find(Boolean) ?? new Error("No address answered"));
+      else
+        reject(
+          failures.filter(isInTheWay).at(-1) ??
+            failures.find(Boolean) ??
+            new Error("No address answered"),
+        );
     }
     function heard(address: Address, there: boolean) {
       answers.set(address, there);

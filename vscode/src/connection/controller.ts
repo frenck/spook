@@ -12,6 +12,7 @@ import { notInstalled } from "./failure-notice.ts";
 import type { Home } from "./home.ts";
 import { knowConnectedHome } from "./home-name.ts";
 import type { ConnectionHost, PendingLogin } from "./host.ts";
+import { asking } from "./open-questions.ts";
 import { type ConnectionTools, openSaved } from "./opening.ts";
 import { endsSignIn, saysGoodbye } from "./reasons.ts";
 import {
@@ -184,7 +185,7 @@ export class ConnectionController {
     this.comingBack.cancel();
     this.atStart.cancel();
     this.attempt = attempt;
-    this.pending = attempt.run(requested).finally(() => {
+    this.pending = asking(attempt.run(requested)).finally(() => {
       this.attempt = undefined;
       this.pending = undefined;
       // The old socket can drop while the picker or sign-in is open, or have

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { connectionFailure } from "../../src/connection/diagnosis.ts";
+import {
+  connectionFailure,
+  explaining,
+} from "../../src/connection/diagnosis.ts";
 import { type Address, studioHome } from "../../src/connection/home.ts";
 import { editorError } from "../../src/protocol/client.ts";
 import { HomeAssistantUpgrade } from "../../src/protocol/compatibility.ts";
@@ -116,3 +119,49 @@ test("upgrade instructions identify the affected host and only show validated ve
     /Update the Spook extension/,
   );
 });
+
+const link = "https://abc123.ui.nabu.casa/";
+const reset = failure("ECONNRESET");
+const protocol = (text: string) =>
+  Object.assign(new Error("write EPROTO private:" + text), { code: "EPROTO" });
+const openSSL = protocol("wrong version number");
+const boringSSL = protocol("OPENSSL_internal:WRONG_VERSION_NUMBER");
+const handshake = protocol("SSLV3_ALERT_HANDSHAKE_FAILURE");
+
+for (const [address, found, expected] of [
+  [link, reset, /^Home Assistant Link does not reach your home\./],
+  [link, "guarded", /^Something in front of Home Assistant asks you/],
+  [link, "certificate", /client certificate/],
+  [link, protocol("TLSV1_ALERT_CERTIFICATE_REQUIRED"), /client certificate/],
+  [link, protocol("tlsv13 alert certificate required"), /client certificate/],
+  [link, openSSL, /speak HTTPS\.$/],
+  ["https://192.168.1.10:8123/", openSSL, /Try it with http:\/\/\.$/],
+  ["https://localhost:8123/", boringSSL, /Try it with http:\/\/\.$/],
+  // It can be this, or something else.
+  [home, reset, undefined],
+  ["https://ui.nabu.casa.example/", reset, undefined],
+  ["https://notui.nabu.casa/", reset, undefined],
+  [link, handshake, undefined],
+  [link, "refused", undefined],
+] as const)
+  test(`${String(found)} at ${address} tells ${expected ? "what is in the way" : "nothing"}`, async () => {
+    const probe = async () => {
+      if (found instanceof Error) throw found;
+      return found;
+    };
+    const failed = await explaining(probe)(address as Address).then(
+      () => undefined,
+      (error: Error & { code: string }) => error,
+    );
+    const problem = failed?.code === "in_the_way" ? failed.message : undefined;
+    if (!expected) return assert.equal(problem, undefined);
+    assert.match(problem!, expected);
+    assert.doesNotMatch(problem!, /private|secret/);
+
+    // The same when it only shows after connecting.
+    const { message } = failed!;
+    assert.equal(
+      await connectionFailure(disconnected, address as Address, probe),
+      message,
+    );
+  });

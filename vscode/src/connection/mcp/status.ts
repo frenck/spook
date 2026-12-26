@@ -12,6 +12,7 @@ import { t, withoutLinks } from "../../i18n.ts";
 import { browserHome } from "../browser.ts";
 import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
+import { asking } from "../open-questions.ts";
 import type { Remote } from "../session.ts";
 import type { SkipReason } from "./endpoint.ts";
 
@@ -126,9 +127,11 @@ export async function showMcpStatus(
         )
       : "");
   const choice = (
-    await window.showInformationMessage(
-      message,
-      ...actions.map((id) => ({ id, title: labels[id] })),
+    await asking(
+      window.showInformationMessage(
+        message,
+        ...actions.map((id) => ({ id, title: labels[id] })),
+      ),
     )
   )?.id;
   if (

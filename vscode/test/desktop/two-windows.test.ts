@@ -6,6 +6,7 @@ import test, { type TestContext } from "node:test";
 import type { ExtensionContext } from "vscode";
 
 import { homeName, knowSavedHomes } from "../../src/connection/home-name.ts";
+import type { ConnectionHost } from "../../src/connection/host.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { fakeVscode } from "../fake-vscode.ts";
@@ -26,20 +27,31 @@ const { commands, window } = fakeVscode({
 });
 let current: { home: string } | undefined;
 let finished = 0;
+let host: ConnectionHost;
+const offered: object[] = [];
 const aside: string[][] = [];
 const { activate } = await desktopEntry(
-  () => ({
-    disconnect() {},
-    connect() {},
-    current: () => current,
-    async forgetVersions() {},
-    depart() {},
-    async keepBoth(...homes: string[]) {
-      aside.push(homes);
-      return true;
-    },
-  }),
+  (_: ExtensionContext, given: ConnectionHost) => {
+    host = given;
+    return {
+      disconnect() {},
+      connect() {},
+      current: () => current,
+      async forgetVersions() {},
+      depart() {},
+      async keepBoth(...homes: string[]) {
+        aside.push(homes);
+        return true;
+      },
+    };
+  },
   {
+    "./desktop/connections/offer-address.ts": {
+      addressOffer: () => ({
+        later: (remote) => void offered.push(remote),
+        dispose() {},
+      }),
+    },
     "./desktop/join.ts": {
       async finishJoins({ homes }) {
         finished = (await homes.saved()).length;
@@ -111,6 +123,16 @@ test("a window that starts goes on with homes that did not move all the way", as
   open(t);
   await flush();
   assert.equal(finished, 2);
+});
+
+test("a home is not offered another address right after signing in to it", async (t) => {
+  open(t);
+  const { signal } = new AbortController();
+  const remote = fakeRemote({ home: local, address: local });
+  await host.recognise!(remote, { login: true, asked: true, signal });
+  assert.deepEqual(offered, []);
+  await host.recognise!(remote, { login: false, asked: false, signal });
+  assert.deepEqual(offered, [remote]);
 });
 
 test("a window of another home hears nothing about it", async (t) => {

@@ -8,6 +8,7 @@ import {
   nameBesideAddress,
   sameNamed,
 } from "./home-name.ts";
+import { asking } from "./open-questions.ts";
 import { nameProblem } from "./rename.ts";
 
 export type RenameHost = {
@@ -40,12 +41,14 @@ export async function offerRename(
   if (!first || !current()) return;
 
   const rename = t("Rename in Spook…");
-  const choice = await window.showInformationMessage(
-    t(
-      "More than one of your homes is called {0}. Spook adds the address to tell them apart.",
-      nameBesideAddress(home),
+  const choice = await asking(
+    window.showInformationMessage(
+      t(
+        "More than one of your homes is called {0}. Spook adds the address to tell them apart.",
+        nameBesideAddress(home),
+      ),
+      rename,
     ),
-    rename,
   );
   if (choice === rename) await host.renameHome(home);
 }

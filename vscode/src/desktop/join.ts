@@ -4,6 +4,7 @@ import type { Address } from "../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../connection/home-name.ts";
 import { HomeProblem, sessionChangedText } from "../connection/home-problem.ts";
 import { rememberJoined } from "../connection/joined.ts";
+import { asking } from "../connection/open-questions.ts";
 import type { Remote } from "../connection/session.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
 import { clearHomePins } from "../editor/workspace/clear-pins.ts";
@@ -45,14 +46,16 @@ export async function offerJoin(
   const { other, certain } = found;
   const join = t("Use One Home…");
   const apart = t("Keep Apart");
-  const choice = await window.showInformationMessage(
-    t(
-      "{0} and {1} are the same home. Spook can use both addresses for one home.",
-      homeNameAndAddress(other.home),
-      homeNameAndAddress(remote.home),
+  const choice = await asking(
+    window.showInformationMessage(
+      t(
+        "{0} and {1} are the same home. Spook can use both addresses for one home.",
+        homeNameAndAddress(other.home),
+        homeNameAndAddress(remote.home),
+      ),
+      join,
+      apart,
     ),
-    join,
-    apart,
   );
   if (choice === apart)
     await homes.keepApart(other.home, other.refreshToken, [remote.home]);

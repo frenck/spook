@@ -1,6 +1,10 @@
 import type { ConnectingNotice } from "../../connection/connecting.ts";
 import type { Access } from "../../connection/controller.ts";
-import type { ConnectionProbe } from "../../connection/diagnosis.ts";
+import {
+  type ConnectionProbe,
+  explaining,
+  isInTheWay,
+} from "../../connection/diagnosis.ts";
 import { type Address, type Home, plainLAN } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import { HomeProblem, sessionChanged } from "../../connection/home-problem.ts";
@@ -87,7 +91,7 @@ export class SavedSignIn {
       left.filter((address) => byItself(saved, address)),
       left.filter((address) => !byItself(saved, address)),
     ];
-    const { probe } = this;
+    const probe = explaining(this.probe);
     let unreachable: unknown;
     async function* answering() {
       // A caller that asks for one address looked there already.
@@ -98,7 +102,8 @@ export class SavedSignIn {
           yield* inTurn(addresses, probe, signal);
         } catch (error) {
           signal.throwIfAborted();
-          unreachable ??= error;
+          if (isInTheWay(error)) unreachable = error;
+          else unreachable ??= error;
         }
     }
     let failure: { error: unknown; address: Address } | undefined;

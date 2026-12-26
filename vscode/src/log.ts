@@ -77,6 +77,7 @@ const reasons = [
   "not_accepted",
   "other_home",
   "unsure_home",
+  "in_the_way",
   "by_hand",
   "missing",
   "unconfigured",

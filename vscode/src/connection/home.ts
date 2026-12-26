@@ -49,15 +49,15 @@ export function loopback({ hostname }: URL) {
 
 // A name without a dot only resolves through the network the person is on, so
 // it is as local as `.local` is. With a dot at the end it is a name on the
-// internet. Tailscale has `.ts.net`, and serves what it opens to the internet
-// over HTTPS only.
-const localName =
-  /^[^.:[\]]+$|\.(?:local|lan|home|internal|home\.arpa|ts\.net)$/;
-// Tailscale and NetBird use the ones that start with 100. An internet provider
-// can too, so nothing here says that there is a tunnel.
-const localIPv4 =
-  /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d+\.\d+$/;
+// internet.
+const localName = /^[^.:[\]]+$|\.(?:local|lan|home|internal|home\.arpa)$/;
+const localIPv4 = /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/;
 const localIPv6 = /^\[(?:f[cd][\da-f]{2}|fe[89ab][\da-f]):/;
+const local = [localName, localIPv4, localIPv6];
+// Tailscale and NetBird use the ones that start with 100. An internet provider
+// can too, so nothing here says that there is a tunnel. Tailscale has `.ts.net`
+// as well, and serves what it opens to the internet over HTTPS only.
+const inVPN = /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$|\.ts\.net$/;
 
 // Plain HTTP to one of these stays on the network of the person, or in their VPN.
 export function plainLAN(url: URL) {
@@ -65,7 +65,18 @@ export function plainLAN(url: URL) {
   return (
     url.protocol === "http:" &&
     !loopback(url) &&
-    [localName, localIPv4, localIPv6].some((local) => local.test(hostname))
+    [...local, inVPN].some((names) => names.test(hostname))
+  );
+}
+
+// Whether a home at this address can also be there on another network.
+export function worksElsewhere(address: Address) {
+  const url = new URL(address);
+  return (
+    inVPN.test(url.hostname) ||
+    (url.protocol === "https:" &&
+      !loopback(url) &&
+      !local.some((names) => names.test(url.hostname)))
   );
 }
 

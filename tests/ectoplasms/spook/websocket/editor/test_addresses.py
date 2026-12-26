@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from homeassistant.components.network.network import async_get_loaded_network
 from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import instance_id
 
@@ -164,6 +165,40 @@ async def test_where_the_home_is(
         ]
         cloud.async_remote_ui_url.side_effect = cloud.CloudNotAvailable
         assert (await _ask(hass, hass_ws_client))["addresses"] == known
+
+
+@pytest.mark.parametrize(
+    ("address", "use_ssl", "known"),
+    [
+        ("100.64.0.1", False, ["http://100.64.0.1:8123"]),
+        ("100.127.255.254", False, ["http://100.127.255.254:8123"]),
+        # The certificate of Home Assistant is for another address.
+        ("100.64.0.1", True, []),
+        # These are on the internet.
+        ("100.63.255.255", False, []),
+        ("100.128.0.1", False, []),
+        ("192.168.1.10", False, []),
+    ],
+)
+async def test_address_in_tailscale(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    address: str,
+    use_ssl: bool,  # noqa: FBT001
+    known: list[str],
+) -> None:
+    """The adapter of the Tailscale app, which Home Assistant does not use."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    hass.config.api = Mock(local_ip="127.0.0.1", port=8123, use_ssl=use_ssl)
+    adapter = {
+        "name": "tailscale0",
+        "enabled": False,
+        "ipv4": [{"address": address, "network_prefix": 32}],
+        "ipv6": [],
+    }
+    with patch.object(async_get_loaded_network(hass), "adapters", [adapter]):
+        assert (await ask(client, ADDRESSES))["result"]["addresses"] == known
 
 
 async def test_removing_spook(

@@ -8,6 +8,7 @@ import {
   workspace,
 } from "vscode";
 
+import { asking } from "../connection/open-questions.ts";
 import { t } from "../i18n.ts";
 import { referral } from "../referral.ts";
 import { advance, dismissed } from "./eligibility.ts";
@@ -59,12 +60,14 @@ export function registerReview(
     await state.update(key, next.state);
     if (!next.eligible || ticket !== generation || !active(doc)) return;
     const review = { title: t("Leave a Review") };
-    const choice = await window.showInformationMessage(
-      t(
-        "How’s Spook working for you? An honest review helps other Home Assistant users decide whether to try it.",
+    const choice = await asking(
+      window.showInformationMessage(
+        t(
+          "How’s Spook working for you? An honest review helps other Home Assistant users decide whether to try it.",
+        ),
+        review,
+        { title: t("Don’t Ask Again") },
       ),
-      review,
-      { title: t("Don’t Ask Again") },
     );
     if (!disposed && choice === review)
       await env.openExternal(Uri.parse(reviews));

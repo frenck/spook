@@ -265,7 +265,7 @@ export async function connectEditor(
       try {
         listener?.hear(message.event);
       } catch (error) {
-        // The socket of an older VS Code stops reading when this gets there.
+        // The socket of `ws` stops reading when this gets there.
         queueMicrotask(() => {
           throw error;
         });

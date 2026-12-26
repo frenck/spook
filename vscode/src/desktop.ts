@@ -18,6 +18,7 @@ import {
   joinedHomes,
   moveWorkspaceLinks,
 } from "./connection/joined.ts";
+import { asking } from "./connection/open-questions.ts";
 import { ownContract } from "./connection/opening.ts";
 import { connectHome, type SessionWatch } from "./connection/session.ts";
 import {
@@ -27,6 +28,7 @@ import {
   signOutForRemote,
   signOutHome,
 } from "./desktop/connections/manage.ts";
+import { addressOffer } from "./desktop/connections/offer-address.ts";
 import { connectionUI } from "./desktop/connections/ui.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
 import { discover } from "./desktop/discovery.ts";
@@ -129,7 +131,11 @@ export function activate(context: ExtensionContext) {
     pick: async () => pickHome(await savedHomes(), "desktop", discover),
     askAddress: (home) => manualAddress(home, "desktop"),
     place: saved.place,
-    recognise: saved.recognise,
+    async recognise(remote, how) {
+      await saved.recognise(remote, how);
+      // Who signed in just now has enough to look at.
+      if (!how.login) offerAddress.later(remote);
+    },
     discoverHomes: discover,
     mcpProxy: desktopMcp,
     registerTerminal,
@@ -197,6 +203,7 @@ export function activate(context: ExtensionContext) {
     suggestions: saved.suggestions,
     prove: proveNow,
   };
+  const offerAddress = addressOffer(deps);
   void finishJoins({
     context,
     homes,
@@ -204,8 +211,11 @@ export function activate(context: ExtensionContext) {
     revoke: saved.revokeJoined,
   }).catch(() => undefined);
   context.subscriptions.push(
+    offerAddress,
     followJoins(context, () => current()?.home, keepBoth),
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),
-    commands.registerCommand("spook.manageHomes", () => manageHomes(deps)),
+    commands.registerCommand("spook.manageHomes", () =>
+      asking(manageHomes(deps)),
+    ),
   );
 }
