@@ -26,10 +26,9 @@ test("every type has a name, and text is not a number", () => {
     const shown = resultText(value);
     assert.equal(shown.type, type);
     assert.equal(shown.text, text);
-    assert.equal(shown.cut, "");
-    assert.equal(shown.empty, false);
+    assert.equal(shown.note, "");
   }
-  assert.equal(resultText("").empty, true);
+  assert.equal(resultText("").note, "This text is empty.");
 });
 
 test("a very long result is cut with a count, and whole for the clipboard", () => {
@@ -38,12 +37,12 @@ test("a very long result is cut with a count, and whole for the clipboard", () =
   );
   const shown = resultText(long);
   assert.equal(shown.text.split("\n").length, 500);
-  assert.equal(shown.cut, "Cut here. 9,500 more lines.");
+  assert.equal(shown.note, "Cut here. 9,500 more lines.");
   assert.equal(wholeText(long), long);
 
   const wide = resultText("a".repeat(19_999) + "💡💡");
   assert.equal(wide.text.length, 19_999);
-  assert.equal(wide.cut, "Cut here. 4 more characters.");
+  assert.equal(wide.note, "Cut here. 4 more characters.");
 });
 
 test("it says what makes the result change", () => {

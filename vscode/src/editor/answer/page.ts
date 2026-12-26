@@ -58,7 +58,7 @@ post({action:"ready"});
 }
 
 // A page adds its own way to write a piece of a sentence that is not text.
-const answerScript = `
+export const answerScript = `
 const el=id=>document.getElementById(id);
 const post=value=>vscode.postMessage(value);
 function node(tag,text,name){

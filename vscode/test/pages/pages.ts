@@ -206,7 +206,7 @@ export async function everyPage() {
     ],
     ["editor/answer/page.ts", whyPage("Home", webview)],
     ["editor/answer/page.ts", tryPage("Home", webview)],
-    ["editor/answer/page.ts", scratchPage("Home", webview)],
+    ["editor/scratchpad/page.ts", scratchPage("Home", webview)],
     [
       "editor/explore/inspection/page.ts",
       entityPage({ ...hall, id: lamp.id, leaves: [lamp], device: false }),

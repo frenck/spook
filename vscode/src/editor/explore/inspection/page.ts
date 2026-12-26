@@ -2,6 +2,7 @@ import type { Webview } from "vscode";
 
 import { homeAssistantLogo } from "../../../home-assistant-logo.ts";
 import { locale } from "../../../i18n.ts";
+import { copySymbol } from "../../../pages/copy-symbol.ts";
 import { drawGhost } from "../../../pages/ghost.ts";
 import { pageHead } from "../../../pages/head.ts";
 import { escape, htmlText } from "../../../webview-text.ts";
@@ -53,7 +54,7 @@ export function page({
 <div class="hero"><div class="identity"><h1>${escape(title)}</h1>
 ${location ? `<div class="location">${escape(location)}</div>` : ""}
 <div class="id"><code>${escape(id)}</code>
-<button class="copy link" data-action="copy" title="${copy}" aria-label="${copy}"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4.5 13h-1A1.5 1.5 0 0 1 2 11.5v-8A1.5 1.5 0 0 1 3.5 2h8A1.5 1.5 0 0 1 13 3.5V5"/></svg></button></div></div>
+<button class="copy link" data-action="copy" title="${copy}" aria-label="${copy}">${copySymbol}</button></div></div>
 ${device ? "" : '<strong id="state"></strong>'}</div>
 <nav class="tabs"><div role="tablist" aria-label="${device ? htmlText("Inspect device") : htmlText("Inspect entity")}">
 <button class="tab" role="tab" id="overview-tab" aria-controls="overview" aria-selected="true">${htmlText("Overview")}</button>

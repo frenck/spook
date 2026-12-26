@@ -50,6 +50,9 @@ function known() {
     : [...homes, connected];
 }
 
+// With one home, there is no need to say which one it is.
+export const severalHomes = () => known().length > 1;
+
 // The one address texts show. It does not change with the connection. A home
 // keeps showing the address it is known by for as long as it has that one.
 function shownAddress(home: string) {

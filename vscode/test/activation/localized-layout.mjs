@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 import { fillPanel, localizedPages, openPanel } from "./panel-pages.mjs";
+import { applyTheme } from "./panel-themes.mjs";
 
 const browser = await chromium.launch();
 try {
@@ -87,6 +88,7 @@ try {
           language + " " + view + " " + width + " " + fontSize,
         );
       }
+      if (view === "scratchpad") await verifyScratchpad(tab);
       await verifyKeyboard(tab, view, bundle);
       assert.deepEqual(errors, []);
       await tab.close();
@@ -94,6 +96,92 @@ try {
   }
 } finally {
   await browser.close();
+}
+
+// The result is what somebody sees first, also in a small panel, and stays
+// where it is when a mistake comes and goes.
+async function verifyScratchpad(tab) {
+  await applyTheme(tab, "dark");
+  await tab.evaluate(() => (document.body.style.fontSize = ""));
+  const lines = (count) =>
+    Array.from({ length: count }, (_, i) => "Lamp " + i).join("\n");
+  const show = (text, more) =>
+    tab.evaluate(
+      (data) => window.dispatchEvent(new MessageEvent("message", { data })),
+      {
+        about: 1,
+        home: "",
+        heading: "Scratch",
+        status: "Live",
+        from: "From 10:23 PM",
+        say: "",
+        mistake: "",
+        help: "",
+        fill: "",
+        canRun: true,
+        byHand: false,
+        blank: false,
+        result: { type: "Text", old: false, text, note: "", listens: ["a.b"] },
+        samples: { text: "", title: "Sample", note: "", wrong: false },
+        goto: false,
+        ...more,
+      },
+    );
+  const boxes = () =>
+    tab.evaluate(() =>
+      ["value", "run", "given", "samples"].map((id) => {
+        const { top, bottom } = document
+          .getElementById(id)
+          .getBoundingClientRect();
+        return { id, top, bottom };
+      }),
+    );
+
+  for (const [height, open] of [
+    [380, false],
+    [380, true],
+    [800, true],
+  ]) {
+    await tab.setViewportSize({ width: 400, height });
+    await tab.evaluate(
+      (on) => (document.getElementById("given").open = on),
+      open,
+    );
+    for (const text of ["5", lines(4), lines(400)]) {
+      await show(text);
+      const before = await boxes();
+      const [value, ...rest] = before;
+      const [run] = rest;
+      assert.ok(run.top > value.top && run.bottom < value.bottom);
+      assert.ok(value.top < 40, "the result is at the top");
+      assert.ok(value.bottom <= height, "the result is in view");
+      const page = await tab.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      assert.equal(page, height, "the page does not scroll");
+
+      await show(text, {
+        from: "From before, at 10:23 PM",
+        mistake: "TemplateSyntaxError: " + "unexpected end ".repeat(4),
+        say: "The result above is from before this mistake.",
+        result: { type: "Text", old: true, text, note: "", listens: ["a.b"] },
+      });
+      const [later, ...others] = await boxes();
+      assert.equal(later.top, value.top);
+      assert.deepEqual(others, rest, "nothing moves for a mistake");
+      const mistake = await tab.locator("#mistake").boundingBox();
+      assert.ok(mistake.y >= later.bottom);
+      const facts = await tab.locator("#facts").boundingBox();
+      assert.ok(mistake.y + mistake.height <= facts.y);
+    }
+  }
+  await tab.locator("#value").focus();
+  await tab.keyboard.press("End");
+  for (const action of ["run", "copy"]) {
+    await tab.keyboard.press("Tab");
+    await tab.keyboard.press("Enter");
+    assert.equal((await tab.evaluate(() => window.lastMessage)).action, action);
+  }
 }
 
 async function verifyKeyboard(tab, view, bundle) {

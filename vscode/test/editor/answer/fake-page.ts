@@ -70,8 +70,9 @@ class Element {
   addEventListener(name: string, run: (event: object) => void) {
     this.listeners.set(name, run);
   }
-  closest(tag: string): Node | null {
-    return this.tag === tag ? this : (this.parent?.closest(tag) ?? null);
+  closest(selector: string): Node | null {
+    const found = selector === "[hidden]" ? this.hidden : this.tag === selector;
+    return found ? this : (this.parent?.closest(selector) ?? null);
   }
   all(tag: string): Node[] {
     return this.children.flatMap((child) =>
@@ -95,7 +96,7 @@ class Element {
 function bodyOf(html: string) {
   const body = new Element("body");
   let inside = body;
-  const still = html.slice(html.indexOf("<main>"), html.indexOf("<script"));
+  const still = html.slice(html.indexOf("<main"), html.indexOf("<script"));
   for (const [, closes, tag, attributes, text] of still.matchAll(
     /<(\/?)([a-z][a-z0-9]*)([^>]*)>|([^<]+)/g,
   )) {

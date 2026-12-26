@@ -10,9 +10,8 @@ type ResultText = {
   // What kind of value it is, and how much of it.
   type: string;
   text: string;
-  empty: boolean;
-  // How much of it is not there.
-  cut: string;
+  // That there is no text, or how much of it is not there.
+  note: string;
 };
 
 const linesOf = (text: string) => text.split("\n").length;
@@ -51,27 +50,22 @@ export function resultText(value: unknown): ResultText {
   const whole = wholeText(value);
   const lines = whole.split("\n");
   let text = lines.slice(0, maxLines).join("\n");
-  let cut = "";
+  let note = whole ? "" : t("This text is empty.");
   if (text.length > maxLength) {
     // Never half an emoji.
     text = text.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, "");
-    cut = countText(
+    note = countText(
       whole.length - text.length,
       "Cut here. {0} more character.",
       "Cut here. {0} more characters.",
     );
   } else if (lines.length > maxLines)
-    cut = countText(
+    note = countText(
       lines.length - maxLines,
       "Cut here. {0} more line.",
       "Cut here. {0} more lines.",
     );
-  return {
-    type: typeOf(value).join(" · "),
-    text,
-    empty: whole === "",
-    cut,
-  };
+  return { type: typeOf(value).join(" · "), text, note };
 }
 
 // Home Assistant does not run this one again by itself.

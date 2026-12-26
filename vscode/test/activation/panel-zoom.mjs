@@ -111,9 +111,11 @@ function inspect(highContrast) {
     Math.min(a.right, b.right) - Math.max(a.left, b.left) < 2 ||
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 4;
   // Text that is cut off stays inside its box, whatever its own size says.
-  const whole = texts.filter(
-    ({ parent }) => getComputedStyle(parent).overflowX === "visible",
-  );
+  const isWhole = (node) =>
+    !node ||
+    (getComputedStyle(node).overflowX === "visible" &&
+      isWhole(node.parentElement));
+  const whole = texts.filter(({ parent }) => isWhole(parent));
   whole.forEach((one, i) => {
     for (const other of whole.slice(i + 1))
       if (one.lines.some((a) => other.lines.some((b) => !apart(a, b))))

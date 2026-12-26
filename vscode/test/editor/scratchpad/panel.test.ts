@@ -38,6 +38,11 @@ test("the result shows its value, its type and what it listens to", async (t) =>
   assert.equal(h.questions.at(-1)!.template, "{{ 5 }}");
   let view = await answer(h, 5);
   assert.equal(view.status, "Live");
+  assert.match(view.from, /^From \d/);
+  // "Live" says enough, and who wants to can still run it.
+  assert.equal(view.say, "");
+  assert.equal(view.canRun, true);
+  assert.equal(view.byHand, false);
   assert.equal(view.result?.type, "Number");
   assert.equal(view.result?.text, "5");
   assert.deepEqual(view.result?.listens, ["Entities · light.hall"]);
@@ -49,7 +54,8 @@ test("the result shows its value, its type and what it listens to", async (t) =>
   assert.equal(view.result?.type, "Nothing");
   assert.equal(view.result?.text, "None");
   view = await answer(h, "");
-  assert.equal(view.result?.empty, true);
+  assert.equal(view.result?.text, "");
+  assert.equal(view.result?.note, "This text is empty.");
   assert.equal(running(h), 1);
 });
 
@@ -71,7 +77,7 @@ test("a home that changes all the time draws calmly and is not read aloud", asyn
   );
 });
 
-test("a mistake is above the last good result, which says it is older", async (t) => {
+test("a mistake leaves the last good result, which says it is older", async (t) => {
   const h = await opened(t, "{{ 5 }}");
   await answer(h, 5);
   await h.write(h.active, "{{ 5 ");
@@ -84,7 +90,8 @@ test("a mistake is above the last good result, which says it is older", async (t
   assert.match(view.mistake, /unexpected end/);
   assert.equal(view.result?.text, "5");
   assert.equal(view.result?.old, true);
-  assert.match(view.result.from, /From before/);
+  assert.match(view.from, /^From before/);
+  assert.match(view.say, /from before this mistake/);
   assert.equal(running(h), 1);
 });
 
@@ -110,7 +117,7 @@ test("everything in a home runs less often, and says so", async (t) => {
   const view = await answer(h, 900, { all: true });
   assert.equal(view.status, "Once a minute");
   assert.match(view.say, /listens to everything/);
-  assert.equal(view.canRun, true);
+  assert.equal(view.byHand, true);
 });
 
 test("a template that listens to nothing is not called live", async (t) => {
@@ -118,6 +125,9 @@ test("a template that listens to nothing is not called live", async (t) => {
   const view = await answer(h, 2, { entities: [] });
   assert.match(view.status, /^Ran at/);
   assert.match(view.say, /listens to nothing/);
+  assert.equal(view.byHand, true);
+  // The status has the time already.
+  assert.equal(view.from, "");
   assert.deepEqual(view.result?.listens, ["Nothing in your home"]);
 });
 
@@ -135,8 +145,12 @@ test("with live feedback off it only runs when somebody asks", async (t) => {
   let view = await h.view();
   assert.equal(view.result?.old, true);
   assert.match(view.say, /Run Now/);
+  assert.equal(view.byHand, true);
+  assert.equal(view.status, "");
+  assert.match(view.from, /^From before/);
   await h.send({ action: "run" });
   view = await answer(h, 2);
+  assert.match(view.status, /^Ran at/);
   assert.equal(h.questions.length, 2);
   assert.equal(view.result?.old, false);
   assert.equal(running(h), 0);
@@ -157,6 +171,7 @@ test("without a connection writing goes on and the result stays", async (t) => {
   assert.match(view.say, /Home is not connected/);
   assert.equal(view.help, "Try Again");
   assert.equal(view.canRun, false);
+  assert.equal(view.byHand, false);
   assert.equal(view.result?.text, "5");
   assert.equal(view.result?.old, true);
 
@@ -175,7 +190,6 @@ test("another home clears the result, and an answer of the old one is too late",
   await h.connect(h.makeRemote("Cabin"));
   old.emit({ result: "private", listeners: listeners() });
   const view = await h.view();
-  assert.equal(view.home, "Cabin");
   assert.equal(view.result, undefined);
   assert.equal(view.samples.text, "");
   assert.equal(h.active.text, "{{ 5 }}");
@@ -221,6 +235,9 @@ test("a name without a value leads to where it is filled in", async (t) => {
   let view = await h.view();
   assert.match(view.say, /“trigger” has no value/);
   assert.equal(view.fill, "Fill In trigger");
+  assert.equal(view.main, "fill");
+  assert.equal(view.canRun, true);
+  assert.equal(view.byHand, false);
   h.panels[0].views.length = 0;
   await h.send({ action: "fill" });
   await h.pass(1000);
@@ -235,7 +252,6 @@ test("a name without a value leads to where it is filled in", async (t) => {
   });
   view = await answer(h, "on");
   assert.equal(view.samples.title, "Sample Values (1)");
-  assert.match(view.result!.samples, /States and the time are those of now/);
   assert.deepEqual(h.scratchpad.sourceOf(h.active as never).samples, {
     trigger: { to_state: "on" },
   });
@@ -257,7 +273,7 @@ test("a long result is cut with a count, and copied whole", async (t) => {
   const lines = Array.from({ length: 10_000 }, (_, i) => "日本 " + i);
   const view = await answer(h, lines.join("\n"));
   assert.equal(view.result?.text.split("\n").length, 500);
-  assert.equal(view.result?.cut, "Cut here. 9,500 more lines.");
+  assert.equal(view.result?.note, "Cut here. 9,500 more lines.");
   await h.send({ action: "copy" });
   assert.equal(h.clipboard, lines.join("\n"));
 });
@@ -302,12 +318,12 @@ test("the page shows a result as text, and keeps the focus where it is", async (
   fill.focus();
   page.receive(await answer(h, "<img src=x onerror=alert(1)>\n  b"));
   // The button that had it is gone, so it goes to the top.
-  assert.equal(focus(), page.get("heading"));
+  assert.equal(focus(), page.get("page"));
   assert.equal(
-    page.get("value").textContent,
+    page.get("text").textContent,
     "<img src=x onerror=alert(1)>\n  b",
   );
-  assert.deepEqual(page.get("value").all("*"), []);
+  assert.deepEqual(page.get("text").all("*"), []);
   assert.equal(page.get("listening").hidden, false);
 
   // Without knowing what it listens to, there is nothing to say about it.
@@ -316,14 +332,19 @@ test("the page shows a result as text, and keeps the focus where it is", async (
   assert.equal(page.get("listening").hidden, true);
 
   page.receive(await answer(h, ""));
-  assert.equal(page.get("nothing").hidden, false);
+  assert.equal(page.get("note").textContent, "This text is empty.");
+  page.get("value").focus();
   await h.write(h.active, " ");
   await h.pass(600);
   page.receive(await h.view());
   assert.equal(page.get("blank").hidden, false);
   assert.equal(page.get("result").hidden, true);
+  assert.equal(focus(), page.get("page"));
   assert.equal(page.get("ghost").getAttribute("aria-hidden"), "true");
+  assert.equal(page.get("run").hidden, false);
   assert.equal(page.get("run").getAttribute("aria-disabled"), "true");
+  assert.equal(page.get("copy").getAttribute("aria-disabled"), "true");
+  assert.equal(page.get("type").textContent, "");
   // Only the word for how it goes is read aloud, never a result.
   assert.equal(scratchPage("Home").match(/role="status"/g)?.length, 1);
 });
@@ -344,12 +365,14 @@ test("what somebody types in the sample values is not written over", async (t) =
     home: "Home",
     heading: "",
     status: "",
+    from: "",
     say: "",
     mistake: "",
     fill: "",
     help: "",
     blank: true,
     canRun: false,
+    byHand: false,
     goto: false,
     samples,
   };
@@ -372,14 +395,60 @@ test("what somebody types in the sample values is not written over", async (t) =
   assert.deepEqual(page.sent.at(-1), sent);
 });
 
-test("the page follows the name of the home without asking again", async (t) => {
+test("the page names the home only when there are more", async (t) => {
   t.after(() => knowSavedHomes([]));
+  const home = { home: "https://home.test/", chosenName: "Cabin" };
+  knowSavedHomes([home]);
   const h = await opened(t, "{{ 5 }}");
-  assert.equal((await answer(h, 5)).home, "Home");
+  assert.equal((await answer(h, 5)).home, "");
   const asked = h.questions.length;
-  knowSavedHomes([{ home: "https://home.test/", chosenName: "Cabin" }]);
+
+  // The page follows the names without asking again.
+  knowSavedHomes([home, { home: "https://other.test/", name: "Boat" }]);
   const view = await h.view();
   assert.equal(view.home, "Cabin");
   assert.equal(view.result?.text, "5");
   assert.equal(h.questions.length, asked);
+});
+
+test("no answer can be asked for again", async (t) => {
+  const h = await opened(t, "{{ 5 }}");
+  const remote = h.makeRemote();
+  remote.client.subscribe = async () => {
+    throw Object.assign(new Error("too late"), { code: "timeout" });
+  };
+  await h.connect(remote);
+  const view = await h.view();
+  assert.equal(view.status, "No answer");
+  assert.equal(view.byHand, true);
+});
+
+test("Run Now is always there once, and keeps the focus", async (t) => {
+  const h = await opened(t, "{{ 5 }}");
+  const page = fakePage(scratchPage("Home"));
+  const quiet = page.get("run");
+  const clear = page.get("run-by-hand");
+  page.receive(await answer(h, 5));
+  assert.deepEqual([quiet.hidden, clear.hidden], [false, true]);
+  assert.equal(quiet.getAttribute("aria-label"), "Run Now");
+  assert.equal(quiet.getAttribute("title"), "Run Now");
+  assert.equal(quiet.getAttribute("aria-disabled"), null);
+
+  quiet.focus();
+  page.receive(await answer(h, 5, { all: true }));
+  assert.deepEqual([quiet.hidden, clear.hidden], [true, false]);
+  assert.equal(focus(), clear);
+  page.receive(await answer(h, 5));
+  assert.deepEqual([quiet.hidden, clear.hidden], [false, true]);
+  assert.equal(focus(), quiet);
+});
+
+test("without a home, an empty page says what is in the way", async (t) => {
+  const h = await opened(t, " ");
+  assert.equal((await h.view()).blank, true);
+  await h.connect(undefined);
+  const view = await h.view();
+  assert.equal(view.blank, false);
+  assert.equal(view.mood, undefined);
+  assert.equal(view.main, "help");
 });
