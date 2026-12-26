@@ -11,6 +11,7 @@ type NameHint = {
 
 type Registry = {
   lookup(kind: TargetKind, id: string): Pick<Target, "name"> | undefined;
+  placeOfNamesake(kind: TargetKind, id: string): string | undefined;
 };
 
 const longest = 40;
@@ -29,7 +30,8 @@ function shortName(name: string) {
 }
 
 // The names of what these references are about, where the ID does not tell, and
-// how many entities the step gets to there.
+// how many entities the step gets to there. With ten lights called "Ceiling",
+// the name says little without the room it is in.
 export function nameHints(
   text: string,
   references: TargetReference[],
@@ -40,9 +42,11 @@ export function nameHints(
   for (const reference of references) {
     const { kind, id, end } = reference;
     const name = registry.lookup(kind, id)?.name;
+    const place = registry.placeOfNamesake(kind, id);
     const reached = count?.(reference);
     const label = [
       name && !saysName(id, name) && shortName(name),
+      place && !saysName(id + " " + name, place) && shortName(place),
       reached && countWords(reached),
     ]
       .filter(Boolean)

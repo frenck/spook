@@ -54,10 +54,12 @@ export async function members(
     const entities = await data.entities();
     const choices = stateMembers(path, entities);
     if (path.length !== 2) return choices;
+    const registry = await data.targets().catch(() => undefined);
     const byId = new Map(entities.map((e) => [e.id, e]));
     return choices.map((choice) => {
       const id = domain + "." + choice.name;
-      return { ...choice, card: targetCard("entity", { id }, byId.get(id)) };
+      const target = registry?.lookup("entity", id) ?? { id };
+      return { ...choice, card: targetCard("entity", target, byId.get(id)) };
     });
   }
   if (source.templateEntity) {

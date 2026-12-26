@@ -31,6 +31,19 @@ test("a hover answers first, then says why, and ends with the details", () => {
   assert.match(rest.at(-1)!, /Live check/);
 });
 
+test("an entity says where it is and which labels it has", () => {
+  const { value } = cardMarkdown(
+    targetCard("entity", {
+      id: "light.hue_7",
+      name: "Ceiling",
+      detail: "Hue lamp · Kitchen",
+      labelNames: ["Night light", "Guests"],
+    }),
+  );
+  assert.match(value, /\$\(location\) Hue lamp · Kitchen/);
+  assert.match(value, /\$\(tag\) Night light, Guests/);
+});
+
 test("an entity asks its own question first, only where the home can answer", () => {
   const [entity] = entityCatalog([
     {

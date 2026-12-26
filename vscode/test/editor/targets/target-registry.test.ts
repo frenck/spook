@@ -272,3 +272,57 @@ test("a target reaches what Home Assistant gives it, not everything in it", () =
     undefined,
   );
 });
+
+test("only a name that more of them have needs a place to tell them apart", () => {
+  const registry = targetRegistry({
+    entities: [
+      { id: "light.hue_1", name: "Ceiling", device_id: "kitchen_lamp" },
+      { id: "light.hue_2", name: "Ceiling", area_id: "attic" },
+      { id: "light.hue_3", name: "Ceiling", device_id: "loose" },
+      { id: "light.hue_4", name: "Ceiling" },
+      { id: "light.desk", name: "Desk", area_id: "attic" },
+      { id: "light.old", name: "Desk", area_id: "kitchen", disabled: true },
+      { id: "light.nameless", area_id: "attic" },
+    ],
+    devices: [
+      { id: "kitchen_lamp", name: "Lamp", area_id: "kitchen" },
+      { id: "loose", name: "Lamp" },
+    ],
+    areas: [
+      { id: "kitchen", name: "Kitchen" },
+      { id: "attic", name: "Attic" },
+    ],
+  });
+  const place = (id: string) => registry.placeOfNamesake("entity", id);
+  assert.equal(place("light.hue_1"), "Kitchen");
+  assert.equal(place("light.hue_2"), "Attic");
+  assert.equal(place("light.hue_3"), "Lamp");
+  assert.equal(place("light.hue_4"), undefined);
+  assert.equal(place("light.desk"), undefined);
+  assert.equal(place("light.nameless"), undefined);
+  assert.equal(place("light.gone"), undefined);
+  assert.equal(registry.placeOfNamesake("device", "kitchen_lamp"), "Kitchen");
+  assert.equal(registry.placeOfNamesake("area", "kitchen"), undefined);
+});
+
+test("an entity has its own labels, and those of its device and its area", () => {
+  const registry = targetRegistry({
+    entities: [
+      { id: "light.lamp", device_id: "lamp", labels: ["night"] },
+      { id: "light.plain" },
+    ],
+    devices: [{ id: "lamp", area_id: "attic", labels: ["night", "guests"] }],
+    areas: [{ id: "attic", labels: ["upstairs"] }],
+    labels: [
+      { id: "night", name: "Night light" },
+      { id: "guests", name: "Guests" },
+      { id: "upstairs" },
+    ],
+  });
+  assert.deepEqual(registry.lookup("entity", "light.lamp")?.labelNames, [
+    "Night light",
+    "Guests",
+    "upstairs",
+  ]);
+  assert.equal(registry.lookup("entity", "light.plain")?.labelNames, undefined);
+});

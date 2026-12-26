@@ -181,6 +181,31 @@ async function screenshots(language) {
       writeFileSync(file, text);
       await act("automation", "reload");
     });
+    // The hallway is a room on a floor, like in a real home.
+    await withSocket(home.url, home.token, async (command) => {
+      const { floor_id } = await command("config/floor_registry/create", {
+        name: name("floor.ground_floor"),
+      });
+      for (const { area_id } of await command("config/area_registry/list"))
+        await command("config/area_registry/update", { area_id, floor_id });
+      const { area_id } = await command("config/area_registry/create", {
+        name: hallway,
+        floor_id,
+      });
+      const { label_id } = await command("config/label_registry/create", {
+        name: name("label.night_light.name"),
+      });
+      for (const [entity_id, labels] of [
+        ["light.hallway", [label_id]],
+        ["input_boolean.hallway_motion", []],
+        ["input_number.hallway_lux", []],
+      ])
+        await command("config/entity_registry/update", {
+          entity_id,
+          area_id,
+          labels,
+        });
+    });
     // One real run, from a motion event at 12 lx, for the recorded run.
     const motion = await hallwayHome(home);
     try {

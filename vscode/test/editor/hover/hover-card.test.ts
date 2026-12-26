@@ -32,7 +32,7 @@ test("entity cards use the home's icon, value and limits without repeating the d
   assert.equal(card.title, "Hallway");
   assert.equal(card.value, "0 lx");
   assert.equal(card.icon, "mdi:brightness-5");
-  assert.equal(card.limits, "0–100 lx · Step 0.5");
+  assert.equal(card.limits, "0–100 lx · In steps of 0.5");
   assert.equal(card.location, "Upstairs");
   assert.equal(card.changed, "2026-01-02T03:04:05Z");
 });

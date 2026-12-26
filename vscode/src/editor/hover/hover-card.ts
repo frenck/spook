@@ -30,6 +30,7 @@ export type HoverCard = {
   id?: string;
   icon?: string;
   location?: string;
+  labels?: string;
   colors?: { label: string; color: string }[];
   limits?: string;
   changed?: string;
@@ -216,7 +217,7 @@ export function targetCard(
     bounds &&
     [
       [bounds.min + "–" + bounds.max, entity?.unit].filter(Boolean).join(" "),
-      bounds.step && t("Step {0}", bounds.step),
+      bounds.step && t("In steps of {0}", bounds.step),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -231,6 +232,7 @@ export function targetCard(
     limits,
     id: title === target.id ? undefined : target.id,
     location: location || undefined,
+    labels: target.labelNames?.join(", "),
     changed: entity?.changed,
     updated: entity?.updated,
     facts: entity && !target.disabled ? entityFacts(entity) : undefined,

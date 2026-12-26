@@ -154,6 +154,49 @@ test("entity search includes aliases, friendly names and inherited locations, wi
   assert.equal(await describe(data, position, "light.unknown"), undefined);
 });
 
+test("an entity to choose shows its device, area, floor and labels", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_states")
+          return [
+            {
+              entity_id: "light.hue_7",
+              state: "on",
+              attributes: { friendly_name: "Ceiling" },
+            },
+          ] as T;
+        return {
+          entities: [
+            { id: "light.hue_7", device_id: "lamp", labels: ["night"] },
+          ],
+          devices: [{ id: "lamp", name: "Hue lamp", area_id: "kitchen" }],
+          areas: [{ id: "kitchen", name: "Kitchen", floor_id: "ground" }],
+          floors: [{ id: "ground", name: "Ground floor" }],
+          labels: [{ id: "night", name: "Night light" }],
+        } as T;
+      },
+    },
+    ["target.registry"],
+  );
+  const [item] = await targetItems(data, "entity", "");
+  assert.equal(
+    item.entityPreview?.label.description,
+    "Kitchen · Ceiling · Ground floor",
+  );
+  assert.deepEqual(item.entityPreview?.card(), {
+    kind: "entity",
+    title: "Ceiling",
+    value: "on",
+    facts: [
+      { label: "Device", value: "Hue lamp" },
+      { label: "Area", value: "Kitchen" },
+      { label: "Floor", value: "Ground floor" },
+    ],
+    labels: "Night light",
+  });
+});
+
 test("concurrent lookups share a snapshot, invalidated on registry events", async () => {
   const { data, requests } = home();
   const events = new Map<unknown, (event: unknown) => void>();

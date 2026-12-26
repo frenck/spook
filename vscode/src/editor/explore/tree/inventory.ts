@@ -35,6 +35,7 @@ export type Leaf = {
   floor?: string;
   floorName?: string;
   labels: string[];
+  labelNames?: string[];
   integrations?: string[];
   domainTitles?: DomainTitles;
 };
@@ -151,6 +152,7 @@ export function inventory(
       hidden: target?.hidden,
       source: definitionSource(id, integrations),
       detail: target?.detail,
+      labelNames: target?.labelNames,
       labels: [],
       ...registry?.membership("entity", id),
     };

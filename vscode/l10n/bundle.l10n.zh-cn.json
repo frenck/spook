@@ -2074,6 +2074,7 @@
   "In round {0}:": "第 {0} 轮：",
   "In round {0}: {1}": "第 {0} 轮：{1}",
   "In rounds {0} to {1}, the same every time:": "第 {0} 到第 {1} 轮，每次都相同：",
+  "In steps of {0}": "步长 {0}",
   "In the YAML Now ↔ In Your Scratch": "YAML 中的当前内容 ↔ 你的便笺",
   "In this home": "此家庭中",
   "In your home by now: {0}.": "现已在你的家庭中：{0}。",

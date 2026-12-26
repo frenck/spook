@@ -2074,6 +2074,7 @@
   "In round {0}:": "{0} 回目:",
   "In round {0}: {1}": "{0} 回目: {1}",
   "In rounds {0} to {1}, the same every time:": "{0} 回目から {1} 回目まで、毎回同じ:",
+  "In steps of {0}": "{0}刻み",
   "In the YAML Now ↔ In Your Scratch": "現在の YAML ↔ 自分のメモ",
   "In this home": "このホーム",
   "In your home by now: {0}.": "現在はホームにあります: {0}。",

@@ -72,7 +72,7 @@ test("loop and assignment locals expire at the end of their Jinja scope", async 
   assert.deepEqual([...after.position.locals!.keys()], ["room"]);
 });
 
-test("live entity cards use a section-relative cursor and no other home data", async () => {
+test("live entity cards use a section-relative cursor and read the states once", async () => {
   let reads = 0;
   const source: CompletionSource = {
     text: 'sequence:\n  - stop: "{{ states.light.desk }}"',
@@ -84,7 +84,8 @@ test("live entity cards use a section-relative cursor and no other home data", a
         reads++;
         return [{ id: "light.desk", state: "on", name: "Desk lamp" }];
       },
-    } as HomeData,
+      targets: async () => undefined,
+    } as Partial<HomeData> as HomeData,
   };
   const path = ["states", "light"];
   const choices = await members(source, source.text.indexOf("desk"), path);
@@ -129,4 +130,22 @@ test("trigger attribute suggestions are tied to the explicit trigger sources", a
     ["brightness"],
   );
   assert.match(choices[0].description, /light\.desk/);
+});
+
+test("an entity after its domain shows where it is", async () => {
+  const id = "light.hue_7";
+  const data = {
+    entities: async () => [{ id, name: "Ceiling", state: "on" }],
+    targets: async () => ({
+      lookup: () => ({ id, detail: "Kitchen", labelNames: ["Night light"] }),
+    }),
+  } as unknown as HomeData;
+  const { text, position } = expression('message: "{{ states.light.⌖ }}"');
+  const path = ["states", "light"];
+  const source = { text, data } as CompletionSource;
+  const [member] = await members(source, position!.start, path);
+  const card = memberCard(path, member);
+  assert.equal(card.title, "Ceiling");
+  assert.equal(card.location, "Kitchen");
+  assert.equal(card.labels, "Night light");
 });

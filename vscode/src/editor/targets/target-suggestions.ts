@@ -214,7 +214,7 @@ export async function targetItems(
               description: compact(context || place?.device || reading, 90),
             },
             card: () => {
-              const { title, value } = targetCard(
+              const { title, value, labels } = targetCard(
                 kind,
                 target ?? { id: state.id },
                 state,
@@ -226,7 +226,7 @@ export async function targetItems(
                 facts.push({ label: t("Area"), value: place.area });
               if (place?.floor)
                 facts.push({ label: t("Floor"), value: place.floor });
-              return { kind, title, value, facts };
+              return { kind, title, value, facts, labels };
             },
           },
       kind: "entity",

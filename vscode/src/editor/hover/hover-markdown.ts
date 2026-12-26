@@ -64,6 +64,7 @@ export function cardMarkdown(card: HoverCard, image?: string) {
       .appendText(compact(fact.value, 110));
     separator = "  \n";
   }
+  row("$(tag) ", card.labels);
   row("$(settings) ", card.limits);
   for (const [label, stamp] of [
     [t("Changed"), card.changed],

@@ -9,6 +9,8 @@ export type Target = {
   icon?: string;
   level?: number;
   detail?: string;
+  // Its own labels, and those of the device and the area it is in.
+  labelNames?: string[];
   search: string;
   disabled?: boolean;
   hidden?: boolean;
@@ -141,6 +143,7 @@ export function targetRegistry(raw: unknown) {
       if (path.length) target.detail = path.join(" · ");
 
       const words = new Set<string>();
+      const labels = new Set<string>();
       const domain = kind === "entity" ? target.id.split(".")[0] : undefined;
       for (const member of [entry, ...parents]) {
         if (domain) {
@@ -158,13 +161,26 @@ export function targetRegistry(raw: unknown) {
             label.domains.add(domain);
             (label.members ??= new Set()).add(target.id);
           }
+          labels.add(label.target.name ?? id);
           words.add(id);
           if (label.target.name) words.add(label.target.name);
         }
       }
+      if (labels.size) target.labelNames = [...labels];
       target.search = [...words].join(" ");
     }
   }
+
+  // How many entities, or devices, go by the same name.
+  function countNames(kind: "entity" | "device") {
+    const counts = new Map<string, number>();
+    for (const { target } of registry[kind].values()) {
+      const { name, disabled } = target;
+      if (name && !disabled) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return counts;
+  }
+  let names: Record<"entity" | "device", Map<string, number>> | undefined;
 
   const reached = targetReach(registry);
   const complete = [
@@ -220,6 +236,16 @@ export function targetRegistry(raw: unknown) {
         area: area?.target.name ?? area?.target.id,
         floor: floor?.target.name ?? floor?.target.id,
       };
+    },
+    // Where it is, when its name alone does not tell which one it is.
+    placeOfNamesake(kind: TargetKind, id: string) {
+      if (kind !== "entity" && kind !== "device") return;
+      const entry = registry[kind].get(id);
+      if (!entry?.target.name) return;
+      names ??= { entity: countNames("entity"), device: countNames("device") };
+      if ((names[kind].get(entry.target.name) ?? 0) < 2) return;
+      const { device, area, floor } = location(kind, entry);
+      return (area ?? device ?? floor)?.target.name;
     },
     membership(kind: TargetKind, id: string) {
       const entry = registry[kind].get(id);
