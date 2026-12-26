@@ -6320,6 +6320,13 @@
                     "description": "À quoi sert le tag, ou où il se trouve. Utilisez null en YAML pour la vider."
                 }
             }
+        },
+        "find_weather_window": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                }
+            }
         }
     },
     "conditions": {
@@ -6430,6 +6437,109 @@
                 "within": {
                     "name": "Utilisée dans les",
                     "description": "Ne compter qu'une session qui a reçu un nouveau jeton d'accès aussi récemment. Un navigateur ou une application en reçoit un quand il se connecte, ou quand il en a besoin parce que le dernier a expiré, une demi-heure après sa remise. Utilisez donc une heure ou plus. Un tableau de bord simplement ouvert peut rester bien plus longtemps sans. Une session sans utilisation enregistrée ne compte pas."
+                }
+            }
+        },
+        "thunder_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "weather_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                }
+            }
+        },
+        "temperature_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                }
+            }
+        },
+        "uv_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "rain_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "snow_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "wind_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                }
+            }
+        },
+        "dry_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                }
+            }
+        },
+        "value_history": {
+            "fields": {
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "was": {
+            "fields": {
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "time_spent": {
+            "fields": {
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "how_often": {
+            "fields": {
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "last_time": {
+            "fields": {
+                "behavior": {
+                    "name": "Comportement"
                 }
             }
         }
@@ -6754,6 +6864,89 @@
                 "person": {
                     "name": "Personnes",
                     "description": "Ne se déclencher que lorsque l'une de ces personnes se connecte. Laissez vide pour tout le monde. Une personne doit avoir un compte utilisateur associé, sans quoi il n'y a rien à comparer."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Pluie attendue",
+            "description": "Se déclenche lorsque les prévisions annoncent une précipitation durant la période concernée. Sans limite, toute annonce de précipitaion est prise en compte. Le terme « précipitation » englobe pluie, neige et grêle.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportement",
+                    "description": "Se déclenche pour chaque entité météorologique, soit pour la première ou une seule fois pour toutes."
+                },
+                "window": {
+                    "name": "Quand"
+                }
+            }
+        },
+        "snow_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "temperature_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "dry_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "thunder_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "uv_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "wind_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
+                }
+            }
+        },
+        "weather_expected": {
+            "fields": {
+                "window": {
+                    "name": "Quand"
+                },
+                "behavior": {
+                    "name": "Comportement"
                 }
             }
         }
