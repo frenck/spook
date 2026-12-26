@@ -36,6 +36,7 @@ const standIns = {
       session.again = options?.again;
       return session.picked ?? session.current;
     },
+    offer: (remote) => session.offers.push(remote.home),
     start() {
       session.display = display;
       display(session.current);
@@ -53,6 +54,16 @@ const standIns = {
   newCommand: nothing,
   noneFound: (...said) => ["none", ...said].join(" "),
   openConfigurationFolder: (_, remote) => session.opened.push(remote.home),
+  firstFolder: () => ({
+    async open(remote) {
+      session.folders.push(remote.home);
+      return session.startsOver;
+    },
+    async goOn() {
+      await Promise.resolve();
+      return session.unfinished;
+    },
+  }),
   openHome: nothing,
   openHomeTab: (remote) => session.tabs.push(remote.home),
   recentDocuments: () => ({ list: () => [], pins: () => [] }),
@@ -130,6 +141,10 @@ type Item = QuickPickItem & { command?: string };
 function start(home = "https://home.example/", desktop = true, host = {}) {
   session.tabs = [];
   session.opened = [];
+  session.folders = [];
+  session.offers = [];
+  session.startsOver = false;
+  session.unfinished = false;
   session.live = [];
   session.welcome = [];
   session.tries = 0;
@@ -192,7 +207,7 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
 test("the selected home status opens connection actions and a live, repeatable identity and access report", async () => {
   const { status, click, requests, executed, signedOut } = start();
   assert.ok(status.visible);
-  assert.equal(status.text, "$(remote) Lake house");
+  assert.equal(status.text, "$(home) Lake house");
   assert.equal(status.command, "spook.connection");
   assert.match(
     status.tooltip,
@@ -373,7 +388,7 @@ test("no command gives the connection to another extension", async () => {
   assert.equal(session.tabs.length, 3);
 });
 
-test("only explicit Connect opens the home, once per concurrent selection, and never its folder", async () => {
+test("only explicit Connect opens the home and its folder, once per concurrent selection", async () => {
   start();
   session.display(undefined);
   session.display(session.current);
@@ -385,11 +400,39 @@ test("only explicit Connect opens the home, once per concurrent selection, and n
     commands.executeCommand("spook.connect"),
     commands.executeCommand("spook.connect"),
   ]);
-  assert.deepEqual(session.tabs, [session.current.home]);
+  const { home } = session.current;
+  assert.deepEqual(session.folders, [home]);
+  assert.deepEqual(session.offers, [home]);
+  assert.deepEqual(session.tabs, [home]);
   assert.deepEqual(session.opened, []);
 
   await commands.executeCommand("spook.openConfigurationFolder");
-  assert.deepEqual(session.opened, [session.current.home]);
+  assert.deepEqual(session.opened, [home]);
+});
+
+test("a window that starts over for the folder leaves the rest to the next one", async () => {
+  start();
+  session.startsOver = true;
+  await commands.executeCommand("spook.connect");
+  assert.deepEqual([...session.offers, ...session.tabs], []);
+});
+
+test("the window of a folder opens its home once, and offers what waited", async (t) => {
+  const home = "https://home.example/";
+  t.after(() => delete session.folder);
+  session.folder = {
+    home,
+    root: { scheme: "spook-config", authority: "Lake house" },
+  };
+  for (const unfinished of [true, false]) {
+    start(home);
+    session.unfinished = unfinished;
+    session.display(undefined);
+    session.display(session.current);
+    await setImmediate();
+    assert.deepEqual(session.offers, unfinished ? [home] : []);
+    assert.deepEqual(session.tabs, [home]);
+  }
 });
 
 test("the status bar says how the reconnecting goes, and trying again is one selection away", async () => {
@@ -426,10 +469,10 @@ test("the status bar says how the reconnecting goes, and trying again is one sel
 
   session.current = { ...remote, starting: true };
   session.display(session.current);
-  assert.equal(status.text, "$(remote) Lake house is starting");
+  assert.equal(status.text, "$(home) Lake house is starting");
   session.current.starting = false;
   session.display(session.current);
-  assert.equal(status.text, "$(remote) Lake house");
+  assert.equal(status.text, "$(home) Lake house");
   assert.equal(context("notAnswering"), false);
 });
 
@@ -525,11 +568,11 @@ test("another name for the home changes the status, also in a window of its fold
 
   // VS Code keeps the first name of such a window, so ours has to be there.
   knowSavedHomes([{ home, name: "Lake house", chosenName: "Cabin" }]);
-  assert.equal(status.text, "$(remote) Cabin");
+  assert.equal(status.text, "$(home) Cabin");
   assert.equal(status.visible, true);
 
   knowSavedHomes([{ home, name: "Lake house" }]);
-  assert.equal(status.text, "$(remote) Lake house");
+  assert.equal(status.text, "$(home) Lake house");
   assert.equal(status.visible, false);
 
   // A second home with the same name makes the address part of both.
@@ -537,7 +580,7 @@ test("another name for the home changes the status, also in a window of its fold
     { home, name: "Lake house" },
     { home: "https://second.example/", name: "Lake house" },
   ]);
-  assert.equal(status.text, "$(remote) Lake house (home.example)");
+  assert.equal(status.text, "$(home) Lake house (home.example)");
   assert.equal(status.visible, true);
   session.display(undefined, {
     home,
@@ -551,19 +594,6 @@ test("another name for the home changes the status, also in a window of its fold
   );
   knowSavedHomes([{ home, name: "Lake house" }]);
   assert.doesNotMatch(status.text, /home\.example/);
-});
-
-test("the browser opens with the folder of the home and stays closed on reconnect", (t) => {
-  t.after(() => delete session.folder);
-  const home = "https://home.example/";
-  session.folder = {
-    home,
-    root: { scheme: "spook-config", authority: "Lake house" },
-  };
-  start(home);
-  session.display(undefined);
-  session.display(session.current);
-  assert.deepEqual(session.tabs, [home]);
 });
 
 test("a browser has the place to rename a home in its menu, once it is signed in", async () => {

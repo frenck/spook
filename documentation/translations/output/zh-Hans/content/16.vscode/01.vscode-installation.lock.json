@@ -41,13 +41,15 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "dfd5ed5f160752ac",
-      "source": "4748e396f50d411c",
+      "hash": "112b1c53f28d60df",
+      "source": "bcc1c9ac5bd6dfa1",
       "glossary": {
+        "Home Assistant": "Home Assistant",
         "automation": "自动化",
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
+        "icon": "图标",
         "restart": "重启",
         "scene": "场景",
         "script": "脚本",

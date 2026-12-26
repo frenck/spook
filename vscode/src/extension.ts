@@ -20,6 +20,7 @@ import { ConnectionScreen } from "./connection/screen.ts";
 import type { Remote } from "./connection/session.ts";
 import { connectionStatus } from "./connection/status-bar.ts";
 import { welcomePage } from "./connection/welcome.ts";
+import { firstFolder } from "./editor/configuration-folder/first-folder.ts";
 import { studioSaveStatus } from "./editor/configuration-folder/save-status.ts";
 import { registerDocuments } from "./editor/documents.ts";
 import { editorAPI } from "./editor/drafts/api.ts";
@@ -94,7 +95,13 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   const { session, select, disconnect, startup } = connection;
   const current = () => session.current;
 
-  const { connect, selecting } = homeSelection(select, host.desktop, current);
+  const opening = firstFolder(context, current, () => documents.hasDrafts());
+  const { connect, selecting } = homeSelection(
+    connection,
+    host.desktop,
+    current,
+    opening.open,
+  );
   const welcome = welcomePage(context, host, connect);
   const terminal = registerHomeTerminal(context, host, current, startup);
   const mcp = registerMcp(context, current, host.mcpProxy);
@@ -131,9 +138,10 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
 
   // Opening the configuration folder restarts the extension host. Whoever opened
   // it had the home next to the editor before that.
-  function showAgain(remote: Remote) {
-    if (host.desktop && !selecting() && folder?.home === remote.home)
-      void openHomeTab(remote, current, true);
+  async function showAgain(remote: Remote) {
+    if (selecting() || folder?.home !== remote.home) return;
+    if (await opening.goOn(remote)) connection.offer(remote);
+    if (host.desktop) await openHomeTab(remote, current, true);
   }
   const screen = new ConnectionScreen({
     folder,
@@ -141,7 +149,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     updateDetails,
     updateWelcome: welcome.update,
     updateDocuments: documents.updateLiveHome,
-    arrived: showAgain,
+    arrived: (remote) => void showAgain(remote),
     changeHome(remote) {
       terminal?.refresh(remote);
       mcp.update(remote);

@@ -41,13 +41,15 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "4e2742e9bdc26dad",
-      "source": "4748e396f50d411c",
+      "hash": "c67b2cc1a87367f6",
+      "source": "bcc1c9ac5bd6dfa1",
       "glossary": {
+        "Home Assistant": "Home Assistant",
         "automation": "Automation",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
         "device": "Gerät",
+        "icon": "Symbol",
         "restart": "neu starten",
         "scene": "Szene",
         "script": "Skript"

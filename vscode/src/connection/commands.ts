@@ -17,11 +17,14 @@ import type { Remote } from "./session.ts";
 
 type Current = () => Remote | undefined;
 
-// A person selected Connect. On a desktop, the home opens next to the editor.
+// A person selected Connect. That opens the home: its folder in a window
+// without one, and on a desktop its dashboards next to the editor.
 export function homeSelection(
-  select: ConnectionController["select"],
+  { select, offer }: Pick<ConnectionController, "select" | "offer">,
   desktop: boolean,
   current: Current,
+  // Says whether the window starts over, and then the new one goes on.
+  openFolder: (remote: Remote) => Promise<boolean>,
 ) {
   let selecting = false;
 
@@ -30,10 +33,16 @@ export function homeSelection(
     // the workspace, and an unanswered new-window offer must not block a switch.
     if (selecting) return;
     selecting = true;
-    const remote = await select(requested, { again: connect }).finally(() => {
+    const remote = await select(requested, {
+      again: connect,
+      quiet: true,
+    }).finally(() => {
       selecting = false;
     });
-    if (remote && desktop) await openHomeTab(remote, current, true);
+    if (!remote || (await openFolder(remote))) return remote;
+
+    offer(remote);
+    if (desktop) await openHomeTab(remote, current, true);
     return remote;
   }
 

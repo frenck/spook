@@ -41,13 +41,15 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "c6ff9e0a959d73cb",
-      "source": "4748e396f50d411c",
+      "hash": "0bf1bd2ebda02ba3",
+      "source": "bcc1c9ac5bd6dfa1",
       "glossary": {
+        "Home Assistant": "Home Assistant",
         "automation": "automatización",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "icon": "icono",
         "restart": "reiniciar",
         "scene": "escena",
         "script": "script",

@@ -103,6 +103,12 @@ test("a window with only the configuration folder of a home is for that home", (
   workspace.workspaceFolders = [{ uri: root }];
   workspace.workspaceFile = root;
   assert.equal(workspaceHome(context), undefined);
+
+  // The window got the folder after it had something open.
+  workspace.workspaceFile = MockUri.parse(
+    "untitled:/1/Untitled.code-workspace",
+  );
+  assert.deepEqual(workspaceHome(context), { root, home: house });
 });
 
 test("the folder of drafts from an early version never picks a home", async (t) => {

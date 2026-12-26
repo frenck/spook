@@ -41,13 +41,15 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "f8752cfd61d57250",
-      "source": "4748e396f50d411c",
+      "hash": "881069dcfe7a76a0",
+      "source": "bcc1c9ac5bd6dfa1",
       "glossary": {
+        "Home Assistant": "Home Assistant",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "icon": "アイコン",
         "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",

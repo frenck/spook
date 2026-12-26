@@ -34,7 +34,6 @@ import {
   switchSession,
 } from "./opening.ts";
 import { endsSignIn, mayBeAnotherHome } from "./reasons.ts";
-import { offerRename } from "./rename-prompt.ts";
 import type { Remote, SessionWatch } from "./session.ts";
 import { offerSetup } from "./setup.ts";
 
@@ -43,6 +42,8 @@ export type Selection = {
   exact?: boolean;
   // Connects again the way it was asked for, with everything that comes after.
   again?: (home: Home) => unknown;
+  // What can wait is asked by whoever connects, as the window may start over.
+  quiet?: boolean;
 };
 
 type Steps = {
@@ -51,6 +52,8 @@ type Steps = {
   // The sign-in is saved now, and with it whether plain HTTP is allowed.
   saved(remote: Remote): Promise<void>;
   signInEnded(home: string, certain: boolean): void;
+  // The person has a moment for what can wait.
+  connected(remote: Remote): void;
   // Nothing is connecting by now.
   idle(): boolean;
   again(home: Home): unknown;
@@ -102,6 +105,7 @@ export class ConnectionAttempt {
   private login?: PendingLogin;
   private settingUp = false;
   private exact: boolean;
+  private readonly quiet: boolean;
 
   constructor(
     tools: ConnectionTools,
@@ -112,6 +116,7 @@ export class ConnectionAttempt {
     this.tools = tools;
     this.folder = folder;
     this.exact = !!selection.exact;
+    this.quiet = !!selection.quiet;
     this.again = selection.again ?? steps.again;
     this.steps = steps;
   }
@@ -278,7 +283,7 @@ export class ConnectionAttempt {
   }
 
   private async arrived(remote: Remote, access?: Access) {
-    const { host, session } = this.tools;
+    const { session } = this.tools;
     const { login } = this;
     const current = () => session.current === remote;
     if (!this.cancelled && current()) {
@@ -289,8 +294,7 @@ export class ConnectionAttempt {
         this.steps.notSaved(remote);
       }
       await this.steps.saved(remote);
-      void offerRename(remote.home, host, current);
-      host.connected?.(remote, current);
+      if (!this.quiet) this.steps.connected(remote);
     }
     return current() ? remote : undefined;
   }

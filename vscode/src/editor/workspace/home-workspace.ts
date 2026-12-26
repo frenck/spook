@@ -44,12 +44,15 @@ function configurationBindings(context: ExtensionContext) {
     .filter(({ uri }) => uri.startsWith(configurationScheme + "://"));
 }
 
-// The configuration folder that this window is for, when it has only that.
+// The configuration folder that this window is for, when it has only that. An
+// untitled workspace is what VS Code makes of a window that got it later.
 export function workspaceHome(
   context: ExtensionContext,
 ): HomeWorkspace | undefined {
   const folders = workspace.workspaceFolders;
-  if (folders?.length !== 1 || workspace.workspaceFile) return;
+  if (folders?.length !== 1) return;
+  if (workspace.workspaceFile && workspace.workspaceFile.scheme !== "untitled")
+    return;
   const root = folders[0].uri;
   if (root.scheme !== configurationScheme) return;
   const binding = configurationBindings(context).find(

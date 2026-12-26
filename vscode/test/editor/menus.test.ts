@@ -532,7 +532,7 @@ test("the home header opens the integrated browser on trusted desktop connection
   assert.match(button?.group ?? "", /^navigation/);
 });
 
-test("the remote indicator shows the name of the home and offers the connection menu", () => {
+test("the remote indicator shows the name of the home, and its menu always has Home Assistant", () => {
   const formatter = manifest.contributes.resourceLabelFormatters.find(
     (entry) => entry.scheme === "spook-config",
   );
@@ -546,7 +546,7 @@ test("the remote indicator shows the name of the home and offers the connection 
   assert.deepEqual(menus["statusBar/remoteIndicator"], [
     {
       command: "spook.remoteHome",
-      when: "spook.configurationFolder",
+      when: "!spook.folderIsLocal",
       group: "virtualfs_01_spook-config_connection",
     },
   ]);

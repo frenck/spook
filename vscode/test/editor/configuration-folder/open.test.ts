@@ -59,32 +59,58 @@ test("a folder that is open already is shown, and not added twice", async () => 
   assert.deepEqual([...h.added(), ...h.opened()], []);
 });
 
-test("what is open in this window is asked about first", async () => {
-  for (const choice of ["Open in New Window", "Open Here", undefined]) {
+test("what is open in an empty window stays there, with the folder next to it", async () => {
+  const { window, TabInputWebview } = vscode;
+  const tabs = (...all: object[]) => (window.tabGroups.all = [{ tabs: all }]);
+  const page = (viewType: string) =>
+    Object.assign(Object.create(TabInputWebview.prototype), { viewType });
+
+  const windows: [keeps: boolean, () => { drafts?: boolean } | void][] = [
+    [true, () => ({ drafts: true })],
+    [true, () => void tabs({ input: { uri: "notes.md" } })],
+    [true, () => void tabs({ input: page("someone.else") })],
+    [true, () => void tabs({ input: undefined, isDirty: true })],
+    [true, () => void (window.terminals = [{}])],
+    [
+      false,
+      () =>
+        void tabs(
+          { input: page("mainThreadWebview-spook.welcome") },
+          { input: undefined, label: "Welcome" },
+        ),
+    ],
+  ];
+  for (const [keeps, fill] of windows) {
     const h = start();
-    h.view.state.answer = (_: string, [, ...buttons]: any[]) =>
-      buttons.find(({ title }) => title === choice);
-    await h.open({ drafts: true });
-    assert.match(h.view.state.messages[0].rest[0].detail, /local drafts/);
-    assert.deepEqual(
-      h.opened().map(([, , options]: unknown[]) => options),
-      {
-        "Open in New Window": [{ forceNewWindow: true }],
-        "Open Here": [{ forceReuseWindow: true }],
-        none: [],
-      }[choice ?? "none"],
-    );
+    const options = fill() ?? {};
+    assert.equal(await h.open(options), true);
+    assert.equal(h.added().length, keeps ? 1 : 0);
+    assert.equal(h.opened().length, keeps ? 0 : 1);
+    assert.deepEqual(h.view.messages(), []);
   }
+});
+
+test("a workspace without folders keeps its file", async () => {
+  const h = start();
+  h.view.workspace.workspaceFile = vscode.Uri.parse(
+    "file:///home.code-workspace",
+  );
+  await h.open();
+  assert.equal(h.added().length, 1);
+  assert.deepEqual(h.opened(), []);
 });
 
 test("a browser says that somebody signs in once more", async () => {
   const h = start();
   vscode.env.uiKind = vscode.UIKind.Web;
   h.view.state.answer = (_: string, [, here]: unknown[]) => here;
-  await h.open();
+  await h.open({ drafts: true });
   vscode.env.uiKind = vscode.UIKind.Desktop;
   const [{ rest }] = h.view.state.messages;
-  assert.match(rest[0].detail, /sign in to Canal House once more/);
+  assert.match(
+    rest[0].detail,
+    /local drafts.*sign in to Canal House once more/s,
+  );
   assert.equal(rest.length, 2);
   assert.equal(h.opened().length, 1);
 });

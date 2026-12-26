@@ -21,6 +21,7 @@ import {
   plainHome,
   resumable,
 } from "./reconnect.ts";
+import { offerRename } from "./rename-prompt.ts";
 import { isStarting, type Remote, Session } from "./session.ts";
 import { startupHome } from "./startup.ts";
 
@@ -179,6 +180,7 @@ export class ConnectionController {
       },
       saved: (remote) => this.recallNetworkChoice(remote),
       signInEnded: this.signInEnded,
+      connected: this.offer,
       idle: () => !this.pending && !this.disposed,
       again: this.select,
     });
@@ -202,6 +204,13 @@ export class ConnectionController {
         void this.resume(dropped, false);
     });
     return this.pending;
+  };
+
+  // What a home still has to ask a person who just connected to it.
+  offer = (remote: Remote) => {
+    const current = () => this.session.current === remote;
+    void offerRename(remote.home, this.host, current);
+    this.host.connected?.(remote, current);
   };
 
   disconnect = (home?: string) => {

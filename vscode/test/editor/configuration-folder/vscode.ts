@@ -119,6 +119,8 @@ export const vscode = fakeVscode({
 });
 const { registerConfigurationFolders } =
   await import("../../../src/editor/configuration-folder/register.ts");
+export const { firstFolder } =
+  await import("../../../src/editor/configuration-folder/first-folder.ts");
 export const { openConfigurationFolder } =
   await import("../../../src/editor/configuration-folder/open.ts");
 export const { configurationHome, configurationRoot } =
@@ -183,8 +185,10 @@ export function openWindow(
     isTrusted: true,
     textDocuments: [],
     workspaceFolders: [],
+    workspaceFile: undefined,
   });
   window.tabGroups.all = [];
+  window.terminals = [];
   window.state.focused = true;
 
   if (!first) bound.set("spook.configurationFolderTold", true);

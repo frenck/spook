@@ -41,13 +41,15 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "259d75e7d201a4e1",
-      "source": "4748e396f50d411c",
+      "hash": "a0ecbe92c986ec85",
+      "source": "bcc1c9ac5bd6dfa1",
       "glossary": {
+        "Home Assistant": "Home Assistant",
         "automation": "automazione",
         "condition": "condizione",
         "dashboard": "plancia",
         "device": "dispositivo",
+        "icon": "icona",
         "restart": "riavviare",
         "scene": "scena",
         "script": "script",

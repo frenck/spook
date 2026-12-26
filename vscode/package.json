@@ -1520,7 +1520,7 @@
       "statusBar/remoteIndicator": [
         {
           "command": "spook.remoteHome",
-          "when": "spook.configurationFolder",
+          "when": "!spook.folderIsLocal",
           "group": "virtualfs_01_spook-config_connection"
         }
       ],

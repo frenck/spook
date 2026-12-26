@@ -33,9 +33,10 @@ export function connectionStatus(
 
   function show(remote?: Remote, away?: Away) {
     if (remote) {
+      // The icon of VS Code for a remote is right next to this one.
       item.text = remote.starting
-        ? `$(remote) ${t("{0} is starting", homeName(remote))}`
-        : `$(remote) ${homeName(remote)}`;
+        ? `$(home) ${t("{0} is starting", homeName(remote))}`
+        : `$(home) ${homeName(remote)}`;
       item.tooltip = details(remote);
     } else if (away) {
       const state = awayState(away);

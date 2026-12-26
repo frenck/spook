@@ -136,7 +136,7 @@ await workbench(start, async ({ home, page, command, status, picker }) => {
   const bar = page.locator(".statusbar-item:visible");
   const away = bar.filter({ has: page.locator(".codicon-debug-disconnect") });
   const connected = bar
-    .filter({ has: page.locator(".codicon-remote") })
+    .filter({ has: page.locator(".codicon-home") })
     .filter({ hasText: /^\s*Test Home\s*$/ });
   const focused = () => page.evaluate(() => document.activeElement.className);
   const focus = await focused();
