@@ -1034,10 +1034,24 @@ def _read_one(file: Path) -> blueprint.Blueprint | None:
     return _normalize(raw)
 
 
-# The tags of Home Assistant's YAML loader that read more than the text
-# itself: other files, secrets and the environment. A line that only talks
-# about one, like a description, costs a parse, never a wrong answer.
-_READS_ELSEWHERE = re.compile(r"!(?:include|secret|env_var)")
+# A tag, and what in one reads more than the text itself: other files,
+# secrets and the environment. YAML can spell a tag in more ways than its
+# name: with an escaped character (`!in%63lude`, also in full as
+# `!<!in%63lude>`), or split over a `%TAG` directive and the tag.
+_TAG = re.compile(r"![^\s]*")
+_READS_ELSEWHERE = re.compile(r"include|secret|env_var|%[0-9A-Fa-f]{2}")
+
+
+def _reads_elsewhere(raw: str) -> bool:
+    """Return whether a blueprint's text may read more than itself.
+
+    Tags first, then what is in them: one pattern over the whole text costs
+    more than the hash. Text that only looks like it, like a description,
+    costs a parse, never a wrong answer.
+    """
+    return "%TAG" in raw or any(
+        _READS_ELSEWHERE.search(tag) for tag in _TAG.findall(raw)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1085,11 +1099,7 @@ def _read_files(
 
         digest = hashlib.sha256(raw.encode()).hexdigest()
         known = read_before.get(file)
-        if (
-            known is not None
-            and known.digest == digest
-            and not _READS_ELSEWHERE.search(raw)
-        ):
+        if known is not None and known.digest == digest and not _reads_elsewhere(raw):
             read[file] = known
             continue
 

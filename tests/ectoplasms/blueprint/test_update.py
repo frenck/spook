@@ -3921,13 +3921,23 @@ async def test_a_blueprint_that_did_not_change_is_not_parsed_again(
         assert file not in reads.call_args.args[1]
 
 
+@pytest.mark.parametrize(
+    ("directive", "tag"),
+    [
+        pytest.param("", "!include", id="by name"),
+        pytest.param("", "!in%63lude", id="escaped"),
+        pytest.param("", "!<!inc%6Cude>", id="in full"),
+        pytest.param("%TAG !spooky! !inc\n---\n", "!spooky!lude", id="directive"),
+    ],
+)
 async def test_a_blueprint_that_includes_another_file_is_parsed_every_time(
-    hass: HomeAssistant,
+    hass: HomeAssistant, directive: str, tag: str
 ) -> None:
     """The text of a blueprint with `!include` does not say all it holds.
 
     Home Assistant's loader reads the other file while parsing, so an edit
-    to that one changes the blueprint without changing its text.
+    to that one changes the blueprint without changing its text. However
+    the tag is spelled.
     """
     included = write_by_hand(
         hass, "automation", "description.txt", "Spooky motion light\n"
@@ -3936,9 +3946,10 @@ async def test_a_blueprint_that_includes_another_file_is_parsed_every_time(
         hass,
         "automation",
         "motion.yaml",
-        MOTION_LIGHT.replace(
+        directive
+        + MOTION_LIGHT.replace(
             "  domain: automation\n",
-            f"  domain: automation\n  description: !include {included}\n",
+            f"  domain: automation\n  description: {tag} {included}\n",
         ),
     )
     await async_set_up(hass)
