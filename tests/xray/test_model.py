@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
@@ -17,6 +18,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.energy_dashboard.home_batteries import (
     async_setup_home_batteries,
@@ -42,12 +44,14 @@ from custom_components.spook.xray.model import (
     STATE_DISABLED,
     STATE_OK,
     async_area,
+    async_focus,
     async_get_xray,
     async_integration_names,
     async_overview,
     ModelDevice,
     async_read_model,
 )
+from custom_components.spook.xray.unreachable import Unreachable
 from custom_components.spook.xray.model import (  # pylint: disable=ungrouped-imports
     _ENTITY_FIELDS,
     _twin_leaders,
@@ -1679,6 +1683,55 @@ async def test_a_skipped_device_that_went_is_not_marked_at_once(
     dr.async_get(hass).async_update_device(hub.id, labels=set())
     await _pass(hass, freezer)
     assert (await lamp_and_count())[:2] == (STATE_DEVICE_UNAVAILABLE, 1)
+
+
+async def test_a_device_moved_behind_a_skipped_hub_ticks_where_it_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a hub that moves behind a labelled one ticks the rooms behind it.
+
+    The lamp behind it, in another room, is kept out of Spook from then on,
+    and that room has to hear it. The focus of the lamp says it is fine,
+    and no moment since when it is not.
+    """
+    await async_follow_exclusions(hass)
+    label_id = async_get_settings(hass).exclusion_label_id
+    assert label_id is not None
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    router = _device(hass, "unifi", "router")
+    bridge = _device(hass, "hue", "bridge")
+    lamp = _device(hass, "hue", "lamp", via_device_id=bridge.id)
+    registry = dr.async_get(hass)
+    registry.async_update_device(lamp.id, area_id=kitchen.id)
+    registry.async_update_device(router.id, labels={label_id})
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", device_id=lamp.id
+    )
+    hass.states.async_set(light.entity_id, STATE_UNAVAILABLE)
+    xray = async_get_xray(hass)
+    went = Unreachable(at=dt_util.utcnow(), exact=True)
+
+    def focus() -> dict[str, Any]:
+        with patch.object(xray_module, "async_unreachable_since", return_value=went):
+            found = async_focus(hass, model, device_id=lamp.id)
+        assert found is not None
+        return found["device"]
+
+    model = await xray.async_index()
+    assert focus()["state"] == STATE_DEVICE_UNAVAILABLE
+    assert focus()["unavailable_since"] == went.as_dict()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    registry.async_update_device(bridge.id, via_device_id=router.id)
+    await _pass(hass, freezer)
+
+    assert any(kitchen.id in areas for _, areas in ticks)
+    model = await xray.async_index()
+    assert focus()["state"] == STATE_OK
+    assert focus()["unavailable_since"] is None
 
 
 async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:

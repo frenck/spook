@@ -38,6 +38,7 @@ list goes by ID, registry entry or not.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING, Final, Literal
 
 from homeassistant.core import callback
@@ -403,15 +404,22 @@ class UnreachableKeptOut:
     the area of any of those. A hub that is off on purpose takes what is
     behind it along, gone or not.
 
-    Made once for many devices: it reads the list and the label once.
+    Made once for many devices: it reads the list and the label once, and
+    only when a device is asked about.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
-        """Read what is excluded right now."""
+        """Read nothing yet: most answers have no device that went."""
         self._hass = hass
         self._exclusions = async_get_exclusions(hass)
-        self._label_id = async_label_id(hass)
-        self._listed_device_ids = async_get_settings(hass).excluded("device")
+
+    @cached_property
+    def _label_id(self) -> str | None:
+        return async_label_id(self._hass)
+
+    @cached_property
+    def _listed_device_ids(self) -> frozenset[str]:
+        return async_get_settings(self._hass).excluded("device")
 
     def _kept_out_itself(self, device: dr.DeviceEntry | dr.ChildDeviceEntry) -> bool:
         """Return whether a device, or the area it is in, is excluded itself.

@@ -110,6 +110,9 @@ _DEVICE_FIELDS: Final = frozenset(
 )
 # What makes a device the same thing as another.
 _TWIN_FIELDS: Final = frozenset({"composite_device_id", "connections"})
+# What decides the device another device hangs off: its hub, or the device
+# it is part of.
+_CHAIN_FIELDS: Final = frozenset({"via_device_id", "parent_device_id"})
 _ENTITY_FIELDS: Final = frozenset(
     {
         "area_id",
@@ -738,7 +741,12 @@ def async_read_model(  # pylint: disable=too-many-locals
 
 
 @callback
-def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -> str:
+def async_device_state(
+    hass: HomeAssistant,
+    model: Model,
+    device: ModelDevice,
+    kept_out: UnreachableKeptOut | None = None,
+) -> str:
     """Return what a device is doing, summed up from its entities right now.
 
     Unavailable when none of its enabled entities has a state that says
@@ -754,7 +762,8 @@ def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -
     Nor is one that Spook's list or label keeps out, the same rule as the
     unavailable devices card (`UnreachableKeptOut`). Skipping a device
     means Spook does not report it, so it gets no mark and is no problem.
-    It is still drawn, where it is.
+    It is still drawn, where it is. `kept_out` is one made for many
+    devices at once, like for a whole overview.
     """
     if device.disabled:
         return STATE_DISABLED
@@ -770,8 +779,9 @@ def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -
     ):
         return STATE_OK
 
-    # Only asked of a device that went, which is the rare one.
-    if UnreachableKeptOut(hass).is_kept_out(device.id, enabled):
+    if kept_out is None:
+        kept_out = UnreachableKeptOut(hass)
+    if kept_out.is_kept_out(device.id, enabled):
         return STATE_OK
     return STATE_DEVICE_UNAVAILABLE
 
@@ -862,7 +872,11 @@ def async_device_battery_low(
 
 @callback
 def _async_device_row(
-    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+    hass: HomeAssistant,
+    model: Model,
+    device: ModelDevice,
+    low_at: int,
+    kept_out: UnreachableKeptOut,
 ) -> dict[str, Any]:
     """Return a device the way the overview shows it."""
     return {
@@ -879,7 +893,7 @@ def _async_device_row(
         "same_as": list(device.same_as),
         "twin_of": device.twin_of,
         "area_inherited": device.area_inherited,
-        "state": async_device_state(hass, model, device),
+        "state": async_device_state(hass, model, device, kept_out),
         "battery": async_device_battery(hass, model, device),
         "battery_low": async_device_battery_low(hass, model, device, low_at),
     }
@@ -929,8 +943,9 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
     low_at = async_get_settings(hass).low_battery_level
     # The same: marking a place outside needs no new model either.
     outside = async_outside(hass)
+    kept_out = UnreachableKeptOut(hass)
     rows = {
-        device.id: _async_device_row(hass, model, device, low_at)
+        device.id: _async_device_row(hass, model, device, low_at, kept_out)
         for device in model.devices.values()
     }
     # Switched off with no room: drawn nowhere, so not counted as off.
@@ -1070,12 +1085,13 @@ def async_area(
         return None
 
     low_at = async_get_settings(hass).low_battery_level
+    kept_out = UnreachableKeptOut(hass)
     devices = []
     for device_id in device_ids:
         device = model.devices[device_id]
         devices.append(
             {
-                **_async_device_row(hass, model, device, low_at),
+                **_async_device_row(hass, model, device, low_at, kept_out),
                 "manufacturer": device.manufacturer,
                 "model": device.model,
                 # One placed in another area is shown there, on its own.
@@ -1287,7 +1303,11 @@ def between(model: Model, from_id: str, to_id: str) -> list[dict[str, str]] | No
 
 @callback
 def _async_device_detail(
-    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+    hass: HomeAssistant,
+    model: Model,
+    device: ModelDevice,
+    low_at: int,
+    kept_out: UnreachableKeptOut,
 ) -> dict[str, Any]:
     """Return a device the way its own page shows it, with all its entities.
 
@@ -1311,7 +1331,7 @@ def _async_device_detail(
             )
 
     return {
-        **_async_device_row(hass, model, device, low_at),
+        **_async_device_row(hass, model, device, low_at, kept_out),
         "manufacturer": device.manufacturer,
         "model": device.model,
         "area": device.area_id,
@@ -1411,13 +1431,26 @@ def _async_unavailable_since(
 
 @callback
 def _async_focus_row(
-    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+    hass: HomeAssistant,
+    model: Model,
+    device: ModelDevice,
+    low_at: int,
+    kept_out: UnreachableKeptOut,
 ) -> dict[str, Any]:
-    """Return a device the way the focus names it: its row, area, and since when."""
+    """Return a device the way the focus names it: its row, area, and since when.
+
+    Since when only for one that is reported as not reachable: one that
+    Spook's list or label keeps out is not.
+    """
+    row = _async_device_row(hass, model, device, low_at, kept_out)
     return {
-        **_async_device_row(hass, model, device, low_at),
+        **row,
         "area": device.area_id,
-        "unavailable_since": _async_unavailable_since(hass, device.id),
+        "unavailable_since": (
+            _async_unavailable_since(hass, device.id)
+            if row["state"] == STATE_DEVICE_UNAVAILABLE
+            else None
+        ),
     }
 
 
@@ -1430,8 +1463,11 @@ def async_focus_rows(
     One the model does not know is left out.
     """
     low_at = async_get_settings(hass).low_battery_level
+    kept_out = UnreachableKeptOut(hass)
     return {
-        device_id: _async_focus_row(hass, model, model.devices[device_id], low_at)
+        device_id: _async_focus_row(
+            hass, model, model.devices[device_id], low_at, kept_out
+        )
         for device_id in sorted(device_ids)
         if device_id in model.devices
     }
@@ -1468,6 +1504,7 @@ def async_focus(
     else:
         area_id = device.area_id if device is not None else None
     low_at = async_get_settings(hass).low_battery_level
+    kept_out = UnreachableKeptOut(hass)
 
     home: list[dict[str, str]] = []
     named: set[str] = set()
@@ -1478,10 +1515,12 @@ def async_focus(
         named = {*chain_of(device.id, home), *device.behind, *device.parts}
         named.update(device.same_as)
         named.discard(device.id)
-        detail = {
-            **_async_device_detail(hass, model, device, low_at),
-            "unavailable_since": _async_unavailable_since(hass, device.id),
-        }
+        detail = _async_device_detail(hass, model, device, low_at, kept_out)
+        detail["unavailable_since"] = (
+            _async_unavailable_since(hass, device.id)
+            if detail["state"] == STATE_DEVICE_UNAVAILABLE
+            else None
+        )
         shown.extend(
             row["entity_id"]
             for row in (*detail["entities"], *detail["entities_elsewhere"])
@@ -1513,7 +1552,7 @@ def async_focus(
             else []
         ),
         "others": {
-            other: _async_focus_row(hass, model, model.devices[other], low_at)
+            other: _async_focus_row(hass, model, model.devices[other], low_at, kept_out)
             for other in sorted(named)
         },
         "pages": {
@@ -1574,7 +1613,33 @@ def _async_device_areas(
     if joining and isinstance(now, dr.DeviceEntry):
         areas.update(async_twin_areas(hass, now))
 
+    # One that hangs off another device now can be kept out of Spook with
+    # it, and so can everything behind it and its parts, wherever they are.
+    if data["action"] == "update" and not _CHAIN_FIELDS.isdisjoint(data["changes"]):
+        for below_id in _below(model, device_id):
+            areas.update(_areas_drawn(model, below_id))
+
     return areas
+
+
+def _below(model: Model | None, device_id: str) -> list[str]:
+    """Return what connects through a device, and its parts, all the way down."""
+    if model is None:
+        return []
+
+    found: list[str] = []
+    seen = {device_id}
+    waiting = [device_id]
+    while waiting:
+        if (device := model.devices.get(waiting.pop())) is None:
+            continue
+
+        for below_id in (*device.behind, *device.parts):
+            if below_id not in seen:
+                seen.add(below_id)
+                found.append(below_id)
+                waiting.append(below_id)
+    return found
 
 
 def makes_twins(changes: Mapping[str, Any]) -> bool:
