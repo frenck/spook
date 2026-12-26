@@ -15,7 +15,7 @@ import {
   yamlLocation,
   yamlLocations,
 } from "./locations.ts";
-import { clip, headline, redact, safeLink } from "./redaction.ts";
+import { clip, clipMiddle, headline, redact, safeLink } from "./redaction.ts";
 
 // Home Assistant keeps at most 50 log entries by default and can be told to
 // keep more. A tree is not the place to read a thousand of them.
@@ -371,7 +371,7 @@ export function parseLogs(value: unknown) {
       integration: integration(logger),
       source,
       messages,
-      exception: clip(redact(text(item.exception)), exceptionLimit),
+      exception: clipMiddle(redact(text(item.exception)), exceptionLimit),
       count:
         typeof item.count === "number" && item.count > 0
           ? Math.floor(item.count)

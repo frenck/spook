@@ -1441,6 +1441,14 @@ test("Dutch diagnostics keep the original messages across the tree, tab and text
 
 test("repair and log pages stage a masked headline directly for Copilot", async () => {
   const h = host();
+  const [first, ...others] = logs;
+  const [message, ...more] = first.message;
+  // Nobody sees the character in the middle.
+  const hidden = message.replace("reach", "re\u200bach");
+  h.answers.set("system_log/list", () => [
+    { ...first, message: [hidden, ...more] },
+    ...others,
+  ]);
   h.update(h.remote("one"));
   h.show(true);
   await h.settle();

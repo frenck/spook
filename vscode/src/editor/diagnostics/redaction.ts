@@ -108,6 +108,20 @@ export function clip(text: string, limit: number) {
   return text.length > limit ? text.slice(0, limit).trimEnd() + "…" : text;
 }
 
+// A traceback starts with where it came from, and ends with what went wrong.
+// Most of that is near the end. Lines stay whole, so it still reads as one.
+export function clipMiddle(text: string, limit: number) {
+  if (text.length <= limit) return text;
+  const start = text.slice(0, limit / 4).replace(/\n[^\n]*$/, "");
+  const end = text.slice((-limit * 3) / 4).replace(/^[^\n]*\n(?=.)/, "");
+  return [start, "…", end].join("\n");
+}
+
+// A device can have a name with characters that nobody sees, and a model reads.
+export function withoutHidden(text: string) {
+  return text.replace(/[\p{Cf}\p{Variation_Selector}]/gu, "");
+}
+
 // One line for a tree row: the first line with something on it.
 export function headline(text: string, limit: number) {
   const line = redact(text)

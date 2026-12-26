@@ -179,6 +179,14 @@ test("log entries are parsed, redacted and given stable unique keys", () => {
   assert.equal(hue.count, 3);
   assert.equal(hue.last, 1766138400500);
   assert.notEqual(again.key, hue.key);
+
+  const exception =
+    "  File x.py, line 1\n".repeat(1000) + "ValueError: no light";
+  const [long] = parseLogs([{ ...logs[0], exception }])!;
+  assert.match(
+    long.exception,
+    /^ {2}File x[^]*\n…\n[^]*\nValueError: no light$/,
+  );
   assert.equal(parseLogs({}), undefined);
 });
 

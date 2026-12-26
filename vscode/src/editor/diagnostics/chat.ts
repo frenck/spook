@@ -3,7 +3,7 @@ import { possibleCredential } from "../configuration/credentials.ts";
 import { prepareQuestion, stageChat } from "../copilot/chat.ts";
 import { logSeverity, severityLabel } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
-import { headline } from "./redaction.ts";
+import { headline, withoutHidden } from "./redaction.ts";
 
 type Row = NonNullable<Node["row"]>;
 
@@ -26,9 +26,8 @@ function summaryOf(row: Row) {
 // Only the selected row's headline is offered for local review. Never copy
 // the traceback, issue ID, URL or the rest of the diagnostic report to Chat.
 function excerpt(text: string) {
-  return headline(text, 320)
+  return headline(withoutHidden(text), 320)
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[URL]")
-    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
     .replaceAll("#", "＃")
     .replaceAll("@", "＠");
 }

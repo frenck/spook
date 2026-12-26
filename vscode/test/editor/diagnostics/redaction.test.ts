@@ -2,11 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  clipMiddle,
   headline,
   redact,
   redacted,
   safeLink,
+  withoutHidden,
 } from "../../../src/editor/diagnostics/redaction.ts";
+
+test("a long traceback keeps its end, where the exception is", () => {
+  const frame = '  File "/config/custom_components/hue/light.py", line 42';
+  const trace = [
+    "Traceback (most recent call last):",
+    ...Array.from({ length: 300 }, () => frame),
+    "ValueError: no such light",
+  ].join("\n");
+
+  const lines = clipMiddle(trace, 1000).split("\n");
+  assert.ok(lines.join("\n").length <= 1002);
+  assert.equal(lines[0], "Traceback (most recent call last):");
+  assert.equal(lines.at(-1), "ValueError: no such light");
+  assert.equal(lines.filter((line) => line === "…").length, 1);
+  assert.ok(lines.slice(1, -1).every((line) => [frame, "…"].includes(line)));
+
+  assert.equal(clipMiddle("short", 1000), "short");
+  assert.match(clipMiddle("a".repeat(2000) + "b", 1000), /^a+\n…\na+b$/);
+});
+
+test("characters that nobody sees do not come along", () => {
+  const hidden = "\u200b\u2066\ufeff\ufe0f\u{e0101}\u{e0041}";
+  assert.equal(withoutHidden(`Hall${hidden} é 灯 👻`), "Hall é 灯 👻");
+});
 
 test("URLs keep scheme, host and path but lose credentials and secrets", () => {
   assert.equal(
