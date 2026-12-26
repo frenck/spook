@@ -3921,6 +3921,35 @@ async def test_a_blueprint_that_did_not_change_is_not_parsed_again(
         assert file not in reads.call_args.args[1]
 
 
+async def test_a_blueprint_that_includes_another_file_is_parsed_every_time(
+    hass: HomeAssistant,
+) -> None:
+    """The text of a blueprint with `!include` does not say all it holds.
+
+    Home Assistant's loader reads the other file while parsing, so an edit
+    to that one changes the blueprint without changing its text.
+    """
+    included = write_by_hand(
+        hass, "automation", "description.txt", "Spooky motion light\n"
+    )
+    write_by_hand(
+        hass,
+        "automation",
+        "motion.yaml",
+        MOTION_LIGHT.replace(
+            "  domain: automation\n",
+            f"  domain: automation\n  description: !include {included}\n",
+        ),
+    )
+    await async_set_up(hass)
+
+    with patch.object(update_module, "_normalize", wraps=_normalize) as parsed:
+        await _reconcile(hass)
+        await _reconcile(hass)
+
+    assert parsed.call_count == 2  # noqa: PLR2004
+
+
 async def test_an_edit_to_a_blueprint_nobody_can_fetch_is_no_update(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

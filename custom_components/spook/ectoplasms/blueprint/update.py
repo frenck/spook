@@ -1034,6 +1034,12 @@ def _read_one(file: Path) -> blueprint.Blueprint | None:
     return _normalize(raw)
 
 
+# The tags of Home Assistant's YAML loader that read more than the text
+# itself: other files, secrets and the environment. A line that only talks
+# about one, like a description, costs a parse, never a wrong answer.
+_READS_ELSEWHERE = re.compile(r"!(?:include|secret|env_var)")
+
+
 @dataclass(frozen=True, slots=True)
 class _Read:
     """What a blueprint file said when it was read, and the text it said it from.
@@ -1059,9 +1065,10 @@ def _read_files(
 
     A file that holds the same text as last time is not parsed again: this
     runs every few minutes, and a large blueprint can take seconds to parse on a
-    small machine (#3361). Same text, same answer: nothing else goes into it.
-    The text, not the time and size of the file: an edit can keep both, and
-    reading a file is nothing next to parsing it.
+    small machine (#3361). Same text, same answer. The text, not the time and
+    size of the file: an edit can keep both, and reading a file is nothing
+    next to parsing it. Unless the text reads something from elsewhere, like
+    another file through `!include`: then it is parsed every time.
 
     Not there for a file that could not be read at all, which is not the same
     as one that was read and names no source. Only the files asked about are
@@ -1077,7 +1084,12 @@ def _read_files(
             continue
 
         digest = hashlib.sha256(raw.encode()).hexdigest()
-        if (known := read_before.get(file)) is not None and known.digest == digest:
+        known = read_before.get(file)
+        if (
+            known is not None
+            and known.digest == digest
+            and not _READS_ELSEWHERE.search(raw)
+        ):
             read[file] = known
             continue
 
