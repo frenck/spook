@@ -73,6 +73,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -91,6 +92,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -109,6 +111,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -127,6 +130,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -145,6 +149,7 @@
         "same_as": ["Client"],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -163,6 +168,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -181,6 +187,7 @@
         "same_as": ["Plug"],
         "twin_of": "Plug",
         "area_inherited": true,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
@@ -199,6 +206,7 @@
         "same_as": [],
         "twin_of": null,
         "area_inherited": false,
+        "area_from_whole": false,
         "state": "ok",
         "battery": null,
         "battery_low": false
