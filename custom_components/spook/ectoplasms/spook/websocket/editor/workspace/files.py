@@ -5,14 +5,13 @@ from __future__ import annotations
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any, override
 
-import voluptuous as vol
-
 from ......dashboards.editor import DASHBOARDS
 from ......writing.config_writing import ConfigConflictError, ConfigStorageError
 from ......writing.managed_editor import (
+    AUTOMATIONS,
+    SCRIPTS,
     InvalidDraftError,
     NotEditableError,
-    editors,
 )
 from ....editor.capabilities import FILES
 from ....editor.session import EditorCommand
@@ -21,10 +20,10 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-async def _files(hass: HomeAssistant, *, include_scenes: bool) -> list[dict[str, str]]:
+async def _files(hass: HomeAssistant) -> list[dict[str, str]]:
     """Return addresses only. Opening a file reads its latest saved revision."""
     files: list[dict[str, str]] = []
-    for editor in editors(include_scenes=include_scenes):
+    for editor in (AUTOMATIONS, SCRIPTS):
         # One unreadable file must not hide the documents of the others. Say so:
         # an editor would take documents that are gone from the list as deleted.
         try:
@@ -53,9 +52,8 @@ class SpookWebSocketCommand(EditorCommand):
 
     command = FILES
     admin_only = True
-    schema = {vol.Optional("include_scenes", default=False): bool}
 
     @override
     async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Read the index of the editor files."""
-        return await _files(hass, include_scenes=msg["include_scenes"])
+        return await _files(hass)

@@ -82,8 +82,6 @@ WORDS: Final[dict[str, str]] = {
     "parallel_not_walked": (
         "it runs steps side by side, which the dry run does not walk yet"
     ),
-    # Loops are walked by now. The extension still words this one.
-    "repeat_not_walked": "it repeats steps, which the dry run does not walk yet",
     "step_kind_unknown": "Spook does not know a {kind} step",
     # Loops.
     "rounds_unknown": "how often it repeats is not known: {because}",

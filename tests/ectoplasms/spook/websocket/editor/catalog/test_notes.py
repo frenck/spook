@@ -66,8 +66,6 @@ async def test_notes_on_things(
 
     assert response["result"]["things"] == [
         {
-            "kind": "entity",
-            "id": lamp.entity_id,
             "total": 1,
             "notes": [
                 {
@@ -81,8 +79,6 @@ async def test_notes_on_things(
             ],
         },
         {
-            "kind": "area",
-            "id": study.id,
             "total": 1,
             "notes": [
                 {
@@ -96,7 +92,7 @@ async def test_notes_on_things(
                 }
             ],
         },
-        {"kind": "label", "id": "nothing", "total": 0, "notes": []},
+        {"total": 0, "notes": []},
     ]
 
 

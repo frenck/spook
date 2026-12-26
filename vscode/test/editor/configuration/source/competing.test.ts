@@ -27,7 +27,6 @@ function managed(kind: DocumentKind, address = home) {
     { kind, id: kind + ".hall" },
     {
       key: "private-key",
-      ownership: "managed",
       revision: "a",
       config: { alias: "Private YAML" },
     },

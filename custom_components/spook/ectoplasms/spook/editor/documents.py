@@ -61,7 +61,7 @@ class OpenCommand(EditorCommand):
     async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
         """Return the document, and who wrote it last when Spook knows."""
         document = await self.editor.async_open(hass, msg[self.identifier])
-        answer = {**asdict(document), "ownership": "managed"}
+        answer = asdict(document)
         if (written := last_write(hass, document.revision)) is not None:
             answer["written"] = asdict(written)
         return answer

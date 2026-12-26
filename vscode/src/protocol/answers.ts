@@ -35,13 +35,8 @@ function created(type: string, value: Record<string, unknown>) {
   );
 }
 
-function opened({ revision, key, ownership, config }: Record<string, unknown>) {
-  return (
-    filled(revision) &&
-    filled(key) &&
-    ownership === "managed" &&
-    mapping(config)
-  );
+function opened({ revision, key, config }: Record<string, unknown>) {
+  return filled(revision) && filled(key) && mapping(config);
 }
 
 // Whether this is an answer to this request at all. What only reads something

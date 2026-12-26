@@ -22,7 +22,6 @@ function saved(id: string): ManagedDocument {
   return {
     key: "key-" + id,
     revision: "original",
-    ownership: "managed",
     config: {},
   };
 }

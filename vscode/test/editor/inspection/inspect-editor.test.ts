@@ -43,7 +43,6 @@ function host(key = "hall") {
     key,
     revision: "one",
     config: { actions: [] },
-    ownership: "managed" as const,
   };
   const draft = new Draft(
     studioHome,

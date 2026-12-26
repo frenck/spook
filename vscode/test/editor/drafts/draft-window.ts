@@ -190,7 +190,6 @@ export function draftHouse() {
   let saved: ManagedDocument = {
     key: "42",
     revision: "r1",
-    ownership: "managed",
     config: { alias: "Hall", triggers: [{ trigger: "time", at: "07:00:00" }] },
   };
   const api: EditorAPI = {

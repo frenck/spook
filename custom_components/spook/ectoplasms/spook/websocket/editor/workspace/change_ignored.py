@@ -42,4 +42,4 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             async_ignore_for_all(
                 hass, msg["issue_id"], msg["findings"], ignored=msg["ignored"]
             )
-            connection.send_result(msg["id"], {"ignored": msg["ignored"]})
+            connection.send_result(msg["id"])

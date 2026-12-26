@@ -232,6 +232,22 @@ async def refusal(client: MockHAClientWebSocket, command: dict[str, Any]) -> str
     return (await ask(client, command))["error"]["code"]
 
 
+async def recorded(
+    client: MockHAClientWebSocket, request: dict[str, Any], result: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the run of what was asked for. No other item has a run with this ID."""
+    answer = await ask(
+        client,
+        {
+            "type": "trace/get",
+            "domain": request["kind"],
+            "item_id": request["key"],
+            "run_id": result["run_id"],
+        },
+    )
+    return answer["result"]
+
+
 async def save_while_losing_access(
     client: MockHAClientWebSocket,
     user: MockUser,

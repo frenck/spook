@@ -125,12 +125,7 @@ const features = {
     "editor.change_icon",
     "editor.change_labels",
   ],
-  Inspection: [
-    "editor.inspect",
-    "script.inspect",
-    "editor.reveal",
-    "editor.preview_dashboard",
-  ],
+  Inspection: ["editor.inspect", "script.inspect", "editor.preview_dashboard"],
   Templates: [
     "template.check",
     "template.format",

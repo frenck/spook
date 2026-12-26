@@ -130,7 +130,6 @@ test("keep the negotiated socket and correlate replies by request ID", async () 
   const automation = {
     key: "123",
     revision: "rev",
-    ownership: "managed",
     config: {},
   };
   s.success(3, automation);
@@ -161,13 +160,12 @@ for (const [kind, config] of Object.entries({
     ],
   },
 })) {
-  test(`${kind} reads require managed ownership and a revision`, async () => {
+  test(`${kind} reads require a document and its revision`, async () => {
     const s = session();
     const client = await s.connect();
     const document = {
       key: "hallway",
       config,
-      ownership: "managed",
       revision: "a",
     };
     const read = client.request(`spook/editor/open_${kind}`);
@@ -178,7 +176,7 @@ for (const [kind, config] of Object.entries({
     s.success(3, saved);
     assert.deepEqual(await write, saved);
     const malformed = client.request(`spook/editor/open_${kind}`);
-    s.success(4, { ...document, ownership: "yaml" });
+    s.success(4, { ...document, revision: "" });
     await assert.rejects(malformed, { code: "invalid_response" });
     assert.equal(s.closed(), 1);
   });
@@ -200,7 +198,7 @@ for (const [kind, config] of Object.entries({
   });
 }
 
-test("dashboard icon edits require a managed document to confirm the write", async () => {
+test("dashboard icon edits require a document to confirm the write", async () => {
   const s = session();
   const client = await s.connect();
   const command = "spook/editor/dashboard_icon";
@@ -213,14 +211,13 @@ test("dashboard icon edits require a managed document to confirm the write", asy
   const document = {
     key,
     revision: "b",
-    ownership: "managed",
     config: { views: [] },
   };
   s.success(2, document);
   assert.deepEqual(await edit, document);
 
   const reset = client.request(command, { key, revision: "b", icon: null });
-  s.success(3, { ...document, revision: "c", ownership: "yaml" });
+  s.success(3, { ...document, revision: "" });
   await assert.rejects(reset, { code: "uncertain_save" });
   assert.equal(s.closed(), 1);
   assert.equal(s.sent.length, 4);

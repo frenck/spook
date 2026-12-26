@@ -571,7 +571,7 @@ test("See What has a summary of the change, not of the edits in the tab", async 
     },
   };
   f.draft.receive(
-    { key: "hall", revision: "new", ownership: "managed", config: {} },
+    { key: "hall", revision: "new", config: {} },
     f.doc.getText(),
     true,
   );
@@ -672,7 +672,6 @@ for (const confirmed of [true, false]) {
     const item = {
       key: "hall_2",
       revision: "r1",
-      ownership: "managed",
       config,
     } as const;
     const entity_id = "script.hall_2";
@@ -905,7 +904,6 @@ function pair(alias = "Lights") {
         : {
             key,
             revision: "r1",
-            ownership: "managed",
             config: { alias, sequence: [] },
           };
     },
@@ -1065,7 +1063,6 @@ test("an alias edit after blueprint creation keeps omitted defaults without anot
   const item = {
     key: "hall",
     revision: "old",
-    ownership: "managed",
     config,
   } as const;
   f.draft.reset(item, original);
@@ -1461,10 +1458,7 @@ test("the scene warning stays away after saying so", async () => {
 
 test("reloading a tab without edits does not ask", async () => {
   const f = fixture("script", false, "alias: Hall\nsequence: []\n");
-  f.draft.reset(
-    { key: "hall", revision: "old", ownership: "managed", config: {} },
-    f.text,
-  );
+  f.draft.reset({ key: "hall", revision: "old", config: {} }, f.text);
   f.doc.isDirty = false;
   let reads = 0;
   f.api.open = async () => {
@@ -1560,7 +1554,7 @@ test("See What compares with what the tab had before", async () => {
   const edited = fixture();
   open(edited);
   edited.draft.receive(
-    { key: "hall", revision: "new", ownership: "managed", config: {} },
+    { key: "hall", revision: "new", config: {} },
     edited.text,
     true,
   );
@@ -1583,10 +1577,7 @@ function changedElsewhere() {
   const f = fixture();
   const text = "alias: Theirs\n";
   let revision = "new";
-  f.draft.reset(
-    { key: "hall", revision, ownership: "managed", config: {} },
-    text,
-  );
+  f.draft.reset({ key: "hall", revision, config: {} }, text);
   f.doc.isDirty = false;
   f.api.open = async () => ({
     key: "hall",
@@ -1625,11 +1616,7 @@ test("See What asks before it replaces edits in the tab", async () => {
   for (const answer of [undefined, "Replace My Edits"]) {
     const f = fixture();
     const typed = f.doc.getText();
-    f.draft.receive(
-      { key: "hall", revision: "new", ownership: "managed", config: {} },
-      typed,
-      true,
-    );
+    f.draft.receive({ key: "hall", revision: "new", config: {} }, typed, true);
     f.api.open = async () => ({
       key: "hall",
       revision: "new",

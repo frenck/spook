@@ -281,7 +281,6 @@ const created = {
   key: expected.key,
   revision: expected.revision,
   config: { alias: "Hall" },
-  ownership: "managed",
 } as const;
 const available = {
   ...expected,

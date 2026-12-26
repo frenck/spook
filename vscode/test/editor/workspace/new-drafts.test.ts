@@ -49,7 +49,6 @@ const ref = { kind: "automation", id: "automation.hall" } as const;
 const item: ManagedDocument = {
   key: "42",
   revision: "r1",
-  ownership: "managed",
   config: {
     alias: "Hall",
     initial_state: false,

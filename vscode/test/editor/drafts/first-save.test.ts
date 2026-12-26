@@ -305,7 +305,7 @@ test("first scene save requires a name and reopens the registered scene without 
   await assert.rejects(save("name: '  '\nentities: {}"), /name/);
   assert.equal(events.length, 0);
   const config = { name: "Movie night", entities: { "light.hall": "off" } };
-  const item = { key: "42", revision: "saved", config, ownership: "managed" };
+  const item = { key: "42", revision: "saved", config };
   remote.client.request = async <T>(
     type: string,
     fields?: Record<string, unknown>,

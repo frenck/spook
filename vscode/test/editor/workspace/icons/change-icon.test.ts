@@ -231,7 +231,6 @@ for (const outcome of ["reset", "cancel", "edited", "disconnected", "dirty"]) {
     const saved = {
       key: "dash-home",
       revision: "one",
-      ownership: "managed" as const,
       config: { views: [] },
     };
     const draft = new Draft(

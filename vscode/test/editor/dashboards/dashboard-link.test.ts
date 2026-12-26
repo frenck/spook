@@ -10,7 +10,6 @@ import {
 
 const item: ManagedDocument = {
   key: "my-home",
-  ownership: "managed",
   revision: "v1",
   config: { views: [{ path: "café" }] },
 };

@@ -54,7 +54,7 @@ test("translated run labels leave trace identity and icon selection intact", asy
   const draft = new Draft(
     "home",
     { kind: "automation", id: "automation.hall" },
-    { key: "77", revision: "1", config: {}, ownership: "managed" },
+    { key: "77", revision: "1", config: {} },
   );
   const remote = fakeRemote({
     home: "home",

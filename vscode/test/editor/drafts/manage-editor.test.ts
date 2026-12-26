@@ -29,7 +29,6 @@ function fixture(
     key: "hall",
     revision: "one",
     config: { alias: "Hall" },
-    ownership: "managed",
   } as const;
   const draft = new Draft(home, { ...ref }, item);
   const doc = fakeDocument(() => draft.text, { uri: "spook:/hall" });
@@ -130,7 +129,6 @@ test("rename prefills the saved name and refuses changes to the draft or connect
       key: "hall",
       revision: "one",
       config: { alias: "Hall" },
-      ownership: "managed",
     } as const;
     const draft = new Draft(home, { ...ref }, item);
     const doc = fakeDocument(() => draft.text, { isDirty: change === "dirty" });

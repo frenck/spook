@@ -36,7 +36,6 @@ const saved: ManagedDocument = {
   key: "dash-home",
   revision: "one",
   config: { views: [] },
-  ownership: "managed",
 };
 function fixture() {
   const calls: unknown[] = [];

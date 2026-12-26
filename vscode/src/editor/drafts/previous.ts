@@ -132,7 +132,7 @@ export function previousRevisions(
           text: draft.text,
           revision: now.revision,
           config: now.config,
-          before: { key: draft.key, revision, config, ownership: "managed" },
+          before: { key: draft.key, revision, config },
         });
       // Or another change came after it. Only what was read before is certain.
       else void keeper.changed(item, { before, told: justNow });

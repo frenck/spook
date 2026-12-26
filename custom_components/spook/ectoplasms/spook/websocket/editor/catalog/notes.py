@@ -67,8 +67,6 @@ def _notes_of_thing(
     found = notes_on_target(notes, target)
 
     return {
-        "kind": thing.kind,
-        "id": thing.id,
         "total": len(found),
         "notes": [_shown_note(note, target, user_names) for note in found[:_MAX_NOTES]],
     }
@@ -94,7 +92,7 @@ class SpookWebSocketCommand(EditorCommand):
 
     @override
     async def async_answer(self, hass: HomeAssistant, msg: dict[str, Any]) -> Any:
-        """Return the newest notes on each thing."""
+        """Return the newest notes on each thing, in the order they were asked."""
         notes = await async_get_notes(hass)
         user_names = await async_user_names(hass)
         return {

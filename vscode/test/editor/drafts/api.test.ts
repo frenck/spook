@@ -217,7 +217,6 @@ async function saveManaged(
         ? {
             key,
             revision: "base",
-            ownership: "managed",
             config: structuredClone(original),
           }
         : { revision: "next", loaded: true, load_error: null },

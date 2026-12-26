@@ -24,7 +24,6 @@ async def test_why_not(hass: HomeAssistant, client: MockHAClientWebSocket) -> No
 
     result = (await ask(client, WHY_NOT))["result"]
     assert result["item_id"] == "hall"
-    assert result["runs"] is None
     assert result["limits"] == ["no_recorder"]
     (finding,) = result["findings"]
     assert finding["finding"] == "no_runs_seen"

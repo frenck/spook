@@ -15,7 +15,6 @@ const home = "https://one.example/";
 const saved: ManagedDocument = {
   key: "dash-home",
   revision: "one",
-  ownership: "managed",
   config: { views: [] },
 };
 const entry = { url_path: saved.key, mode: "storage" };
@@ -54,17 +53,13 @@ test("read the exact storage override and verify its revision", async () => {
   }
 });
 
-test("reject missing, replaced, unmanaged or stale dashboards", async () => {
+test("reject missing, replaced or stale dashboards", async () => {
   const missing = fixture([]);
   await assert.rejects(
     readDashboardIcon(missing.remote, missing.draft),
     /available/,
   );
-  for (const change of [
-    { key: "other" },
-    { ownership: "file" },
-    { revision: "two" },
-  ]) {
+  for (const change of [{ key: "other" }, { revision: "two" }]) {
     const { remote, draft } = fixture([entry], { ...saved, ...change });
     await assert.rejects(readDashboardIcon(remote, draft), {
       code: "conflict",
@@ -135,7 +130,6 @@ test("unconfirmed and failed writes leave the revision alone", async () => {
   for (const response of [
     null,
     { ...next, key: "other" },
-    { ...next, ownership: "file" },
     { ...next, revision: "" },
     { ...next, config: null },
     Object.assign(new Error("changed"), { code: "conflict" }),

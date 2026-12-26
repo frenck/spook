@@ -40,7 +40,7 @@ async def test_dashboard_icon(
         change = {**request, "icon": icon}
         result = await ask(client, change)
         latest = await DASHBOARDS.async_open(hass, original.key)
-        assert result["result"] == {**asdict(latest), "ownership": "managed"}
+        assert result["result"] == asdict(latest)
         expected = {**before, "icon": icon} if icon else before
         assert dashboards[original.key].config == expected
         assert latest.config == config

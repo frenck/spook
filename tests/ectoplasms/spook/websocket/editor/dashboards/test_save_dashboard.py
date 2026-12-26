@@ -35,7 +35,6 @@ async def test_dashboard_round_trip(
     )
     opened = (await ask(client, OPEN_DASHBOARD))["result"]
     assert opened["key"] == "dash-home"
-    assert opened["ownership"] == "managed"
     opened["config"]["views"][0]["title"] = "Kitchen"
     save = {
         **SAVE_DASHBOARD,

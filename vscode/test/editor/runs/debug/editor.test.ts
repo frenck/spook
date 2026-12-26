@@ -96,7 +96,6 @@ function host(
       return {
         key: "test",
         revision: state.revision,
-        ownership: "managed",
         config: parseDraft(text, "script"),
       };
     },

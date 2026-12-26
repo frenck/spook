@@ -15,7 +15,6 @@ const home = "https://one.example/";
 const entity = entityReference("automation.hallway");
 const stored: ManagedDocument = {
   key: "123",
-  ownership: "managed",
   config: {
     alias: "Hallway",
     actions: [{ action: "light.turn_on", data: { brightness_pct: 100 } }],

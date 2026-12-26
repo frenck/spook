@@ -97,7 +97,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 answer = {
                     "started": True,
                     "running": not run.done(),
-                    "entity_id": entity.entity_id,
                     **_kept_run(hass, entity, context),
                 }
             connection.send_result(msg["id"], answer)

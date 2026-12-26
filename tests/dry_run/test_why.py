@@ -88,8 +88,7 @@ def test_every_code_is_used_with_its_facts() -> None:
         for node in ast.walk(ast.parse(module.read_text(encoding="utf-8")))
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     }
-    # A repeat is walked now. Its code stays: whoever reads these knows it.
-    assert set(WORDS) - outside <= {"home_assistant", "repeat_not_walked"}
+    assert set(WORDS) - outside <= {"home_assistant"}
     for code, facts in used:
         if facts is not None:
             assert facts == set(facts_of(code)), code

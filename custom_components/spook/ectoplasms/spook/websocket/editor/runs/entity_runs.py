@@ -128,7 +128,6 @@ def _evidence(
         ]
         return {
             "evidence": "target",
-            **visits[0],
             "visits": visits,
             "visits_limited": len(first) > _VISIT_LIMIT,
             "shared_context": shared,

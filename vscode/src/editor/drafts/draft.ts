@@ -29,7 +29,6 @@ export type ManagedDocument = {
   key: string;
   revision: string;
   config: Record<string, unknown>;
-  ownership: "managed";
   written?: Authorship;
 };
 export type EditorAPI = {

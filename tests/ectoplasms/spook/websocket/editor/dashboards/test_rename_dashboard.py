@@ -66,7 +66,6 @@ async def test_manage(
     assert dashboard.config == {**before, "title": "Updated"}
     assert renamed["config"] == doc.config
     assert renamed["key"] == doc.key
-    assert renamed["ownership"] == "managed"
     assert renamed["revision"] != doc.revision
     for cmd in (rename, delete):
         assert await refusal(client, cmd) == "conflict"

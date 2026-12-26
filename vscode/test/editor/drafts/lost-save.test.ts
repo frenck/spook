@@ -75,7 +75,6 @@ async function setup(kind: DocumentKind = "script") {
   let saved: ManagedDocument = {
     key: "42",
     revision: "r1",
-    ownership: "managed",
     config: { alias: "Hall", sequence: [] },
   };
   const calls = { reads: 0, writes: 0 };
@@ -535,7 +534,6 @@ async function lostDashboard(
         return {
           key: ref.id,
           revision: "d1",
-          ownership: "managed",
           config: found,
         };
       },

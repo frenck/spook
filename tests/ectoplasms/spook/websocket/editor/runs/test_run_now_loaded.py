@@ -12,7 +12,12 @@ import pytest
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import async_mock_service
 
-from tests.ectoplasms.spook.websocket.editor.requests import DRY_RUN, RUN_NOW, ask
+from tests.ectoplasms.spook.websocket.editor.requests import (
+    DRY_RUN,
+    RUN_NOW,
+    ask,
+    recorded,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket
@@ -405,8 +410,7 @@ async def test_it_runs_what_was_asked_about(
     result = (await ask(client, request))["result"]
 
     assert result["started"] is True
-    assert result["entity_id"] == "script.packaged"
-    assert result["run_id"]
+    assert await recorded(client, request, result)
     assert len(calls["light.turn_on"]) == 1
     assert "hunter2" not in json.dumps(result)
     assert "hunter2" not in caplog.text

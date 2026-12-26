@@ -158,7 +158,7 @@ async def test_ignoring_here_is_ignoring_in_the_panel(
     assert finding["ignored"] is False
     assert finding["until"] is None
 
-    assert (await _change(client, finding))["result"] == {"ignored": True}
+    assert (await _change(client, finding))["success"]
 
     issue = ir.async_get(hass).async_get_issue(DOMAIN, finding["issue_id"])
     assert issue is not None

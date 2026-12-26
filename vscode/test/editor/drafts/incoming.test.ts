@@ -13,7 +13,6 @@ import {
 
 const home = "https://home.example/";
 const item: ManagedDocument = {
-  ownership: "managed",
   config: { alias: "Light" },
   revision: "A",
   key: "light",

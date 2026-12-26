@@ -15,7 +15,7 @@ function draft(kind: DocumentKind, key = "77") {
   return new Draft(
     "home",
     { kind, id: kind + ".hall" },
-    { key, revision: "1", config: {}, ownership: "managed" },
+    { key, revision: "1", config: {} },
   );
 }
 

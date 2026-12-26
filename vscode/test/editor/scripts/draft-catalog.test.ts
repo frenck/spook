@@ -28,7 +28,6 @@ function setup() {
       {
         key: identity.script_key,
         config: { fields: { person: {} }, sequence: [] },
-        ownership: "managed",
         revision: "A",
       },
     );
@@ -114,7 +113,6 @@ test("only report removals confirmed by both the draft baseline and current serv
   draft.reset({
     key: identity.script_key,
     config: { fields: { former: {} }, sequence: [] },
-    ownership: "managed",
     revision: "B",
   });
   const result = await local.actions();

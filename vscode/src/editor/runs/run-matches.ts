@@ -43,7 +43,8 @@ function recordedVisit({ path, step_time }: Record<string, unknown>) {
     return { path, time };
 }
 
-function targetVisit(visit?: RecordedVisit) {
+function targetVisit(value: unknown) {
+  const visit = mapping(value) ? recordedVisit(value) : undefined;
   if (visit && /^(action|sequence)\/\d+(?:\/|$)/.test(visit.path)) return visit;
 }
 
@@ -52,8 +53,7 @@ function targetVisits(value: unknown) {
   const visits: RecordedVisit[] = [];
   const seen = new Set<string>();
   for (const entry of value) {
-    if (!mapping(entry)) return;
-    const visit = targetVisit(recordedVisit(entry));
+    const visit = targetVisit(entry);
     if (!visit) return;
     // Repeats share a path. Only the path and instant together identify a visit.
     const key = visit.path + ":" + visit.time;
@@ -66,11 +66,7 @@ function targetVisits(value: unknown) {
 
 function search<T extends RunMatch>(
   value: unknown,
-  read: (
-    match: RunMatch,
-    entry: Record<string, unknown>,
-    visit?: RecordedVisit,
-  ) => T | undefined,
+  read: (match: RunMatch, entry: Record<string, unknown>) => T | undefined,
 ) {
   if (
     !mapping(value) ||
@@ -93,7 +89,7 @@ function search<T extends RunMatch>(
       continue;
     const [run] = runs([entry], domain, key);
     if (!run) continue;
-    const match = read({ domain, id, key, run }, entry, recordedVisit(entry));
+    const match = read({ domain, id, key, run }, entry);
     if (match) matches.push(match);
   }
   return {
@@ -103,7 +99,7 @@ function search<T extends RunMatch>(
 }
 
 export function entityRuns(value: unknown) {
-  return search<EntityMatch>(value, (match, entry, legacy) => {
+  return search<EntityMatch>(value, (match, entry) => {
     const { evidence, visits_limited, shared_context } = entry;
     if (
       evidence !== "target" &&
@@ -113,17 +109,17 @@ export function entityRuns(value: unknown) {
       return;
     const result: EntityMatch = { ...match, evidence };
     if (evidence !== "target") return result;
-    const visit = targetVisit(legacy);
+    // The first visit can be good when the list as a whole is not.
+    const sent: unknown[] = Array.isArray(entry.visits) ? entry.visits : [];
+    const visit = targetVisit(sent[0]);
     if (visit) result.visit = visit;
     if (typeof shared_context === "boolean")
       result.sharedContext = shared_context;
     if (typeof visits_limited === "boolean")
       result.visitsLimited = visits_limited;
-    if (entry.visits !== undefined) {
-      const visits = targetVisits(entry.visits);
-      if (visits) result.visits = visits;
-      else result.visitsLimited = true;
-    }
+    const visits = targetVisits(entry.visits);
+    if (visits) result.visits = visits;
+    else result.visitsLimited = true;
     return result;
   });
 }
@@ -144,7 +140,9 @@ export function childSummary(value: unknown, step: Step) {
 }
 
 export function linkedRuns(value: unknown) {
-  return search<LinkedRun>(value, (match, { relation }, call) => {
+  return search<LinkedRun>(value, (match, entry) => {
+    const { relation } = entry;
+    const call = recordedVisit(entry);
     if (!call || (relation !== "caller" && relation !== "child")) return;
     return { ...match, relation, call };
   });

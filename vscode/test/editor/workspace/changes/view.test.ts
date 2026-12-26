@@ -107,7 +107,6 @@ async function host(
         house.asked++;
         if (checkError) throw Object.assign(new Error(), { code: checkError });
         return {
-          ownership: "managed",
           config: {},
           key: entry.key,
           revision: house.revision,

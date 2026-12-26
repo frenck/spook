@@ -81,7 +81,6 @@ function open(
   let saved: ManagedDocument = {
     key,
     revision: "v1",
-    ownership: "managed",
     config,
   };
   const draft = new Draft(home, ref, saved);
@@ -378,7 +377,6 @@ test("a draft that does not know what it started from says so", async (t) => {
   const now = {
     key: "hall",
     revision: "v1",
-    ownership: "managed",
     config: { alias: "One" },
   } as const;
   f.revisions.noticed(recovered, now, false);

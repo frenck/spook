@@ -221,10 +221,6 @@
       "facts": {}
     },
     {
-      "code": "repeat_not_walked",
-      "facts": {}
-    },
-    {
       "code": "step_kind_unknown",
       "facts": {
         "kind": "state"

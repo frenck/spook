@@ -106,8 +106,6 @@ async def test_round_trip(client: MockHAClientWebSocket) -> None:
         assert not any(
             row["kind"] == "scene" for row in (await ask(client, FILES))["result"]
         )
-        files = (await ask(client, {**FILES, "include_scenes": True}))["result"]
-        assert {"kind": "scene", "id": "scene.movie_night", "key": "movie"} in files
         opened = (await ask(client, OPEN))["result"]
         assert opened["key"] == "movie"
         assert opened["config"] == {

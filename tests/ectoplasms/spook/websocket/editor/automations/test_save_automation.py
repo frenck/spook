@@ -26,7 +26,6 @@ async def test_round_trip(client: MockHAClientWebSocket) -> None:
     """The wire preserves identity and revision and rejects a stale second save."""
     opened = (await ask(client, OPEN_AUTOMATION))["result"]
     assert opened["key"] == "hall"
-    assert opened["ownership"] == "managed"
     assert opened["config"]["actions"][0]["data"] == {"brightness_pct": 100}
     opened["config"]["actions"][0]["data"]["brightness_pct"] = 10
     save = {

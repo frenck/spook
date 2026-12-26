@@ -43,6 +43,4 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                 hass, msg["key"], msg["revision"], msg["title"], check_access=check
             )
             check()
-            connection.send_result(
-                msg["id"], {**asdict(document), "ownership": "managed"}
-            )
+            connection.send_result(msg["id"], asdict(document))

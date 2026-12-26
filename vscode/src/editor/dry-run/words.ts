@@ -181,8 +181,6 @@ export function reasonWords(naming: Naming) {
       t("It fires an event, and Spook does not follow what that does."),
     parallel_not_walked: () =>
       t("It runs steps side by side, and Spook does not follow those."),
-    repeat_not_walked: () =>
-      t("It repeats steps, and Spook does not follow those."),
     step_kind_unknown: ({ kind }) =>
       t("Spook does not know a step of the type {0}.", kindName(kind)),
 

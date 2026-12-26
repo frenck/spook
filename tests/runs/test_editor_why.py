@@ -484,7 +484,6 @@ async def test_a_condition_that_said_no(hass: HomeAssistant) -> None:
     assert newest["rests_on"] == ["trace"]
     assert newest["run_id"] != older["run_id"]
     assert answer["entities"][_LUX]["unit"] == "lx"
-    assert answer["runs"] == 0
 
 
 @pytest.mark.usefixtures("recorder_mock", "hall")
@@ -619,7 +618,6 @@ async def test_it_did_run(hass: HomeAssistant) -> None:
     assert ran["ended"] == "aborted"
     assert ran["at_step"] == "action/1"
     assert ran["run_id"]
-    assert answer["runs"] == 1
 
     # Traces go in a crash, the recorder still knows it ran.
     hass.data[DATA_TRACE].clear()

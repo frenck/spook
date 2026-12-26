@@ -22,6 +22,7 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     DRY_RUN,
     RUN_NOW,
     ask,
+    recorded,
     refusal,
 )
 
@@ -95,7 +96,8 @@ async def test_it_runs_once_for_who_asked(
 
     hass.bus.async_listen(EVENT_CALL_SERVICE, _called)
 
-    result = (await ask(client, await _saved(client)))["result"]
+    request = await _saved(client)
+    result = (await ask(client, request))["result"]
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert len(calls) == 1
@@ -107,18 +109,9 @@ async def test_it_runs_once_for_who_asked(
 
     assert result["started"] is True
     assert result["running"] is False
-    assert result["entity_id"] == "automation.hallway"
-    run = await ask(
-        client,
-        {
-            "type": "trace/get",
-            "domain": "automation",
-            "item_id": "hall",
-            "run_id": result["run_id"],
-        },
-    )
-    assert run["result"]["context"]["id"] == calls[0].context.id
-    assert run["result"]["timestamp"]["start"] == result["start"]
+    run = await recorded(client, request, result)
+    assert run["context"]["id"] == calls[0].context.id
+    assert run["timestamp"]["start"] == result["start"]
 
 
 async def test_the_conditions_at_the_top_are_passed_by(
@@ -152,12 +145,12 @@ async def test_a_script(
     client: MockHAClientWebSocket, calls: list[ServiceCall], hass_admin_user: User
 ) -> None:
     """Run a script in the context of who asked, and find its run."""
-    result = (await ask(client, await _saved(client, "script")))["result"]
+    request = await _saved(client, "script")
+    result = (await ask(client, request))["result"]
 
     (call,) = calls
     assert call.context.user_id == hass_admin_user.id
-    assert result["entity_id"] == "script.hall"
-    assert result["run_id"]
+    assert await recorded(client, request, result)
 
 
 async def test_another_version_is_saved_by_now(
@@ -339,7 +332,8 @@ async def test_an_automation_takes_no_values(
     given = {"variables": {"entity_id": "automation.other"}}
     result = (await ask(client, {**request, **given}))["result"]
     assert result["started"] is True
-    assert result["entity_id"] == "automation.hallway"
+    # Spook looks for the run under the automation that was asked for.
+    assert await recorded(client, request, result)
     assert len(calls) == 1
 
 

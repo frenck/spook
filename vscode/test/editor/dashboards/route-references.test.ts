@@ -270,7 +270,6 @@ test("a link can find its closed destination without opening an editor", async (
         return {
           key: ref.id,
           revision: "1",
-          ownership: "managed",
           config: { views: [{ path: "night" }] },
         };
       },

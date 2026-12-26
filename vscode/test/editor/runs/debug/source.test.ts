@@ -28,7 +28,6 @@ function host(text = simple, domain: DocumentKind = "script") {
       ({
         key,
         revision: "base",
-        ownership: "managed",
         config: parseDraft(text, domain),
       }) as unknown,
     trace: () =>
@@ -197,7 +196,6 @@ test("replacement, saved changes, unsupported homes and edits during the read bl
   for (const change of [
     { key: "replacement" },
     { revision: "different" },
-    { ownership: "file" },
     { config: { sequence: [] } },
   ]) {
     const h = host();

@@ -37,7 +37,6 @@ function confirmed(item: unknown, key: string): item is ManagedDocument {
   return (
     mapping(item) &&
     item.key === key &&
-    item.ownership === "managed" &&
     typeof item.revision === "string" &&
     !!item.revision.trim() &&
     mapping(item.config)

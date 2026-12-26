@@ -66,7 +66,6 @@ function start(store: VersionStore = memoryVersions(), on = true) {
 const document = (revision: string, alias: string): ManagedDocument => ({
   key: "hall",
   revision,
-  ownership: "managed",
   config: { alias },
 });
 const save = (revision: string, alias: string, before?: [string, string]) => ({

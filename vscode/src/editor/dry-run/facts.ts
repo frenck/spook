@@ -46,7 +46,6 @@ export const codes = {
   device_action_not_walked: {},
   event_not_walked: {},
   parallel_not_walked: {},
-  repeat_not_walked: {},
   step_kind_unknown: { kind: "text" },
   enabled_drawn: {},
   enabled_unknown: { because: "reason" },

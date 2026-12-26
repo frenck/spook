@@ -26,7 +26,6 @@ async def test_script_round_trip(client: MockHAClientWebSocket) -> None:
     other = {**OPEN_SCRIPT, "entity_id": "script.other"}
     sibling = (await ask(client, other))["result"]
     assert opened["key"] == "hall"
-    assert opened["ownership"] == "managed"
     assert opened["config"] == sibling["config"]
     assert opened["revision"] != sibling["revision"]
     opened["config"]["sequence"][0]["data"]["brightness_pct"] = 10

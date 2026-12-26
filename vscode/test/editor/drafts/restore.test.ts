@@ -21,7 +21,6 @@ const address: TabAddress = {
 };
 const id = await identity(address.home, address.ref.kind, address.key);
 const item: ManagedDocument = {
-  ownership: "managed",
   config: { alias: "Light" },
   revision: "A",
   key: "hall",
@@ -89,7 +88,6 @@ test("reload a clean dashboard by URL path after sign in", async () => {
         assert.equal(home, dashboard.home);
         assert.deepEqual(ref, dashboard.ref);
         return {
-          ownership: "managed",
           key: dashboard.key,
           revision: "B",
           config: { views: [{ title: "Kitchen", cards: [] }] },

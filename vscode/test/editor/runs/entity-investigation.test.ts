@@ -20,7 +20,7 @@ const first = { path, step_time: "2026-01-03T10:00:01.123456Z" };
 const second = { path, step_time: "2026-01-03T10:00:01.123457Z" };
 
 function fixture(
-  visits?: (typeof first)[],
+  visits: unknown[] = [first],
   choice: "second" | "cancel" | "switch" = "second",
 ) {
   const node = {};
@@ -43,7 +43,6 @@ function fixture(
             timestamp: { start: "2026-01-03T10:00:00Z" },
             script_execution: "finished",
             evidence: "target",
-            ...first,
             visits,
           },
         ],
@@ -118,8 +117,8 @@ test("ignore a stale tree row without guessing a replacement entity", async () =
   assert.deepEqual(h.opened, []);
 });
 
-test("legacy and single-visit matches jump straight from the run picker", async () => {
-  for (const visits of [undefined, [first]]) {
+test("one visit, or only a good first one, jumps straight from the run picker", async () => {
+  for (const visits of [[first], [first, null]]) {
     const h = fixture(visits);
     await h.run();
     assert.equal(h.picks.length, 1);

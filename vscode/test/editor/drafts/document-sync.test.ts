@@ -229,7 +229,6 @@ test("dirty managed drafts offer publishing only on their own home", () => {
     {
       key: "hall",
       revision: "v1",
-      ownership: "managed",
       config: { sequence: [] },
     },
   );
@@ -298,7 +297,6 @@ test("only current access failures offer recovery, preserving local edits", asyn
   const item = {
     key: "123",
     revision: "v1",
-    ownership: "managed" as const,
     config: { alias: "Hall" },
   };
   const draft = new Draft(
@@ -389,7 +387,6 @@ test("offer the saved dashboard only while clean and connected to its own home",
   const item = {
     key: ref.id,
     revision: "v1",
-    ownership: "managed" as const,
     config: { views: [] },
   };
   let draft = new Draft(home, ref, item);
@@ -467,7 +464,6 @@ test("incoming changes retire the matching undo snapshot even when the YAML is i
   const item = {
     key: "123",
     revision: "v1",
-    ownership: "managed" as const,
     config: { alias: "Hall" },
   };
   const ref = { kind: "automation" as const, id: "automation.hall" };
@@ -512,7 +508,6 @@ function shared(t: TestContext) {
   const saved: ManagedDocument = {
     key: "movie",
     revision: "v1",
-    ownership: "managed",
     config: { name: "Movie night" },
   };
   let error: unknown;
@@ -830,7 +825,6 @@ test("a lost save is looked up once, before anything calls it a change", async (
           return {
             key: "movie",
             revision: "v2",
-            ownership: "managed",
             config: { name: "Theirs" },
           };
         },

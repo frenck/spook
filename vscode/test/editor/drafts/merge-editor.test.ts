@@ -43,7 +43,6 @@ function fixture(
         key: "one",
         config,
         revision: "new",
-        ownership: "managed" as const,
       };
     },
     async save() {

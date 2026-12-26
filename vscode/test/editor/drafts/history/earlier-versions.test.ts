@@ -55,7 +55,6 @@ async function fixture({
   const saved = {
     key: "42",
     revision: "now",
-    ownership: "managed",
     config: nowConfig,
   } as ManagedDocument;
   const draft = new Draft(home, ref, saved);

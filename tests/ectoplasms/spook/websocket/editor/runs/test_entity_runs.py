@@ -27,6 +27,7 @@ async def test_entity_runs(hass: HomeAssistant, client: MockHAClientWebSocket) -
     result = (await ask(client, ENTITY_RUNS))["result"]
     assert not result["limited"]
     (run,) = result["runs"]
+    step_time = run["visits"][0]["step_time"]
     assert run == {
         "entity_id": "script.hall",
         "domain": "script",
@@ -36,13 +37,11 @@ async def test_entity_runs(hass: HomeAssistant, client: MockHAClientWebSocket) -
         "timestamp": run["timestamp"],
         "script_execution": "finished",
         "evidence": "target",
-        "path": "sequence/0",
-        "step_time": run["step_time"],
-        "visits": [{"path": "sequence/0", "step_time": run["step_time"]}],
+        "visits": [{"path": "sequence/0", "step_time": step_time}],
         "visits_limited": False,
         "shared_context": False,
     }
-    assert run["step_time"]
+    assert step_time
     assert run["timestamp"]["start"]
 
 
@@ -119,7 +118,8 @@ async def test_entity_run_evidence(
         ("3", "context"),
         ("1", "target"),
     ]
-    assert result["runs"][-1]["step_time"] == "2026-01-01T00:00:01+00:00"
+    (visit,) = result["runs"][-1]["visits"]
+    assert visit["step_time"] == "2026-01-01T00:00:01+00:00"
     assert all("error" not in run for run in result["runs"])
 
 
@@ -172,10 +172,8 @@ async def test_ordered_target_visits(
     assert run["shared_context"] is True
     assert run["visits_limited"] is limited
     assert result["limited"] is False
-    assert run["path"] == "action/1"
-    assert run["step_time"] == "2026-01-01T01:00:00+01:00"
     assert run["visits"] == [
-        {"path": run["path"], "step_time": run["step_time"]},
+        {"path": "action/1", "step_time": "2026-01-01T01:00:00+01:00"},
         *[
             {
                 "path": "action/0/repeat/sequence/0",

@@ -210,11 +210,6 @@ export async function debugSource(
           "The draft changed while checking it. Review your edits and try again.",
         ),
       );
-    if (saved.ownership !== "managed")
-      return reject(
-        t("Live debugging requires a UI-managed automation or script."),
-        "open",
-      );
     if (
       saved.revision !== revision ||
       JSON.stringify(saved.config) !== expected

@@ -54,7 +54,6 @@ async def test_create(
     with patch.object(LovelaceStorage, "async_save", side_effect=OSError):
         assert await refusal(client, CREATE) == "storage_error"
     created = (await ask(client, CREATE))["result"]
-    assert created["ownership"] == "managed"
     assert created["key"] == "dash-home"
     assert created["config"] == CREATE["config"]
     dashboard = hass.data["lovelace"].dashboards["dash-home"]
@@ -115,7 +114,6 @@ async def test_create_and_copy_dashboard(
     assert created["key"] == copy["url_path"]
     assert created["revision"] != source["revision"]
     assert created["config"] == config
-    assert created["ownership"] == "managed"
     conflict = await ask(client, {**copy, "title": "Another title"})
     assert conflict["error"]["code"] == "conflict"
     for document in (source, created):

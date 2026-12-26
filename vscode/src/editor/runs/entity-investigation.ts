@@ -139,7 +139,7 @@ export function registerEntityInvestigation(
       if (!choice || current() !== remote) return;
       return open(remote, match, choice.visit);
     }
-    await open(remote, match, visits?.[0] ?? match.visit);
+    await open(remote, match, match.visit);
   }
   context.subscriptions.push(
     commands.registerCommand("spook.entityRuns", async (node?: unknown) => {

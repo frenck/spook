@@ -18,7 +18,6 @@ function existing(kind: DocumentKind, id: string, address = home) {
     { kind, id },
     {
       key: "private-key",
-      ownership: "managed",
       revision: "a",
       config: { alias: "Private YAML alias" },
     },

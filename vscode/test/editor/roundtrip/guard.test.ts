@@ -19,7 +19,6 @@ function draft(key = "1") {
   return new Draft("https://one.example/", entityReference("automation.hall"), {
     key,
     revision: "A",
-    ownership: "managed",
     config,
   });
 }

@@ -125,7 +125,6 @@ _NEEDS: Final[dict[str, tuple[str, ...]]] = {
     "yaml.structure": (STRUCTURE,),
     "entity.runs": (ENTITY_RUNS,),
     "linked.runs": (LINKED_RUNS,),
-    "linked.run_summary": (LINKED_RUNS,),
     "recent.runs": (RECENT_RUNS,),
     "run.ending": (RUN_ENDING,),
     "entity.why": (WHY,),
@@ -160,7 +159,6 @@ _NEEDS: Final[dict[str, tuple[str, ...]]] = {
         FOLDER_SEARCH,
     ),
     "editor.inspect": (INSPECT, POINT),
-    "editor.reveal": (INSPECT, POINT),
     "script.inspect": (INSPECT, POINT, OPEN_SCRIPT),
     "editor.preview_dashboard": (INSPECT, POINT, PREVIEW_SEND),
 }

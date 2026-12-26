@@ -43,7 +43,6 @@ from .investigation import (
 )
 from .loaded import entity_of
 from .trace_errors import safe_error_message
-from .trace_runs import stored_traces
 from .why import SAME_ROW, Why
 from .words import make_finding, missed_by_trigger, platform_of, seen_in, shown
 
@@ -558,8 +557,5 @@ async def _async_one_automation(
     return {
         "item_id": automation.unique_id,
         "mode": config.get("mode", "single"),
-        "stored_traces": stored_traces(automation),
-        "runs": row["runs_in_window"],
-        "runs_incomplete": "runs_incomplete" in row,
         "findings": findings,
     }
