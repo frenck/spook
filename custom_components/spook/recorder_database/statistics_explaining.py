@@ -24,6 +24,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.helpers import entity_registry as er
 
+from ..energy_dashboard.core_format import DEVICE_LISTS
 from ..energy_dashboard.tools import DEVICE_PLACES, on_dashboard, shown_name
 from ..ui_helpers.sources import async_helper_sources
 
@@ -70,14 +71,7 @@ _HOUR: Final = timedelta(hours=1)
 
 #: The places on the dashboard that make, store or bring energy in: their
 #: meters move with the grid meter by what they are, and explain nothing.
-_SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water"})
-
-#: The lists of individual devices in the preferences of the dashboard.
-_DEVICE_LISTS: Final = (
-    "device_consumption",
-    "device_consumption_water",
-    "device_consumption_gas",
-)
+_SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water", "heat"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,8 +180,8 @@ def _devices(
     """
     items = [
         item
-        for key in _DEVICE_LISTS
-        # The one of gas devices only since Home Assistant 2026.12.
+        for key in DEVICE_LISTS
+        # Gas devices only since Home Assistant 2026.12, heat since 2027.1.
         for item in preferences.get(key) or []
     ]
 

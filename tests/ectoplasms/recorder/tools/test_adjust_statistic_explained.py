@@ -408,3 +408,15 @@ async def test_the_devices_inside_the_meter_itself_count(hass: HomeAssistant) ->
 
     assert devices["sensor.oven"].top_device
     assert not devices["sensor.oven_light"].top_device
+
+
+async def test_heat_devices_count(hass: HomeAssistant) -> None:
+    """Test the heat devices of Home Assistant 2027.1 explain a jump too."""
+    devices = _devices(
+        hass,
+        "sensor.heat_meter",
+        {"device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}]},
+    )
+
+    assert devices["sensor.floor_heating"].top_device
+    assert devices["sensor.floor_heating"].on_dashboard

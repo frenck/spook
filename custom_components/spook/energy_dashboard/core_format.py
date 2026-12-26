@@ -269,10 +269,52 @@ def _is_same(old: Mapping[str, Any], new: Mapping[str, Any]) -> bool:
     return not (old_meters or new_meters)
 
 
-def _likeness(old: Mapping[str, Any], new: Mapping[str, Any]) -> tuple[bool, int]:
-    """Return how alike two items are: unchanged, then how much they share."""
+def _likeness(old: Mapping[str, Any], new: Mapping[str, Any]) -> tuple[int, int, int]:
+    """Return how alike two items are: one match, unchanged, how much shared."""
     shared = (_meters(old) & _meters(new)) | (_power_sensors(old) & _power_sensors(new))
-    return old == new, len(shared)
+    return 1, int(old == new), len(shared)
+
+
+def _matches(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> dict[int, int]:
+    """Return which old item each new one is, lined up in order.
+
+    Two batteries can share a meter, so the first one a new item could be is
+    not always the one it is. Of all ways to line them up, this takes the one
+    with the most matches, then the most unchanged, then the most statistics
+    shared. On a tie, the earliest.
+    """
+    nothing = (0, 0, 0)
+    best = [[nothing] * (len(new) + 1) for _old in range(len(old) + 1)]
+    paired: dict[tuple[int, int], tuple[int, ...]] = {}
+    for old_index in reversed(range(len(old))):
+        for new_index in reversed(range(len(new))):
+            if _is_same(old[old_index], new[new_index]):
+                likeness = _likeness(old[old_index], new[new_index])
+                after = best[old_index + 1][new_index + 1]
+                paired[old_index, new_index] = tuple(
+                    map(sum, zip(likeness, after, strict=True))
+                )
+
+            # The first best wins: a match, then an old one that went.
+            best[old_index][new_index] = max(
+                paired.get((old_index, new_index), nothing),
+                best[old_index + 1][new_index],
+                best[old_index][new_index + 1],
+            )
+
+    matches: dict[int, int] = {}
+    old_index = new_index = 0
+    while best[old_index][new_index] != nothing:
+        score = best[old_index][new_index]
+        if paired.get((old_index, new_index)) == score:
+            matches[new_index] = old_index
+            old_index += 1
+            new_index += 1
+        elif best[old_index + 1][new_index] == score:
+            old_index += 1
+        else:
+            new_index += 1
+    return matches
 
 
 def _in_order_of(old: Mapping[str, Any], new: dict[str, Any]) -> dict[str, Any]:
@@ -289,32 +331,20 @@ def _placed(
 ) -> tuple[dict[int, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Return what goes in each place of a replaced item, and what goes last.
 
-    Lined up in order: each new item is an old one after the last match that
-    it is the same as. Two batteries can share a meter, so of those the one
-    it is unchanged from goes first, then the one it shares the most with,
-    then the first. Old ones skipped on the way went. A new one that is none
-    of them waits for the next match, and goes in before it.
+    Lined up in order, see `_matches`. Old ones without a match went. A new
+    one without a match waits for the next match, and goes in before it.
     """
     instead: dict[int, list[dict[str, Any]]] = {place: [] for place, _item in old}
     waiting: list[dict[str, Any]] = []
-    start = 0
-    for item in replacements:
-        match = max(
-            (
-                index
-                for index in range(start, len(old))
-                if _is_same(old[index][1], item)
-            ),
-            key=lambda index, item=item: _likeness(old[index][1], item),
-            default=None,
-        )
+    matches = _matches([item for _place, item in old], replacements)
+    for new_index, item in enumerate(replacements):
+        match = matches.get(new_index)
         if match is None:
             waiting.append(item)
             continue
 
         instead[old[match][0]] = [*waiting, _in_order_of(old[match][1], item)]
         waiting = []
-        start = match + 1
     return instead, waiting
 
 

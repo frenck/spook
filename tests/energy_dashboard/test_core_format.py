@@ -668,3 +668,36 @@ async def test_batteries_sharing_a_meter_are_not_mistaken(
     assert manager.data is not None
     assert manager.data["sources"] == [hydrogen, second]
     assert list(manager.data["sources"][1]) == list(second)
+
+
+@by_resource
+async def test_a_changed_battery_keeps_its_place_next_to_its_twin(
+    hass: HomeAssistant,
+) -> None:
+    """Test a battery that lost a sensor stays first, its twin last.
+
+    Taking the charge sensor off the first of two batteries that share their
+    meters makes it the same as the second. Each stays where it was.
+    """
+    second = {
+        "resource": "electricity",
+        "type": "storage",
+        "stat_energy_from": "sensor.batteries_out",
+        "stat_energy_to": "sensor.batteries_in",
+    }
+    first = {**second, "stat_soc": "sensor.removed"}
+    hydrogen = _BY_RESOURCE["sources"][1]
+    solar = {
+        "resource": "electricity",
+        "type": "solar",
+        "stat_energy_from": "sensor.solar",
+    }
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "sources": [first, hydrogen, second, solar]})
+
+    sources = energy_lists(manager)["energy_sources"]
+    sources[0] = {key: value for key, value in sources[0].items() if key != "stat_soc"}
+    await async_save_energy(manager, {"energy_sources": sources})
+
+    assert manager.data is not None
+    assert manager.data["sources"] == [second, hydrogen, second, solar]
