@@ -7,7 +7,7 @@ import {
 } from "../../automations/trigger-ids.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { validTargetId } from "../../targets/target-references.ts";
-import { variablesIn } from "../../variables/variable-scope.ts";
+import { variableScopes } from "../../variables/variable-scope.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 
 const common = {
@@ -213,12 +213,8 @@ function scope(text: string, offset: number) {
 }
 
 function triggerBinding(root: YAMLMap, offset: number) {
-  let owner: YAMLMap | undefined;
-  const variables = variablesIn(root, offset, "automation", (name, row) => {
-    if (name === "trigger") owner = row;
-  });
-  if (!variables.some((v) => v.name === "trigger" && !v.definition)) return;
-  return { owner };
+  const trigger = variableScopes(root, "automation")(offset)?.get("trigger");
+  if (trigger && !trigger.definition) return { owner: trigger.owner };
 }
 
 export function comparisonTriggers(text: string, offset: number) {

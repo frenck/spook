@@ -4,7 +4,10 @@ import { inputKey } from "../../configuration/blueprints/usage.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
 import { possibleNames } from "../../templates/template-names.ts";
 import { returnedVariables } from "../../variables/response-variable.ts";
-import { variablesIn } from "../../variables/variable-scope.ts";
+import {
+  type Variable,
+  variableScopes,
+} from "../../variables/variable-scope.ts";
 import type { Steps } from "./steps.ts";
 
 // Home Assistant makes the ID from the name. Only accept names for which the
@@ -34,26 +37,29 @@ export function scriptInputs(
   const results = new Set<string>();
   const runtime = new Set<string>();
 
+  const scopes = variableScopes(root, kind);
+
   // What is read on one side of the move and comes from the other.
   function read(offset: number, names: Set<string>) {
-    if (!names.size) return;
+    const scope = names.size ? scopes(offset) : undefined;
+    if (!scope) return;
     const moves = inside(offset);
-    // The loop, wait or trigger that is closest comes last.
-    const owners = new Map<string, YAMLMap>();
-    const scope = variablesIn(root, offset, kind, (name, owner) =>
-      owners.set(name, owner),
-    );
 
-    for (const { name, definition } of scope) {
-      if (!names.has(name)) continue;
-      const source = definition?.start ?? owners.get(name)?.range?.[0];
+    function crossing({ definition, owner }: Variable) {
+      const source = definition?.start ?? owner?.range?.[0];
       const sourceMoves = source !== undefined && inside(source);
-      if (sourceMoves === moves) continue;
-
-      if (sourceMoves) results.add(name);
-      else if (definition) inputs.add(name);
-      else runtime.add(name);
+      if (sourceMoves === moves) return;
+      if (sourceMoves) return results;
+      return definition ? inputs : runtime;
     }
+
+    const found = [...names]
+      .flatMap((name) => scope.get(name) ?? [])
+      .filter((variable) => crossing(variable)?.has(variable.name) === false);
+    // More than one is told in the order in which they are declared.
+    const ordered = found.length > 1 ? scope.all() : found;
+    for (const variable of ordered)
+      if (names.has(variable.name)) crossing(variable)?.add(variable.name);
   }
 
   for (const { name, start } of returnedVariables(root))

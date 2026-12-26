@@ -1,15 +1,6 @@
-import {
-  CST,
-  isMap,
-  isPair,
-  isScalar,
-  isSeq,
-  parseDocument,
-  Parser,
-  visit,
-} from "yaml";
+import { CST, isMap, isPair, isScalar, isSeq, Parser, visit } from "yaml";
 
-import { parseRaw } from "../yaml/parse.ts";
+import { parseRaw, parseWith } from "../yaml/parse.ts";
 import { configurationSections, forwardsSection } from "./authoring/domains.ts";
 import type { Domain } from "./paths.ts";
 
@@ -60,11 +51,10 @@ export function parseTyped(
   text: string,
   references: typeof referenceTags = [],
 ) {
-  return parseDocument(text, {
+  return parseWith(text, {
     schema: "yaml-1.1",
     customTags: (tags) => [singleLetters, ...tags, ...references],
     resolveKnownTags: false,
-    prettyErrors: false,
   });
 }
 

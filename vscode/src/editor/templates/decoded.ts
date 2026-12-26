@@ -1,6 +1,7 @@
-import { parseDocument, type Scalar, visit } from "yaml";
+import { type Scalar, visit } from "yaml";
 
 import type { CompletionSource } from "../completion/source.ts";
+import { parseWith } from "../yaml/parse.ts";
 
 const jinja = /\{[{%#]/;
 
@@ -79,7 +80,7 @@ export function scalarOffsets(text: string, node: Scalar, decoded: string) {
 // Read the scalar itself. Reconstructing it from source lines loses YAML
 // folding, escaped quotes, indentation indicators and final newlines.
 export function decodedTemplate(text: string, offset: number) {
-  const doc = parseDocument(text, { logLevel: "silent", prettyErrors: false });
+  const doc = parseWith(text, { logLevel: "silent" });
   if (doc.errors.length) return;
   let found: { start: number; end: number; value: string } | undefined;
   visit(doc, {

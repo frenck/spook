@@ -39,8 +39,11 @@ export function rewrites(text: string, from: number, to: number): Rewrite[] {
   const target = targetAt(text, doc, from, to);
   if (!target) return [];
 
+  const found = forms(text, target);
+  if (!found.length) return [];
+
   const before = meaning(doc);
-  return forms(text, target).filter(({ start, end, text: changed }) => {
+  return found.filter(({ start, end, text: changed }) => {
     const after = read(text.slice(0, start) + changed + text.slice(end));
     return !after.errors.length && meaning(after) === before;
   });

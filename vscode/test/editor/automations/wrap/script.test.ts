@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
 import { parse } from "yaml";
 
@@ -120,4 +120,37 @@ test("what moves along with the steps is no reason to stay", () => {
     'actions:\n  - «delay: "{% set x = 1 %}{{ x }} trigger {{ y.trigger }}"»\n',
   ])
     assert.deepEqual(plan(marked).plan, { inputs: [] });
+});
+
+test("what cannot come along is told in the order it was declared in", () => {
+  const { plan: result } = plan(
+    `actions:
+  - wait_template: "{{ x }}"
+  - «delay: "{{ wait.remaining }} {{ trigger.id }} {{ this.state }}"»
+`,
+  );
+  assert.deepEqual(result, {
+    names: ["this", "trigger", "wait"],
+    why: "runtime",
+  });
+});
+
+test("every template only looks for the names in it", () => {
+  // Counts the names that are gathered along the way.
+  const gathered = (steps: number) => {
+    const spy = mock.method(Map.prototype, "set");
+    const { plan: result } = plan(
+      "actions:\n" +
+        Array.from(
+          { length: steps },
+          (_, index) =>
+            `  - variables: {a_${index}: 1}\n  - delay: "{{ a_${index} }}"\n`,
+        ).join("") +
+        '  - «delay: "{{ a_0 }}"»\n',
+    );
+    spy.mock.restore();
+    assert.deepEqual(result, { inputs: ["a_0"] });
+    return spy.mock.callCount();
+  };
+  assert.ok(gathered(400) < 2.2 * gathered(200));
 });

@@ -90,6 +90,19 @@ export function pages(sources: PageSources) {
     };
   }
 
+  // The text from before the change stays the same during typing.
+  const earlier = new WeakMap<
+    TextDocument,
+    { text: string; subjects: Subject[] }
+  >();
+  function subjectsBefore(doc: TextDocument, text: string, read: Read) {
+    const known = earlier.get(doc);
+    if (known?.text === text) return known.subjects;
+    const subjects = read(text);
+    earlier.set(doc, { text, subjects });
+    return subjects;
+  }
+
   function draftPage(doc: TextDocument): Page | undefined {
     const draft = lookup(doc.uri);
     if (draft?.kind !== "script" || draft.isNew || draft.accessIssue) return;
@@ -97,7 +110,9 @@ export function pages(sources: PageSources) {
     const read: Read = (text) => [scriptSubject(draft.key, text)];
     return {
       subjects: read(doc.getText()),
-      ...(draft.original !== undefined && { before: read(draft.original) }),
+      ...(draft.original !== undefined && {
+        before: subjectsBefore(doc, draft.original, read),
+      }),
       home: draft.home === at,
       managed: true,
       current: () =>
@@ -127,19 +142,6 @@ export function pages(sources: PageSources) {
       ...(macro && { path: path.slice("custom_templates/".length) }),
       current: () => true,
     };
-  }
-
-  // The text from before the change stays the same during typing.
-  const earlier = new WeakMap<
-    TextDocument,
-    { text: string; subjects: Subject[] }
-  >();
-  function subjectsBefore(doc: TextDocument, text: string, read: Read) {
-    const known = earlier.get(doc);
-    if (known?.text === text) return known.subjects;
-    const subjects = read(text);
-    earlier.set(doc, { text, subjects });
-    return subjects;
   }
 
   async function filePage(

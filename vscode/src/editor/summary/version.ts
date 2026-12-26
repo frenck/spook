@@ -73,6 +73,19 @@ function itemsIn(
   });
 }
 
+// The items by the ID or the name that they have.
+function byName(items: Config[], key: string) {
+  const named = new Map<string | number, Config[]>();
+  for (const item of items) {
+    const name = item[key];
+    if (typeof name !== "string" && typeof name !== "number") continue;
+    const same = named.get(name);
+    if (same) same.push(item);
+    else named.set(name, [item]);
+  }
+  return named;
+}
+
 type Pairs = { pairs: [Config, Config][]; before: Config[]; after: Config[] };
 
 // The same automation has the same ID, or else the same name. What is left has
@@ -80,17 +93,16 @@ type Pairs = { pairs: [Config, Config][]; before: Config[]; after: Config[] };
 function samePairs(before: Config[], after: Config[]): Pairs {
   const pairs: [Config, Config][] = [];
   for (const key of ["id", "alias"]) {
-    const called = (list: Config[], name: unknown) =>
-      list.filter((item) => item[key] === name);
-    for (const item of [...before]) {
-      const name = item[key];
-      if (typeof name !== "string" && typeof name !== "number") continue;
-      const [other, ...more] = called(after, name);
-      if (!other || more.length || called(before, name).length > 1) continue;
+    const others = byName(after, key);
+    const paired = new Set<Config>();
+    for (const [name, [item, ...twins]] of byName(before, key)) {
+      const [other, ...more] = others.get(name) ?? [];
+      if (!other || more.length || twins.length) continue;
       pairs.push([item, other]);
-      before = before.filter((one) => one !== item);
-      after = after.filter((one) => one !== other);
+      paired.add(item).add(other);
     }
+    before = before.filter((item) => !paired.has(item));
+    after = after.filter((item) => !paired.has(item));
   }
   return { pairs, before, after };
 }
@@ -105,9 +117,10 @@ function add(key: string, counts: Omit<Change, "key">): Change[] {
 // Another ID is another automation. Without one, or with one that is there
 // twice, only their place in the file tells which one is which.
 function compareRest(before: Config[], after: Config[]): Change | undefined {
+  const ids = new Set(after.map(({ id }) => id));
   const different =
     [...before, ...after].every(({ id }) => id !== undefined) &&
-    !before.some(({ id }) => after.some((other) => other.id === id));
+    !before.some(({ id }) => ids.has(id));
   return different
     ? add("automation", { added: after.length, removed: before.length })[0]
     : changesBetween({ automation: before }, { automation: after })[0];
@@ -116,11 +129,10 @@ function compareRest(before: Config[], after: Config[]): Change | undefined {
 function compareAutomations(before: Config[], after: Config[]): Compared {
   const { pairs, ...rest } = samePairs(before, after);
   const changed = pairs.filter((pair) => changesBetween(...pair).length);
-  const order = (list: Config[], side: 0 | 1) =>
-    list.flatMap((item) => {
-      const index = pairs.findIndex((pair) => pair[side] === item);
-      return index < 0 ? [] : index;
-    });
+  const order = (list: Config[], side: 0 | 1) => {
+    const places = new Map(pairs.map((pair, index) => [pair[side], index]));
+    return list.flatMap((item) => places.get(item) ?? []);
+  };
   const [moves] = changesBetween(
     { automation: order(before, 0) },
     { automation: order(after, 1) },

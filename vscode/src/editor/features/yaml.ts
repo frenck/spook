@@ -1,5 +1,6 @@
 import { registerRecipes } from "../automations/recipe-editor.ts";
 import type { HomeFollower } from "../live-home.ts";
+import { forgetTokens } from "../yaml/tokens.ts";
 import { registerYamlEditor } from "../yaml/yaml-editor.ts";
 import type { Shared } from "./shared.ts";
 
@@ -47,6 +48,7 @@ export function registerYaml({
   filesChanged.event(yaml.refreshConfiguration);
 
   const follower: HomeFollower = {
+    leave: () => forgetTokens(),
     homeChanged: ({ remote }) => yaml.changeHome(remote),
     homeStarted: () => yaml.refreshActions(),
     heard(type) {

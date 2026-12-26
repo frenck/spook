@@ -4,7 +4,7 @@ import { cachedSections, sectionYaml } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { scanCalls } from "../templates/calls/scan.ts";
 import { scalarOffsets } from "../templates/decoded.ts";
-import { variablesIn } from "../variables/variable-scope.ts";
+import { variableScopes } from "../variables/variable-scope.ts";
 import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import { createdEntities, type TargetReference } from "./target-references.ts";
 
@@ -58,6 +58,7 @@ export function templateEntityReferences(
   const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
   const created =
     domain && isMap(root) ? createdEntities(text, root, domain) : undefined;
+  const scopes = domain && isMap(root) && variableScopes(root, domain);
   const result: TargetReference[] = [];
   visit(doc, {
     Collection(key, node) {
@@ -84,13 +85,10 @@ export function templateEntityReferences(
       const offsets = scalarOffsets(text, node, value);
       if (!offsets) return;
       if (domain && isProse(path)) return;
-      const scope =
-        domain && isMap(root)
-          ? variablesIn(root, offsets[calls[0].start], domain)
-          : [];
-      if (domain && !scope.length) return;
+      const scope = scopes ? scopes(offsets[calls[0].start]) : undefined;
+      if (domain && !scope) return;
       for (const { kind, name, args } of calls) {
-        if (scope.some((variable) => variable.name === name)) continue;
+        if (scope?.get(name)) continue;
         if (kind !== "function" || (!helpers.has(name) && name !== "expand"))
           continue;
         for (const arg of name === "expand" ? args : args.slice(0, 1)) {

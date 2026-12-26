@@ -41,7 +41,6 @@ export function registerExplorer(
       ),
     moved(states) {
       if (tree.patch(states)) draw();
-      else tree.drawChanged();
     },
   });
   let minute: ReturnType<typeof setInterval> | undefined;

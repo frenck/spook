@@ -12,6 +12,7 @@ import {
   changesOf,
   readVersion,
   type Shape,
+  type Version,
 } from "../../../src/editor/summary/version.ts";
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 
@@ -474,6 +475,31 @@ test("one changed automation in a file says what changed inside it", () => {
     changed(a + b, longer + row("c", ""), "automation"),
     "Changed: 1 automation · Added: 1 automation · Removed: 1 automation",
   );
+});
+
+test("a long file finds the same automation without comparing them all", () => {
+  // How often an ID is looked at.
+  const looks = (automations: number) => {
+    let looked = 0;
+    const version = (from: number): Version => ({
+      items: [],
+      shape: { context: "automation", dashboard: false },
+      content: Array.from({ length: automations }, (_, index) => ({
+        get id() {
+          looked++;
+          return "test_" + (from + index);
+        },
+        alias: index < 2 ? "Test" : "Test " + (from + index),
+      })),
+    });
+    // The first ones are gone, and as many new ones came at the end.
+    const gone = automations / 10;
+    assert.deepEqual(changesOf(version(0), version(gone)), [
+      { key: "automation", count: 2, added: gone, removed: gone },
+    ]);
+    return looked;
+  };
+  assert.ok(looks(1000) < 12 * looks(100));
 });
 
 test("scripts, packages and other files have their own words", () => {

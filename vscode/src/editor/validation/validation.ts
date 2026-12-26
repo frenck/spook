@@ -138,9 +138,11 @@ async function validateConfig(
     typeof result.truncated !== "boolean"
   )
     invalid();
-  const locate = validationLocations(text);
+  // Most drafts are fine, and then there is no place to look for.
+  let locate: ReturnType<typeof validationLocations> | undefined;
   const findings: Finding[] = result.issues.map((raw) => {
     const item = issue(raw);
+    locate ??= validationLocations(text);
     const location = locate(item.path);
     if (item.severity !== "error" && location.exact && location.key)
       location.span = location.key;

@@ -1,12 +1,7 @@
 import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
 
 import { t } from "../../i18n.ts";
-import {
-  actionName,
-  automationSlots,
-  rows,
-  triggerSlots,
-} from "../automations/automation-rows.ts";
+import { actionName, automationSlots } from "../automations/automation-rows.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { parseYaml } from "../yaml/parse.ts";
 
@@ -15,6 +10,9 @@ export type Variable = {
   detail: string;
   description?: string;
   definition?: { start: number; end: number };
+  // What a name that Home Assistant fills in is about: the step that waits, the
+  // repeat around it, or the trigger that declares variables of its own.
+  owner?: YAMLMap;
 };
 
 type Declaration = Variable & {
@@ -48,16 +46,9 @@ function declaration(node: unknown, detail: string): Declaration | undefined {
   return { name, detail: t(detail), definition: { start, end } };
 }
 
-function* declarations(mapping: unknown, detail: string, offset?: number) {
+function* declarations(mapping: unknown, detail: string) {
   if (!isMap(mapping)) return;
-  for (const { key, value } of mapping.items) {
-    // Mappings render in order. The current value can refer to an earlier
-    // declaration of the same name.
-    if (
-      offset !== undefined &&
-      (contains(key, offset) || contains(value, offset))
-    )
-      break;
+  for (const { key } of mapping.items) {
     const variable = declaration(key, detail);
     if (variable) yield variable;
   }
@@ -116,182 +107,45 @@ export function variablesIn(
   root: YAMLMap,
   offset: number,
   kind: DocumentKind,
-  onRuntime?: (name: "wait" | "repeat" | "trigger", owner: YAMLMap) => void,
 ): Variable[] {
-  return [...(resolveScope(root, offset, kind, onRuntime)?.values() ?? [])];
+  return variableScopes(root, kind)(offset)?.all() ?? [];
 }
 
-// Diagnostics visit scalar values in source order. Each sequence keeps only
-// the bindings from its completed steps. Queries inside a branch can see
-// their ancestors' bindings without copying them or leaking into siblings.
-// Consume the returned predicate before advancing to the next scalar.
-export function variableLookup(root: YAMLMap, kind: DocumentKind) {
-  const sequences = new Map<unknown, Prefix>();
-  const mappings = new Map<YAMLMap, ReturnType<typeof mappingIndex>>();
-  let previous = -1;
-  return (offset: number) => {
-    if (offset < previous) {
-      sequences.clear();
-      mappings.clear();
-    }
-    previous = offset;
-    const parents: { has(name: string): boolean }[] = [];
-    const scope = resolveScope(root, offset, kind, undefined, {
-      sequences,
-      mappings,
-      parents,
-    });
-    if (!scope) return;
-    return (name: string) =>
-      scope.has(name) || parents.some((names) => names.has(name));
-  };
-}
-
-// Mapping values render in order. Index each name once and move the cursor
-// through the pairs as diagnostics advance. Outside a key or value all
-// declarations are visible, even if the mapping follows the actions in YAML.
-function mappingIndex(mapping: YAMLMap, detail: string) {
-  const first = new Map<string, number>();
-  for (const [index, { key }] of mapping.items.entries()) {
-    const variable = declaration(key, detail);
-    if (variable && !first.has(variable.name)) first.set(variable.name, index);
-  }
-  let cursor = 0;
-  return (offset: number) => {
-    if (!contains(mapping, offset)) return first;
-    while (cursor < mapping.items.length) {
-      const { key, value } = mapping.items[cursor];
-      if (contains(key, offset) || contains(value, offset)) {
-        const limit = cursor;
-        return { has: (name: string) => (first.get(name) ?? Infinity) < limit };
-      }
-      if (
-        (isNode(key) && key.range && key.range[0] > offset) ||
-        (isNode(value) && value.range && value.range[0] > offset)
-      )
-        break;
-      cursor++;
-    }
-    return first;
-  };
-}
-
-type Prefix = {
-  steps: Generator<YAMLMap, undefined>;
-  next: YAMLMap | undefined;
-  names: Map<string, Variable>;
+// The names that come from one place, like a mapping or the steps before.
+type Names = {
+  get(name: string): Variable | undefined;
+  values(): Iterable<Variable>;
 };
 
-function resolveScope(
-  root: YAMLMap,
-  offset: number,
-  kind: DocumentKind,
-  onRuntime?: (name: "wait" | "repeat" | "trigger", owner: YAMLMap) => void,
-  lookup?: {
-    sequences: Map<unknown, Prefix>;
-    mappings: Map<YAMLMap, ReturnType<typeof mappingIndex>>;
-    parents: { has(name: string): boolean }[];
-  },
-) {
-  if (kind === "dashboard" || root.has("use_blueprint")) return;
-  const names = new Map<string, Variable>();
+class Scope {
+  // From the outside in. The innermost one wins.
+  private readonly levels: Names[];
 
-  function builtin(name: string, detail: string, target = names) {
-    target.set(name, { name, detail: t(detail) });
+  constructor(levels: Names[]) {
+    this.levels = levels;
   }
 
-  function bind(variables: Iterable<Variable>, target = names) {
-    for (const variable of variables) target.set(variable.name, variable);
-  }
-
-  function bindMapping(mapping: unknown, detail: string) {
-    if (!isMap(mapping)) return;
-    if (!lookup || mapping.items.length <= 1) {
-      bind(declarations(mapping, detail, offset));
-      return;
-    }
-    let index = lookup.mappings.get(mapping);
-    if (!index) {
-      index = mappingIndex(mapping, detail);
-      lookup.mappings.set(mapping, index);
-    }
-    lookup.parents.push(index(offset));
-  }
-
-  function bindTrigger(section: unknown) {
-    for (const [, trigger] of triggerSlots(section)) {
-      const local = trigger.get("variables", true);
-      if (contains(local, offset)) {
-        builtin("trigger", "Automation trigger");
-        onRuntime?.("trigger", trigger);
-        bindMapping(local, "Trigger variable");
-      }
+  get(name: string) {
+    for (let index = this.levels.length - 1; index >= 0; index--) {
+      const variable = this.levels[index].get(name);
+      if (variable) return variable;
     }
   }
 
-  function sequence(section: unknown) {
-    let prefix = lookup?.sequences.get(section);
-    if (!prefix) {
-      const steps = rows(section);
-      prefix = {
-        steps,
-        next: steps.next().value,
-        names: lookup ? new Map<string, Variable>() : names,
-      };
-      lookup?.sequences.set(section, prefix);
-    }
-    lookup?.parents.push(prefix.names);
-    while (prefix.next) {
-      const step = prefix.next;
-      if (contains(step, offset)) {
-        insideStep(step);
-        break;
-      }
-      if (step.range && step.range[1] > offset) break;
-      prefix.next = prefix.steps.next().value;
-      if (!step.range || step.get("enabled") === false) continue;
-      bind(outputs(step), prefix.names);
-      if (step.has("wait_for_trigger") || step.has("wait_template")) {
-        builtin("wait", "Wait result", prefix.names);
-        onRuntime?.("wait", step);
-      }
-    }
+  all() {
+    const names = new Map<string, Variable>();
+    for (const level of this.levels)
+      for (const variable of level.values()) names.set(variable.name, variable);
+    return [...names.values()];
   }
+}
 
-  // Descend only into the branch containing the cursor. A sibling may
-  // never execute or may run concurrently.
-  function insideStep(step: YAMLMap) {
-    const variables = step.get("variables", true);
-    if (contains(variables, offset))
-      bindMapping(variables, "Sequence variable");
-    bindTrigger(step.get("wait_for_trigger", true));
-    const repeat = step.get("repeat", true);
-    if (isMap(repeat) && contains(repeat, offset)) {
-      for (const key of ["sequence", "while", "until"]) {
-        const part = repeat.get(key, true);
-        if (!contains(part, offset)) continue;
-        builtin("repeat", "Current iteration");
-        onRuntime?.("repeat", repeat);
-        if (key === "sequence") sequence(part);
-      }
-    }
-    for (const key of ["then", "else", "default", "sequence"]) {
-      const part = step.get(key, true);
-      if (contains(part, offset)) sequence(part);
-    }
-    // A parallel branch can itself be a bare list of sequential actions.
-    const parallel = step.get("parallel", true);
-    for (const branch of isSeq(parallel) ? parallel.items : [parallel]) {
-      if (contains(branch, offset)) {
-        sequence(branch);
-        break;
-      }
-    }
-    for (const branch of rows(step.get("choose", true))) {
-      const part = branch.get("sequence", true);
-      if (contains(part, offset)) sequence(part);
-    }
-  }
+// What templates can use, for each of them in turn. Going through a document
+// from top to bottom continues where the last one was, so a long sequence is
+// walked once. Going back starts over. Use a scope before asking for the next
+// one: they share the names of the steps before.
+export function variableScopes(root: YAMLMap, kind: DocumentKind) {
+  if (kind === "dashboard" || root.has("use_blueprint")) return () => undefined;
 
   const automation = kind === "automation";
   const actions = automation
@@ -302,24 +156,240 @@ function resolveScope(
   const triggers = root.get("triggers", true) ?? root.get("trigger", true);
   const triggerVariables = root.get("trigger_variables", true);
   const variables = root.get("variables", true);
-  builtin("this", automation ? "Current automation" : "Current script");
-  if (automation) {
-    bindMapping(triggerVariables, "Trigger variable");
-    if (contains(triggerVariables, offset) || contains(triggers, offset)) {
-      bindTrigger(triggers);
-      return names;
-    }
-    builtin("trigger", "Automation trigger");
-  } else bindMapping(root.get("fields", true), "Script field");
 
-  bindMapping(variables, "Variable");
-  if (contains(actions, offset)) {
-    builtin("context", "Run context");
-    sequence(actions);
-  } else if (
-    !contains(variables, offset) &&
-    !(automation && contains(conditions, offset))
-  )
-    return;
-  return names;
+  const current = builtin(
+    "this",
+    automation ? "Current automation" : "Current script",
+  );
+  const trigger = builtin("trigger", "Automation trigger");
+  const context = builtin("context", "Run context");
+
+  let walk = new ScopeWalk(0);
+  return (offset: number) => {
+    if (offset < walk.offset) walk = new ScopeWalk(offset);
+    if (walk.continueTo(offset)) return walk.scope;
+
+    walk.addOne(current);
+    if (automation) {
+      walk.addMapping(triggerVariables, "Trigger variable");
+      if (contains(triggerVariables, offset) || contains(triggers, offset)) {
+        walk.enterTrigger(triggers);
+        return walk.scope;
+      }
+      walk.addOne(trigger);
+    } else walk.addMapping(root.get("fields", true), "Script field");
+
+    walk.addMapping(variables, "Variable");
+    if (contains(actions, offset)) {
+      walk.addOne(context);
+      walk.enterSequence(actions);
+    } else if (
+      !contains(variables, offset) &&
+      !(automation && contains(conditions, offset))
+    )
+      return;
+    return walk.scope;
+  };
+}
+
+function builtin(name: string, detail: string, owner?: YAMLMap): Variable {
+  return { name, detail: t(detail), ...(owner && { owner }) };
+}
+
+function isBefore(node: unknown, offset: number) {
+  return !isNode(node) || !node.range || node.range[1] < offset;
+}
+
+const itemsOf = (section: unknown) =>
+  isSeq(section) ? section.items : [section];
+
+// Remembers how far it is in every list and mapping it passed. That is what
+// makes the next offset cheap.
+class ScopeWalk {
+  offset: number;
+  private readonly levels: Names[] = [];
+  // The steps around the offset, from the outside in, each with how many levels
+  // there are around it.
+  private readonly around: { step: YAMLMap; levels: number }[] = [];
+  private readonly reached = new Map<unknown, number>();
+  private readonly mappings = new Map<YAMLMap, Declarations>();
+  private readonly sequences = new Map<unknown, FinishedSteps>();
+
+  constructor(offset: number) {
+    this.offset = offset;
+  }
+
+  get scope() {
+    return new Scope(this.levels);
+  }
+
+  // False when the offset is outside all steps of the one before. Then it has to
+  // be found from the top. Within a step, everything around that step is the
+  // same, so a deep one does not go through all steps around it again.
+  continueTo(offset: number) {
+    this.offset = offset;
+    let last = this.around.pop();
+    while (last && !contains(last.step, offset)) last = this.around.pop();
+
+    this.levels.length = last?.levels ?? 0;
+    if (last) this.enterStep(last.step);
+    return !!last;
+  }
+
+  addOne(variable: Variable) {
+    this.add(new Map([[variable.name, variable]]));
+  }
+
+  private add(names: Names) {
+    this.levels.push(names);
+  }
+
+  addMapping(mapping: unknown, detail: string) {
+    if (!isMap(mapping)) return;
+
+    let declared = this.mappings.get(mapping);
+    if (!declared) {
+      declared = new Declarations(mapping, detail);
+      this.mappings.set(mapping, declared);
+    }
+    this.add(declared.at(this.offset));
+  }
+
+  enterTrigger(section: unknown) {
+    const row = this.itemIn(section);
+    if (!isMap(row)) return;
+
+    const local = row.get("variables", true);
+    if (contains(local, this.offset)) {
+      this.addOne(builtin("trigger", "Automation trigger", row));
+      this.addMapping(local, "Trigger variable");
+    }
+    if (row.items.length === 1) this.enterTrigger(row.get("triggers", true));
+  }
+
+  enterSequence(section: unknown) {
+    let steps = this.sequences.get(section);
+    if (!steps) {
+      steps = new FinishedSteps(section);
+      this.sequences.set(section, steps);
+    }
+    const step = steps.finishBefore(this.offset);
+    this.add(steps.names);
+    if (isMap(step) && contains(step, this.offset)) this.enterStep(step);
+  }
+
+  // Descend only into the branch containing the cursor. A sibling may
+  // never execute or may run concurrently.
+  private enterStep(step: YAMLMap) {
+    const { offset } = this;
+    this.around.push({ step, levels: this.levels.length });
+
+    const variables = step.get("variables", true);
+    if (contains(variables, offset))
+      this.addMapping(variables, "Sequence variable");
+    this.enterTrigger(step.get("wait_for_trigger", true));
+
+    const repeat = step.get("repeat", true);
+    if (isMap(repeat) && contains(repeat, offset)) {
+      for (const key of ["sequence", "while", "until"]) {
+        const part = repeat.get(key, true);
+        if (!contains(part, offset)) continue;
+        this.addOne(builtin("repeat", "Current iteration", repeat));
+        if (key === "sequence") this.enterSequence(part);
+      }
+    }
+
+    // A parallel branch can itself be a bare list of sequential actions.
+    const choice = this.itemIn(step.get("choose", true));
+    for (const part of [
+      ...["then", "else", "default", "sequence"].map((k) => step.get(k, true)),
+      this.itemIn(step.get("parallel", true)),
+      isMap(choice) && choice.get("sequence", true),
+    ])
+      if (contains(part, offset)) this.enterSequence(part);
+  }
+
+  private itemIn(section: unknown): unknown {
+    const items = itemsOf(section);
+    let index = this.reached.get(section) ?? 0;
+    while (index < items.length && isBefore(items[index], this.offset)) index++;
+    this.reached.set(section, index);
+    return items[index];
+  }
+}
+
+// The names that the steps before the offset leave behind.
+class FinishedSteps {
+  readonly names = new Map<string, Variable>();
+  private readonly steps: unknown[];
+  private next = 0;
+
+  constructor(section: unknown) {
+    this.steps = itemsOf(section);
+  }
+
+  finishBefore(offset: number) {
+    while (
+      this.next < this.steps.length &&
+      isBefore(this.steps[this.next], offset)
+    )
+      this.finish(this.steps[this.next++]);
+    return this.steps[this.next];
+  }
+
+  private finish(step: unknown) {
+    if (!isMap(step) || !step.range || step.get("enabled") === false) return;
+    for (const output of outputs(step)) this.names.set(output.name, output);
+    if (step.has("wait_for_trigger") || step.has("wait_template"))
+      this.names.set("wait", builtin("wait", "Wait result", step));
+  }
+}
+
+// Mappings render in order: a value can use what is declared above it, and an
+// earlier declaration of its own name. Anywhere else all of them are visible,
+// even if the mapping follows the actions in YAML.
+class Declarations {
+  private readonly pairs: YAMLMap["items"];
+  private readonly declared: (Declaration | undefined)[];
+  private readonly places = new Map<string, number[]>();
+  private next = 0;
+
+  constructor(mapping: YAMLMap, detail: string) {
+    this.pairs = mapping.items;
+    this.declared = mapping.items.map(({ key }) => declaration(key, detail));
+    for (const [index, variable] of this.declared.entries()) {
+      if (!variable) continue;
+      const places = this.places.get(variable.name);
+      if (places) places.push(index);
+      else this.places.set(variable.name, [index]);
+    }
+  }
+
+  at(offset: number): Names {
+    const { declared, places } = this;
+    const end = this.visibleUntil(offset);
+    return {
+      get(name) {
+        const place = places
+          .get(name)
+          ?.filter((index) => index < end)
+          .at(-1);
+        return place === undefined ? undefined : declared[place];
+      },
+      *values() {
+        for (const variable of declared.slice(0, end))
+          if (variable) yield variable;
+      },
+    };
+  }
+
+  private visibleUntil(offset: number) {
+    while (this.next < this.pairs.length) {
+      const { key, value } = this.pairs[this.next];
+      if (contains(key, offset) || contains(value, offset)) return this.next;
+      if (!isBefore(key, offset) || !isBefore(value, offset)) break;
+      this.next++;
+    }
+    return this.pairs.length;
+  }
 }

@@ -69,6 +69,9 @@ export class HomeTree implements TreeDataProvider<Node> {
   private recentRefs: DocumentRef[];
   private recentHome: string | undefined;
   private resolveIcon: ReturnType<typeof documentIcons>;
+  // Every row of a document, with its copies. A home has thousands of rows, and
+  // most news is about one of them.
+  private rowsById: Map<string, ExplorerFile[]>;
   // What the rows on the screen say, to only draw the ones that changed.
   private readonly drawn: WeakMap<ExplorerFile, string>;
 
@@ -84,6 +87,7 @@ export class HomeTree implements TreeDataProvider<Node> {
     this.recentRefs = [];
     this.byLabel = false;
     this.resolveIcon = documentIcons(undefined);
+    this.rowsById = new Map();
     this.drawn = new WeakMap();
   }
 
@@ -141,6 +145,12 @@ export class HomeTree implements TreeDataProvider<Node> {
     if (!filter)
       roots = roots.map((root) => ({ ...root, hint: emptyHint(root) }));
     this.roots = roots;
+    this.rowsById = new Map();
+    for (const file of this.files()) {
+      const rows = this.rowsById.get(file.ref.id);
+      if (rows) rows.push(file);
+      else this.rowsById.set(file.ref.id, [file]);
+    }
     this.redraw();
   }
 
@@ -149,22 +159,28 @@ export class HomeTree implements TreeDataProvider<Node> {
   }
 
   // Only the rows that say something else than when they were drawn.
-  drawChanged() {
-    const changed = [...this.files()].filter(
+  drawChanged(files: Iterable<ExplorerFile> = this.files()) {
+    const changed = [...files].filter(
       (file) =>
         this.drawn.has(file) && this.drawn.get(file) !== changingText(file),
     );
     if (changed.length) this.change.fire(changed);
   }
 
-  // Whether the filter now matches other rows, so all have to be drawn again.
+  // Draws the rows of what moved, and says whether the filter now matches other
+  // rows. Then nothing is drawn yet, because all of them have to be.
   patch(states: ExplorerStates) {
+    const rows = [...states.keys()].flatMap(
+      (id) => this.rowsById.get(id) ?? [],
+    );
     // A filter also looks at the status.
-    const words = () =>
-      explorerFiles(this.folders).map(searchableStatus).join("\n");
+    const words = () => rows.map(searchableStatus).join("\n");
     const before = this.filter && words();
-    applyExplorerStates(this.files(), states);
-    return !!this.filter && words() !== before;
+    const changed = applyExplorerStates(rows, states);
+    if (this.filter && words() !== before) return true;
+
+    this.drawChanged(changed);
+    return false;
   }
 
   getChildren(node?: Node): Node[] {

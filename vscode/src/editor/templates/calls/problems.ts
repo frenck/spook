@@ -5,7 +5,7 @@ import {
   type ValidationSection,
 } from "../../configuration/sections.ts";
 import type { HomeData } from "../../home/home-data.ts";
-import { variableLookup } from "../../variables/variable-scope.ts";
+import { variableScopes } from "../../variables/variable-scope.ts";
 import { scalarOffsets } from "../decoded.ts";
 import { type CallProblem, checkCall } from "./check.ts";
 import { scanCalls } from "./scan.ts";
@@ -32,7 +32,7 @@ export async function callProblems(
     if (doc.errors.length) continue;
     const root = isSeq(doc.contents) ? doc.contents.items[0] : doc.contents;
     if (!isMap(root) || root.has("use_blueprint")) continue;
-    const lookup = variableLookup(root, kind);
+    const scopes = variableScopes(root, kind);
     visit(root, {
       Scalar(key, node) {
         const value = node.value;
@@ -48,7 +48,7 @@ export async function callProblems(
         // preceding actions. Resolve those once per scalar with a candidate
         // diagnostic, then discard calls shadowed by a local declaration.
         let map: number[] | undefined;
-        let shadowed: ReturnType<typeof lookup>;
+        let scope: ReturnType<typeof scopes>;
         for (const call of scanCalls(value)) {
           const fn = catalog.get(call.kind + ":" + call.name);
           if (!fn) continue;
@@ -56,9 +56,9 @@ export async function callProblems(
           if (!problems.length) continue;
           map ??= scalarOffsets(text, node, value);
           if (!map) return;
-          shadowed ??= lookup(map[call.start]);
-          if (!shadowed) return;
-          if (call.kind === "function" && shadowed(call.name)) continue;
+          scope ??= scopes(map[call.start]);
+          if (!scope) return;
+          if (call.kind === "function" && scope.get(call.name)) continue;
           for (const problem of problems) {
             const start = map[problem.start],
               last = map[problem.end - 1];

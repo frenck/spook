@@ -72,18 +72,20 @@ const warnings: Record<LossKind, string> = {
 };
 
 // The comment preference applies only to diagnostics. Save review still
-// checks every loss through findLosses, including newly added comments.
+// checks every loss through findLosses, including newly added comments. The
+// parts that say more about a comment themselves come in the order of the text.
 export function managedLossWarnings(
   text: string,
   showComments = true,
   elsewhere: { start: number; end: number }[] = [],
 ) {
   const result = [];
+  let next = 0;
   for (const { kind, start, text: token } of losses(text)) {
     if (kind === "comment") {
       if (!showComments) continue;
-      if (elsewhere.some((part) => start >= part.start && start < part.end))
-        continue;
+      while (next < elsewhere.length && elsewhere[next].end <= start) next++;
+      if (next < elsewhere.length && elsewhere[next].start <= start) continue;
     }
     result.push({
       start,

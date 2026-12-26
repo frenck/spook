@@ -82,6 +82,38 @@ attic:
   assert.equal(written(text, subjects[0], "gone"), "fields");
 });
 
+test("a script finds its part without looking through all the others", () => {
+  const looks = (scripts: number) => {
+    let looked = 0;
+    const rows = Array.from({ length: scripts }, (_, index) => index);
+    const symbols = rows.map((index) => ({
+      kind: "script" as const,
+      id: "script.test_" + index,
+      name: "Test " + index,
+      start: 100 * index,
+      end: 100 * index + 90,
+    }));
+    const parts = rows.map((index) => ({
+      kind: "script" as const,
+      get start() {
+        looked++;
+        return 100 * index + 10;
+      },
+      end: 100 * index + 90,
+      text: `fields:\n  room_${index}: {}\nsequence: []\n`,
+    }));
+
+    // The parts of packages are not always from top to bottom.
+    const subjects = scriptSubjects(symbols, parts.reverse());
+    assert.deepEqual(
+      subjects.map(asks),
+      rows.map((index) => ["room_" + index]),
+    );
+    return looked;
+  };
+  assert.ok(looks(1000) < 20 * looks(100));
+});
+
 test("a blueprint asks for the inputs without a default", () => {
   const text = `blueprint:
   name: Motion

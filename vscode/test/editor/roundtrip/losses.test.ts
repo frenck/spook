@@ -155,4 +155,17 @@ test("a comment that is spoken for gets no second warning", () => {
     managedLossWarnings(text, true, [first]).map(({ start }) => start),
     [text.indexOf("# Two")],
   );
+
+  // Three are spoken for, two of them in one part. An anchor never is.
+  const long = "# a\n# b\nx: &y 1 # c\n# d\nz: 2 # e\n";
+  const at = (part: string) => long.indexOf(part);
+  const parts = [
+    { start: 0, end: at("\nx") },
+    { start: at("&y"), end: at("&y") + 2 },
+    { start: at("# d"), end: at("# d") + 3 },
+  ];
+  assert.deepEqual(
+    managedLossWarnings(long, true, parts).map(({ start }) => start),
+    ["&y", "# c", "# e"].map(at),
+  );
 });

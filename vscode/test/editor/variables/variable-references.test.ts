@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
+
+import { YAMLMap } from "yaml";
 
 import { sections } from "../../../src/editor/configuration/sections.ts";
 import {
@@ -169,4 +171,37 @@ sequence:
   assert.match(dynamic.description!, /runtime after the action/);
   assert.doesNotMatch(JSON.stringify(bindings), /private_/);
   assert.equal(variableAt(bindings, text.lastIndexOf("result")), undefined);
+});
+
+// Counts what is looked up in the tree, so it does not depend on the computer.
+function lookups(actions: number) {
+  const step = (index: number) => `  - choose:
+      - conditions: "{{ room }}"
+        sequence:
+          - variables: {local_${index}: "{{ room }}"}
+          - stop: "{{ local_${index} }}"
+            response_variable: room
+    default:
+      - delay: "{{ room }}"
+  - parallel:
+      - delay: "{{ room }}"
+`;
+  const text =
+    "variables: {room: kitchen}\nsequence:\n" +
+    Array.from({ length: actions }, (_, index) => step(index)).join("");
+
+  const spies = [
+    mock.method(YAMLMap.prototype, "get"),
+    mock.method(YAMLMap.prototype, "has"),
+  ];
+  const [room] = variableBindings(text, "script");
+  const count = spies.reduce((total, spy) => total + spy.mock.callCount(), 0);
+  mock.restoreAll();
+
+  assert.equal(room.references.length, 5 * actions);
+  return count;
+}
+
+test("ten times the actions take ten times the work", () => {
+  assert.ok(lookups(1000) < 11 * lookups(100));
 });

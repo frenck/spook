@@ -1,4 +1,9 @@
-import { EventEmitter, type ExtensionContext, type TextDocument } from "vscode";
+import {
+  EventEmitter,
+  type ExtensionContext,
+  type TextDocument,
+  workspace,
+} from "vscode";
 
 import type { ConnectionHost } from "../../connection/host.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -15,6 +20,7 @@ import { registerFiles } from "../workspace/draft-files.ts";
 import { editorContext } from "../workspace/editor-context.ts";
 import { documentOpening } from "../workspace/opening.ts";
 import type { recentDocuments } from "../workspace/recent.ts";
+import { forgetTokens } from "../yaml/tokens.ts";
 
 declare const __SPOOK_MARKETPLACE__: boolean;
 
@@ -41,6 +47,17 @@ export function registerShared(
   options: Options,
   noticed: EditorAPI["noticed"],
 ) {
+  // First of all listeners, so that the others keep what they read of the new
+  // text. A log that is open changes all the time, and is not YAML.
+  context.subscriptions.push(
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (contentChanges.length && document.uri.scheme !== "output")
+        forgetTokens();
+    }),
+    workspace.onDidCloseTextDocument(forgetTokens),
+    { dispose: forgetTokens },
+  );
+
   const { startup, select, connectLinked, recent } = options;
   const api: EditorAPI = { ...options.home, noticed };
   const files = registerFiles(context, api, startup);

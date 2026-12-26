@@ -9,11 +9,18 @@ import { recorder } from "./recorder.ts";
 
 // Who hears what, and in which order. Every feature is a stand-in here.
 
+const typing: ((event: object) => void)[] = [];
+const closing: (() => void)[] = [];
 fakeVscode({
   env: { language: "en" },
   window: {
     onDidChangeActiveTextEditor() {},
     onDidChangeTextEditorSelection() {},
+  },
+  workspace: {
+    onDidChangeTextDocument: (heard: (event: object) => void) =>
+      typing.push(heard),
+    onDidCloseTextDocument: (heard: () => void) => closing.push(heard),
   },
 });
 
@@ -52,6 +59,7 @@ const left = (home: string) => [
   "registerScratchpad.goodbye()",
   "registerMakeBlueprint.refresh()",
   "registerBlueprintPreview()",
+  "forgetTokens()",
   `previousRevisions.clear(${home})`,
   "lostSaves.clear()",
   "registerMissingReplacement()",
@@ -133,6 +141,23 @@ for (const { client } of [house, back, cabin]) {
   call("client", client);
   call("capabilities", client.result.capabilities);
 }
+
+test("what was read of a text goes when it changes or closes", async () => {
+  const type = (scheme: string, contentChanges: object[]) =>
+    during(() => {
+      for (const heard of typing)
+        heard({ document: { uri: { scheme } }, contentChanges });
+    });
+
+  assert.deepEqual(await type("file", [{}]), ["forgetTokens()"]);
+  assert.deepEqual(await type("spook", [{}]), ["forgetTokens()"]);
+  // A document that is saved changes nothing, and a log is not YAML.
+  assert.deepEqual(await type("file", []), []);
+  assert.deepEqual(await type("output", [{}]), []);
+  assert.deepEqual(await during(() => closing.forEach((heard) => heard())), [
+    "forgetTokens()",
+  ]);
+});
 
 test("a home connects", async () => {
   assert.deepEqual(await during(() => updateLiveHome(house)), [

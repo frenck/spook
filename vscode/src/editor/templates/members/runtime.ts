@@ -1,8 +1,8 @@
-import { isMap, type YAMLMap } from "yaml";
+import { isMap } from "yaml";
 
 import { t } from "../../../i18n.ts";
 import type { DocumentKind } from "../../drafts/draft.ts";
-import { variablesIn } from "../../variables/variable-scope.ts";
+import { variableScopes } from "../../variables/variable-scope.ts";
 import { parseYaml } from "../../yaml/parse.ts";
 
 function member(name: string, detail: string, description: string) {
@@ -29,11 +29,7 @@ export function runtimeMembers(
   // value. Later declarations can still shadow a wait or repeat binding.
   const root = parseYaml(text).contents;
   if (!isMap(root)) return [];
-  let owner: YAMLMap | undefined;
-  const scope = variablesIn(root, offset, kind, (binding, row) => {
-    if (binding === name) owner = row;
-  });
-  const variable = scope.find((entry) => entry.name === name);
+  const variable = variableScopes(root, kind)(offset)?.get(name);
   if (!variable || variable.definition) return [];
 
   if (name === "context" || stateContext) {
@@ -109,6 +105,7 @@ export function runtimeMembers(
       ),
     ];
 
+  const { owner } = variable;
   if (!owner) return [];
   if (name === "wait") {
     const fields = [

@@ -4,6 +4,7 @@ import test from "node:test";
 import { functionCatalog } from "../../../src/editor/templates/template-functions.ts";
 import type { InputFields } from "../../../src/editor/validation/input-schema.ts";
 import { fakeDocument } from "../../document.ts";
+import { fakeRemote } from "../../home.ts";
 import { parsedYaml } from "../../parsed-yaml.ts";
 
 const parsed = parsedYaml();
@@ -37,6 +38,11 @@ const { configurationKey, configurationSuggestions } =
   await import("../../../src/editor/configuration/authoring/configuration-key.ts");
 const { integrationValues } =
   await import("../../../src/editor/configuration/authoring/integration-values.ts");
+
+const { variableBindings, configurationVariables } =
+  await import("../../../src/editor/variables/variable-references.ts");
+const { validateDraft } =
+  await import("../../../src/editor/validation/validation.ts");
 
 const row = `- triggers:
     - trigger: state
@@ -252,4 +258,48 @@ test("the project reads an open file through its editor, if that has the same te
   assert.deepEqual(shared.ids, [["porch", text.indexOf("porch")]]);
   assert.deepEqual(typedOn.ids, shared.ids);
   assert.equal(typedOn.reads, shared.reads + 1);
+});
+
+test("variables use what the checks parsed, and find the same", () => {
+  const text = `- actions:
+    - variables: {hall: 1}
+    - delay: "{{ hall }}"
+`;
+  const [section] = documentSections(document(text), "automation");
+  freeze(sectionYaml(section).contents);
+  parsed.length = 0;
+  const found = configurationVariables([section])(text.lastIndexOf("hall"));
+  assert.deepEqual(parsed, []);
+
+  // The same automation as a draft, where nothing is parsed before.
+  const [binding] = variableBindings(section.text, "automation");
+  assert.deepEqual(found?.binding, binding);
+  assert.equal(parsed.length, 1);
+});
+
+test("a check without findings does not look for places", async () => {
+  const text = "sequence:\n  - delay: 5\n";
+  const issue = {
+    path: ["sequence", 0, "delay"],
+    code: "invalid_config",
+    severity: "error",
+    message: "expected integer",
+  };
+  const check = async (issues: object[]) => {
+    parsed.length = 0;
+    const remote = fakeRemote({
+      capabilities: ["editor.validate"],
+      request: async () => ({ issues, truncated: false }),
+    });
+    const { home } = remote;
+    const draft = { home, kind: "script", key: "hall", isNew: false } as const;
+    const found = await validateDraft(remote, draft, text);
+    return { found, reads: parsed.length };
+  };
+
+  const fine = await check([]);
+  const one = await check([issue]);
+  const two = await check([issue, issue]);
+  assert.equal(one.reads, fine.reads + 1);
+  assert.equal(two.reads, one.reads);
 });

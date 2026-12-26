@@ -378,3 +378,29 @@ actions:
     assert.match(result, /# stays here/);
   }
 });
+
+test("twice the comments cost twice the reading", (context) => {
+  // How many characters are cut into lines, to know what line something is on.
+  let characters = 0;
+  const { split } = String.prototype;
+  context.mock.method(
+    String.prototype,
+    "split",
+    function (this: string, ...given: Parameters<typeof split>) {
+      characters += this.length;
+      return split.apply(this, given);
+    },
+  );
+  const costs = (actions: number) => {
+    characters = 0;
+    const text =
+      "actions:\n" +
+      "  # Turn on the light\n  - action: light.turn_on # At night\n".repeat(
+        actions,
+      );
+    assert.equal(noteOffers(text, "automation").length, 2 * actions);
+    return characters / text.length;
+  };
+
+  assert.equal(Math.round(costs(1000)), Math.round(costs(100)));
+});

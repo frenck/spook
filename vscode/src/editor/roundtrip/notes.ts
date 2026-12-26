@@ -3,6 +3,7 @@ import {
   isMap,
   isNode,
   isScalar,
+  LineCounter,
   type Pair,
   visit,
   type YAMLMap,
@@ -68,7 +69,8 @@ export function noteOffers(text: string, kind: DocumentKind): NoteOffer[] {
   if (kind !== "automation" && kind !== "script") return [];
   if (!text.includes("#")) return [];
 
-  const doc = parseYaml(text);
+  const lines = new LineCounter();
+  const doc = parseYaml(text, { lineCounter: lines });
   if (doc.errors.length || !isMap(doc.contents) || doc.contents.flow) return [];
 
   const root = doc.contents;
@@ -85,10 +87,10 @@ export function noteOffers(text: string, kind: DocumentKind): NoteOffer[] {
     );
 
   const found: { place: Place; comments: Comment[] }[] = [];
-  const top = descriptionOffer(text, root, comments);
+  const top = descriptionOffer(text, root, comments, lines);
   if (top) found.push(top);
 
-  const places = notePlaces(text, root, kind);
+  const places = notePlaces(text, root, kind, lines);
   const byLine = new Map(places.map((place) => [place.line, place]));
   for (const block of ownBlocks(text, comments)) {
     const place = byLine.get(block[0].line + block.length);
@@ -96,13 +98,14 @@ export function noteOffers(text: string, kind: DocumentKind): NoteOffer[] {
     if (place && column(text, block[0].start) <= place.column)
       found.push({ place, comments: block });
   }
+  const placeAround = innermostPlaces(places);
   for (const [index, comment] of comments.entries()) {
     if (comment.own) continue;
     // A remark that needs a second line goes on below itself. Half of it is
     // no note.
     const next = comments[index + 1];
     if (next && follows(text, comment, next)) continue;
-    const place = placeOf(text, comment, places);
+    const place = placeOf(text, comment, placeAround);
     if (place) found.push({ place, comments: [comment] });
   }
 
@@ -160,18 +163,28 @@ function* itemRows(root: YAMLMap, kind: DocumentKind) {
   }
 }
 
-function notePlaces(text: string, root: YAMLMap, kind: DocumentKind) {
+function notePlaces(
+  text: string,
+  root: YAMLMap,
+  kind: DocumentKind,
+  lines: LineCounter,
+) {
   const places: Place[] = [];
   for (const row of itemRows(root, kind)) {
     // Whatever goes in an anchored row shows up in every copy of it too.
     if (row.flow || row.anchor || row.tag) continue;
-    const place = placeAt(text, row, "note");
+    const place = placeAt(text, row, "note", lines);
     if (place) places.push(place);
   }
   return places;
 }
 
-function placeAt(text: string, row: YAMLMap, key: Place["key"]) {
+function placeAt(
+  text: string,
+  row: YAMLMap,
+  key: Place["key"],
+  lines: LineCounter,
+) {
   const start = keyStart(row.items[0]);
   if (start === undefined) return;
 
@@ -184,13 +197,18 @@ function placeAt(text: string, row: YAMLMap, key: Place["key"]) {
     start,
     indent: lead.length,
     column: dash < 0 ? lead.length : dash,
-    line: lineNumber(text, start),
+    line: lines.linePos(start).line - 1,
   };
 }
 
 // Comments at the top of the file, before anything else, describe all of it.
-function descriptionOffer(text: string, root: YAMLMap, comments: Comment[]) {
-  const place = placeAt(text, root, "description");
+function descriptionOffer(
+  text: string,
+  root: YAMLMap,
+  comments: Comment[],
+  lines: LineCounter,
+) {
+  const place = placeAt(text, root, "description", lines);
   if (!place || root.anchor || root.tag) return;
   const first = comments.filter(({ start }) => start < place.start);
   if (!first.length || first.some(({ own }) => !own)) return;
@@ -231,19 +249,34 @@ function follows(text: string, above: Comment, comment: Comment) {
 }
 
 // The innermost step, trigger, condition or option that has this line.
-function placeOf(text: string, comment: Comment, places: Place[]) {
+function placeOf(
+  text: string,
+  comment: Comment,
+  placeAround: ReturnType<typeof innermostPlaces>,
+) {
   const before = text.slice(lineStart(text, comment.start), comment.start);
   // Behind a bare dash it is about what comes next, which may be no item.
   if (/^[ -]*$/.test(before)) return;
 
   const at = comment.start - (before.length - before.trimEnd().length) - 1;
-  let found: Place | undefined;
-  for (const place of places) {
-    const { start, row } = place;
-    if (!row.range || at < start || at >= row.range[1]) continue;
-    if (!found || start >= found.start) found = place;
-  }
-  return found;
+  return placeAround(at);
+}
+
+// Finds the innermost place around an offset. Only ask for offsets further and
+// further down: it goes through the places once, for all comments together.
+function innermostPlaces(places: Place[]) {
+  const sorted = [...places].sort((a, b) => a.start - b.start);
+  const around: Place[] = [];
+  let next = 0;
+
+  return (offset: number) => {
+    while (next < sorted.length && sorted[next].start <= offset)
+      around.push(sorted[next++]);
+    // One place is always completely inside or outside another.
+    while (around.length && offset >= (around.at(-1)!.row.range?.[1] ?? 0))
+      around.pop();
+    return around.at(-1);
+  };
 }
 
 // Whether the place can take text, with nothing in the way.
@@ -266,10 +299,23 @@ function hasRoom(
   // More lines would push a comment behind the value onto the last of them.
   // So that one goes first.
   const until = lineEnd(text, valueEnd(text, pair));
-  const behind = comments.filter(
-    (comment) => comment.start > start && comment.start < until,
-  );
-  return behind.every((comment) => offer.comments.includes(comment));
+  let index = firstBehind(comments, start);
+  for (; index < comments.length && comments[index].start < until; index++)
+    if (!offer.comments.includes(comments[index])) return false;
+  return true;
+}
+
+// The comments are in the order of the text, so there is no need to go through
+// all of them for every item.
+function firstBehind(comments: Comment[], offset: number) {
+  let low = 0;
+  let high = comments.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (comments[middle].start > offset) high = middle;
+    else low = middle + 1;
+  }
+  return low;
 }
 
 function plainText(comments: Comment[]) {
@@ -395,8 +441,4 @@ function valueEnd(text: string, { key, value }: Pair) {
   if (!isNode(value) || !value.range) return colon;
   const end = Math.max(colon, value.range[1]);
   return start + text.slice(start, end).trimEnd().length;
-}
-
-function lineNumber(text: string, offset: number) {
-  return text.slice(0, offset).split("\n").length - 1;
 }

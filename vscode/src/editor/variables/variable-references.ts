@@ -1,15 +1,14 @@
 import { isMap, isScalar, visit } from "yaml";
 
 import { countText, t } from "../../i18n.ts";
-import type { Section } from "../configuration/sections.ts";
-import { placeholders } from "../configuration/tags.ts";
+import { type Section, sectionYaml } from "../configuration/sections.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HoverCard } from "../hover/hover-card.ts";
 import { templateNames } from "../templates/template-names.ts";
-import { parseYaml } from "../yaml/parse.ts";
+import { parseYaml, type YamlDocument } from "../yaml/parse.ts";
 import type { Span } from "../yaml/spans.ts";
 import { returnedVariables } from "./response-variable.ts";
-import { variableDeclarations, variablesIn } from "./variable-scope.ts";
+import { variableDeclarations, variableScopes } from "./variable-scope.ts";
 
 export type Binding = {
   name: string;
@@ -21,18 +20,15 @@ export type Binding = {
   fieldType?: string;
 };
 
-export function variableBindings(
+export function variableBindings(text: string, kind: DocumentKind): Binding[] {
+  return kind === "dashboard" ? [] : bindingsOf(parseYaml(text), text, kind);
+}
+
+function bindingsOf(
+  { contents: root, errors }: YamlDocument,
   text: string,
   kind: DocumentKind,
-  configuration = false,
 ): Binding[] {
-  if (kind === "dashboard") return [];
-  const {
-    contents: root,
-    errors,
-    warnings,
-  } = parseYaml(text, { customTags: configuration ? placeholders : undefined });
-  if (configuration && warnings.length) return [];
   if (errors.length || !isMap(root) || root.has("use_blueprint")) return [];
   // A name can be assigned more than once, even in a single sequence.
   const bindings = new Map<number, Binding>();
@@ -58,13 +54,17 @@ export function variableBindings(
         .join(" · ");
     }
   if (!bindings.size) return [];
-  for (const { name, start, end } of returnedVariables(root)) {
-    const definition = variablesIn(root, start, kind).find(
-      (v) => v.name === name,
-    )?.definition;
+  // Its steps come per branch, and not always in the order of the text.
+  const returned = [...returnedVariables(root)].sort(
+    (a, b) => a.start - b.start,
+  );
+  const returnScopes = variableScopes(root, kind);
+  for (const { name, start, end } of returned) {
+    const definition = returnScopes(start)?.get(name)?.definition;
     if (definition)
       bindings.get(definition.start)?.references.push({ start, end });
   }
+  const scopes = variableScopes(root, kind);
   visit(root, {
     Scalar(key, node) {
       if (
@@ -78,11 +78,9 @@ export function variableBindings(
       const names = templateNames(text.slice(base, end));
       if (!names.length) return;
       // All expressions in one YAML value have the same outer scope.
-      const scope = new Map(
-        variablesIn(root, base, kind).map((v) => [v.name, v.definition]),
-      );
+      const scope = scopes(base);
       for (const { name, start, end } of names) {
-        const definition = scope.get(name);
+        const definition = scope?.get(name)?.definition;
         if (definition)
           bindings
             .get(definition.start)
@@ -110,13 +108,15 @@ export function configurationVariables(items: readonly Section[]) {
         start: start + section.start,
         end: end + section.start,
       });
-      bindings = variableBindings(section.text, section.kind, true).map(
-        (binding) => ({
-          ...binding,
-          definition: absolute(binding.definition),
-          references: binding.references.map(absolute),
-        }),
-      );
+      const doc = sectionYaml(section);
+      const found = doc.warnings.length
+        ? []
+        : bindingsOf(doc, section.text, section.kind);
+      bindings = found.map((binding) => ({
+        ...binding,
+        definition: absolute(binding.definition),
+        references: binding.references.map(absolute),
+      }));
       cache.set(section.start, bindings);
     }
     return variableAt(bindings, offset);

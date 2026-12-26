@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
-import { isMap, parseDocument } from "yaml";
+import { isMap, parseDocument, YAMLMap } from "yaml";
 
 import type { DocumentKind } from "../../../src/editor/drafts/draft.ts";
 import {
   variableDeclarations,
-  variableLookup,
   variablesAt,
+  variableScopes,
   variablesIn,
 } from "../../../src/editor/variables/variable-scope.ts";
 
@@ -258,7 +258,26 @@ test("bare parallel lists expose only preceding outputs in the current branch", 
   assert.deepEqual(at("after"), outer);
 });
 
-test("sequential lookups match cursor scopes through branches and after rewinding", () => {
+// Every offset on its own, and all of them in one go from top to bottom.
+function assertSameScopes(text: string, kind: DocumentKind, offsets: number[]) {
+  const root = parseDocument(text, { stringKeys: true }).contents;
+  assert.ok(isMap(root));
+  const scopes = variableScopes(root, kind);
+  for (const offset of offsets) {
+    const expected = variablesIn(root, offset, kind);
+    const scope = scopes(offset);
+    assert.deepEqual(scope?.all() ?? [], expected, "at " + offset);
+    for (const variable of expected)
+      assert.deepEqual(scope?.get(variable.name), variable, "at " + offset);
+    assert.equal(scope?.get("not_there"), undefined);
+  }
+  return (word: string) => scopes(text.indexOf(word));
+}
+
+const everywhere = (text: string) =>
+  Array.from({ length: text.length + 1 }, (_, i) => i);
+
+test("one walk finds what each place can use, also after going back", () => {
   const text = `alias: "{{ outside }}"
 variables:
   start: "{{ first }}"
@@ -283,33 +302,23 @@ sequence:
       - delay: "{{ seventh }}"
   - delay: "{{ eighth }}"
 `;
-  const root = parseDocument(text, { stringKeys: true }).contents;
-  assert.ok(isMap(root));
-  const lookup = variableLookup(root, "script");
   const offsets = [...text.matchAll(/\{\{/g)].map((match) => match.index);
-  for (const offset of [...offsets, ...offsets.reverse()]) {
-    const expected: string[] = variablesIn(root, offset, "script").map(
-      ({ name }) => name,
-    );
-    const has = lookup(offset);
-    assert.equal(!!has, !!expected.length);
-    if (!has) continue;
-    for (const name of [
-      ...expected,
-      "disabled",
-      "forecast",
-      "wait",
-      "repeat",
-      "child",
-      "initial",
-      "local",
-      "start",
-    ])
-      assert.equal(has(name), expected.includes(name), name + " at " + offset);
-  }
+  const at = assertSameScopes(text, "script", [
+    ...offsets,
+    ...[...offsets].reverse(),
+  ]);
+
+  assert.ok(at("sixth")?.get("child"));
+  assert.ok(at("sixth")?.get("repeat"));
+  assert.ok(at("sixth")?.get("wait"));
+  assert.equal(at("seventh")?.get("child"), undefined);
+  assert.equal(at("seventh")?.get("wait"), undefined);
+  assert.equal(at("eighth")?.get("disabled"), undefined);
+  assert.ok(at("eighth")?.get("forecast"));
+  assert.equal(at("outside"), undefined);
 });
 
-test("indexed mapping scopes match cursor lookups before, within and after declarations", () => {
+test("one walk follows mappings before, within and after their declarations", () => {
   const text = `sequence:
   - variables:
       first: "{{ early }}"
@@ -323,18 +332,128 @@ variables:
   start: "{{ initial }}"
   end: "{{ final }}"
 `;
-  const root = parseDocument(text, { stringKeys: true }).contents;
-  assert.ok(isMap(root));
-  const lookup = variableLookup(root, "script");
   // Include whitespace, mapping keys and nested values as well as calls.
-  for (let offset = 0; offset <= text.length; offset++) {
-    const expected: string[] = variablesIn(root, offset, "script").map(
-      ({ name }) => name,
+  assertSameScopes(text, "script", everywhere(text));
+});
+
+test("the closest declaration wins, in every branch of its own", () => {
+  const text = `trigger_variables: {room: setup}
+variables: {room: "{{ root }}"}
+triggers:
+  - triggers:
+      - trigger: event
+        variables:
+          room: "{{ first }}"
+          other: "{{ second }}"
+actions:
+  - variables: {room: outer}
+  - if: "{{ condition }}"
+    else:
+      - variables: {room: otherwise}
+      - delay: "{{ inElse }}"
+    then:
+      - variables: {room: then}
+      - delay: "{{ inThen }}"
+  - choose:
+      - conditions: []
+        sequence:
+          - variables: {room: choice}
+          - delay: "{{ inChoice }}"
+      - conditions: "{{ secondCondition }}"
+        sequence: {delay: "{{ inSecond }}"}
+  - parallel:
+      - - variables: {room: branch}
+        - repeat:
+            while: "{{ inWhile }}"
+            sequence:
+              - variables: {room: repeated, repeat: mine}
+              - delay: "{{ inRepeat }}"
+      - delay: "{{ inParallel }}"
+  - wait_for_trigger:
+      - trigger: event
+        variables:
+          room: waited
+          third: "{{ inWait }}"
+  - delay: "{{ last }}"
+`;
+  const at = assertSameScopes(text, "automation", everywhere(text));
+  const written = (word: string) => {
+    const definition = at("{{ " + word)?.get("room")?.definition;
+    return (
+      definition &&
+      text
+        .slice(definition.end)
+        .split(/[},\n]/)[0]
+        .slice(2)
     );
-    const has = lookup(offset);
-    assert.equal(!!has, !!expected.length);
-    if (!has) continue;
-    for (const name of ["first", "middle", "last", "not valid", "start", "end"])
-      assert.equal(has(name), expected.includes(name), name + " at " + offset);
-  }
+  };
+
+  assert.equal(written("root"), "setup");
+  assert.equal(written("first"), "setup");
+  assert.equal(written("second"), '"{{ first ');
+  assert.equal(written("condition"), "outer");
+  assert.equal(written("inElse"), "otherwise");
+  assert.equal(written("inThen"), "then");
+  assert.equal(written("inChoice"), "choice");
+  assert.equal(written("secondCondition"), "outer");
+  assert.equal(written("inSecond"), "outer");
+  assert.equal(written("inWhile"), "branch");
+  assert.equal(written("inRepeat"), "repeated");
+  assert.equal(written("inParallel"), "outer");
+  assert.equal(written("inWait"), "waited");
+  assert.equal(written("last"), "outer");
+
+  // A name of Home Assistant can be declared over too.
+  const owner = (word: string, name: string) =>
+    at("{{ " + word)?.get(name)?.owner;
+  assert.ok(owner("inWhile", "repeat")?.has("while"));
+  assert.equal(owner("inRepeat", "repeat"), undefined);
+  assert.ok(owner("last", "wait")?.has("wait_for_trigger"));
+  assert.ok(owner("inWait", "trigger")?.has("variables"));
+  assert.equal(owner("last", "trigger"), undefined);
+});
+
+test("a name that is typed again below still finds the first one", () => {
+  const text = `variables:
+  room: 1
+  other: "{{ between }}"
+  room: 2
+sequence:
+  - delay: "{{ after }}"
+`;
+  const at = assertSameScopes(text, "script", everywhere(text));
+  assert.equal(
+    at("between")?.get("room")?.definition?.start,
+    text.indexOf("room"),
+  );
+  assert.equal(
+    at("after")?.get("room")?.definition?.start,
+    text.lastIndexOf("room"),
+  );
+});
+
+// A template at every level, and the next level below it in the same list.
+function nested(depth: number) {
+  let steps = "[]";
+  for (let level = depth; level > 0; level--)
+    steps = `[{variables: {room: "{{ room }}"}}, {sequence: ${steps}}]`;
+  return "sequence: " + steps;
+}
+
+test("a sequence in a sequence is walked once, however deep it is", () => {
+  const text = nested(12);
+  assertSameScopes(text, "script", everywhere(text));
+
+  // Counts what is looked up in the tree for all templates together.
+  const lookups = (depth: number) => {
+    const text = nested(depth);
+    const root = parseDocument(text, { stringKeys: true }).contents;
+    assert.ok(isMap(root));
+    const get = mock.method(YAMLMap.prototype, "get");
+    const scopes = variableScopes(root, "script");
+    for (const { index } of text.matchAll(/\{\{/g)) scopes(index);
+    get.mock.restore();
+    return get.mock.callCount();
+  };
+  assert.ok(lookups(160) < 2.2 * lookups(80));
 });

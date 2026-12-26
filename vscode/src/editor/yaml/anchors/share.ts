@@ -24,8 +24,7 @@ type Place = {
 // other places.
 export function shareRepeated(text: string, offset: number) {
   const doc = read(text);
-  const before = resolved(text, "file", doc);
-  if (before === undefined) return;
+  if (doc.errors.length) return;
 
   const places: Place[] = [];
   const names = new Set<string>();
@@ -52,6 +51,8 @@ export function shareRepeated(text: string, offset: number) {
     ({ from, to }) => from <= offset && offset <= to,
   );
   const shape = shapes();
+  // Resolving all aliases is expensive, and only a proposed edit needs it.
+  let before: string | undefined;
   for (const place of around.reverse()) {
     if (size(place.node) < 2) continue;
     const value = shape(place.node);
@@ -63,6 +64,9 @@ export function shareRepeated(text: string, offset: number) {
     const name = anchor ?? freeName(first.name ?? place.name, names);
     const edits = others.flatMap((other) => replaced(text, other, name));
     if (!edits.length) continue;
+
+    before ??= resolved(text, "file", doc);
+    if (before === undefined) return;
     if (!anchor) edits.push(anchored(text, first, name));
     const changed = applyEdits(text, edits);
     if (resolved(changed, "file") !== before) continue;

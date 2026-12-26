@@ -70,11 +70,25 @@ type Symbols = Pick<
   "kind" | "id" | "name" | "start" | "end"
 >[];
 
+// The first one that starts here or below, of parts from top to bottom.
+function firstFrom(parts: Section[], offset: number): Section | undefined {
+  let low = 0;
+  let high = parts.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (parts[middle].start < offset) low = middle + 1;
+    else high = middle;
+  }
+  return parts[low];
+}
+
 // The scripts in a YAML file, out of what the rest of the editor read already.
 export function scriptSubjects(symbols: Symbols, parts: Section[]): Subject[] {
+  const inOrder = [...parts].sort((a, b) => a.start - b.start);
   return symbols.flatMap(({ kind, id, name, start, end }) => {
     if (kind !== "script" || !id || !directScript(id)) return [];
-    const part = parts.find((part) => start <= part.start && part.start < end);
+    const below = firstFrom(inOrder, start);
+    const part = below && below.start < end ? below : undefined;
     return scriptSubject(id.slice("script.".length), part?.text ?? "", {
       at: start,
       name,
