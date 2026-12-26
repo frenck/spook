@@ -4,6 +4,7 @@ import type { Address } from "../connection/home.ts";
 import { HomeProblem } from "../connection/home-problem.ts";
 import { t } from "../i18n.ts";
 import { CodedError } from "../protocol/values.ts";
+import { homeFetch } from "./pass.ts";
 
 // Over plain HTTP, whoever has the address of a home can take its place. So a
 // home with Spook first shows that it knows the sign-in, without either side
@@ -66,7 +67,7 @@ export async function prove(
   signal: AbortSignal,
 ) {
   const nonce = randomBytes(32).toString("hex");
-  const response = await fetch(new URL("api/spook/editor/proof", address), {
+  const response = await homeFetch(new URL("api/spook/editor/proof", address), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

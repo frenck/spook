@@ -1,9 +1,11 @@
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
 import type { FlowRequest } from "../protocol/onboarding/config-flow.ts";
+import type { SendToHome } from "../protocol/repair-flow.ts";
 import type { ConnectingNotice } from "./connecting.ts";
 import type { ConnectionProbe } from "./diagnosis.ts";
 import type { RegisterHandoff } from "./handoff.ts";
 import type { Address, Home } from "./home.ts";
+import type { Way } from "./home-problem.ts";
 import type { RenameHost } from "./rename-prompt.ts";
 import type { Remote, SessionWatch, StudioConnection } from "./session.ts";
 
@@ -20,6 +22,8 @@ export type Access =
 
 export type SavedSignOut = (active: () => boolean) => Promise<void>;
 
+export type GetPast = (way: Way, address: Address) => Promise<boolean>;
+
 // What VS Code on a computer, Studio Code Server and a browser each do in their
 // own way. What a host leaves out, it cannot do.
 export type ConnectionHost = {
@@ -28,6 +32,11 @@ export type ConnectionHost = {
   mcpProxy?: typeof import("../desktop/mcp-proxy.ts").desktopMcp;
   registerTerminal?: typeof import("../desktop/terminal/profile.ts").registerTerminal;
   socket?: (url: string) => WebSocket;
+  // Every other request to a home. Without it, that is `fetch`.
+  send?: SendToHome;
+  // Asks for what gets Spook past something in front of a home, and says
+  // whether there is something new to try. A browser does this itself.
+  getPast?: GetPast;
   registerHandoff?: RegisterHandoff;
   // Which home is meant, and where it can be. Without it, an address is all
   // there is to know about a home.

@@ -1,10 +1,12 @@
 import { ProgressLocation, type QuickPickItem, window } from "vscode";
 
 import { manualAddress } from "../../connection/address.ts";
+import { waysPast } from "../../connection/failure-notice.ts";
 import { plainLAN } from "../../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { askHomeName } from "../../connection/rename-prompt.ts";
 import { t } from "../../i18n.ts";
+import { passAt } from "../pass.ts";
 import { homeItem } from "../picker.ts";
 import type { AddressAction, AddressChoice } from "./addresses.ts";
 import type { Action, ConnectionUI } from "./manage.ts";
@@ -84,6 +86,8 @@ export const connectionUI: ConnectionUI = {
     return picked?.choice;
   },
   async pickAddressAction(address, { connected, first, last }) {
+    const plain = !address.startsWith("https:");
+    const { certificate, headers } = passAt(address);
     const all: (QuickPickItem & { action: AddressAction; hidden: boolean })[] =
       [
         {
@@ -100,6 +104,18 @@ export const connectionUI: ConnectionUI = {
           label: "$(arrow-down) " + t("Move Down"),
           action: "down",
           hidden: last,
+        },
+        {
+          label: "$(shield) " + t("Client Certificate…"),
+          description: certificate && t("added"),
+          action: "certificate",
+          hidden: plain,
+        },
+        {
+          label: "$(key) " + t("Custom Headers…"),
+          description: headers && Object.keys(headers).length ? t("added") : "",
+          action: "headers",
+          hidden: plain,
         },
         {
           label: "$(trash) " + t("Remove This Address"),
@@ -147,6 +163,13 @@ export const connectionUI: ConnectionUI = {
       add,
     );
     return choice === add;
+  },
+  async offerWayPast(message, past, getPast) {
+    const choice = await window.showWarningMessage(
+      message,
+      ...waysPast(past, getPast),
+    );
+    return !!choice && choice.getPast();
   },
   looking: (address, work) =>
     Promise.resolve(

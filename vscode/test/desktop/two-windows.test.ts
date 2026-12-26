@@ -3,11 +3,13 @@ import "./own-lock.ts";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
-import type { ExtensionContext } from "vscode";
+import type { ExtensionContext, InputBoxOptions } from "vscode";
 
 import { homeName, knowSavedHomes } from "../../src/connection/home-name.ts";
+import type { HomeProblem } from "../../src/connection/home-problem.ts";
 import type { ConnectionHost } from "../../src/connection/host.ts";
 import { rememberJoined } from "../../src/connection/joined.ts";
+import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { fakeVscode } from "../fake-vscode.ts";
 import { fakeRemote } from "../home.ts";
@@ -30,6 +32,9 @@ let finished = 0;
 let host: ConnectionHost;
 const offered: object[] = [];
 const aside: string[][] = [];
+let deps: ConnectionDeps;
+let unproven: Error;
+let probed: string[] = [];
 const { activate } = await desktopEntry(
   (_: ExtensionContext, given: ConnectionHost) => {
     host = given;
@@ -47,10 +52,24 @@ const { activate } = await desktopEntry(
   },
   {
     "./desktop/connections/offer-address.ts": {
-      addressOffer: () => ({
-        later: (remote) => void offered.push(remote),
-        dispose() {},
-      }),
+      addressOffer(given: ConnectionDeps) {
+        deps = given;
+        return {
+          later: (remote: object) => void offered.push(remote),
+          dispose() {},
+        };
+      },
+    },
+    "./desktop/diagnosis.ts": {
+      async probeWebSocket(address) {
+        probed.push(address);
+        return "guarded";
+      },
+    },
+    "./desktop/proof.ts": {
+      async prove() {
+        throw unproven;
+      },
     },
     "./desktop/join.ts": {
       async finishJoins({ homes }) {
@@ -64,6 +83,7 @@ const { activate } = await desktopEntry(
   },
 );
 const { Homes, sessionKey } = await import("../../src/desktop/homes.ts");
+const { passAt } = await import("../../src/desktop/pass.ts");
 
 const local = at("http://192.168.1.10:8123/");
 const outside = at("https://home.example/");
@@ -142,6 +162,61 @@ test("a window of another home hears nothing about it", async (t) => {
   t.mock.timers.tick(2000);
   await flush();
   assert.deepEqual(h.asked, []);
+});
+
+test("what another window changes about a certificate counts here too", async (t) => {
+  const h = open(t);
+  assert.ok(host.getPast && host.send);
+  const other = JSON.parse((await h.secrets.get(sessionKey))!);
+  other[1].passes = { [outside]: { headers: { "X-Example": "secret" } } };
+  await h.secrets.store(sessionKey, JSON.stringify(other));
+  await flush();
+  assert.deepEqual(passAt(outside), { headers: { "X-Example": "secret" } });
+});
+
+test("a certificate or a header that cannot be saved says so", async (t) => {
+  const h = open(t);
+  const errors: string[] = [];
+  window.showErrorMessage = async (text: string) => void errors.push(text);
+  window.showInputBox = async ({ password }: InputBoxOptions) =>
+    password ? "secret" : "X-Example";
+  h.secrets.store = async () => {
+    throw new Error("secret");
+  };
+  assert.equal(await host.getPast!("headers", outside), false);
+  assert.deepEqual(errors, ["Could not save this. Try again."]);
+  // What is really there counts again from the next look on.
+  await new Homes(h.secrets).list();
+  assert.deepEqual(passAt(outside), {});
+});
+
+test("what is in front of an address is only looked for where it can be", async (t) => {
+  open(t);
+  const reset = Object.assign(new Error(), { code: "ECONNRESET" });
+  const away = Object.assign(new Error(), { name: "TimeoutError" });
+  const ways = ["headers", "certificate"];
+  for (const [address, error, looks] of [
+    [outside, reset, true],
+    [outside, away, false],
+    [local, reset, false],
+  ] as const) {
+    probed = [];
+    unproven = error;
+    const found = await deps
+      .prove(address, saved[0])
+      .catch((cause: unknown) => cause);
+    assert.deepEqual(probed, looks ? [address] : []);
+    if (looks) assert.deepEqual((found as HomeProblem).past?.ways, ways);
+    else assert.equal(found, error);
+  }
+});
+
+test("Studio Code Server has no certificate and no headers", (t) => {
+  process.env.HASS_SERVER = "http://supervisor/core";
+  t.after(() => delete process.env.HASS_SERVER);
+  open(t);
+  assert.equal(host.getPast, undefined);
+  assert.equal(host.send, undefined);
 });
 
 test("two windows can use one home through different addresses", async () => {

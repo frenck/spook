@@ -1,5 +1,5 @@
 import { t } from "../i18n.ts";
-import type { Home } from "./home.ts";
+import type { Address, Home } from "./home.ts";
 import { homeName } from "./home-name.ts";
 
 type ProblemCode =
@@ -13,15 +13,23 @@ type ProblemCode =
   | "unsure_home"
   // Something between here and the home stops every connection.
   | "in_the_way"
+  // What gets Spook past that is too old.
+  | "expired_certificate"
   // Only a person who asks for it can connect to this home from here.
   | "by_hand";
+
+// What the person can give Spook to get past something in front of a home.
+export type Way = "certificate" | "headers";
+export type WaysPast = { address: Address; ways: Way[] };
 
 // Its message is one of ours, so it can be shown as it is.
 export class HomeProblem extends Error {
   readonly code: ProblemCode;
-  constructor(code: ProblemCode, message: string) {
+  readonly past?: WaysPast;
+  constructor(code: ProblemCode, message: string, past?: WaysPast) {
     super(message);
     this.code = code;
+    this.past = past;
   }
 }
 

@@ -6,13 +6,16 @@ import {
   type ExtensionContext,
   UIKind,
   Uri,
+  window,
   workspace,
 } from "vscode";
 
 import { manualAddress } from "./connection/address.ts";
+import { explaining, noAnswer } from "./connection/diagnosis.ts";
 import { homeURL, studioHome } from "./connection/home.ts";
 import { knowJoinedHomes } from "./connection/home-name.ts";
-import type { ConnectionHost } from "./connection/host.ts";
+import { HomeProblem } from "./connection/home-problem.ts";
+import type { ConnectionHost, GetPast } from "./connection/host.ts";
 import {
   forgetJoined,
   joinedHomes,
@@ -21,6 +24,8 @@ import {
 import { asking } from "./connection/open-questions.ts";
 import { ownContract } from "./connection/opening.ts";
 import { connectHome, type SessionWatch } from "./connection/session.ts";
+import { askCertificate } from "./desktop/connections/certificate.ts";
+import { askHeaders } from "./desktop/connections/headers.ts";
 import {
   type ConnectionDeps,
   manageHomes,
@@ -38,6 +43,7 @@ import { Homes } from "./desktop/homes.ts";
 import { finishJoins, offerJoin } from "./desktop/join.ts";
 import { desktopMcp } from "./desktop/mcp-proxy.ts";
 import { followJoins, followNames } from "./desktop/other-windows.ts";
+import { homeFetch } from "./desktop/pass.ts";
 import { pickHome } from "./desktop/picker.ts";
 import { prove } from "./desktop/proof.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
@@ -50,6 +56,7 @@ import { beside, versionFiles } from "./desktop/version-files.ts";
 import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { clearHomePins } from "./editor/workspace/clear-pins.ts";
 import { register } from "./extension.ts";
+import { t } from "./i18n.ts";
 import { manifestOf } from "./manifest.ts";
 
 // How to get to a home. Studio Code Server has another way than a computer.
@@ -58,6 +65,22 @@ type WayIn = Pick<ConnectionHost, "signIn" | "pick" | "askAddress"> &
 
 const proveNow: ConnectionDeps["prove"] = (address, { refreshToken }) =>
   prove(address, refreshToken, AbortSignal.timeout(10_000));
+
+// Something in front of a home can keep Spook from asking for that proof. Then
+// the person hears what it is, when they can do something about it.
+const proveOrExplain: ConnectionDeps["prove"] = async (address, session) => {
+  try {
+    await proveNow(address, session);
+  } catch (error) {
+    // Looking again would only take as long, or find nothing that can be added.
+    if (noAnswer(error) || address.startsWith("http:")) throw error;
+
+    await explaining(probeWebSocket)(address).catch((cause: unknown) => {
+      if (cause instanceof HomeProblem && cause.past) throw cause;
+    });
+    throw error;
+  }
+};
 
 // Only a window that runs on this computer writes versions down.
 function keptVersions(context: ExtensionContext, inStudio: boolean) {
@@ -117,6 +140,14 @@ export function activate(context: ExtensionContext) {
     return entries;
   }
   const versions = keptVersions(context, inStudio);
+  const getPast: GetPast = async (way, address) => {
+    const ask = way === "certificate" ? askCertificate : askHeaders;
+    return ask(homes, address).catch(() => {
+      // The error can hold what was to be saved.
+      void window.showErrorMessage(t("Could not save this. Try again."));
+      return false;
+    });
+  };
 
   // Studio Code Server runs in its own home, and signs in by way of the
   // Supervisor.
@@ -131,6 +162,8 @@ export function activate(context: ExtensionContext) {
     pick: async () => pickHome(await savedHomes(), "desktop", discover),
     askAddress: (home) => manualAddress(home, "desktop"),
     place: saved.place,
+    send: homeFetch,
+    getPast,
     async recognise(remote, how) {
       await saved.recognise(remote, how);
       // Who signed in just now has enough to look at.
@@ -201,7 +234,8 @@ export function activate(context: ExtensionContext) {
     current,
     connect,
     suggestions: saved.suggestions,
-    prove: proveNow,
+    prove: proveOrExplain,
+    getPast,
   };
   const offerAddress = addressOffer(deps);
   void finishJoins({

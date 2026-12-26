@@ -1,5 +1,6 @@
 import type { Address } from "../../connection/home.ts";
 import { timely } from "../../pause.ts";
+import type { SendToHome } from "../repair-flow.ts";
 import { isFlowId, mapping } from "../values.ts";
 
 // Starts a setup, takes the next step in it, or without input ends it.
@@ -13,6 +14,7 @@ export type FlowRequest = (
 export function flowRequests(
   base: Address,
   token: () => string | undefined,
+  send: SendToHome = (url, init) => fetch(url, init),
 ): FlowRequest {
   const flows = new URL("api/config/config_entries/flow", base).href;
 
@@ -20,7 +22,7 @@ export function flowRequests(
     const accessToken = token();
     if (!accessToken) throw Error();
 
-    const response = await fetch(flowId ? flows + "/" + flowId : flows, {
+    const response = await send(flowId ? flows + "/" + flowId : flows, {
       method: input ? "POST" : "DELETE",
       headers: {
         Authorization: `Bearer ${accessToken}`,

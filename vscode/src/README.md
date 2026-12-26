@@ -13,6 +13,8 @@ VS Code loads one of two bundles. `build.mjs` makes both.
 
 They differ in how to sign in, where to keep that, and how to find a home. Each puts its own way in a `ConnectionHost` (`connection/host.ts`) and hands it to `register` in `extension.ts`. From there on everything is shared, so shared code never imports anything but types from `desktop/` or `web/`, and never uses Node.
 
+On a computer, every request to a home goes through `desktop/pass.ts`: `homeFetch` instead of `fetch`, and `passOptions` for a WebSocket. It knows for which address a client certificate or headers go along, and never follows a redirect with them.
+
 ## From the start to the first suggestion
 
 1. VS Code calls `activate`. It makes the `ConnectionHost` and calls `register`.

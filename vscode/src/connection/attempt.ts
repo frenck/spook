@@ -21,7 +21,7 @@ import {
 import { offerAnotherTry } from "./failure-notice.ts";
 import { type Address, type Home, homeURL, studioHome } from "./home.ts";
 import { homeName, homeNameAndAddress, knowPlace } from "./home-name.ts";
-import { GoOnWith, sessionChanged } from "./home-problem.ts";
+import { GoOnWith, HomeProblem, sessionChanged } from "./home-problem.ts";
 import type { Access, ConnectionHost, PendingLogin } from "./host.ts";
 import { setup } from "./onboarding.ts";
 import {
@@ -209,7 +209,7 @@ export class ConnectionAttempt {
     const contract = await ownContract(context);
     const flow = inStudio
       ? host.studioFlow
-      : flowRequests(address, () => token);
+      : flowRequests(address, () => token, host.send);
     const steps = setup(address, flow, version, signal);
     const onboard: SetupHandler = (...step) => {
       // This asks its own questions, and can install something.
@@ -353,6 +353,8 @@ export class ConnectionAttempt {
     if (place && !this.settingUp && worthAnotherTry(error))
       void offerAnotherTry(message, place, {
         askAddress: this.exact ? undefined : host.askAddress,
+        past: error instanceof HomeProblem ? error.past : undefined,
+        getPast: host.getPast,
         idle: steps.idle,
         again: this.again,
       });

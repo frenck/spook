@@ -58,6 +58,7 @@ async function setup(
       askAddress: async () => undefined,
       confirmAddress: async () => false,
       confirmUnseen: async () => false,
+      offerWayPast: async () => false,
       looking: async (_, work) => work(),
       info: (message) => void log.push("info: " + message),
       warn: (message) => void log.push("warn: " + message),
@@ -66,6 +67,7 @@ async function setup(
       revoked.push(saved.home + " " + saved.refreshToken);
       if (answers.revokeFails) throw new Error("offline");
     },
+    getPast: async () => false,
     confirmNetwork: async () => ((answers.network ?? true) ? {} : undefined),
     async depart(_, action, leave) {
       if (action === "signOut" || answers.forget) await leave();

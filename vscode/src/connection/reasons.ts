@@ -27,6 +27,7 @@ const meanings: Partial<Record<Reason, Meaning>> = {
   other_home: { tell: true },
   unsure_home: { tell: true },
   not_accepted: { tell: true, asksSignIn: true },
+  expired_certificate: { tell: true },
 
   // A saved sign-in that is refused, changed or removed is a goodbye, just like
   // signing out. Closing a connection does not end the sign-in, and another

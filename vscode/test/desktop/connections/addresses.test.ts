@@ -35,6 +35,8 @@ async function setup(
     sure = true,
     anyway = false,
     prove = async () => {},
+    // Whether the person has something that gets Spook past what is there.
+    past = async () => false,
     others = [],
     // Another window, while somebody reads a question or a list.
     meanwhile = async (_: Homes): Promise<unknown> => undefined,
@@ -47,6 +49,7 @@ async function setup(
     sure?: boolean;
     anyway?: boolean;
     prove?: () => Promise<void>;
+    past?: () => Promise<boolean>;
     others?: SavedHome[];
     meanwhile?: (homes: Homes) => Promise<unknown>;
   } = {},
@@ -98,6 +101,10 @@ async function setup(
         order.push("anyway " + address);
         return anyway;
       },
+      async offerWayPast(message, { address, ways }, getPast) {
+        order.push(message);
+        return getPast(ways[0], address);
+      },
       looking: async (_, work) => work(),
       info: (message) => void said.push(message),
       warn: (message) => void said.push(message),
@@ -108,6 +115,10 @@ async function setup(
       if (connected) await meanwhile(homes);
       if (reaches) current = remote(reaches);
       return reaches ? current : undefined;
+    },
+    async getPast(way, address) {
+      order.push(way + " " + address);
+      return past();
     },
     suggestions: () => [local, third],
     async prove(address: Address) {
@@ -184,6 +195,38 @@ test("an address that is not this home is not added", async () => {
   });
   assert.deepEqual(h.said, ["Not your home"]);
   assert.deepEqual(h.saved.addresses, [local, outside]);
+});
+
+test("something in front of an address can get what it asks for", async () => {
+  const past = { address: third, ways: ["certificate" as const] };
+  for (const has of [true, false]) {
+    let waits = true;
+    const h = await setup([{ add: true, address: third }], {
+      anyway: true,
+      async prove() {
+        if (waits) throw new HomeProblem("in_the_way", "It asks", past);
+      },
+      async past() {
+        waits = !has;
+        return has;
+      },
+    });
+    const prove = "prove " + third;
+    assert.deepEqual(h.order.slice(1), [
+      ...[prove, "It asks", "certificate " + third],
+      ...(has ? [prove] : []),
+    ]);
+    assert.equal(h.saved.addresses!.includes(third), has);
+    assert.equal(h.saved.unproven, undefined);
+  }
+});
+
+test("a certificate and headers are of one address, and show the list again", async () => {
+  const h = await setup([{ address: outside }, { address: outside }], {
+    actions: ["certificate", "headers"],
+  });
+  assert.deepEqual(h.order, ["certificate " + outside, "headers " + outside]);
+  assert.equal(h.lists.length, 3);
 });
 
 test("an address where nobody is now takes one more question", async () => {

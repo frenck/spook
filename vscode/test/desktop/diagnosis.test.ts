@@ -105,6 +105,7 @@ for (const [what, status, headers, expected] of [
 // nginx asks for a client certificate on a page of its own.
 for (const [title, expected] of [
   ["400 No required SSL certificate was sent", "certificate"],
+  ["400 The SSL certificate error", "other_certificate"],
   ["400: Bad Request", "refused"],
 ])
   test(`"${title}" is ${expected}`, async (t) => {

@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 
 import { mcpAddress } from "../connection/mcp/endpoint.ts";
 import type { Remote } from "../connection/session.ts";
+import { homeFetch } from "./pass.ts";
 import { desktopMcpGrant, mcpReady, onMcpReady } from "./session-watch.ts";
 
 // One private, stateless HTTP endpoint per desktop connection. VS Code
@@ -78,7 +79,7 @@ export async function desktopMcpProxy(
     const version = req.headers["mcp-protocol-version"];
     if (typeof version === "string") headers["MCP-Protocol-Version"] = version;
     // Never replay a tool call, even on an ambiguous upstream failure.
-    const response = await fetch(upstream, {
+    const response = await homeFetch(upstream, {
       method: "POST",
       headers,
       body: Buffer.concat(chunks),

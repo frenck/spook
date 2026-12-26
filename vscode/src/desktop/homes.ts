@@ -4,6 +4,7 @@ import type { Address, Home } from "../connection/home.ts";
 import { cleanName } from "../connection/home-name.ts";
 import { withHomeLock } from "./home-lock.ts";
 import type { Session } from "./oauth.ts";
+import { isEmpty, keepPass, knowPasses, type Pass, passAt } from "./pass.ts";
 
 // What Spook in a home told about it over a connection of an administrator.
 export type HomeIdentity = {
@@ -20,6 +21,8 @@ export type SavedHome = Omit<Home, "only" | "except"> &
     // The person allowed plain HTTP at these addresses for good. It lives with
     // the sign-in, so signing out or forgetting the home forgets it too.
     allowsHTTP?: Address[];
+    // What gets Spook past something in front of an address, by that address.
+    passes?: Record<string, Pass>;
     // The person heard that this home shares its name with another one.
     toldSharedName?: boolean;
     // The person was offered an address of this home for when they are away.
@@ -84,6 +87,15 @@ function leaveOut(
   else delete entry[list];
 }
 
+// A pass belongs to an address, so it goes wherever the address goes.
+function addPasses(entry: SavedHome) {
+  const passes = addressesOf(entry)
+    .map((address) => [address, passAt(address)] as const)
+    .filter(([, pass]) => !isEmpty(pass));
+  if (passes.length) entry.passes = Object.fromEntries(passes);
+  else delete entry.passes;
+}
+
 // What the person allowed at an address goes with it.
 function takeOut(entry: SavedHome, address: Address) {
   entry.addresses = addressesOf(entry).filter((item) => item !== address);
@@ -96,6 +108,16 @@ function shown(saved: SavedHome): Home {
   return { home, name, chosenName, addresses: addressesOf(saved) };
 }
 
+// Also of the addresses without one, as those get nothing of another address.
+const know = (entries: SavedHome[]) =>
+  knowPasses(
+    entries.flatMap((entry) =>
+      addressesOf(entry).map(
+        (address) => [address, entry.passes?.[address] ?? {}] as const,
+      ),
+    ),
+  );
+
 export const sessionKey = "spook.session";
 type Storage = Pick<SecretStorage, "get" | "store" | "delete">;
 let writes = Promise.resolve();
@@ -106,18 +128,21 @@ export class Homes {
     this.secrets = secrets;
   }
   private async all(): Promise<SavedHome[]> {
-    const raw = await this.secrets.get(sessionKey);
-    if (!raw) return [];
+    const raw = (await this.secrets.get(sessionKey)) || "[]";
     // Every change writes the whole list again. A home that is left out here
     // because it looks wrong is gone, with a sign-in that is still to be revoked.
     const data = JSON.parse(raw) as SavedHome | SavedHome[];
     // The first OAuth build stored a single session.
-    return Array.isArray(data) ? data : [data];
+    const entries = Array.isArray(data) ? data : [data];
+    know(entries);
+    return entries;
   }
   private async save(entries: SavedHome[]) {
+    entries.forEach(addPasses);
     if (entries.length)
       await this.secrets.store(sessionKey, JSON.stringify(entries));
     else await this.secrets.delete(sessionKey);
+    know(entries);
   }
   // Every home shares one secret. Serialize the entire read-modify-write
   // operation, including the session check made after a departure prompt.
@@ -230,6 +255,14 @@ export class Homes {
   // These change one address in the list as it is by now. Another window can
   // have changed the rest of it since the person looked. They say whether the
   // home still had this sign-in, and this could be done.
+
+  // The first connection to an address can need one, before there is a home.
+  changePass(address: Address, apply: (pass: Pass) => Pass) {
+    return this.change(async (entries) => {
+      keepPass(address, apply(passAt(address)));
+      if (entries.some((item) => has(item, address))) await this.save(entries);
+    });
+  }
 
   // Until it proved once that it knows the sign-in, an address is not trusted
   // with it. An address is of one home, so `from` is the one that loses it.

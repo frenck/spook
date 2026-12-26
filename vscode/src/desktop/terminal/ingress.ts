@@ -4,6 +4,7 @@ import { WebSocket } from "ws";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
+import { passOptions } from "../pass.ts";
 
 const apps = [
   { slug: "core_ssh", label: "Terminal & SSH" },
@@ -74,9 +75,11 @@ export async function openShell(
     !/^[a-zA-Z0-9_-]+$/.test(result.session)
   )
     throw new Error(t("Missing Ingress session"));
+  const pass = passOptions(url);
   const socket = new WebSocket(url, "tty", {
+    ...pass,
     origin,
-    headers: { Cookie: "ingress_session=" + result.session },
+    headers: { ...pass?.headers, Cookie: "ingress_session=" + result.session },
     followRedirects: false,
     handshakeTimeout: 15000,
     perMessageDeflate: false,

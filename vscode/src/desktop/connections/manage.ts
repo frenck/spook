@@ -1,6 +1,7 @@
 import type { Address, Home } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import { sessionChangedText } from "../../connection/home-problem.ts";
+import type { GetPast } from "../../connection/host.ts";
 import { chosenName, renamedNotice } from "../../connection/rename.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
@@ -60,6 +61,7 @@ export type ConnectionDeps = {
   suggestions(home: string): Address[];
   // Fails when this is not the home of the sign-in, or nothing answers.
   prove(address: Address, session: Session): Promise<void>;
+  getPast: GetPast;
 };
 
 export type Choice = Awaited<ReturnType<Homes["choices"]>>[number];

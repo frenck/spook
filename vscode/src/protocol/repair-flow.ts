@@ -2,6 +2,12 @@ import { type Address, studioHome } from "../connection/home.ts";
 import { timely } from "../pause.ts";
 import { isFlowId } from "./values.ts";
 
+// VS Code on a computer can have to give more than `fetch` takes.
+export type SendToHome = (
+  url: string | URL,
+  init: RequestInit,
+) => Promise<Response>;
+
 type Grant = { accessToken: string; invalidate(): void };
 export type RepairRequest = (
   flowId: string | undefined,
@@ -12,6 +18,7 @@ export type RepairRequest = (
 export function repairRequests(
   address: Address,
   grant: (signal: AbortSignal) => Promise<Grant | undefined>,
+  send: SendToHome = (url, init) => fetch(url, init),
 ): RepairRequest {
   return async (flowId, input, abort): Promise<unknown> => {
     if (
@@ -29,7 +36,7 @@ export function repairRequests(
     );
     // A submission may have changed the home even if its response was lost.
     // Never replay it automatically.
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: input ? "POST" : "DELETE",
       redirect: "error",
       credentials: "omit",

@@ -3,7 +3,7 @@ import { editorError } from "../protocol/client.ts";
 import { HomeAssistantUpgrade } from "../protocol/compatibility.ts";
 import { answerLost, errorCode } from "../protocol/values.ts";
 import { type Address, loopback, plainLAN, studioHome } from "./home.ts";
-import { HomeProblem } from "./home-problem.ts";
+import { HomeProblem, type Way } from "./home-problem.ts";
 
 export type ConnectionProbe = (
   address: Address,
@@ -16,6 +16,8 @@ export type ConnectionProbe = (
   | "guarded"
   // It wants a client certificate, and says so on a page.
   | "certificate"
+  // It does not take the one it got, or it got none.
+  | "other_certificate"
 >;
 
 const unreachable = () =>
@@ -58,50 +60,82 @@ function networkFailure(error: unknown) {
   }
 }
 
-// What stands between Spook and the home. Only when that is certain enough, as
-// signing in stops here. A message never says what the other side sent.
-function inTheWay(address: Address, found: unknown) {
-  const certificate = () =>
-    t(
-      "This address asks for a client certificate. Spook does not support that yet.",
-    );
-  if (found === "certificate") return certificate();
+// OpenSSL and the BoringSSL in VS Code have codes of their own for these, and
+// often it is EPROTO for everything. Only the text tells them apart.
+const refusedCertificate =
+  /alert.(?:bad.certificate|unknown.ca|unsupported.certificate|certificate.(?:unknown|expired|revoked)|access.denied)/i;
+
+// What stands between Spook and the home, and what can get Spook past it. Only
+// when that is certain enough, as signing in stops here. A message never says
+// what the other side sent.
+function inTheWay(
+  address: Address,
+  found: unknown,
+): [message: string, ...ways: Way[]] | undefined {
+  const text = found instanceof Error ? found.message : "";
+  if (found === "certificate" || /alert.certificate.required/i.test(text))
+    return [t("This address asks for a client certificate."), "certificate"];
+  if (found === "other_certificate" || refusedCertificate.test(text))
+    return [
+      t(
+        "This address does not accept the client certificate, or asks for one.",
+      ),
+      "certificate",
+    ];
   if (found === "guarded")
-    return t(
-      "Something in front of Home Assistant asks you to sign in first. Spook cannot get past it.",
-    );
+    return [
+      t("Something in front of Home Assistant asks you to sign in first."),
+      "headers",
+      "certificate",
+    ];
+  // Before TLS 1.3, this is all that a missing certificate looks like.
+  if (/alert.handshake.failure/i.test(text))
+    return [
+      t(
+        "This address refuses a secure connection. It may ask for a client certificate.",
+      ),
+      "certificate",
+    ];
   if (!(found instanceof Error)) return;
 
-  // OpenSSL and the BoringSSL in VS Code have codes of their own for these, and
-  // often it is EPROTO for everything. Only the text tells them apart.
-  const { message } = found;
-  if (/alert.certificate.required/i.test(message)) return certificate();
   const url = new URL(address);
-  if (/wrong.version.number/i.test(message)) {
+  if (/wrong.version.number/i.test(text)) {
     url.protocol = "http:";
-    return plainLAN(url) || loopback(url)
-      ? t("This address does not speak HTTPS. Try it with http://.")
-      : t("This address does not speak HTTPS.");
+    return [
+      plainLAN(url) || loopback(url)
+        ? t("This address does not speak HTTPS. Try it with http://.")
+        : t("This address does not speak HTTPS."),
+    ];
   }
 
   // Link takes every connection, and ends it when it cannot pass it on.
   const closed = "code" in found && found.code === "ECONNRESET";
   if (closed && url.hostname.endsWith(".ui.nabu.casa"))
-    return t(
-      "Home Assistant Link does not reach your home. Check that remote access is on and that Home Assistant is up to date.",
-    );
+    return [
+      t(
+        "Home Assistant Link does not reach your home. Check that remote access is on and that Home Assistant is up to date.",
+      ),
+    ];
   return;
 }
 
 export const isInTheWay = (error: unknown) =>
-  error instanceof HomeProblem && error.code === "in_the_way";
+  error instanceof HomeProblem &&
+  (error.code === "in_the_way" || error.code === "expired_certificate");
 
 // Looks for a person who asked for the home, and tells what is in the way. A
 // home that comes back by itself does without: that only has to keep trying.
 export function explaining(probe: ConnectionProbe): ConnectionProbe {
   function check(address: Address, found: unknown) {
-    const message = inTheWay(address, found);
-    if (message) throw new HomeProblem("in_the_way", message);
+    const [message, ...ways] = inTheWay(address, found) ?? [];
+    if (!message) return;
+    // Nothing of this goes over a connection that others can read.
+    const past = address.startsWith("https:") && ways.length > 0;
+    throw new HomeProblem(
+      "in_the_way",
+      message,
+      past ? { address, ways } : undefined,
+    );
   }
   return async (address, signal) => {
     const result = await probe(address, signal).catch((error: unknown) => {

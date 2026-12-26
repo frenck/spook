@@ -5,6 +5,7 @@ import test from "node:test";
 
 import type { Address } from "../../src/connection/home.ts";
 import { allowsHTTP, Homes, sessionKey } from "../../src/desktop/homes.ts";
+import { passAt, passOptions } from "../../src/desktop/pass.ts";
 import { fakeSecrets } from "../storage.ts";
 
 function storage(initial: Record<string, string> = {}) {
@@ -380,4 +381,120 @@ test("a new home never gets an address that another one took in the meantime", a
     list.map(({ home, addresses }) => [home, addresses]),
     [[near, [near, far]]],
   );
+});
+
+const inside = "https://kitchen.lan/" as Address;
+const outside = "https://kitchen.example/" as Address;
+const certificate = { file: "a", password: "b", expires: 1 };
+const headers = { "X-Example": "secret" };
+
+test("what gets past something in front lives and dies with its address", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  const { refreshToken } = kitchen;
+  await homes.update(inside, kitchen);
+  await homes.addAddress(inside, refreshToken, outside, { proven: true });
+  await homes.changePass(outside, () => ({ certificate }));
+  await homes.changePass(outside, (pass) => ({ ...pass, headers }));
+  assert.deepEqual(passAt(outside), { certificate, headers });
+  assert.deepEqual(passAt(inside), {});
+  const written = secrets.values.get(sessionKey)!;
+
+  // Nothing of it is in what the rest of Spook gets to see.
+  assert.doesNotMatch(JSON.stringify(await homes.list()), /secret|X-Example/);
+
+  await homes.changePass(outside, () => ({ headers: {} }));
+  assert.doesNotMatch(secrets.values.get(sessionKey)!, /passes/);
+
+  // Another window put it back.
+  secrets.values.set(sessionKey, written);
+  await homes.list();
+  assert.deepEqual(passAt(outside), { certificate, headers });
+  await homes.removeAddress(inside, refreshToken, outside);
+  assert.deepEqual(passAt(outside), {});
+  assert.doesNotMatch(secrets.values.get(sessionKey)!, /secret/);
+
+  secrets.values.set(sessionKey, written);
+  await homes.forget(inside, refreshToken);
+  assert.deepEqual(passAt(outside), {});
+});
+
+test("what a first connection needed is saved with the home", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  await homes.changePass(outside, () => ({ headers }));
+  assert.deepEqual(passAt(outside), { headers });
+  assert.equal(secrets.values.size, 0);
+
+  await homes.update(outside, kitchen);
+  assert.deepEqual((await homes.get(outside))?.passes, {
+    [outside]: { headers },
+  });
+  // Without a home there is nothing left of it, in this window either.
+  await homes.forget(outside, kitchen.refreshToken);
+  assert.deepEqual(passAt(outside), {});
+
+  await homes.update(inside, kitchen);
+  await homes.changePass(outside, () => ({ certificate }));
+  await homes.addAddress(inside, kitchen.refreshToken, outside);
+  assert.deepEqual((await homes.get(inside))?.passes, {
+    [outside]: { certificate },
+  });
+  await homes.forget(inside, kitchen.refreshToken);
+});
+
+// An older version removes an address, and knows nothing of what is kept for it.
+test("what stayed behind is not sent, and goes with the next change", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  const left = { ...kitchen, passes: { [outside]: { headers } } };
+  await homes.update(inside, kitchen);
+  await homes.update(outside, garage);
+  const [second, first] = await homes.saved();
+  Object.assign(first, left);
+  secrets.values.set(sessionKey, JSON.stringify([first, second]));
+
+  await homes.list();
+  assert.deepEqual(passAt(outside), {});
+  assert.equal(passOptions(outside + "auth/token"), undefined);
+  await homes.rename(inside, "Kitchen", kitchen.refreshToken);
+  assert.doesNotMatch(secrets.values.get(sessionKey)!, /secret/);
+});
+
+test("a home below the address of another one gets nothing of it", async () => {
+  const homes = new Homes(storage());
+  const below = (outside + "two/") as Address;
+  await homes.update(outside, kitchen);
+  await homes.update(below, garage);
+  await homes.changePass(outside, () => ({ headers }));
+  assert.deepEqual(passOptions(outside + "auth/token"), { headers });
+  assert.equal(passOptions(below + "auth/token"), undefined);
+  // The same when the one below has some of its own, and loses them.
+  await homes.changePass(below, () => ({ headers: { "X-Two": "2" } }));
+  await homes.changePass(below, () => ({}));
+  assert.equal(passOptions(below + "auth/token"), undefined);
+});
+
+test("an address that goes to another home keeps what gets past it", async () => {
+  const secrets = storage();
+  const homes = new Homes(secrets);
+  await homes.update(inside, kitchen);
+  await homes.update(outside, garage);
+  await homes.changePass(outside, () => ({ certificate }));
+  await homes.changePass(inside, () => ({ headers }));
+
+  const into = { home: inside, refreshToken: kitchen.refreshToken };
+  const from = { home: outside, refreshToken: garage.refreshToken };
+  await homes.join(into, from);
+  const joined = { [inside]: { headers }, [outside]: { certificate } };
+  assert.deepEqual((await homes.get(inside))?.passes, joined);
+
+  const fresh = { ...garage, home: "https://new.invalid/" };
+  await homes.makeRoom(into, { ...fresh, addresses: [outside] });
+  assert.deepEqual((await homes.get(fresh.home))?.passes, {
+    [outside]: { certificate },
+  });
+  assert.deepEqual((await homes.get(inside))?.passes, {
+    [inside]: { headers },
+  });
 });

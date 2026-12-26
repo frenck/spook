@@ -11,6 +11,7 @@ import { AuthenticationError } from "../protocol/handshake.ts";
 import { CodedError, mapping } from "../protocol/values.ts";
 import { type Homes, type SignIn, stillSaved } from "./homes.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
+import { homeFetch } from "./pass.ts";
 import { prove } from "./proof.ts";
 
 export type Session = {
@@ -28,7 +29,7 @@ function post(
   fields: Record<string, string>,
   signal?: AbortSignal,
 ) {
-  return fetch(new URL(path, address), {
+  return homeFetch(new URL(path, address), {
     method: "POST",
     body: new URLSearchParams(fields),
     redirect: "error",

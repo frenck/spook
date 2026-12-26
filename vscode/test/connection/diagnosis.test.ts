@@ -134,6 +134,15 @@ for (const [address, found, expected] of [
   [link, "certificate", /client certificate/],
   [link, protocol("TLSV1_ALERT_CERTIFICATE_REQUIRED"), /client certificate/],
   [link, protocol("tlsv13 alert certificate required"), /client certificate/],
+  // Before TLS 1.3, a missing certificate is one of the reasons for this.
+  [link, handshake, /may ask for a client certificate/],
+  [
+    link,
+    "other_certificate",
+    /does not accept the client certificate, or asks for one/,
+  ],
+  [link, protocol("TLSV1_ALERT_UNKNOWN_CA"), /does not accept the client/],
+  [link, protocol("tls alert bad certificate"), /does not accept the client/],
   [link, openSSL, /speak HTTPS\.$/],
   ["https://192.168.1.10:8123/", openSSL, /Try it with http:\/\/\.$/],
   ["https://localhost:8123/", boringSSL, /Try it with http:\/\/\.$/],
@@ -141,7 +150,6 @@ for (const [address, found, expected] of [
   [home, reset, undefined],
   ["https://ui.nabu.casa.example/", reset, undefined],
   ["https://notui.nabu.casa/", reset, undefined],
-  [link, handshake, undefined],
   [link, "refused", undefined],
 ] as const)
   test(`${String(found)} at ${address} tells ${expected ? "what is in the way" : "nothing"}`, async () => {

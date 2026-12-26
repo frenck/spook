@@ -3,6 +3,7 @@ import { SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import type { Away } from "./away.ts";
 import { tellNotBack, worthTelling } from "./failure-notice.ts";
+import type { GetPast } from "./host.ts";
 import { endsSignIn, mayBeAnotherHome } from "./reasons.ts";
 import { Reconnect } from "./reconnect.ts";
 import type { Remote } from "./session.ts";
@@ -15,6 +16,7 @@ type Steps = {
   wanted(home: string): boolean;
   // Asks what it takes to connect.
   connect(home: string): unknown;
+  getPast?: GetPast;
   signInEnded(home: string, certain: boolean): void;
   // No other try follows. There is no error when nothing could be tried.
   stopped(error?: Error): void;
@@ -75,6 +77,7 @@ export class AutomaticReturn {
         home,
         () => !signal.aborted && steps.wanted(home),
         () => steps.connect(home),
+        steps.getPast,
       );
 
     const restore = this.reconnect

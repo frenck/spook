@@ -20,6 +20,7 @@ const { workspace, window } = fakeVscode({
 
 const { connectionController } =
   await import("../../src/connection/controller.ts");
+const { HomeProblem } = await import("../../src/connection/home-problem.ts");
 
 const contract = {
   protocol_min: 1,
@@ -252,6 +253,81 @@ test("no browser opens when something is in the way", async (t) => {
   assert.deepEqual(h.calls, []);
   assert.match(h.errors[0].message, /^Something in front of Home Assistant/);
   assert.deepEqual(h.errors[0].actions, ["Try Again", "Change Address…"]);
+});
+
+test("what gets Spook past it is one button away, and then it tries again", async (t) => {
+  let inTheWay = true;
+  const asked: string[] = [];
+  const h = start(t, {
+    async probe() {
+      return inTheWay ? "guarded" : "upgraded";
+    },
+    askAddress: async () => undefined,
+    async getPast(way, address) {
+      asked.push(way + " " + address);
+      // The first time, the person closes it without anything new.
+      inTheWay = asked.length === 1;
+      return !inTheWay;
+    },
+  });
+  const secure = "https://home.example/";
+  await h.controller.select({ home: secure });
+  await flush();
+  assert.deepEqual(h.errors[0].actions, [
+    "Try Again",
+    "Custom Headers…",
+    "Client Certificate…",
+    "Change Address…",
+  ]);
+  h.answer("Client Certificate…");
+  await flush();
+  assert.equal(h.errors.length, 1);
+
+  await h.controller.select({ home: secure });
+  await flush();
+  h.answer("Custom Headers…");
+  await flush();
+  assert.deepEqual(asked, ["certificate " + secure, "headers " + secure]);
+  assert.equal(h.controller.session.current?.home, secure);
+
+  // Others can read what goes over plain HTTP.
+  inTheWay = true;
+  await h.controller.select({ home });
+  await flush();
+  assert.deepEqual(h.errors.at(-1)?.actions, ["Try Again", "Change Address…"]);
+});
+
+test("a certificate that expired offers another one, and keeps the sign-in", async (t) => {
+  const secure = "https://home.example/" as Address;
+  const past = { address: secure, ways: ["certificate" as const] };
+  const expired = new HomeProblem("expired_certificate", "It expired", past);
+  const warnings: string[][] = [];
+  window.showWarningMessage = async (...given: string[]) => {
+    warnings.push(given);
+    return given[1];
+  };
+  let old = true;
+  const asked: string[] = [];
+  const h = start(
+    t,
+    {
+      async refresh() {
+        if (old) throw expired;
+        return "token";
+      },
+      async getPast(way) {
+        asked.push(way);
+        old = false;
+        return true;
+      },
+    },
+    { saved: secure },
+  );
+  t.mock.timers.tick(5000);
+  await flush();
+  assert.deepEqual(warnings, [["It expired", "Client Certificate…"]]);
+  assert.deepEqual(asked, ["certificate"]);
+  assert.equal(h.controller.session.current?.home, secure);
 });
 
 test("a home that belongs to a folder keeps its address", async (t) => {

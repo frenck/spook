@@ -78,6 +78,7 @@ const reasons = [
   "other_home",
   "unsure_home",
   "in_the_way",
+  "expired_certificate",
   "by_hand",
   "missing",
   "unconfigured",

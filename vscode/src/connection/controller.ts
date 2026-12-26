@@ -127,6 +127,7 @@ export class ConnectionController {
       wanted: (home) =>
         !this.disposed && this.target === home && !this.session.current,
       connect: (home) => this.select({ home }),
+      getPast: host.getPast,
       signInEnded,
       stopped: (error) => this.stoppedComingBack(error),
     });

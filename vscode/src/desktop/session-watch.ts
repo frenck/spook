@@ -11,6 +11,7 @@ import { AuthenticationError } from "../protocol/handshake.ts";
 import { repairRequests } from "../protocol/repair-flow.ts";
 import { has, type Homes, sessionKey, stillSaved } from "./homes.ts";
 import { mcpGrant } from "./oauth.ts";
+import { homeFetch } from "./pass.ts";
 
 // Only a verified desktop session may supply MCP access. Keep the saved
 // credential out of Remote and remove the binding when its watch ends.
@@ -150,7 +151,7 @@ export function sessionWatch(
         return grant;
       }
       sessions.set(remote, { current: () => current(), grant });
-      remote.repairRequest = repairRequests(remote.address, grant);
+      remote.repairRequest = repairRequests(remote.address, grant, homeFetch);
       verified.emit("ready", remote);
       return { dispose };
     } catch (error) {

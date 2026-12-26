@@ -1,13 +1,19 @@
 import type { Address, Home } from "../../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
-import { HomeProblem } from "../../connection/home-problem.ts";
+import {
+  HomeProblem,
+  type Way,
+  type WaysPast,
+} from "../../connection/home-problem.ts";
+import type { GetPast } from "../../connection/host.ts";
 import { t } from "../../i18n.ts";
 import { addressesOf } from "../homes.ts";
+import type { Session } from "../oauth.ts";
 import { type Choice, type ConnectionDeps, sessionChanged } from "./manage.ts";
 
 export type AddressChoice =
   { address: Address; add?: false } | { address?: Address; add: true };
-export type AddressAction = "connect" | "up" | "down" | "remove";
+export type AddressAction = "connect" | "up" | "down" | "remove" | Way;
 
 export type AddressUI = {
   pickAddress(
@@ -25,6 +31,12 @@ export type AddressUI = {
   askAddress(): PromiseLike<Address | undefined>;
   confirmAddress(home: Home, address: Address): PromiseLike<boolean>;
   confirmUnseen(address: Address): PromiseLike<boolean>;
+  // Says whether there is something new to try.
+  offerWayPast(
+    message: string,
+    past: WaysPast,
+    getPast: GetPast,
+  ): Promise<boolean>;
   looking(address: Address, work: () => Promise<void>): Promise<void>;
 };
 
@@ -63,6 +75,10 @@ export async function manageAddresses(deps: ConnectionDeps, choice: Choice) {
     }
     if (action === "remove") {
       if (await removeAddress(deps, choice, address)) return;
+      continue;
+    }
+    if (action === "certificate" || action === "headers") {
+      await deps.getPast(action, address);
       continue;
     }
     if (!action) continue;
@@ -105,19 +121,35 @@ export async function addAddress(
   const session = await choice.current();
   if (!session) return sessionChanged(deps, choice.entry.home);
 
-  let proven = false;
-  try {
-    await ui.looking(address, () => deps.prove(address, session));
-    proven = true;
-  } catch (error) {
-    // A home that is not there now can still be right: away is not wrong.
-    if (error instanceof HomeProblem) return ui.warn(error.message);
-    if (!(await ui.confirmUnseen(address))) return;
-  }
+  const proven = await provesItself(deps, address, session);
+  if (proven === undefined) return;
 
   const { home, refreshToken } = session;
   if (!(await homes.addAddress(home, refreshToken, address, { proven })))
     sessionChanged(deps, home);
+}
+
+// Whether it is the home, or nothing when the address should not be added.
+async function provesItself(
+  deps: ConnectionDeps,
+  address: Address,
+  session: Session,
+): Promise<boolean | undefined> {
+  const { ui } = deps;
+  try {
+    await ui.looking(address, () => deps.prove(address, session));
+    return true;
+  } catch (error) {
+    if (error instanceof HomeProblem) {
+      const { message, past } = error;
+      if (!past) return void ui.warn(message);
+      return (await ui.offerWayPast(message, past, deps.getPast))
+        ? provesItself(deps, address, session)
+        : undefined;
+    }
+    // A home that is not there now can still be right: away is not wrong.
+    return (await ui.confirmUnseen(address)) ? false : undefined;
+  }
 }
 
 // Returns whether there is nothing left to manage for now.
