@@ -423,6 +423,39 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "387a2cb2328fbe93",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "Aktion",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "75b64886c2c37b44",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "Blueprint",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "28b665b95d1c25d0",
       "source": "6b8ac7325baa1d84",

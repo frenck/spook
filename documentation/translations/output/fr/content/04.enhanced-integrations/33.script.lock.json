@@ -528,6 +528,45 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "8a26801c272f3706",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "action",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "no response": "pas de réponse",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "3ce3b2416ad2979a",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "blueprint",
+        "label": "étiquette",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "bbaef2ec1e582417",
       "source": "6b8ac7325baa1d84",

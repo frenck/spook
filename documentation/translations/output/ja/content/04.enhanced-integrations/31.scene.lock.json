@@ -196,6 +196,25 @@
       "date": "2026-12-12"
     },
     {
+      "id": "lights-a-scene-cannot-set",
+      "hash": "7697f49be6b9f068",
+      "source": "5415504ceb1c9576",
+      "glossary": {
+        "Save": "保存",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "repair": "修復",
+        "restart": "再起動",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-referenced-entities",
       "hash": "c35cbdfd11069ea3",
       "source": "5ac3d287afced84a",

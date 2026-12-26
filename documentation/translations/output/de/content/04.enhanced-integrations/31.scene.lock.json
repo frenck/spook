@@ -142,6 +142,22 @@
       "date": "2026-12-12"
     },
     {
+      "id": "lights-a-scene-cannot-set",
+      "hash": "a9dca8303e007507",
+      "source": "5415504ceb1c9576",
+      "glossary": {
+        "Save": "Speichern",
+        "automation": "Automation",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-referenced-entities",
       "hash": "a48645849d4f1218",
       "source": "5ac3d287afced84a",

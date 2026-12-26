@@ -431,6 +431,39 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "9b528a1a9043d45b",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "ação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "6db3809a85a22bf4",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "blueprint",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "25f743eaa17744ce",
       "source": "6b8ac7325baa1d84",

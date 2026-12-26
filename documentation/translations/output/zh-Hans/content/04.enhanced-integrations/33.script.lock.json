@@ -530,6 +530,45 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "e2fe4621123a66d0",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "动作",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "no response": "无响应",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "faad768af1484060",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "蓝图",
+        "label": "标签",
+        "repair": "修复",
+        "restart": "重启",
+        "script": "脚本",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "d14cace2e9f5f7d7",
       "source": "6b8ac7325baa1d84",

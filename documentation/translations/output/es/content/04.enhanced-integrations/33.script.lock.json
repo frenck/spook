@@ -523,6 +523,45 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "27fb8a97ca9a5480",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "acción",
+        "blueprint": "plano",
+        "condition": "condición",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook",
+        "no response": "sin respuesta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "98f714b543349670",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "plano",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "script": "script",
+        "how to fix it": "cómo arreglarlo",
+        "how spook checks this": "cómo lo comprueba Spook"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "59a1b3e4da2242b6",
       "source": "6b8ac7325baa1d84",

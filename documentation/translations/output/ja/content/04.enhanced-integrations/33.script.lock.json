@@ -534,6 +534,45 @@
       "date": "2026-12-07"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "db4f9ab1c36a94ad",
+      "source": "f774b51251828e12",
+      "glossary": {
+        "action": "アクション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "no response": "レスポンスなし",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "c03763cf1fd79ba8",
+      "source": "5ec4c6668c1e5ba4",
+      "glossary": {
+        "blueprint": "ブループリント",
+        "label": "ラベル",
+        "repair": "修復",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "45434cb2e9e1b61f",
       "source": "6b8ac7325baa1d84",
