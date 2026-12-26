@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from custom_components.spook.ectoplasms.spook.websocket.editor.folder import folder_list
+from custom_components.spook.writing.config_folder import marker_of_folder
 from custom_components.spook.writing.config_folder_files import CHUNK
 from custom_components.spook.writing.config_writing import kind_of, mutation_lock
 from custom_components.spook.writing.config_writing import writing as config_lock
@@ -112,17 +113,24 @@ async def test_change(client: MockHAClientWebSocket, home: Path) -> None:
         changing("new", make=True),
         changing("packages/kitchen.yaml", rename="new/kitchen.yaml"),
         changing("new", copy="newer"),
-        deleting("new", folder=True, recursive=True),
     ):
-        assert (await ask(client, command))["result"] == {"done": True}
+        answer = (await ask(client, command))["result"]
+        # The marker a listing gives what is there now.
+        to = command["change"].get("rename") or command["change"].get("copy")
+        look = {"type": "spook/editor/folder_look", "path": to or command["path"]}
+        entry = (await ask(client, look))["result"]["entry"]
+        assert answer == {"done": True, "marker": entry["marker"]}
+    marker = marker_of_folder((home / "new").stat())
+    command = deleting("new", folder=True, recursive=True, marker=marker)
+    assert (await ask(client, command))["result"] == {"done": True}
     assert not (home / "new").exists()
     assert (home / "newer" / "kitchen.yaml").read_text("utf-8") == "light: []\n"
 
     # A folder in the place of the file somebody saw, and one that is not empty.
     assert (await ask(client, deleting("newer")))["result"] == {"refused": "changed"}
-    assert (await ask(client, deleting("newer", folder=True)))["result"] == {
-        "refused": "not_empty"
-    }
+    marker = marker_of_folder((home / "newer").stat())
+    command = deleting("newer", folder=True, marker=marker)
+    assert (await ask(client, command))["result"] == {"refused": "not_empty"}
     assert (home / "newer" / "kitchen.yaml").exists()
 
     both = changing("newer", rename="new", make=True)

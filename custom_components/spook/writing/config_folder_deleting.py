@@ -17,13 +17,15 @@ from uuid import uuid4
 from .config_folder import (
     MAX_DEPTH,
     MAX_NAME_BYTES,
-    TEMPORARY,
+    SET_ASIDE,
+    UNFINISHED,
     ConfigFolder,
     FolderRefusedError,
     Place,
     Reason,
     identity,
     is_folder,
+    is_hidden,
 )
 from .config_folder_files import (
     describe,
@@ -39,11 +41,6 @@ if TYPE_CHECKING:
 # by a later write in the same folder.
 _LEFT_BEHIND_AFTER: Final = 24 * 60 * 60
 
-# How a name that nobody sees ends: of what is not finished, and of a file that
-# was there before.
-UNFINISHED: Final = ".tmp"
-KEPT: Final = ".old"
-
 
 @dataclass(frozen=True, slots=True)
 class Seen:
@@ -57,47 +54,45 @@ class Seen:
     marker: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Kept:
     """Something deleted that is still there under a name nobody sees.
 
     It holds on to its folder, and not to the path of it: the folder can get
     another name or another place in the meantime. Whoever is done with it
-    closes it.
+    closes it. A file that is still there after that is one everybody sees.
     """
 
     folder: int
     name: str
     temporary: str
     info: os.stat_result
+    #: The file that replaces this one has its name now.
+    replaced: bool = False
+
+    def name_went_to(self, place: Place) -> None:
+        """Remember where the new file went. That can be in another folder."""
+        self.replaced = place.name == self.name and os.path.samestat(
+            os.fstat(place.folder), os.fstat(self.folder)
+        )
 
     def close(self) -> None:
-        """Let go of the folder."""
+        """Let go of the folder, and of the name."""
+        SET_ASIDE.discard(self.temporary)
         os.close(self.folder)
 
 
 def put_back(kept: Kept) -> None:
-    """Give a deleted file its name again, or end it when something has that name.
+    """Give a deleted file its name again, or end it when the new one has that.
 
-    Being sure that a name is free can take room, and the disk can be full. A
-    name that nobody has does not take any. So then it comes back next to its
-    place, where somebody can see it.
+    When it can do neither, this fails and the file stays, next to its place:
+    another person can have made a file with that name. And being sure that a
+    name is free can take room, on a disk that is full.
     """
-    try:
-        take_free_name(kept.folder, kept.temporary, kept.folder, kept.name)
-    except FileExistsError:
+    if kept.replaced:
         os.unlink(kept.temporary, dir_fd=kept.folder)
-    except FileNotFoundError:
-        raise
-    except OSError, FolderRefusedError:
-        ending = f".old-{uuid4().hex[:8]}"
-        fits = kept.name.encode()[: MAX_NAME_BYTES - len(ending)]
-        os.rename(
-            kept.temporary,
-            fits.decode("utf-8", "ignore") + ending,
-            src_dir_fd=kept.folder,
-            dst_dir_fd=kept.folder,
-        )
+    else:
+        take_free_name(kept.folder, kept.temporary, kept.folder, kept.name)
 
 
 def let_go(folder: ConfigFolder, kept: Kept) -> None:
@@ -105,19 +100,32 @@ def let_go(folder: ConfigFolder, kept: Kept) -> None:
     remove(folder, kept.folder, kept.temporary)
 
 
+def unfinished_name() -> str:
+    """Return a name for what Spook is busy with, that a later write clears."""
+    return f".spook-{uuid4().hex}.tmp"
+
+
+def _old_name(name: str) -> str:
+    """Return a name for a deleted file that says which one it was."""
+    ending = f".old-{uuid4().hex[:8]}"
+    fits = name.encode()[: MAX_NAME_BYTES - len(ending)]
+    return fits.decode("utf-8", "ignore") + ending
+
+
 def _set_aside(place: Place) -> Kept:
     """Take something out of its place, in one step and with all that is in it."""
     # A file can come back, and is not to be mistaken for something unfinished.
-    ending = UNFINISHED if is_folder(place.there) else KEPT
-    aside = f".spook-{uuid4().hex}{ending}"
-    opened = os.dup(place.folder)
+    aside = unfinished_name() if is_folder(place.there) else _old_name(place.name)
+    kept = Kept(os.dup(place.folder), place.name, aside, place.there)
+    # Before it is there: a listing can be looking at this moment.
+    SET_ASIDE.add(aside)
     try:
-        os.rename(place.name, aside, src_dir_fd=opened, dst_dir_fd=opened)
+        os.rename(place.name, aside, src_dir_fd=kept.folder, dst_dir_fd=kept.folder)
     except BaseException:
-        os.close(opened)
+        kept.close()
         raise
 
-    return Kept(opened, place.name, aside, place.there)
+    return kept
 
 
 def delete(
@@ -161,14 +169,11 @@ def delete(
             # Everything below is judged before the first of it goes.
             pass
 
-        check()
-        now = os.stat(place.name, dir_fd=place.folder, follow_symlinks=False)
-        if identity(now) != identity(before):
-            raise FolderRefusedError(Reason.CHANGED)
-
         # This is the deletion: it is there with all that is in it, or gone.
         # Clearing it never brings half of it back.
+        check()
         gone = _set_aside(place)
+        _refuse_another(gone)
         try:
             remove(folder, gone.folder, gone.temporary)
         except OSError, FolderRefusedError:
@@ -176,6 +181,25 @@ def delete(
 
         gone.close()
         return None
+
+
+def _refuse_another(gone: Kept) -> None:
+    """Give a folder its name back when it is not the one that was judged.
+
+    The same when nobody can tell.
+    """
+    with suppress(OSError):
+        now = os.stat(gone.temporary, dir_fd=gone.folder, follow_symlinks=False)
+        if identity(now) == identity(gone.info):
+            return
+
+    try:
+        os.rename(
+            gone.temporary, gone.name, src_dir_fd=gone.folder, dst_dir_fd=gone.folder
+        )
+    finally:
+        gone.close()
+    raise FolderRefusedError(Reason.CHANGED)
 
 
 def _refuse_unseen(folder: ConfigFolder, place: Place, seen: Seen) -> None:
@@ -198,7 +222,7 @@ def _delete_empty(
         with os.scandir(opened) as found:
             names = [entry.name for entry in found]
 
-    if not all(TEMPORARY.fullmatch(name) for name in names):
+    if not all(is_hidden(name) for name in names):
         raise FolderRefusedError(Reason.NOT_EMPTY)
     if names:
         # A file that is being replaced here, or was deleted a moment ago.
@@ -275,15 +299,11 @@ def remove(folder: ConfigFolder, parent: int, name: str) -> None:
 def sweep(folder: ConfigFolder, opened: int) -> None:
     """Take away what an earlier write left when Home Assistant stopped.
 
-    A file that was there before is never taken away because it is old. It can
-    be one that could not get its name back.
+    A deleted file is not one of those. After a crash everybody sees it, and
+    the person whose file it is decides.
     """
     with os.scandir(opened) as found:
-        left = [
-            entry.name
-            for entry in found
-            if TEMPORARY.fullmatch(entry.name) and entry.name.endswith(UNFINISHED)
-        ]
+        left = [entry.name for entry in found if UNFINISHED.fullmatch(entry.name)]
 
     for name in left:
         with suppress(OSError, FolderRefusedError):

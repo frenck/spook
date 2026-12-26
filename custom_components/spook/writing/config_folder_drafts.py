@@ -13,7 +13,6 @@ import os
 from stat import S_IMODE
 from threading import RLock
 from typing import TYPE_CHECKING, Any, Final
-from uuid import uuid4
 
 from .config_folder import (
     ConfigFolder,
@@ -23,7 +22,7 @@ from .config_folder import (
     marker_of,
     refuse_unreadable,
 )
-from .config_folder_deleting import UNFINISHED, Kept, sweep
+from .config_folder_deleting import Kept, sweep, unfinished_name
 from .config_folder_files import MAX_FILE, refuse_swapped, take_free_name
 
 if TYPE_CHECKING:
@@ -105,7 +104,7 @@ def start_draft(folder: ConfigFolder, path: str, size: int) -> Draft:
         sweep(folder, place.folder)
         refuse_without_space(place.folder, size)
 
-        temporary = f".spook-{uuid4().hex}{UNFINISHED}"
+        temporary = unfinished_name()
         # Only Home Assistant reads it until it is the file it becomes.
         file = os.open(
             temporary,
@@ -190,7 +189,7 @@ def _publish(
 ) -> None:
     """Swap in one step, after a last look at everything it was judged on."""
     before = place.info
-    old = replaces.info if before is None and replaces is not None else before
+    old = replaces.info if replaces is not None else before
     if old is None:
         os.fchmod(draft.file, _NEW_FILE)
     else:
@@ -207,12 +206,17 @@ def _publish(
 
     if before is None:
         take_free_name(draft.folder, draft.temporary, place.folder, place.name)
-        return
+    else:
+        refuse_swapped(place.folder, place.name, before)
+        os.replace(
+            draft.temporary,
+            place.name,
+            src_dir_fd=draft.folder,
+            dst_dir_fd=place.folder,
+        )
 
-    refuse_swapped(place.folder, place.name, before)
-    os.replace(
-        draft.temporary, place.name, src_dir_fd=draft.folder, dst_dir_fd=place.folder
-    )
+    if replaces is not None:
+        replaces.name_went_to(place)
 
 
 def refuse_without_space(folder: int, size: int) -> None:

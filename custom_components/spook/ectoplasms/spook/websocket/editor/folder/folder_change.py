@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
-from ......writing.config_folder import MAX_PATH
+from ......writing.config_folder import MAX_PATH, is_folder
 from ......writing.config_folder_copying import copy
 from ......writing.config_folder_deleting import Kept, Seen, delete
 from ......writing.config_folder_files import make_folder, rename
@@ -35,8 +35,8 @@ def _delete(
 ) -> None:
     """Delete, and hand over what is kept through the list.
 
-    When access went while this ran, there is no answer, and the file still
-    has to go.
+    When access went while this ran, there is no answer, and somebody still has
+    to finish with the file.
     """
     seen = Seen(**change["delete"])
     if file := delete(folder, path, seen, check, recursive=change["recursive"]):
@@ -45,7 +45,12 @@ def _delete(
 
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
-    """Change what is where. None of these writes over something."""
+    """Change what is where. None of these writes over something.
+
+    The answer has the marker of what is in the new place. Who deletes a file
+    hears the name it has from then on. That is where it is when its replacement
+    does not arrive and it cannot come back.
+    """
 
     command = FOLDER_CHANGE
     admin_only = True
@@ -53,8 +58,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         vol.Required("path"): _PATH,
         vol.Required("change"): vol.Any(
             {vol.Required("make"): True},
-            {vol.Required("rename"): _PATH},
-            {vol.Required("copy"): _PATH},
+            # The deleted file that goes by this name makes room for it.
+            {vol.Required("rename"): _PATH, vol.Optional("aside"): str},
+            {vol.Required("copy"): _PATH, vol.Optional("aside"): str},
             {
                 # What somebody saw there when they said yes.
                 vol.Required("delete"): {
@@ -77,18 +83,25 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Do the one thing, and answer when it is done."""
         path: str = msg["path"]
         change: dict[str, Any] = msg["change"]
+        result: dict[str, Any] = {"done": True}
 
         with folder_request(hass, connection, msg["id"]) as access:
             if "make" in change:
-                await access.change((), make_folder, path, access.check)
+                result["marker"] = await access.change(
+                    (), make_folder, path, access.check
+                )
             elif "rename" in change:
                 to = change["rename"]
-                async with replacing(hass, connection.user.id, to):
-                    await access.change((path, to), rename, path, to, access.check)
+                async with replacing(hass, change.get("aside")) as replaces:
+                    result["marker"] = await access.change(
+                        (path, to), rename, path, to, access.check, replaces
+                    )
             elif "copy" in change:
                 to = change["copy"]
-                async with replacing(hass, connection.user.id, to):
-                    await access.change((to,), copy, path, to, access.check)
+                async with replacing(hass, change.get("aside")) as replaces:
+                    result["marker"] = await access.change(
+                        (to,), copy, path, to, access.check, replaces
+                    )
             else:
                 kept: list[Kept] = []
                 try:
@@ -97,6 +110,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                     )
                 finally:
                     for file in kept:
-                        await async_keep(hass, connection.user.id, path, file)
+                        await async_keep(hass, file)
+                        if not is_folder(file.info):
+                            result["aside"] = file.temporary
 
-            connection.send_result(msg["id"], {"done": True})
+            connection.send_result(msg["id"], result)

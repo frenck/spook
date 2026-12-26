@@ -460,6 +460,40 @@ async def test_edit_write_failure(
     assert _text(hass, "automations.yaml") == before
 
 
+async def test_cancelled_while_it_writes(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """A save that is cancelled never lands over the one that comes after it."""
+    second = replace(hallway, config={**hallway.config, "alias": "Second"})
+    hallway.config["alias"] = "First"
+    busy, release = threading.Event(), threading.Event()
+    write = config_writing.write_utf8_file_atomic
+
+    def slowly(*args: Any) -> None:
+        """Hold up the first one, right before it writes."""
+        if not busy.is_set():
+            busy.set()
+            release.wait(5)
+        write(*args)
+
+    with patch.object(config_writing, "write_utf8_file_atomic", slowly):
+        first = hass.async_create_task(_save(hass, hallway))
+        assert await asyncio.to_thread(busy.wait, 5)
+        first.cancel()
+        later = hass.async_create_task(_save(hass, second))
+        await asyncio.sleep(0.1)
+        assert not first.done()
+        assert not later.done()
+
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        # What it read before is not there any more, so it does not go over it.
+        with pytest.raises(config_writing.ConfigConflictError):
+            await later
+    assert _stored(hass, hallway.key)["alias"] == "First"
+
+
 async def test_create_conflict_during_validation(hass: HomeAssistant) -> None:
     """A competing create wins even if its key has an empty value."""
     _write(hass, "scripts.yaml", "{}")

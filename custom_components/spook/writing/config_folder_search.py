@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING, Any, Final
 
 from .config_folder import (
     MAX_DEPTH,
-    TEMPORARY,
     ConfigFolder,
     FolderRefusedError,
     Place,
     fold,
     is_folder,
+    is_hidden,
     is_link,
     open_file,
     unreadable,
@@ -120,7 +120,7 @@ def _search_files(job: _Search, opened: int, names: tuple[str, ...]) -> list[str
     for name in inside:
         if job.done:
             break
-        if TEMPORARY.fullmatch(name) or not usable_name(name):
+        if is_hidden(name) or not usable_name(name):
             continue
 
         try:

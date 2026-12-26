@@ -21,10 +21,16 @@ import {
   type WriteResult,
 } from "./protocol.ts";
 import { changedMeanwhile, closedReason, unsavedText } from "./reasons.ts";
+import type { Deletion } from "./replaced-files.ts";
 import { transfers } from "./transfers.ts";
 import { UnansweredWrites } from "./unanswered-writes.ts";
 
-type WriteOptions = { create: boolean; overwrite: boolean };
+type WriteOptions = {
+  create: boolean;
+  overwrite: boolean;
+  // VS Code deleted the file that was here, to make room for this one.
+  deletion?: Deletion;
+};
 
 type WritesHost = {
   connection: FolderConnection;
@@ -34,6 +40,8 @@ type WritesHost = {
   saves: ReturnType<typeof editorSaves>;
   // The person saved over a version of the home that they did not see.
   compare(uri: Uri): void;
+  // An editor saves another file than the one VS Code deleted here.
+  savesAnother(path: string, deletion: Deletion): void;
 };
 
 // The saves of editors and the uploads to one configuration folder. Makes sure
@@ -96,7 +104,7 @@ export class FolderWrites {
     bytes: Uint8Array,
     options: WriteOptions,
   ) {
-    const { connection, paths, bases, saves } = this.host;
+    const { connection, paths, entries, bases, saves } = this.host;
     const held = await connection.session();
     const doc = paths.openDocument(path);
     const save = doc && (await saves.wrote(path, doc, bytes));
@@ -105,8 +113,19 @@ export class FolderWrites {
     if (!editor) this.refuseUnsaved(path);
 
     const entry = await this.entryToReplace(uri, path, options);
+    let { deletion } = options;
+    // Another person made this one since, and nobody was asked about it.
+    if (entry && !editor && (entries.cameSince(path) || deletion))
+      throw new Refused("exists");
+    if (entry && deletion) {
+      // An editor says itself which version it changes.
+      this.host.savesAnother(path, deletion);
+      deletion = undefined;
+    }
+
     let expected: ExpectedFile;
-    if (!entry) expected = { nothing: true };
+    if (deletion?.aside) expected = { aside: deletion.aside };
+    else if (!entry) expected = { nothing: true };
     else if (editor)
       expected = await this.versionSeen(path, editor, !!save?.automatic);
     else expected = { marker: entry.marker };
@@ -114,11 +133,11 @@ export class FolderWrites {
     const base = editor && (await bases.get(path));
     const origin = { saved: !!editor, base };
     const chosen = !!editor && "hash" in expected && expected.hash !== base;
-    if (!chosen)
+    if (!chosen && !deletion)
       expected =
         (await this.unanswered.arrivedBefore(path, origin)) ?? expected;
 
-    const existed = !("nothing" in expected);
+    const existed = "hash" in expected || "marker" in expected;
     if (
       existed &&
       !editor &&

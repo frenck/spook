@@ -28,11 +28,13 @@ import { FolderWrites } from "./folder-writes.ts";
 import { nameOf } from "./listings.ts";
 import {
   type Change,
+  type Changed,
   changePath,
   digest,
   type Entry,
   lookAt,
   readWhole,
+  receivedDeleted,
   Refused,
   thereAt,
 } from "./protocol.ts";
@@ -42,7 +44,7 @@ import {
   notSeen,
   unsavedText,
 } from "./reasons.ts";
-import { ReplacedFiles } from "./replaced-files.ts";
+import { type Deletion, ReplacedFiles } from "./replaced-files.ts";
 
 const mostRereads = 3;
 
@@ -94,6 +96,7 @@ export class ConfigurationFolder {
       bases: this.bases,
       saves: this.saves,
       compare: (uri) => host.compare(this, uri),
+      savesAnother: (path, deletion) => this.replaced.forget(path, deletion),
     });
     this.replaced = new ReplacedFiles(this.connection, this.entries, (path) =>
       this.writes.isSaving(path),
@@ -175,7 +178,9 @@ export class ConfigurationFolder {
     const path = this.paths.relative(uri);
     return this.readable(
       uri,
-      this.replaced.by(path, this.writes.write(uri, bytes, options)),
+      this.replaced.by(path, (deletion) =>
+        this.writes.write(uri, bytes, { ...options, deletion }),
+      ),
     );
   }
 
@@ -187,7 +192,7 @@ export class ConfigurationFolder {
     const target = this.paths.relative(to);
     return this.readable(
       from,
-      this.replaced.by(target, this.move(from, target)),
+      this.replaced.by(target, (deletion) => this.move(from, target, deletion)),
     );
   }
 
@@ -195,7 +200,9 @@ export class ConfigurationFolder {
     const target = this.paths.relative(to);
     return this.readable(
       from,
-      this.replaced.by(target, this.copyTo(from, target)),
+      this.replaced.by(target, (deletion) =>
+        this.copyTo(from, target, deletion),
+      ),
     );
   }
 
@@ -266,6 +273,7 @@ export class ConfigurationFolder {
     const path = this.paths.relative(uri);
     if (!path) return { type: FileType.Directory, ctime: 0, mtime: 0, size: 0 };
     const entry = await this.entries.at(path);
+    this.entries.looked(path, !!entry);
     if (!entry) throw FileSystemError.FileNotFound(uri);
     return {
       type: typeOf(entry),
@@ -296,6 +304,7 @@ export class ConfigurationFolder {
         const hash = await digest(bytes);
         this.connection.check(held);
         await this.bases.read(path, hash, bytes);
+        this.entries.looked(path, true);
         return bytes;
       } catch (error) {
         // Two halves of two versions are no file. Start over.
@@ -307,22 +316,24 @@ export class ConfigurationFolder {
 
   private async makeFolder(uri: Uri) {
     const path = this.paths.relative(uri);
-    await this.change(
+    const { marker } = await this.change(
       await this.connection.session(),
       path,
       { make: true },
-      async (remote) => !!(await thereAt(remote, path))?.folder,
+      // Nothing says that what is there now was made from here.
+      async (remote) => ((await thereAt(remote, path)) ? undefined : false),
     );
     this.entries.put(path, {
       name: nameOf(path),
       folder: true,
       size: 0,
       changed: Date.now(),
+      marker,
     });
     this.entries.tell([{ path, type: "created" }]);
   }
 
-  private async move(from: Uri, target: string) {
+  private async move(from: Uri, target: string, deletion?: Deletion) {
     const path = this.paths.relative(from);
     const held = await this.connection.session();
     const entry = await this.entries.existing(from, path);
@@ -331,20 +342,21 @@ export class ConfigurationFolder {
     for (const doc of this.paths.unsavedBelow(path))
       await this.sameAsBefore(doc);
 
-    await this.change(held, path, { rename: target }, async (remote) => {
-      const before = await thereAt(remote, path);
-      const after = await thereAt(remote, target);
-      // Nothing says that what is over there now came from here.
-      return before && !after ? false : undefined;
-    });
+    const { marker } = await this.change(
+      held,
+      path,
+      { rename: target, ...deletion },
+      async (remote) => {
+        const before = await thereAt(remote, path);
+        const after = await thereAt(remote, target);
+        // Nothing says that what is over there now came from here.
+        return before && !after ? false : undefined;
+      },
+    );
     await this.bases.moved(path, target);
     this.writes.unanswered.forgetBelow(path);
     this.entries.put(path, undefined);
-    this.entries.put(target, {
-      ...entry,
-      name: nameOf(target),
-      marker: undefined,
-    });
+    this.entries.put(target, { ...entry, name: nameOf(target), marker });
     this.entries.tell([
       { path, type: "deleted" },
       { path: target, type: "created" },
@@ -361,23 +373,24 @@ export class ConfigurationFolder {
       throw changedMeanwhile(this.connection.name);
   }
 
-  private async copyTo(from: Uri, target: string) {
+  private async copyTo(from: Uri, target: string, deletion?: Deletion) {
     const path = this.paths.relative(from);
     const held = await this.connection.session();
     const entry = await this.entries.existing(from, path);
-    await this.change(held, path, { copy: target }, async (remote) => {
-      // A copy takes its name once all of it is there.
-      const after = await thereAt(remote, target, true);
-      if (!after) return false;
-      // A folder has no hash, so there is no telling whose this one is.
-      const before = await thereAt(remote, path, true);
-      return (!!after.hash && after.hash === before?.hash) || undefined;
-    });
-    this.entries.put(target, {
-      ...entry,
-      name: nameOf(target),
-      marker: undefined,
-    });
+    const { marker } = await this.change(
+      held,
+      path,
+      { copy: target, ...deletion },
+      async (remote) => {
+        // A copy takes its name once all of it is there.
+        const after = await thereAt(remote, target, true);
+        if (!after) return false;
+        // A folder has no hash, so there is no telling whose this one is.
+        const before = await thereAt(remote, path, true);
+        return after.hash && after.hash === before?.hash ? after : undefined;
+      },
+    );
+    this.entries.put(target, { ...entry, name: nameOf(target), marker });
     this.entries.tell([{ path: target, type: "created" }]);
   }
 
@@ -404,37 +417,53 @@ export class ConfigurationFolder {
 
     const { folder, link, marker } = entry;
     const seen = { folder, ...(link && { link }), ...(marker && { marker }) };
-    await this.change(
+    const { aside } = await this.change(
       held,
       path,
       { delete: seen, recursive },
       async (remote) => {
         const now = await thereAt(remote, path);
-        if (!now) return true;
+        if (!now) return {};
         const same = now.folder === folder && now.marker === marker;
         return same ? false : undefined;
       },
-    );
-    if (!folder) this.replaced.deleted(path);
+    ).catch(async (error: unknown) => {
+      if (error instanceof Refused && error.reason === "changed")
+        await this.toldAbout(path, entry);
+      throw error;
+    });
+    if (aside) void receivedDeleted(held.remote, aside).catch(() => undefined);
+    if (!folder) this.replaced.deleted(path, aside);
     this.entries.put(path, undefined);
     this.entries.tell([{ path, type: "deleted" }]);
   }
 
-  // When the answer gets lost, `finished` says whether it was done after all.
+  // The person hears that this changed, so the next try is about what is there
+  // by now. Not when a file became a folder: that takes one more try.
+  private async toldAbout(path: string, { folder, link }: Entry) {
+    try {
+      const now = await this.connection.ask((remote) => thereAt(remote, path));
+      if (now?.folder === folder && now.link === link)
+        this.entries.told(path, now);
+    } catch {
+      // Then the next try is refused too, and tells them.
+    }
+  }
+
+  // When the answer gets lost, `finished` looks for what it would have said, or
+  // says that it was not done.
   private async change(
     held: HeldConnection,
     path: string,
     what: Change,
-    finished: (remote: Remote) => Promise<boolean | undefined>,
-  ) {
+    finished: (remote: Remote) => Promise<Changed | false | undefined>,
+  ): Promise<Changed> {
     try {
       this.connection.check(held);
-      await changePath(held.remote, path, what);
+      return await changePath(held.remote, path, what);
     } catch (error) {
-      if (this.connection.lost(error)) {
-        await this.connection.afterLost(error, finished);
-        return;
-      }
+      if (this.connection.lost(error))
+        return this.connection.afterLost(error, finished);
       if (error instanceof Refused) this.entries.lookAfterChange();
       throw error;
     }

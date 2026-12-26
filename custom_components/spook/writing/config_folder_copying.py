@@ -10,26 +10,26 @@ from dataclasses import dataclass
 import os
 from stat import S_IMODE
 from typing import TYPE_CHECKING, Final
-from uuid import uuid4
 
 from .config_folder import (
-    TEMPORARY,
     ConfigFolder,
     FolderRefusedError,
     Place,
     Reason,
     is_folder,
+    is_hidden,
     is_link,
     marker_of,
     open_file,
     refuse_unreadable,
 )
-from .config_folder_deleting import UNFINISHED, remove, walk
+from .config_folder_deleting import remove, unfinished_name, walk
 from .config_folder_drafts import refuse_without_space, write_all
 from .config_folder_files import (
     CHUNK,
     MAX_FILE,
     NEW_FOLDER,
+    marker_at,
     refuse_inside,
     take_free_name,
 )
@@ -37,12 +37,23 @@ from .config_folder_files import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from .config_folder_deleting import Kept
+
 #: One copy takes at most this many files and folders.
 MAX_COPIED: Final = 20_000
 
 
-def copy(folder: ConfigFolder, path: str, to: str, check: Callable[[], None]) -> None:
-    """Copy a file, or a folder with everything in it, to a name that is free."""
+def copy(
+    folder: ConfigFolder,
+    path: str,
+    to: str,
+    check: Callable[[], None],
+    replaces: Kept | None = None,
+) -> str | None:
+    """Copy a file, or a folder with everything in it, to a name that is free.
+
+    Returns the marker of the copy.
+    """
     with ExitStack() as stack:
         source = folder.place(stack, path)
         target = folder.place(stack, to, follow_last=False)
@@ -54,7 +65,7 @@ def copy(folder: ConfigFolder, path: str, to: str, check: Callable[[], None]) ->
             refuse_inside(source, target)
         refuse_without_space(target.folder, job.size)
 
-        copied = f".spook-{uuid4().hex}{UNFINISHED}"
+        copied = unfinished_name()
         try:
             _copy_one(job, source, target.folder, copied)
             check()
@@ -72,6 +83,10 @@ def copy(folder: ConfigFolder, path: str, to: str, check: Callable[[], None]) ->
             with suppress(OSError, FolderRefusedError):
                 remove(folder, target.folder, copied)
             raise
+
+        if replaces is not None:
+            replaces.name_went_to(target)
+        return marker_at(folder, target)
 
 
 def _refuse_taken(target: Place) -> None:
@@ -154,7 +169,7 @@ def _copy_one(job: _Copying, source: Place, to_folder: int, to_name: str) -> Non
         with os.scandir(opened) as found:
             names = [entry.name for entry in found]
         for name in names:
-            if TEMPORARY.fullmatch(name):
+            if is_hidden(name):
                 continue
 
             info = os.stat(name, dir_fd=opened, follow_symlinks=False)

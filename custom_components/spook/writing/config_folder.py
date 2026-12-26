@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 import errno
 from fnmatch import fnmatchcase
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -37,9 +38,13 @@ MAX_PATH: Final = 1024
 MAX_NAME_BYTES: Final = 255
 MAX_DEPTH: Final = 40
 
-#: What Spook calls a file it is still writing, or keeps for a moment. Nobody
-#: else gets to use it.
-TEMPORARY: Final = re.compile(r"\.spook-[0-9a-f]{32}\.(tmp|old)")
+#: What Spook calls something it is still writing, or still clearing.
+UNFINISHED: Final = re.compile(r"\.spook-[0-9a-f]{32}\.tmp")
+
+#: The names of the deleted files that Spook holds on to for a moment. A name
+#: is in here for as long as it does, and not longer: when Home Assistant
+#: crashes, what is left on the disk is a file like any other.
+SET_ASIDE: Final[set[str]] = set()
 
 
 class Why(StrEnum):
@@ -188,10 +193,15 @@ def names_of(path: str) -> tuple[str, ...]:
         raise FolderRefusedError(Reason.NAME)
 
     for name in names:
-        if not usable_name(name) or TEMPORARY.fullmatch(name):
+        if not usable_name(name) or is_hidden(name):
             raise FolderRefusedError(Reason.NAME)
 
     return names
+
+
+def is_hidden(name: str) -> bool:
+    """Return if Spook is busy with this. Nobody else sees or uses it."""
+    return name in SET_ASIDE or UNFINISHED.fullmatch(name) is not None
 
 
 def usable_name(name: str) -> bool:
@@ -217,6 +227,15 @@ def identity(info: os.stat_result) -> tuple[int, int]:
 def marker_of(info: os.stat_result) -> str:
     """Return a short text that is another one once the file changed."""
     return f"{info.st_ino:x}.{info.st_size:x}.{info.st_mtime_ns:x}.{info.st_ctime_ns:x}"
+
+
+def marker_of_folder(info: os.stat_result) -> str:
+    """Return a short text that stays the same for as long as the folder does.
+
+    A file that comes or goes does not make it another folder. What the disk
+    calls it stays in here.
+    """
+    return sha256(repr(identity(info)).encode()).hexdigest()[:32]
 
 
 @contextmanager

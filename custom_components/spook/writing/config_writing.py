@@ -193,9 +193,37 @@ def _write(path: str, current: Any) -> None:
     write_utf8_file_atomic(path, contents)
 
 
+async def async_until_done[ResultT](
+    hass: HomeAssistant, job: Callable[[], ResultT]
+) -> ResultT:
+    """Do something in the executor, and never leave before it is done.
+
+    Home Assistant cancels a request when it stops, but no thread stops for
+    that. Whoever holds a turn or a lock around this keeps it until the disk is
+    left alone.
+    """
+    # Not through Home Assistant: it would cancel this future as well, which
+    # then says it is done while the thread still writes.
+    working = hass.loop.run_in_executor(None, job)
+    cancelled: asyncio.CancelledError | None = None
+
+    while not working.done():
+        try:
+            await asyncio.wait([working])
+        except asyncio.CancelledError as err:
+            cancelled = err
+
+    if cancelled is not None:
+        # Looked at, or asyncio logs an error that nobody asked about.
+        working.exception()
+        raise cancelled
+
+    return working.result()
+
+
 async def async_write(hass: HomeAssistant, kind: Kind, current: Any) -> None:
     """Write the file back, the way the editor's view writes it."""
-    await hass.async_add_executor_job(_write, hass.config.path(kind.file), current)
+    await async_until_done(hass, partial(_write, hass.config.path(kind.file), current))
 
 
 def mutation_lock(hass: HomeAssistant, kind: Kind) -> asyncio.Lock:

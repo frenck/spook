@@ -14,7 +14,6 @@ import os
 from typing import TYPE_CHECKING, Any, Final
 
 from .config_folder import (
-    TEMPORARY,
     ConfigFolder,
     FolderRefusedError,
     Place,
@@ -22,8 +21,10 @@ from .config_folder import (
     Why,
     identity,
     is_folder,
+    is_hidden,
     is_link,
     marker_of,
+    marker_of_folder,
     names_of,
     open_file,
     unreadable,
@@ -32,6 +33,8 @@ from .config_folder import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from .config_folder_deleting import Kept
 
 #: One file is at most this large. A picture or a video for a dashboard fits.
 MAX_FILE: Final = 256 * 1024 * 1024
@@ -62,7 +65,7 @@ def list_folder(
             # changes, and then others would come and go in the Explorer.
             first = nsmallest(
                 MAX_LISTED + 1,
-                (e.name for e in found if not TEMPORARY.fullmatch(e.name)),
+                (e.name for e in found if not is_hidden(e.name)),
             )
 
         cut = len(first) > MAX_LISTED
@@ -115,11 +118,16 @@ def describe(
             "folder": is_folder(info),
             "size": 0 if is_folder(info) else info.st_size,
             "changed": info.st_mtime_ns // 1_000_000,
-            # A folder has no text that can change under somebody.
-            **({} if is_folder(info) else {"marker": marker_of(info)}),
+            "marker": marker_of_folder(info) if is_folder(info) else marker_of(info),
         }
     )
     return {**entry, "link": True} if link else entry
+
+
+def marker_at(folder: ConfigFolder, place: Place) -> str | None:
+    """Return the marker that a listing gives to what was just put here."""
+    entry = describe(folder, place.folder, place.names)
+    return entry and entry.get("marker")
 
 
 def _closed_entry(name: str, info: os.stat_result, why: Why) -> dict[str, Any]:
@@ -279,8 +287,10 @@ def _claim_free_name(
         raise
 
 
-def make_folder(folder: ConfigFolder, path: str, check: Callable[[], None]) -> None:
-    """Make one folder in a folder that is there."""
+def make_folder(
+    folder: ConfigFolder, path: str, check: Callable[[], None]
+) -> str | None:
+    """Make one folder in a folder that is there, and return its marker."""
     with ExitStack() as stack:
         place = folder.place(stack, path, follow_last=False)
         if place.info is not None:
@@ -288,10 +298,20 @@ def make_folder(folder: ConfigFolder, path: str, check: Callable[[], None]) -> N
 
         check()
         os.mkdir(place.name, NEW_FOLDER, dir_fd=place.folder)
+        return marker_at(folder, place)
 
 
-def rename(folder: ConfigFolder, path: str, to: str, check: Callable[[], None]) -> None:
-    """Give a file or folder another name or another place, if that is free."""
+def rename(
+    folder: ConfigFolder,
+    path: str,
+    to: str,
+    check: Callable[[], None],
+    replaces: Kept | None = None,
+) -> str | None:
+    """Give a file or folder another name or another place, if that is free.
+
+    Returns the marker it has there.
+    """
     with ExitStack() as stack:
         source = folder.place(stack, path, follow_last=False)
         target = folder.place(stack, to, follow_last=False)
@@ -319,11 +339,14 @@ def rename(folder: ConfigFolder, path: str, to: str, check: Callable[[], None]) 
                 src_dir_fd=source.folder,
                 dst_dir_fd=target.folder,
             )
-            return
+        else:
+            if before.st_dev != os.fstat(target.folder).st_dev:
+                raise FolderRefusedError(Reason.OTHER_DISK)
+            take_free_name(source.folder, source.name, target.folder, target.name)
 
-        if before.st_dev != os.fstat(target.folder).st_dev:
-            raise FolderRefusedError(Reason.OTHER_DISK)
-        take_free_name(source.folder, source.name, target.folder, target.name)
+        if replaces is not None:
+            replaces.name_went_to(target)
+        return marker_at(folder, target)
 
 
 def refuse_unmovable(folder: ConfigFolder, place: Place) -> None:

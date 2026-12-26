@@ -81,22 +81,30 @@ EVERYTHING: Final = (
     changing("www", copy="local"),
     deleting("www", folder=True, recursive=True),
     uploading(start="new.yaml", size=1),
-    uploading(restore="new.yaml"),
+    uploading(restore="new.yaml.old-1a2b3c4d"),
+    uploading(received="new.yaml.old-1a2b3c4d"),
     {"type": "spook/editor/folder_search", "query": "light"},
 )
 
 
-async def begin(client: MockHAClientWebSocket, path: str) -> str:
-    """Start an upload of six bytes, and send the first three."""
-    key = (await ask(client, uploading(start=path, size=6)))["result"]["upload"]
+async def begin(
+    client: MockHAClientWebSocket, path: str, old: str | None = None
+) -> str:
+    """Start an upload of six bytes, and send the first three.
+
+    It can take the place of an old file, by the name that one has now.
+    """
+    replaces = {"aside": old} if old else {}
+    start = uploading(start=path, size=6, **replaces)
+    key = (await ask(client, start))["result"]["upload"]
     command = uploading(add=key, offset=0, data=data("abc"))
     assert (await ask(client, command))["result"] == {"written": 3}
     return key
 
 
 def aside(home: Path) -> list[Path]:
-    """Return what is there under a name nobody sees."""
-    return list(home.rglob(".spook-*"))
+    """Return what Spook left under another name, seen or not."""
+    return [*home.rglob(".spook-*"), *home.rglob("*.old-*")]
 
 
 async def settle(hass: HomeAssistant, home: Path) -> None:

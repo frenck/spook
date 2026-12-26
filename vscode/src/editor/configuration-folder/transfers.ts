@@ -221,7 +221,7 @@ export function transfers(home: () => string) {
     expected: ExpectedFile,
     { signal, sent, ready }: PartsProgress = {},
   ) {
-    const key = await startUpload(remote, path, bytes.length);
+    const key = await startUpload(remote, path, bytes.length, expected);
     try {
       for (let offset = 0; offset < bytes.length; offset += part) {
         if (signal?.aborted) throw new CancellationError();

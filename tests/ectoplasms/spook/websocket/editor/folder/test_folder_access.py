@@ -18,6 +18,7 @@ from homeassistant.helpers.recorder import DATA_INSTANCE
 
 from custom_components.spook.ectoplasms.spook.editor import config_folder
 from custom_components.spook.ectoplasms.spook.websocket.editor.folder import folder_list
+from custom_components.spook.writing.config_folder import marker_of_folder
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask, refusal
 from tests.writing.config_folder_home import CLOSED_FILES, SIGN_IN, everything, write
 
@@ -175,7 +176,8 @@ async def test_recorder_elsewhere(
             "why": why,
         }
         folder = path.split("/", maxsplit=1)[0]
-        delete = deleting(folder, folder=True, recursive=True)
+        marker = marker_of_folder((home / folder).stat())
+        delete = deleting(folder, folder=True, recursive=True, marker=marker)
         assert (await ask(client, delete))["result"] == {"refused": "holds_closed"}
 
     for url in ("mysql://me:secret@database/house", "nonsense", "sqlite://"):

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 import errno
+from functools import partial
 from hashlib import sha256
 import os
+from pathlib import Path
 import re
 import time
 from types import SimpleNamespace
@@ -26,6 +28,7 @@ from custom_components.spook.writing import (
 )
 from custom_components.spook.writing.config_folder import (
     MAX_NAME_BYTES,
+    SET_ASIDE,
     ConfigFolder,
     FolderRefusedError,
     Reason,
@@ -54,12 +57,12 @@ from custom_components.spook.writing.config_folder_files import (
     read_part,
     rename,
 )
+from custom_components.spook.writing.config_folder_search import search
 
 from .config_folder_home import CLOSED_FILES, SIGN_IN, everything, names_in, write
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 ONE_DAY = 24 * 60 * 60
 OWN_RIGHTS = 0o750
@@ -664,7 +667,7 @@ def test_left_behind(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     A file that was there before never does. It has nowhere else to come from.
     """
-    kept = home / "packages" / f".spook-{'3' * 32}.old"
+    kept = home / "packages" / "hall.yaml.old-33333333"
     write(kept, "x")
     old = home / "packages" / f".spook-{'0' * 32}.tmp"
     young = home / "packages" / f".spook-{'1' * 32}.tmp"
@@ -765,6 +768,123 @@ def test_delete_something_else(home: Path, now: str) -> None:
         assert (path / "years" / "of.work").read_text("utf-8") == "x"
 
 
+@pytest.mark.parametrize("what", ["packages", "link"])
+def test_delete_another_folder(home: Path, what: str) -> None:
+    """Yes to a folder is no yes to another one that has its name now."""
+    (home / "link").symlink_to("packages")
+    entry = entries(home)[what]
+    saw = Seen(entry["folder"], entry.get("link", False), entry["marker"])
+    # What the disk calls it is not for others to know.
+    info = (home / "packages").stat()
+    assert str(info.st_ino) not in entry["marker"]
+    assert f"{info.st_ino:x}" not in entry["marker"]
+
+    (home / "packages").rename(home / "archived")
+    write(home / "packages" / "new.yaml", "x")
+    for recursive in (True, False):
+        with (
+            pytest.raises(FolderRefusedError) as caught,
+            open_folder(home) as folder,
+        ):
+            delete(folder, what, saw, allowed, recursive=recursive)
+        assert caught.value.reason is Reason.CHANGED
+    assert (home / "packages" / "new.yaml").exists()
+    assert (home / what).exists()
+
+
+def test_delete_another_folder_at_the_last_moment(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing is cleared when another program swaps the folder that late."""
+    move = os.rename
+
+    def swapped(*args: Any, **kwargs: Any) -> None:
+        """Put another folder there right before it goes."""
+        monkeypatch.setattr(os, "rename", move)
+        (home / "packages").rename(home / "archived")
+        write(home / "packages" / "new.yaml", "x")
+        move(*args, **kwargs)
+
+    monkeypatch.setattr(os, "rename", swapped)
+    with pytest.raises(FolderRefusedError) as caught:
+        do(home, remove, "packages")
+    assert caught.value.reason is Reason.CHANGED
+    assert names_in(home / "packages") == ["new.yaml"]
+    assert names_in(home / "archived") == ["kitchen.yaml"]
+
+
+@pytest.mark.parametrize("taken", [False, True])
+def test_delete_a_folder_nobody_can_check(
+    home: Path, monkeypatch: pytest.MonkeyPatch, *, taken: bool
+) -> None:
+    """When the disk does not say which folder it was, it was another one."""
+    before = len(list(Path("/dev/fd").iterdir()))
+    hidden = set(SET_ASIDE)
+    stat = os.stat
+
+    def failing(path: Any, *args: Any, **kwargs: Any) -> os.stat_result:
+        """Fail once, right after the folder got its other name."""
+        if not str(path).startswith(".spook-"):
+            return stat(path, *args, **kwargs)
+        monkeypatch.setattr(os, "stat", stat)
+        if taken:
+            write(home / "packages", "of another person")
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(os, "stat", failing)
+    with pytest.raises(FolderRefusedError):
+        do(home, remove, "packages")
+    assert os.stat is stat
+    assert len(list(Path("/dev/fd").iterdir())) == before
+    assert hidden == SET_ASIDE
+
+    if taken:
+        assert (home / "packages").read_text("utf-8") == "of another person"
+        return
+    # Not a day later either.
+    later = time.time() + 2 * ONE_DAY
+    monkeypatch.setattr(time, "time", lambda: later)
+    do(home, save, "new.yaml", "x", None)
+    assert names_in(home / "packages") == ["kitchen.yaml"]
+
+
+def test_delete_a_folder_that_got_a_file(home: Path) -> None:
+    """A folder stays the same one, whatever comes or goes in it."""
+    entry = entries(home)["packages"]
+    write(home / "packages" / "late.yaml", "x")
+    (home / "packages" / "kitchen.yaml").unlink()
+    (home / "packages").chmod(OWN_RIGHTS)
+    with open_folder(home) as folder:
+        saw = Seen(folder=True, marker=entry["marker"])
+        delete(folder, "packages", saw, allowed, recursive=True)
+    assert not (home / "packages").exists()
+
+
+def test_deleted_before_a_crash(home: Path) -> None:
+    """A deleted file that a crash left is one that everybody sees and can use."""
+    kept = do(home, remove, "packages/kitchen.yaml")
+    left = f"packages/{kept.temporary}"
+    assert not entries(home, "packages")
+    assert refused(home, look, left) is Reason.NAME
+    assert not do(home, search, "light: []", ())["matches"]
+
+    # Home Assistant starts again, and holds on to nothing.
+    os.close(kept.folder)
+    SET_ASIDE.clear()
+    assert kept.temporary.startswith("kitchen.yaml.old-")
+    assert set(entries(home, "packages")) == {kept.temporary}
+    assert do(home, read_part, left, 0, None)[2] == b"light: []\n"
+    [match] = do(home, search, "light: []", ())["matches"]
+    assert match["path"] == left
+    only_when_empty = partial(remove, recursive=False)
+    assert refused(home, only_when_empty, "packages") is Reason.NOT_EMPTY
+
+    do(home, copy, left, "packages/again.yaml", allowed)
+    do(home, rename, left, "packages/kitchen.yaml", allowed)
+    do(home, remove, "packages/kitchen.yaml").close()
+    assert (home / "packages" / "again.yaml").read_text("utf-8") == "light: []\n"
+
+
 def test_delete_a_link_that_became_a_folder(home: Path) -> None:
     """Deleting a link to a folder takes a link, and not the folder now there."""
     (home / "photos").symlink_to("www")
@@ -850,6 +970,17 @@ def test_put_back(home: Path) -> None:
     assert kitchen.read_text("utf-8") == "light: []\n"
 
 
+def test_put_back_when_the_name_is_taken(home: Path) -> None:
+    """A deleted file only goes when the one that replaces it has its name."""
+    kept = do(home, remove, "packages/kitchen.yaml")
+    write(home / "packages" / "kitchen.yaml", "other: []\n")
+    with pytest.raises(FileExistsError):
+        put_back(kept)
+    kept.close()
+    assert set(entries(home, "packages")) == {"kitchen.yaml", kept.temporary}
+    assert (home / "packages" / kept.temporary).read_text("utf-8") == "light: []\n"
+
+
 def full(*_: Any, **__: Any) -> int:
     """Say that the disk is full."""
     raise OSError(errno.ENOSPC, "No space left on device")
@@ -859,14 +990,17 @@ def full(*_: Any, **__: Any) -> int:
 def test_put_back_without_room(
     home: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    """A full disk is no reason to lose a file: it comes back next to its place."""
+    """A full disk is no reason to lose a file: it stays next to its place."""
     write(home / "new" / name, "mine")
     kept = do(home, remove, f"new/{name}")
     with monkeypatch.context() as patched:
         patched.setattr(os, "link", full)
         patched.setattr(os, "open", full)
-        put_back(kept)
+        with pytest.raises(OSError, match="No space"):
+            put_back(kept)
+    assert not entries(home, "new")
     kept.close()
+    assert set(entries(home, "new")) == {kept.temporary}
 
     [back] = (home / "new").iterdir()
     assert re.fullmatch(r".+\.old-[0-9a-f]{8}", back.name)
@@ -876,10 +1010,10 @@ def test_put_back_without_room(
 
 
 def test_put_back_not_at_all(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """What cannot get any name stays, however old it is."""
+    """What cannot get its name back stays, however old it is."""
     kept = do(home, remove, "packages/kitchen.yaml")
     with monkeypatch.context() as patched:
-        for name in ("link", "open", "rename"):
+        for name in ("link", "open"):
             patched.setattr(os, name, full)
         with pytest.raises(OSError, match="No space"):
             put_back(kept)
@@ -887,7 +1021,7 @@ def test_put_back_not_at_all(home: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     later = time.time() + 30 * ONE_DAY
     monkeypatch.setattr(config_folder_deleting.time, "time", lambda: later)
     do(home, save, "packages/new.yaml", "x", None)
-    assert left_in(home / "packages") == [kept.temporary]
+    assert names_in(home / "packages") == [kept.temporary, "new.yaml"]
     put_back(kept)
     kept.close()
     assert names_in(home / "packages") == ["kitchen.yaml", "new.yaml"]

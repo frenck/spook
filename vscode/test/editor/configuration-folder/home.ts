@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { fakeRemote } from "../../home.ts";
 
 type Request = Record<string, any>;
+type Kept = { path: string; data: Buffer; received?: boolean };
 
 export const sha = (data: string | Uint8Array) =>
   createHash("sha256").update(data).digest("hex");
@@ -16,20 +17,43 @@ const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 export const part = 512 * 1024;
 
+// The number the disk gives a folder. One that is made again has another.
+class Folders extends Set<string> {
+  readonly numbers = new Map<string, number>();
+  private last = 0;
+
+  constructor() {
+    super();
+    this.add("");
+  }
+
+  override add(path: string) {
+    if (!this.has(path)) this.numbers.set(path, ++this.last);
+    return super.add(path);
+  }
+}
+
 export function fakeHome(
   start: Record<string, string> = { "configuration.yaml": "homeassistant:\n" },
   { home = "https://example.test/", name = "Canal House" } = {},
 ) {
   const files = new Map<string, { data: Buffer; version: number }>();
-  const folders = new Set<string>([""]);
+  const folders = new Folders();
   const closed = new Map<string, string>();
   const links = new Set<string>();
   const uploads = new Map<
     string,
-    { path: string; size: number; data: Buffer; replaces?: Buffer }
+    {
+      path: string;
+      size: number;
+      data: Buffer;
+      aside?: string;
+      replaces?: Kept;
+    }
   >();
-  // Deleted a moment ago, for when the file that replaces it does not arrive.
-  const kept = new Map<string, Buffer>();
+  // Deleted a moment ago, for when the file that replaces it does not arrive. By
+  // the name each has until then.
+  const kept = new Map<string, Kept>();
   const requests: { command: string; fields: Request }[] = [];
   let version = 0;
   let key = 0;
@@ -40,25 +64,34 @@ export function fakeHome(
   }
   for (const [path, text] of Object.entries(start)) put(path, text);
 
-  function taken(path: string) {
-    const file = kept.get(path);
-    kept.delete(path);
+  function taken(aside = "") {
+    const file = kept.get(aside);
+    kept.delete(aside);
     return file;
   }
-  function putBack(path: string, file: Buffer | undefined) {
-    if (file && !files.has(path)) put(path, file);
+  // When another file has its name by then, it stays next to that one.
+  function putBack(aside = "", file = taken(aside)) {
+    if (!file) return;
+    const beside = [parent(file.path), aside].filter(Boolean).join("/");
+    put(there(file.path) ? beside : file.path, file.data);
   }
-  // Whatever goes to a place gives back what was there when it is refused.
-  function replacing(path: string, work: () => object) {
-    const file = taken(path);
+  // What takes the place of a deleted file gives it back when it is refused.
+  function replacing(aside: string | undefined, work: () => object) {
+    const file = taken(aside);
     const answer = work();
-    if ("refused" in answer) putBack(path, file);
+    if (file && "refused" in answer) putBack(aside, file);
     return answer;
+  }
+  // Nothing took their place.
+  function timeIsUp() {
+    for (const [aside, { received }] of [...kept])
+      if (received) kept.delete(aside);
+      else putBack(aside);
   }
 
   const marker = (path: string) => {
-    const file = files.get(path)!;
-    return sha(path).slice(0, 8) + "-" + file.version;
+    const version = files.get(path)?.version ?? folders.numbers.get(path);
+    return sha(path).slice(0, 8) + "-" + version;
   };
   const closedAt = (path: string) => {
     for (let up = path; up; up = parent(up))
@@ -81,7 +114,7 @@ export function fakeHome(
       ...about,
       size: file?.data.length ?? 0,
       changed: file ? 1_000 + file.version : 1_000,
-      ...(file && { marker: marker(path) }),
+      marker: marker(path),
       ...(links.has(path) && { link: true }),
     };
   }
@@ -108,7 +141,8 @@ export function fakeHome(
 
   function unexpected(path: string, expected: Request) {
     const file = files.get(path);
-    if (expected.nothing) return file ? no("exists") : undefined;
+    if (expected.nothing || expected.aside)
+      return file ? no("exists") : undefined;
     if (!file) return no("gone");
     const same = expected.hash
       ? expected.hash === sha(file.data)
@@ -163,12 +197,22 @@ export function fakeHome(
     write: ({ path, data, expected }) =>
       closedAt(path)
         ? no("closed", closedAt(path))
-        : replacing(path, () =>
+        : replacing(expected.aside, () =>
             write(path, Buffer.from(data, "base64"), expected),
           ),
     upload({ step }) {
       if (step.restore) {
-        putBack(step.restore, taken(step.restore));
+        for (const [id, { aside, replaces }] of uploads)
+          if (replaces && aside === step.restore) {
+            uploads.delete(id);
+            putBack(aside, replaces);
+          }
+        putBack(step.restore);
+        return { done: true };
+      }
+      if (step.received) {
+        const file = kept.get(step.received);
+        if (file) file.received = true;
         return { done: true };
       }
       if (step.start) {
@@ -177,7 +221,8 @@ export function fakeHome(
           path: step.start,
           size: step.size,
           data: Buffer.alloc(0),
-          replaces: taken(step.start),
+          aside: step.aside,
+          replaces: taken(step.aside),
         });
         return { upload: "upload-" + key };
       }
@@ -194,11 +239,16 @@ export function fakeHome(
       }
       uploads.delete(id);
       if (!step.stop && upload.data.length === upload.size) {
-        const answer = write(upload.path, upload.data, step.expected);
-        if ("refused" in answer) putBack(upload.path, upload.replaces);
+        const answer = write(
+          upload.path,
+          upload.data,
+          upload.aside ? { nothing: true } : step.expected,
+        );
+        if ("refused" in answer && upload.replaces)
+          putBack(upload.aside, upload.replaces);
         return answer;
       }
-      putBack(upload.path, upload.replaces);
+      if (upload.replaces) putBack(upload.aside, upload.replaces);
       return step.stop ? {} : no("changed");
     },
     change({ path, change }) {
@@ -206,7 +256,7 @@ export function fakeHome(
       if (change.make) {
         if (there(path)) return no("exists");
         folders.add(path);
-        return {};
+        return { marker: marker(path) };
       }
       if (!there(path)) return no("missing");
       if (below(path).some((file) => closed.has(file)))
@@ -222,27 +272,31 @@ export function fakeHome(
         )
           return no("changed");
         if (!change.recursive && below(path).length) return no("not_empty");
-        if (files.has(path)) kept.set(path, files.get(path)!.data);
+        const file = files.get(path);
+        const aside = last(path) + ".old-" + sha("" + ++key).slice(0, 8);
+        if (file) kept.set(aside, { path, data: file.data });
         for (const gone of [path, ...below(path)]) {
           files.delete(gone);
           folders.delete(gone);
         }
-        return {};
+        return { ...(file && { aside }) };
       }
       const target = change.rename ?? change.copy;
-      if (there(target)) return no("exists");
-      for (const from of [path, ...below(path)]) {
-        const to = target + from.slice(path.length);
-        const file = files.get(from);
-        if (file) put(to, file.data);
-        else folders.add(to);
-        if (!change.rename) continue;
-        // The same file, so also the same time.
-        if (file) files.set(to, file);
-        files.delete(from);
-        folders.delete(from);
-      }
-      return {};
+      return replacing(change.aside, () => {
+        if (there(target)) return no("exists");
+        for (const from of [path, ...below(path)]) {
+          const to = target + from.slice(path.length);
+          const file = files.get(from);
+          if (file) put(to, file.data);
+          else folders.add(to);
+          if (!change.rename) continue;
+          // The same file, so also the same time.
+          if (file) files.set(to, file);
+          files.delete(from);
+          folders.delete(from);
+        }
+        return { marker: marker(target) };
+      });
     },
     search: () => ({ matches: [], cut: false, unread: 0 }),
   };
@@ -285,6 +339,7 @@ export function fakeHome(
     requests,
     answers,
     put,
+    timeIsUp,
     connect,
     text: (path: string) => files.get(path)?.data.toString(),
     sent: (command: string) =>

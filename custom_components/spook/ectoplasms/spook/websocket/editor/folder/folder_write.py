@@ -69,8 +69,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Answer with what the file is now."""
         with folder_request(hass, connection, msg["id"]) as access:
-            async with replacing(hass, connection.user.id, msg["path"]) as replaces:
-                seen = await async_seen(access, msg["path"], msg["expected"])
+            expected = msg["expected"]
+            async with replacing(hass, expected.get("aside")) as replaces:
+                seen = await async_seen(access, msg["path"], expected)
                 written = await access.change(
                     (msg["path"],),
                     _write,

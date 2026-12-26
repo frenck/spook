@@ -26,7 +26,12 @@ from ....editor.config_folder import (
     decode_part,
     folder_request,
 )
-from ....editor.config_folder_kept import async_put_back, async_take_kept
+from ....editor.config_folder_kept import (
+    async_put_back,
+    async_received,
+    async_restore,
+    async_take_kept,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -53,8 +58,9 @@ class _Upload:
     """One file on its way in, over one connection."""
 
     connection: ActiveConnection
-    path: str
-    # The file it takes the place of, when VS Code deleted that one first.
+    # The file it takes the place of, when VS Code deleted that one first, and
+    # the name of it. There can be nothing left with that name.
+    aside: str | None
     replaces: Kept | None
     # Not there yet while it starts.
     draft: Draft | None = None
@@ -67,13 +73,13 @@ class _Upload:
 _UPLOADS: HassKey[dict[str, _Upload]] = HassKey("spook_config_folder_uploads")
 
 
-def _start(folder: ConfigFolder, upload: _Upload, size: int) -> None:
+def _start(folder: ConfigFolder, upload: _Upload, path: str, size: int) -> None:
     """Start writing next to the place the file goes.
 
     Handed over through the upload: when access went while this ran, there is
     no answer, and what was started still has to go.
     """
-    upload.draft = start_draft(folder, upload.path, size)
+    upload.draft = start_draft(folder, path, size)
 
 
 def _add(_: ConfigFolder, draft: Draft, offset: int, data: str) -> int:
@@ -85,6 +91,9 @@ def _add(_: ConfigFolder, draft: Draft, offset: int, data: str) -> int:
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     """Start, add to, finish or stop an upload, or take back what it replaces.
+
+    What it replaces goes by the name it got when it was deleted. Who says to
+    have received that name does not want the file back by itself.
 
     It belongs to the connection it started on. When that goes, or nothing is
     heard any more, what was written goes too. Somebody who lost their access
@@ -99,6 +108,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             {
                 vol.Required("start"): vol.All(str, vol.Length(min=1, max=MAX_PATH)),
                 vol.Required("size"): vol.All(int, vol.Range(min=0)),
+                vol.Optional("aside"): str,
             },
             {
                 vol.Required("add"): str,
@@ -108,7 +118,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             },
             {vol.Required("finish"): str, vol.Required("expected"): EXPECTED},
             {vol.Required("stop"): str},
-            {vol.Required("restore"): vol.All(str, vol.Length(min=1, max=MAX_PATH))},
+            {vol.Required("restore"): str},
+            {vol.Required("received"): str},
         )
     }
 
@@ -125,13 +136,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         with folder_request(hass, connection, msg["id"]) as access:
             if "start" in step:
-                key = await _async_start(access, uploads, step["start"], step["size"])
+                key = await _async_start(access, uploads, step)
                 connection.send_result(msg["id"], {"upload": key})
                 return
 
             access.check()
-            if "restore" in step:
-                await _async_restore(access, uploads, step["restore"])
+            if "restore" in step or "received" in step:
+                if "restore" in step:
+                    await _async_restore(hass, uploads, step["restore"])
+                else:
+                    async_received(hass, step["received"])
                 connection.send_result(msg["id"], {"done": True})
                 return
 
@@ -162,10 +176,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
                     connection.send_result(msg["id"], {"written": written})
                     return
 
+                path = upload.draft.path
                 try:
-                    seen = await async_seen(access, upload.path, step["expected"])
+                    # Whoever made room for this one saw nothing else there.
+                    seen = (
+                        None
+                        if upload.aside
+                        else await async_seen(access, path, step["expected"])
+                    )
                     result = await access.change(
-                        (upload.path,),
+                        (path,),
                         finish_draft,
                         upload.draft,
                         seen,
@@ -186,27 +206,22 @@ async def _async_over(
 
 
 async def _async_restore(
-    access: FolderAccess, uploads: dict[str, _Upload], path: str
+    hass: HomeAssistant, uploads: dict[str, _Upload], aside: str
 ) -> None:
     """Give back what somebody deleted for a new file that did not arrive.
 
     It needs no room, unlike that file. Their upload can still be here, when
     this home did not notice yet that its connection went.
     """
-    hass, user_id = access.hass, access.connection.user.id
     for key, upload in list(uploads.items()):
-        if (
-            upload.replaces is not None
-            and upload.path == path
-            and upload.connection.user.id == user_id
-        ):
+        if upload.replaces is not None and upload.aside == aside:
             await _async_over(hass, uploads, key)
 
-    await async_put_back(hass, async_take_kept(hass, user_id, path))
+    await async_restore(hass, aside)
 
 
 async def _async_start(
-    access: FolderAccess, uploads: dict[str, _Upload], path: str, size: int
+    access: FolderAccess, uploads: dict[str, _Upload], step: dict[str, Any]
 ) -> str:
     """Make room for a file, and see to it that nothing of it stays behind.
 
@@ -214,7 +229,8 @@ async def _async_start(
     that back.
     """
     hass, connection = access.hass, access.connection
-    replaces = async_take_kept(hass, connection.user.id, path)
+    aside = step.get("aside")
+    replaces = async_take_kept(hass, aside)
     if len(uploads) >= MAX_UPLOADS:
         await async_put_back(hass, replaces)
         raise FolderRefusedError(Reason.BUSY)
@@ -222,9 +238,9 @@ async def _async_start(
     # It takes its place before anything waits. Another one that starts at the
     # same moment has to see it.
     key = uuid4().hex
-    upload = uploads[key] = _Upload(connection, path, replaces)
+    upload = uploads[key] = _Upload(connection, aside, replaces)
     try:
-        await _async_begin(access, uploads, key, size)
+        await _async_begin(access, uploads, key, step)
     except BaseException:
         await _async_over(hass, uploads, key)
         # It can have ended while it started, without a draft to drop yet.
@@ -236,7 +252,7 @@ async def _async_start(
 
 
 async def _async_begin(
-    access: FolderAccess, uploads: dict[str, _Upload], key: str, size: int
+    access: FolderAccess, uploads: dict[str, _Upload], key: str, step: dict[str, Any]
 ) -> None:
     """See to it that this one ends, and only then start it."""
     hass, connection, upload = access.hass, access.connection, uploads[key]
@@ -257,7 +273,7 @@ async def _async_begin(
     entry = hass.config_entries.async_loaded_entries(DOMAIN)[0]
     upload.stop = async_end_with_spook(hass, _ENDINGS, entry, unloaded)
 
-    await access.run(_start, upload, size)
+    await access.run(_start, upload, step["start"], step["size"])
     if key not in uploads:
         raise FolderRefusedError(Reason.GONE)
 

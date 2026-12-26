@@ -13,7 +13,7 @@ export type Entry = {
   folder: boolean;
   size: number;
   changed: number;
-  // Changes with the file. A folder has none.
+  // Changes with a file. A folder keeps it, whatever comes or goes in there.
   marker?: string;
   // Why the home keeps it closed. There is no way to what is in it.
   closed?: string;
@@ -36,14 +36,18 @@ export type WriteResult = {
   hash: string;
 };
 
-// What the person saw in the place they write to.
+// What the person saw in the place they write to. Or that nothing is there,
+// because VS Code deleted the file the home keeps under this name.
 export type ExpectedFile =
-  { nothing: true } | { hash: string } | { marker?: string };
+  | { nothing: true }
+  | { hash: string }
+  | { marker?: string }
+  | { aside: string };
 
 export type Change =
   | { make: true }
-  | { rename: string }
-  | { copy: string }
+  | { rename: string; aside?: string }
+  | { copy: string; aside?: string }
   // What the person saw there when they said yes.
   | {
       delete: { folder: boolean; link?: boolean; marker?: string };
@@ -211,9 +215,15 @@ export async function writeWhole(
 
 // A file that does not fit in one message. The home writes the parts next to
 // the file, and it becomes the file once all of them are there.
-export async function startUpload(remote: Remote, path: string, size: number) {
+export async function startUpload(
+  remote: Remote,
+  path: string,
+  size: number,
+  expected: ExpectedFile,
+) {
+  const aside = "aside" in expected && { aside: expected.aside };
   const { upload } = await ask(remote, "upload", {
-    step: { start: path, size },
+    step: { start: path, size, ...aside },
   });
   if (typeof upload !== "string") throw invalidAnswer();
   return upload;
@@ -246,12 +256,34 @@ export async function stopUpload(remote: Remote, key: string) {
 
 // What VS Code deleted for a file that did not arrive. The home still has it for
 // a while, and does not need room to give it back.
-export async function restoreDeleted(remote: Remote, path: string) {
-  await ask(remote, "upload", { step: { restore: path } });
+export async function restoreDeleted(remote: Remote, aside: string) {
+  await ask(remote, "upload", { step: { restore: aside } });
 }
 
-export async function changePath(remote: Remote, path: string, change: Change) {
-  await ask(remote, "change", { path, change });
+// Until the home hears this, nobody can ask for the file. It would give it back
+// by itself.
+export async function receivedDeleted(remote: Remote, aside: string) {
+  await ask(remote, "upload", { step: { received: aside } });
+}
+
+export type Changed = {
+  // Of what is in the new place.
+  marker?: string;
+  // The name the home keeps a deleted file under. What replaces it says so
+  // with this name.
+  aside?: string;
+};
+
+export async function changePath(
+  remote: Remote,
+  path: string,
+  change: Change,
+): Promise<Changed> {
+  const { marker, aside } = await ask(remote, "change", { path, change });
+  return {
+    marker: typeof marker === "string" ? marker : undefined,
+    aside: typeof aside === "string" ? aside : undefined,
+  };
 }
 
 export type FolderMatch = {

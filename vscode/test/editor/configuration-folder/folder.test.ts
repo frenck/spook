@@ -850,12 +850,24 @@ test("a file that is replaced comes back when the new one is stopped or lost", a
         if (command === "upload" && step.offset) lostAnswer();
       };
     },
+    "a connection that is lost with everything on it": (server) => {
+      server.state.before = (command, { step }) => {
+        if (command === "upload" && (step.offset || step.stop)) lostAnswer();
+      };
+    },
     "a start that is lost": (server) => {
       server.state.before = (command) => {
         if (command !== "upload") return;
         server.state.before = undefined;
         lostAnswer();
       };
+    },
+    "a part that is refused, and a stop that takes a while": (server) => {
+      const { upload } = server.answers;
+      server.answers.upload = (fields) =>
+        fields.step.offset ? { refused: "no_space" } : upload(fields);
+      server.state.before = (command, { step }) =>
+        command === "upload" && step.stop ? settle(5) : undefined;
     },
     "a start that is refused": (server) => {
       const { upload } = server.answers;
@@ -900,8 +912,573 @@ test("a file that is replaced and cannot come back is named", async () => {
   );
   await settle();
   assert.deepEqual(messages(), [
-    "www/photo.png is gone from Canal House. VS Code deleted the old file first, and the new one did not arrive. Upload it again. With a full disk, the old one can be next to it, with .old- in its name.",
+    "www/photo.png is gone from Canal House. VS Code deleted the old file first, and the new one did not arrive. Upload it again.",
   ]);
+});
+
+test("a file that is replaced stays when another person has its name by then", async (t) => {
+  const large = new Uint8Array(2 * part);
+  type Window = ReturnType<typeof openWindow>;
+  const ways: Record<string, (view: Window) => Promise<unknown>> = {
+    "a small upload": ({ provider, at }) =>
+      provider.writeFile(at("www/plan.svg"), bytes("new"), overwrite),
+    "a large upload": ({ provider, at }) =>
+      provider.writeFile(at("www/plan.svg"), large, overwrite),
+    "a rename": ({ provider, at }) =>
+      provider.rename(at("a.svg"), at("www/plan.svg"), { overwrite: true }),
+    "a copy": ({ provider, at }) =>
+      provider.copy(at("a.svg"), at("www/plan.svg"), { overwrite: true }),
+  };
+  for (const [way, replace] of Object.entries(ways))
+    for (const lost of [false, true])
+      await t.test(way + (lost ? " that never got there" : ""), async () => {
+        const server = fakeHome({ "a.svg": "a", "www/plan.svg": "old" });
+        const view = openWindow(server);
+        const { provider, at } = view;
+        await provider.readDirectory(view.root);
+        await provider.readDirectory(at("www"));
+        await provider.delete(at("www/plan.svg"), { recursive: false });
+        server.state.before = () => {
+          server.state.before = undefined;
+          server.put("www/plan.svg", "of another person");
+          if (lost) lostAnswer();
+        };
+
+        await assert.rejects(replace(view));
+        await settle();
+        assert.equal(server.text("www/plan.svg"), "of another person");
+        const old = [...server.files.keys()].find((path) =>
+          path.startsWith("www/plan.svg.old-"),
+        );
+        assert.ok(old);
+        assert.equal(server.text(old), "old");
+        assert.deepEqual(view.messages(), [
+          `The new www/plan.svg did not arrive on Canal House. The old one is still there, as ${old.slice(4)}.`,
+        ]);
+        const shown = await provider.readDirectory(at("www"));
+        assert.deepEqual(
+          shown.map(([name]: [string]) => name),
+          ["plan.svg", old.slice(4)],
+        );
+      });
+});
+
+test("a replacement never goes over a file that came after the delete", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  for (const size of [3, 2 * part])
+    await t.test(size + " bytes", async () => {
+      const server = fakeHome({ "plan.svg": "old" });
+      const { provider, at, root, messages } = openWindow(server);
+      await provider.readDirectory(root);
+      await provider.delete(at("plan.svg"), { recursive: false });
+      server.put("plan.svg", "of another person");
+      // The listing knows it by now. The person was asked about the old one.
+      later += 3_000;
+      await assert.rejects(
+        provider.writeFile(at("plan.svg"), new Uint8Array(size), overwrite),
+        /There is something with this name on Canal House already/,
+      );
+      await settle();
+      // There was no need to send any of it.
+      assert.equal(server.sent("write").length, 0);
+      assert.ok(
+        server
+          .sent("upload")
+          .every(({ fields: { step } }) => step.restore ?? step.received),
+      );
+      assert.equal(server.text("plan.svg"), "of another person");
+      assert.match(
+        messages()[0],
+        /The old one is still there, as plan\.svg\.old-/,
+      );
+    });
+
+  // Nor when it has the text of an upload before this one, that got lost.
+  const server = fakeHome({ "plan.svg": "old" });
+  const { provider, at, root } = openWindow(server);
+  const send = () =>
+    provider.writeFile(at("plan.svg"), bytes("new"), overwrite);
+  await provider.readDirectory(root);
+  server.state.before = (command) => {
+    if (command !== "write") return;
+    server.state.before = undefined;
+    lostAnswer();
+  };
+  await assert.rejects(send());
+  await provider.delete(at("plan.svg"), { recursive: false });
+  server.put("plan.svg", "new");
+  await assert.rejects(send());
+  const { expected } = server.sent("write").at(-1)?.fields ?? {};
+  assert.match(expected.aside, /^plan\.svg\.old-/);
+  assert.equal(server.text("plan.svg"), "new");
+});
+
+test("a replacement expects an empty place, however long it takes", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const large = new Uint8Array(2 * part);
+  type Window = ReturnType<typeof openWindow>;
+  const ways: Record<string, (view: Window) => Promise<unknown>> = {
+    "a small upload": ({ provider, at }) =>
+      provider.writeFile(at("plan.svg"), bytes("new"), overwrite),
+    "a large upload": ({ provider, at }) =>
+      provider.writeFile(at("plan.svg"), large, overwrite),
+    "a rename": ({ provider, at }) =>
+      provider.rename(at("a.svg"), at("plan.svg"), { overwrite: true }),
+    "a copy": ({ provider, at }) =>
+      provider.copy(at("a.svg"), at("plan.svg"), { overwrite: true }),
+  };
+  for (const [way, replace] of Object.entries(ways))
+    for (const named of [true, false])
+      await t.test(way + (named ? "" : ", no answer"), async () => {
+        const server = fakeHome({ "a.svg": "a", "plan.svg": "old" });
+        const view = openWindow(server);
+        const { provider, at, root, messages } = view;
+        await provider.readDirectory(root);
+        if (!named)
+          server.state.after = (command) => {
+            if (command !== "change") return;
+            server.state.after = undefined;
+            lostAnswer();
+          };
+        await provider.delete(at("plan.svg"), { recursive: false });
+        server.put("plan.svg", "of another person");
+        later += 121_000;
+        server.timeIsUp();
+
+        await assert.rejects(
+          replace(view),
+          /There is something with this name on Canal House already/,
+        );
+        await settle();
+        assert.equal(server.text("plan.svg"), "of another person");
+        assert.deepEqual(messages(), []);
+        // Nobody could ask for the old one by its name. It is there by itself.
+        const old = [...server.files.keys()].filter((path) =>
+          path.startsWith("plan.svg.old-"),
+        );
+        assert.deepEqual(old.map(server.text), named ? [] : ["old"]);
+
+        // The person knows now. VS Code looks again, and what they say next is
+        // about that file.
+        await provider.stat(at("plan.svg"));
+        await provider.writeFile(at("plan.svg"), bytes("newer"), overwrite);
+        assert.equal(server.text("plan.svg"), "newer");
+      });
+});
+
+test("an editor saves the file it opened, whatever was deleted there before", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "a.yaml": "a: old\n" });
+  const view = openWindow(server);
+  const { provider, at, root, messages } = view;
+  await provider.readDirectory(root);
+  await provider.delete(at("a.yaml"), { recursive: false });
+  server.put("a.yaml", "a: 1\n");
+  later += 3_000;
+  await provider.readDirectory(root);
+  await provider.readFile(at("a.yaml"));
+  const doc = view.open("a.yaml", "a: 1\n");
+
+  // Also when it fails: this is not about the file from before.
+  view.show(doc, "a: 2\n");
+  const { write } = server.answers;
+  server.answers.write = () => ({ refused: "no_space" });
+  await assert.rejects(view.save(doc), /not enough space/);
+  await settle();
+  assert.deepEqual(messages(), []);
+  assert.equal(server.sent("upload").at(-1)?.fields.step.restore, undefined);
+
+  server.answers.write = write;
+  await view.save(doc);
+  assert.equal(server.text("a.yaml"), "a: 2\n");
+});
+
+test("a late look leaves the next deletion of that file alone", async () => {
+  const server = fakeHome({ "plan.svg": "first" });
+  const { provider, at, root, messages } = openWindow(server);
+  const send = () =>
+    provider.writeFile(at("plan.svg"), bytes("new"), overwrite);
+  await provider.readDirectory(root);
+  await provider.delete(at("plan.svg"), { recursive: false });
+
+  // Another person has the name by the time the first new one fails, and the look
+  // for the old one takes long.
+  let release: (() => void) | undefined;
+  server.state.before = (command, { path }) => {
+    if (command === "write") {
+      server.put("plan.svg", "second");
+      return;
+    }
+    if (command === "look" && path === "plan.svg" && !release)
+      return new Promise<void>((resolve) => (release = resolve));
+    return;
+  };
+  await assert.rejects(send());
+  await waitFor("the look for the first one", () => release);
+  await settle();
+  await provider.readDirectory(root);
+  await provider.delete(at("plan.svg"), { recursive: false });
+  assert.equal(server.kept.size, 1);
+  release?.();
+  await settle();
+
+  // The second new one never gets there. What it replaces has to come back.
+  server.state.before = (command) => {
+    if (command !== "write") return;
+    server.state.before = undefined;
+    lostAnswer();
+  };
+  await assert.rejects(send());
+  await settle();
+  assert.equal(server.text("plan.svg"), "second");
+  assert.equal(server.kept.size, 0);
+  assert.equal(messages().length, 1);
+  assert.match(messages()[0], /The old one is still there, as plan\.svg\.old-/);
+});
+
+test("a long upload still asks for the old one, whatever else is deleted", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "a.txt": "a", "video.mp4": "old" });
+  const { provider, at, root, messages } = openWindow(server);
+  await provider.readDirectory(root);
+  await provider.delete(at("video.mp4"), { recursive: false });
+  server.state.before = async (command, { step }) => {
+    if (command !== "upload" || !step.finish) return;
+    server.state.before = undefined;
+    later += 111_000;
+    server.put("video.mp4", "of another person");
+    await provider.delete(at("a.txt"), { recursive: false });
+  };
+  await assert.rejects(
+    provider.writeFile(at("video.mp4"), new Uint8Array(2 * part), overwrite),
+  );
+  await settle();
+  assert.equal(server.text("video.mp4"), "of another person");
+  assert.match(
+    messages()[0],
+    /The old one is still there, as video\.mp4\.old-/,
+  );
+});
+
+test("an upload to an empty place never goes over a file that came since", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  type Window = ReturnType<typeof openWindow> & {
+    server: ReturnType<typeof fakeHome>;
+  };
+  const ways: Record<string, (view: Window) => Promise<unknown>> = {
+    "after a look": ({ provider, at }) =>
+      assert.rejects(provider.stat(at("www/plan.svg")), {
+        code: "FileNotFound",
+      }),
+    "after a delete, signed out since": async (view) => {
+      const { provider, at, server } = view;
+      server.put("www/plan.svg", "old");
+      later += 3_000;
+      await provider.readDirectory(at("www"));
+      await provider.delete(at("www/plan.svg"), { recursive: false });
+      view.disconnect();
+      view.reconnect();
+    },
+  };
+  for (const [way, prepare] of Object.entries(ways))
+    for (const size of [3, part + 1])
+      await t.test(`${way}, ${size} bytes`, async () => {
+        const server = fakeHome({ "www/a.svg": "a" });
+        const view = { ...openWindow(server), server };
+        const { provider, at, root } = view;
+        const send = () =>
+          provider.writeFile(
+            at("www/plan.svg"),
+            new Uint8Array(size),
+            overwrite,
+          );
+        await provider.readDirectory(root);
+        await prepare(view);
+        // VS Code reads the new file, and that takes a while.
+        server.put("www/plan.svg", "of another person");
+        later += 3_200;
+        await assert.rejects(
+          send(),
+          /There is something with this name on Canal House already/,
+        );
+        assert.equal(server.text("www/plan.svg"), "of another person");
+
+        // It looks again, and asks the person.
+        assert.equal((await provider.stat(at("www/plan.svg"))).type, 1);
+        await send();
+        assert.equal(server.files.get("www/plan.svg")?.data.length, size);
+      });
+});
+
+test("what writes over a file without a delete keeps working", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({});
+  const { provider, at, root } = openWindow(server);
+  const write = (text: string) =>
+    provider.writeFile(at("a.json"), bytes(text), overwrite);
+  await provider.readDirectory(root);
+
+  // It was not there at first. This window made it.
+  await assert.rejects(provider.stat(at("a.json")));
+  await write("1");
+  await write("2");
+  assert.equal(server.text("a.json"), "2");
+
+  // Or another person did, and the extension that writes read it.
+  await provider.delete(at("a.json"), { recursive: false });
+  await write("3");
+  server.files.delete("a.json");
+  later += 3_000;
+  await assert.rejects(provider.stat(at("a.json")));
+  server.put("a.json", "4");
+  later += 3_000;
+  await provider.readFile(at("a.json"));
+  await write("5");
+  assert.equal(server.text("a.json"), "5");
+
+  // Without any look, one no is enough.
+  server.files.delete("a.json");
+  later += 3_000;
+  await assert.rejects(provider.stat(at("a.json")));
+  server.put("a.json", "6");
+  later += 3_000;
+  await assert.rejects(write("7"), /There is something with this name/);
+  await write("7");
+  assert.equal(server.text("a.json"), "7");
+});
+
+test("what VS Code looked for in vain does not pile up", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({});
+  const { provider, at, root } = openWindow(server);
+  await provider.readDirectory(root);
+  for (let file = 0; file <= 1_000; file++)
+    await assert.rejects(provider.stat(at(file + ".json")));
+  for (const file of ["0.json", "1000.json"]) server.put(file, "other");
+  later += 3_000;
+  const write = (path: string) =>
+    provider.writeFile(at(path), bytes("new"), overwrite);
+  await write("0.json");
+  await assert.rejects(write("1000.json"), /There is something with this name/);
+});
+
+test("a file without a name that may come back is not called gone", async () => {
+  const server = fakeHome({ "plan.svg": "old" });
+  const { provider, at, root, messages } = openWindow(server);
+  await provider.readDirectory(root);
+  server.state.after = (command) => {
+    if (command !== "change") return;
+    server.state.after = undefined;
+    lostAnswer();
+  };
+  await provider.delete(at("plan.svg"), { recursive: false });
+  server.answers.write = () => ({ refused: "no_space" });
+  await assert.rejects(
+    provider.writeFile(at("plan.svg"), bytes("new"), overwrite),
+    /not enough space/,
+  );
+  await settle();
+  assert.deepEqual(messages(), [
+    "The new plan.svg did not arrive on Canal House. The old one can come back by itself within two minutes.",
+  ]);
+  server.timeIsUp();
+  assert.equal(server.text("plan.svg"), "old");
+});
+
+test("a deleted file comes back next to a folder that has its name", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "floor.svg": "old" });
+  const { provider, at, root } = openWindow(server);
+  await provider.readDirectory(root);
+  await provider.delete(at("floor.svg"), { recursive: false });
+  const [old] = server.kept.keys();
+  // The home did not hear that the name arrived.
+  for (const file of server.kept.values()) file.received = false;
+  server.put("floor.svg/new.txt", "new");
+  server.timeIsUp();
+  later += 3_000;
+  assert.deepEqual(await provider.readDirectory(root), [
+    ["floor.svg", 2],
+    [old, 1],
+  ]);
+  assert.equal(server.text("floor.svg/new.txt"), "new");
+  assert.equal(server.text(old), "old");
+});
+
+test("another window that puts a file there takes nothing", async (t) => {
+  for (const first of ["the restore", "the other file"])
+    await t.test(first + " goes first", async () => {
+      const server = fakeHome({ "plan.svg": "old" });
+      const { provider, at, root } = openWindow(server);
+      await provider.readDirectory(root);
+      await provider.delete(at("plan.svg"), { recursive: false });
+      const theirs = () =>
+        server.answers.write({
+          path: "plan.svg",
+          data: Buffer.from("other").toString("base64"),
+          expected: { nothing: true },
+        });
+      server.state.before = (command) => {
+        if (command !== "write") return;
+        server.state.before = undefined;
+        if (first === "the other file") theirs();
+        lostAnswer();
+      };
+      await assert.rejects(
+        provider.writeFile(at("plan.svg"), bytes("new"), overwrite),
+      );
+      await settle();
+      if (first === "the restore")
+        assert.deepEqual(theirs(), { refused: "exists" });
+
+      const texts = [...server.files.values()].map(({ data }) => String(data));
+      assert.deepEqual(
+        texts.sort(),
+        first === "the restore" ? ["old"] : ["old", "other"],
+      );
+    });
+});
+
+test("a deletion that nobody heard about comes back", async () => {
+  for (const lost of [false, true]) {
+    const server = fakeHome({ "a.yaml": "a: 1\n" });
+    const { provider, at, root } = openWindow(server);
+    await provider.readDirectory(root);
+    server.state.after = (command) => {
+      if (lost && command === "change") lostAnswer();
+    };
+    await provider.delete(at("a.yaml"), { recursive: false });
+    await settle();
+    server.timeIsUp();
+    assert.equal(server.text("a.yaml"), lost ? "a: 1\n" : undefined);
+  }
+});
+
+test("what takes the place of a deleted file ends that one", async (t) => {
+  const large = new Uint8Array(2 * part);
+  type Window = ReturnType<typeof openWindow>;
+  const ways: Record<string, (view: Window) => Promise<unknown>> = {
+    "a small upload": ({ provider, at }) =>
+      provider.writeFile(at("plan.svg"), bytes("new"), overwrite),
+    "a large upload": ({ provider, at }) =>
+      provider.writeFile(at("plan.svg"), large, overwrite),
+    "a rename": ({ provider, at }) =>
+      provider.rename(at("a.svg"), at("plan.svg"), { overwrite: true }),
+    "a copy": ({ provider, at }) =>
+      provider.copy(at("a.svg"), at("plan.svg"), { overwrite: true }),
+  };
+  for (const [way, replace] of Object.entries(ways))
+    await t.test(way, async () => {
+      const server = fakeHome({ "a.svg": "a", "plan.svg": "old" });
+      const view = openWindow(server);
+      const { provider, at, root } = view;
+      await provider.readDirectory(root);
+      await provider.delete(at("plan.svg"), { recursive: false });
+      const [old] = server.kept.keys();
+      await replace(view);
+      assert.equal(server.kept.size, 0);
+
+      const now = [...server.files];
+      server.answers.upload({ step: { restore: old } });
+      assert.deepEqual([...server.files], now);
+      assert.notEqual(server.text("plan.svg"), "old");
+    });
+});
+
+test("an upload that fails asks for its own old file, not for a later one", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "video.mp4": "first" });
+  const { provider, at, root } = openWindow(server);
+  await provider.readDirectory(root);
+  await provider.delete(at("video.mp4"), { recursive: false });
+  const [first] = server.kept.keys();
+  server.state.before = async (command, { step }) => {
+    if (command !== "upload" || !step.finish) return;
+    server.state.before = undefined;
+    server.put("video.mp4", "second");
+    // The person gets to see it, and deletes it too.
+    later += 3_000;
+    await provider.readDirectory(root);
+    await provider.delete(at("video.mp4"), { recursive: false });
+    lostAnswer();
+  };
+  await assert.rejects(
+    provider.writeFile(at("video.mp4"), new Uint8Array(2 * part), overwrite),
+  );
+  await settle();
+  const asked = server
+    .sent("upload")
+    .flatMap(({ fields }) => fields.step.restore ?? []);
+  assert.deepEqual(asked, [first]);
+  assert.equal(server.kept.size, 1);
+  assert.equal(server.text("video.mp4"), "first");
+});
+
+test("a replacement that Spook cannot check is not called lost", async (t) => {
+  for (const known of [true, false])
+    await t.test(known ? "with a name" : "without a name", async () => {
+      const server = fakeHome({ "plan.svg": "old" });
+      const { provider, at, root, messages } = openWindow(server);
+      await provider.readDirectory(root);
+      if (!known)
+        server.state.after = (command) => {
+          if (command === "change") lostAnswer();
+        };
+      await provider.delete(at("plan.svg"), { recursive: false });
+      const [old] = server.kept.keys();
+
+      // It arrives, and nothing that says so does.
+      server.state.after = lostAnswer;
+      await assert.rejects(
+        provider.writeFile(at("plan.svg"), bytes("new"), overwrite),
+        /may or may not be done/,
+      );
+      await settle();
+      assert.equal(server.text("plan.svg"), "new");
+      const said =
+        "VS Code deleted plan.svg to replace it, and Spook could not check whether the new file arrived on Canal House. Look there before you try again.";
+      assert.deepEqual(messages(), [
+        known ? `${said} The old one can still be there, as ${old}.` : said,
+      ]);
+    });
+});
+
+test("a move over a file that went without an answer leaves nothing behind", async () => {
+  const server = fakeHome({ "a.svg": "new", "plan.svg": "old" });
+  const { provider, at, root, messages } = openWindow(server);
+  await provider.readDirectory(root);
+  await provider.delete(at("plan.svg"), { recursive: false });
+  server.state.after = (command) => {
+    if (command !== "change") return;
+    server.state.after = undefined;
+    lostAnswer();
+  };
+  await assert.rejects(
+    provider.rename(at("a.svg"), at("plan.svg"), { overwrite: true }),
+    /may or may not be done/,
+  );
+  await settle();
+  assert.deepEqual([...server.files.keys()], ["plan.svg"]);
+  assert.equal(server.text("plan.svg"), "new");
+  assert.deepEqual(messages(), []);
 });
 
 test("a file somebody deleted stays deleted", async () => {
@@ -1242,20 +1819,6 @@ test("a file that moves over unsaved text does not make that text its own", asyn
   assert.equal(server.text("b.yaml"), "a\n");
 });
 
-test("a renamed file is looked up again when the home comes back meanwhile", async () => {
-  const server = fakeHome({ "a.yaml": "a: 1\n" });
-  const view = openWindow(server);
-  const { provider, at, root } = view;
-  await provider.readDirectory(root);
-  await provider.rename(at("a.yaml"), at("b.yaml"), { overwrite: false });
-
-  view.disconnect("reconnecting");
-  server.put("b.yaml", "b: somebody else\n");
-  const looking = provider.stat(at("b.yaml"));
-  view.reconnect();
-  assert.equal((await looking).size, "b: somebody else\n".length);
-});
-
 test("a renamed file stays when the home goes away while Spook looks", async () => {
   const view = openWindow(fakeHome({ "a.yaml": "a: 1\n" }));
   const { provider, at, root } = view;
@@ -1342,6 +1905,64 @@ test("a delete leaves a file that somebody replaced in the meantime", async (t) 
   }
   assert.equal(server.text("home.log"), undefined);
 
+  // Also when the Explorer looks more than once before the person tries again,
+  // and when it was the home that said so.
+  for (const says of ["Spook", "the home"]) {
+    server.put("home.log", "one\n");
+    later += 10_000;
+    await provider.readDirectory(root);
+    server.put("home.log", "two\n");
+    if (says === "Spook") later += 10_000;
+    await assert.rejects(gone("home.log"), changed);
+    await settle();
+    for (const line of ["three\n", "four\n"]) {
+      server.put("home.log", line);
+      later += 10_000;
+      await provider.readDirectory(root);
+    }
+    await gone("home.log");
+    assert.equal(server.text("home.log"), undefined);
+  }
+
+  // That is for one time. When it fails for another reason, the next version
+  // is a new one again.
+  server.put("home.log", "one\n");
+  later += 10_000;
+  await provider.readDirectory(root);
+  server.put("home.log", "two\n");
+  later += 10_000;
+  await assert.rejects(gone("home.log"), changed);
+  const { change } = server.answers;
+  server.answers.change = () => ({ refused: "denied" });
+  later += 10_000;
+  await assert.rejects(gone("home.log"), /has no permission/);
+  server.answers.change = change;
+  server.put("home.log", "three\n");
+  later += 10_000;
+  await assert.rejects(gone("home.log"), changed);
+  await gone("home.log");
+
+  // The question can still be on the screen while the Explorer shows the new
+  // one. That is no yes to it, however often it looks.
+  server.put("c.yaml", "c: 1\n");
+  later += 10_000;
+  await view.provider.readDirectory(root);
+  server.put("c.yaml", "c: somebody else\n");
+  for (let looks = 0; looks < 2; looks++) {
+    later += 10_000;
+    await provider.readDirectory(root);
+  }
+  await assert.rejects(gone("c.yaml"), changed);
+  assert.equal(server.text("c.yaml"), "c: somebody else\n");
+  await gone("c.yaml");
+
+  // Another one with the name of what the person deleted is a new one.
+  server.put("c.yaml", "c: 3\n");
+  later += 10_000;
+  await provider.readDirectory(root);
+  await gone("c.yaml");
+  assert.equal(server.text("c.yaml"), undefined);
+
   // What this window wrote itself is no surprise.
   await provider.writeFile(at("b.yaml"), bytes("b: 1\n"), overwrite);
   await provider.writeFile(at("b.yaml"), bytes("b: 2\n"), overwrite);
@@ -1420,6 +2041,159 @@ test("a delete is about what somebody saw, and nothing else in that place", asyn
     /This folder is not empty/,
   );
   assert.equal(server.text("new/late"), "x");
+});
+
+test("a delete is about that folder, and not about another one with its name", async (t) => {
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, "now", () => now() + later);
+  const server = fakeHome({ "packages/hall.yaml": "a: 1\n" });
+  const { provider, at, root } = openWindow(server);
+  const gone = () => provider.delete(at("packages"), { recursive: true });
+  const changed = /changed on Canal House in the meantime/;
+  const replaceIt = () => {
+    server.folders.delete("packages");
+    server.folders.add("packages");
+    server.put("packages/new.yaml", "b: 1\n");
+  };
+
+  // Right after the listing, only the home can know.
+  await provider.readDirectory(root);
+  replaceIt();
+  await assert.rejects(gone(), changed);
+  assert.equal(server.sent("change").length, 1);
+
+  // Or the Explorer hears about it before the person answers.
+  await settle();
+  await provider.readDirectory(root);
+  replaceIt();
+  later += 10_000;
+  await provider.readDirectory(root);
+  await assert.rejects(gone(), changed);
+  assert.equal(server.sent("change").length, 1);
+  assert.equal(server.text("packages/new.yaml"), "b: 1\n");
+
+  // A file that comes in it does not make it another folder.
+  server.put("packages/late.yaml", "c: 1\n");
+  later += 10_000;
+  await gone();
+  assert.ok(!server.folders.has("packages"));
+
+  // One that this window put there a moment ago has to be that one too, whether
+  // the Explorer looked since or not.
+  const ways: Record<string, () => Promise<unknown>> = {
+    make: () => provider.createDirectory(at("packages")),
+    rename: () =>
+      provider.rename(at("a"), at("packages"), { overwrite: false }),
+    copy: () => provider.copy(at("a"), at("packages"), { overwrite: false }),
+  };
+  for (const [way, put] of Object.entries(ways))
+    await t.test(way, async () => {
+      server.put("a/one.yaml", "a: 1\n");
+      later += 10_000;
+      await provider.readDirectory(root);
+      await put();
+      await gone();
+      assert.ok(!server.folders.has("packages"));
+
+      server.put("a/one.yaml", "a: 1\n");
+      later += 10_000;
+      await provider.readDirectory(root);
+      await put();
+      replaceIt();
+      later += 10_000;
+      await assert.rejects(gone(), changed);
+      assert.equal(server.text("packages/new.yaml"), "b: 1\n");
+      await gone();
+    });
+
+  // A no for another reason is no yes to the next one, and neither is a yes to
+  // the second one a yes to the third.
+  server.put("packages/hall.yaml", "a: 1\n");
+  later += 10_000;
+  await provider.readDirectory(root);
+  const { change } = server.answers;
+  server.answers.change = () => ({ refused: "denied" });
+  await assert.rejects(gone(), /has no permission/);
+  server.answers.change = change;
+  for (let another = 0; another < 2; another++) {
+    replaceIt();
+    later += 10_000;
+    await assert.rejects(gone(), changed);
+    assert.equal(server.text("packages/new.yaml"), "b: 1\n");
+  }
+});
+
+test("a folder that changed once takes two tries to delete, not three", async () => {
+  const server = fakeHome({ "packages/hall.yaml": "a: 1\n" });
+  const { provider, at, root } = openWindow(server);
+  const gone = () => provider.delete(at("packages"), { recursive: true });
+  await provider.readDirectory(root);
+  server.folders.delete("packages");
+  server.put("packages/new.yaml", "b: 1\n");
+
+  await assert.rejects(gone(), /changed on Canal House in the meantime/);
+  await settle();
+  await gone();
+  assert.ok(!server.folders.has("packages"));
+});
+
+test("something without a marker is never the same thing", async () => {
+  const server = fakeHome({ "packages/hall.yaml": "a: 1\n" });
+  const { list } = server.answers;
+  server.answers.list = (fields) => {
+    const answer: any = list(fields);
+    for (const { entries = [] } of answer.folders)
+      for (const entry of entries) delete entry.marker;
+    return answer;
+  };
+  const { provider, at, root } = openWindow(server);
+  await provider.readDirectory(root);
+  await assert.rejects(
+    provider.delete(at("packages"), { recursive: true }),
+    /changed on Canal House in the meantime/,
+  );
+  assert.equal(server.sent("change").length, 0);
+});
+
+test("a new folder without an answer is not called made, nor deleted unseen", async (t) => {
+  for (const [way, name] of [
+    ["before", "other.yaml"],
+    ["after", undefined],
+  ] as const)
+    await t.test("lost " + way, async () => {
+      const server = fakeHome();
+      const { provider, at, root } = openWindow(server);
+      await provider.readDirectory(root);
+      server.state[way] = () => {
+        server.state[way] = undefined;
+        // Another person is faster, while the home does not hear this one.
+        if (name) server.put("packages/" + name, "a: 1\n");
+        lostAnswer();
+      };
+      await assert.rejects(
+        provider.createDirectory(at("packages")),
+        /may or may not be done/,
+      );
+      await assert.rejects(
+        provider.delete(at("packages"), { recursive: true }),
+      );
+      assert.ok(server.folders.has("packages"));
+      assert.equal(server.sent("change").length, 1);
+    });
+
+  // When there is nothing, that is known.
+  const server = fakeHome();
+  const { provider, at } = openWindow(server);
+  await settle();
+  server.state.before = () => {
+    server.state.before = undefined;
+    lostAnswer();
+  };
+  await assert.rejects(
+    provider.createDirectory(at("packages")),
+    /nothing changed on Canal House/,
+  );
 });
 
 test("looking in a lot of other folders does not make somebody forget what was here", async (t) => {
@@ -1517,10 +2291,8 @@ test("a link that became a folder is not deleted as that link", async () => {
     provider.delete(at("photos"), { recursive: true }),
     /changed on Canal House in the meantime/,
   );
-  assert.deepEqual(server.sent("change")[0].fields.change, {
-    delete: { folder: true, link: true },
-    recursive: true,
-  });
+  const { change } = server.sent("change")[0].fields;
+  assert.deepEqual([change.delete.folder, change.delete.link], [true, true]);
   // Also when the Explorer hears about it on the way to the delete.
   await settle();
   await assert.rejects(

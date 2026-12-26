@@ -36,14 +36,31 @@ const most = 200;
 const kindOf = ({ folder, link }: Entry) =>
   (link ? "link to " : "") + (folder ? "folder" : "file");
 
+type SeenThing = {
+  kind: string;
+  marker?: string;
+  // The person was told that this file changed. A log would never be the same,
+  // so the next delete takes any version of it.
+  anyVersion?: boolean;
+};
+const isSame = ({ kind, marker, anyVersion }: SeenThing, entry: Entry) =>
+  kind === kindOf(entry) &&
+  // Without a marker there is no telling.
+  (anyVersion || (!!marker && marker === entry.marker));
+
 // What the home said is in its folders. Only the folders that the person or VS
 // Code looked in, never the whole tree.
 export function folderListings() {
   const known = new Map<string, KnownFolder>();
   // What the Explorer showed under each name, or "changed" when that was more
-  // than one kind of thing, and which version of it. Nothing in here makes room
-  // for something else: not knowing what it showed is no yes to deleting it.
-  const seen = new Map<string, { kind: string; marker?: string }>();
+  // than one thing or version. Nothing in here makes room for something else:
+  // not knowing what it showed is no yes to deleting it.
+  const seen = new Map<string, SeenThing>();
+
+  function told(path: string, entry: Entry) {
+    const { folder, marker } = entry;
+    seen.set(path, { kind: kindOf(entry), marker, anyVersion: !folder });
+  }
 
   function forget(folder: string) {
     known.delete(folder);
@@ -73,8 +90,9 @@ export function folderListings() {
       const previous = before.entries.get(name);
       if (!previous || kindOf(previous) !== kindOf(entry))
         yield { path, type: "created" } as const;
+      // Of a folder, what is in it tells its own changes.
       else if (
-        previous.marker !== entry.marker ||
+        (!entry.folder && previous.marker !== entry.marker) ||
         previous.closed !== entry.closed
       )
         yield { path, type: "changed" } as const;
@@ -121,7 +139,12 @@ export function folderListings() {
     put(path: string, entry: Entry | undefined) {
       const folder = known.get(parentOf(path));
       if (entry) seen.set(path, { kind: kindOf(entry), marker: entry.marker });
-      else forget(path);
+      else {
+        forget(path);
+        // What comes here next is new to the person.
+        for (const old of seen.keys())
+          if (old === path || isBelow(old, path)) seen.delete(old);
+      }
       if (!folder) return;
       folder.marker = "";
       if (entry) folder.entries.set(nameOf(path), entry);
@@ -129,32 +152,32 @@ export function folderListings() {
     },
 
     // The Explorer gets to show these. A question about what was there before
-    // can still be on the screen.
+    // can still be on the screen, so a change stays one until the person is told.
     show(folder: string, entries: Entry[]) {
       for (const entry of entries) {
         const path = join(folder, entry.name);
-        const kind = kindOf(entry);
-        const before = seen.get(path)?.kind ?? kind;
-        seen.set(path, {
-          kind: before === kind ? kind : "changed",
-          marker: entry.marker,
-        });
+        const before = seen.get(path);
+        if (!before)
+          seen.set(path, { kind: kindOf(entry), marker: entry.marker });
+        else if (!isSame(before, entry)) seen.set(path, { kind: "changed" });
       }
     },
 
     // Whether this is what the person saw there. After a no they are told, so
-    // the next time it is. Then any version will do: a log would never be the
-    // same.
+    // the next time it is.
     saw(path: string, entry: Entry): "this" | "something else" | "nothing" {
       const before = seen.get(path);
-      const kind = kindOf(entry);
-      seen.set(path, { kind });
-      if (!before) return "nothing";
-      const same =
-        before.kind === kind &&
-        (!before.marker || before.marker === entry.marker);
-      return same ? "this" : "something else";
+      if (before && isSame(before, entry)) {
+        // One time any version is no yes to the ones after it.
+        seen.set(path, { kind: before.kind, marker: entry.marker });
+        return "this";
+      }
+      told(path, entry);
+      return before ? "something else" : "nothing";
     },
+
+    // The home told the person that this changed.
+    told,
 
     forget,
     clear() {

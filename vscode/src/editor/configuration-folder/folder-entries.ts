@@ -32,6 +32,8 @@ import { closedReason } from "./reasons.ts";
 // moment ago is good enough for that. A write never leans on it: the home
 // compares what is there itself.
 const fresh = 2_000;
+// VS Code looks for many files that nobody has. The oldest make room.
+const mostEmpty = 1_000;
 
 const changeTypes = {
   created: FileChangeType.Created,
@@ -59,6 +61,9 @@ export class FolderEntries {
   private revision: number;
   // The Explorer got to see nothing before. Tell it what is there.
   private blank: boolean;
+  // Where nothing was, the last time VS Code looked. It reads a new file after
+  // that, and signing out in between changes nothing about what the person saw.
+  private readonly empty: Set<string>;
 
   constructor(
     connection: FolderConnection,
@@ -72,6 +77,7 @@ export class FolderEntries {
     this.requests = new Map();
     this.revision = 0;
     this.blank = false;
+    this.empty = new Set();
   }
 
   get hasRoot() {
@@ -86,6 +92,11 @@ export class FolderEntries {
   // Whether this is what the person saw there.
   saw(path: string, entry: Entry) {
     return this.listings.saw(path, entry);
+  }
+
+  // The home told the person that this changed.
+  told(path: string, entry: Entry) {
+    this.listings.told(path, entry);
   }
 
   // How many of the things in this folder there are, when that is not all.
@@ -104,21 +115,26 @@ export class FolderEntries {
   }
 
   async at(path: string): Promise<Entry | undefined> {
-    let folder = await this.in(parentOf(path));
-    let entry = folder.entries.get(nameOf(path));
-    // The home can go away, or come back, while the folder is read.
-    const { away } = this.connection;
-    if (entry && !away && !entry.folder && !entry.closed && !entry.marker) {
-      // Moved or copied here a moment ago, and the home did not say yet how it
-      // tells this file from a newer one.
-      await this.list(parentOf(path));
-      folder = await this.in(parentOf(path));
-      entry = folder.entries.get(nameOf(path));
-    }
+    const folder = await this.in(parentOf(path));
+    const entry = folder.entries.get(nameOf(path));
     if (entry || !folder.cut) return entry;
 
     // More than the home lists. Ask for this one by itself.
     return this.connection.ask((remote) => thereAt(remote, path));
+  }
+
+  // What VS Code knows about this place by now.
+  looked(path: string, there: boolean) {
+    this.empty.delete(path);
+    if (!there) this.empty.add(path);
+    const [oldest] = this.empty;
+    if (this.empty.size > mostEmpty) this.empty.delete(oldest);
+  }
+
+  // Whether VS Code writes there because nothing was. Only says so once: the
+  // person knows after that.
+  cameSince(path: string) {
+    return this.empty.delete(path);
   }
 
   // Fails when it is not there, or closed.
@@ -140,6 +156,7 @@ export class FolderEntries {
 
   put(path: string, entry: Entry | undefined) {
     this.revision++;
+    this.looked(path, !!entry);
     this.listings.put(path, entry);
   }
 
