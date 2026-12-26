@@ -205,6 +205,15 @@ const rows = computed((): Row[] => {
         text: t("xray.room.side.inherited", { device: each.name }),
       });
     }
+    if (each.area_from_whole) {
+      rows.push({
+        key: `from-whole-${each.id}`,
+        icon: "i-mdi-home-import-outline",
+        tone: "neutral",
+        title: t("xray.room.side.from_whole_title"),
+        text: t("xray.room.side.from_whole", { device: each.name }),
+      });
+    }
   }
   return rows;
 });

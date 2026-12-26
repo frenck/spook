@@ -327,6 +327,15 @@ const known = computed((): Row[] => {
         text: t("xray.focus.side.inherited", { device: each.name }),
       });
     }
+    if (each.area_from_whole) {
+      rows.push({
+        key: `from-whole-${each.id}`,
+        icon: "i-mdi-home-import-outline",
+        tone: "neutral",
+        title: t("xray.room.side.from_whole_title"),
+        text: t("xray.focus.side.from_whole", { device: each.name }),
+      });
+    }
   }
   // Only with a number above 0: why there is none, or that nothing of it
   // is always on, is said in its power block.

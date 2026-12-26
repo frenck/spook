@@ -52,6 +52,7 @@ from custom_components.spook.xray.model import (  # pylint: disable=ungrouped-im
     _ENTITY_FIELDS,
     _twin_leaders,
 )
+from custom_components.spook.xray.usage import async_ways_in
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
@@ -307,6 +308,283 @@ async def test_a_device_registered_behind_its_own_product_is_a_part(  # pylint: 
     assert rows[sockets.id]["state"] == STATE_DEVICE_UNAVAILABLE
 
 
+async def test_a_part_losing_its_room_ticks_for_the_room_it_inherits(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a part whose whole has no room of its own ticks for the room above.
+
+    The outlet loses its own room and lands in the room of the device it is
+    in, which has no room of its own either and inherits the room of the
+    strip above it. Home Assistant's effective area stops at the device
+    itself, so the chain has to be walked.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    entry = _entry(hass, "lightwave_smart")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    link = device("link", "L2")
+    strip = device("Strip", "L42", via_device_id=link.id)
+    registry.async_update_device(strip.id, area_id=kitchen.id)
+    middle = device("Middle", "L42", via_device_id=strip.id)
+    outlet = device("Outlet", "L42", via_device_id=middle.id)
+    registry.async_update_device(outlet.id, area_id=hall.id)
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(outlet.id, area_id=None)
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id, None})]
+    model = await xray.async_index()
+    assert model.devices[outlet.id].area_id == kitchen.id
+    assert model.devices[outlet.id].area_from_whole
+
+
+async def test_a_part_losing_its_room_ticks_for_the_room_of_its_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a part that loses a room of its own ticks for the room it lands in.
+
+    The part moves into the room of the device it is in, and that room has to
+    hear of it: a room's Problems are read again only for the rooms a tick
+    names.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    entry = _entry(hass, "lightwave_smart")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    link = device("link", "L2")
+    strip = device("Strip", "L42", via_device_id=link.id)
+    registry.async_update_device(strip.id, area_id=kitchen.id)
+    outlet = device("Outlet", "L42", via_device_id=strip.id)
+    registry.async_update_device(outlet.id, area_id=hall.id)
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(outlet.id, area_id=None)
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id, None})]
+    model = await xray.async_index()
+    assert model.devices[outlet.id].area_id == kitchen.id
+
+
+async def test_a_twin_that_becomes_a_part_ticks_for_the_room_it_lands_in(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test the room a twin inherits through its own whole is named in the tick.
+
+    Two devices are one thing, and one of them is a part of a device in the
+    Kitchen. When the other loses the room it had, the roomless one takes the
+    lead and shows the Kitchen, and the Kitchen has to hear of it.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    mac = "aa:bb:cc:dd:ee:ff"
+    shelly = _entry(hass, "shelly")
+    unifi = _entry(hass, "unifi")
+
+    def device(entry: MockConfigEntry, key: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(entry.domain, key)},
+            name=key,
+            manufacturer="Shelly",
+            model="Plus 1",
+            **kwargs,
+        )
+
+    whole = device(shelly, "whole")
+    registry.async_update_device(whole.id, area_id=kitchen.id)
+    part = device(
+        shelly,
+        "part",
+        via_device_id=whole.id,
+        connections={(dr.CONNECTION_NETWORK_MAC, mac)},
+    )
+    own = device(unifi, "own", connections={(dr.CONNECTION_NETWORK_MAC, mac)})
+    registry.async_update_device(own.id, area_id=hall.id)
+
+    model = async_read_model(hass)
+    assert model.devices[part.id].same_as == (own.id,)
+    assert model.devices[part.id].part_of == whole.id
+    # Without a room of its own it is in the room of its twin, in the Hall.
+    assert model.devices[part.id].area_id == hall.id
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(own.id, area_id=None)
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id, None})]
+    model = await xray.async_index()
+    assert model.devices[part.id].area_id == kitchen.id
+
+
+async def test_a_twin_that_stops_being_one_ticks_for_the_room_it_lands_in(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test the room a twin takes up when it stops being one is named in the tick.
+
+    Two devices are one thing, and one of them is a part of a device in the
+    Kitchen. When the other stops being the same thing as it, the part is
+    left with the room of its whole, and the Kitchen has to hear of it.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    mac = "aa:bb:cc:dd:ee:ff"
+    shelly = _entry(hass, "shelly")
+    unifi = _entry(hass, "unifi")
+
+    def device(entry: MockConfigEntry, key: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(entry.domain, key)},
+            name=key,
+            manufacturer="Shelly",
+            model="Plus 1",
+            **kwargs,
+        )
+
+    whole = device(shelly, "whole")
+    registry.async_update_device(whole.id, area_id=kitchen.id)
+    part = device(
+        shelly,
+        "part",
+        via_device_id=whole.id,
+        connections={(dr.CONNECTION_NETWORK_MAC, mac)},
+    )
+    own = device(unifi, "own", connections={(dr.CONNECTION_NETWORK_MAC, mac)})
+    registry.async_update_device(own.id, area_id=hall.id)
+
+    model = async_read_model(hass)
+    assert model.devices[part.id].same_as == (own.id,)
+    assert model.devices[part.id].part_of == whole.id
+    # The room of its twin is nearer than the room of its whole.
+    assert model.devices[part.id].area_id == hall.id
+
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(own.id, new_connections=set())
+    await hass.async_block_till_done()
+    assert ticks == []
+
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, hall.id})]
+    model = await xray.async_index()
+    assert model.devices[part.id].area_id == kitchen.id
+
+
+async def test_a_part_is_where_the_device_it_is_in_is(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a part with no room of its own is in the room of its device.
+
+    The X-ray page says a part, like one outlet of a power strip, is where
+    the strip is, unless the part has a room of its own. A child device has
+    always been read that way; a device registered behind its own product is
+    a part too, and it was left waiting in No room yet.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    entry = _entry(hass, "lightwave_smart")
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    link = device("link", "L2")
+    strip = device("Strip", "L42", via_device_id=link.id)
+    registry.async_update_device(strip.id, area_id=kitchen.id)
+    outlet = device("Outlet", "L42", via_device_id=strip.id)
+    own_room = device("Own room outlet", "L42", via_device_id=strip.id)
+    registry.async_update_device(own_room.id, area_id=hall.id)
+    inner = device("Inner outlet", "L42", via_device_id=outlet.id)
+
+    model = async_read_model(hass)
+
+    assert model.devices[strip.id].kind == KIND_DEVICE
+    assert model.devices[outlet.id].part_of == strip.id
+    assert model.devices[inner.id].part_of == outlet.id
+    assert model.devices[strip.id].area_id == kitchen.id
+    # The strip is in the kitchen, so its parts are too, all the way down.
+    assert model.devices[outlet.id].area_id == kitchen.id
+    assert model.devices[inner.id].area_id == kitchen.id
+    # A part with a room of its own stays in it.
+    assert model.devices[own_room.id].area_id == hall.id
+
+    overview = async_overview(hass, model)
+    rows = {row["id"]: row for row in overview["devices"]}
+    # Its room comes from the device it is in, not from a twin.
+    assert rows[outlet.id]["area_inherited"] is False
+    assert outlet.id not in overview["no_room"]
+    assert inner.id not in overview["no_room"]
+    kitchen_devices = next(
+        area["devices"] for area in overview["areas"] if area["id"] == kitchen.id
+    )
+    assert outlet.id in kitchen_devices
+    assert inner.id in kitchen_devices
+    assert strip.id in kitchen_devices
+
+
 @pytest.mark.parametrize(
     ("via_model", "model", "same_entry"),
     [
@@ -546,6 +824,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "same_as": [],
         "twin_of": None,
         "area_inherited": False,
+        "area_from_whole": False,
         "state": STATE_OK,
         "battery": None,
         "battery_low": False,
@@ -1687,6 +1966,52 @@ async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
         channel.id: True,
         own_channel.id: False,
     }
+
+
+async def test_a_child_of_a_part_is_in_its_room_but_not_in_a_room_of_its_own(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a child of a part takes the part's room, and Home Assistant has it in none.
+
+    A part with no room of its own is in the room of its whole, and a child
+    device of that part is drawn in the same room. Neither is in a room Home
+    Assistant knows about, so no room reaches the child through it.
+    """
+    registry = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    shelly = _entry(hass, "shelly")
+
+    def device(key: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=shelly.entry_id,
+            identifiers={("shelly", key)},
+            name=key,
+            manufacturer="Shelly",
+            model="Plus 1",
+            **kwargs,
+        )
+
+    whole = device("whole")
+    registry.async_update_device(whole.id, area_id=kitchen.id)
+    part = device("part", via_device_id=whole.id)
+    child = registry.async_get_or_create_child(
+        config_entry_id=shelly.entry_id,
+        identifiers={("shelly", "part-1")},
+        name="Channel",
+        parent_device_id=part.id,
+    )
+
+    model = async_read_model(hass)
+
+    assert model.devices[part.id].area_id == kitchen.id
+    assert model.devices[part.id].area_from_whole
+    assert model.devices[child.id].area_id == kitchen.id
+    assert model.devices[child.id].area_from_whole
+    assert not model.devices[child.id].area_inherited
+
+    ways = async_ways_in(hass, model, [child.id], [])
+    assert kitchen.id not in ways.areas
 
 
 async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals

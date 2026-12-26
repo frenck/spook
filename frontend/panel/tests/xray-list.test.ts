@@ -50,6 +50,7 @@ const device = (
   integration_name: null,
   battery_low: false,
   area_inherited: false,
+  area_from_whole: false,
   icon: null,
   twin_of: null,
   ...overrides,
@@ -161,11 +162,13 @@ const home = (): XrayOverview =>
         same_as: ["tv"],
         twin_of: "tv",
         area_inherited: true,
+        area_from_whole: false,
       }),
       device("tv_remote", {
         name: "TV remote",
         part_of: "tv_cast",
         area_inherited: true,
+        area_from_whole: false,
       }),
       device("zc", { name: "Zigbee coordinator", kind: "hub" }),
       device("stray", { name: "Stray plug" }),
@@ -498,6 +501,21 @@ describe("what a device says", () => {
     expect(say(tree, "tv")).toContain(
       'xray.list.device.twin_without_room {"integration":"Google Cast"}',
     );
+  });
+
+  it("explains a room that came from the device it is a part of", () => {
+    const overview = home();
+    const part = overview.devices.find((each) => each.id === "tv_remote");
+    // The premise: Home Assistant has it in no room of its own, and the room
+    // it is drawn in is the room of the device it is a part of.
+    expect(part).toBeDefined();
+    part!.area_inherited = false;
+    part!.area_from_whole = true;
+    part!.part_of = "tv";
+    const tree = listOf(overview);
+
+    expect(deviceIn(tree, "tv_remote").roomFromWhole).toBe(true);
+    expect(say(tree, "tv_remote")).toBe("xray.list.device.room_from_whole");
   });
 });
 
