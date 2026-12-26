@@ -31,7 +31,7 @@ export async function managedLocations(
     if (!valid()) return;
     if (!uri) continue;
     const key = uri.toString();
-    // A replacement may have the same mounted path as the original.
+    // A new item keeps the address of its draft, which can still have a copy.
     const other = owners.get(key);
     if (other) {
       uris.delete(other);

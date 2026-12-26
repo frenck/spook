@@ -7,14 +7,8 @@ import {
 
 import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
-import {
-  type DocumentRef,
-  Draft,
-  type EditorAPI,
-  identity,
-  render,
-} from "../drafts/draft.ts";
-import { restoreDraft, type TabAddress, validTime } from "../drafts/restore.ts";
+import { Draft, type EditorAPI, identity, render } from "../drafts/draft.ts";
+import { restoreDraft, validTime } from "../drafts/restore.ts";
 import { quotesLike } from "../yaml/write.ts";
 import type { DraftAddresses } from "./draft-addresses.ts";
 import {
@@ -25,10 +19,8 @@ import {
   unsavedDocument,
 } from "./draft-recovery.ts";
 import { editorText } from "./editor-text.ts";
-import type { HomeWorkspace } from "./home-workspace.ts";
 import type { OpenDrafts } from "./open-drafts.ts";
 import { unopenedFiles } from "./unopened.ts";
-import type { MountedFiles } from "./workspace-files.ts";
 
 const shows = (doc: TextDocument, text: string) =>
   editorText(doc.getText()) === editorText(text);
@@ -43,8 +35,6 @@ const alreadyOpen = () =>
 type Deps = {
   api: EditorAPI;
   startup: (() => Promise<unknown>) | undefined;
-  folder: HomeWorkspace | undefined;
-  mounted: MountedFiles;
   drafts: OpenDrafts;
   recovery: DraftRecovery;
   addresses: DraftAddresses;
@@ -168,33 +158,6 @@ export class DraftDocuments {
     this.deps.changed(doc.uri);
   }
 
-  // Which document this file is, also when no tab or search said so yet.
-  private async addressOf(uri: Uri): Promise<TabAddress> {
-    const { addresses, folder, mounted } = this.deps;
-    const known = await addresses.find(uri);
-    const native = folder && mounted.path(uri);
-    const address =
-      known ??
-      (native && {
-        ...(await mounted.entry(uri)),
-        uri: uri.toString(),
-        home: folder.home,
-      });
-    if (!address || address.uri !== uri.toString())
-      throw FileSystemError.FileNotFound(uri);
-    return address;
-  }
-
-  // Whether this file of the folder is still the one of that document.
-  private stillMounted(uri: Uri, home: string, ref: DocumentRef) {
-    const { folder, mounted } = this.deps;
-    if (!folder || !mounted.path(uri)) return true;
-    return (
-      home === folder.home &&
-      mounted.source(home, ref)?.toString() === uri.toString()
-    );
-  }
-
   private isOpenElsewhere(id: string, uri: Uri) {
     const { drafts } = this.deps;
     const open = drafts.addressOf(id);
@@ -202,14 +165,14 @@ export class DraftDocuments {
   }
 
   private async restore(uri: Uri) {
-    const { api, startup, drafts, recovery } = this.deps;
-    const address = await this.addressOf(uri);
+    const { api, startup, drafts, recovery, addresses } = this.deps;
+    const address = await addresses.find(uri);
+    if (address?.uri !== uri.toString())
+      throw FileSystemError.FileNotFound(uri);
+
     const { home, ref, key } = address;
     // The tab keeps its address when its home goes on under another key.
     const id = await identity(home, ref.kind, key);
-    if (!this.stillMounted(uri, home, ref))
-      throw FileSystemError.FileNotFound(uri);
-
     const saved = await recovery.read(id, address);
     const draft = await restoreDraft(address, id, saved, api, startup).catch(
       (error) => {

@@ -21,7 +21,6 @@ import {
   unsavedDocument,
 } from "./draft-recovery.ts";
 import type { OpenDrafts } from "./open-drafts.ts";
-import type { MountedFiles } from "./workspace-files.ts";
 
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
@@ -35,7 +34,6 @@ function readonlyOperation(): never {
 type Deps = {
   api: EditorAPI;
   events: EventEmitter<FileChangeEvent[]>;
-  mounted: MountedFiles;
   drafts: OpenDrafts;
   documents: DraftDocuments;
   recovery: DraftRecovery;
@@ -49,7 +47,6 @@ type Deps = {
 // publishing it to Home Assistant is another step.
 export class DraftFileSystem implements FileSystemProvider {
   readonly onDidChangeFile: Event<FileChangeEvent[]>;
-  readonly readDirectory: MountedFiles["readDirectory"];
   readonly createDirectory = readonlyOperation;
   readonly delete = readonlyOperation;
   readonly rename = readonlyOperation;
@@ -58,25 +55,25 @@ export class DraftFileSystem implements FileSystemProvider {
   constructor(deps: Deps) {
     this.deps = deps;
     this.onDidChangeFile = deps.events.event;
-    this.readDirectory = deps.mounted.readDirectory;
   }
 
   watch() {
     return new Disposable(() => {});
   }
 
-  async stat(uri: Uri) {
-    const { mounted, drafts, addresses } = this.deps;
-    if (mounted.directory(uri))
-      return { type: FileType.Directory, ctime: 0, mtime: 0, size: 0 };
+  // Every draft is a tab by itself, so there is no folder with them.
+  readDirectory(uri: Uri): never {
+    throw FileSystemError.FileNotFound(uri);
+  }
 
+  async stat(uri: Uri) {
+    const { drafts, addresses } = this.deps;
     const open = drafts.at(uri);
     if (!open) {
       const address = await addresses.find(uri);
-      if (!address && mounted.path(uri)) await mounted.entry(uri);
-      else if (address?.uri !== uri.toString())
+      if (address?.uri !== uri.toString())
         throw FileSystemError.FileNotFound(uri);
-      // As with mounted entries, only a read needs the actual YAML.
+      // Only a read needs the actual YAML.
       return { type: FileType.File, ctime: 0, mtime: 0, size: 0 };
     }
     const { draft, mtime } = open;

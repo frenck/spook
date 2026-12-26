@@ -3,7 +3,7 @@ import { t } from "../../../i18n.ts";
 import { can } from "../../../protocol/capabilities.ts";
 import { editorError } from "../../../protocol/client.ts";
 import type { Flow } from "../../navigation/script-calls.ts";
-import { WorkspaceIndex } from "../../workspace/workspace-model.ts";
+import { readItemList } from "../../workspace/item-list.ts";
 
 // The one definition around the cursor, and whether its ID says which one it is.
 export function definitionAt(
@@ -65,22 +65,23 @@ export async function managedCounterpart(
       ),
     };
   const key = kind === "script" ? id.slice("script.".length) : id;
-  const files = new WorkspaceIndex(
+  const { items, unreadable } = readItemList(
     await remote.client.request("spook/editor/files"),
   );
-  const file = files.byKey(kind, key);
-  const unread = files.problem(`/${kind}s`);
-  if (!file && unread) throw editorError(unread);
-  return (
-    file ?? {
-      message:
-        kind === "script"
-          ? t(
-              "Home Assistant has no matching UI-managed script. Live debugging requires a managed item.",
-            )
-          : t(
-              "Home Assistant has no matching UI-managed automation. Live debugging requires a managed item.",
-            ),
-    }
-  );
+  const ofKind = items.filter(({ ref }) => ref.kind === kind);
+  const item = ofKind.find((listed) => listed.key === key);
+  if (item) return item;
+
+  const unread = unreadable.get(kind);
+  if (unread && !ofKind.length) throw editorError(unread);
+  return {
+    message:
+      kind === "script"
+        ? t(
+            "Home Assistant has no matching UI-managed script. Live debugging requires a managed item.",
+          )
+        : t(
+            "Home Assistant has no matching UI-managed automation. Live debugging requires a managed item.",
+          ),
+  };
 }

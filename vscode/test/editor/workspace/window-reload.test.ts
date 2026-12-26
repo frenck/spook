@@ -6,8 +6,7 @@ import test from "node:test";
 
 import type { Uri } from "vscode";
 
-import { render } from "../../../src/editor/drafts/draft.ts";
-import { fakeRemote } from "../../home.ts";
+import { type DocumentRef, render } from "../../../src/editor/drafts/draft.ts";
 import { waitFor } from "../../wait-for.ts";
 import {
   draftHouse,
@@ -335,83 +334,128 @@ test("typing while Home Assistant saves is no conflict after a reload", async ()
   assert.equal(house.saved().config.alias, "Two");
 });
 
-// A home opened as a folder, where the filename is the entity ID.
-function mountedHome(t: { after(fn: () => void): void }) {
+// What an early version kept of a home that was open as a folder of drafts. All
+// tabs of that folder have the same authority.
+function oldFolder(t: { after(fn: () => void): void }) {
   const house = draftHouse();
   const root = MockUri.from({
     scheme: "spook",
-    authority: "house",
-    path: "/w",
+    authority: "Canal House",
+    path: "/house.example",
   });
-  house.state.set("spook.workspaceRoots", [{ home, uri: root.toString() }]);
+  const roots = [{ home, uri: root.toString(), label: "Canal House" }];
+  house.state.set("spook.workspaceRoots", roots);
   workspace.workspaceFolders = [{ uri: root }];
   t.after(() => (workspace.workspaceFolders = undefined));
-  let listing: unknown[] = [];
-  const remote = fakeRemote({
-    home,
-    capabilities: ["editor.files"],
-    subscribe: async () => () => {},
-    request: async () => listing,
-  });
-  async function list(files: any, rows: unknown[]) {
-    listing = rows;
-    files.mounted.update(remote);
-    const names = await files.mounted.readDirectory(
-      MockUri.joinPath(root, "automations"),
-    );
-    await stored(files);
-    return names;
+
+  function tab(path: string, document: DocumentRef, key: string) {
+    const uri: Uri = MockUri.joinPath(root, path);
+    house.state.set("spook.tab." + uri.toString(), {
+      uri: uri.toString(),
+      home,
+      ref: document,
+      key,
+      revision: "r1",
+      scoped: true,
+    });
+    return uri;
   }
-  return { house, list };
+  return { house, root, roots, tab };
 }
-const listed = (key: string) => [{ kind: "automation", id: ref.id, key }];
 
-test("an unreadable automations.yaml does not lose the address of an open tab", async (t) => {
-  const { house, list } = mountedHome(t);
-  const { files } = house.start();
-  const names = await list(files, listed("42"));
-  assert.equal(names.length, 1);
-  const uri = await files.attach(home, ref, house.saved());
-  const doc: any = await workspace.openTextDocument(uri);
-  await stored(files);
-  const broken = [{ kind: "automation", unreadable: "storage_error" }];
-  assert.deepEqual(await list(files, broken), names);
-  await list(files, listed("42"));
-  doc.type(doc.getText().replace("Hall", "My edit"));
-  await stored(files);
+test("the folder of drafts from an early version has nothing in it anymore", async (t) => {
+  const { house, root, roots } = oldFolder(t);
+  const asked: string[] = [];
+  house.api.open = async (_home, { id }) => {
+    asked.push(id);
+    return house.saved();
+  };
+  house.start();
 
-  const next = house.start();
-  await list(next.files, listed("42"));
-  const restored = openTab(uri, doc.getText(), true);
-  await recovered(next.files, uri);
-  assert.equal(next.files.lookup(uri)?.revision, "r1");
-  assert.ok(await restored.save());
+  const gone = { code: "FileNotFound" };
+  for (const path of ["", "automations", "automations/hall.yaml"]) {
+    const uri = MockUri.joinPath(root, path);
+    await assert.rejects(async () => workspace.provider.stat(uri), gone);
+    await assert.rejects(
+      async () => workspace.provider.readDirectory(uri),
+      gone,
+    );
+    await assert.rejects(async () => workspace.provider.readFile(uri), gone);
+  }
+  assert.deepEqual(asked, []);
+  assert.deepEqual(house.state.get("spook.workspaceRoots"), roots);
 });
 
-for (const gone of [false, true])
-  test(
-    "typing in a replaced automation leaves its filename to the new one" +
-      (gone ? ", also when it was gone first" : ""),
-    async (t) => {
-      const { house, list } = mountedHome(t);
-      const { files } = house.start();
-      await list(files, listed("42"));
-      const uri = await files.attach(home, ref, house.saved());
-      const doc: any = await workspace.openTextDocument(uri);
-      await stored(files);
+test("tabs from the folder of an early version keep their typing and their own item", async (t) => {
+  const { house, tab } = oldFolder(t);
+  const hall = tab("automations/hall.yaml", ref, "42");
+  const bedtime = tab("scripts/script.night.yaml", night, "night");
+  const typed = render(house.saved().config).replace("Hall", "My edit");
 
-      house.saved().key = "43";
-      await list(files, gone ? [] : listed("43"));
-      doc.type(doc.getText().replace("Hall", "Old"));
-      await stored(files);
-      await list(files, listed("43"));
-      doc.isDirty = false;
-      doc.close();
+  const first = house.start();
+  openTab(hall, typed, true);
+  openTab(bedtime, "alias: Bedtime\n", true);
+  await recovered(first.files, hall);
+  await recovered(first.files, bedtime);
+  await stored(first.files);
 
-      await workspace.provider.readFile(uri);
-      assert.equal(files.lookup(uri)?.key, "43");
-    },
+  // Once more, now with what this version kept of them.
+  const { files, save } = house.start();
+  const doc = openTab(hall, typed, true);
+  const other = openTab(bedtime, "alias: Bedtime\n", true);
+  await recovered(files, hall);
+  await recovered(files, bedtime);
+  assert.equal(files.lookup(hall)?.key, "42");
+  assert.equal(files.lookup(bedtime)?.key, "night");
+  assert.equal(files.lookup(bedtime)?.revision, "r1");
+
+  assert.ok(await other.save());
+  await save(doc, files.lookup(hall)!);
+  assert.equal(house.saved().config.alias, "My edit");
+  assert.equal(files.lookup(bedtime)?.text, "alias: Bedtime\n");
+});
+
+test("the sidebar finds an old tab whose typing is still coming back", async (t) => {
+  const { house, tab } = oldFolder(t);
+  const uri = tab("automations/hall.yaml", ref, "42");
+  const { files } = house.start();
+  openTab(uri, "alias: Unsaved\n", true);
+
+  const found = await files.attach(home, ref, house.saved());
+  assert.equal(found.toString(), uri.toString());
+  assert.equal(files.lookup(found)?.text, "alias: Unsaved\n");
+});
+
+test("a tab without typing from the folder of an early version opens its item", async (t) => {
+  const { house, tab } = oldFolder(t);
+  const uri = tab("automations/hall.yaml", ref, "42");
+  const { files } = house.start();
+  const doc = await workspace.openTextDocument(uri);
+  assert.equal(doc.getText(), render(house.saved().config));
+
+  // The sidebar finds that same tab.
+  const again = await files.attach(home, ref, house.saved());
+  assert.equal(again.toString(), uri.toString());
+});
+
+test("a draft from the folder of an early version is still a local draft", async (t) => {
+  const { house, tab } = oldFolder(t);
+  const uri = tab("automations/hall.yaml", ref, "42");
+  house.start();
+  const before = await workspace.openTextDocument(uri);
+  before.type("alias: My edit\n");
+  assert.ok(await before.save());
+
+  const { files } = house.start();
+  const { found } = await files.localChanges();
+  assert.deepEqual(
+    found.map((draft) => draft.ref),
+    [ref],
   );
+  assert.equal(await files.hasDrafts(home), true);
+  const doc = await files.reopenLocal(found[0]);
+  assert.equal(doc.getText(), "alias: My edit\n");
+});
 
 const monday = Date.parse("2026-12-07T09:00:00");
 const hour = 3_600_000;

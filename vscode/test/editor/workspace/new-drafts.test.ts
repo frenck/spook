@@ -86,6 +86,21 @@ function write(uri: Uri, text: string) {
   });
 }
 
+test("an item whose ID looks like a new draft does not open in the tab of another", async () => {
+  const { files } = fixture();
+  const lookalike = { ...item, key: "new:hall" };
+  const uri = await files.attach(home, ref, lookalike);
+
+  // Saving it made another item, and its tab goes on with that one.
+  const made = { kind: "automation", id: "automation.evening" } as const;
+  const draft = files.lookup(uri)!;
+  await files.adopt(uri, draft, submitted, made, { ...item, key: "43" });
+
+  await assert.rejects(files.attach(home, ref, lookalike), /was replaced/);
+  assert.equal(files.lookup(uri)?.key, "43");
+  assert.deepEqual(files.lookup(uri)?.ref, made);
+});
+
 test("recover a pending draft offline and adopt the created document in the original tab", async () => {
   const { files, reload, api, calls, state, secrets } = fixture();
   const doc = await files.openNew(home, "automation", submitted);

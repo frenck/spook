@@ -80,7 +80,6 @@ function changed({
     `registerOperations.changeHome(${remote}, ${away})`,
     `registerExplorer(${remote}, ${connected ? "homeData.icons" : data}, ${away})`,
     `registerRecentRuns(${away})`,
-    `registerFiles.mounted.update(${remote})`,
     `registerActionBrowser.connect(${remote}, ${data}, ${away})`,
     ...(away === "undefined"
       ? [`registerIconExplorer.connect(${remote}, ${data})`]
@@ -128,7 +127,6 @@ function changed({
 const explorer = [
   "registerExplorer(house, homeData.icons, undefined)",
   "registerRecentRuns(undefined)",
-  "registerFiles.mounted.update(house)",
 ];
 
 for (const { client } of [house, back, cabin]) {

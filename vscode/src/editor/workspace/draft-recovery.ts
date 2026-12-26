@@ -10,7 +10,6 @@ import {
 } from "../drafts/restore.ts";
 import { openDocument } from "../open-document.ts";
 import type { OpenDrafts } from "./open-drafts.ts";
-import type { MountedFiles } from "./workspace-files.ts";
 
 // How far behind the stored time of an edit may be while the person types.
 const editTimeStep = 60_000;
@@ -40,7 +39,6 @@ export function tellNotUpdated() {
 
 type Deps = {
   storage: RecoveryStore;
-  mounted: MountedFiles;
   drafts: OpenDrafts;
   typing: Typing;
   // Something about the draft at this address is different.
@@ -51,16 +49,14 @@ type Deps = {
 // the revision it started from.
 export class DraftRecovery {
   private readonly storage: RecoveryStore;
-  private readonly mounted: MountedFiles;
   private readonly drafts: OpenDrafts;
   private readonly typing: Typing;
   private readonly changed: (uri: Uri) => void;
   // What Home Assistant is saving now.
   private readonly publishing: Set<Draft>;
 
-  constructor({ storage, mounted, drafts, typing, changed }: Deps) {
+  constructor({ storage, drafts, typing, changed }: Deps) {
     this.storage = storage;
-    this.mounted = mounted;
     this.drafts = drafts;
     this.typing = typing;
     this.changed = changed;
@@ -184,10 +180,6 @@ export class DraftRecovery {
   // once in a while, so a window reload also brings back when it was edited.
   async rememberBase(uri: Uri, draft: Draft) {
     const { revision, key } = draft;
-    // A new document can have taken this filename. The address is its own now.
-    const listed = this.mounted.listed(uri);
-    if (listed && listed.key !== key) return;
-
     const stored = this.tab(uri);
     const known = stored?.key === key && stored.revision === revision;
     const doc = unsavedDocument(uri);
@@ -210,7 +202,10 @@ export class DraftRecovery {
     void this.rememberBase(uri, draft).catch(() => undefined);
   }
 
+  // An early version of Spook had a folder with all items of a home. Its tabs
+  // share one authority, so each of them is kept by its whole address.
   private tabKey(uri: Uri) {
-    return this.mounted.path(uri) ? uri.toString() : uri.authority;
+    const address = uri.toString();
+    return this.storage.tab(address) ? address : uri.authority;
   }
 }

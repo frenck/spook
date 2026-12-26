@@ -10,7 +10,7 @@ import { type DocumentRef, render } from "../drafts/draft.ts";
 import type { LocalDraft } from "../drafts/restore.ts";
 import { directScript } from "../scripts/identities.ts";
 import { requireSpook } from "../too-old.ts";
-import { WorkspaceIndex } from "../workspace/workspace-model.ts";
+import { readItemList } from "../workspace/item-list.ts";
 import { textRange } from "../yaml/text-range.ts";
 import {
   entityMatches,
@@ -77,9 +77,8 @@ export function readFiles(result: unknown) {
     typeof result.truncated !== "boolean"
   )
     throw new Error(t("Invalid item list from Home Assistant."));
-  // Validate addresses exactly as we do for the virtual filesystem. This
-  // throws unless every row has one.
-  new WorkspaceIndex(result.files);
+  // This throws unless every row says which item it is.
+  readItemList(result.files);
   const rows = result.files as SavedRow[];
   const files = rows.map(({ kind, id, key, config, revision }): SearchFile => {
     if (!mapping(config) || typeof revision !== "string" || !revision)

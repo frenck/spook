@@ -113,8 +113,7 @@ export class RecoveryStore {
     return this.state.get<TabAddress>(tabPrefix + key);
   }
 
-  // A mounted filename can be reused at once, before the tab that had it is
-  // forgotten.
+  // The address of a tab can still be on its way to storage.
   async restorableTab(key: string) {
     await this.pending;
     return this.tab(key);

@@ -28,10 +28,7 @@ import { versionKeeper } from "./editor/drafts/history/keeper.ts";
 import { memoryVersions } from "./editor/drafts/history/memory-store.ts";
 import { sidebarWelcome } from "./editor/explore/tree/welcome.ts";
 import { chooseDocument } from "./editor/workspace/choose-document.ts";
-import {
-  configurationScheme,
-  workspaceHome,
-} from "./editor/workspace/home-workspace.ts";
+import { workspaceHome } from "./editor/workspace/home-workspace.ts";
 import { recentDocuments } from "./editor/workspace/recent.ts";
 import { t } from "./i18n.ts";
 import { note, openLog } from "./log.ts";
@@ -62,8 +59,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     await keeper.hide(home).catch(() => undefined);
   }
 
-  const folder =
-    workspaceHome(context, configurationScheme) ?? workspaceHome(context);
+  const folder = workspaceHome(context);
   const recent = recentDocuments(context);
   const { version } = manifestOf(context);
   const status = connectionStatus(folder, version);
@@ -136,12 +132,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   // Opening the configuration folder restarts the extension host. Whoever opened
   // it had the home next to the editor before that.
   function showAgain(remote: Remote) {
-    if (
-      host.desktop &&
-      !selecting() &&
-      folder?.root.scheme === configurationScheme &&
-      folder.home === remote.home
-    )
+    if (host.desktop && !selecting() && folder?.home === remote.home)
       void openHomeTab(remote, current, true);
   }
   const screen = new ConnectionScreen({

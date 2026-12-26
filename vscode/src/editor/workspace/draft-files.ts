@@ -31,18 +31,15 @@ import {
 import { openDocument } from "../open-document.ts";
 import { adoptDraft } from "./adopt-draft.ts";
 import { savedTexts } from "./comparisons.ts";
-import { detachedUri, DraftAddresses, newUri } from "./draft-addresses.ts";
+import { documentUri, DraftAddresses, draftUri } from "./draft-addresses.ts";
 import { DraftDocuments } from "./draft-documents.ts";
 import { DraftFileSystem } from "./draft-file-system.ts";
 import {
   DraftRecovery,
-  tellNotUpdated,
   type Typing,
   unsavedDocument,
 } from "./draft-recovery.ts";
-import { workspaceHome } from "./home-workspace.ts";
 import { OpenDrafts } from "./open-drafts.ts";
-import { workspaceFiles } from "./workspace-files.ts";
 
 function tellLeftBehind(drafts: TabAddress[]) {
   if (!drafts.length) return;
@@ -79,23 +76,11 @@ export function registerFiles(
   const decorations = new EventEmitter<Uri>();
   const changed = (uri: Uri) => decorations.fire(uri);
 
-  const folder = workspaceHome(context);
-  const mounted = workspaceFiles(folder, startup, (changes) => {
-    for (const { type, uri } of changes) {
-      const replaced =
-        type === FileChangeType.Created &&
-        mounted.listed(uri)?.key !== recovery.tab(uri)?.key;
-      if (type === FileChangeType.Deleted || replaced)
-        void recovery.forgetTab(uri).catch(tellNotUpdated);
-    }
-    events.fire(changes);
-  });
-
   const drafts = new OpenDrafts();
   const typing: Typing = { settled: new WeakSet(), times: new WeakMap() };
-  const shared = { api, startup, folder, mounted, drafts, typing, changed };
+  const shared = { api, startup, drafts, typing, changed };
   const recovery = new DraftRecovery({ ...shared, storage });
-  const addresses = new DraftAddresses(drafts, recovery, mounted);
+  const addresses = new DraftAddresses(drafts, recovery);
   const documents = new DraftDocuments({ ...shared, recovery, addresses });
   const provider = new DraftFileSystem({
     ...shared,
@@ -168,7 +153,7 @@ export function registerFiles(
 
   async function forgetMissing(entry: LocalDraft) {
     const removed = await recovery.forgetMissing(entry);
-    if (removed) changed(detachedUri(entry.id, entry.home, entry.ref));
+    if (removed) changed(documentUri(entry.id, entry.home, entry.ref));
     return removed;
   }
 
@@ -199,7 +184,7 @@ export function registerFiles(
     if (!snapshot || snapshot.text === snapshot.base)
       throw new Error(t("This draft is no longer saved locally."));
 
-    const uri = await reopenedUri({ home, ref, key, id });
+    const uri = draftUri({ id, home, ref, key });
     const registered = recovery.tab(uri);
     if (key.startsWith("new:") && registered && registered.key !== key)
       throw new Error(
@@ -208,22 +193,6 @@ export function registerFiles(
     if (!drafts.at(uri))
       drafts.add(id, uri, new Draft(home, ref, { key, snapshot }));
     return openRegistered(uri);
-  }
-
-  // Do not resolve a possibly reused mounted filename through the live catalog.
-  async function reopenedUri({
-    home,
-    ref,
-    key,
-    id,
-  }: Omit<LocalDraft, "dirty">) {
-    if (key.startsWith("new:")) return newUri(id, home, ref);
-    const uri = mounted.source(home, ref);
-    return uri &&
-      (await recovery.restorableTab(uri))?.key === key &&
-      !drafts.at(uri)
-      ? uri
-      : detachedUri(id, home, ref);
   }
 
   async function openNew(
@@ -237,7 +206,7 @@ export function registerFiles(
     const key = "new:" + crypto.randomUUID();
     const ref = { kind, id: label || "New " + kind };
     const id = await identity(home, kind, key);
-    const uri = newUri(id, home, ref);
+    const uri = draftUri({ id, home, ref, key });
     const edited = Date.now();
     const draft = new Draft(home, ref, {
       key,
@@ -265,10 +234,12 @@ export function registerFiles(
   }
 
   async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
-    const uri = await addresses.source(home, ref, item.key);
+    const source = await addresses.source(home, ref, item.key);
     const id = await identity(home, ref.kind, item.key);
-    if (unsavedDocument(uri)) await documents.load(uri);
+    if (unsavedDocument(source)) await documents.load(source);
     const saved = await recovery.read(id, { home, ref, key: item.key });
+    // After a reload, an old tab can have brought this item back by now.
+    const uri = drafts.addressOf(id) ?? source;
     const existing = lookup(uri);
     if (existing && existing.key !== item.key)
       throw new Error(
@@ -295,7 +266,6 @@ export function registerFiles(
   }
 
   context.subscriptions.push(
-    mounted,
     {
       dispose() {
         documents.unopened.clear();
@@ -339,7 +309,6 @@ export function registerFiles(
     if (doc.isDirty) documents.opened(doc);
 
   return {
-    mounted,
     lookup,
     file: (uri: Uri) => provider.file(uri),
     changed: (uri: Uri) => provider.changed(uri),

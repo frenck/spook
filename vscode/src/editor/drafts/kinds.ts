@@ -35,7 +35,7 @@ const idPatterns: Record<DocumentKind, RegExp> = {
   scene: /^scene\.[a-z0-9_]+$/,
 };
 
-function isKind(kind: unknown): kind is DocumentKind {
+export function isKind(kind: unknown): kind is DocumentKind {
   return typeof kind === "string" && Object.hasOwn(idPatterns, kind);
 }
 

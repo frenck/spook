@@ -1,7 +1,6 @@
 import { StatusBarAlignment, window } from "vscode";
 
 import {
-  configurationScheme,
   type HomeWorkspace,
   sameLabel,
 } from "../editor/workspace/home-workspace.ts";
@@ -57,7 +56,7 @@ export function connectionStatus(
     // Keep our own item for local projects and connection failures, and for a
     // home that goes by another name since then: VS Code keeps the first one.
     if (
-      folder?.root.scheme === configurationScheme &&
+      folder &&
       remote?.home === folder.home &&
       !remote.starting &&
       sameLabel(folder.root, homeName(remote))

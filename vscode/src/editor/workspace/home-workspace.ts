@@ -1,4 +1,4 @@
-import { type ExtensionContext, FileSystemError, Uri, workspace } from "vscode";
+import { type ExtensionContext, Uri, workspace } from "vscode";
 
 import {
   homeAddress,
@@ -6,7 +6,6 @@ import {
   sameNamed,
 } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { t } from "../../i18n.ts";
 import { writeDown } from "../../written.ts";
 
 export type HomeWorkspace = { home: string; root: Uri };
@@ -36,40 +35,27 @@ export function sameLabel(root: Uri, name: string) {
 
 const key = "spook.workspaceRoots";
 
-export function workspaceHome(
-  context: ExtensionContext,
-  scheme = "spook",
-): HomeWorkspace | undefined {
-  const folders = workspace.workspaceFolders;
-  if (folders?.length !== 1 || workspace.workspaceFile) return;
-  const root = folders[0].uri;
-  if (root.scheme !== scheme) return;
-  const binding = context.globalState
-    .get<Binding[]>(key, [])
-    .find((entry) => entry.uri === root.toString());
-  if (binding) return { root, home: binding.home };
-}
-
-export function relativePath(folder: HomeWorkspace | undefined, uri: Uri) {
-  if (
-    !folder ||
-    uri.scheme !== "spook" ||
-    uri.query ||
-    uri.fragment ||
-    uri.authority !== folder.root.authority
-  )
-    return;
-  const root = folder.root.path;
-  if (uri.path === root) return "/";
-  if (uri.path.startsWith(root + "/")) return uri.path.slice(root.length);
-}
-
 export const configurationScheme = "spook-config";
 
+// Early versions also kept folders of drafts here, which are no longer there.
 function configurationBindings(context: ExtensionContext) {
   return context.globalState
     .get<Binding[]>(key, [])
     .filter(({ uri }) => uri.startsWith(configurationScheme + "://"));
+}
+
+// The configuration folder that this window is for, when it has only that.
+export function workspaceHome(
+  context: ExtensionContext,
+): HomeWorkspace | undefined {
+  const folders = workspace.workspaceFolders;
+  if (folders?.length !== 1 || workspace.workspaceFile) return;
+  const root = folders[0].uri;
+  if (root.scheme !== configurationScheme) return;
+  const binding = configurationBindings(context).find(
+    (entry) => entry.uri === root.toString(),
+  );
+  if (binding) return { root, home: binding.home };
 }
 
 // The home whose configuration folder this is, or has this file in it. Only
@@ -188,10 +174,4 @@ export function configurationRoot(context: ExtensionContext, remote: Remote) {
   // It is known right away, also while VS Code is still writing it down.
   void keepFolder(context, { home: remote.home, root }).catch(() => undefined);
   return root;
-}
-
-export function unavailable() {
-  return FileSystemError.Unavailable(
-    t("Reconnect to the home that owns this workspace."),
-  );
 }

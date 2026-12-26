@@ -1,6 +1,6 @@
+import { documentReference } from "../drafts/kinds.ts";
 import type { TabAddress } from "../drafts/restore.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import { filePath } from "../workspace/workspace-model.ts";
 import type { SearchFile } from "./home-search.ts";
 
 function searchable({ ref, key }: TabAddress) {
@@ -14,13 +14,10 @@ function searchable({ ref, key }: TabAddress) {
   // Until creation, the ID is only a display label. Reopen by local identity.
   if (key.startsWith("new:"))
     return ["automation", "script", "dashboard"].includes(ref.kind);
-  try {
-    filePath(ref);
-    return ref.kind !== "dashboard" || key === ref.id;
-  } catch {
-    // An address that no file can have.
-    return false;
-  }
+
+  return (
+    !!documentReference(ref) && (ref.kind !== "dashboard" || key === ref.id)
+  );
 }
 
 export async function recoveredFiles(

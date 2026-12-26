@@ -26,7 +26,7 @@ export function registerSidebar(
   {
     context,
     home: { current, away, data },
-    files: { lookup, mounted },
+    files: { lookup },
     projects,
     linked,
     recent,
@@ -90,7 +90,6 @@ export function registerSidebar(
     const lost = away();
     updateTree(current(), data()?.icons, lost);
     updateRuns(lost);
-    mounted.update(current());
   }
 
   const follower: HomeFollower = {

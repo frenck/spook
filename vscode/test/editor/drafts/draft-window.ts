@@ -23,7 +23,6 @@ const { draftEdits } =
 export const home = "https://house.example/";
 
 commands.executeCommand = () => {};
-languages.registerWorkspaceSymbolProvider = () => {};
 languages.setTextDocumentLanguage = async (doc: unknown) => doc;
 
 const say = async (message: string) => void window.messages.push(message);

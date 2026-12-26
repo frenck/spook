@@ -30,7 +30,6 @@ const standIns = {
   accountGuard(_, { hasDrafts }) {
     session.hasDrafts = hasDrafts;
   },
-  configurationScheme: "spook-config",
   connectionController: (_context, _host, _folder, display) => ({
     session,
     async select(_, options) {

@@ -9,8 +9,15 @@ import { fakeMemento } from "../../storage.ts";
 
 const { workspace, Uri: MockUri } = fakeVscode();
 
-const { configurationHome, configurationRoot, mountedFolder, workspaceLabel } =
-  await import("../../../src/editor/workspace/home-workspace.ts");
+const {
+  configurationHome,
+  configurationRoot,
+  joinFolders,
+  mountedFolder,
+  mountedHome,
+  workspaceHome,
+  workspaceLabel,
+} = await import("../../../src/editor/workspace/home-workspace.ts");
 
 const house = "https://house.example/";
 const cabin = "https://cabin.example/";
@@ -76,6 +83,54 @@ test("an address from somewhere else never picks a home", () => {
   ])
     assert.equal(configurationHome(context, uri), undefined);
   assert.equal(configurationHome(computer(), root), undefined);
+});
+
+test("a window with only the configuration folder of a home is for that home", (t) => {
+  const context = computer();
+  const root = configurationRoot(context, remote(house));
+  t.after(() => {
+    delete workspace.workspaceFile;
+    workspace.workspaceFolders = undefined;
+  });
+  assert.equal(workspaceHome(context), undefined);
+  workspace.workspaceFolders = [{ uri: root }];
+  assert.deepEqual(workspaceHome(context), { root, home: house });
+
+  workspace.workspaceFolders = [{ uri: inside(root, "packages") }];
+  assert.equal(workspaceHome(context), undefined);
+  workspace.workspaceFolders = [{ uri: root }, { uri: root }];
+  assert.equal(workspaceHome(context), undefined);
+  workspace.workspaceFolders = [{ uri: root }];
+  workspace.workspaceFile = root;
+  assert.equal(workspaceHome(context), undefined);
+});
+
+test("the folder of drafts from an early version never picks a home", async (t) => {
+  const context = computer();
+  const root = MockUri.from({
+    scheme: "spook",
+    authority: "Canal House",
+    path: "/house.example",
+  });
+  const entry = { home: house, uri: root.toString(), label: "Canal House" };
+  const { globalState } = context;
+  await globalState.update("spook.workspaceRoots", [entry]);
+  workspace.workspaceFolders = [{ uri: root }];
+  t.after(() => (workspace.workspaceFolders = undefined));
+
+  assert.equal(workspaceHome(context), undefined);
+  assert.equal(mountedHome(context), undefined);
+  assert.equal(mountedFolder(context, house), undefined);
+  assert.equal(configurationHome(context, root), undefined);
+
+  // What is known of it stays, next to the configuration folder.
+  const added = configurationRoot(context, remote(house));
+  assert.equal(added.scheme, "spook-config");
+  await joinFolders(context, house, cabin);
+  assert.deepEqual(globalState.get<object[]>("spook.workspaceRoots")?.at(-1), {
+    ...entry,
+    home: cabin,
+  });
 });
 
 test("a home that got another name keeps the folder that is open", () => {

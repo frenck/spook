@@ -57,7 +57,8 @@ export function sameFolders(
   );
 }
 
-// What is linked to a home, without the folder of the home itself.
+// What is linked to a home. A draft can be called configuration.yaml too, so a
+// folder of drafts never counts.
 export function linkedFolders(linked: (folder: WorkspaceFolder) => boolean) {
   return (workspace.workspaceFolders ?? []).filter(
     (folder) => folder.uri.scheme !== "spook" && linked(folder),
