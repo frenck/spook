@@ -66,7 +66,7 @@ from ..const import DOMAIN, LOGGER
 from ..references.entity_renames import async_get_entity_renames
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
     from typing import Any
 
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
@@ -372,6 +372,93 @@ def async_get_exclusions(hass: HomeAssistant) -> Exclusions:
         exclusions = hass.data[DATA_EXCLUSIONS] = Exclusions(hass)
 
     return exclusions
+
+
+@callback
+def async_parent_device_id(hass: HomeAssistant, device_id: str) -> str | None:
+    """Return the device this one hangs off: its hub, or the device it is part of.
+
+    A device behind a hub that went is gone because the hub is. A part of a
+    device that went is gone because the device is.
+    """
+    device = dr.async_get(hass).async_get(device_id)
+    if device is None:
+        return None
+
+    if isinstance(device, dr.ChildDeviceEntry):
+        return device.parent_device_id
+
+    return device.via_device_id
+
+
+# One question, asked of many devices.
+# pylint: disable-next=too-few-public-methods
+class UnreachableKeptOut:
+    """Which devices that are not reachable Spook's list or label keeps out.
+
+    One rule for everything that reports a device that went: the unavailable
+    devices card, X-ray, and the Zigbee and Z-Wave check of the happiness.
+    Kept out is a device with every own entity of it excluded, or the
+    device, a device up its chain (its hub, or the device it is part of), or
+    the area of any of those. A hub that is off on purpose takes what is
+    behind it along, gone or not.
+
+    Made once for many devices: it reads the list and the label once.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Read what is excluded right now."""
+        self._hass = hass
+        self._exclusions = async_get_exclusions(hass)
+        self._label_id = async_label_id(hass)
+        self._listed_device_ids = async_get_settings(hass).excluded("device")
+
+    def _kept_out_itself(self, device: dr.DeviceEntry | dr.ChildDeviceEntry) -> bool:
+        """Return whether a device, or the area it is in, is excluded itself.
+
+        On Spook's own list, or carrying Spook's label.
+        """
+        if device.id in self._listed_device_ids or (
+            self._label_id is not None and self._label_id in device.labels
+        ):
+            return True
+
+        area_id = device.area_id
+        if area_id is None and isinstance(device, dr.ChildDeviceEntry):
+            parent = dr.async_get(self._hass).async_get(device.parent_device_id)
+            area_id = parent.area_id if parent is not None else None
+
+        # The list and the label on areas are worked out already.
+        return area_id is not None and self._exclusions.is_excluded("area", area_id)
+
+    @callback
+    def is_kept_out(self, device_id: str, entity_ids: Iterable[str]) -> bool:
+        """Return whether a device is kept out, judged by these own entities.
+
+        A device without entities is not kept out by them: nothing of it was
+        excluded.
+        """
+        entity_ids = list(entity_ids)
+        if entity_ids and all(
+            self._exclusions.is_excluded("entity", entity_id)
+            for entity_id in entity_ids
+        ):
+            return True
+
+        # Up the chain, whether those are gone or not: they are excluded
+        # either way.
+        device_registry = dr.async_get(self._hass)
+        visited: set[str] = set()
+        current: str | None = device_id
+        while current is not None and current not in visited:
+            visited.add(current)
+            if (device := device_registry.async_get(current)) is None:
+                break
+            if self._kept_out_itself(device):
+                return True
+            current = async_parent_device_id(self._hass, current)
+
+        return False
 
 
 async def async_make_the_label(

@@ -64,7 +64,7 @@ from ..happiness.sources.batteries import (
     async_judged_battery_devices,
 )
 from ..house.outside import async_outside
-from ..issues.exclusions import SIGNAL_EXCLUDED_CHANGED
+from ..issues.exclusions import SIGNAL_EXCLUDED_CHANGED, UnreachableKeptOut
 from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
@@ -750,6 +750,11 @@ def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -
     double socket. The device itself may only have a firmware update or a
     connectivity sensor, which can go unavailable while all is well: a part
     that reports says the thing it is in is reachable.
+
+    Nor is one that Spook's list or label keeps out, the same rule as the
+    unavailable devices card (`UnreachableKeptOut`). Skipping a device
+    means Spook does not report it, so it gets no mark and is no problem.
+    It is still drawn, where it is.
     """
     if device.disabled:
         return STATE_DISABLED
@@ -763,6 +768,10 @@ def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -
         for part_id in _parts_of(model, device.id)
         if not model.devices[part_id].disabled
     ):
+        return STATE_OK
+
+    # Only asked of a device that went, which is the rare one.
+    if UnreachableKeptOut(hass).is_kept_out(device.id, enabled):
         return STATE_OK
     return STATE_DEVICE_UNAVAILABLE
 
@@ -1697,7 +1706,7 @@ class Xray(KeptIndex[Model]):
         The registries, for the model. The states and Spook's battery level,
         for a device becoming reachable or not and a battery running low. The
         home batteries, which are never low, and what Spook's skip list or
-        label keeps out, which is no battery at all.
+        label keeps out, which is no battery at all and no device to report.
         The repairs, for what wants a look.
         And since when a device is not reachable, once that is known, and
         the real links of a device, once they changed.
@@ -1876,9 +1885,16 @@ class Xray(KeptIndex[Model]):
 
     @callback
     def _async_excluded_changed(self, changed: set[ExcludedKind]) -> None:
-        """Read the batteries again: one was skipped or labelled, or is back."""
+        """Read again what was skipped or labelled, or is back.
+
+        A battery is in the model, so that is read again. Whether a device
+        that went is kept out is read at every ask: only the tick goes.
+        """
         if "entity" in changed:
             self._async_batteries_changed()
+        elif changed & {"device", "area"}:
+            areas = () if (model := self._index) is None else model.devices_in
+            self._async_tick_about(CHANGED_STATES, areas)
 
     @callback
     def _async_unreachable_noted(self, device_ids: list[str]) -> None:

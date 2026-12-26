@@ -1633,6 +1633,54 @@ async def test_a_skipped_battery_leaves_x_ray_at_once(
     assert (await row())["battery_low"]
 
 
+async def test_a_skipped_device_that_went_is_not_marked_at_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test #3374: a device behind a hub with Spook's label is not unreachable.
+
+    The hub has no entities, so no entity is skipped with it: only the
+    device. X-ray still ticks, and the device is still drawn where it was.
+    The label off again, it is not reachable again.
+    """
+    await async_follow_exclusions(hass)
+    label_id = async_get_settings(hass).exclusion_label_id
+    assert label_id is not None
+    hub = _device(hass, "hue", "bridge")
+    lamp = _device(hass, "hue", "lamp", via_device_id=hub.id)
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", device_id=lamp.id
+    )
+    hass.states.async_set(light.entity_id, STATE_UNAVAILABLE)
+    xray = async_get_xray(hass)
+
+    async def lamp_and_count() -> tuple[str, int, list[str]]:
+        overview = async_overview(hass, await xray.async_index())
+        rows = {row["id"]: row for row in overview["devices"]}
+        return (
+            rows[lamp.id]["state"],
+            overview["counts"]["unavailable"],
+            overview["no_room"],
+        )
+
+    assert (await lamp_and_count())[:2] == (STATE_DEVICE_UNAVAILABLE, 1)
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    dr.async_get(hass).async_update_device(hub.id, labels={label_id})
+    await _pass(hass, freezer)
+
+    assert any("states" in changed for changed, _ in ticks)
+    state, count, no_room = await lamp_and_count()
+    assert (state, count) == (STATE_OK, 0)
+    assert lamp.id in no_room
+
+    dr.async_get(hass).async_update_device(hub.id, labels=set())
+    await _pass(hass, freezer)
+    assert (await lamp_and_count())[:2] == (STATE_DEVICE_UNAVAILABLE, 1)
+
+
 async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
     """Test a device in its twin's room says it is there, and why.
 
