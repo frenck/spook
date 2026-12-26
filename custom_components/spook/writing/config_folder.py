@@ -416,8 +416,11 @@ def unreadable(info: os.stat_result) -> Why | None:
     return Why.SECOND_NAME if info.st_nlink != 1 else None
 
 
-def open_file(stack: ExitStack, place: Place) -> int:
-    """Open a file to read, and be sure it is the one that was judged."""
+def open_file(stack: ExitStack, place: Place, *, may_change: bool = False) -> int:
+    """Open a file to read, and be sure it is the one that was judged.
+
+    A log gets lines all the time. That is still the same file.
+    """
     refuse_unreadable(place.there)
 
     # A pipe that took its place would make opening wait for a writer.
@@ -428,7 +431,10 @@ def open_file(stack: ExitStack, place: Place) -> int:
     )
     stack.callback(os.close, opened)
 
-    if marker_of(os.fstat(opened)) != marker_of(place.there):
+    now = os.fstat(opened)
+    refuse_unreadable(now)
+    same = identity if may_change else marker_of
+    if same(now) != same(place.there):
         raise FolderRefusedError(Reason.CHANGED)
 
     return opened

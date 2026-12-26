@@ -1038,6 +1038,28 @@
         "icon": "$(fold-up)"
       },
       {
+        "command": "spook.showInLog",
+        "title": "%command.spook.showInLog%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.fixLogEntry",
+        "title": "%command.spook.fixLogEntry%",
+        "category": "Spook",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "spook.reportLogEntry",
+        "title": "%command.spook.reportLogEntry%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.copyLogEntry",
+        "title": "%command.spook.copyLogEntry%",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
         "command": "spook.refreshRecentRuns",
         "title": "%command.spook.refreshRecentRuns%",
         "category": "Spook",
@@ -1988,6 +2010,22 @@
           "when": "spook.connected && resource in spook.logsWithEarlier"
         },
         {
+          "command": "spook.showInLog",
+          "when": "false"
+        },
+        {
+          "command": "spook.fixLogEntry",
+          "when": "false"
+        },
+        {
+          "command": "spook.reportLogEntry",
+          "when": "false"
+        },
+        {
+          "command": "spook.copyLogEntry",
+          "when": "false"
+        },
+        {
           "command": "spook.refreshRecentRuns",
           "when": "view.spook.recentRuns.visible && spook.connected"
         },
@@ -2637,6 +2675,21 @@
           "command": "spook.formatConfiguration",
           "when": "isWorkspaceTrusted && !editorReadonly && (resourceScheme == spook || spook.configurationFile)",
           "group": "1_modification"
+        },
+        {
+          "command": "spook.fixLogEntry",
+          "when": "isWorkspaceTrusted && !config.chat.disableAIFeatures && (resource in spook.homeAssistantLogs || resourceFilename =~ /^home-assistant.*\\.log(\\..+)?$/)",
+          "group": "spook@8"
+        },
+        {
+          "command": "spook.reportLogEntry",
+          "when": "isWorkspaceTrusted && spook.connected && (resource in spook.homeAssistantLogs || (resourceScheme == spook-config && resourcePath =~ /^\\/[^\\/]+\\/home-assistant\\.log$/))",
+          "group": "spook@9"
+        },
+        {
+          "command": "spook.copyLogEntry",
+          "when": "isWorkspaceTrusted && !(resourceScheme == spook-config && resourcePath =~ /^\\/[^\\/]+\\/home-assistant\\.log$/) && resourceFilename =~ /^home-assistant.*\\.log(\\..+)?$/",
+          "group": "spook@9"
         }
       ],
       "explorer/context": [
@@ -3093,6 +3146,11 @@
           "command": "spook.openReportedYaml",
           "when": "view == spook.diagnostics && spook.connected && spook.hasLinkedFolder && isWorkspaceTrusted && viewItem =~ /\\.yaml(\\.integration)?$/",
           "group": "1_diagnostics@1"
+        },
+        {
+          "command": "spook.showInLog",
+          "when": "view == spook.diagnostics && spook.connected && viewItem =~ /^spook\\.logEntry(\\.yaml)?(\\.integration)?$/",
+          "group": "1_diagnostics@2"
         },
         {
           "command": "spook.copyDiagnostic",
@@ -4143,6 +4201,12 @@
           "spook-yaml"
         ],
         "configuration": "./syntaxes/language-configuration.json"
+      },
+      {
+        "id": "log",
+        "filenamePatterns": [
+          "home-assistant*.log.*"
+        ]
       }
     ],
     "configurationDefaults": {
@@ -4183,7 +4247,7 @@
     "l10n:merge": "node script/catalogs.mjs merge",
     "l10n:extract": "node script/localization.mjs --extract",
     "l10n:check": "node script/localization.mjs",
-    "test": "node script/localization.mjs && tsc --noEmit && node --test \"test/**/*.test.ts\" \"test/themes/*.test.mjs\" \"test/activation/lazy.test.mjs\"",
+    "test": "node script/localization.mjs && tsc --noEmit && node --test --test-timeout=120000 \"test/**/*.test.ts\" \"test/themes/*.test.mjs\" \"test/activation/lazy.test.mjs\"",
     "test:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/edit.mjs",
     "test:lost-connection": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/lost-connection.mjs",
     "test:coexistence": "node test/activation/adoption/coexistence.mjs",

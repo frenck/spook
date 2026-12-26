@@ -9,11 +9,18 @@ import {
 
 import { t } from "../../i18n.ts";
 import { tellAway } from "../away-notice.ts";
+import type { Node } from "../diagnostics/diagnostics-tree.ts";
 import type { DiagnosticsView } from "../diagnostics/diagnostics-view.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
-import { type HomeLog, listLogs, type LogGroup } from "./home-logs.ts";
+import {
+  homeAssistantLog,
+  type HomeLog,
+  listLogs,
+  type LogGroup,
+} from "./home-logs.ts";
 import { LogDocuments } from "./log-documents.ts";
+import { lineOfError } from "./log-entry.ts";
 
 type Choice = QuickPickItem & { log?: HomeLog };
 
@@ -74,12 +81,40 @@ export function registerLogs(context: ExtensionContext, view: DiagnosticsView) {
     }
   }
 
+  // Goes to the line of an entry in Repairs and Logs.
+  async function showInLog(selected?: Node) {
+    const { remote, away, generation } = view;
+    const row = view.latest(selected)?.row;
+    if (away) return void tellAway(away);
+    if (!remote || row?.type !== "log") return;
+    try {
+      const logs = await takingItsTime(listLogs(remote));
+      if (generation !== view.generation) return;
+      const log = logs.find(({ source }) => source === homeAssistantLog);
+      if (!log || log.missing)
+        return void window.showInformationMessage(
+          log?.missing ?? t("Could not open this log."),
+        );
+
+      const found = await documents.show(log, (text) =>
+        lineOfError(text, row.item),
+      );
+      if (found === false)
+        void window.showInformationMessage(
+          t("This entry is not in the last lines of the log anymore."),
+        );
+    } catch (error) {
+      showFailure(error, t("Could not open this log."));
+    }
+  }
+
   // The button in a tab gives its address, the Command Palette does not.
   const addressOf = (uri?: Uri) => uri ?? window.activeTextEditor?.document.uri;
 
   context.subscriptions.push(
     documents,
     commands.registerCommand("spook.openLog", openLog),
+    commands.registerCommand("spook.showInLog", showInLog),
     commands.registerCommand("spook.refreshLog", (given?: Uri) => {
       const uri = addressOf(given);
       // Another way to get back what a tab showed before a restart.

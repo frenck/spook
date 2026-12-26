@@ -34,6 +34,7 @@ from custom_components.spook.writing.config_folder import (
     Reason,
     Why,
     database_rules,
+    open_file,
     open_folder,
 )
 from custom_components.spook.writing.config_folder_copying import copy
@@ -260,6 +261,93 @@ def test_read_parts(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     write(home / "long.txt", "ABCDEFGHIJ")
     assert refused(home, read_part, "long.txt", 4, marker) is Reason.CHANGED
+
+
+@pytest.mark.parametrize(
+    "name", ["home-assistant.log", "zigbee.log.12", "x.log.old", "x.log.fault"]
+)
+def test_read_growing_log(
+    home: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """A log gets lines while it is read, and comes as it was at the start."""
+    monkeypatch.setattr(config_folder_files, "CHUNK", 4)
+    log = home / name
+    write(log, "abcdefghij")
+    marker, size, text = do(home, read_part, log.name, 0, None)
+    while len(text) < size:
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write("more")
+        same, still, part = do(home, read_part, log.name, len(text), marker)
+        assert (same, still) == (marker, size)
+        text += part
+    assert text == b"abcdefghij"
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        # Longer, and not a log.
+        ("long.txt", "abcdefghijk"),
+        ("sensor.log.yaml", "abcdefghijk"),
+        ("home-assistant.log.old.txt", "abcdefghijk"),
+        # Not longer: somebody wrote in it.
+        ("home-assistant.log", "abcdEFGHIJ"),
+        ("home-assistant.log", "abcd"),
+        # Home Assistant started a new one, and that got longer.
+        ("home-assistant.log", "ABCDEFGHIJKLMN"),
+    ],
+)
+def test_read_not_the_same_log(
+    home: Path, monkeypatch: pytest.MonkeyPatch, name: str, text: str
+) -> None:
+    """Two halves of two versions never become one file."""
+    monkeypatch.setattr(config_folder_files, "CHUNK", 4)
+    write(home / name, "abcdefghij")
+    marker, *_ = do(home, read_part, name, 0, None)
+    with (home / name).open("r+", encoding="utf-8") as stream:
+        stream.write(text)
+        stream.truncate()
+    assert refused(home, read_part, name, 4, marker) is Reason.CHANGED
+
+
+def test_read_log_with_a_line_in_between(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A line that comes in while the log is opened is no other log either."""
+
+    def later(*args: Any, **kwargs: Any) -> int:
+        """Write a line right before the file is opened."""
+        for name in ("home-assistant.log", "long.txt"):
+            with (home / name).open("a", encoding="utf-8") as stream:
+                stream.write("more")
+        return open_file(*args, **kwargs)
+
+    write(home / "home-assistant.log", "abc")
+    write(home / "long.txt", "abc")
+    monkeypatch.setattr(config_folder_files, "open_file", later)
+    assert do(home, read_part, "home-assistant.log", 0, None)[2] == b"abcmore"
+    with pytest.raises(FolderRefusedError, match="changed"):
+        do(home, read_part, "long.txt", 0, None)
+
+    # The line that makes it too long can be that one.
+    monkeypatch.setattr(config_folder_files, "MAX_FILE", 12)
+    with pytest.raises(FolderRefusedError) as caught:
+        do(home, read_part, "home-assistant.log", 0, None)
+    assert caught.value.reason is Reason.TOO_LARGE
+
+
+def test_read_replaced_log(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another file under the name of the log is another log, whatever is in it."""
+    monkeypatch.setattr(config_folder_files, "CHUNK", 4)
+    log = home / "home-assistant.log"
+    write(log, "abcdefghij")
+    marker, *_ = do(home, read_part, log.name, 0, None)
+    log.rename(home / "home-assistant.log.1")
+    write(log, "abcdefghijklmn")
+    assert refused(home, read_part, log.name, 4, marker) is Reason.CHANGED
+
+    for made_up in ("", "x", "1.2.3.4", "1.z.3.4.5", marker[:-1]):
+        assert refused(home, read_part, log.name, 4, made_up) is Reason.CHANGED
 
 
 @pytest.mark.parametrize("path", CLOSED_FILES)

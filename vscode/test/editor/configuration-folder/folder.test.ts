@@ -149,17 +149,35 @@ test("reads a file of many parts as one, and never two halves of two versions", 
   const { provider, at } = openWindow(server);
   assert.equal(text(await provider.readFile(at("home-assistant.log"))), large);
 
-  // The log grows between the first part and the second.
-  let grows = true;
+  // Home Assistant starts a new log between the first part and the second.
+  let restarts = true;
   server.state.before = (command, { files }) => {
-    if (command !== "read" || !files[0].offset || !grows) return;
-    grows = false;
+    if (command !== "read" || !files[0].offset || !restarts) return;
+    restarts = false;
     server.put("home-assistant.log", large.replaceAll("x", "y"));
   };
   assert.equal(
     text(await provider.readFile(at("home-assistant.log"))),
     large.replaceAll("x", "y"),
   );
+});
+
+test("a log that gets lines all the time opens in one go, as it was at the start", async () => {
+  const large = "x".repeat(2 * part + 10);
+  const server = fakeHome({ "home-assistant.log": large, "a.txt": large });
+  const { provider, at } = openWindow(server);
+  await settle();
+  server.state.before = (command, { files }) => {
+    if (command !== "read" || !files[0].offset) return;
+    const { path } = files[0];
+    server.put(path, server.text(path) + "another line\n");
+  };
+
+  const before = server.sent("read").length;
+  assert.equal(text(await provider.readFile(at("home-assistant.log"))), large);
+  assert.equal(server.sent("read").length - before, 3);
+  // Another file is never put together from two versions.
+  await assert.rejects(provider.readFile(at("a.txt")));
 });
 
 test("what the home keeps closed has a lock and the reason, and is asked for never", async () => {
@@ -614,11 +632,13 @@ test("the first time says who else gets to these files, and never again", async 
   assert.deepEqual(openWindow(server, { bound, first: true }).messages(), []);
 });
 
-test("a change outside VS Code shows when somebody comes back to the window", async () => {
+test("a change outside VS Code shows when somebody comes back to the window", async (t) => {
   const server = fakeHome({ "a.yaml": "a: 1\n", "b.yaml": "b: 1\n" });
   const view = openWindow(server);
   await view.provider.readDirectory(view.root);
   const watching = view.provider.watch(view.root, { recursive: true });
+  // Also when it fails: a window that keeps looking keeps the test alive.
+  t.after(() => watching.dispose());
   view.focus(false);
   await settle();
   const quiet = server.requests.length;
@@ -642,7 +662,6 @@ test("a change outside VS Code shows when somebody comes back to the window", as
       ["c.yaml", FileChangeType.Created],
     ],
   );
-  watching.dispose();
 });
 
 test("a window without trust gets nothing", async () => {

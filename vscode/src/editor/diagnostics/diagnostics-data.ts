@@ -79,15 +79,23 @@ export async function loadRepairs(
   }
 }
 
+// What went wrong, with where it comes from. The home says which integrations
+// it has while the list can still be on its way.
+export async function entriesOf(client: Client, list: unknown) {
+  const ask = integrationsOf(client);
+  const items = parseLogs(await list);
+  if (!items) return;
+
+  const named = items.flatMap(({ clues }) => [...clues.named.keys()]);
+  return placeLogs(items, await ask(named));
+}
+
 export async function loadLogs(client: Client): Promise<Section<LogEntry>> {
   try {
     const answer = client.request<unknown>("system_log/list");
-    const ask = integrationsOf(client);
-    const items = parseLogs(await answer);
+    const items = await entriesOf(client, answer);
     if (!items) return unavailable(t("Logs"), { code: "invalid_response" });
-
-    const named = items.flatMap(({ clues }) => [...clues.named.keys()]);
-    return { status: "ready", items: placeLogs(items, await ask(named)) };
+    return { status: "ready", items };
   } catch (error) {
     return unavailable(t("Logs"), error);
   }

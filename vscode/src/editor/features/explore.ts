@@ -9,6 +9,8 @@ import { inspectAttributes } from "../explore/inspection/inspector.ts";
 import { revealEvidence } from "../explore/xray/reveal.ts";
 import { attributeTarget } from "../hover/attribute-link.ts";
 import type { HomeFollower } from "../live-home.ts";
+import { registerLogNavigation } from "../logs/log-navigation.ts";
+import { entityLocator } from "../navigation/entities/locate.ts";
 import { entityNavigation } from "../navigation/entities/navigation.ts";
 import { registerEntitySummary } from "../navigation/entities/summary.ts";
 import { registerSceneRoom } from "../scenes/register.ts";
@@ -162,6 +164,14 @@ export function registerExplore(
   context.subscriptions.push(
     definitions.provider,
     usedBy,
+    ...registerLogNavigation({
+      current,
+      data,
+      linked: linked.linked,
+      fileOf: folders.fileOf,
+      origin: diagnostics.logOrigin,
+      locate: entityLocator({ api, files, definitions, summary }),
+    }),
     commands.registerCommand(
       "spook.inspectHoverAttributes",
       async (handle: unknown) => {

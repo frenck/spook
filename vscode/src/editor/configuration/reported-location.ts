@@ -1,7 +1,7 @@
 import {
   FileType,
   Range,
-  Uri,
+  type Uri,
   window,
   workspace,
   type WorkspaceFolder,
@@ -12,6 +12,7 @@ import { t } from "../../i18n.ts";
 import type { YamlLocation } from "../diagnostics/locations.ts";
 import { openDocument } from "../open-document.ts";
 import { resolvePath } from "./paths.ts";
+import { isRegularFile } from "./regular-file.ts";
 import { configurationYaml } from "./sections.ts";
 import {
   type ConfigurationProjects,
@@ -125,16 +126,9 @@ export async function openReportedLocation(
   if (!owns()) return unavailable();
   try {
     // A cached include can have been replaced by a symlink since the scan.
-    let target = folder.uri;
-    for (const part of path.split("/")) {
-      const { type } = await workspace.fs.stat(target);
-      if (!fresh()) return;
-      if (type !== FileType.Directory) return unavailable();
-      target = Uri.joinPath(target, part);
-    }
-    const { type } = await workspace.fs.stat(uri);
+    const isFile = await isRegularFile(folder, path, fresh);
     if (!fresh()) return;
-    if (type !== FileType.File || !owns()) return unavailable();
+    if (!isFile || !owns()) return unavailable();
     await show(uri, () => fresh() && owns());
   } catch {
     if (fresh()) unavailable();

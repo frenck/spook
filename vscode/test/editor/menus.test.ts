@@ -684,6 +684,48 @@ test("a recorded run keeps both comparisons in the menu of its toolbar", () => {
   }
 });
 
+test("an error in a log has a menu, for as far as somebody knows whose log it is", () => {
+  const shown = (context: Record<string, unknown>) =>
+    ["fixLogEntry", "reportLogEntry", "copyLogEntry"].filter((command) =>
+      offers("editor/context", command, {
+        isWorkspaceTrusted: true,
+        "spook.connected": true,
+        "spook.homeAssistantLogs": ["spook-log://a/Log.log"],
+        ...context,
+      }),
+    );
+  const tab = { resourceScheme: "spook-log", resourceFilename: "Log.log" };
+  const own = { ...tab, resource: "spook-log://a/Log.log" };
+  assert.deepEqual(shown(own), ["fixLogEntry", "reportLogEntry"]);
+  assert.deepEqual(shown({ ...tab, resource: "spook-log://app/Log.log" }), []);
+  assert.deepEqual(shown({ ...own, isWorkspaceTrusted: false }), []);
+  assert.deepEqual(shown({ ...own, "config.chat.disableAIFeatures": true }), [
+    "reportLogEntry",
+  ]);
+
+  const file = (scheme: string, name: string, folder = "/House") => ({
+    resourceScheme: scheme,
+    resource: `${scheme}:${folder}/${name}`,
+    resourceFilename: name,
+    resourcePath: `${folder}/${name}`,
+  });
+  const log = "home-assistant.log";
+  assert.deepEqual(shown(file("spook-config", log)), [
+    "fixLogEntry",
+    "reportLogEntry",
+  ]);
+  for (const older of [
+    file("spook-config", log + ".1"),
+    file("spook-config", log, "/House/backup"),
+    file("file", log),
+    file("file", log + ".old"),
+    file("file", "home-assistant-monday.log"),
+  ])
+    assert.deepEqual(shown(older), ["fixLogEntry", "copyLogEntry"]);
+  assert.deepEqual(shown(file("file", "configuration.yaml")), []);
+  assert.deepEqual(shown(file("file", "other.log")), []);
+});
+
 test("the practice hallway offers its live checks, and nothing for Copilot", () => {
   const practice = {
     resourceScheme: "spook-practice",

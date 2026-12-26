@@ -1,8 +1,10 @@
-import { commands, env, type ExtensionContext, window } from "vscode";
+import { commands, env, type ExtensionContext, type Uri, window } from "vscode";
 
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { registerLogActions } from "../logs/log-actions.ts";
+import { logOrigin } from "../logs/log-origin.ts";
 import { registerLogs } from "../logs/open-log.ts";
 import { explain } from "./chat.ts";
 import { detailPanel, type OpenDocument } from "./detail-panel.ts";
@@ -41,6 +43,8 @@ export function registerDiagnostics(
   const links = new DiagnosticLinks(view, openLocation);
   const detail = detailPanel(view, links, openDocument);
   const logs = registerLogs(context, view);
+  const origin = (uri: Uri) => logOrigin(context, logs, uri, view.remote);
+  registerLogActions(context, view, origin, detail.show);
 
   async function refresh() {
     if (view.away) return commands.executeCommand("spook.tryAgain");
@@ -88,5 +92,6 @@ export function registerDiagnostics(
   return {
     update: (remote?: Remote, lost?: Away) => view.update(remote, lost),
     showLogs: (remote: Remote) => view.showLogs(remote),
+    logOrigin: origin,
   };
 }

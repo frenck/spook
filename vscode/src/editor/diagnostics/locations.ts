@@ -52,6 +52,23 @@ export function yamlLocations(
   return locations;
 }
 
+// The mark at one place in a line, up to and including its column.
+export function yamlMarkAt(text: string, offset: number) {
+  for (const match of text.matchAll(mark)) {
+    const [whole, bare, , quoted, line] = match;
+    const start = match.index + whole.length - whole.trimStart().length;
+    const after = match.index + whole.length;
+    const column = /^, column ([1-9]\d{0,6})/.exec(text.slice(after));
+    const end = after + (column?.[0].length ?? 0);
+    if (offset < start || offset > end) continue;
+
+    const location = yamlLocation(bare ?? quoted, line);
+    return (
+      location && { location, column: Number(column?.[1] ?? 1), start, end }
+    );
+  }
+}
+
 // Check both the translation template and its rendered text. A device
 // name, error message or URL supplied at runtime must not inject a target.
 // Allow bare configuration.yaml, otherwise require an entire inline code

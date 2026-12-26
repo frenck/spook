@@ -4,6 +4,9 @@ import { mapping, mappings } from "../../protocol/values.ts";
 import { clip, withoutHidden } from "../diagnostics/redaction.ts";
 import { requireSpook } from "../too-old.ts";
 
+// The log of Home Assistant itself, not of an app or the system around it.
+export const homeAssistantLog = "core";
+
 // The words of Home Assistant itself for its own logs, by what Spook calls
 // them. The last three belong to the system, and few people ever need them.
 const systemLogs: Record<string, string> = {
@@ -45,7 +48,7 @@ function reasonText(reason: unknown) {
 }
 
 function groupOf(source: string): LogGroup {
-  if (source === "core") return "home";
+  if (source === homeAssistantLog) return "home";
   if (source === "apps" || source.startsWith("app:")) return "apps";
   return rarelyNeeded.has(source) ? "rare" : "system";
 }

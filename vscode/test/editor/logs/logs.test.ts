@@ -68,8 +68,8 @@ function fakeDocument(uri: Uri, text: string) {
       return this.text.split("\n").length;
     },
     lineAt(line: number) {
-      const { length } = this.text.split("\n")[line];
-      return { range: new vscode.Range(line, 0, line, length) };
+      const text = this.text.split("\n")[line];
+      return { text, range: new vscode.Range(line, 0, line, text.length) };
     },
     getText() {
       throw new Error("Nothing asks a tab for the whole log.");
@@ -89,6 +89,9 @@ function host(context: TestContext) {
   const messages: string[] = [];
   const contexts = new Map<string, unknown>();
   const editors: FakeEditor[] = [];
+  const asked: string[] = [];
+  const copied: string[] = [];
+  const page = { html: "", receive: (_: unknown): unknown => undefined };
   const closed = new EventEmitter();
   const edited = new EventEmitter();
   const picked: { wanted?: string; choices: Choice[] } = { choices: [] };
@@ -160,8 +163,24 @@ function host(context: TestContext) {
     value: unknown,
   ) => {
     if (id === "setContext") contexts.set(key, value);
+    if (id === "workbench.action.chat.open")
+      asked.push((key as unknown as { query: string }).query);
   };
   vscode.env.language = "en";
+  vscode.env.clipboard = {
+    writeText: async (text: string) => void copied.push(text),
+  };
+  vscode.window.setStatusBarMessage = () => ({ dispose() {} });
+  vscode.window.createWebviewPanel = () => ({
+    webview: Object.assign(page, {
+      onDidReceiveMessage: (listener: typeof page.receive) =>
+        (page.receive = listener),
+    }),
+    reveal() {},
+    onDidDispose() {},
+    dispose: () => (page.html = ""),
+  });
+  vscode.workspace.isTrusted = true;
 
   const remote = (name = "one", capabilities = ["editor.logs"]) =>
     fakeRemote({
@@ -193,8 +212,24 @@ function host(context: TestContext) {
     messages,
     editors,
     picked,
+    questions: asked,
+    copied,
+    page,
     children,
     describe,
+    // The rows of what went wrong.
+    async errors() {
+      const roots = await children();
+      const group = roots.find((node) => describe(node).id === "logs");
+      return children(group);
+    },
+    // Somebody opens a file and puts the cursor on a line of it.
+    openFile(text: string, line = 0) {
+      const uri = vscode.Uri.file("/downloads/home-assistant.log");
+      const editor = new FakeEditor(fakeDocument(uri, text));
+      editor.selection = new Selection(line, 0, line, 0);
+      vscode.window.activeTextEditor = editor;
+    },
     provider: () => provider,
     asked: (type: string) =>
       requests.filter((request) => request.type === "spook/editor/" + type),
@@ -224,6 +259,7 @@ function host(context: TestContext) {
     },
     text: (editor = editors[0]) => editor.document.text,
     earlier: () => contexts.get("spook.logsWithEarlier"),
+    withErrors: () => contexts.get("spook.homeAssistantLogs"),
     restored: (uri: Uri) => content.provideTextDocumentContent(uri),
     close(editor: FakeEditor, isClosed = true) {
       editor.document.isClosed = isClosed;
@@ -697,4 +733,219 @@ test("names and reasons are in the language of the editor", async (context) => {
     await h.select("Host");
     assert.equal(h.messages.pop(), message);
   }
+});
+
+const traceback = `Traceback (most recent call last):
+  File "/usr/src/homeassistant/homeassistant/components/hue/light.py", line 7, in setup
+    raise KeyError(name)
+KeyError: 'hall'`;
+const hue = "homeassistant.components.hue";
+const written = (message: string, clock = "10:00:00", level = "ERROR") =>
+  `2026-12-26 ${clock}.000+01:00 ${level} (MainThread) [${hue}] ${message}`;
+const failed = {
+  name: hue,
+  message: ["Login failed for token=abcdef0123456789", "Older words"],
+  level: "ERROR",
+  source: ["components/hue/light.py", 7],
+  timestamp: 1_782_464_400,
+  first_occurred: 1_782_460_000,
+  exception: traceback,
+  count: 12,
+};
+const manifest = { domain: "hue", name: "Philips Hue", is_built_in: true };
+
+async function withError(context: TestContext, text: string, earlier = text) {
+  const h = host(context);
+  h.answers.set("system_log/list", () => [failed]);
+  h.answers.set("manifest/list", () => [manifest]);
+  h.answers.set("spook/editor/log_read", (asked) => ({
+    text: asked.earlier ? earlier : text,
+    more: !asked.earlier && earlier !== text,
+  }));
+  h.update(h.remote());
+  await h.show(true);
+  return h;
+}
+
+const happened = written(failed.message[0]) + "\n" + traceback;
+
+test("Show in Log goes to the last time that it happened", async (context) => {
+  const other = [
+    written("Another error"),
+    written(failed.message[0]),
+    "KeyError without a traceback",
+    written(failed.message[0], "10:00:00", "WARNING"),
+    numbered(0, 30),
+  ].join("\n");
+  const h = await withError(
+    context,
+    [happened, "between", happened, other].join("\n"),
+  );
+  const [row] = await h.errors();
+  assert.equal(h.describe(row).contextValue, "spook.logEntry.integration");
+  await h.command("spook.showInLog", row);
+  // The entry of five lines, one in between, and then the last one.
+  assert.equal(h.editors[0].selection.active.line, 6);
+  assert.ok(h.editors[0].topLine.includes("Login failed for token=[redacted]"));
+  assert.equal(h.asked("log_read").length, 1);
+  assert.deepEqual(h.messages, []);
+});
+
+test("Show in Log looks in the earlier lines once, and says when it is gone", async (context) => {
+  const recent = numbered(500, 540);
+  const h = await withError(context, recent, happened + "\n" + recent);
+  const [row] = await h.errors();
+  await h.command("spook.showInLog", row);
+  assert.equal(h.editors[0].selection.active.line, 0);
+  assert.equal(h.asked("log_read").length, 2);
+  assert.deepEqual(h.messages, []);
+
+  const gone = await withError(context, recent, numbered(0, 540));
+  await gone.command("spook.showInLog", (await gone.errors())[0]);
+  assert.equal(gone.asked("log_read").length, 2);
+  assert.equal(gone.editors[0].selection.active.line, 539);
+  assert.deepEqual(gone.messages, [
+    "This entry is not in the last lines of the log anymore.",
+  ]);
+
+  // A home that writes no log has nothing to show.
+  const reason = { source: "core", missing: "disabled" };
+  gone.answers.set("spook/editor/log_list", () => ({ logs: [reason] }));
+  await gone.command("spook.showInLog", (await gone.errors())[0]);
+  assert.match(gone.messages.at(-1)!, /does not write a log file/);
+});
+
+test("Report… has the page of the entry, also when that left the list", async (context) => {
+  const h = await withError(context, "start\n" + happened);
+  await h.select("Home Assistant");
+  const [editor] = h.editors;
+  assert.deepEqual(h.withErrors(), [editor.document.uri.toString()]);
+  await h.select("Host");
+  assert.deepEqual(h.withErrors(), [editor.document.uri.toString()]);
+
+  // Somewhere in the traceback.
+  editor.selection = new Selection(3, 0, 3, 0);
+  vscode.window.activeTextEditor = editor;
+  await h.command("spook.reportLogEntry");
+  const listed = h.page.html;
+  assert.match(listed, /Login failed for token=\[redacted\]/);
+  assert.match(listed, /Philips Hue/);
+  assert.match(listed, /12/);
+  const version = () => Number(/version:(\d+)/.exec(h.page.html)?.[1]);
+
+  h.answers.set("system_log/list", () => []);
+  await h.command("spook.refreshDiagnostics");
+  await h.command("spook.reportLogEntry");
+  assert.match(h.page.html, /Login failed for token=\[redacted\]/);
+  assert.match(h.page.html, /Philips Hue/);
+  // It is in no list, and its page works all the same.
+  await h.page.receive({ version: version(), action: "clipboard" });
+  await h.command("spook.refreshDiagnostics");
+  await h.page.receive({ version: version(), action: "clipboard" });
+  assert.equal(h.copied.length, 2);
+  assert.match(h.copied[0], /^Home Assistant: /);
+  assert.deepEqual(h.messages, ["Report copied.", "Report copied."]);
+
+  await h.page.receive({ version: version(), action: "report" });
+  assert.match(h.page.html, /Login failed/);
+  h.update(h.remote("two"));
+  assert.equal(h.page.html, "");
+});
+
+test("Report… takes the entry that was raised here, and none when two can be it", async (context) => {
+  const h = await withError(context, happened);
+  const elsewhere = {
+    ...failed,
+    exception: traceback.replace("line 7", "line 9"),
+    count: 34,
+  };
+  h.answers.set("system_log/list", () => [elsewhere, failed]);
+  await h.select("Home Assistant");
+  await h.command("spook.reportLogEntry");
+  assert.match(h.page.html, /\b12\b/);
+  assert.doesNotMatch(h.page.html, /\b34\b/);
+
+  // The same words from two places, and a log that does not say which.
+  h.answers.set("spook/editor/log_read", () => ({
+    text: written("Timeout"),
+    more: false,
+  }));
+  h.answers.set("system_log/list", () =>
+    [56, 78].map((count) => ({
+      ...failed,
+      message: ["Timeout"],
+      exception: "",
+      source: ["components/hue/light.py", count],
+      count,
+    })),
+  );
+  await h.select("Home Assistant");
+  await h.command("spook.reportLogEntry");
+  assert.match(h.page.html, /Timeout/);
+  assert.doesNotMatch(h.page.html, /\b(?:56|78)\b/);
+});
+
+test("Report… shows nothing for a tab that closed while it waited, only for that", async (context) => {
+  for (const closed of [false, true]) {
+    const h = await withError(context, happened);
+    await h.select("Home Assistant");
+    h.answers.set("system_log/list", () => {
+      const document: any = h.editors[0].document;
+      document.version++;
+      document.isClosed = closed;
+      return [failed];
+    });
+    await h.command("spook.reportLogEntry");
+    assert.equal(h.page.html === "", closed);
+  }
+});
+
+test("Fix with Copilot… gets the entry at the cursor, without what is private", async (context) => {
+  const h = await withError(context, happened);
+  await h.select("Home Assistant");
+  await h.command("spook.fixLogEntry");
+  const [question] = h.questions;
+  assert.match(question, /Philips Hue/);
+  assert.match(question, /KeyError/);
+  assert.doesNotMatch(question, /abcdef0123456789/);
+});
+
+test("a file on disk is of an unknown version, and nothing private leaves it", async (context) => {
+  const h = await withError(context, "");
+  const lines = [
+    written("Started", "09:00:00", "INFO"),
+    written("Login failed for token=abcdef0123456789 at 192.168.1.20"),
+    ...traceback.split("\n"),
+  ];
+  h.openFile(lines.join("\n"), 4);
+  await h.command("spook.fixLogEntry");
+  await h.command("spook.copyLogEntry");
+  for (const text of [...h.questions, ...h.copied]) {
+    assert.match(text, /Home Assistant: unknown/);
+    assert.match(text, /KeyError/);
+    assert.doesNotMatch(text, /abcdef0123456789|192\.168/);
+  }
+  assert.deepEqual([h.questions.length, h.copied.length], [1, 1]);
+  await h.command("spook.reportLogEntry");
+  assert.equal(h.page.html, "");
+  assert.match(h.messages.pop()!, /^Connect to the home/);
+
+  // Not an error, and not a log.
+  for (const [text, line] of [
+    [lines.join("\n"), 0],
+    ["something else\nTraceback", 1],
+  ] as const) {
+    h.openFile(text, line);
+    await h.command("spook.fixLogEntry");
+    assert.equal(
+      h.messages.pop(),
+      "There is no error or warning of Home Assistant here.",
+    );
+  }
+  assert.equal(h.questions.length, 1);
+
+  vscode.workspace.isTrusted = false;
+  h.openFile(lines.join("\n"), 4);
+  await h.command("spook.copyLogEntry");
+  assert.equal(h.copied.length, 1);
 });

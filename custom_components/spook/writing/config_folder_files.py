@@ -11,6 +11,7 @@ from contextlib import ExitStack
 from hashlib import file_digest, sha256
 from heapq import nsmallest
 import os
+import re
 from typing import TYPE_CHECKING, Any, Final
 
 from .config_folder import (
@@ -43,6 +44,9 @@ CHUNK: Final = 512 * 1024
 #: A folder with more than this shows the first ones, and says so.
 MAX_LISTED: Final = 20_000
 NEW_FOLDER: Final = 0o755
+#: Files that get lines while VS Code reads them, also under the name they get
+#: once a new one starts.
+_LOG: Final = re.compile(r".+\.log(\.(\d+|old|fault))?")
 
 
 def list_folder(
@@ -201,18 +205,58 @@ def read_part(
     """
     with ExitStack() as stack:
         place = folder.place(stack, path)
-        opened = open_file(stack, place)
-        now = marker_of(place.there)
+        is_log = _LOG.fullmatch(place.name) is not None
+        opened = open_file(stack, place, may_change=is_log)
+        # A log can be larger by now than when it was looked at.
+        there = os.fstat(opened)
+        if there.st_size > MAX_FILE:
+            raise FolderRefusedError(Reason.TOO_LARGE)
+        if is_log:
+            return _read_part_of_log(opened, there, offset, marker)
+
+        now = marker_of(there)
         if marker is not None and marker != now:
             raise FolderRefusedError(Reason.CHANGED)
-        if place.there.st_size > MAX_FILE:
-            raise FolderRefusedError(Reason.TOO_LARGE)
 
         part = os.pread(opened, CHUNK, offset)
         if marker_of(os.fstat(opened)) != now:
             raise FolderRefusedError(Reason.CHANGED)
 
-        return now, place.there.st_size, part
+        return now, there.st_size, part
+
+
+def _read_part_of_log(
+    opened: int, before: os.stat_result, offset: int, marker: str | None
+) -> tuple[str, int, bytes]:
+    """Read one part of a log, as it was when VS Code asked for the first part.
+
+    It may have become longer since, as long as it still starts the same.
+    """
+    part = os.pread(opened, CHUNK, offset)
+    start = os.pread(opened, CHUNK, 0) if offset else part
+    if marker is None:
+        marker = f"{marker_of(before)}.{_hash_of_start(start, before.st_size)}"
+
+    seen, _, digest = marker.rpartition(".")
+    try:
+        inode, size, *_ = (int(number, 16) for number in seen.split("."))
+    except ValueError:
+        raise FolderRefusedError(Reason.CHANGED) from None
+
+    now = os.fstat(opened)
+    if seen != marker_of(now) and not (
+        inode == now.st_ino
+        and now.st_size > size
+        and digest == _hash_of_start(start, size)
+    ):
+        raise FolderRefusedError(Reason.CHANGED)
+
+    return marker, size, part[: max(size - offset, 0)]
+
+
+def _hash_of_start(start: bytes, size: int) -> str:
+    """Return the hash of how a log starts, without the lines that came since."""
+    return sha256(start[:size]).hexdigest()[:32]
 
 
 def marker_of_text(folder: ConfigFolder, path: str, digest: str) -> str:

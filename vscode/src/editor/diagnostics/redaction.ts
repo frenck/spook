@@ -131,10 +131,13 @@ function maskValue(whole: string, name: string, value: string) {
 // The most that is looked at. What comes after it is not in the result.
 export const redactedLength = 100_000;
 
+// Home Assistant can write its log with colors, for a terminal.
+export function withoutColors(text: string) {
+  return text.replace(escapes, "");
+}
+
 export function redact(text: string) {
-  return text
-    .slice(0, redactedLength)
-    .replace(escapes, "")
+  return withoutColors(text.slice(0, redactedLength))
     .replace(control, "")
     .replace(cookieHeader, "$1" + redacted)
     .replace(urlPattern, (match) => {

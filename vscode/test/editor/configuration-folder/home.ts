@@ -54,6 +54,8 @@ export function fakeHome(
   // Deleted a moment ago, for when the file that replaces it does not arrive. By
   // the name each has until then.
   const kept = new Map<string, Kept>();
+  // What a log was when its first part was read.
+  const readLogs = new Map<string, Buffer>();
   const requests: { command: string; fields: Request }[] = [];
   let version = 0;
   let key = 0;
@@ -162,7 +164,16 @@ export function fakeHome(
     if (closedAt(path)) return no("closed", closedAt(path));
     const file = files.get(path);
     if (!file) return no(folders.has(path) ? "not_a_file" : "missing");
+    // A log may get longer while it is read, as long as it starts the same.
+    const log = /\.log(\.[^.]+)?$/.test(path) && readLogs.get(known);
+    if (log && file.data.length > log.length && file.data.indexOf(log) === 0)
+      return {
+        marker: known,
+        size: log.length,
+        data: log.subarray(offset, offset + part).toString("base64"),
+      };
     if (known && known !== marker(path)) return no("changed");
+    readLogs.set(marker(path), file.data);
     return {
       marker: marker(path),
       size: file.data.length,

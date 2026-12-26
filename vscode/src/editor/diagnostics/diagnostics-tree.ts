@@ -105,6 +105,13 @@ export function rowIntegration(row: Row) {
 type Look = { filters: Filters; grouping: RepairGrouping; now: number };
 type MakeNode = (value: Omit<Node, "generation">) => Node;
 
+function nodeMaker(generation: number): MakeNode {
+  return (value) => {
+    const locations = value.row ? reportedYaml(value.row) : [];
+    return { ...value, generation, ...(locations.length && { locations }) };
+  };
+}
+
 function reportedYaml({ type, item }: Row) {
   return type === "log"
     ? yamlLocations([...item.messages, item.exception])
@@ -196,15 +203,14 @@ export function diagnosticNodes(
   { repairs, logs }: Snapshot,
   look: Look & { generation: number },
 ) {
-  const node: MakeNode = (value) => {
-    const locations = value.row ? reportedYaml(value.row) : [];
-    return {
-      ...value,
-      generation: look.generation,
-      ...(locations.length && { locations }),
-    };
-  };
+  const node = nodeMaker(look.generation);
   return [repairsNode(repairs, look, node), logsNode(logs, look, node)];
+}
+
+// An entry that is not in the list, like one from a line in a log.
+export function entryNode(item: LogEntry, generation: number): Node {
+  const row: Row = { type: "log", item };
+  return nodeMaker(generation)({ kind: "logs", id: "entryOfLog", row });
 }
 
 export function groupItem(group: Node, filters: Filters) {

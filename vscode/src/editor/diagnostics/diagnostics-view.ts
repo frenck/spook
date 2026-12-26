@@ -21,11 +21,13 @@ import {
   filtered,
   type Filters,
   filterSummary,
+  type LogEntry,
   logPeriods,
   noFilters,
 } from "./diagnostics-model.ts";
 import {
   diagnosticNodes,
+  entryNode,
   groupItem,
   type Node,
   quietItem,
@@ -62,6 +64,9 @@ export class DiagnosticsView implements Disposable {
   private readonly subscriptions: Disposable[];
   private roots: Node[] = [];
   private readonly parents = new Map<Node, Node | undefined>();
+  // The entry the person went to from a line in a log. It can be out of the
+  // list, so it stays for as long as the home does.
+  private entryOfLog: Node | undefined;
   private expiry: ReturnType<typeof setTimeout> | undefined;
   private revealLogs = false;
   // Which logs there are, from the first time the person opens that group.
@@ -151,6 +156,14 @@ export class DiagnosticsView implements Disposable {
     }
   }
 
+  // Makes a row of an entry, without a place in the list.
+  hold(entry: LogEntry) {
+    if (this.entryOfLog) this.parents.delete(this.entryOfLog);
+    this.entryOfLog = entryNode(entry, this.generation);
+    this.index(this.entryOfLog);
+    return this.entryOfLog;
+  }
+
   valid(node: Node | undefined): node is Node {
     return (
       !!node &&
@@ -206,6 +219,7 @@ export class DiagnosticsView implements Disposable {
     this.stop();
     this.generation++;
     this.remote = remote;
+    this.entryOfLog = undefined;
     this.followers.onHomeChange();
     this.filters = noFilters;
     this.grouping = "flat";
@@ -306,6 +320,7 @@ export class DiagnosticsView implements Disposable {
       this.roots.push(allLogsNode(generation));
     this.parents.clear();
     for (const root of this.roots) this.index(root);
+    if (this.entryOfLog) this.index(this.entryOfLog);
     if (filters.period && this.visible) this.redrawWhenExpired(now);
   }
 
@@ -326,7 +341,8 @@ export class DiagnosticsView implements Disposable {
   // millisecond outside the range, using the same clock for actions and UI.
   private expiresAt(node: Node) {
     const { period } = this.filters;
-    if (!period || node.row?.type !== "log") return Infinity;
+    if (!period || node.row?.type !== "log" || node === this.entryOfLog)
+      return Infinity;
     const { last, first } = node.row.item;
     return (last ?? first ?? Infinity) + logPeriods[period].span + 1;
   }

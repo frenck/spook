@@ -6,11 +6,16 @@ import { tellAway } from "../away-notice.ts";
 import type { DiagnosticsView } from "../diagnostics/diagnostics-view.ts";
 import { showFailure } from "../open-update.ts";
 import { takingItsTime } from "../taking-its-time.ts";
-import { type HomeLog, type LogText, readLog } from "./home-logs.ts";
+import {
+  homeAssistantLog,
+  type HomeLog,
+  type LogText,
+  readLog,
+} from "./home-logs.ts";
 import { goTo, lineOfStart, textApplied } from "./log-place.ts";
 import { redactLog } from "./log-redaction.ts";
 
-const scheme = "spook-log";
+export const logScheme = "spook-log";
 
 type OpenLog = {
   log: HomeLog;
@@ -25,7 +30,7 @@ type OpenLog = {
 
 function addressOf(name: string) {
   return Uri.from({
-    scheme,
+    scheme: logScheme,
     authority: crypto.randomUUID(),
     path: "/" + name.replace(/[\\/:]+/g, " ") + ".log",
   });
@@ -49,7 +54,7 @@ export class LogDocuments implements Disposable {
     this.view = view;
     this.registered = [
       this.changed,
-      workspace.registerTextDocumentContentProvider(scheme, {
+      workspace.registerTextDocumentContentProvider(logScheme, {
         onDidChange: this.changed.event,
         // VS Code brings a tab back after a restart, and the log is gone then.
         provideTextDocumentContent: (uri) =>
@@ -58,14 +63,21 @@ export class LogDocuments implements Disposable {
       }),
       workspace.onDidCloseTextDocument((doc) => {
         // Changing the language of a tab closes and opens the same document.
-        if (doc.uri.scheme === scheme && doc.isClosed)
+        if (doc.uri.scheme === logScheme && doc.isClosed)
           this.forget(doc.uri.toString());
       }),
     ];
   }
 
-  // Shows the end of a log. One that is open already is read again.
-  async show(log: HomeLog) {
+  // Which log of the home a tab shows. Not for a tab from before a restart.
+  sourceOf(uri: Uri) {
+    return this.open.get(uri.toString())?.log.source;
+  }
+
+  // Shows the end of a log, or the line that is looked for: also in the earlier
+  // lines, and false when it is in neither. One that is open already is read
+  // again.
+  async show(log: HomeLog, find?: (text: string) => number | undefined) {
     const known = [...this.open.values()].find(
       ({ log: { source } }) => source === log.source,
     );
@@ -79,8 +91,18 @@ export class LogDocuments implements Disposable {
     const key = open.uri.toString();
     this.open.set(key, open);
 
-    if (await this.read(open)) await this.showTab(open);
-    else if (!open.text) this.forget(key);
+    if (!(await this.read(open))) {
+      if (!open.text) this.forget(key);
+      return;
+    }
+
+    let line = find?.(open.text);
+    if (find && line === undefined && open.hasEarlier && !open.earlier) {
+      if (!(await this.read(open, true))) return;
+      line = find(open.text);
+    }
+    await this.showTab(open, line);
+    return !find || line !== undefined;
   }
 
   // False for a tab from before a restart, or of another home.
@@ -99,7 +121,7 @@ export class LogDocuments implements Disposable {
   clear() {
     const shown = [...this.open.values()];
     this.open.clear();
-    this.offerEarlier();
+    this.describe();
     for (const { uri } of shown) this.changed.fire(uri);
   }
 
@@ -117,12 +139,12 @@ export class LogDocuments implements Disposable {
     return workspace.textDocuments.find(({ uri }) => uri.toString() === key);
   }
 
-  private async showTab(open: OpenLog) {
+  private async showTab(open: OpenLog, line?: number) {
     try {
       const editor = await window.showTextDocument(open.uri, {
         preview: false,
       });
-      goTo(editor);
+      goTo(editor, line);
     } catch (error) {
       // Without a tab, nothing says when the text can go.
       if (!this.documentOf(open)) this.forget(open.uri.toString());
@@ -171,7 +193,7 @@ export class LogDocuments implements Disposable {
     open.text = textOf(answer);
     open.hasEarlier = answer.hasEarlier;
     open.earlier = earlier;
-    this.offerEarlier();
+    this.describe();
 
     const doc = this.documentOf(open);
     if (!doc) return;
@@ -189,14 +211,22 @@ export class LogDocuments implements Disposable {
   }
 
   private forget(key: string) {
-    if (this.open.delete(key)) this.offerEarlier();
+    if (this.open.delete(key)) this.describe();
   }
 
-  // Which tabs have a button for the earlier lines.
-  private offerEarlier() {
-    const offered = [...this.open.values()]
-      .filter(({ hasEarlier, earlier }) => hasEarlier && !earlier)
-      .map(({ uri }) => uri.toString());
-    void setContext("spook.logsWithEarlier", offered);
+  // Which tabs have a button for the earlier lines, and which one has the errors
+  // of Home Assistant itself in it.
+  private describe() {
+    const shown = [...this.open.values()];
+    const addresses = (logs: OpenLog[]) =>
+      logs.map(({ uri }) => uri.toString());
+    void setContext(
+      "spook.logsWithEarlier",
+      addresses(shown.filter((open) => open.hasEarlier && !open.earlier)),
+    );
+    void setContext(
+      "spook.homeAssistantLogs",
+      addresses(shown.filter(({ log }) => log.source === homeAssistantLog)),
+    );
   }
 }
