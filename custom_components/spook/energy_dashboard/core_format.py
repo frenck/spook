@@ -223,8 +223,17 @@ def takes_list(key: str) -> bool:
     return key in EnergyManager.default_preferences()
 
 
-def _statistics(item: Mapping[str, Any]) -> set[str]:
-    """Return the meters of energy and the power sensors an item names."""
+def _meters(item: Mapping[str, Any]) -> set[str]:
+    """Return the meters of energy a source names."""
+    return {
+        value
+        for key, value in item.items()
+        if key.startswith("stat_energy_") and isinstance(value, str)
+    }
+
+
+def _power_sensors(item: Mapping[str, Any]) -> set[str]:
+    """Return the power sensors a source names, its own and those it is made of."""
     rate_config = item.get("rate_config")
     return {
         value
@@ -232,11 +241,7 @@ def _statistics(item: Mapping[str, Any]) -> set[str]:
             *item.items(),
             *(rate_config.items() if isinstance(rate_config, dict) else ()),
         )
-        if (
-            key in ("stat_consumption", "stat_rate")
-            or key.startswith(("stat_energy_", "stat_rate_"))
-        )
-        and isinstance(value, str)
+        if key.startswith("stat_rate") and isinstance(value, str)
     }
 
 
@@ -244,18 +249,24 @@ def _is_same(old: Mapping[str, Any], new: Mapping[str, Any]) -> bool:
     """Return whether a new item is an old one, changed or not.
 
     A device is the meter of its consumption. A source is its type and any
-    meter or power sensor it kept: a grid connection that lost its meter of
-    what goes out, or a battery one of its directions, is still the same one.
-    Home Assistant turns down two grid connections, or two batteries, that
-    share one.
+    meter of energy it kept: a grid connection that lost its meter of what
+    goes out, or a battery one of its directions, is still the same one.
+    Only when one of them has no meter left are its power sensors asked:
+    two batteries can share one, two grid connections cannot.
     """
     if "stat_consumption" in old or "stat_consumption" in new:
         return old.get("stat_consumption") == new.get("stat_consumption")
     if (old.get("resource"), old.get("type")) != (new.get("resource"), new.get("type")):
         return False
-    return bool(_statistics(old) & _statistics(new)) or not (
-        _statistics(old) or _statistics(new)
-    )
+
+    old_meters, new_meters = _meters(old), _meters(new)
+    if old_meters and new_meters:
+        return bool(old_meters & new_meters)
+
+    old_power, new_power = _power_sensors(old), _power_sensors(new)
+    if old_power or new_power:
+        return bool(old_power & new_power)
+    return not (old_meters or new_meters)
 
 
 def _in_order_of(old: Mapping[str, Any], new: dict[str, Any]) -> dict[str, Any]:
