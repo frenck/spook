@@ -286,17 +286,16 @@ energy_report:
     device_class:
     - energy
   building_blocks:
-  - statistics helper
-  - recorder.get_statistics
   - ai_task.generate_data
-  - recorder statistics
   spook:
   - spook.cron
+  - spook.value_history
   how_to_build: Spook's cron trigger fires daily, weekly ("0 8 * * 1") or monthly
-    ("0 8 1 * *"). recorder.get_statistics with the period gives the energy, solar
-    and cost totals. A template builds the message, or ai_task.generate_data turns
-    the numbers into a short summary, and the notification goes to everyone who
-    pays the bill.
+    ("0 8 1 * *"). Spook's Value history action gives the usage of the energy, solar
+    and cost sensors for yesterday, last week or last month, and with Compared to
+    set to the one before, the difference too. A template builds the message, or
+    ai_task.generate_data turns the numbers into a short summary, and the notification
+    goes to everyone who pays the bill.
   aliases:
   - Weekly energy report by AI
   keywords:
@@ -1422,12 +1421,14 @@ raise_battery_reserve_before:
     domain: weather
   building_blocks:
   - time trigger
-  - weather.get_forecasts
   - number.set_value
-  spook: []
-  how_to_build: Each evening read the forecast; if the minimum is below minus 5
-    degrees or a storm warning is active, set the reserve to 50 percent, otherwise
-    to your normal value.
+  spook:
+  - spook.temperature_expected
+  - spook.wind_expected
+  how_to_build: 'Each evening a time trigger with a choose: when Spook''s Temperature
+    expected condition sees tomorrow below minus 5 degrees, or Spook''s Wind expected
+    condition sees tomorrow above 75 km/h, set the reserve to 50 percent. Otherwise
+    set it to your normal value.'
   custom: []
   keywords:
   - home battery

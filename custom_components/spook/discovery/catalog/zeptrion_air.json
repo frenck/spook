@@ -6,12 +6,12 @@
   "name": "Zeptrion Air",
   "device": "Feller zeptrion Air push button",
   "reviewed": {
-    "ref": "v2026.12.4",
-    "manifest_sha256": "b677dcc93440376a63273bc6b5e7e815c683bde7d2991dca2080f90b984c054c",
+    "ref": "v2026.12.5",
+    "manifest_sha256": "cb88487e9e0868a2df252c063668e7ce21b41d610212fc7e473d810c247a2167",
     "config_flow_sha256": "51a3d87b2c4f2da486c3a31d133c5b2c8c5026bb8bdb57a713cd22b846eb7993",
-    "date": "2026-12-10",
+    "date": "2026-12-22",
     "by": "frenck",
-    "evidence": "manifest.json:35-41 has two rules: the service type _zapp._tcp alone, and _http._tcp named zapp-*. config_flow.py:129-136 aborts both unless the host name starts with zapp-, in any case, and then takes the device by the serial after that prefix"
+    "evidence": "manifest.json:33-39 has two rules: the service type _zapp._tcp alone, and _http._tcp named zapp-*. config_flow.py:129-136 aborts both unless the host name starts with zapp-, in any case, and then takes the device by the serial after that prefix"
   },
   "rules": [
     {

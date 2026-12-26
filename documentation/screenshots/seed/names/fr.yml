@@ -227,6 +227,10 @@ automation:
     name: Contrôle du déshumidificateur
     description: "Prévient quand le déshumidificateur n'a pas tourné depuis deux jours."
     message: "Le déshumidificateur n'a pas tourné depuis deux jours. Le réservoir est-il plein ?"
+  warm_living_room:
+    name: "Salon chaud"
+    description: "Prévient le soir quand le salon a dépassé 25 °C aujourd'hui."
+    message: "Le salon a dépassé 25 °C aujourd'hui. Fermer les stores plus tôt demain ?"
 
 script:
   goodnight: Bonne nuit

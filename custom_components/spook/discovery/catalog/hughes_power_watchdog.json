@@ -6,10 +6,10 @@
   "name": "Hughes Power Watchdog",
   "device": "Hughes Power Watchdog surge protector, WiFi and Bluetooth models",
   "reviewed": {
-    "ref": "v0.13.0",
-    "manifest_sha256": "c6189c715709fe01a9559fdf3a4f735ada4b305c66d2f8f12757a6ec29642c8b",
+    "ref": "v0.14.0",
+    "manifest_sha256": "641ef742062da7bf7195b68ba923632e762a6253a92e61381cf8af7dba90d67f",
     "config_flow_sha256": "fdd973d0db2f69cd223d7099022a223b43a7e23b9ddcef8c886ab2ed46271d22",
-    "date": "2026-12-17",
+    "date": "2026-12-22",
     "by": "frenck",
     "evidence": "manifest.json:4-32 matches the names of both generations. config_flow.py:32-41 takes every one of them by address and shows the confirm form (43-60)"
   },

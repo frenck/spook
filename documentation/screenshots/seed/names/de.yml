@@ -226,6 +226,10 @@ automation:
     name: Luftentfeuchter prüfen
     description: Sagt Bescheid, wenn der Luftentfeuchter zwei Tage nicht gelaufen ist.
     message: "Der Luftentfeuchter ist zwei Tage nicht gelaufen. Ist der Tank voll?"
+  warm_living_room:
+    name: "Warmes Wohnzimmer"
+    description: "Sagt abends Bescheid, wenn das Wohnzimmer heute wärmer als 25 °C wurde."
+    message: "Das Wohnzimmer wurde heute wärmer als 25 °C. Morgen die Jalousien früher schließen?"
 
 script:
   goodnight: Gute Nacht

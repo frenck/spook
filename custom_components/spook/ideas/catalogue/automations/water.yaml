@@ -726,13 +726,15 @@ unusual_water_flow:
   - numeric_state trigger with for
   - numeric_state trigger with duration
   - trigger ids
-  - history_stats sensor
   spook:
+  - spook.time_spent
   - spook.while
   how_to_build: Numeric_state triggers with ids away_high, away, running and long,
-    each with its own duration. A history_stats sensor counts flowing time between
-    01:00 and 04:30 for the overnight case. Conditions exclude irrigation. Critical
-    notification for burst and long.
+    each with its own duration. For the overnight case, a template binary sensor
+    is on while water flows, and a time trigger at 04:30 with Spook's Time spent
+    condition checks it was on for at least 20 minutes in the last 3 hours and 30
+    minutes. Conditions exclude irrigation. Critical notification for burst and
+    long.
   custom: []
   aliases:
   - Unusual water flow

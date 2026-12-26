@@ -1611,19 +1611,8 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
             )
 
         for entity, sorted_unknown, only_renamed in findings:
-            self.async_create_issue(
-                breaks_in_ha_version=self.breaks_in_ha_version,
-                issue_id=entity.entity_id,
-                references=sorted_unknown,
-                translation_key=f"{self.repair}_renamed" if only_renamed else None,
-                translation_placeholders={
-                    self.reference_label: self._format_references_in(
-                        entity, sorted_unknown
-                    ),
-                    self.entity_label: entity.name,
-                    "edit": self._edit_url(entity),
-                    "entity_id": entity.entity_id,
-                },
+            self._async_create_issues_for(
+                entity, sorted_unknown, only_renamed=only_renamed
             )
             LOGGER.debug(
                 "Spook found unknown %s in %s and created an issue for it; %s: %s",
@@ -1632,6 +1621,29 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
                 self.reference_label.capitalize(),
                 ", ".join(sorted_unknown),
             )
+
+    @callback
+    def _async_create_issues_for(
+        self, entity: Any, references: list[str], *, only_renamed: bool = False
+    ) -> None:
+        """Create the issue about what was found in ``entity``.
+
+        One issue per entity. A repair that tells its findings apart, like
+        the ones that are a blueprint's and the ones that are not, can file
+        more than one.
+        """
+        self.async_create_issue(
+            breaks_in_ha_version=self.breaks_in_ha_version,
+            issue_id=entity.entity_id,
+            references=references,
+            translation_key=f"{self.repair}_renamed" if only_renamed else None,
+            translation_placeholders={
+                self.reference_label: self._format_references_in(entity, references),
+                self.entity_label: entity.name,
+                "edit": self._edit_url(entity),
+                "entity_id": entity.entity_id,
+            },
+        )
 
 
 class DeviceReferencesRepairMixin:  # pylint: disable=too-few-public-methods

@@ -229,6 +229,10 @@ automation:
     name: 检查除湿机
     description: 除湿机两天没有运行时提醒。
     message: 除湿机两天没有运行了。水箱满了吗？
+  warm_living_room:
+    name: "客厅偏热"
+    description: "今天客厅超过 25 °C 时，傍晚提醒。"
+    message: "今天客厅超过了 25 °C。明天早点拉上百叶窗吗？"
 
 script:
   goodnight: 晚安

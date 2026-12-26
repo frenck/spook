@@ -6,10 +6,10 @@
   "name": "Unraid Management Agent",
   "device": "Unraid server",
   "reviewed": {
-    "ref": "v2026.12.1",
-    "manifest_sha256": "6919ad0b68e07b80ec4298a72bf2c86f186ea056b8d162ec5b51590cf121f0dc",
+    "ref": "v2026.12.2",
+    "manifest_sha256": "5bbe6f68d1b2964bc7df33f51e827e06b1324fd8eb34fb44b74a7d1dd2d8db57",
     "config_flow_sha256": "a03f24ac986546e9555803a4a8707985d45d8fd1013556400f21a6fd41d57304",
-    "date": "2026-12-14",
+    "date": "2026-12-22",
     "by": "frenck",
     "evidence": "manifest.json:20 announces only _unraid-mgmt-agent._tcp. config_flow.py:197-213 aborts on an address that is not IPv4 (201-202), and takes every other announcement of it, by host and port, and opens the user step with both filled in"
   },

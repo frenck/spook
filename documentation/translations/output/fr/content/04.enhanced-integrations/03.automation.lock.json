@@ -585,6 +585,45 @@
       "date": "2026-12-12"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "0846fdc9d1ed925b",
+      "source": "3f0179f2a3c4ecda",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "no response": "pas de réponse",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "3d4080cb1a9ed50a",
+      "source": "caa249788d33540c",
+      "glossary": {
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "label": "étiquette",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "c0588da86a5c2d87",
       "source": "a2813b4143538b1f",
@@ -608,8 +647,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "fed9bb493dedf100",
-      "source": "bae02c5602f6e75a",
+      "hash": "c20c6804349a4f90",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -618,6 +657,7 @@
         "integration": "intégration",
         "label": "étiquette",
         "repair": "correction",
+        "script": "script",
         "state": "état",
         "template": "modèle",
         "trigger": "déclencheur",
@@ -626,7 +666,7 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

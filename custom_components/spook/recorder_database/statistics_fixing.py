@@ -40,7 +40,6 @@ from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
-from homeassistant.components.recorder.tasks import SynchronizeTask
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -56,7 +55,7 @@ from .database import (
     problems_by_kind,
     without_state,
 )
-from .questions import RecorderDidNotAnswer, recorder_can_answer
+from .questions import RecorderDidNotAnswer, async_queue_barrier, recorder_can_answer
 from .statistics_sources import async_known_to_home_assistant, async_settled_among
 
 if TYPE_CHECKING:
@@ -419,18 +418,3 @@ def async_queue_adjustment(
         unit,  # type: ignore[arg-type]
     )
     return async_queue_barrier(hass)
-
-
-@callback
-def async_queue_barrier(hass: HomeAssistant) -> asyncio.Future[None]:
-    """Queue a barrier in the recorder; return what is done once it passed.
-
-    The recorder works its queue in order, one task at a time, so a barrier
-    passes once everything queued before it is done. Done also when that
-    is after anybody stopped waiting for it. Always queued: the recorder can
-    have taken a task off its queue already while it still works on it, and
-    an empty queue says nothing about that.
-    """
-    passed: asyncio.Future[None] = hass.loop.create_future()
-    get_instance(hass).queue_task(SynchronizeTask(passed))
-    return passed

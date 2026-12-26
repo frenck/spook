@@ -321,6 +321,150 @@
           "description": "Wait this long before firing, whatever happens in between. Like a delay at the start of the actions."
         }
       }
+    },
+    "rain_expected": {
+      "name": "Rain expected",
+      "description": "Fires when the forecast starts to have rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "amount": {
+          "name": "Amount above",
+          "description": "Only rain of more than this amount counts."
+        },
+        "chance": {
+          "name": "Chance above",
+          "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+        }
+      }
+    },
+    "snow_expected": {
+      "name": "Snow expected",
+      "description": "Fires when the forecast starts to have snow in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "thunder_expected": {
+      "name": "Thunder expected",
+      "description": "Fires when the forecast starts to have thunder in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "temperature_expected": {
+      "name": "Temperature expected",
+      "description": "Fires when the forecast starts to have a temperature in the window that meets the threshold. Heat today, frost tonight.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "wind_expected": {
+      "name": "Wind expected",
+      "description": "Fires when the forecast starts to have wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "uv_expected": {
+      "name": "UV expected",
+      "description": "Fires when the forecast starts to have a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "dry_expected": {
+      "name": "Dry stretch expected",
+      "description": "Fires when the forecast starts to have a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        }
+      }
+    },
+    "weather_expected": {
+      "name": "Weather expected",
+      "description": "Fires when the forecast starts to have a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Which value of the forecast to look at."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
+        }
+      }
     }
   },
   "selector": {
@@ -487,6 +631,45 @@
       "choices": {
         "in_the_last": "In the last",
         "period": "Period"
+      }
+    },
+    "value_history_statistic": {
+      "options": {
+        "highest": "Highest",
+        "lowest": "Lowest",
+        "average": "Average",
+        "usage": "Usage"
+      }
+    },
+    "value_history_compared_to": {
+      "options": {
+        "day_before": "A day earlier",
+        "week_before": "A week earlier",
+        "year_before": "A year earlier",
+        "period_before": "Right before"
+      }
+    },
+    "forecast_window": {
+      "choices": {
+        "in_the_next": "In the next",
+        "period": "Period"
+      }
+    },
+    "forecast_period": {
+      "options": {
+        "today": "Today",
+        "tonight": "Tonight",
+        "tomorrow": "Tomorrow"
+      }
+    },
+    "forecast_value": {
+      "options": {
+        "humidity": "Humidity",
+        "cloud_coverage": "Cloud cover",
+        "dew_point": "Dew point",
+        "pressure": "Pressure",
+        "apparent_temperature": "Feels like temperature",
+        "precipitation_probability": "Chance of rain"
       }
     }
   },
@@ -690,6 +873,176 @@
         "how_long_ago": {
           "name": "How long ago",
           "description": "The time ago to compare with. History is kept 10 days by default."
+        }
+      }
+    },
+    "value_history": {
+      "name": "Value history",
+      "description": "Passes when a number from the history of a sensor is above or below a threshold. Highest temperature today, rain this week, warmer than yesterday. For things that are on or off, use the History conditions.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the entities passing is enough, or all of them have to."
+        },
+        "statistic": {
+          "name": "What",
+          "description": "Which number to take from the window. Usage is for meters that count up, like energy or rain."
+        },
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+        },
+        "compared_to": {
+          "name": "Compared to",
+          "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Without Compared to, the value itself is checked. With Compared to, the difference is: now minus then. Above 2 with A day earlier means 2 more than a day earlier."
+        }
+      }
+    },
+    "rain_expected": {
+      "name": "Rain expected",
+      "description": "Passes when the forecast has rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "amount": {
+          "name": "Amount above",
+          "description": "Only rain of more than this amount counts."
+        },
+        "chance": {
+          "name": "Chance above",
+          "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+        }
+      }
+    },
+    "snow_expected": {
+      "name": "Snow expected",
+      "description": "Passes when the forecast has snow in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "thunder_expected": {
+      "name": "Thunder expected",
+      "description": "Passes when the forecast has thunder in the window, by the weather the forecast gives each slot.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        }
+      }
+    },
+    "temperature_expected": {
+      "name": "Temperature expected",
+      "description": "Passes when the forecast has a temperature in the window that meets the threshold. Heat today, frost tonight.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "wind_expected": {
+      "name": "Wind expected",
+      "description": "Passes when the forecast has wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "uv_expected": {
+      "name": "UV expected",
+      "description": "Passes when the forecast has a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+        }
+      }
+    },
+    "dry_expected": {
+      "name": "Dry stretch expected",
+      "description": "Passes when the forecast has a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        }
+      }
+    },
+    "weather_expected": {
+      "name": "Weather expected",
+      "description": "Passes when the forecast has a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+      "fields": {
+        "behavior": {
+          "name": "Behavior",
+          "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+        },
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Which value of the forecast to look at."
+        },
+        "threshold": {
+          "name": "Threshold",
+          "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
         }
       }
     }
@@ -1956,6 +2309,75 @@
     },
     "history_state_before_kept": {
       "message": "History is not known: the entity was unavailable or unknown since before the oldest history the recorder keeps, so the state it was in then is not known."
+    },
+    "value_history_not_yet": {
+      "message": "Value history is not known yet: it is still being worked out from the statistics."
+    },
+    "value_history_no_statistics": {
+      "message": "Value history is not known: {entity_id} has no long-term statistics. A sensor gets them with a state class, like measurement or total."
+    },
+    "value_history_no_usage": {
+      "message": "Value history is not known: {entity_id} measures, it does not count up, so it has no usage. Use Highest, Lowest or Average for it."
+    },
+    "value_history_no_highest_lowest_average": {
+      "message": "Value history is not known: {entity_id} counts up, so it has no highest, lowest or average. Use Usage for it."
+    },
+    "value_history_before_statistics": {
+      "message": "Value history is not known that far back: the statistics of {entity_id} start at {known_from}."
+    },
+    "value_history_no_data": {
+      "message": "Value history is not known: {entity_id} has no statistics from {start} to {end}."
+    },
+    "value_history_not_a_sensor": {
+      "message": "Value history only looks at sensors, which keep statistics. {entity_id} is not a sensor."
+    },
+    "value_history_threshold_not_a_number": {
+      "message": "Value history is not known: the threshold {entity_id} has no number for a state."
+    },
+    "forecast_window_missing": {
+      "message": "Set when to look: as In the next or as a Period."
+    },
+    "forecast_window_in_the_next_empty": {
+      "message": "Fill in how long In the next is, or switch When to Period."
+    },
+    "forecast_window_period_empty": {
+      "message": "Pick a Period, or switch When to In the next."
+    },
+    "forecast_no_entity": {
+      "message": "The forecast is not known: the weather entity is not there."
+    },
+    "forecast_not_supported": {
+      "message": "The forecast is not known: this weather entity has no forecast."
+    },
+    "forecast_none": {
+      "message": "The forecast is not known: the weather entity has not given one."
+    },
+    "forecast_field_missing": {
+      "message": "The forecast is not known: it has no {field} for this window."
+    },
+    "forecast_no_low": {
+      "message": "The forecast is not known: it only comes by the day, without a lowest temperature."
+    },
+    "forecast_too_coarse_hourly": {
+      "message": "The forecast is not known: it comes by the hour, make the window at least an hour."
+    },
+    "forecast_too_coarse_twice_daily": {
+      "message": "The forecast is not known: it comes by half a day, make the window at least 12 hours or pick a period."
+    },
+    "forecast_too_coarse_daily": {
+      "message": "The forecast is not known: it only comes by the day, make the window at least a day or pick a period."
+    },
+    "forecast_past_the_forecast": {
+      "message": "The forecast is not known: the window reaches past what the forecast covers."
+    },
+    "forecast_threshold_not_a_number": {
+      "message": "The forecast is not known: the threshold {entity_id} has no number for a state."
+    },
+    "forecast_not_a_weather_entity": {
+      "message": "Weather expected only looks at weather entities, which have a forecast: {entity_id} is not one."
+    },
+    "forecast_no_weather_window": {
+      "message": "No stretch in the window stays dry for long enough, within the temperature and wind given."
     }
   },
   "issues": {
@@ -1974,6 +2396,22 @@
     "automation_never_true_templates": {
       "description": "[{automation}]({edit}) (`{entity_id}`) has templates that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A condition with one never passes, a trigger never fires, and a wait only ends on its timeout. In a `not_to` or `not_from`, they skip nothing.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\n[Edit the automation]({edit}) and make each template give `true` when it should pass. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
       "title": "{automation} has templates that can never pass"
+    },
+    "automation_parts_that_cannot_work": {
+      "description": "[{automation}]({edit}) (`{entity_id}`) has parts that can never work, however often it runs.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\n[Edit the automation]({edit}) and change what is listed.\n\nSpook 👻 Your homie.",
+      "title": "{automation} has parts that can never work"
+    },
+    "automation_parts_that_cannot_work_blueprint": {
+      "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has parts that can never work, whatever you fill in.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nSpook 👻 Your homie.",
+      "title": "The blueprint of {automation} has parts that can never work"
+    },
+    "automation_settings_that_do_nothing": {
+      "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "title": "{automation} has settings that do nothing"
+    },
+    "automation_settings_that_do_nothing_blueprint": {
+      "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "title": "The blueprint of {automation} has settings that do nothing"
     },
     "automation_split_device_event_triggers": {
       "description": "[{automation}]({edit}) (`{entity_id}`) has event triggers that wait for a device Home Assistant split into one device per integration.\n\n{split_device_event_triggers}\n\nSince Home Assistant 2026.8, each part has an ID of its own, and the events come with the new ID. These triggers never fire.\n\n[Edit the automation]({edit}) and, in the event data of each trigger, replace the old `device_id` with the new one listed above. Do the same for any `wait_for_trigger` in the actions.\n\nSpook 👻 Your homie.",
@@ -2355,6 +2793,10 @@
         }
       }
     },
+    "scene_parts_that_cannot_work": {
+      "description": "[{scene}]({edit}) sets lights by `color_temp` only, which lights no longer take.\n\n{found}\n\nActivating the scene sets the rest of these lights, and leaves their colour temperature as it was.\n\n[Edit the scene]({edit}): set the colour temperature of each light again, and save. Or, in YAML, write it as `color_temp_kelvin`, in kelvin.\n\nSpook 👻 Your homie.",
+      "title": "{scene} has lights it cannot set"
+    },
     "scene_unknown_entity_references": {
       "description": "[{scene}]({edit}) still uses entity names I couldn't find in your home.\n\n{entities}\n\nActivating the scene cannot change these entities.\n\n[Edit the scene]({edit}) and pick the entities that replaced them, or take them out of the scene.\n\nSpook 👻 Your homie.",
       "title": "{scene} uses things that are gone"
@@ -2366,6 +2808,22 @@
     "script_never_true_templates": {
       "description": "[{script}]({edit}) (`{entity_id}`) has templates that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A condition with one never passes, and a wait only ends on its timeout. In a `not_to` or `not_from`, a wait ends on any change.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\n[Edit the script]({edit}) and make each template give `true` when it should pass. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
       "title": "{script} has templates that can never pass"
+    },
+    "script_parts_that_cannot_work": {
+      "description": "[{script}]({edit}) (`{entity_id}`) has parts that can never work, however often it runs.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\n[Edit the script]({edit}) and change what is listed.\n\nSpook 👻 Your homie.",
+      "title": "{script} has parts that can never work"
+    },
+    "script_parts_that_cannot_work_blueprint": {
+      "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has parts that can never work, whatever you fill in.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nSpook 👻 Your homie.",
+      "title": "The blueprint of {script} has parts that can never work"
+    },
+    "script_settings_that_do_nothing": {
+      "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "title": "{script} has settings that do nothing"
+    },
+    "script_settings_that_do_nothing_blueprint": {
+      "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+      "title": "The blueprint of {script} has settings that do nothing"
     },
     "script_split_device_references": {
       "description": "[{script}]({edit}) (`{entity_id}`) uses devices Home Assistant split into one device per integration.\n\n{split_devices}\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. For now the old ID still reaches the new devices, so this keeps working until Home Assistant 2027.8.\n\n[Edit the script]({edit}) and pick the device again: the editor offers the one that took its place.\n\nSpook 👻 Your homie.",
@@ -7084,6 +7542,42 @@
           "description": "How far back to look. History is kept 10 days by default."
         }
       }
+    },
+    "value_history": {
+      "name": "Value history",
+      "description": "Looks back at the values of sensors and answers for each: the highest, the lowest, the average and the usage in the window. With Compared to, the same for the earlier window, and the differences.",
+      "fields": {
+        "window": {
+          "name": "Window",
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+        },
+        "compared_to": {
+          "name": "Compared to",
+          "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+        }
+      }
+    },
+    "find_weather_window": {
+      "name": "Find a weather window",
+      "description": "Finds the first stretch in the window that stays dry for long enough, within the temperature and wind you give. Returns its start and end, for each weather entity.",
+      "fields": {
+        "window": {
+          "name": "When",
+          "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+        },
+        "dry_for": {
+          "name": "Dry for at least",
+          "description": "How long the stretch has to stay dry."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "The temperature the whole stretch has to meet."
+        },
+        "wind": {
+          "name": "Wind",
+          "description": "The wind the whole stretch has to stay within. Gusts when the forecast has them, else the wind speed."
+        }
+      }
     }
   },
   "config_panel": {
@@ -7261,6 +7755,14 @@
       "automation_never_true_templates": {
         "name": "Templates that can never pass in automations",
         "description": "Finds templates in automations that, the way they are written, can never be true."
+      },
+      "automation_parts_that_cannot_work": {
+        "name": "Parts that can never work in automations",
+        "description": "Finds steps in automations that fail every time they run, like an action asked for a response it does not give, and numeric state triggers and conditions no value can ever meet."
+      },
+      "automation_settings_that_do_nothing": {
+        "name": "Settings that do nothing in automations",
+        "description": "Finds settings in automations that Home Assistant never reads where they are, like `max` with the single mode, or `continue_on_timeout` on a wait without a timeout."
       },
       "automation_split_device_event_triggers": {
         "name": "Event triggers on split devices in automations",
@@ -7458,6 +7960,10 @@
         "name": "Unknown zone in proximity",
         "description": "Finds proximity configurations that measure the distance to a zone that no longer exists."
       },
+      "scene_parts_that_cannot_work": {
+        "name": "Lights scenes cannot set",
+        "description": "Finds scenes that set a light by `color_temp` only, which lights no longer take."
+      },
       "scene_unknown_entity_references": {
         "name": "Unknown referenced entities in scenes",
         "description": "Finds scenes that use an entity that no longer exists."
@@ -7469,6 +7975,14 @@
       "script_never_true_templates": {
         "name": "Templates that can never pass in scripts",
         "description": "Finds templates in scripts that, the way they are written, can never be true."
+      },
+      "script_parts_that_cannot_work": {
+        "name": "Parts that can never work in scripts",
+        "description": "Finds steps in scripts that fail every time they run, like an action asked for a response it does not give, and numeric state triggers and conditions no value can ever meet."
+      },
+      "script_settings_that_do_nothing": {
+        "name": "Settings that do nothing in scripts",
+        "description": "Finds settings in scripts that Home Assistant never reads where they are, like `max` with the single mode, or `continue_on_timeout` on a wait without a timeout."
       },
       "script_split_device_references": {
         "name": "Split devices in scripts",
@@ -8252,7 +8766,8 @@
           "number": "The number moved"
         },
         "model_versions": {
-          "1": "The first version."
+          "1": "The first version.",
+          "2": "New checks: parts of automations, scripts and scenes that can never work, and settings that do nothing."
         },
         "model_learn_more": "Every version"
       },
@@ -8658,6 +9173,8 @@
         "get_states": "Read what things are doing now",
         "timeline": "Tell what happened between two moments",
         "history": "Answer was it, how long, how often and when last, for one state",
+        "value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
+        "weather_forecast": "Read what the weather forecast says, hour by hour",
         "why": "Explain why something changed",
         "why_not": "Explain why something did not change",
         "camera_look": "Look through a camera",

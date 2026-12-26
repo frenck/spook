@@ -468,6 +468,39 @@
       "date": "2026-12-12"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "dfeed9a9b3404c38",
+      "source": "3f0179f2a3c4ecda",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "6359c148fa296933",
+      "source": "caa249788d33540c",
+      "glossary": {
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "5442219053307b65",
       "source": "a2813b4143538b1f",
@@ -488,8 +521,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "53253ce8e0c26c6f",
-      "source": "bae02c5602f6e75a",
+      "hash": "5b6c4c490d48feed",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -498,12 +531,13 @@
         "integration": "integratie",
         "label": "label",
         "repair": "reparatie",
+        "script": "script",
         "state": "status",
         "template": "template",
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

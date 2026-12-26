@@ -370,6 +370,64 @@ async def test_the_networks_of_the_focus_share_an_entry(
     assert response["result"]["route_sources"] == []
 
 
+async def test_the_networks_of_a_child_device_are_its_parents(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a child device is in the network of its parent.
+
+    Only the parent is asked: a child device has no via_device_id or
+    connections for a reader to look at.
+    """
+    asked: list[dr.DeviceEntry] = []
+
+    class Shared(LinkReader):
+        """A network that says each device it is asked about is in it."""
+
+        domain = "shared"
+        protocol = "zigbee"
+
+        @override
+        @classmethod
+        def has_device(
+            cls, hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
+        ) -> bool:
+            """Return whether the device is in this network: always."""
+            asked.append(device)
+            return True
+
+        @override
+        async def async_read(self) -> Found:
+            """Return no links."""
+            return Found(links=())
+
+    monkeypatch.setitem(xray_links.READERS, "shared", Shared)
+    shared = MockConfigEntry(domain="shared", title="Broker")
+    shared.add_to_hass(hass)
+    shared.mock_state(hass, ConfigEntryState.LOADED)
+    registry = dr.async_get(hass)
+    strip = registry.async_get_or_create(
+        config_entry_id=shared.entry_id, identifiers={("shared", "s")}, name="Strip"
+    )
+    socket = registry.async_get_or_create_child(
+        config_entry_id=shared.entry_id,
+        identifiers={("shared", "s-1")},
+        name="Socket",
+        parent_device_id=strip.id,
+    )
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=socket.id)
+
+    assert [source["entry_id"] for source in response["result"]["route_sources"]] == [
+        shared.entry_id
+    ]
+    assert [device.id for device in asked] == [strip.id]
+
+
 def _link(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     entry: MockConfigEntry,
     from_node: str,

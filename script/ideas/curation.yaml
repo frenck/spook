@@ -1944,6 +1944,9 @@ fix:
           - domain: sensor
             device_class: [voltage]
   rain_alert:
+    what: >-
+      Warns when rain starts or is expected in the next hour, so laundry, cushions
+      and windows can be dealt with.
     needs:
       - what: "rain: the forecast or a rain sensor outside"
         any_of:
@@ -2286,9 +2289,16 @@ fix:
   brightness_follows_daylight:
     narrow:
       "sensor (illuminance)": outdoor
+  frost_warning:
+    # The forecast has the temperature and the dew point: no sensor of its own.
+    needs:
+      - what: weather
+        domain: weather
   drying_advice_for_laundry:
-    narrow:
-      "sensor (humidity)": outdoor
+    # The forecast has the humidity: no sensor of its own.
+    needs:
+      - what: weather
+        domain: weather
   cellar_dew_point:
     narrow:
       "sensor (humidity or temperature)": indoor and outdoor

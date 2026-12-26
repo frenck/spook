@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta
+import threading
+import time
 from typing import TYPE_CHECKING, Any
 from unittest.mock import PropertyMock, patch
 
@@ -16,6 +18,7 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
+from homeassistant.components.recorder.core import Recorder
 from homeassistant.helpers import translation
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
@@ -36,7 +39,7 @@ import pytest
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
 
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
 
 DOOR = "binary_sensor.front_door"
 TWICE = 2
@@ -127,6 +130,50 @@ class TestReadingTheRecorder:
         answers, _, _ = await async_answer_from_recorder(
             hass, DOOR, "on", {"in_the_last": timedelta(minutes=4)}
         )
+
+        assert answers.how_often == 1
+
+    async def test_a_change_still_being_written_is_read_too(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test an empty queue is not taken for a change that is written.
+
+        The recorder takes a change off its queue before it writes it, and
+        says nothing is pending in between.
+        """
+        began = await self._record(hass, freezer, (1, "off"))
+        freezer.move_to(began + timedelta(minutes=5))
+        taken = threading.Event()
+        release = threading.Event()
+        # pylint: disable-next=protected-access
+        write = Recorder._process_state_changed_event_into_session  # noqa: SLF001
+
+        def _held(recorder: Recorder, event: Event) -> None:
+            if event.data["entity_id"] == DOOR:
+                taken.set()
+                release.wait(10)
+            write(recorder, event)
+
+        with patch.object(Recorder, "_process_state_changed_event_into_session", _held):
+            try:
+                hass.states.async_set(DOOR, "on")
+                assert await hass.async_add_executor_job(taken.wait, 10)
+                freezer.move_to(began + timedelta(minutes=6))
+
+                asking = hass.async_create_task(
+                    async_answer_from_recorder(
+                        hass, DOOR, "on", {"in_the_last": timedelta(minutes=4)}
+                    )
+                )
+                # Room for an answer that does not wait, in real time: the
+                # loop's clock is frozen.
+                for _ in range(50):
+                    if asking.done():
+                        break
+                    await hass.async_add_executor_job(time.sleep, 0.01)
+            finally:
+                release.set()
+            answers, _, _ = await asking
 
         assert answers.how_often == 1
 
@@ -292,7 +339,7 @@ class TestReadingTheRecorder:
         oldest_ts = instance.states_manager.oldest_ts
 
         with (
-            patch.object(instance, "async_get_commit_future", return_value=written),
+            patch.object(history, "async_queue_barrier", return_value=written),
             patch.object(
                 type(instance.states_manager),
                 "oldest_ts",
@@ -307,6 +354,24 @@ class TestReadingTheRecorder:
 
         assert answers.was
 
+    async def test_a_stopped_recorder_is_not_waited_for(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a recorder that stopped at shutdown is not waited for."""
+        began = await self._record(hass, freezer, (1, "on"))
+        freezer.move_to(began + timedelta(minutes=10))
+        never = hass.loop.create_future()
+
+        with (
+            patch.object(history, "recorder_stopped", return_value=True),
+            patch.object(history, "async_queue_barrier", return_value=never),
+        ):
+            answers, _, _ = await async_answer_from_recorder(
+                hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+            )
+
+        assert answers.was
+
     async def test_a_stalled_flush_is_busy(
         self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
     ) -> None:
@@ -315,9 +380,7 @@ class TestReadingTheRecorder:
         freezer.move_to(began + timedelta(minutes=10))
         never = hass.loop.create_future()
 
-        with patch.object(
-            get_instance(hass), "async_get_commit_future", return_value=never
-        ):
+        with patch.object(history, "async_queue_barrier", return_value=never):
             asking = hass.async_create_task(
                 async_answer_from_recorder(
                     hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}

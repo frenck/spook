@@ -1844,8 +1844,8 @@ quiet_hours:
   popularity: 74.0
 rain_alert:
   title: Rain is coming
-  what: Warns when rain starts or is expected in the next half hour, so laundry,
-    cushions and windows can be dealt with.
+  what: Warns when rain starts or is expected in the next hour, so laundry, cushions
+    and windows can be dealt with.
   why: No soaked laundry.
   rooms:
   - garden
@@ -1858,20 +1858,19 @@ rain_alert:
       - moisture
       unverified: true
   building_blocks:
-  - weather.get_forecasts
   - rain sensor
-  - time pattern trigger
   - notify
   - time trigger
-  - template condition
-  - template trigger on forecast
-  - weather.get_forecasts response
   spook:
   - light.turn_on_for
   - spook.cooldown
-  how_to_build: Check the minute or hourly forecast and notify once when precipitation
-    is expected soon. With Spook, the spook.cooldown condition stops repeats. Only
-    notify while the washing line toggle is on, if you have one.
+  - spook.rain_expected
+  how_to_build: Spook's Rain expected trigger, in the next hour, fires when the
+    forecast starts to have rain. It needs a weather entity that forecasts by the
+    hour. A rain sensor turning on catches the rain that comes anyway. Notify, with
+    Spook's cooldown condition so it comes once per shower, and only while the washing
+    line toggle is on, if you have one. Turning that toggle on checks Rain expected
+    as a condition too, so rain that was already expected is not missed.
   custom: []
   aliases:
   - Rain alert before leaving
@@ -2260,12 +2259,12 @@ thaw_dinner_reminder:
     unverified: true
   building_blocks:
   - time trigger
-  - history_stats helper
-  spook: []
-  how_to_build: A history stats helper counts how often the freezer door opened
-    today. A time trigger at 20:00, with a template condition that it opened zero
-    times and tomorrow's meal plan has something from the freezer, sends "take tomorrow's
-    dinner out of the freezer".
+  spook:
+  - spook.was
+  how_to_build: 'A time trigger at 20:00, with a not condition around Spook''s Was
+    condition: the freezer door was open today. With a template condition that tomorrow''s
+    meal plan has something from the freezer, it sends "take tomorrow''s dinner
+    out of the freezer".'
   keywords:
   - thaw
   - meal plan

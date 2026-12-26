@@ -40,6 +40,20 @@ const appleIcon = () =>
     .querySelector('link[rel="apple-touch-icon"]')
     ?.getAttribute("href");
 
+/**
+ * Makes the icon link the way Home Assistant serves the page with Spook's
+ * icon in it, for Safari: with the icon Home Assistant had there.
+ */
+const servedWithSpooksIcon = () => {
+  const link = document.head.querySelector('link[rel="icon"]');
+  link?.setAttribute("href", TAB_ICON);
+  link?.setAttribute(
+    "data-spook-home-assistant-href",
+    "/static/icons/favicon.ico",
+  );
+  link?.setAttribute("data-spook-href", TAB_ICON);
+};
+
 /** Lets the observer hear what changed, the way a browser does after a task. */
 const observed = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -293,6 +307,55 @@ describe("the browser tab", () => {
 
     tab.set({ title: null, icon: null });
     expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("puts Home Assistant's own back on a page served with Spook's icon", () => {
+    servedWithSpooksIcon();
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: TAB_ICON });
+    expect(icon()).toBe(TAB_ICON);
+
+    tab.set({ title: null, icon: OTHER_ICON });
+    expect(icon()).toBe(OTHER_ICON);
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("clears an icon the page was served with, before it set one", () => {
+    servedWithSpooksIcon();
+    const tab = new BrowserTab();
+
+    // Cleared between Home Assistant serving the page and the bundle asking.
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/static/icons/favicon.ico");
+    tab.stop();
+  });
+
+  it("leaves an icon written over the one it was served with alone", () => {
+    servedWithSpooksIcon();
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("href", "/local/theme.png");
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/local/theme.png");
+    tab.stop();
+  });
+
+  it("puts back only a path on this server", () => {
+    servedWithSpooksIcon();
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("data-spook-home-assistant-href", "javascript:alert(1)");
+    const tab = new BrowserTab();
+
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe(TAB_ICON);
     tab.stop();
   });
 

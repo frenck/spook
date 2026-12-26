@@ -127,13 +127,22 @@ def is_not_of_the_building(hass: HomeAssistant, entity_id: str) -> bool:
     if integrations & (_APPLIANCE_INTEGRATIONS | _VEHICLE_INTEGRATIONS):
         return True
 
+    # A child device, like the freezer of a fridge, has no model or maker
+    # of its own: those are its parent's.
+    product = (
+        dr.async_get(hass).async_get(
+            device.parent_device_id, include_child_devices=False
+        )
+        if isinstance(device, dr.ChildDeviceEntry)
+        else device
+    )
     described = " ".join(
         part
         for part in (
             device.name_by_user,
             device.name,
-            device.model,
-            device.manufacturer,
+            product.model if product else None,
+            product.manufacturer if product else None,
         )
         if part
     )

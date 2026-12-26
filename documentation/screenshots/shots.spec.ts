@@ -401,6 +401,89 @@ const actions: Shot[] = [
       hallwayLightWas = undefined;
     },
   ),
+  // Two days of hourly readings for the living room first, so Value
+  // history has the last day and the one before it to tell about.
+  actionWithResponse(
+    "spook.value_history",
+    {
+      target: { entity_id: "sensor.living_room_thermometer" },
+      data: {
+        window: { active_choice: "in_the_last", in_the_last: { hours: 24 } },
+        compared_to: "day_before",
+      },
+    },
+    async (page) => {
+      await page.evaluate(() => {
+        const lastHour = new Date();
+        lastHour.setUTCMinutes(0, 0, 0);
+        const stats = [];
+        for (let hoursBack = 48; hoursBack >= 1; hoursBack--) {
+          const start = new Date(lastHour.getTime() - hoursBack * 3_600_000);
+          // Warmer in the afternoon, and a little warmer today.
+          const warmth = Math.sin(((start.getHours() - 9) / 24) * 2 * Math.PI);
+          const mean = 21 + 3 * warmth + (hoursBack <= 24 ? 1.5 : 0);
+          stats.push({
+            start: start.toISOString(),
+            mean: Math.round(mean * 10) / 10,
+            min: Math.round((mean - 0.4) * 10) / 10,
+            max: Math.round((mean + 0.4) * 10) / 10,
+          });
+        }
+        return (
+          document.querySelector("home-assistant") as any
+        ).hass.callService("recorder", "import_statistics", {
+          statistic_id: "sensor.living_room_thermometer",
+          source: "recorder",
+          unit_of_measurement: "°C",
+          has_mean: true,
+          has_sum: false,
+          stats,
+        });
+      });
+      // The recorder writes them in its own time.
+      await page.waitForTimeout(3_000);
+
+      // The action page does not load the names of the choices of a list,
+      // so Compared to would show its keys. A period would too, inside the
+      // window, which is why this one looks back 24 hours instead.
+      await page.evaluate(() =>
+        (
+          document.querySelector("home-assistant") as any
+        ).hass.loadBackendTranslation("selector", "spook"),
+      );
+      await relabelChoices(page);
+    },
+  ),
+  // The forecast of the seed has a shower now and one six hours on, so the
+  // next 12 hours have a dry stretch whenever the run is.
+  actionWithResponse(
+    "spook.find_weather_window",
+    {
+      target: { entity_id: "weather.home" },
+      data: {
+        window: { active_choice: "in_the_next", in_the_next: { hours: 12 } },
+        dry_for: { hours: 3 },
+        // The seed never goes above 10 °C, so this holds at any hour.
+        temperature: {
+          type: "below",
+          value: { number: 25, unit_of_measurement: "°C" },
+        },
+        wind: {
+          type: "below",
+          value: { number: 40, unit_of_measurement: "km/h" },
+        },
+      },
+    },
+    async (page) => {
+      // The action page does not load the names of the choices of a list.
+      await page.evaluate(() =>
+        (
+          document.querySelector("home-assistant") as any
+        ).hass.loadBackendTranslation("selector", "spook"),
+      );
+      await relabelChoices(page);
+    },
+  ),
   action("repairs.ignore_all"),
   action("repairs.unignore_all"),
   action("recorder.import_statistics", (name) => ({
@@ -1487,6 +1570,9 @@ function automationPart(
 // than fit the usual one.
 const TALL = { width: 1280, height: 1100 };
 
+// Taller still, for Value history: its threshold comes last.
+const TALLER = { width: 1280, height: 1500 };
+
 // Each of Spook's triggers and conditions, in the automation of the seed
 // made for it, by its ID in seed/automations.yaml.
 const triggers: Shot[] = [
@@ -1513,6 +1599,7 @@ const triggers: Shot[] = [
   automationPart("trigger", "watchdog", "1732000000029"),
   automationPart("trigger", "flapping", "1732000000030"),
   automationPart("trigger", "condition_met", "1732000000031"),
+  automationPart("trigger", "temperature_expected", "1732000000046", 0, TALL),
 ];
 
 const conditions: Shot[] = [
@@ -1530,6 +1617,8 @@ const conditions: Shot[] = [
   automationPart("condition", "time_spent", "1732000000042", 1, TALL),
   automationPart("condition", "how_often", "1732000000043", 0, TALL),
   automationPart("condition", "last_time", "1732000000044", 0, TALL),
+  automationPart("condition", "value_history", "1732000000045", 0, TALLER),
+  automationPart("condition", "rain_expected", "1732000000047", 0, TALL),
 ];
 
 // Spook's helpers that set up in one step, filled in.

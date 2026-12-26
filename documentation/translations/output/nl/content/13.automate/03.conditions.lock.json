@@ -163,14 +163,104 @@
     },
     {
       "id": "last-time",
-      "hash": "4fab38be227b2ae8",
-      "source": "c60be62f31c3f8ef",
+      "hash": "cbc5dab81ca61fae",
+      "source": "fb29f5d87a8684d6",
       "glossary": {
         "entity": "entiteit",
         "state": "status"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "c5cb8f23fdcbab55",
+      "source": "223127908ee43384",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "rain-expected",
+      "hash": "6cb312b7aa0834a7",
+      "source": "f8681be747678d9b",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "ca0285cc4fe6206d",
+      "source": "85aee4bb2981b137",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "354a20a14642a487",
+      "source": "ab6f53dd960c77a9",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "temperature-expected",
+      "hash": "80ffa1e9696142e5",
+      "source": "01ddcce67e8e5454",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "65cea4b10520b0ec",
+      "source": "439f3808c8c784b4",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "uv-expected",
+      "hash": "3bb63f137819cfc2",
+      "source": "629941eb64736003",
+      "glossary": {
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "dry-stretch-expected",
+      "hash": "8916dc7fcfc3f401",
+      "source": "f446bcc02b0df5cf",
+      "glossary": {
+        "dry stretch": "droog stuk",
+        "entity": "entiteit"
+      },
+      "model": "manual",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "weather-expected",
+      "hash": "225b5bf21d18d3fb",
+      "source": "f5f7791ba263ec97",
+      "glossary": {
+        "cover": "bedekking",
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }

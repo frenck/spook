@@ -173,7 +173,10 @@ export function referenceEntries(sections: ReferenceSection[]) {
       name: name || undefined,
       // Opens the action in the reader's own Home Assistant.
       tryIt:
-        line && linkTo(line, (href) => href.includes("my.home-assistant.io")),
+        line &&
+        linkTo(line, (href) =>
+          href.startsWith("https://my.home-assistant.io/"),
+        ),
       // Its documentation: a page of this site.
       docs: line && linkTo(line, (href) => href.startsWith("/")),
       text: referenceText(section),

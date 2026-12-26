@@ -30,7 +30,9 @@ from .questions import (
     RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
+    async_queue_barrier,
     recorder_can_answer,
+    recorder_stopped,
 )
 
 if TYPE_CHECKING:
@@ -470,11 +472,17 @@ async def _async_read_ordinary_before(
 async def async_flush(hass: HomeAssistant) -> None:
     """Wait until what the recorder has queued is in the database.
 
-    Not forever: a recorder that does not commit in time is busy. Its future
-    is its own, so it is not cancelled when the wait gives up.
+    Through a barrier, not the recorder's own commit future: that one says
+    nothing is pending while the recorder still writes the change it just
+    took off its queue. Not forever: a recorder that does not commit in time
+    is busy. The barrier is its own, so it is not cancelled when the wait
+    gives up.
     """
-    if (commit := get_instance(hass).async_get_commit_future()) is None:
+    # A recorder that stopped writes nothing more, and works no barrier.
+    if recorder_stopped(hass):
         return
+
+    commit = async_queue_barrier(hass)
     try:
         async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
             await asyncio.shield(commit)

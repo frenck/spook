@@ -6,13 +6,13 @@
   "name": "Sofabaton X",
   "device": "Sofabaton X2 hub",
   "reviewed": {
-    "ref": "0.7.3",
-    "manifest_sha256": "b2f4cc284bfba6a9878b068ff72f1bba79172c1223b36133108d76a025c212c7",
+    "ref": "0.7.4",
+    "manifest_sha256": "a0f64e811d361a7f5656f165141f2f9e869f49c3e5612d870eaeab47496ce1cc",
     "config_flow_sha256": "871104c8c4666b4dc0bcdd7d1593fa65e07f2b48c1911c186cf2638668db4149",
     "other_files_sha256": {
       "lib/hub_versions.py": "a59defd7c29ef8fb19009c85d2a3e80d94fe12f7f818c028c83c7d3902749e08"
     },
-    "date": "2026-12-10",
+    "date": "2026-12-22",
     "by": "frenck",
     "evidence": "manifest.json:14-21 announces _x1hub._udp and _sofabaton_hub._udp. config_flow.py:127-150 turns away an announcement of another type, one its own proxy made (HA_PROXY 1, 136-137), and one whose HVER is not a hub it knows (lib/hub_versions.py:141-168, HVER 3 is the X2 at lib/hub_versions.py:17 and 32); config_flow.py:546-558 also turns away an X2 when somebody switched X2 discovery off, on by default (config_flow.py:222-230). config_flow.py:560-571 aborts when the announcement has no IPv4 address that is not link-local (config_flow.py:93-113). sofabaton_hub claims _sofabaton_hub._udp for the same hub: the card offers both"
   },

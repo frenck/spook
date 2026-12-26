@@ -206,18 +206,19 @@ appliance_not_started:
     unverified: true
   building_blocks:
   - time trigger
-  - history_stats helper
   - state trigger with for
   - mobile app actionable notification
   - select.select_option
   spook:
   - spook.sequence
+  - spook.value_history
   - spook.watchdog
   - spook_time_in_state
-  how_to_build: Trigger when the remote start entity has been on for, say, 30 minutes
-    while the operation state is still idle. Send a notification with a Start now
-    action, and on that action set the machine's program select or button to run.
-    Clear the notification when the machine starts by itself.
+  how_to_build: 'A time trigger at 21:00, with Spook''s Value history condition:
+    the highest power of the dishwasher today stayed below 100 W, so it did not
+    run. Send a notification with a Start now action, and on that action set the
+    machine''s program select or button to run. Clear the notification when the
+    machine starts by itself.'
   custom: []
   aliases:
   - Appliance loaded but not started
@@ -699,19 +700,17 @@ drying_advice_for_laundry:
   needs:
   - what: weather
     domain: weather
-  - what: sensor (humidity), outdoor
-    domain: sensor
-    device_class:
-    - humidity
-    unverified: true
   building_blocks:
-  - weather.get_forecasts
-  - template condition
-  spook: []
-  how_to_build: Each morning a time trigger calls weather.get_forecasts for the
-    hourly forecast. A template condition checks the next hours for no rain, reasonable
-    humidity and some wind, and the notification says "outside" or "on the rack".
-    A template sensor with the same logic can show the advice on a tile card.
+  - time trigger
+  spook:
+  - spook.find_weather_window
+  - spook.weather_expected
+  how_to_build: 'Each morning a time trigger runs Spook''s Find a weather window
+    action for today: dry for at least 4 hours, above 10 degrees, with wind below
+    40 km/h. When it finds a stretch, the notification says "outside" with its start
+    and end. When the start is empty, it says "on the rack". Where damp days dry
+    badly, add Spook''s Weather expected condition on humidity, in range up to 75
+    percent today.'
   keywords:
   - line drying
   - dry outside
@@ -735,13 +734,15 @@ drying_rack_reminder_rain:
     domain: weather
   building_blocks:
   - time trigger
-  - weather.get_forecasts
   - mobile app actionable notification
-  spook: []
+  spook:
+  - spook.rain_expected
   how_to_build: Start when the 'laundry waiting' helper turns off after unloading,
     and store when it was hung. At an evening time, remind with a Put away button
-    that clears the helper. When the place is outside, check the hourly forecast
-    and send a separate warning when rain is expected in the next hour.
+    that clears the helper. When the place is outside, Spook's Rain expected trigger,
+    in the next hour of a forecast by the hour, sends a separate warning while the
+    laundry is still out. Hanging it out while rain is already expected gets the
+    same check as a condition, and the warning right away.
   custom: []
   keywords:
   - laundry

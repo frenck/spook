@@ -193,6 +193,25 @@
       "date": "2026-12-12"
     },
     {
+      "id": "lights-a-scene-cannot-set",
+      "hash": "6ef2c8e9d0012247",
+      "source": "d66bc397b97066d0",
+      "glossary": {
+        "Save": "Salva",
+        "automation": "automazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "scene": "scena",
+        "script": "script",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-referenced-entities",
       "hash": "78441169fa77aeae",
       "source": "5ac3d287afced84a",
