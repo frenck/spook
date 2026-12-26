@@ -22,10 +22,17 @@ const valueBelow = new RegExp(
 // YAML lets a quoted text write any character by its number.
 const escaped = /\\(?:x|u00|U000000)([\da-fA-F]{2})/g;
 
+// YAML lets a key stand on a line of its own, with its value after a colon on a
+// later one: `? password`, and then `: example`.
+const keyOnItsOwn =
+  /^([ \t]*(?:- +)*)\?[ \t]+(["']?[\w-]+["']?)(?:[ \t]*(?:#[^\r\n]*)?\r?\n)+[ \t]*:/gm;
+
 export function possibleCredential(written: string) {
-  const text = written.replace(escaped, (_, code: string) =>
-    String.fromCharCode(parseInt(code, 16)),
-  );
+  const text = written
+    .replace(escaped, (_, code: string) =>
+      String.fromCharCode(parseInt(code, 16)),
+    )
+    .replace(keyOnItsOwn, "$1$2:");
   // Screen before transport. Server-side checks happen after socket logging.
   return (
     /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|\bgh[pousr]_[A-Za-z0-9]{36,}|https?:\/\/[^\s/@]+:[^\s/@]+@/i.test(

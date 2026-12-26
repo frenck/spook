@@ -43,8 +43,27 @@ test("reads a key the way YAML does", () => {
   }
 });
 
+test("finds a credential with its key on a line of its own", () => {
+  for (const text of [
+    "? password\n: example_password",
+    "mqtt:\r\n  ? 'wifi_password' # the broker\r\n\r\n  : example_password",
+    '- ? "pass\\x77ord"\n  : example_password',
+    "? token\n:\n  example_token",
+  ])
+    assert.equal(possibleCredential(text), true, text);
+
+  for (const text of [
+    "? password\n: !secret mqtt_password",
+    "? token\n: !input token",
+    "? password\nusername: example",
+    "? token\n:\n  name: Token",
+  ])
+    assert.equal(possibleCredential(text), false, text);
+});
+
 test("stays fast on long runs of blank lines and comments", () => {
   const start = performance.now();
+  possibleCredential("? password" + " \n# comment".repeat(50_000));
   possibleCredential("password:" + " \n# comment".repeat(50_000));
   possibleCredential("password:\n " + "a".repeat(500_000));
   assert.ok(performance.now() - start < 1000);
