@@ -11,11 +11,14 @@ import { logDetails, repairDetails } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
 import { DiagnosticsView } from "./diagnostics-view.ts";
 import { chooseFilters } from "./filters.ts";
+import { forSharing } from "./redaction.ts";
 
 async function copyDetails({ row }: Node) {
   if (!row) return;
   await env.clipboard.writeText(
-    row.type === "repair" ? repairDetails(row.item) : logDetails(row.item),
+    forSharing(
+      row.type === "repair" ? repairDetails(row.item) : logDetails(row.item),
+    ),
   );
   window.setStatusBarMessage("$(check) " + t("Copied to clipboard"), 2500);
 }

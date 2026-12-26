@@ -20,6 +20,13 @@ export type OpenLocation = (
   current: () => boolean,
 ) => Promise<void>;
 
+// As a plain text, which VS Code opens as it is. A Uri undoes the encoding of
+// the address, and the "&" in a name then starts a field of its own.
+export async function openAddress(address: string, failure: string) {
+  if (!(await env.openExternal(address as unknown as Uri)))
+    void window.showWarningMessage(failure);
+}
+
 async function openExternal(href: string, failure: string) {
   const opened = await env.openExternal(Uri.parse(href));
   if (!opened) void window.showWarningMessage(failure);

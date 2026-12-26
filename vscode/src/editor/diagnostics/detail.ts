@@ -4,6 +4,7 @@ import { countText, locale } from "../../i18n.ts";
 import { drawGhost } from "../../pages/ghost.ts";
 import { pageHead } from "../../pages/head.ts";
 import { escape, htmlText } from "../../webview-text.ts";
+import { type Action, button, goOnScript } from "./detail-parts.ts";
 import {
   levelLabel,
   type LogEntry,
@@ -14,6 +15,8 @@ import {
 } from "./diagnostics-model.ts";
 import type { Node } from "./diagnostics-tree.ts";
 import { locationLabel } from "./locations.ts";
+import type { LogReport } from "./log-report.ts";
+import { originSection } from "./origin-section.ts";
 import type { Field, RepairStep } from "./repair-flow.ts";
 
 // Only format text. Integrations cannot supply HTML, images or clickable URLs.
@@ -44,20 +47,6 @@ function field(label: string, value?: string) {
   return value ? `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>` : "";
 }
 
-const icons = {
-  repair: "M6 4a6 6 0 0 0 7 8l7 7-2 2-7-7A6 6 0 0 1 4 6l4 4 2-2z",
-  submit: "M4 12l5 5L20 6",
-  cancel: "M6 6l12 12M18 6L6 18",
-  document: "M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6 M9 16h6",
-  yaml: "M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18",
-  copilot:
-    "M10 4c0 6-2 9-8 9 6 0 8 3 8 9 0-6 2-9 8-9-6 0-8-3-8-9z M19 2v6 M16 5h6",
-  home: "M3 9h18 M3 5h18v15H3z M6 7h.1 M9 7h.1",
-  learn: "M14 3h7v7 M21 3L10 14 M10 5H4v15h15v-6",
-};
-
-type Action = keyof typeof icons;
-
 // The likely next step. Once a repair is over there is none, and one that Spook
 // cannot show goes on in Home Assistant.
 function nextStep(offered: Action[], step?: RepairStep): Action | undefined {
@@ -65,10 +54,6 @@ function nextStep(offered: Action[], step?: RepairStep): Action | undefined {
   if (step?.fallback) return "home";
   const order: Action[] = ["submit", "repair", "document", "yaml"];
   return order.find((name) => offered.includes(name));
-}
-
-function button(name: Action, label: string, main: boolean) {
-  return `<button data-action="${name}"${main ? ' class="primary"' : ""}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>${label}</button>`;
 }
 
 function attribute(value: unknown) {
@@ -214,13 +199,16 @@ type Detail = {
   location?: string;
   // Where the repair is now. Without one, it cannot be done here.
   step?: RepairStep;
-  // The page before this one was of the same repair, and had an answer.
+  // Where a log entry comes from, and where to report it.
+  report?: LogReport;
+  // The page before this one was of the same item, and had an answer.
   answered?: boolean;
   webview?: Webview;
 };
 
 export function detailHtml(detail: Detail) {
-  const { row, version, canOpenYaml, canAskCopilot, location, step } = detail;
+  const { row, version, canOpenYaml, canAskCopilot, location, step, report } =
+    detail;
   const nonce = crypto.randomUUID();
   const repair = row.type === "repair" ? row.item : undefined;
   const log = row.type === "log" ? row.item : undefined;
@@ -236,6 +224,7 @@ export function detailHtml(detail: Detail) {
   const fields =
     row.type === "repair" ? repairFields(row.item) : logFields(row.item);
   const buttons = buttonsFor(detail);
+  // A page has one main button. Without a next step it is looking for reports.
   const main = nextStep(
     buttons.map(([name]) => name),
     step,
@@ -257,21 +246,23 @@ ${log ? `<span>${escape(countText(log.count, "{0} occurrence", "{0} occurrences"
 <h1 dir="auto">${title}</h1>
 <article>${body}</article>
 ${step ? `<div class="top">${form(step)}${ghost?.html ?? ""}</div>` : ""}
+${report ? originSection(report, !main) : ""}
 <nav aria-label="${htmlText("Actions")}">
-${buttons.map(([name, label]) => button(name, label, name === main)).join("")}
+${buttons.map(([name, label]) => button(name, label, { main: name === main })).join("")}
 ${location && canOpenYaml ? `<code dir="auto">${escape(location)}</code>` : ""}
-${canAskCopilot && !step?.submit && !step?.finished ? button("copilot", htmlText("Fix with Copilot…"), false) : ""}
-${button("home", repair ? htmlText("Open Repairs in Home Assistant") : htmlText("Open Logs in Home Assistant"), main === "home")}
-${repair?.link ? button("learn", htmlText("Learn more"), false) : ""}
+${canAskCopilot && !step?.submit && !step?.finished ? button("copilot", htmlText("Fix with Copilot…")) : ""}
+${button("home", repair ? htmlText("Open Repairs in Home Assistant") : htmlText("Open Logs in Home Assistant"), { main: main === "home" })}
+${repair?.link ? button("learn", htmlText("Learn more")) : ""}
 </nav>
 ${log?.exception ? `<details open><summary>${htmlText("Traceback")}</summary><pre>${escape(log.exception)}</pre></details>` : ""}
 <section><h2>${repair ? htmlText("Repair details") : htmlText("Log details")}</h2><dl>${fields.join("")}</dl></section>
 </main><script nonce="${nonce}">
 const api=acquireVsCodeApi();
-${detail.answered ? goOnScript(step) : ""}
+${detail.answered ? goOnScript(nextFocus(detail)) : ""}
 for(const button of document.querySelectorAll('button'))button.addEventListener('click',()=>{
   const action=button.dataset.action;
   const message={version:${version},action};
+  if(action==="choose")message.values=button.dataset.value;
   if(action==="submit"){
     const inputs=[...document.querySelectorAll(".flow input,.flow select")];
     if(inputs.some(input=>!input.reportValidity()))return;
@@ -285,17 +276,13 @@ for(const button of document.querySelectorAll('button'))button.addEventListener(
 </script></body></html>`;
 }
 
-// The whole page is new. Put the focus back in the repair, at the step that came
-// next, or at the button that starts it.
-function goOnScript(step?: RepairStep) {
-  const next =
-    step?.submit || step?.finished || step?.fallback
-      ? ".flow"
-      : "[data-action=repair]";
-  return `const goOn=()=>document.querySelector("${next}")?.focus();
-// Never take the focus from another editor. It may come back later.
-if(document.hasFocus())goOn();
-else addEventListener("focus",goOn,{once:true});`;
+// Back in the repair, at the step that came next, or at the button that starts
+// it. For a log entry at the integration that was chosen, or the report.
+function nextFocus({ row, step }: Detail) {
+  if (row.type === "log") return "[aria-pressed=true],[data-action=report]";
+  return step?.submit || step?.finished || step?.fallback
+    ? ".flow"
+    : "[data-action=repair]";
 }
 
 const detailStyles = `

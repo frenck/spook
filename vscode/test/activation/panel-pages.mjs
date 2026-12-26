@@ -6,6 +6,8 @@ import { connectionReport } from "../../src/connection/details/report.ts";
 import { welcomeHtml } from "../../src/connection/welcome-html.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
+import { LogReport } from "../../src/editor/diagnostics/log-report.ts";
+import { reportPage } from "../../src/editor/diagnostics/report-page.ts";
 import { tryPage } from "../../src/editor/dry-run/page.ts";
 import { page as inspection } from "../../src/editor/explore/inspection/page.ts";
 import { graphHtml } from "../../src/editor/explore/xray/graph/layout.ts";
@@ -63,6 +65,19 @@ const sketchReason = (bundle) => ({
   browser() {},
 });
 
+// Where a log entry can come from.
+const origins = [
+  { domain: "upstairs_hallway_lighting", name: longName, custom: true },
+  { domain: "hue", name: "Philips Hue", custom: false },
+].map((integration) => ({
+  ...integration,
+  replacesBuiltIn: integration.custom,
+  foundation: false,
+  libraries: [],
+  issueTracker:
+    "https://github.com/canal-house/upstairs-hallway-and-staircase-lighting",
+}));
+
 // Every page Spook draws itself, with the texts of one language. Also gives
 // what the extension sends to a page once it is ready.
 export async function localizedPages(language) {
@@ -82,6 +97,16 @@ export async function localizedPages(language) {
     t: (key, ...args) =>
       (bundle[key] ?? key).replace(/\{(\d+)\}/g, (_, index) => args[index]),
   });
+  const log = {
+    key: "group",
+    logger: "test.integration",
+    level: "ERROR",
+    count: 3,
+    messages: ["First failure", "Second failure"],
+    exception: "Traceback",
+    raised: "TimeoutError",
+    origin: { certainty: "sure", integrations: origins.slice(1) },
+  };
   const pages = {
     connection: detailsPage(remote, await connectionReport(remote), {
       desktop: true,
@@ -135,20 +160,16 @@ export async function localizedPages(language) {
       location: "scripts.yaml · Line 12",
     }),
     log: detailHtml({
-      row: {
-        type: "log",
-        item: {
-          key: "group",
-          logger: "test.integration",
-          level: "ERROR",
-          count: 3,
-          messages: ["First failure", "Second failure"],
-          exception: "Traceback",
-        },
-      },
+      row: { type: "log", item: log },
       version: 2,
       canAskCopilot: true,
+      report: new LogReport(log, "2026.12.1"),
     }),
+    report: reportPage(
+      "Logger: test.integration\n" + "x".repeat(200),
+      { name: "github.com/home-assistant/core", existing: "", form: "" },
+      1,
+    ),
     dashboard: previewPage(webview, sketchReason(bundle)),
     scratchpad: scratchPage(remote.name, webview),
     graph: graphHtml(
@@ -297,6 +318,19 @@ export async function fullPages(bundle) {
     document: { kind: "automation" },
     location: { path: "packages/upstairs_hallway_lighting.yaml", line: 1 },
   };
+  const log = {
+    key: "group",
+    logger: "homeassistant.components.upstairs_hallway_lighting",
+    level: "WARNING",
+    count: 1234,
+    messages: [longName, "x".repeat(130)],
+    exception: 'Traceback (most recent call last):\n  File "a.py"',
+    raised: "TimeoutError",
+    source: "components/upstairs_hallway_lighting/sensor.py:123",
+    origin: { certainty: "probably", integrations: origins },
+  };
+  const report = new LogReport(log, "2026.12.1");
+  report.choose("upstairs_hallway_lighting");
   const card = (kind, more) => ({ kind, id: sensor.id, ...more });
   const history = (items, unit) => ({
     history: { start: 0, end: 86400000, unit, limited: true, items },
@@ -542,23 +576,17 @@ export async function fullPages(bundle) {
     },
     log: {
       html: detailHtml({
-        row: {
-          type: "log",
-          item: {
-            key: "group",
-            logger: "homeassistant.components.upstairs_hallway_lighting",
-            level: "WARNING",
-            count: 1234,
-            messages: [longName, "x".repeat(130)],
-            exception: 'Traceback (most recent call last):\n  File "a.py"',
-            source: "components/upstairs_hallway_lighting/sensor.py:123",
-          },
-        },
+        row: { type: "log", item: log },
         version: 2,
         canOpenYaml: true,
         canAskCopilot: true,
         location: "packages/upstairs_hallway_lighting.yaml · 12",
+        report,
       }),
+      messages: [],
+    },
+    report: {
+      html: reportPage(report.text, report.place, 1),
       messages: [],
     },
     graph: {

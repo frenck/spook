@@ -22,6 +22,7 @@ const otherRequests = new Set([
   "lovelace/config",
   "lovelace/dashboards/list",
   "manifest/get",
+  "manifest/list",
   "repairs/list_issues",
   "spook/agent_tools/list",
   "spook/editor/ownership",

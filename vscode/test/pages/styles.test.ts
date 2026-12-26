@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { styles } from "../../src/pages/styles.ts";
-import { everyPage, host, repairPage, useMedia } from "./pages.ts";
+import { everyPage, host, logPage, repairPage, useMedia } from "./pages.ts";
 
 useMedia();
 const pages = await everyPage();
@@ -84,6 +84,8 @@ test("a page has one main button at most", () => {
   assert.equal(main(repairPage({ fallback: true })), "home");
   assert.equal(main(repairPage({ finished: true }, true)), undefined);
   assert.equal(main(repairPage()), undefined);
+  assert.equal(main(logPage("sure")), "yaml");
+  assert.equal(main(logPage("probably")), "yaml");
 });
 
 test("a page lets in its own style, its own script and its own ghosts", () => {

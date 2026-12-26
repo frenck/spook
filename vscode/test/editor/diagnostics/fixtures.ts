@@ -1,5 +1,14 @@
-// Shaped like the answers of `repairs/list_issues`, `system_log/list` and
-// `frontend/get_translations` in Home Assistant Core.
+import {
+  parseLogs,
+  placeLogs,
+} from "../../../src/editor/diagnostics/diagnostics-model.ts";
+import {
+  type Integrations,
+  integrationsOf,
+} from "../../../src/editor/diagnostics/integrations.ts";
+
+// Shaped like the answers of `repairs/list_issues`, `system_log/list`,
+// `manifest/list` and `frontend/get_translations` in Home Assistant Core.
 export const issues = {
   issues: [
     {
@@ -83,3 +92,59 @@ export const logs = [
     timestamp: 1766100000,
   },
 ];
+
+function builtIn(domain: string, name: string, more: object = {}) {
+  return { domain, name, is_built_in: true, ...more };
+}
+
+function custom(domain: string, name: string, issue_tracker?: string) {
+  return {
+    domain,
+    name,
+    is_built_in: false,
+    overwrites_built_in: false,
+    version: "1.2.3",
+    issue_tracker,
+  };
+}
+
+export const manifests = [
+  builtIn("sensor", "Sensor", { integration_type: "entity" }),
+  builtIn("http", "HTTP", { integration_type: "system" }),
+  builtIn("hue", "Philips Hue", {
+    loggers: ["aiohue"],
+    documentation: "https://www.home-assistant.io/integrations/hue",
+  }),
+  builtIn("mqtt", "MQTT", { loggers: ["paho"] }),
+  builtIn("bang_olufsen", "Bang & Olufsen #1 +é"),
+  // Two that use the same library.
+  builtIn("onvif", "ONVIF", { loggers: ["zeep"] }),
+  builtIn("sonos", "Sonos", { loggers: ["zeep"] }),
+  custom("foo", "Foo", "https://github.com/someone/foo/issues"),
+  custom("bar", "Bar"),
+  custom("spook", "Spook 👻", "https://github.com/frenck/spook/issues"),
+  {
+    ...custom("eufy", "Eufy", "https://github.com/someone/eufy/issues"),
+    overwrites_built_in: true,
+  },
+];
+
+// What the client throws when Home Assistant refuses something.
+export function refusal(code: string) {
+  return Object.assign(new Error("no"), { code });
+}
+
+// The same, the way the rest of Spook gets to see them. The home has never
+// heard of the domains.
+export async function integrations(...domains: string[]) {
+  const request = async (type: string) => {
+    if (type === "manifest/get") throw refusal("not_found");
+    return manifests as never;
+  };
+  return (await integrationsOf({ request })(domains))!;
+}
+
+// A log, by where its entries come from.
+export function placed(value: unknown, home?: Integrations) {
+  return placeLogs(parseLogs(value)!, home);
+}

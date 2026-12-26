@@ -235,6 +235,8 @@ spook/editor/ignored
 spook/editor/inspect
 spook/editor/label_options
 spook/editor/linked_runs
+spook/editor/log_list
+spook/editor/log_read
 spook/editor/mdi_paths
 spook/editor/notes
 spook/editor/ownership

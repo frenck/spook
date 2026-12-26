@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { loadDiagnostics } from "../../../src/editor/diagnostics/diagnostics-data.ts";
-import { issues, logs, translations } from "./fixtures.ts";
+import { issues, logs, manifests, translations } from "./fixtures.ts";
 
 type Request = [string, Record<string, unknown> | undefined];
 
@@ -25,6 +25,7 @@ test("repairs and logs load side by side, with translations for the issue domain
       {
         "repairs/list_issues": () => issues,
         "system_log/list": () => logs,
+        "manifest/list": () => manifests,
         "frontend/get_translations": () => translations,
       },
       calls,
@@ -51,6 +52,7 @@ test("repairs and logs load side by side, with translations for the issue domain
   // Nothing here may change a home.
   assert.deepEqual(calls.map(([type]) => type).sort(), [
     "frontend/get_translations",
+    "manifest/list",
     "repairs/list_issues",
     "system_log/list",
   ]);

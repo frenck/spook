@@ -8,6 +8,7 @@ import {
 import { mapping } from "../../protocol/values.ts";
 import { configuration } from "../configuration/paths.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
+import type { Integrations } from "./integrations.ts";
 import {
   locationLabel,
   repairFile,
@@ -15,7 +16,15 @@ import {
   yamlLocation,
   yamlLocations,
 } from "./locations.ts";
-import { clip, clipMiddle, headline, redact, safeLink } from "./redaction.ts";
+import {
+  type Clues,
+  cluesIn,
+  type Origin,
+  originOf,
+  type WrittenEntry,
+} from "./origin.ts";
+import { clip, headline, redact, safeLink } from "./redaction.ts";
+import { exceptionType, shortTraceback, tracebackStart } from "./traceback.ts";
 
 // Home Assistant keeps at most 50 log entries by default and can be told to
 // keep more. A tree is not the place to read a thousand of them.
@@ -51,14 +60,21 @@ export type LogEntry = {
   key: string;
   level: string;
   logger: string;
+  // Only when it is sure that the entry comes from it.
   integration?: string;
+  // Absent when the home did not say enough about its integrations.
+  origin?: Origin;
   source?: string;
   messages: string[];
   exception: string;
+  // The type of the exception, like `KeyError`.
+  raised?: string;
   count: number;
   first?: number;
   last?: number;
 };
+
+type ReadEntry = LogEntry & { clues: Clues };
 
 export type Section<T> =
   { status: "ready"; items: T[] } | { status: "unavailable"; reason: string };
@@ -327,7 +343,8 @@ export function parseRepairs(
   return repairs;
 }
 
-function integration(logger: string) {
+// All there is to go by when the home did not say which integrations it has.
+function loggerIntegration(logger: string) {
   return integrationDomain(
     /^(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)(?:\.|$)/.exec(
       logger,
@@ -342,20 +359,67 @@ function sourceLabel(value: unknown) {
   return clip(redact(value[0]), 200) + line;
 }
 
+// Home Assistant logs what went wrong in a callback with the traceback in the
+// message, and integrations do that too.
+function withoutTraceback(message: string) {
+  const start = ("\n" + message).indexOf("\n" + tracebackStart);
+  if (start < 0) return { message, exception: "" };
+
+  const exception = message.slice(start).trimEnd();
+  return {
+    message:
+      message.slice(0, start).trim() ||
+      exception.slice(exception.lastIndexOf("\n") + 1),
+    exception,
+  };
+}
+
+function writtenEntry(item: Record<string, unknown>): WrittenEntry {
+  const logger = text(item.name);
+  const exception = text(item.exception);
+  const messages = (Array.isArray(item.message) ? item.message : [item.message])
+    .filter((message): message is string => typeof message === "string")
+    .slice(0, maximumMessages);
+  if (exception || !messages.length) return { logger, messages, exception };
+
+  const [first, ...others] = messages;
+  const split = withoutTraceback(first);
+  return {
+    logger,
+    messages: [split.message, ...others],
+    exception: split.exception,
+  };
+}
+
+// Says where the entries come from, now that the home said what it has.
+export function placeLogs(
+  logs: ReadEntry[],
+  integrations: Integrations | undefined,
+): LogEntry[] {
+  return logs.map(({ clues, ...entry }) => {
+    const origin = integrations && originOf(clues, integrations);
+    if (!origin) return entry;
+
+    const [first] = origin.integrations;
+    const sure = origin.certainty === "sure" ? first.domain : undefined;
+    return { ...entry, origin, integration: integrationDomain(sure) };
+  });
+}
+
+// Before anybody knows where they come from. Hiding and cutting can take away
+// what says that, so the clues are from before.
 export function parseLogs(value: unknown) {
   if (!Array.isArray(value)) return;
-  const logs: LogEntry[] = [];
+  const logs: ReadEntry[] = [];
   const seen = new Map<string, number>();
   for (const item of value) {
     if (logs.length >= maximumLogs) break;
     if (!mapping(item)) continue;
-    const logger = redact(text(item.name));
-    const messages = (
-      Array.isArray(item.message) ? item.message : [item.message]
-    )
-      .filter((message): message is string => typeof message === "string")
-      .slice(0, maximumMessages)
-      .map((message) => clip(redact(message), messageLimit));
+    const written = writtenEntry(item);
+    const logger = redact(written.logger);
+    const messages = written.messages.map((message) =>
+      clip(redact(message), messageLimit),
+    );
     if (!logger || !messages.length) continue;
     const level = redact(text(item.level)).toUpperCase() || "ERROR";
     const source = sourceLabel(item.source);
@@ -368,10 +432,12 @@ export function parseLogs(value: unknown) {
       key: duplicate ? base + "#" + duplicate : base,
       level,
       logger,
-      integration: integration(logger),
+      integration: loggerIntegration(logger),
+      clues: cluesIn(written),
       source,
       messages,
-      exception: clipMiddle(redact(text(item.exception)), exceptionLimit),
+      exception: shortTraceback(written.exception, exceptionLimit),
+      raised: exceptionType(written.exception),
       count:
         typeof item.count === "number" && item.count > 0
           ? Math.floor(item.count)
@@ -436,7 +502,12 @@ export function visibleLogs(
       (!filters.errorsOnly || logSeverity(entry.level) !== "warning") &&
       recent(entry, filters.period, now) &&
       matches(
-        searchable([entry.logger, entry.source, ...entry.messages]),
+        searchable([
+          entry.integration,
+          entry.logger,
+          entry.source,
+          ...entry.messages,
+        ]),
         filters.text,
       ),
   );

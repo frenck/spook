@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   clipMiddle,
+  forSharing,
   headline,
   redact,
   redacted,
@@ -316,6 +317,75 @@ test("a very long line takes no time", () => {
   for (const [name, line] of Object.entries(lines)) {
     const start = performance.now();
     redact(line);
+    const took = performance.now() - start;
+    assert.ok(took < 1000, `${name} took ${took} ms`);
+  }
+});
+
+test("what is shared loses its addresses, and keeps its versions and times", () => {
+  const cases = {
+    // An address of a network
+    "to 192.168.1.20:8123 or 8.8.8.8.": "to [IP address]:8123 or [IP address].",
+    "at http://10.0.0.4/api": "at http://[IP address]/api",
+    "from fe80::1%eth0 to 2001:db8::ff00:42:8329":
+      "from [IP address] to [IP address]",
+    "on [::1]:80 and 2001:db8:0:1:1:1:1:1":
+      "on [[IP address]]:80 and [IP address]",
+    "via ::ffff:192.168.1.20": "via [IP address]",
+    "version 192.168.1.20": "version [IP address]",
+    // A device
+    "AA:BB:CC:dd:ee:ff, aa-bb-cc-dd-ee-ff and aabbccddeeff":
+      "[MAC address], [MAC address] and [MAC address]",
+    "zigbee 00:0d:6f:00:0a:90:69:e7": "zigbee [MAC address]",
+    // Where somebody lives
+    "latitude=52.3702, longitude: 4.8952":
+      "latitude=[coordinate], longitude: [coordinate]",
+    "{'lat': 52.37, 'lon': -4.89}":
+      "{'lat': [coordinate], 'lon': [coordinate]}",
+    "near 52.3702, 4.8952": "near [coordinates]",
+    "gps=(52.123456, 4.88)": "gps=([coordinates])",
+    "'gps': [52.1, 4]": "'gps': [[coordinates]]",
+    // Something with a name or a colon before it
+    "IPv6:2001:db8:abcd:7777::cafe": "IPv6:[IP address]",
+    "MAC 001122334455": "MAC [MAC address]",
+    "mac_address=001122334455": "mac_address=[MAC address]",
+    // What opens a lock or switches off an alarm
+    "{'pin': '7634', 'alarm_code': '7861', 'user_code': 8765}": `{'pin': '${redacted}', 'alarm_code': '${redacted}', 'user_code': ${redacted}}`,
+    "access_key=samplekey, code: 1234": `access_key=${redacted}, code: ${redacted}`,
+  };
+  for (const [text, shared] of Object.entries(cases))
+    assert.equal(forSharing(text), shared);
+
+  for (const text of [
+    "Home Assistant 2026.12.1 with aiohue 4.8.0",
+    "firmware 1.2.3.4, version: 2.0.0.1, v1.0.0.3 and pkg==1.2.3.4",
+    "at 12:34:56 on 2026-12-26T10:00:00.123456+00:00",
+    "entry 0b3c4d5e-1111-2222-3333-4a4455556666",
+    'File "a.py", line 1234, in std::vector',
+    "color #ffaa00, 20.5, 1.25 and id 123456789012",
+    "sensor.lat1 and sensor.lon_2 are unavailable",
+    "code: 404, code=503, 'code': 200 and exit code: 1",
+    "status_code=5000, error code 1234 and mapping 12",
+  ])
+    assert.equal(forSharing(text), text);
+
+  assert.equal(forSharing("token=abc\u200b"), "token=" + redacted);
+});
+
+test("a very long line that is shared takes no time", () => {
+  const long = 100_000;
+  const lines = {
+    spaces: "lat" + " ".repeat(long) + "?",
+    names: "lat ".repeat(long / 4),
+    gps: "gps" + " ".repeat(long) + "?",
+    digits: "1".repeat(long),
+    pairs: "ab:".repeat(long / 3),
+    numbers: "1.".repeat(long / 2),
+    codes: "code" + " ".repeat(long) + "?",
+  };
+  for (const [name, line] of Object.entries(lines)) {
+    const start = performance.now();
+    forSharing(line);
     const took = performance.now() - start;
     assert.ok(took < 1000, `${name} took ${took} ms`);
   }

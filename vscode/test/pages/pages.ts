@@ -8,7 +8,9 @@ import { welcomeHtml } from "../../src/connection/welcome-html.ts";
 import { makePage } from "../../src/editor/blueprints/make/page.ts";
 import { previewPage } from "../../src/editor/dashboards/preview-page.ts";
 import { detailHtml } from "../../src/editor/diagnostics/detail.ts";
+import { LogReport } from "../../src/editor/diagnostics/log-report.ts";
 import type { RepairStep } from "../../src/editor/diagnostics/repair-flow.ts";
+import { reportPage } from "../../src/editor/diagnostics/report-page.ts";
 import { tryPage } from "../../src/editor/dry-run/page.ts";
 import { page as entityPage } from "../../src/editor/explore/inspection/page.ts";
 import {
@@ -104,6 +106,38 @@ export function repairPage(flow?: RepairStep, linked = false) {
   });
 }
 
+export function logPage(certainty: "sure" | "probably") {
+  const item = {
+    key: "test",
+    level: "ERROR",
+    logger: "hall",
+    messages: ["Lamp"],
+    exception: "",
+    count: 1,
+    origin: {
+      certainty,
+      integrations: [
+        {
+          domain: "hall",
+          name: "Hall",
+          custom: false,
+          replacesBuiltIn: false,
+          foundation: false,
+          libraries: [],
+        },
+      ],
+    },
+  };
+  return detailHtml({
+    row: { type: "log", item },
+    version: 1,
+    canOpenYaml: true,
+    canAskCopilot: true,
+    report: new LogReport(item, "2026.12.1"),
+    webview,
+  });
+}
+
 export function graphPage(coverage: "read" | "partial" = "read") {
   const side = { groups: [], notes: [], coverage, retry: false } as Parameters<
     typeof graphHtml
@@ -159,6 +193,16 @@ export async function everyPage() {
     [
       "editor/diagnostics/detail.ts",
       repairPage({ finished: true, done: true }),
+    ],
+    ["editor/diagnostics/detail.ts", logPage("sure")],
+    ["editor/diagnostics/detail.ts", logPage("probably")],
+    [
+      "editor/diagnostics/report-page.ts",
+      reportPage(
+        "Level: ERROR",
+        { name: "github.com/hall/lamp", existing: "", form: "" },
+        1,
+      ),
     ],
     ["editor/answer/page.ts", whyPage("Home", webview)],
     ["editor/answer/page.ts", tryPage("Home", webview)],

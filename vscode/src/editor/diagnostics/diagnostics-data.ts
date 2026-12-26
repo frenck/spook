@@ -5,10 +5,12 @@ import {
   type LogEntry,
   parseLogs,
   parseRepairs,
+  placeLogs,
   type Repair,
   type Section,
   type Snapshot,
 } from "./diagnostics-model.ts";
+import { integrationsOf } from "./integrations.ts";
 
 type Client = Pick<EditorClient, "request">;
 
@@ -79,9 +81,13 @@ export async function loadRepairs(
 
 export async function loadLogs(client: Client): Promise<Section<LogEntry>> {
   try {
-    const items = parseLogs(await client.request<unknown>("system_log/list"));
+    const answer = client.request<unknown>("system_log/list");
+    const ask = integrationsOf(client);
+    const items = parseLogs(await answer);
     if (!items) return unavailable(t("Logs"), { code: "invalid_response" });
-    return { status: "ready", items };
+
+    const named = items.flatMap(({ clues }) => [...clues.named.keys()]);
+    return { status: "ready", items: placeLogs(items, await ask(named)) };
   } catch (error) {
     return unavailable(t("Logs"), error);
   }

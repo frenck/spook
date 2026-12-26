@@ -157,6 +157,49 @@ export function redact(text: string) {
     .replace(windowsHome, "$1~");
 }
 
+// What is fine on a screen of your own can say where somebody lives. A name, or
+// the number of a device, still gets through: nothing tells those apart.
+const macAddress =
+  /(?<![\da-f])[\da-f]{2}([:_-])(?:[\da-f]{2}\1){4,}[\da-f]{2}(?![\da-f])/gi;
+// Without anything in between it is like a part of a UUID, which can stay. With
+// only digits it is like any number, unless it says what it is.
+const bareMacAddress =
+  /(?<![\da-z]|[\da-f]{4}-[\da-f]{4}-)(?:(?=\d*[a-f])|(?<=\bmac\W{1,4}|\bmac.?address\W{1,4}))[\da-f]{12}(?![\da-z])/gi;
+// Eight groups, or fewer around a double colon. So 12:34:56 is still a time. A
+// word before it can have a colon too, like in `IPv6:`.
+const ipv6Address =
+  /(?<=^|[^\w:.]|[g-z]\w{0,8}:)(?:(?:[\da-f]{1,4}:){7}[\da-f]{1,4}|(?=:*[\da-f])(?:[\da-f]{1,4}(?::[\da-f]{1,4})*)?::(?:[\da-f]{1,4}(?::[\da-f]{1,4})*)?)(?:(?:\.\d{1,3}){3})?(?:%\w+)?(?![\w:])/gi;
+const ipv4Address =
+  /(?<![\d.]|\bv)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\d|\.\d)/g;
+const localNetwork =
+  /^(?:10|127|169\.254|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./;
+const versionBefore = /(?:version|firmware|==)["'\s:=]*$/i;
+const coordinate =
+  /(?<![a-z])((?:lat(?:itude)?|lon(?:gitude)?|lng)\d?["']?(?:\s{0,8}[:=]\s{0,8}|\s{1,8})["'(]{0,3})-?\d{1,3}(?:\.\d+)?/gi;
+const coordinates =
+  /(?<![\d.])(?:-?\d{1,2}\.\d{3,}\s{0,8}[,;/]\s{0,8}-?\d{1,3}\.\d{3,}|(?<=\bgps\w{0,12}["']?\s{0,3}[:=]?\s{0,3}[[(]?)-?\d{1,3}(?:\.\d+)?\s{0,3},\s{0,3}-?\d{1,3}(?:\.\d+)?)/gi;
+// What opens a lock or switches off an alarm. Three digits or fewer are the code
+// of an answer, like 404, or of a program that stopped.
+const entryCode =
+  /(?<![\w-])((?:pin|(?:(?:alarm|user|access|lock|pin)_?)?code|access_?key)\\{0,4}["']?\s{0,8}[:=]\s{0,8}(?:\\{0,4}["'])?)(?!\d{1,3}(?!\w)|\[redacted)(?:(?<=["'])[^"'\\\r\n]+|[^\s"'\\,;&)}\]]+)/gi;
+
+// For what goes to Copilot or in a report.
+export function forSharing(text: string) {
+  return redact(withoutHidden(text))
+    .replace(entryCode, "$1" + redacted)
+    .replace(macAddress, "[MAC address]")
+    .replace(bareMacAddress, "[MAC address]")
+    .replace(ipv6Address, "[IP address]")
+    .replace(ipv4Address, (address, offset: number, whole: string) => {
+      const before = whole.slice(Math.max(0, offset - 20), offset);
+      return versionBefore.test(before) && !localNetwork.test(address)
+        ? address
+        : "[IP address]";
+    })
+    .replace(coordinate, "$1[coordinate]")
+    .replace(coordinates, "[coordinates]");
+}
+
 export function clip(text: string, limit: number) {
   return text.length > limit ? text.slice(0, limit).trimEnd() + "…" : text;
 }
