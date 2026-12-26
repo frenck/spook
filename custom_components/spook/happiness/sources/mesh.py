@@ -144,8 +144,12 @@ def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, boo
             if device is None:
                 continue
 
+            # A bridge may say nothing about a device behind it: then there is no
+            # device info. Home Assistant takes that one as reachable, too.
             offline = not node.available or (
-                endpoint.is_bridged_device and endpoint.device_info.reachable is False
+                endpoint.is_bridged_device
+                and endpoint.device_info is not None
+                and endpoint.device_info.reachable is False
             )
             # Several endpoints can make up one device.
             found[device.id] = found.get(device.id, False) or offline

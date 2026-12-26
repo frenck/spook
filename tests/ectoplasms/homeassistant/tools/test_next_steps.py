@@ -881,7 +881,8 @@ async def test_unreadable_dashboards_are_said_next_to_the_findings(
     call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Test what could not be read is said, and what was read still counts."""
-    rule = next(rule for rule in RULES if rule.family == "mistake")
+    # A mistake or what is removed is a repair's to report, so upkeep.
+    rule = next(rule for rule in RULES if rule.family == "deprecated")
 
     async def _async_check(_hass: HomeAssistant) -> MigrationCheck:
         return MigrationCheck(
@@ -893,7 +894,7 @@ async def test_unreadable_dashboards_are_said_next_to_the_findings(
 
     result = await call(_NAME, hass_admin_user)
 
-    assert [step["next"] for step in _steps(result, "fix")] == [
+    assert [step["next"] for step in _steps(result, "maintain")] == [
         {"tool": "spook__migration_check", "arguments": {"rule": rule.id}}
     ]
     assert result.data["could_not_read"] == [
@@ -929,16 +930,11 @@ async def test_advice_on_what_is_saved_is_no_step(
                     "actions": [],
                 },
                 {
-                    "id": "never",
-                    "alias": "Never",
+                    "id": "old",
+                    "alias": "Old",
                     "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
                     "conditions": [
-                        {
-                            "condition": "numeric_state",
-                            "entity_id": "sensor.outside",
-                            "above": 30,
-                            "below": 10,
-                        },
+                        "{{ relative_time(states.sensor.outside.last_changed) }}",
                         "{{ is_state('light.kitchen', 'on') }}",
                     ],
                     "actions": [],
@@ -961,9 +957,51 @@ async def test_advice_on_what_is_saved_is_no_step(
     ] == [
         {
             "tool": "spook__migration_check",
-            "arguments": {"rule": "numeric_state_never"},
+            "arguments": {"rule": "relative_time"},
         }
     ]
+
+
+async def test_a_rule_a_repair_carries_is_no_step_of_its_own(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test what a repair already reports is not a second step for the linter.
+
+    A numeric state condition no value can meet is an open repair, and a
+    step as that. Saying it again as a finding of the linter counts it twice.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "never",
+                    "alias": "Never",
+                    "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+                    "conditions": [
+                        {
+                            "condition": "numeric_state",
+                            "entity_id": "sensor.outside",
+                            "above": 30,
+                            "below": 10,
+                        }
+                    ],
+                    "actions": [],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error, result.data
+    assert [
+        step
+        for step in _steps(result)
+        if step["next"]["tool"] == "spook__migration_check"
+    ] == []
 
 
 def _batteries(

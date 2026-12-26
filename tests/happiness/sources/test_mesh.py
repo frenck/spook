@@ -773,6 +773,17 @@ async def test_matter_endpoints_of_one_device_count_once(
     assert len(_read(hass, Lasts(hass)).found) == 1
 
 
+async def test_a_bridged_matter_device_without_info_is_not_offline(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a bridge that says nothing about a device does not stop the check."""
+    matter = _Matter(hass, monkeypatch)
+    node = matter.add("1", bridged=True)
+    node.endpoints[0].device_info = None
+
+    assert _read(hass, Lasts(hass)) == PASSED
+
+
 async def test_matter_without_server_info_could_not_look(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

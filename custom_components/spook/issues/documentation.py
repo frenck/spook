@@ -17,6 +17,8 @@ REPAIR_DOCUMENTATION: Final = {
         "automation#functions-limited-templates-cannot-use"
     ),
     "automation_never_true_templates": "automation#templates-that-can-never-pass",
+    "automation_parts_that_cannot_work": "automation#parts-that-can-never-work",
+    "automation_settings_that_do_nothing": "automation#settings-that-do-nothing",
     "automation_split_device_event_triggers": (
         "automation#event-triggers-on-split-devices"
     ),
@@ -80,11 +82,14 @@ REPAIR_DOCUMENTATION: Final = {
         "proximity#unknown-tracked-devices-or-persons"
     ),
     "proximity_unknown_zone": "proximity#unknown-zone",
+    "scene_parts_that_cannot_work": "scene#lights-a-scene-cannot-set",
     "scene_unknown_entity_references": "scene#unknown-referenced-entities",
     "script_limited_template_functions": (
         "script#functions-limited-templates-cannot-use"
     ),
     "script_never_true_templates": "script#templates-that-can-never-pass",
+    "script_parts_that_cannot_work": "script#parts-that-can-never-work",
+    "script_settings_that_do_nothing": "script#settings-that-do-nothing",
     "script_split_device_references": "script#split-devices",
     "script_state_compared_with_number": "script#states-compared-with-numbers",
     "script_state_used_as_number": "script#states-used-as-numbers",

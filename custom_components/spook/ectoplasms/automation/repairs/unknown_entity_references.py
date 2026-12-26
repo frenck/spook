@@ -292,6 +292,7 @@ class SpookRepair(AbstractSpookAutomationReferencesRepair):
     entity_label = "automation"
     reference_label = "entities"
     references_are_entities = True
+    tells_renamed_since_load = True
     edit_url_pattern = "/config/automation/edit/{unique_id}"
 
     _known_entity_ids: set[str]

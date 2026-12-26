@@ -6,12 +6,12 @@
   "name": "Vestaboard",
   "device": "Vestaboard",
   "reviewed": {
-    "ref": "1.9.4",
-    "manifest_sha256": "b9d664b953bc1feea863ec6723d89672d66768cab564f40ca2825edfb58b7648",
-    "config_flow_sha256": "5156756fe9f498e16b6e8af188e558dd112ddb4311a8981c57c71edefc827142",
-    "date": "2026-12-01",
+    "ref": "1.10.0",
+    "manifest_sha256": "367f8aed15f79d645d7b565904feb55afeb3d08a8ebca781bfe65e86b6b526da",
+    "config_flow_sha256": "363c6ed398a56ff7b55f85dc1d05139827aa9f4195f7ad8645292125e1b64650",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:13-23 matches Vestaboard's MAC block, a host name and registered devices. config_flow.py:348-384 takes every device it is handed: it only checks whether one of its own entries answers at the new address, and otherwise asks for an API key"
+    "evidence": "manifest.json:16-26 matches Vestaboard's MAC block, a host name and registered devices. config_flow.py:355-393 takes every device it is handed: it only checks whether the MAC is one of a board it already has (364-367), or whether one of its own entries answers at the new address (374-391), and otherwise asks for an API key"
   },
   "rules": [
     {

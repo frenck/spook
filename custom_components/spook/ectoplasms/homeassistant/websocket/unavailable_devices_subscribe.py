@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING, Any, Final, override
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
-from homeassistant.helpers import (
-    device_registry as dr,
-    label_registry as lr,
-)
+from homeassistant.helpers import label_registry as lr
 
-from ....base.settings import async_get_settings
 from ....base.websocket import AbstractSpookWebSocketCommand
-from ....issues.exclusions import async_get_exclusions, async_label_id
+from ....issues.exclusions import (
+    UnreachableKeptOut,
+    async_label_id,
+    async_parent_device_id,
+)
 from ....xray.device_availability import async_get_device_availability
 
 if TYPE_CHECKING:
@@ -25,35 +25,16 @@ if TYPE_CHECKING:
     from ....xray.device_availability import DeviceAvailability
 
 
-@callback
-def _async_parent_id(hass: HomeAssistant, device_id: str) -> str | None:
-    """Return the device this one hangs off: its hub, or the device it is part of.
-
-    A device behind a hub that went is gone because the hub is. A part of a
-    device that went is gone because the device is.
-    """
-    device = dr.async_get(hass).async_get(device_id)
-    if device is None:
-        return None
-
-    if isinstance(device, dr.ChildDeviceEntry):
-        return device.parent_device_id
-
-    return device.via_device_id
-
-
 # Every device of one integration gone, from this many on, is one row for
 # the integration. One device gone on its own is a device.
 _A_WHOLE_INTEGRATION: Final = 2
 
 
-class _Folding:  # pylint: disable=too-many-instance-attributes
+class _Folding:
     """What one frontend gets: the gone devices, folded.
 
-    - A device Spook's list or label keeps out is left out: every own
-      entity of it excluded, or the device, a device up its chain (its hub,
-      or the device it is part of), or the area of any of those. A hub that
-      is off on purpose takes what is behind it along, gone or not.
+    - A device Spook's list or label keeps out is left out, see
+      `UnreachableKeptOut`.
     - Every device of one integration gone at once, two or more, is one
       row for the integration, not one per device. That goes first: a
       device is on one row only.
@@ -76,14 +57,12 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
         self._hass = hass
         self._availability = availability
         self._may_read = may_read
-        self._exclusions = async_get_exclusions(hass)
-        self._label_id = async_label_id(hass)
-        self._listed_device_ids = async_get_settings(hass).excluded("device")
+        self._kept_out = UnreachableKeptOut(hass)
         self.gone = {
             device_id: device
             for device_id, device in availability.gone.items()
             if self._visible(device.entity_ids)
-            and not self._excluded(device_id, device.entity_ids)
+            and not self._kept_out.is_kept_out(device_id, device.entity_ids)
         }
 
         #: The gone devices on a row, by the device whose row it is.
@@ -91,47 +70,6 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
 
     def _visible(self, entity_ids: tuple[str, ...]) -> bool:
         return any(self._may_read(entity_id) for entity_id in entity_ids)
-
-    def _kept_out_itself(self, device: dr.DeviceEntry | dr.ChildDeviceEntry) -> bool:
-        """Return whether a device, or the area it is in, is excluded itself.
-
-        On Spook's own list, or carrying Spook's label.
-        """
-        if device.id in self._listed_device_ids or (
-            self._label_id is not None and self._label_id in device.labels
-        ):
-            return True
-
-        area_id = device.area_id
-        if area_id is None and isinstance(device, dr.ChildDeviceEntry):
-            parent = dr.async_get(self._hass).async_get(device.parent_device_id)
-            area_id = parent.area_id if parent is not None else None
-
-        # The list and the label on areas are worked out already.
-        return area_id is not None and self._exclusions.is_excluded("area", area_id)
-
-    def _excluded(self, device_id: str, entity_ids: tuple[str, ...]) -> bool:
-        """Return whether Spook's list or label keeps a device out."""
-        if all(
-            self._exclusions.is_excluded("entity", entity_id)
-            for entity_id in entity_ids
-        ):
-            return True
-
-        # Up the chain, whether those are gone or not, and whether this user
-        # may see them or not: they are excluded either way.
-        device_registry = dr.async_get(self._hass)
-        visited: set[str] = set()
-        current: str | None = device_id
-        while current is not None and current not in visited:
-            visited.add(current)
-            if (device := device_registry.async_get(current)) is None:
-                break
-            if self._kept_out_itself(device):
-                return True
-            current = _async_parent_id(self._hass, current)
-
-        return False
 
     def _member(self, device_id: str) -> dict[str, str]:
         # Its own domain: a device behind a hub can be of another integration.
@@ -154,7 +92,7 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
             kept_in = [
                 device.device_id
                 for device in judged
-                if not self._excluded(device.device_id, device.entity_ids)
+                if not self._kept_out.is_kept_out(device.device_id, device.entity_ids)
             ]
             if len(kept_in) < _A_WHOLE_INTEGRATION or not all(
                 device_id in self._availability.gone for device_id in kept_in
@@ -192,7 +130,7 @@ class _Folding:  # pylint: disable=too-many-instance-attributes
         in or below the loop then gets the same one, so none is counted twice.
         """
         chain = [device_id]
-        while (parent_id := _async_parent_id(self._hass, chain[-1])) in self.gone:
+        while (parent_id := async_parent_device_id(self._hass, chain[-1])) in self.gone:
             if parent_id in chain:
                 return min(chain[chain.index(parent_id) :])
             chain.append(parent_id)

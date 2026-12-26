@@ -7,10 +7,10 @@
   "device": "Blanco water unit",
   "card": "integration",
   "reviewed": {
-    "ref": "v4.0.0",
-    "manifest_sha256": "abd4cc7f870e308d9a2dc0e5039cf0b41cd126b2072e067084c58d2955c62f51",
+    "ref": "v4.1.0",
+    "manifest_sha256": "8ae920ed6ba948218243cffc59716bc8bbe92dd45cb24e57b4855b4db2fd7a8c",
     "config_flow_sha256": "945faaa78fd7c3c2fcb457e0cf3216f296d80ee4ab34556534c8a3800f8c9e4c",
-    "date": "2026-12-22",
+    "date": "2026-12-26",
     "by": "frenck",
     "evidence": "manifest.json:4-8 matches the unit's own service UUID. config_flow.py:396-439 calls _async_handle_discovery_without_unique_id (420) for a unit with a random address (config_flow.py:64-76): one card, aborted once any entry exists. A unit with a fixed address gets a flow of its own, by that address (424-431); Spook keeps one card for all of them, which is stricter. Only a unit that matches an entry of the integration's older version gets its own migrate step first (403-410)"
   },
