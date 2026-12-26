@@ -118,7 +118,7 @@ function watcher(
   request: () => Promise<unknown>,
   ready?: Promise<void>,
 ) {
-  const updates: (RecentRun[] | undefined)[] = [];
+  const updates: RecentRun[][] = [];
   let send!: (event: unknown) => void;
   let released = 0;
   let subscription: unknown;
@@ -163,11 +163,11 @@ test("matching starts coalesce and running records refresh until completion", as
   assert.equal(updates.length, 1);
   t.mock.timers.tick(100);
   await setImmediate();
-  assert.equal(updates[1]?.[0].label, "Running");
+  assert.equal(updates[1][0].label, "Running");
   value = [recording(1)];
   t.mock.timers.tick(1000);
   await setImmediate();
-  assert.equal(updates[2]?.[0].label, "Finished");
+  assert.equal(updates[2][0].label, "Finished");
   t.mock.timers.tick(60000);
   await setImmediate();
   assert.equal(updates.length, 3);
@@ -186,14 +186,50 @@ test("script polling is bounded and a new start can recover from a failed list",
     { event_type: "script_started" },
   ]);
   await setImmediate();
-  assert.deepEqual(updates, [undefined]);
+  assert.deepEqual(updates, []);
   value = [{ ...recording(1), domain: "script", state: "running" }];
   send({ data: { entity_id: "script.hall" } });
   for (let i = 0; i < 10; i++) {
     t.mock.timers.tick(60000);
     await setImmediate();
   }
-  assert.equal(updates.length, 8);
+  assert.equal(updates.length, 7);
+  stop();
+});
+
+test("a failed list keeps the runs and tries again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let value: unknown = [{ ...recording(1), state: "running" }];
+  const { stop, updates } = watcher(draft("automation"), async () => value);
+  await setImmediate();
+  assert.equal(updates[0][0].label, "Running");
+
+  value = null;
+  t.mock.timers.tick(1000);
+  await setImmediate();
+  assert.equal(updates.length, 1);
+
+  value = [recording(1)];
+  t.mock.timers.tick(2000);
+  await setImmediate();
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1][0].label, "Finished");
+  stop();
+});
+
+test("a list that keeps failing is not asked for forever", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let calls = 0;
+  const { stop, updates } = watcher(draft("automation"), async () => {
+    calls++;
+    return null;
+  });
+  for (let i = 0; i < 10; i++) {
+    await setImmediate();
+    t.mock.timers.tick(60000);
+  }
+  assert.equal(calls, 7);
+  assert.deepEqual(updates, []);
   stop();
 });
 

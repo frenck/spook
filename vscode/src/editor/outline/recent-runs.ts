@@ -55,14 +55,15 @@ export async function recentRuns(
   });
 }
 
-// Start events do not report completion. Recheck running entries for up to
-// a minute, backing off so a long delay cannot keep the sidebar polling.
+// Start events do not report completion. Recheck running entries, and a list
+// that did not come, for up to a minute. Backing off keeps a long delay from
+// polling for the sidebar.
 const rechecks = [1000, 2000, 4000, 8000, 15000, 30000];
 
 export function watchRuns(
   remote: Remote,
   draft: Draft,
-  changed: (rows: RecentRun[] | undefined) => void,
+  changed: (rows: RecentRun[]) => void,
 ): () => void {
   const domain = recordingDomain(remote, draft);
   if (!domain) {
@@ -85,7 +86,7 @@ export function watchRuns(
   async function refresh() {
     loading = true;
     dirty = false;
-    // Without an answer the outline has no runs to show.
+    // Without an answer the outline keeps the runs it has.
     const rows = await recentRuns(remote, draft).catch(() => undefined);
     loading = false;
     if (stopped) return;
@@ -93,10 +94,10 @@ export function watchRuns(
     if (dirty) return schedule(300);
     if (
       attempt < rechecks.length &&
-      rows?.some((row) => row.match.run.outcome === "Running")
+      (!rows || rows.some((row) => row.match.run.outcome === "Running"))
     )
       schedule(rechecks[attempt++]);
-    changed(rows);
+    if (rows) changed(rows);
   }
 
   const stopListening = listenTo(remote.client, [started], (_type, event) => {
