@@ -420,3 +420,24 @@ async def test_heat_devices_count(hass: HomeAssistant) -> None:
 
     assert devices["sensor.floor_heating"].top_device
     assert devices["sensor.floor_heating"].on_dashboard
+
+
+async def test_only_devices_of_what_the_meter_counts(hass: HomeAssistant) -> None:
+    """Test a grid meter is not explained by heat on its own supply.
+
+    Heat can be in kWh, like electricity. On the dashboard as the grid, the
+    meter counts electricity: only electricity devices explain its jumps.
+    """
+    devices = _devices(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]}
+            ],
+            "device_consumption": [{"stat_consumption": "sensor.oven"}],
+            "device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}],
+        },
+    )
+
+    assert set(devices) == {"sensor.oven"}

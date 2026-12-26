@@ -73,6 +73,22 @@ _HOUR: Final = timedelta(hours=1)
 #: meters move with the grid meter by what they are, and explain nothing.
 _SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water", "heat"})
 
+#: What each place on the dashboard counts. Heat and gas can be in kWh too,
+#: so the unit alone does not keep them apart from electricity.
+_RESOURCES_OF_PLACES: Final = {
+    "grid": "electricity",
+    "solar": "electricity",
+    "battery": "electricity",
+    "home": "electricity",
+    "device": "electricity",
+    "gas": "gas",
+    "gas_device": "gas",
+    "water": "water",
+    "water_device": "water",
+    "heat": "heat",
+    "heat_device": "heat",
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Window:
@@ -178,9 +194,17 @@ def _devices(
     One inside the meter itself is a top one: the meter is what is
     explained, so it is not compared with.
     """
+    # A meter on the dashboard is compared with the devices of what it
+    # counts only: a heat pump on its own supply is no electrical load.
+    resources = {
+        _RESOURCES_OF_PLACES[place]
+        for place in on_dashboard(preferences).get(meter, ())
+        if place in _RESOURCES_OF_PLACES
+    }
     items = [
         item
-        for key in DEVICE_LISTS
+        for key, resource in DEVICE_LISTS.items()
+        if len(resources) != 1 or resource in resources
         # Gas devices only since Home Assistant 2026.12, heat since 2027.1.
         for item in preferences.get(key) or []
     ]

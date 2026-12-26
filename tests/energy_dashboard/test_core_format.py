@@ -689,7 +689,7 @@ async def test_a_changed_battery_keeps_its_place_next_to_its_twin(
     hydrogen = _BY_RESOURCE["sources"][1]
     solar = {
         "resource": "electricity",
-        "type": "solar",
+        "type": "production",
         "stat_energy_from": "sensor.solar",
     }
     manager = await async_get_manager(hass)
