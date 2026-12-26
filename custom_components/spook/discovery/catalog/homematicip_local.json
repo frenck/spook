@@ -11,7 +11,7 @@
     "config_flow_sha256": "6f1d4a53d17e4b52aeab5464bb2a3c115cf2a7227049273beeaff3febea105c3",
     "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "config_flow.py:182 and 2266-2364: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial (or the key anchor of a CCU that moved to new hardware) and per daemon address; a set up CCU announced at another address gets a card that asks before its entry moves. config_flow.py:2230-2251: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
+    "evidence": "config_flow.py:182 and 2266-2364: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial (or the key anchor of a CCU that moved to new hardware) and per daemon address; a set up CCU announced at another address by its own daemon, or by one its entry cannot tell apart from it, gets a card that asks before the entry moves (2306-2321). config_flow.py:2230-2251: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
   },
   "rules": [
     {

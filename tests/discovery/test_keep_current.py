@@ -289,6 +289,8 @@ def test_a_manifest_that_changed_harmlessly_is_quiet(manifest: bytes) -> None:
         pytest.param(_manifest(zeroconf=["_meshtastic._tcp.local."]), id="a matcher"),
         pytest.param(_manifest(domain="meshtastic_2"), id="the domain"),
         pytest.param(_manifest(something_new=True), id="a key it does not know"),
+        pytest.param(_manifest(something_new=None), id="a key set to null"),
+        pytest.param(_manifest(config_flow=1), id="true that became 1"),
         pytest.param(
             _manifest(version="0.9.0", requirements=["meshtastic==2.8.0"]),
             id="the version and requirements",
