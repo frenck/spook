@@ -781,7 +781,7 @@ def async_device_state(
 
     if kept_out is None:
         kept_out = UnreachableKeptOut(hass)
-    if kept_out.is_kept_out(device.id, enabled):
+    if kept_out.is_kept_out(device.id):
         return STATE_OK
     return STATE_DEVICE_UNAVAILABLE
 

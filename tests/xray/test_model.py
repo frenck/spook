@@ -1685,7 +1685,7 @@ async def test_a_skipped_device_that_went_is_not_marked_at_once(
     assert (await lamp_and_count())[:2] == (STATE_DEVICE_UNAVAILABLE, 1)
 
 
-async def test_a_device_moved_behind_a_skipped_hub_ticks_where_it_is(
+async def test_a_device_moved_behind_a_skipped_hub_ticks_where_it_is(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     ticks: list[tuple[list[str], set[str | None]]],
@@ -1703,8 +1703,12 @@ async def test_a_device_moved_behind_a_skipped_hub_ticks_where_it_is(
     router = _device(hass, "unifi", "router")
     bridge = _device(hass, "hue", "bridge")
     lamp = _device(hass, "hue", "lamp", via_device_id=bridge.id)
+    # Two steps down, in a room of its own: the walk goes all the way.
+    hall = ar.async_get(hass).async_create("Hall")
+    remote = _device(hass, "hue", "remote", via_device_id=lamp.id)
     registry = dr.async_get(hass)
     registry.async_update_device(lamp.id, area_id=kitchen.id)
+    registry.async_update_device(remote.id, area_id=hall.id)
     registry.async_update_device(router.id, labels={label_id})
     light = er.async_get(hass).async_get_or_create(
         "light", "hue", "lamp", device_id=lamp.id
@@ -1729,9 +1733,84 @@ async def test_a_device_moved_behind_a_skipped_hub_ticks_where_it_is(
     await _pass(hass, freezer)
 
     assert any(kitchen.id in areas for _, areas in ticks)
+    assert any(hall.id in areas for _, areas in ticks)
     model = await xray.async_index()
     assert focus()["state"] == STATE_OK
     assert focus()["unavailable_since"] is None
+
+
+async def test_a_hub_moved_into_a_skipped_room_ticks_where_it_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a hub moved into a skipped room ticks the rooms of what is behind it.
+
+    The lamp behind it, in the kitchen, is kept out of Spook with it.
+    """
+    await async_follow_exclusions(hass)
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    attic = ar.async_get(hass).async_create("Attic")
+    async_get_settings(hass).async_add_exclusion("area", attic.id)
+    bridge = _device(hass, "hue", "bridge")
+    lamp = _device(hass, "hue", "lamp", via_device_id=bridge.id)
+    registry = dr.async_get(hass)
+    registry.async_update_device(lamp.id, area_id=kitchen.id)
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", device_id=lamp.id
+    )
+    hass.states.async_set(light.entity_id, STATE_UNAVAILABLE)
+    xray = async_get_xray(hass)
+
+    async def lamp_state() -> str:
+        overview = async_overview(hass, await xray.async_index())
+        return {row["id"]: row for row in overview["devices"]}[lamp.id]["state"]
+
+    assert await lamp_state() == STATE_DEVICE_UNAVAILABLE
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    registry.async_update_device(bridge.id, area_id=attic.id)
+    await _pass(hass, freezer)
+
+    assert any(kitchen.id in areas for _, areas in ticks)
+    assert await lamp_state() == STATE_OK
+
+
+async def test_a_device_is_judged_by_its_own_entities(hass: HomeAssistant) -> None:
+    """Test a helper put on a skipped device does not keep it reported.
+
+    Every entity of the lamp's own integration is skipped. A template sensor
+    somebody put on it is not, and is unavailable with it. The same as the
+    unavailable devices card: the lamp is kept out.
+    """
+    await async_follow_exclusions(hass)
+    label_id = async_get_settings(hass).exclusion_label_id
+    assert label_id is not None
+    lamp = _device(hass, "hue", "lamp")
+    entities = er.async_get(hass)
+    light = entities.async_get_or_create(
+        "light",
+        "hue",
+        "lamp",
+        device_id=lamp.id,
+        config_entry=hass.config_entries.async_get_entry(lamp.config_entry_id),
+    )
+    helper = entities.async_get_or_create(
+        "sensor",
+        "template",
+        "lamp_power",
+        device_id=lamp.id,
+        config_entry=_entry(hass, "template"),
+    )
+    entities.async_update_entity(light.entity_id, labels={label_id})
+    for entity_id in (light.entity_id, helper.entity_id):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    (row,) = async_overview(hass, async_read_model(hass))["devices"]
+
+    assert row["state"] == STATE_OK
 
 
 async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:

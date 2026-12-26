@@ -397,12 +397,15 @@ def async_parent_device_id(hass: HomeAssistant, device_id: str) -> str | None:
 class UnreachableKeptOut:
     """Which devices that are not reachable Spook's list or label keeps out.
 
-    One rule for everything that reports a device that went: the unavailable
-    devices card, X-ray, and the Zigbee and Z-Wave check of the happiness.
-    Kept out is a device with every own entity of it excluded, or the
-    device, a device up its chain (its hub, or the device it is part of), or
-    the area of any of those. A hub that is off on purpose takes what is
-    behind it along, gone or not.
+    One rule for the unavailable devices card and X-ray. Kept out is a
+    device with every own entity of it excluded, or the device, a device up
+    its chain (its hub, or the device it is part of), or the area of any of
+    those. A hub that is off on purpose takes what is behind it along, gone
+    or not.
+
+    Not for the Zigbee and Z-Wave check of the happiness: it goes by
+    `is_excluded("device", ...)`, without the hubs. A skipped coordinator
+    would take every device of its network out of that check.
 
     Made once for many devices: it reads the list and the label once, and
     only when a device is asked about.
@@ -439,14 +442,35 @@ class UnreachableKeptOut:
         # The list and the label on areas are worked out already.
         return area_id is not None and self._exclusions.is_excluded("area", area_id)
 
+    def _own_entities(self, device_id: str) -> list[str]:
+        """Return the enabled entities of a device that are its own."""
+        if (device := dr.async_get(self._hass).async_get(device_id)) is None:
+            return []
+
+        return [
+            entry.entity_id
+            for entry in er.async_entries_for_device(
+                er.async_get(self._hass), device_id
+            )
+            if entry.config_entry_id == device.config_entry_id
+        ]
+
     @callback
-    def is_kept_out(self, device_id: str, entity_ids: Iterable[str]) -> bool:
-        """Return whether a device is kept out, judged by these own entities.
+    def is_kept_out(
+        self, device_id: str, entity_ids: Iterable[str] | None = None
+    ) -> bool:
+        """Return whether a device is kept out, judged by its own entities.
+
+        Its own: enabled, and of the config entry the device belongs to. A
+        template or a helper put on the device is not the device. Read from
+        the registry, unless given by one that read them already.
 
         A device without entities is not kept out by them: nothing of it was
         excluded.
         """
-        entity_ids = list(entity_ids)
+        entity_ids = (
+            self._own_entities(device_id) if entity_ids is None else list(entity_ids)
+        )
         if entity_ids and all(
             self._exclusions.is_excluded("entity", entity_id)
             for entity_id in entity_ids
