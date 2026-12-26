@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import shutil
 from datetime import timedelta
@@ -48,6 +49,7 @@ from custom_components.spook.ectoplasms.blueprint.update import (
     _diffed,
     _HOW_MANY_TO_NAME,
     _normalize,
+    _read_files,
     _fingerprint,
     _settled,
     _CHECK_INTERVAL,
@@ -3869,6 +3871,94 @@ async def _reconcile(hass: HomeAssistant) -> None:
         dt_util.utcnow() + _RECONCILE_INTERVAL + timedelta(seconds=1),
     )
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_a_blueprint_that_did_not_change_is_not_parsed_again(
+    hass: HomeAssistant,
+) -> None:
+    """The folder is looked at every few minutes, and parsing a large one costs.
+
+    Cover Control Automation, about 350 KB, had a core busy for seconds every
+    five minutes, for a file that had not changed (#3361). The same text says
+    the same, so it is not parsed again. An edit is still noticed, also one
+    that keeps the size and the time of the file. What was read of a file
+    that is gone, or cannot be read, is let go.
+    """
+    file = write_by_hand(hass, "automation", "motion.yaml", MOTION_LIGHT)
+    await async_set_up(hass)
+
+    with (
+        patch.object(update_module, "_normalize", wraps=_normalize) as parsed,
+        patch.object(update_module, "_read_files", wraps=_read_files) as reads,
+    ):
+        await _reconcile(hass)
+        assert parsed.call_count == 0
+
+        before = file.stat()
+        file.write_text(
+            file.read_text(encoding="utf-8").replace("motion light", "motion night"),
+            encoding="utf-8",
+        )
+        os.utime(file, ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert file.stat().st_size == before.st_size
+        await _reconcile(hass)
+        assert parsed.call_count == 1
+        assert hass.states.get(_ENTITY).attributes["title"] == "Spooky motion night"
+
+        await _reconcile(hass)
+        assert parsed.call_count == 1
+
+        file.write_bytes(b"\xff")
+        await _reconcile(hass)
+        assert hass.states.get(_ENTITY) is not None, "unreadable is no answer"
+        await _reconcile(hass)
+        assert file not in reads.call_args.args[1]
+
+        file.unlink()
+        await _reconcile(hass)
+        assert hass.states.get(_ENTITY) is None
+        await _reconcile(hass)
+        assert file not in reads.call_args.args[1]
+
+
+@pytest.mark.parametrize(
+    ("directive", "tag"),
+    [
+        pytest.param("", "!include", id="by name"),
+        pytest.param("", "!in%63lude", id="escaped"),
+        pytest.param("", "!<!inc%6Cude>", id="in full"),
+        pytest.param("%TAG !spooky! !inc\n---\n", "!spooky!lude", id="directive"),
+    ],
+)
+async def test_a_blueprint_that_includes_another_file_is_parsed_every_time(
+    hass: HomeAssistant, directive: str, tag: str
+) -> None:
+    """The text of a blueprint with `!include` does not say all it holds.
+
+    Home Assistant's loader reads the other file while parsing, so an edit
+    to that one changes the blueprint without changing its text. However
+    the tag is spelled.
+    """
+    included = write_by_hand(
+        hass, "automation", "description.txt", "Spooky motion light\n"
+    )
+    write_by_hand(
+        hass,
+        "automation",
+        "motion.yaml",
+        directive
+        + MOTION_LIGHT.replace(
+            "  domain: automation\n",
+            f"  domain: automation\n  description: {tag} {included}\n",
+        ),
+    )
+    await async_set_up(hass)
+
+    with patch.object(update_module, "_normalize", wraps=_normalize) as parsed:
+        await _reconcile(hass)
+        await _reconcile(hass)
+
+    assert parsed.call_count == 2  # noqa: PLR2004
 
 
 async def test_an_edit_to_a_blueprint_nobody_can_fetch_is_no_update(

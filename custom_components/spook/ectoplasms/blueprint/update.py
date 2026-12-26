@@ -1034,8 +1034,42 @@ def _read_one(file: Path) -> blueprint.Blueprint | None:
     return _normalize(raw)
 
 
-def _read_files(files: list[Path]) -> list[_OnDisk | None]:
-    """Return what each blueprint file says, in the order given.
+# A tag, and what in one reads more than the text itself: other files,
+# secrets and the environment. YAML can spell a tag in more ways than its
+# name: with an escaped character (`!in%63lude`, also in full as
+# `!<!in%63lude>`), or split over a `%TAG` directive and the tag.
+_TAG = re.compile(r"![^\s]*")
+_READS_ELSEWHERE = re.compile(r"include|secret|env_var|%[0-9A-Fa-f]{2}")
+
+
+def _reads_elsewhere(raw: str) -> bool:
+    """Return whether a blueprint's text may read more than itself.
+
+    Tags first, then what is in them: one pattern over the whole text costs
+    more than the hash. Text that only looks like it, like a description,
+    costs a parse, never a wrong answer.
+    """
+    return "%TAG" in raw or any(
+        _READS_ELSEWHERE.search(tag) for tag in _TAG.findall(raw)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Read:
+    """What a blueprint file said when it was read, and the text it said it from.
+
+    The text by its hash, so a summary of every blueprint is all that is kept.
+    `said` is `None` for text that made no sense as a blueprint.
+    """
+
+    digest: str
+    said: _OnDisk | None
+
+
+def _read_files(
+    files: list[Path], read_before: Mapping[Path, _Read]
+) -> dict[Path, _Read]:
+    """Return what each blueprint file says, by file.
 
     Read off the file rather than taken from the copy Home Assistant has in
     memory, because that one is loaded once and then kept. Editing a file does
@@ -1043,32 +1077,46 @@ def _read_files(files: list[Path]) -> list[_OnDisk | None]:
     of date, and taking that URL back out of a file is the way somebody says
     they would rather be left alone.
 
-    `None` for a file that could not be read or made sense of at all, which is
-    not the same as one that was read and names no source.
+    A file that holds the same text as last time is not parsed again: this
+    runs every few minutes, and a large blueprint can take seconds to parse on a
+    small machine (#3361). Same text, same answer. The text, not the time and
+    size of the file: an edit can keep both, and reading a file is nothing
+    next to parsing it. Unless the text reads something from elsewhere, like
+    another file through `!include`: then it is parsed every time.
+
+    Not there for a file that could not be read at all, which is not the same
+    as one that was read and names no source. Only the files asked about are
+    in it, so what was read before of a file that is gone is let go.
     """
-    on_disk: list[_OnDisk | None] = []
+    read: dict[Path, _Read] = {}
     for file in files:
         try:
             raw = file.read_text(encoding="utf-8")
         except OSError, UnicodeDecodeError:
             # Bytes that are not text at all. A round that let that out would
             # take every other blueprint down with it.
-            on_disk.append(None)
+            continue
+
+        digest = hashlib.sha256(raw.encode()).hexdigest()
+        known = read_before.get(file)
+        if known is not None and known.digest == digest and not _reads_elsewhere(raw):
+            read[file] = known
             continue
 
         if (item := _normalize(raw)) is None:
-            on_disk.append(None)
+            read[file] = _Read(digest=digest, said=None)
             continue
 
-        on_disk.append(
-            _OnDisk(
+        read[file] = _Read(
+            digest=digest,
+            said=_OnDisk(
                 name=item.name,
                 source_url=item.metadata.get(CONF_SOURCE_URL) or None,
                 fingerprint=_fingerprint(item),
             ),
         )
 
-    return on_disk
+    return read
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1103,6 +1151,9 @@ class _BlueprintUpdates:  # pylint: disable=too-few-public-methods
         self._stopped = False
         self._cancel: CALLBACK_TYPE | None = None
         self._cancel_reconcile: CALLBACK_TYPE | None = None
+        # What each blueprint file said last time, so one that holds the same
+        # text is not parsed again. Only of the files that were there.
+        self._read: dict[Path, _Read] = {}
 
         # The two rounds run on timers of their own, and both of them go
         # through the folder. One at a time, or a blueprint read by both at
@@ -1247,15 +1298,16 @@ class _BlueprintUpdates:  # pylint: disable=too-few-public-methods
     async def _async_stock(self) -> None:
         """Match the entities to the blueprints that are on disk."""
         found = await self._async_look()
-        on_disk = await self.hass.async_add_executor_job(
+        self._read = await self.hass.async_add_executor_job(
             _read_files,
             list(found.files.values()),
+            self._read,
         )
 
         followed: dict[tuple[str, str], _OnDisk] = {}
         unreadable: set[tuple[str, str]] = set()
-        for key, said in zip(found.files, on_disk, strict=True):
-            if said is None:
+        for key, file in found.files.items():
+            if (read := self._read.get(file)) is None or (said := read.said) is None:
                 unreadable.add(key)
             elif said.source_url is not None:
                 followed[key] = said
