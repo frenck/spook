@@ -1,19 +1,21 @@
 /**
- * The dialog of Open in VS Code: which app, or which window of VS Code for
- * the Web. The button in the YAML editor and the template tool, and the line
- * in the menus of Home Assistant share it. Spook's panel has one of its own:
- * see `@spook/shared/vscode`.
+ * The dialog of Open in VS Code: which app, or which window of Studio Code
+ * Server or VS Code for the Web. The button in the YAML editor and the template
+ * tool, and the line in the menus of Home Assistant share it. Spook's panel has
+ * one of its own: see `@spook/shared/vscode`.
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
   askForVSCode,
   isExpired,
   openVSCodeForTheWeb,
-  VSCODE_APPS,
+  STUDIO_PATH,
   vscodeAddress,
+  type VSCodeApp,
 } from "@spook/shared/vscode";
 import type { SpookTemplate } from "@spook/shared/websocket/editor-handoff-template";
 import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
+import { sendSpookHandoffToStudio } from "@spook/shared/websocket/editor-studio-send";
 import { sendSpookHandoff } from "@spook/shared/websocket/editor-web-send";
 
 /** Where the strings of Open in VS Code are. */
@@ -90,56 +92,87 @@ export async function askWhereToOpen({
     }
     const choices = document.createElement("div");
     close.before(choices);
-    const choice = (name: string, select: () => void) => {
-      const button = document.createElement("button");
+    // Whether the ticket can still be used. It is asked once, for one choice.
+    const take = () => {
+      if (!current()) {
+        dialog.close();
+        return false;
+      }
+      // Consume the choice before a send can yield to another click.
+      choices.remove();
+      if (isExpired(handoff)) {
+        message.textContent = translate(VSCODE_STRINGS + "error");
+        return false;
+      }
+      return true;
+    };
+    // With an address it is a link, that opens in a new tab.
+    const choice = (name: string, select: () => void, href?: string) => {
+      const button = document.createElement(href ? "a" : "button");
+      if (href)
+        Object.assign(button, {
+          href,
+          target: "_blank",
+          rel: "noopener noreferrer",
+        });
       button.style.cssText =
-        "display:block;width:100%;margin-bottom:12px;padding:10px;border:none;border-radius:8px;font:inherit;cursor:pointer;background:var(--primary-color);color:var(--text-primary-color)";
+        "display:block;box-sizing:border-box;width:100%;margin-bottom:12px;padding:10px;border:none;border-radius:8px;font:inherit;text-align:center;text-decoration:none;cursor:pointer;background:var(--primary-color);color:var(--text-primary-color)";
       button.textContent = name;
       button.onclick = (click) => {
         if (!click.isTrusted || !dialog.open || !choices.isConnected) return;
-        if (!current()) {
-          dialog.close();
-          return;
-        }
-        // Consume the choice before a send can yield to another click.
-        choices.remove();
-        if (isExpired(handoff)) {
-          message.textContent = translate(VSCODE_STRINGS + "error");
-          return;
-        }
-        select();
+        if (take()) select();
+        else if (href) click.preventDefault();
       };
       choices.append(button);
     };
-    for (const app of VSCODE_APPS) {
-      const name =
-        app === "vscode" ? label : translate(VSCODE_STRINGS + "insiders");
+    const hint = (key: string) => {
+      const text = document.createElement("p");
+      text.textContent = translate(VSCODE_STRINGS + key);
+      choices.append(text);
+    };
+    const send = async (sending: Promise<unknown>, done: string) => {
+      const outcome = await sending.then(
+        () => done,
+        () => "error",
+      );
+      message.textContent = translate(VSCODE_STRINGS + outcome);
+    };
+    const inApp = (app: VSCodeApp, name: string) =>
       choice(name, () => {
         dialog.close();
         location.assign(vscodeAddress(app, handoff));
       });
+    // Without a window, it waits for the next one that connects.
+    const inStudio = (session?: string) =>
+      void send(
+        sendSpookHandoffToStudio(hass, handoff.ticket, session),
+        session ? "studio_sent" : "studio_waiting",
+      );
+
+    inApp("vscode", label);
+    const studio = translate(VSCODE_STRINGS + "studio");
+    for (const session of handoff.studio ?? [])
+      choice(`${studio} (${session})`, () => inStudio(session));
+    if (handoff.studio?.length === 0) {
+      hint("studio_hint");
+      choice(studio, () => inStudio(), STUDIO_PATH);
     }
+    inApp("vscode-insiders", translate(VSCODE_STRINGS + "insiders"));
     const web = translate(VSCODE_STRINGS + "web");
     if (!handoff.windows.length) {
-      const hint = document.createElement("p");
-      hint.textContent = translate(VSCODE_STRINGS + "web_hint");
-      choices.append(hint);
+      hint("web_hint");
       choice(web, () => {
         dialog.close();
         openVSCodeForTheWeb();
       });
       return;
     }
-    const send = async (session: string) => {
-      try {
-        await sendSpookHandoff(hass, session, handoff.ticket);
-        message.textContent = translate(VSCODE_STRINGS + "sent");
-      } catch {
-        message.textContent = translate(VSCODE_STRINGS + "error");
-      }
-    };
     for (const session of handoff.windows)
-      choice(`${web} (${session})`, () => void send(session));
+      choice(
+        `${web} (${session})`,
+        () =>
+          void send(sendSpookHandoff(hass, session, handoff.ticket), "sent"),
+      );
   } catch {
     message.textContent = translate(VSCODE_STRINGS + "error");
   }

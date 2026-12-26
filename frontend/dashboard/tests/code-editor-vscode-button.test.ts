@@ -39,7 +39,11 @@ function page(
   owner.attachShadow({ mode: "open" }).append(yaml);
   yaml.attachShadow({ mode: "open" }).append(editor);
   const callWS = vi.fn(
-    async (): Promise<{ ticket: string; sessions?: unknown }> => ({ ticket }),
+    async (): Promise<{
+      ticket: string;
+      sessions?: unknown;
+      studio?: unknown;
+    }> => ({ ticket }),
   );
   const hass = { callWS } as unknown as Pick<HomeAssistant, "callWS">;
   const keep = (show = true) =>
@@ -189,6 +193,81 @@ describe("Open in VS Code", () => {
     ]);
     expect(callWS).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("offers the windows of Studio Code Server right after the desktop", async () => {
+    const { keep, action, callWS } = page();
+    const [first, session] = ["123456abcdef", "abcdef012345"];
+    callWS.mockResolvedValueOnce({ ticket, studio: [first, session] });
+    await keep();
+    await action();
+    const buttons =
+      document.querySelectorAll<HTMLButtonElement>("dialog button");
+    expect([...buttons].map((button) => button.textContent)).toEqual([
+      expect.stringContaining("vscode.label"),
+      expect.stringContaining(`vscode.studio (${first})`),
+      expect.stringContaining(`vscode.studio (${session})`),
+      expect.stringContaining("vscode.insiders"),
+      expect.stringContaining("vscode.web"),
+      expect.stringContaining("vscode.close"),
+    ]);
+    expect(document.querySelector("dialog a")).toBeNull();
+    expect(document.querySelector("dialog")?.textContent).not.toContain(
+      "studio_hint",
+    );
+
+    buttons[2].onclick!(trusted);
+    await vi.waitFor(() =>
+      expect(document.querySelector("dialog p")?.textContent).toContain(
+        "vscode.studio_sent",
+      ),
+    );
+    expect(callWS.mock.calls.slice(1)).toEqual([
+      [{ type: "spook/editor/studio_send", ticket, session }],
+    ]);
+  });
+
+  it("links to Studio Code Server when none is connected, and lets it wait", async () => {
+    const { keep, action, callWS } = page();
+    callWS.mockResolvedValueOnce({ ticket, studio: [] });
+    await keep();
+    await action();
+    const link = document.querySelector<HTMLAnchorElement>("dialog a")!;
+    expect(link.getAttribute("href")).toBe("/app/a0d7b954_vscode");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(link.previousElementSibling?.textContent).toContain("studio_hint");
+
+    link.onclick!(trusted);
+    await vi.waitFor(() =>
+      expect(document.querySelector("dialog p")?.textContent).toContain(
+        "vscode.studio_waiting",
+      ),
+    );
+    expect(callWS.mock.calls.slice(1)).toEqual([
+      [{ type: "spook/editor/studio_send", ticket }],
+    ]);
+    expect(document.querySelector("dialog a")).toBeNull();
+  });
+
+  it("does not open Studio Code Server with a ticket that is too old", async () => {
+    const { keep, action, callWS } = page();
+    callWS.mockResolvedValueOnce({ ticket, studio: [] });
+    await keep();
+    await action();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    const preventDefault = vi.fn();
+
+    document.querySelector<HTMLAnchorElement>("dialog a")!.onclick!({
+      ...trusted,
+      preventDefault,
+    } as unknown as PointerEvent);
+
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("dialog p")?.textContent).toContain(
+      "vscode.error",
+    );
   });
 
   it.each(["expired", "disconnected"])(

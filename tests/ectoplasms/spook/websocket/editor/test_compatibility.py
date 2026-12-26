@@ -134,6 +134,7 @@ async def test_compatibility(
             "editor.addresses",
             "editor.handoff",
             "editor.web_handoff",
+            "editor.studio_handoff",
             "editor.search_scenes",
             "editor.change_category",
             "editor.change_icon",

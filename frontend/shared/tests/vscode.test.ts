@@ -83,6 +83,23 @@ describe("askForVSCode", () => {
     expect(windows).toEqual(["abcdef012345"]);
   });
 
+  it.each([
+    [undefined, undefined],
+    ["abcdef012345", undefined],
+    [[], []],
+    [["abcdef012345", 12, "bad", "abcdef012345"], ["abcdef012345"]],
+  ])(
+    "takes %j for the windows of Studio Code Server",
+    async (studio, expected) => {
+      const handoff = await askForVSCode(
+        answering({ ticket: TICKET, studio }),
+        HALL,
+      );
+
+      expect(handoff.studio).toEqual(expected);
+    },
+  );
+
   it("knows when a ticket is too old, counted from the asking", async () => {
     vi.useFakeTimers({ now: 0, toFake: ["Date"] });
     const handoff = await askForVSCode(answering({ ticket: TICKET }), HALL);

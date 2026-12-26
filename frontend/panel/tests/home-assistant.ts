@@ -956,6 +956,8 @@ export const homeAssistant = (
           throw state.refuseWebSend;
         }
         return null;
+      case "spook/editor/studio_send":
+        return null;
       case "spook/issues/owners":
         if (state.refuseOwners) {
           throw state.refuseOwners;

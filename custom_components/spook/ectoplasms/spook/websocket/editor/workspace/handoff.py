@@ -11,6 +11,7 @@ from homeassistant.exceptions import Unauthorized
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ....editor.capabilities import HANDOFF
 from ....editor.handoff import finding_place, issue, saved_document
+from ....editor.studio_handoff import studio_windows
 from ....editor.web_handoff import ticket_answer
 
 if TYPE_CHECKING:
@@ -54,6 +55,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             place = finding_place(hass, document, issue_id)
 
         token = issue(hass, connection.user.id, document, place)
-        connection.send_result(
-            msg["id"], ticket_answer(hass, connection.user.id, token)
-        )
+        answer = ticket_answer(hass, connection.user.id, token)
+        if (windows := studio_windows(hass)) is not None:
+            answer["studio"] = windows
+        connection.send_result(msg["id"], answer)

@@ -23,14 +23,28 @@ export type VSCodeApp = (typeof VSCODE_APPS)[number];
 // Spook keeps a ticket for a minute.
 const TICKET_LIFETIME = 60_000;
 
+/** Where Home Assistant shows the app Studio Code Server. */
+export const STUDIO_PATH = "/app/a0d7b954_vscode";
+
 /** A ticket, and where it can go besides the apps. */
 export interface VSCodeHandoff {
   ticket: string;
   /** The windows of VS Code for the Web, by the code each one shows. */
   windows: string[];
+  /** Those of Studio Code Server. Undefined when that app is not there. */
+  studio?: string[];
   /** When the ticket stops working, on the clock of this browser. */
   expires: number;
 }
+
+/** What looks like the code of a window, each once. */
+const windowCodes = (sessions: unknown): string[] => {
+  const codes = (Array.isArray(sessions) ? sessions : []).filter(
+    (code): code is string =>
+      typeof code === "string" && /^[a-f0-9]{12}$/.test(code),
+  );
+  return [...new Set(codes)];
+};
 
 /** Asks for a ticket. Fails for an answer that is not one. */
 export const askForVSCode = async (
@@ -39,22 +53,23 @@ export const askForVSCode = async (
   issueId?: string,
 ): Promise<VSCodeHandoff> => {
   const expires = Date.now() + TICKET_LIFETIME;
-  const answer: { ticket: unknown; sessions?: unknown } =
+  const answer: { ticket: unknown; sessions?: unknown; studio?: unknown } =
     target.kind === "template"
       ? await requestSpookTemplateHandoff(hass, target)
       : await requestSpookHandoff(hass, target, issueId);
 
   // It ends up in an address, so only what looks like a ticket will do.
-  const { ticket, sessions } = answer;
+  const { ticket, sessions, studio } = answer;
   if (typeof ticket !== "string" || !/^[a-f0-9]{48}$/.test(ticket)) {
     throw new Error("Invalid ticket");
   }
 
-  const windows = (Array.isArray(sessions) ? sessions : []).filter(
-    (code): code is string =>
-      typeof code === "string" && /^[a-f0-9]{12}$/.test(code),
-  );
-  return { ticket, windows: [...new Set(windows)], expires };
+  return {
+    ticket,
+    windows: windowCodes(sessions),
+    studio: Array.isArray(studio) ? windowCodes(studio) : undefined,
+    expires,
+  };
 };
 
 /** Whether it is too late to use a ticket. */

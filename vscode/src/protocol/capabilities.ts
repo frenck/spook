@@ -42,6 +42,7 @@ export const capabilityNames = [
   "editor.run_now",
   "editor.search",
   "editor.search_scenes",
+  "editor.studio_handoff",
   "editor.validate",
   "editor.web_handoff",
   "entity.runs",

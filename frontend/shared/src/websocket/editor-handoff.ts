@@ -14,6 +14,8 @@ export interface SpookHandoffAnswer {
   ticket: string;
   /** The windows of VS Code for the Web that this user has connected. */
   sessions?: string[];
+  /** The windows of Studio Code Server, when that app runs in this home. */
+  studio?: string[];
 }
 
 /**

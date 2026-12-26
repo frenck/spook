@@ -31,6 +31,7 @@ import { connectionUI } from "./desktop/connections/ui.ts";
 import { probeWebSocket } from "./desktop/diagnosis.ts";
 import { discover } from "./desktop/discovery.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
+import { registerStudioHandoff } from "./desktop/handoff/studio.ts";
 import { Homes } from "./desktop/homes.ts";
 import { finishJoins, offerJoin } from "./desktop/join.ts";
 import { desktopMcp } from "./desktop/mcp-proxy.ts";
@@ -161,7 +162,7 @@ export function activate(context: ExtensionContext) {
     renameHome: (home) => renameSavedHome(deps, home),
     tellSharedName: (home, others) => homes.tellSharedName(home, others),
     socket: desktopSocket,
-    registerHandoff,
+    registerHandoff: inStudio ? registerStudioHandoff : registerHandoff,
     probe: probeWebSocket,
     mayResume: saved.mayResume,
     refresh: saved.renew,

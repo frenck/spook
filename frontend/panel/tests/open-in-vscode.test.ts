@@ -240,6 +240,86 @@ describe("the dialog", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it("sends the ticket to a window of Studio Code Server, right after the app", async () => {
+    const fake = house();
+    fake.state.handoff = {
+      ticket: TICKET,
+      studio: ["abcdef012345", "543210fedcba"],
+    };
+    await opened(fake);
+    const places = [
+      ...document.querySelectorAll<HTMLElement>(
+        "[role=dialog] [data-open-in-vscode] button",
+      ),
+    ].map(({ dataset }) => dataset.app ?? dataset.studioWindow ?? "web");
+    expect(places).toEqual([
+      "vscode",
+      "abcdef012345",
+      "543210fedcba",
+      "vscode-insiders",
+      "web",
+    ]);
+    expect(inDialog("[data-studio]")).toBeNull();
+
+    inDialog('[data-studio-window="543210fedcba"]')!.click();
+    await flushPromises();
+
+    expect(fake.asked("spook/editor/studio_send")).toEqual([
+      {
+        type: "spook/editor/studio_send",
+        ticket: TICKET,
+        session: "543210fedcba",
+      },
+    ]);
+    expect(outcome()).toContain("vscode.studio_sent");
+    expect(inDialog("button")).toBeNull();
+  });
+
+  it("links to Studio Code Server when none is connected, and lets it wait", async () => {
+    const fake = house();
+    fake.state.handoff = { ticket: TICKET, studio: [] };
+    await opened(fake);
+    const link = inDialog("a[data-studio]")!;
+    expect(link.getAttribute("href")).toBe("/app/a0d7b954_vscode");
+    expect(link.getAttribute("target")).toBe("_blank");
+
+    // There is no app to open here.
+    window.addEventListener("click", (click) => click.preventDefault(), {
+      once: true,
+    });
+    link.click();
+    await flushPromises();
+
+    expect(fake.asked("spook/editor/studio_send")).toEqual([
+      { type: "spook/editor/studio_send", ticket: TICKET },
+    ]);
+    expect(outcome()).toContain("vscode.studio_waiting");
+    expect(inDialog("a[data-studio]")).toBeNull();
+  });
+
+  it("does not open Studio Code Server with a ticket that is too old", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const fake = house();
+    fake.state.handoff = { ticket: TICKET, studio: [] };
+    await opened(fake);
+
+    vi.setSystemTime(Date.now() + 61_000);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    inDialog("a[data-studio]")!.dispatchEvent(click);
+    await flushPromises();
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(fake.asked("spook/editor/studio_send")).toEqual([]);
+    expect(outcome()).toContain("vscode.error");
+  });
+
+  it("leaves Studio Code Server out where the app does not run", async () => {
+    await opened(house());
+
+    expect(inDialog("[data-app=vscode-insiders]")).not.toBeNull();
+    expect(inDialog("[data-studio], [data-studio-window]")).toBeNull();
+  });
+
   it("opens the bare web editor when no window is connected", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     await opened(house());

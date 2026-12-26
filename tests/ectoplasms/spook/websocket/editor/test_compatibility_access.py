@@ -46,6 +46,7 @@ WITHOUT_AGREEMENT = {
         "point",
         "preview_send",
         "saved_documents",
+        "studio_send",
         "web_send",
     )
 }

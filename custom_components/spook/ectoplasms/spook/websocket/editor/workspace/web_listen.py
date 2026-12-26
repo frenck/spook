@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 from ......base.websocket import AbstractSpookWebSocketCommand
 from ....editor.capabilities import WEB_LISTEN
 from ....editor.session import editor_request
+from ....editor.studio_handoff import open_what_waits
 from ....editor.web_handoff import async_listen
 
 if TYPE_CHECKING:
@@ -31,4 +32,5 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Register after checking this connection's negotiation."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            async_listen(hass, connection, msg["id"])
+            if session := async_listen(hass, connection, msg["id"]):
+                open_what_waits(hass, connection.user.id, session)

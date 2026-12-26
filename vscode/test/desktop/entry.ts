@@ -13,6 +13,7 @@ const around: Record<string, Fake> = {
     },
   },
   "./desktop/handoff/receiver.ts": { registerHandoff: nothing },
+  "./desktop/handoff/studio.ts": { registerStudioHandoff: nothing },
   "./desktop/join.ts": { finishJoins: nothing, offerJoin: nothing },
   "./desktop/mcp-proxy.ts": { desktopMcp: nothing },
   "./desktop/socket.ts": { desktopSocket: nothing },

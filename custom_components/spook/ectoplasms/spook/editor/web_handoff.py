@@ -47,8 +47,8 @@ def _active(hass: HomeAssistant) -> dict[str, _Listener]:
     return listeners
 
 
-def _sessions(hass: HomeAssistant, user_id: str) -> list[str]:
-    """List only the requesting administrator's active web editors."""
+def sessions(hass: HomeAssistant, user_id: str) -> list[str]:
+    """List only the active web editors of this user."""
     return sorted(
         session
         for session, listener in _active(hass).items()
@@ -59,7 +59,7 @@ def _sessions(hass: HomeAssistant, user_id: str) -> list[str]:
 def ticket_answer(hass: HomeAssistant, user_id: str, ticket: str) -> dict[str, Any]:
     """Return a ticket, with the web editors it can go to when there are any."""
     answer: dict[str, Any] = {"ticket": ticket}
-    if recipients := _sessions(hass, user_id):
+    if recipients := sessions(hass, user_id):
         answer["sessions"] = recipients
     return answer
 
@@ -67,14 +67,17 @@ def ticket_answer(hass: HomeAssistant, user_id: str, ticket: str) -> dict[str, A
 @callback
 def async_listen(
     hass: HomeAssistant, connection: ActiveConnection, msg_id: int
-) -> None:
-    """Register one web editor until unsubscribe, disconnect or unload."""
+) -> str | None:
+    """Register one web editor until unsubscribe, disconnect or unload.
+
+    Returns the code it got, or None when it was refused.
+    """
     if (entry := spook_entry(hass, connection, msg_id)) is None:
-        return
+        return None
     listeners = _active(hass)
     if len(listeners) >= _LIMIT:
         connection.send_error(msg_id, "limit_exceeded", "Too many web editors.")
-        return
+        return None
     session = secrets.token_hex(6)
     while session in listeners:
         session = secrets.token_hex(6)
@@ -99,6 +102,7 @@ def async_listen(
     connection.subscriptions[msg_id] = stop
     connection.send_result(msg_id)
     connection.send_event(msg_id, {"session": session})
+    return session
 
 
 def dispatch(hass: HomeAssistant, user_id: str, session: str, ticket: str) -> bool:

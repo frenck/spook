@@ -27,6 +27,7 @@ DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
 WEB_LISTEN: Final = "spook/editor/web_listen"
 WEB_SEND: Final = "spook/editor/web_send"
+STUDIO_SEND: Final = "spook/editor/studio_send"
 HANDOFF: Final = "spook/editor/handoff"
 HANDOFF_TEMPLATE: Final = "spook/editor/handoff_template"
 REDEEM: Final = "spook/editor/redeem"
@@ -145,6 +146,7 @@ _NEEDS: Final[dict[str, tuple[str, ...]]] = {
     "editor.addresses": (ADDRESSES,),
     "editor.handoff": (HANDOFF, REDEEM),
     "editor.web_handoff": (HANDOFF, REDEEM, WEB_LISTEN, WEB_SEND),
+    "editor.studio_handoff": (HANDOFF, REDEEM, WEB_LISTEN, STUDIO_SEND),
     "editor.search_scenes": (SEARCH, OPEN_SCENE),
     "editor.change_category": (CATEGORY_OPTIONS, CHANGE_CATEGORY),
     "editor.change_icon": (ICON_OPTIONS, CHANGE_ICON),

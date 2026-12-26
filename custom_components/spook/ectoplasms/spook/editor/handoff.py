@@ -171,7 +171,12 @@ def issue_template(hass: HomeAssistant, user_id: str, template: str) -> str:
     return _keep(hass, user_id, template)
 
 
-def _keep(hass: HomeAssistant, user_id: str, opens: _Address | str) -> str:
+def _keep(
+    hass: HomeAssistant,
+    user_id: str,
+    opens: _Address | str,
+    lifetime: int = _LIFETIME,
+) -> str:
     """Keep a bounded set of short-lived tickets in this home only."""
     if (tickets := hass.data.get(_TICKETS)) is None:
         tickets = hass.data[_TICKETS] = {}
@@ -181,7 +186,7 @@ def _keep(hass: HomeAssistant, user_id: str, opens: _Address | str) -> str:
     if len(tickets) >= _LIMIT:
         del tickets[next(iter(tickets))]
     token = secrets.token_hex(24)
-    tickets[token] = _Ticket(user_id, monotonic() + _LIFETIME, opens)
+    tickets[token] = _Ticket(user_id, monotonic() + lifetime, opens)
 
     # Nobody may ever ask for this one, or for another after it. Its text
     # should not stay in memory for that.
@@ -190,7 +195,7 @@ def _keep(hass: HomeAssistant, user_id: str, opens: _Address | str) -> str:
         """Take out a ticket nobody used."""
         tickets.pop(token, None)
 
-    async_call_later(hass, _LIFETIME, HassJob(expire, cancel_on_shutdown=True))
+    async_call_later(hass, lifetime, HassJob(expire, cancel_on_shutdown=True))
     return token
 
 
@@ -200,19 +205,40 @@ def async_forget_tickets(hass: HomeAssistant) -> None:
     hass.data.pop(_TICKETS, {}).clear()
 
 
-def claim_dispatch(hass: HomeAssistant, user_id: str, token: str) -> bool:
-    """Allow one web delivery while leaving redemption to the editor."""
-    tickets = hass.data.get(_TICKETS, {})
-    ticket = tickets.get(token)
+def _undelivered(hass: HomeAssistant, user_id: str, token: str) -> _Ticket | None:
+    """Return a ticket of this user that works, and did not go to an editor yet."""
+    ticket = hass.data.get(_TICKETS, {}).get(token)
     if (
         ticket is None
         or ticket.user_id != user_id
         or ticket.dispatched
         or ticket.expires <= monotonic()
     ):
+        return None
+    return ticket
+
+
+def claim_dispatch(hass: HomeAssistant, user_id: str, token: str) -> bool:
+    """Allow one web delivery while leaving redemption to the editor."""
+    if (ticket := _undelivered(hass, user_id, token)) is None:
         return False
-    tickets[token] = replace(ticket, dispatched=True)
+    hass.data[_TICKETS][token] = replace(ticket, dispatched=True)
     return True
+
+
+def pass_on(
+    hass: HomeAssistant, user_id: str, token: str, recipient: str, lifetime: int
+) -> str | None:
+    """Trade a ticket for one that only another user can redeem.
+
+    Only for a saved document. The text of a template belongs to the person
+    who typed it, and never changes hands.
+    """
+    ticket = _undelivered(hass, user_id, token)
+    if ticket is None or isinstance(ticket.opens, str):
+        return None
+    del hass.data[_TICKETS][token]
+    return _keep(hass, recipient, ticket.opens, lifetime)
 
 
 async def redeem(

@@ -54,6 +54,7 @@ import { checkCompeting } from "./competing.mjs";
 import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkRename, restoreRename, seedRename } from "./entity-rename.mjs";
 import { checkGit } from "./git.mjs";
+import { asSupervisor, checkHandoff, installStudioApp } from "./handoff.mjs";
 import { checkIconPages } from "./icon-pages.mjs";
 import { install } from "./install.mjs";
 import { checkLateReply } from "./late-reply.mjs";
@@ -383,6 +384,7 @@ lovelace:
     installIntegration(config);
     installDraftPair(config);
     installFileScript(config);
+    installStudioApp(config);
     appendFileSync(
       join(config, "configuration.yaml"),
       `
@@ -529,6 +531,11 @@ mqtt:
     journal,
   );
   writeFileSync(settings, JSON.stringify(preferences));
+  await run(
+    browser,
+    (page) => checkHandoff(page, home),
+    await asSupervisor(home),
+  );
   if (previousZip) {
     const older = join(root, "older-home");
     const alt = join(root, "alternate", "configuration");

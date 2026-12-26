@@ -5,10 +5,18 @@ import {
   type OpenTemplate,
   redeem,
 } from "../connection/handoff.ts";
+import { studioHome } from "../connection/home.ts";
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
 import { can } from "../protocol/capabilities.ts";
 import { mapping } from "../protocol/values.ts";
+
+// Studio Code Server connects as the Supervisor, so Home Assistant has another
+// way to hand it something.
+const receives = (remote: Remote) =>
+  remote.home === studioHome
+    ? can(remote, "editor.studio_handoff")
+    : can(remote, "editor.web_handoff") && can(remote, "editor.handoff");
 
 // Web tabs receive a ticket over their existing authenticated socket. The
 // window code distinguishes recipients and grants no access by itself.
@@ -34,12 +42,7 @@ export function registerWebHandoff(
     status.hide();
     stop?.();
     stop = undefined;
-    if (
-      !remote ||
-      !can(remote, "editor.web_handoff") ||
-      !can(remote, "editor.handoff")
-    )
-      return;
+    if (!remote || !receives(remote)) return;
     const active = () => generation === session && current() === remote;
     let ready = false;
     void remote.client

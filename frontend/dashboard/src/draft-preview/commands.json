@@ -97,6 +97,7 @@
     "spook/editor/icon_response",
     "spook/editor/point",
     "spook/editor/redeem",
+    "spook/editor/studio_send",
     "spook/editor/web_listen",
     "spook/editor/web_send",
     "spook/exclusions/make_label",
