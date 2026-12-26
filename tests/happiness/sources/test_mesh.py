@@ -13,6 +13,7 @@ from datetime import timedelta
 from enum import IntEnum
 from fractions import Fraction
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -47,6 +48,7 @@ from custom_components.spook.happiness.readings import (
     Reading,
 )
 from custom_components.spook.happiness.sources.mesh import (
+    MATTER,
     MESH_DEVICES_OFFLINE,
     ZHA,
     ZWAVE_JS,
@@ -147,6 +149,48 @@ class _ZWave:  # pylint: disable=too-few-public-methods
         return node
 
 
+class _Matter:  # pylint: disable=too-few-public-methods
+    """A Matter network: its entry, and the client of its adapter."""
+
+    def __init__(self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Load Matter without any node yet."""
+        self.hass = hass
+        self.entry = MockConfigEntry(domain=MATTER, state=ConfigEntryState.LOADED)
+        self.entry.add_to_hass(hass)
+        self.nodes: list[SimpleNamespace] = []
+        self.client = SimpleNamespace(
+            connection=SimpleNamespace(connected=True),
+            server_info=SimpleNamespace(),
+            get_nodes=lambda: self.nodes,
+        )
+        adapter = SimpleNamespace(matter_client=self.client)
+        package = "homeassistant.components.matter"
+        for name, module in {
+            package: SimpleNamespace(),
+            f"{package}.const": SimpleNamespace(ID_TYPE_DEVICE_ID="deviceid"),
+            f"{package}.helpers": SimpleNamespace(
+                get_matter=lambda _: adapter,
+                get_device_id=lambda _, endpoint: endpoint.key,
+            ),
+        }.items():
+            monkeypatch.setitem(sys.modules, name, module)
+
+    def add(self, key: str, *, bridged: bool = False) -> SimpleNamespace:
+        """Add an available node with one endpoint, and its device."""
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(MATTER, f"deviceid_{key}")},
+        )
+        endpoint = SimpleNamespace(
+            key=key,
+            is_bridged_device=bridged,
+            device_info=SimpleNamespace(reachable=True),
+        )
+        node = SimpleNamespace(available=True, endpoints={0: endpoint})
+        self.nodes.append(node)
+        return node
+
+
 @pytest.fixture(autouse=True)
 def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in networks not loaded, once the test is done.
@@ -156,7 +200,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in (ZHA, ZWAVE_JS):
+        if entry.domain in (MATTER, ZHA, ZWAVE_JS):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -213,6 +257,10 @@ def test_the_check_is_a_reliable_one_of_the_catalogue() -> None:
             ("zwave_js", "helpers.py"),
             'return (DOMAIN, f"{driver.controller.home_id}-{node.node_id}")\n',
         ),
+        # How Matter hands out its client, and names a device.
+        (("matter", "helpers.py"), "def get_matter(hass: HomeAssistant)"),
+        (("matter", "helpers.py"), "def get_device_id("),
+        (("matter", "const.py"), 'ID_TYPE_DEVICE_ID = "deviceid"'),
     ],
 )
 def test_home_assistant_keeps_them_where_spook_reads(
@@ -686,3 +734,61 @@ async def test_a_network_that_cannot_be_read_could_not_look(
     )
     zwave.nodes[2].status = NodeStatus.DEAD
     assert _read(hass, lasts) == FAILED
+
+
+async def test_matter_offline_counts_after_a_day(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an unavailable node or unreachable bridged device counts."""
+    matter = _Matter(hass, monkeypatch)
+    unavailable = matter.add("1")
+    unreachable = matter.add("2", bridged=True)
+    matter.add("3")
+    matter.add("4", bridged=True)
+    matter.add("5")
+    unavailable.available = False
+    unreachable.endpoints[0].device_info.reachable = False
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts) == PASSED
+
+    freezer.tick(A_DAY)
+    assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+
+
+async def test_matter_endpoints_of_one_device_count_once(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a device is offline when any of its endpoints is."""
+    matter = _Matter(hass, monkeypatch)
+    node = matter.add("1", bridged=True)
+    node.endpoints[1] = SimpleNamespace(
+        key="1",
+        is_bridged_device=True,
+        device_info=SimpleNamespace(reachable=False),
+    )
+
+    assert len(_read(hass, Lasts(hass)).found) == 1
+
+
+async def test_matter_without_server_info_could_not_look(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a loaded Matter that cannot be read makes the check could not look."""
+    matter = _Matter(hass, monkeypatch)
+    matter.client.server_info = None
+
+    assert _read(hass, Lasts(hass)) == COULD_NOT_LOOK
+
+
+async def test_matter_disconnected_could_not_look(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test cached nodes of a disconnected client are not judged."""
+    matter = _Matter(hass, monkeypatch)
+    matter.add("1")
+    matter.client.connection.connected = False
+
+    assert _read(hass, Lasts(hass)) == COULD_NOT_LOOK
