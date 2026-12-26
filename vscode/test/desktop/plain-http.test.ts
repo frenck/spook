@@ -11,6 +11,7 @@ import { fakeVscode } from "../fake-vscode.ts";
 import { fakeMemento, fakeSecrets } from "../storage.ts";
 import { Uri } from "../vscode.ts";
 import { desktopEntry } from "./entry.ts";
+import { proofFrom } from "./street.ts";
 
 const { commands, window, workspace } = fakeVscode();
 let host: ConnectionHost;
@@ -45,10 +46,16 @@ function start(t: TestContext, saved: object[]) {
     asked.push({ message, detail, actions: items.map(({ title }) => title) });
     return items.find(({ title }) => title === answer);
   };
-  t.mock.method(globalThis, "fetch", async (url: URL) => {
-    sent.push(url.href);
-    return Response.json({ access_token: "fresh" });
-  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL, { body }: RequestInit) => {
+      sent.push(url.href);
+      if (url.href.endsWith("/proof"))
+        return Response.json(proofFrom(["private"], String(body)));
+      return Response.json({ access_token: "fresh" });
+    },
+  );
   activate({
     subscriptions: [],
     globalState: fakeMemento(),
@@ -92,7 +99,10 @@ test("plain HTTP asks every time, and never connects by itself", async (t) => {
 
   // The saved sign-in is not even sent.
   h.sent.length = 0;
-  assert.equal(await h.host.refresh(home, signal), undefined);
+  await assert.rejects(async () => h.host.refresh(home, signal), {
+    code: "by_hand",
+    message: /asks before it connects to .* over unencrypted HTTP/,
+  });
   assert.deepEqual(h.sent, []);
   assert.deepEqual(h.saved(), [login]);
 });
@@ -107,7 +117,9 @@ test("the remembered choice is for one home, until that sign-in is gone", async 
   assert.equal(await h.host.mayResume?.(home), true);
   assert.equal(await h.host.mayResume?.(other), false);
   assert.ok(await h.host.refresh(home, signal));
-  assert.equal(await h.host.refresh(other, signal), undefined);
+  await assert.rejects(async () => h.host.refresh(other, signal), {
+    code: "by_hand",
+  });
 
   // Signing out does not ask what was answered already.
   const messages: string[] = [];

@@ -6,6 +6,7 @@ import test, { type TestContext } from "node:test";
 import { desktopMcpProxy } from "../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { fakeRemote } from "../home.ts";
+import { proofFrom } from "./street.ts";
 
 async function fixture(
   t: TestContext,
@@ -24,10 +25,14 @@ async function fixture(
       );
       return;
     }
-    assert.equal(req.url, "/prefix/api/mcp");
-    assert.equal(req.headers.cookie, undefined);
     let text = "";
     for await (const part of req) text += part;
+    if (req.url === "/prefix/api/spook/editor/proof") {
+      res.end(JSON.stringify(proofFrom(["saved"], text)));
+      return;
+    }
+    assert.equal(req.url, "/prefix/api/mcp");
+    assert.equal(req.headers.cookie, undefined);
     const { id } = JSON.parse(text);
     calls.push(id + " " + req.headers.authorization);
     await respond(id, res);

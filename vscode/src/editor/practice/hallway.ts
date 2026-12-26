@@ -215,5 +215,6 @@ export const practiceRemote: Remote = {
       return () => {};
     },
     close() {},
+    drop() {},
   },
 };

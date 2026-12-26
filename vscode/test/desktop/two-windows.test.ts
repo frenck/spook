@@ -127,26 +127,34 @@ test("two windows can use one home through different addresses", async () => {
   const homes = new Homes(secrets);
   await homes.addAddress(local, "local", at("https://b.example/"));
   const closed: string[] = [];
+  const dropped: string[] = [];
   const windows = [local, at("https://b.example/")].map((address) =>
     fakeRemote({
       home: local,
       address,
-      client: { close: () => closed.push(address) },
+      client: {
+        close: () => closed.push(address),
+        drop: () => dropped.push(address),
+      },
     }),
   );
   for (const remote of windows)
     await sessionWatch(secrets, homes, local, "local")(remote);
 
-  // Another order, or an address less, closes neither of them.
+  // Another order means nothing to either of them.
   await homes.moveAddress(local, "local", local, 1);
+  await flush();
+  assert.deepEqual([closed, dropped], [[], []]);
+
+  // The window that used the address comes back through the other one.
   await homes.removeAddress(local, "local", local);
   await flush();
-  assert.deepEqual(closed, []);
+  assert.deepEqual([closed, dropped], [[], [local]]);
 
-  // Forgetting the home takes all of its addresses, in both windows.
+  // Forgetting the home takes all of its addresses.
   await homes.forget(local, "local");
   await flush();
-  assert.equal(closed.length, 2);
+  assert.deepEqual([closed, dropped], [["https://b.example/"], [local]]);
 });
 
 test("a slow first look at the saved homes never undoes a later rename", async (t) => {

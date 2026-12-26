@@ -295,6 +295,40 @@ test("Retry Connection after the access token expired signs in with a fresh one"
   );
 });
 
+test("a pasted token still works after Spook was set up", async (t) => {
+  let ready = false;
+  const h = host(t, { refresh: async () => undefined }, (m) => {
+    if (ready) return;
+    const say = (result: unknown) => ({
+      type: "result",
+      success: true,
+      result,
+    });
+    if (m.type === "auth/current_user") return say({ is_admin: true });
+    if (m.type === "manifest/get") return say({ domain: "spook" });
+    if (m.type === "config_entries/get")
+      return say([{ domain: "spook", state: "setup_error" }]);
+    if (m.type === "spook/editor/compatibility")
+      return {
+        type: "result",
+        success: false,
+        error: { code: "unknown_command" },
+      };
+  });
+  window.showInformationMessage = async (
+    _: string,
+    __: unknown,
+    retry: unknown,
+  ) => {
+    ready = true;
+    return retry;
+  };
+  await h.controller.select({ home });
+  assert.equal(h.controller.session.current?.home, home);
+  assert.deepEqual(h.tokens, ["token", "token"]);
+  assert.deepEqual(h.messages, []);
+});
+
 for (const dropped of [true, false])
   test(
     "signing out never stops connecting to another home, connection " +

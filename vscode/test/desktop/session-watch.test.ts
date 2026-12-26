@@ -4,11 +4,14 @@ import { setImmediate } from "node:timers/promises";
 
 import { saysGoodbye } from "../../src/connection/reasons.ts";
 import { type Remote, Session } from "../../src/connection/session.ts";
+import type { SavedHome } from "../../src/desktop/homes.ts";
 import {
   desktopMcpGrant,
   sessionWatch,
+  watchedLogin,
 } from "../../src/desktop/session-watch.ts";
 import { fakeRemote } from "../home.ts";
+import { at } from "./street.ts";
 
 const home = "https://house.example/ha/";
 const saved = {
@@ -33,7 +36,8 @@ function fixture() {
   const state = {
     reads: [] as string[],
     closes: 0,
-    read: async (): Promise<typeof saved | undefined> => saved,
+    drops: 0,
+    read: async (): Promise<SavedHome | undefined> => saved,
   };
   const homes = {
     async get(address: string) {
@@ -46,6 +50,9 @@ function fixture() {
     client: {
       close() {
         state.closes++;
+      },
+      drop() {
+        state.drops++;
       },
     },
   });
@@ -180,6 +187,44 @@ test("MCP access is bound to the watched account across refresh and disposal", a
   sub.dispose();
   state.read = async () => saved;
   assert.equal(await desktopMcpGrant(remote, signal), undefined);
+});
+
+test("an address that was removed gets no new requests, and its connection drops", async (t) => {
+  const { remote, start, state, change, listeners } = fixture();
+  const elsewhere = { ...saved, addresses: [at("https://elsewhere.example/")] };
+  const signal = new AbortController().signal;
+  await start();
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ access_token: "short-lived", expires_in: 1800 }),
+  );
+  assert.ok(await desktopMcpGrant(remote, signal));
+
+  // Also before this window hears of it, with what was kept from before or not.
+  state.read = async () => elsewhere;
+  assert.equal(await desktopMcpGrant(remote, signal), undefined);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 1800000 });
+  assert.equal(await desktopMcpGrant(remote, signal), undefined);
+  await assert.rejects(remote.repairRequest!(undefined, {}, signal));
+  assert.equal(request.mock.callCount(), 1);
+
+  // The home is still saved, so this is no goodbye.
+  change();
+  change();
+  await setImmediate();
+  assert.deepEqual([state.drops, state.closes], [1, 0]);
+  assert.equal(listeners.size, 0);
+  assert.equal(watchedLogin(remote), undefined);
+});
+
+test("an address that was removed while connecting is not used", async () => {
+  const { start, state, listeners } = fixture();
+  state.read = async () => ({
+    ...saved,
+    addresses: [at("https://elsewhere.example/")],
+  });
+  await assert.rejects(start(), { code: "disconnected" });
+  assert.deepEqual([state.drops, state.closes], [1, 0]);
+  assert.equal(listeners.size, 0);
 });
 
 test("cancelling a repair leaves a concurrent MCP refresh alive", async (t) => {

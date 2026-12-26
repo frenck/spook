@@ -1,11 +1,13 @@
 import type { Address, Home } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
+import { sessionChangedText } from "../../connection/home-problem.ts";
 import { chosenName, renamedNotice } from "../../connection/rename.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
-import { type Homes, type SavedHome, sessionChangedText } from "../homes.ts";
+import type { Homes, SavedHome } from "../homes.ts";
 import type { Session } from "../oauth.ts";
 import { watchedLogin } from "../session-watch.ts";
+import type { NetworkConsent } from "../sign-in/revoke.ts";
 import { type AddressUI, manageAddresses } from "./addresses.ts";
 
 // What the person can do with a home, and it is not the same:
@@ -37,8 +39,8 @@ export type ConnectionDeps = {
     | "moveAddress"
   >;
   ui: ConnectionUI;
-  revoke(saved: SavedHome): Promise<void>;
-  confirmNetwork(home: string): Promise<boolean>;
+  revoke(saved: SavedHome, plainHTTP?: Address): Promise<void>;
+  confirmNetwork(home: string): Promise<NetworkConsent | undefined>;
   depart(
     home: string,
     action: "signOut" | "forget",
@@ -146,7 +148,8 @@ export async function signOutHome(
   const saved = await choice.current();
   if (!active()) return;
   if (!saved) return sessionChanged(deps, choice.entry.home);
-  if (!(await deps.confirmNetwork(saved.home)) || !active()) return;
+  const consent = await deps.confirmNetwork(saved.home);
+  if (!consent || !active()) return;
   const { current } = choice;
   // Without its sign-in, a home soon has no name here any more.
   const name = homeName(saved);
@@ -158,7 +161,7 @@ export async function signOutHome(
     // Revoke first: once forgotten, there is no token left to revoke with.
     let revoked = true;
     try {
-      await deps.revoke(saved);
+      await deps.revoke(verified, consent.plainHTTP);
     } catch {
       revoked = false;
     }

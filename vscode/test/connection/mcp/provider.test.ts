@@ -9,6 +9,7 @@ import type { ExtensionContext } from "vscode";
 import { type Remote, Session } from "../../../src/connection/session.ts";
 import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
+import { proofFrom } from "../../desktop/street.ts";
 import { fakeDocument } from "../../document.ts";
 import { fakeRemote } from "../../home.ts";
 import { lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
@@ -678,8 +679,13 @@ test("desktop proxy failure never publishes the unauthenticated home", async () 
 test("Agent Host can call tools concurrently from discovery alone", async (t) => {
   let exchanges = 0;
   const calls: string[] = [];
-  const home = createServer((req, res) => {
-    req.resume();
+  const home = createServer(async (req, res) => {
+    let body = "";
+    for await (const part of req) body += part;
+    if (req.url === "/api/spook/editor/proof") {
+      res.end(JSON.stringify(proofFrom([saved.refreshToken], body)));
+      return;
+    }
     if (req.url === "/auth/token") {
       exchanges++;
       res.end(

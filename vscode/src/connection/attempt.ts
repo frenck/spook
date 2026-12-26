@@ -21,7 +21,7 @@ import {
 import { offerAnotherTry } from "./failure-notice.ts";
 import { type Address, type Home, homeURL, studioHome } from "./home.ts";
 import { homeName, homeNameAndAddress, knowPlace } from "./home-name.ts";
-import { GoOnWith } from "./home-problem.ts";
+import { GoOnWith, sessionChanged } from "./home-problem.ts";
 import type { Access, ConnectionHost, PendingLogin } from "./host.ts";
 import { setup } from "./onboarding.ts";
 import {
@@ -238,10 +238,25 @@ export class ConnectionAttempt {
           this.login = undefined;
           return this.run(error.home);
         }
+        if (watch && (await this.lostAddress(home, address)))
+          throw sessionChanged(home);
         if (!(await this.spookIsSetUp(home, error))) return;
-        if (!inStudio) token = (await this.renewToken(home, address)) ?? token;
+        if (inStudio) continue;
+        const renewed = await this.renewToken(home, address);
+        // Only a saved sign-in has a watch. Without a new token, it or this
+        // address is not of the home any more. A pasted token stays as it is.
+        if (watch && !renewed) throw sessionChanged(home);
+        token = renewed ?? token;
       }
     }
+  }
+
+  // Another window can remove the address while this connects or has a question
+  // open. Then that is the reason, whatever went wrong with the connection.
+  private async lostAddress(home: string, address: Address) {
+    const saved = await this.tools.host.savedHomes?.().catch(() => []);
+    const { addresses } = saved?.find((item) => item.home === home) ?? {};
+    return !!addresses && !addresses.includes(address);
   }
 
   // Whether it makes sense to try again. Everything that has nothing to do with

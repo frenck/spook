@@ -12,6 +12,8 @@ export type SignInAttempt = {
   login?: Session;
   // The only address of the home did not take its sign-in any more.
   refused?: boolean;
+  // Another home lives here now, so the person signs in to that one.
+  another?: Address;
   // The address that is on its way out, also when this goes on elsewhere.
   except?: Address;
 };

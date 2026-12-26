@@ -3,7 +3,6 @@ import { homeName } from "../../connection/home-name.ts";
 import { HomeProblem } from "../../connection/home-problem.ts";
 import { t } from "../../i18n.ts";
 import { CodedError } from "../../protocol/values.ts";
-import { sessionChangedText } from "../homes.ts";
 
 export function notAccepted(home: string, address: Address) {
   return new HomeProblem(
@@ -16,13 +15,18 @@ export function notAccepted(home: string, address: Address) {
   );
 }
 
+export const otherHome = (home: string, address: Address) =>
+  new HomeProblem(
+    "other_home",
+    t(
+      "{0} is the address of another home now, not of {1}.",
+      address,
+      homeName(home),
+    ),
+  );
+
 // The person was asked, and chose not to go on. There is nothing to tell.
 export const cancelled = () => new CodedError("account_cancelled", "Cancelled");
-
-// Another window signed in or out in the meantime, so what was chosen does not
-// count any more.
-export const sessionChanged = (home: string) =>
-  new HomeProblem("by_hand", sessionChangedText(home));
 
 export const noAddress = (home: string) =>
   new HomeProblem(

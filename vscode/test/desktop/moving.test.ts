@@ -43,6 +43,7 @@ const { connectionController } =
 const { manageAddresses } =
   await import("../../src/desktop/connections/addresses.ts");
 const { Homes } = await import("../../src/desktop/homes.ts");
+const { sessionWatch } = await import("../../src/desktop/session-watch.ts");
 const { savedSignIn } = await import("../../src/desktop/sign-in.ts");
 
 const local = at("http://192.168.1.10:8123/");
@@ -54,6 +55,8 @@ function setup(
   neighbours: Parameters<typeof street>[1],
   saved: Partial<SavedHome> = {},
   others: Partial<SavedHome>[] = [],
+  // The home this window had the last time.
+  last?: string,
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   // Node makes a fingerprint on another thread, and this clock does not wait
@@ -65,33 +68,36 @@ function setup(
       Uint8Array.from(hash("sha256", data, "buffer")).buffer,
   );
   const outdoors = street(t, neighbours);
-  const homes = new Homes(
-    secretStorage([
-      {
-        home: local,
-        addresses: [local, outside],
-        allowsHTTP: [local],
-        clientId: "client",
-        refreshToken: token,
-        proves: true,
-        ...saved,
-      },
-      ...others.map((other) => ({
-        clientId: "client",
-        proves: true,
-        ...other,
-      })),
-    ]),
-  );
+  const secrets = secretStorage([
+    {
+      home: local,
+      addresses: [local, outside],
+      allowsHTTP: [local],
+      clientId: "client",
+      refreshToken: token,
+      ...saved,
+    },
+    ...others.map((other) => ({
+      clientId: "client",
+      ...other,
+    })),
+  ]);
+  const homes = new Homes(secrets);
   workspace.isTrusted = true;
-  workspace.workspaceFolders = [{ uri: { scheme: "file" } }];
+  workspace.workspaceFolders = [
+    { uri: { scheme: "file", toString: () => "file:///1" } },
+  ];
   workspace.fs = {
     readFile: async () => new TextEncoder().encode(JSON.stringify(contract)),
   };
+  const titles: string[] = [];
   window.withProgress = async (
-    _: object,
+    { title }: { title: string },
     work: (progress: object, token: object) => Promise<void>,
-  ) => work({}, { onCancellationRequested: () => ({ dispose() {} }) });
+  ) => {
+    titles.push(title);
+    return work({}, { onCancellationRequested: () => ({ dispose() {} }) });
+  };
   // Somebody signs in, in the browser.
   let answered: Promise<void> | undefined;
   env.openExternal = async (login: string) => {
@@ -116,7 +122,8 @@ function setup(
     homes,
     joined: () => ({}),
     probe: outdoors.probe,
-    watchSaved: () => async () => ({ dispose() {} }),
+    watchSaved: (home, refreshToken) =>
+      sessionWatch(secrets, homes, home, refreshToken),
     forgetVersions: async (home) => void versions.push(home),
     hideVersions: async (home) => void hidden.push(home),
     open: async ({ home, address }) => outdoors.remote(home, address),
@@ -128,7 +135,7 @@ function setup(
       extension: { packageJSON: { version: "1.2.3" } },
       extensionUri: {},
       subscriptions: [],
-      workspaceState: { get: () => undefined, update() {} },
+      workspaceState: { get: () => last, update() {} },
     } as unknown as ExtensionContext,
     {
       desktop: true,
@@ -143,6 +150,7 @@ function setup(
       signIn: signIn.signIn,
       refresh: signIn.renew,
       recognise: signIn.recognise,
+      savedHomes: () => homes.list(),
       mayResume: signIn.mayResume,
     },
     undefined,
@@ -165,6 +173,7 @@ function setup(
     homes,
     versions,
     hidden,
+    titles,
     wait,
     // With a browser in it, which takes real time. The clock waits for its page,
     // or the time to sign in is over before it is there.
@@ -343,6 +352,164 @@ test("removing the address in use goes on through another one of the same home",
   assert.deepEqual([h.asked, h.told], [[], []]);
 });
 
+test("removing the address in use in another window moves this one as well", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  // Plain HTTP was fine for once, and is nothing to come back with.
+  const h = setup(
+    t,
+    { [local]: home },
+    { addresses: [local], allowsHTTP: undefined },
+  );
+  h.answers.push("Connect");
+  assert.equal((await h.select(local))?.address, local);
+  h.asked.length = h.shown.length = commands.ran.length = 0;
+
+  h.neighbours[outside] = home;
+  await h.homes.addAddress(local, token, outside);
+  await h.homes.removeAddress(local, token, local);
+  await h.wait(3000);
+  assert.equal(h.current()?.home, local);
+  assert.equal(h.current()?.address, outside);
+  // Never without the home in between, so what is open stays.
+  assert.ok(h.shown.slice(0, -1).every(({ away }) => away?.home === local));
+  assert.deepEqual([h.asked, h.told], [[], []]);
+  const ran = commands.ran.filter(([name]: string[]) => name !== "setContext");
+  assert.deepEqual(ran, []);
+});
+
+test("a window waits for its home when the address that is left does not answer", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const h = setup(t, { [local]: home });
+  await h.select(local);
+  await h.homes.removeAddress(local, token, local);
+  await h.wait(3000);
+  assert.equal(h.current(), undefined);
+  assert.equal(h.shown.at(-1)?.away?.state, "reconnecting");
+
+  h.neighbours[outside] = home;
+  await h.wait(30_000);
+  assert.equal(h.current()?.address, outside);
+  assert.deepEqual([h.asked, h.told], [[], []]);
+});
+
+test("a window never moves to a copy by itself when its address is removed elsewhere", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const copy = house();
+  copy.tokens.add(token);
+  const h = setup(t, { [local]: home, [outside]: copy });
+  await h.select(local);
+  const { told } = (await h.homes.get(local))!;
+
+  await h.homes.removeAddress(local, token, local);
+  await h.wait(5000);
+  assert.equal(h.current(), undefined);
+  assert.equal(h.shown.at(-1)?.away?.state, "stopped");
+  assert.match(h.asked[0].message, /does not remember your last connection/);
+  assert.deepEqual((await h.homes.get(local))?.told, told);
+
+  // Somebody who asks for it decides. There is no other address to go on with.
+  assert.equal(await h.select(local), undefined);
+  assert.deepEqual(h.asked.at(-1)?.buttons, ["Connect"]);
+  h.answers.push("Connect");
+  assert.equal((await h.select(local))?.address, outside);
+  assert.equal((await h.homes.get(local))?.told?.start, copy.start);
+});
+
+for (const key of [local, outside])
+  test(`a window with only plain HTTP left keeps ${key} on the screen, and says why it waits`, async (t) => {
+    const home = house();
+    home.tokens.add(token);
+    const h = setup(
+      t,
+      { [outside]: home },
+      { home: key, addresses: [outside, local], allowsHTTP: undefined },
+    );
+    assert.equal((await h.select(key))?.address, outside);
+    h.neighbours[local] = home;
+    h.arrived.length = h.shown.length = 0;
+
+    await h.homes.removeAddress(key, token, outside);
+    await h.wait(5000);
+    assert.equal(h.shown.at(-1)?.away?.state, "stopped");
+    assert.ok(h.shown.every(({ away }) => away?.home === key));
+    assert.deepEqual(h.arrived, []);
+    assert.equal(h.asked.length, 1);
+    assert.match(
+      h.asked[0].message,
+      /asks before it connects to .* over unencrypted HTTP/,
+    );
+    assert.deepEqual(h.asked[0].buttons, ["Reconnect"]);
+
+    h.answers.push("Connect");
+    assert.equal((await h.select(key))?.address, local);
+  });
+
+test("a window that starts says nothing about a home that waits for the person", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const h = setup(
+    t,
+    { [local]: home },
+    { home: outside, addresses: [local], allowsHTTP: undefined },
+    [],
+    outside,
+  );
+  await h.wait(5000);
+  assert.equal(h.current(), undefined);
+  assert.deepEqual([h.asked, h.told, h.arrived], [[], [], []]);
+});
+
+test("an address that is removed while a question is open is the reason to stop", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  const copy = house();
+  copy.tokens.add(token);
+  const h = setup(t, { [local]: home, [outside]: home });
+  await h.select(local);
+  const { told } = (await h.homes.get(local))!;
+  delete h.neighbours[local];
+  h.neighbours[outside] = copy;
+  h.drop();
+
+  const ask = window.showWarningMessage;
+  window.showWarningMessage = async (...question: unknown[]) => {
+    await h.homes.removeAddress(local, token, outside);
+    return ask(...question);
+  };
+  h.answers.push("Connect");
+  assert.equal(await h.select(local), undefined);
+  assert.equal(h.told.length, 1);
+  assert.match(h.told[0], /The saved session for .* changed/);
+  // What was there says nothing about the home.
+  assert.deepEqual((await h.homes.get(local))?.told, told);
+
+  // By itself, this window still goes on trying.
+  h.neighbours[local] = home;
+  await h.wait(10_000);
+  assert.equal(h.current()?.address, local);
+});
+
+test("an address that was removed while Spook was set up is not used", async (t) => {
+  const home = house({ spook: false });
+  home.tokens.add(token);
+  const h = setup(t, { [outside]: home });
+  const ask = window.showInformationMessage;
+  window.showInformationMessage = async (...question: unknown[]) => {
+    await h.homes.removeAddress(local, token, outside);
+    home.spook = true;
+    return ask(...question);
+  };
+  h.answers.push("Retry Connection");
+  assert.equal(await h.select(local), undefined);
+  assert.match(h.asked[0].message, /Spook isn’t running/);
+  assert.equal(h.sockets.length, 1);
+  assert.equal(h.told.length, 1);
+  assert.match(h.told[0], /The saved session for .* changed/);
+});
+
 test("removing the address in use never moves this window to a copy by itself", async (t) => {
   const home = house();
   home.tokens.add(token);
@@ -428,9 +595,122 @@ for (const [address, how] of [
     const moved = "https://moved.example/";
     const home = house({ id: first });
     home.tokens.add(token);
+    home.starts.push("3".repeat(32));
     h.neighbours[moved] = home;
     await h.homes.addAddress(address, token, at(moved));
     assert.equal((await h.select(address))?.address, moved);
+  });
+
+for (const address of [local, outside])
+  test(`another home that takes the sign-in at ${address} gets a place of its own after signing in`, async (t) => {
+    const home = house({ id: first });
+    home.tokens.add(token);
+    const other = house({ id: second });
+    other.tokens.add(token);
+    const h = setup(
+      t,
+      { [address]: home },
+      {
+        home: address,
+        addresses: undefined,
+        allowsHTTP: [address],
+        ...(await known(first, address)),
+      },
+    );
+    await h.select(address);
+
+    h.neighbours[address] = other;
+    h.drop();
+    await h.wait(5000);
+    assert.equal(h.current(), undefined);
+    assert.match(h.asked[0].message, /is the address of another home now/);
+    assert.deepEqual(h.asked[0].buttons, ["Reconnect"]);
+
+    // What was allowed over plain HTTP was for the old home.
+    h.answers.push("Sign In Again", "Connect");
+    const remote = await h.signInAgain(address);
+    const [fresh, old] = await h.homes.saved();
+    assert.equal(remote?.home, fresh.home);
+    assert.notEqual(fresh.home, address);
+    // One time in the browser, and no session that nobody knows of.
+    assert.equal(h.titles.length, 1);
+    assert.deepEqual([...other.tokens], [token, fresh.refreshToken]);
+    assert.deepEqual([fresh.told?.id, fresh.addresses], [second, [address]]);
+    assert.notEqual(fresh.refreshToken, token);
+    assert.equal(fresh.allowsHTTP, undefined);
+    assert.deepEqual([old.home, old.told?.id], [address, first]);
+    assert.deepEqual([old.refreshToken, old.addresses], [token, []]);
+    assert.deepEqual([h.versions, h.hidden], [[], []]);
+  });
+
+test("another home that takes the sign-in can be one that is here already", async (t) => {
+  const third = "https://third.example/";
+  const other = house({ id: second });
+  other.tokens.add(token).add("other-token");
+  // It remembers the last connection to itself, and not the one to the old home.
+  const { told } = await known(second, third);
+  told.start = "4".repeat(32);
+  other.starts.push(told.start);
+  const h = setup(
+    t,
+    { [outside]: other, [third]: other },
+    { home: outside, addresses: undefined, ...(await known(first, outside)) },
+    [
+      {
+        home: third,
+        refreshToken: "other-token",
+        told,
+      },
+    ],
+  );
+  h.answers.push("Sign In Again", "Use One Home");
+  const remote = await h.signInAgain(outside);
+  assert.deepEqual([remote?.home, remote?.address], [third, outside]);
+  await h.wait(250);
+  assert.equal(h.titles.length, 1);
+  assert.deepEqual([...other.tokens], [token, "other-token"]);
+});
+
+for (const addresses of [undefined, [local, outside]])
+  test(`a home that got a new ID just comes back, with ${addresses ? "two addresses" : "one address"}`, async (t) => {
+    const home = house({ id: first });
+    home.tokens.add(token);
+    const h = setup(t, { [local]: home }, { addresses });
+    await h.select(local);
+    const before = (await h.homes.get(local))!;
+    assert.equal(before.told?.id, first);
+
+    // The repair in Home Assistant for two homes with one ID restarts it.
+    home.id = second;
+    home.restart();
+    h.shown.length = 0;
+    h.drop();
+    await h.wait(3000);
+    assert.equal(h.current()?.home, local);
+    assert.ok(h.shown.slice(0, -1).every(({ away }) => away?.home === local));
+
+    // Only what the home says about itself is another one.
+    const saved = await h.homes.saved();
+    assert.deepEqual(saved, [{ ...before, told: saved[0].told }]);
+    assert.deepEqual(
+      [saved[0].told?.id, saved[0].told?.start],
+      [second, home.start],
+    );
+
+    // Its old ID is of another home from now on.
+    home.restart();
+    h.drop();
+    await h.wait(3000);
+    assert.equal(h.current()?.home, local);
+    assert.deepEqual([h.asked, h.told], [[], []]);
+    assert.deepEqual([h.versions, h.hidden], [[], []]);
+    const old = house({ id: first });
+    old.tokens.add(token);
+    h.neighbours[local] = old;
+    h.drop();
+    await h.wait(10_000);
+    assert.equal(h.current(), undefined);
+    assert.match(h.asked[0].message, /is the address of another home now/);
   });
 
 test("a home that ended the sign-in itself stays one home, without its history", async (t) => {
@@ -441,6 +721,10 @@ test("a home that ended the sign-in itself stays one home, without its history",
     { home: outside, addresses: undefined, ...(await known(first, outside)) },
   );
   assert.equal((await h.signInAgain(outside))?.home, outside);
+  assert.match(
+    h.titles.at(-1)!,
+    /^Sign in to https:\/\/home\.example\/ .*another address, do not sign in/,
+  );
   const [saved, ...rest] = await h.homes.saved();
   assert.deepEqual(rest, []);
   assert.equal(saved.home, outside);

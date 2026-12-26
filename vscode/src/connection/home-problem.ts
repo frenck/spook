@@ -1,4 +1,6 @@
+import { t } from "../i18n.ts";
 import type { Home } from "./home.ts";
+import { homeName } from "./home-name.ts";
 
 type ProblemCode =
   // Something answers there, and cannot show that it is this home.
@@ -20,6 +22,18 @@ export class HomeProblem extends Error {
     this.code = code;
   }
 }
+
+// A saved home had another sign-in or other addresses by the time that this
+// wanted to use or change it.
+export function sessionChangedText(home: string) {
+  return t(
+    "The saved session for {0} changed. Choose the home again.",
+    homeName(home),
+  );
+}
+
+export const sessionChanged = (home: string) =>
+  new HomeProblem("by_hand", sessionChangedText(home));
 
 // The person chose to go on with another home, or another address of this one.
 export class GoOnWith extends Error {

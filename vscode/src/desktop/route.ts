@@ -1,7 +1,12 @@
 import type { ConnectionProbe } from "../connection/diagnosis.ts";
 import { type Address, loopback } from "../connection/home.ts";
 import { CodedError } from "../protocol/values.ts";
-import { allowsHTTP, type SavedHome } from "./homes.ts";
+import {
+  addressesOf,
+  allowsHTTP,
+  type Homes,
+  type SavedHome,
+} from "./homes.ts";
 
 // A home that is near answers well before the next one gets its turn.
 const headStart = 250;
@@ -9,12 +14,20 @@ const headStart = 250;
 // before it, and not for one that is not there at all.
 const patience = 1000;
 
-// Where a saved sign-in may go without a question from the person. A home that
-// can prove who it is does that first, on every address without HTTPS.
+// Where a saved sign-in may go without a question from the person. On every
+// address without HTTPS, the home first proves who it is.
 export function byItself(saved: SavedHome, address: Address) {
   const url = new URL(address);
   return (
     url.protocol === "https:" || loopback(url) || allowsHTTP(saved, address)
+  );
+}
+
+// Any address that takes a sign-in without a question will do.
+export async function mayResume(homes: Pick<Homes, "get">, home: string) {
+  const saved = await homes.get(home);
+  return (
+    !!saved && addressesOf(saved).some((address) => byItself(saved, address))
   );
 }
 

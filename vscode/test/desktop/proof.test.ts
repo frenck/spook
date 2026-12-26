@@ -3,13 +3,25 @@ import crypto, { createHmac } from "node:crypto";
 import { syncBuiltinESMExports } from "node:module";
 import test, { type TestContext } from "node:test";
 
-import { mcpGrant, refresh, revoke } from "../../src/desktop/oauth.ts";
+import type { Homes, SavedHome } from "../../src/desktop/homes.ts";
+import {
+  mcpGrant,
+  refreshSaved,
+  revokeSaved,
+} from "../../src/desktop/oauth.ts";
 import { prove } from "../../src/desktop/proof.ts";
 import { at, house, impostor, street } from "./street.ts";
 
 const address = at("http://homeassistant.local:8123/");
 const token = "refresh-token";
-const session = { clientId: "client", refreshToken: token, proves: true };
+const secure = at("https://home.example/");
+const saved: SavedHome = {
+  home: address,
+  addresses: [address, secure],
+  clientId: "client",
+  refreshToken: token,
+};
+const homes = { get: async () => saved };
 const soon = () => AbortSignal.timeout(5000);
 
 function reply(t: TestContext, respond: (body: string) => Response) {
@@ -77,9 +89,9 @@ test("whoever cannot answer gets nothing of the sign-in", async (t) => {
   for (const [name, respond] of Object.entries(answers)) {
     const bodies = reply(t, respond);
     for (const use of [
-      () => refresh(address, session, soon()),
-      () => mcpGrant(address, session, soon()),
-      () => revoke(address, session),
+      () => refreshSaved(homes, saved, address, soon()),
+      () => mcpGrant(homes, saved, address, soon()),
+      () => revokeSaved(homes, saved, address),
     ])
       await assert.rejects(use(), { code: "unproven" }, name);
     assert.equal(bodies.length, 3, name);
@@ -90,21 +102,19 @@ test("whoever cannot answer gets nothing of the sign-in", async (t) => {
 
 test("a home that is on its way out is not a stranger", async (t) => {
   reply(t, () => new Response(null, { status: 502 }));
-  await assert.rejects(refresh(address, session, soon()), {
+  await assert.rejects(refreshSaved(homes, saved, address, soon()), {
     code: "disconnected",
   });
 });
 
-test("HTTPS already says who it is, and an older Spook cannot", async (t) => {
-  const secure = at("https://home.example/");
+test("HTTPS already says who it is", async (t) => {
   const home = house();
   home.tokens.add(token);
-  const { arrived } = street(t, { [address]: home, [secure]: home });
-  assert.ok(await refresh(secure, session, soon()));
-  assert.ok(await refresh(address, { ...session, proves: false }, soon()));
+  const { arrived } = street(t, { [secure]: home });
+  assert.ok(await refreshSaved(homes, saved, secure, soon()));
   assert.deepEqual(
     arrived.map(({ path }) => path),
-    ["auth/token", "auth/token"],
+    ["auth/token"],
   );
 });
 
@@ -112,7 +122,7 @@ test("on plain HTTP the home goes first, then the sign-in", async (t) => {
   const home = house();
   home.tokens.add(token);
   const { arrived, neighbours, got } = street(t, { [address]: home });
-  assert.ok(await refresh(address, session, soon()));
+  assert.ok(await refreshSaved(homes, saved, address, soon()));
   assert.deepEqual(
     arrived.map(({ path }) => path),
     ["api/spook/editor/proof", "auth/token"],
@@ -120,8 +130,33 @@ test("on plain HTTP the home goes first, then the sign-in", async (t) => {
 
   arrived.length = 0;
   neighbours[address] = impostor;
-  await assert.rejects(refresh(address, session, soon()), {
+  await assert.rejects(refreshSaved(homes, saved, address, soon()), {
     code: "unproven",
   });
   assert.equal(got(address, token), false);
+});
+
+test("an address that is removed during the proof gets no sign-in", async (t) => {
+  const uses = {
+    refresh: (homes: Pick<Homes, "get">) =>
+      refreshSaved(homes, saved, address, soon()),
+    mcp: (homes: Pick<Homes, "get">) => mcpGrant(homes, saved, address, soon()),
+    revoke: (homes: Pick<Homes, "get">) =>
+      revokeSaved(homes, saved, address).catch(() => undefined),
+  };
+  for (const [name, use] of Object.entries(uses)) {
+    const home = house();
+    home.tokens.add(token);
+    const { arrived } = street(t, { [address]: home });
+    // Another window removes it right after the question was asked.
+    const removed = { ...saved, addresses: [secure] };
+    const changing = { get: async () => (arrived.length ? removed : saved) };
+    assert.equal(await use(changing), undefined, name);
+    assert.deepEqual(
+      arrived.map(({ path }) => path),
+      ["api/spook/editor/proof"],
+      name,
+    );
+    t.mock.restoreAll();
+  }
 });

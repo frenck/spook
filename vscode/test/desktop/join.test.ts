@@ -324,6 +324,35 @@ test("a window that closes right after the decision leaves the rest for the next
   await joined(h);
 });
 
+for (const back of [true, false])
+  test(`an old session that could not end is tried once more, and ${back ? "ends" : "told"}`, async (t) => {
+    const h = await setup(t);
+    h.answers.push("Use One Home…", "Use One Home");
+    const { join } = h.homes;
+    const away = { ...h.neighbours };
+    // The network goes right after the decision.
+    h.homes.join = async (into, from) => {
+      const joined = await join.call(h.homes, into, from);
+      for (const address of Object.keys(away)) delete h.neighbours[address];
+      return joined;
+    };
+    await h.offer();
+    // This window reloads, so a message would be gone at once.
+    assert.deepEqual(commands.ran, ["workbench.action.reloadWindow"]);
+    assert.deepEqual(h.told, []);
+    assert.equal((await h.homes.saved())[0].joining?.length, 1);
+
+    if (back) Object.assign(h.neighbours, away);
+    await h.restart();
+    if (back) assert.deepEqual(h.told, []);
+    else assert.match(h.told[0], /old session .* can still be active.*profile/);
+    assert.equal(h.home.tokens.has("local-token"), !back);
+    // Everything else is done, so nobody hears it again.
+    await h.restart();
+    assert.equal(h.told.length, back ? 0 : 1);
+    assert.equal((await h.homes.saved())[0].joining, undefined);
+  });
+
 test("typing that cannot be put aside stops it, before anything changed", async (t) => {
   const h = await setup(t);
   h.typing.fits = false;

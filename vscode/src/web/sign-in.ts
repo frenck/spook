@@ -14,7 +14,11 @@ import {
   plainLAN,
 } from "../connection/home.ts";
 import { manualToken } from "../connection/manual-token.ts";
-import { authorizeUrl, parseCallback } from "../connection/oauth-callback.ts";
+import {
+  authorizeUrl,
+  parseCallback,
+  signInTitle,
+} from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
 import { callbackFor } from "./callback.ts";
 import {
@@ -172,7 +176,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
-        title: t("Sign in to Home Assistant in your browser"),
+        title: signInTitle(home),
         cancellable: true,
       },
       async (_, cancel) => {

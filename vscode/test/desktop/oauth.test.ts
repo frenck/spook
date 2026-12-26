@@ -7,9 +7,9 @@ import test from "node:test";
 import { type Address, homeURL } from "../../src/connection/home.ts";
 import {
   authorize,
-  refresh,
+  refreshNew,
   refreshSaved,
-  revoke,
+  revokeNew,
 } from "../../src/desktop/oauth.ts";
 
 test("keep the login and token endpoints on the selected home", () => {
@@ -80,10 +80,13 @@ test("use a one-time loopback callback, PKCE, refresh and revocation", async (t)
     challenge,
   );
   await assert.rejects(fetch(callback));
-  assert.equal(await refresh(home, result.session), "access");
+  assert.equal(
+    await refreshNew(home, result.session, AbortSignal.timeout(5000)),
+    "access",
+  );
   assert.equal(requests[1].fields.get("client_id"), result.session.clientId);
   assert.equal(requests[1].fields.get("refresh_token"), "refresh");
-  await revoke(home, result.session);
+  await revokeNew(home, result.session);
   assert.equal(requests[2].path, "/home/auth/revoke");
   assert.equal(requests[2].fields.get("token"), "refresh");
 });
@@ -169,7 +172,7 @@ test("only a rejected current saved session prompts for reauthentication", async
   await assert.rejects(refreshSaved(saved, session, home, signal), {
     code: "auth_invalid",
   });
-  assert.equal(await refresh(home, session, signal), undefined);
+  assert.equal(await refreshNew(home, session, signal), undefined);
   request.mock.mockImplementation(async () =>
     Response.json({}, { status: 503 }),
   );
@@ -220,10 +223,11 @@ test("network and host unreachable both allow startup retries", async (t) => {
   });
   for (code of ["ENETUNREACH", "EHOSTUNREACH"])
     await assert.rejects(
-      refresh("https://home.example/" as Address, {
-        clientId: "client",
-        refreshToken: "token",
-      }),
+      refreshNew(
+        "https://home.example/" as Address,
+        { clientId: "client", refreshToken: "token" },
+        AbortSignal.timeout(5000),
+      ),
       { code: "disconnected" },
     );
 });

@@ -3,10 +3,11 @@ import { env, ProgressLocation, Uri, window } from "vscode";
 import type { Access, PendingLogin } from "../../connection/controller.ts";
 import { connectionFailure } from "../../connection/diagnosis.ts";
 import type { Address, Home } from "../../connection/home.ts";
+import { signInTitle } from "../../connection/oauth-callback.ts";
 import type { SessionWatch } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import type { Homes } from "../homes.ts";
-import { authorize, refresh, revoke, type Session } from "../oauth.ts";
+import { authorize, refreshNew, revokeNew, type Session } from "../oauth.ts";
 import type { SignInAttempt } from "./attempt.ts";
 
 const browserTime = 180_000;
@@ -24,14 +25,14 @@ type BrowserSignIn = {
 };
 
 export async function signInWithBrowser(asked: BrowserSignIn) {
+  const { address, signal } = asked;
   return window.withProgress(
     {
       location: ProgressLocation.Notification,
-      title: t("Sign in to Home Assistant in your browser"),
+      title: signInTitle(address),
       cancellable: true,
     },
     async (_, cancel): Promise<Access | undefined> => {
-      const { address, signal } = asked;
       const controller = new AbortController();
       const subscription = cancel.onCancellationRequested(() =>
         controller.abort(),
@@ -84,7 +85,6 @@ function pendingLogin(
         {
           ...(name && { name }),
           told,
-          proves: told && true,
           ...session,
         },
         address,
@@ -96,8 +96,8 @@ function pendingLogin(
     discard() {
       // Without a connection now, it ends by itself after a while.
       if (attempt.login === session)
-        void revoke(address, session).catch(() => undefined);
+        void revokeNew(address, session).catch(() => undefined);
     },
-    renew: (signal) => refresh(address, session, signal),
+    renew: (signal) => refreshNew(address, session, signal),
   };
 }

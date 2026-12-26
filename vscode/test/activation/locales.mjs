@@ -66,7 +66,7 @@ for (const step of ext.packageJSON.contributes.walkthroughs[0].steps) {
   assert.ok(require("node:fs").existsSync(require("node:path").join(ext.extensionPath,step.media.markdown)));
 }
 const expected=require("./l10n/bundle.l10n"+suffix+".json");
-for(const key of ["Current variables","Recorded variable changes","Shared variables at pause","Sign in to Home Assistant in your browser","Welcome to Spook","Used in","Automations","Open by Name…","This YAML key appears more than once in the same mapping.","The draft must be a YAML mapping.","Home Assistant did not respond in time."]){
+for(const key of ["Current variables","Recorded variable changes","Shared variables at pause","Sign In Again","Welcome to Spook","Used in","Automations","Open by Name…","This YAML key appears more than once in the same mapping.","The draft must be a YAML mapping.","Home Assistant did not respond in time."]){
  assert.equal(vscode.l10n.t(key),expected[key],language+" "+key);
 }
 assert.equal(vscode.l10n.t("Connected · {0} ms", 42), expected["Connected · {0} ms"].replace("{0}", "42"));

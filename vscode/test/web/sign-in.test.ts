@@ -109,6 +109,10 @@ test("sign in through the editor callback with PKCE", async (t) => {
 
   assert.equal(await signIn({ home }), "access");
 
+  assert.match(
+    host.titles[0],
+    /^Sign in to https:\/\/home\.example\/ .*another address, do not sign in/,
+  );
   const login = seen[0];
   assert.equal(login.origin + login.pathname, home + "auth/authorize");
   assert.equal(login.searchParams.get("client_id"), "https://vscode.dev/");

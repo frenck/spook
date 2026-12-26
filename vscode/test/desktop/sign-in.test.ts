@@ -40,7 +40,6 @@ function setup(
         addresses: [local, outside],
         clientId: "client",
         refreshToken: token,
-        proves: true,
         ...entry,
       })),
     ),
@@ -199,23 +198,19 @@ test("Spook that is gone or not there yet reads the same, until it is back", asy
   assert.equal((await h.resume(local))?.address, local);
 });
 
-test("a home with an older Spook works as it always did", async (t) => {
-  const home = known(house({ older: true }));
+test("a home that never could prove itself asks the person, and says why", async (t) => {
+  const home = known(house({ spook: false }));
   const h = setup(t, { [local]: home }, [
-    { addresses: undefined, allowsHTTP: [local], proves: undefined },
+    { addresses: undefined, allowsHTTP: [local] },
   ]);
-  assert.equal((await h.connect(local))?.address, local);
-  assert.equal((await h.resume(local))?.address, local);
-  const entry = await h.entry();
-  assert.deepEqual([entry.told, entry.proves], [undefined, undefined]);
-  assert.deepEqual(h.signIn.suggestions(local), []);
-
-  // From the first time Spook says who it is, it has to prove that.
-  home.older = false;
-  await h.connect(local);
-  assert.equal((await h.entry()).proves, true);
-  home.older = true;
   await assert.rejects(h.resume(local), { code: "unproven" });
+  assert.equal(h.asked.length, 0);
+
+  h.answers.push("Sign In Again");
+  await h.connect(local);
+  assert.match(h.asked[0].message, /Spook may not be running/);
+  assert.deepEqual(h.browsed, ["browser"]);
+  assert.equal(h.got(local, token), false);
 });
 
 test("a refused sign-in at one of more addresses forgets nothing", async (t) => {
@@ -274,6 +269,38 @@ test("an address that became another home never continues by itself", async (t) 
     return true;
   });
   assert.deepEqual((await h.entry()).addresses, [local]);
+});
+
+test("another home at the only address is not taken for the one that was there", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [outside]: home }, [
+    { home: outside, addresses: undefined },
+  ]);
+  await h.connect(outside);
+  const before = await h.entry(outside);
+
+  // It takes the sign-in, like a copy with an ID of its own.
+  h.neighbours[outside] = known(house({ id: "2".repeat(32) }));
+  await assert.rejects(h.resume(outside), { code: "other_home" });
+  assert.equal(h.asked.length, 0);
+  await assert.rejects(h.connect(outside), { code: "account_cancelled" });
+  assert.match(h.asked[0].message, /is the address of another home now/);
+  assert.match(h.asked[0].detail, /keeps its drafts/);
+  assert.deepEqual(h.asked[0].buttons, ["Sign In Again"]);
+  assert.deepEqual(await h.entry(outside), before);
+});
+
+test("a home with one address that was restored from its own backup needs no question", async (t) => {
+  const h = setup(t, { [outside]: known(house()) }, [
+    { home: outside, addresses: undefined },
+  ]);
+  await h.connect(outside);
+  const restored = known(house());
+  h.neighbours[outside] = restored;
+  assert.equal((await h.resume(outside))?.address, outside);
+  assert.equal((await h.connect(outside))?.address, outside);
+  assert.equal((await h.entry(outside)).told?.start, restored.start);
+  assert.deepEqual([h.asked, h.told], [[], []]);
 });
 
 test("a copy with the same ID asks before it takes over", async (t) => {
@@ -335,6 +362,22 @@ test("a new sign-in at a home that only says it is one here joins nothing", asyn
   assert.deepEqual([h.asked, h.told, h.heard], [[], [], []]);
   assert.equal(h.got(outside, token), false);
   assert.equal((await h.entry()).addresses, undefined);
+});
+
+test("after a new sign-in, a home with another ID only says that it remembers", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home, [outside]: home }, [allowsBoth]);
+  await h.connect(local);
+  const before = await h.entry();
+
+  const liar = known(house({ id: "2".repeat(32) }));
+  liar.starts.push(home.start);
+  h.neighbours[outside] = liar;
+  await assert.rejects(h.freshLogin(h.remote(local, outside)), {
+    code: "account_cancelled",
+  });
+  assert.match(h.asked[0].message, /is the address of another home now/);
+  assert.deepEqual(await h.entry(), before);
 });
 
 test("only two homes that both answered are said to be one for sure", async (t) => {
@@ -416,7 +459,7 @@ test("a copy that runs next to the home is told, and never joined", async (t) =>
   ]);
   await h.connect(local);
   await h.freshLogin(h.remote(outside, outside));
-  assert.deepEqual(h.asked, []);
+  assert.equal(h.asked.length, 0);
   assert.match(h.told[0], /both are running. One is a copy of the other/);
   assert.equal((await h.entry()).addresses, undefined);
   assert.deepEqual((await h.entry()).apart, [outside]);
@@ -495,7 +538,7 @@ test("asking for one address tries no other one", async (t) => {
 test("signing out revokes the one sign-in at an address that answers", async (t) => {
   const home = known(house());
   const h = setup(t, { [outside]: home }, [allowsBoth]);
-  assert.equal(await h.signIn.confirmNetwork(local), true);
+  assert.deepEqual(await h.signIn.confirmNetwork(local), {});
   await h.signIn.revokeSaved(await h.entry());
   assert.equal(home.tokens.size, 0);
   assert.deepEqual(
@@ -512,6 +555,52 @@ test("signing out revokes the one sign-in at an address that answers", async (t)
     { code: "unproven" },
   );
   assert.equal(strange.got(local, token), false);
+});
+
+test("a no to plain HTTP is no yes for the next time", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home }, [{ addresses: undefined }]);
+  assert.equal(await h.signIn.confirmNetwork(local), undefined);
+  assert.equal(h.asked.length, 1);
+
+  // With HTTPS there is nothing to ask, and plain HTTP stays out of it.
+  await h.homes.addAddress(local, token, outside, { proven: true });
+  const consent = await h.signIn.confirmNetwork(local);
+  assert.deepEqual(consent, {});
+  assert.equal(h.asked.length, 1);
+  await assert.rejects(
+    h.signIn.revokeSaved(await h.entry(), consent?.plainHTTP),
+  );
+  assert.deepEqual(h.arrived, []);
+});
+
+test("a yes to plain HTTP is for that one time", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home }, [{ addresses: undefined }]);
+  h.answers.push("Connect");
+  const consent = await h.signIn.confirmNetwork(local);
+  assert.deepEqual(consent, { plainHTTP: local });
+  await assert.rejects(h.signIn.revokeSaved(await h.entry()));
+  assert.deepEqual(h.arrived, []);
+
+  await h.signIn.revokeSaved(await h.entry(), consent?.plainHTTP);
+  assert.equal(home.tokens.size, 0);
+});
+
+test("signing out leaves an address alone that is removed while Spook looks around", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home, [outside]: home }, [
+    { ...allowsBoth, addresses: [outside, local] },
+  ]);
+  const entry = await h.entry();
+  const { probe } = h.outdoors;
+  t.mock.method(h.outdoors, "probe", async (address: string) => {
+    await h.homes.removeAddress(local, token, outside);
+    return probe(address);
+  });
+  await h.signIn.revokeSaved(entry);
+  assert.equal(home.tokens.size, 0);
+  assert.equal(h.got(outside, token), false);
 });
 
 test("what a home says about itself is only a suggestion", async (t) => {
@@ -561,6 +650,33 @@ test("a sign-in never goes to an address that was removed while Spook looked aro
     assert.ok(h.got(local, now));
     t.mock.restoreAll();
   }
+});
+
+test("connecting yourself does not go to an address that was just removed either", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home, [outside]: home }, [
+    { ...allowsBoth, addresses: [outside, local] },
+  ]);
+  const { probe } = h.outdoors;
+  t.mock.method(h.outdoors, "probe", async (address: string) => {
+    await h.homes.removeAddress(local, token, outside);
+    return probe(address);
+  });
+  assert.equal((await h.connect(local))?.address, local);
+  assert.equal(h.got(outside, token), false);
+});
+
+test("the one address that was asked for can be gone after the question", async (t) => {
+  const home = known(house());
+  const h = setup(t, { [local]: home, [outside]: home });
+  const ask = window.showWarningMessage;
+  window.showWarningMessage = async (...question: unknown[]) => {
+    await h.homes.removeAddress(local, token, local);
+    return ask(...question);
+  };
+  h.answers.push("Connect");
+  await assert.rejects(h.connect(local, local), { code: "by_hand" });
+  assert.deepEqual(h.arrived, []);
 });
 
 test("a home that is forgotten while it changes address stays forgotten", async (t) => {

@@ -53,6 +53,8 @@ export type EditorClient = {
     listener: Listener,
   ): Promise<() => void>;
   close(): void;
+  // Ends it like the network does, so the home comes back by itself.
+  drop(): void;
 };
 
 const guidance = {
@@ -447,5 +449,6 @@ export async function connectEditor(
     request,
     subscribe,
     close: () => close("closed"),
+    drop: () => close(),
   };
 }

@@ -6,11 +6,12 @@ import type { JoinedHomes } from "../connection/joined.ts";
 import type { Remote, SessionWatch } from "../connection/session.ts";
 import type { Homes, SavedHome } from "./homes.ts";
 import type { Session } from "./oauth.ts";
+import { mayResume } from "./route.ts";
 import { SignInAttempts } from "./sign-in/attempt.ts";
 import { signInWithBrowser } from "./sign-in/browser.ts";
 import { placeOf } from "./sign-in/place.ts";
 import { HomeRecognition, type Recognising } from "./sign-in/recognition.ts";
-import { mayResume, SignInRevocation } from "./sign-in/revoke.ts";
+import { SignInRevocation } from "./sign-in/revoke.ts";
 import { SavedSignIn } from "./sign-in/saved.ts";
 import type { Answer } from "./who.ts";
 
@@ -50,7 +51,10 @@ export function savedSignIn(deps: Deps) {
     let address = only ?? addresses?.[0] ?? homeURL(home);
     const known = await homes.get(home);
     signal.throwIfAborted();
-    if (known) {
+    // Only for this one time: what comes after it can be saved already.
+    const another = attempt.another === address;
+    attempt.another = undefined;
+    if (known && !another) {
       const result = await saved.use(requested, known, signal, notice);
       signal.throwIfAborted();
       if (!result || !("again" in result)) return result;
@@ -92,8 +96,8 @@ export function savedSignIn(deps: Deps) {
     suggestions: (home: string) => recognition.suggestions(home),
     mayResume: (home: string) => mayResume(homes, home),
     confirmNetwork: (home: string) => revocation.confirmNetwork(home),
-    revokeSaved: (home: SavedHome, sure?: Address) =>
-      revocation.revoke(home, sure),
+    revokeSaved: (home: SavedHome, plainHTTP?: Address) =>
+      revocation.revoke(home, plainHTTP),
     revokeJoined: (home: SavedHome, session: Session, now?: Address) =>
       revocation.revokeJoined(home, session, now),
   };

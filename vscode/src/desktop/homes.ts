@@ -1,8 +1,7 @@
 import type { SecretStorage } from "vscode";
 
 import type { Address, Home } from "../connection/home.ts";
-import { cleanName, homeName } from "../connection/home-name.ts";
-import { t } from "../i18n.ts";
+import { cleanName } from "../connection/home-name.ts";
 import { withHomeLock } from "./home-lock.ts";
 import type { Session } from "./oauth.ts";
 
@@ -35,7 +34,7 @@ type Joining = { home: string } & Session;
 
 // A saved home with the sign-in it had a moment ago. Another window can have
 // signed in or out since, and then nothing here is about that home any more.
-type SignIn = Pick<SavedHome, "home" | "refreshToken">;
+export type SignIn = Pick<SavedHome, "home" | "refreshToken">;
 
 function find(entries: SavedHome[], { home, refreshToken }: SignIn) {
   return entries.find(
@@ -57,8 +56,21 @@ export function allowsHTTP({ allowsHTTP }: SavedHome, address: Address) {
   return Array.isArray(allowsHTTP) && allowsHTTP.includes(address);
 }
 
-const has = (saved: SavedHome, address: Address) =>
+export const has = (saved: SavedHome, address: Address) =>
   addressesOf(saved).includes(address);
+
+// The home as it is saved now, for as long as it has this sign-in, and this
+// address when it is about one. Another window can change both at any moment, so
+// look again after everything that takes time.
+export async function stillSaved(
+  homes: Pick<Homes, "get">,
+  { home, refreshToken }: SignIn,
+  address?: Address,
+) {
+  const saved = await homes.get(home);
+  if (saved?.refreshToken === refreshToken && (!address || has(saved, address)))
+    return saved;
+}
 
 function leaveOut(
   entry: SavedHome,
@@ -133,10 +145,7 @@ export class Homes {
         // Only a home that said which one it is can have more addresses.
         addressable: !!saved.told,
         rename: (value?: string) => this.rename(home, value, refreshToken),
-        current: async () => {
-          const saved = await this.get(home);
-          return saved?.refreshToken === refreshToken ? saved : undefined;
-        },
+        current: () => stillSaved(this, saved),
       };
     });
   }
@@ -203,8 +212,10 @@ export class Homes {
   // What this home is, as heard over the connection that uses this sign-in.
   recognise(home: string, refreshToken: string, told: HomeIdentity) {
     return this.edit(home, refreshToken, (entry) => {
+      // What answers at an address that was removed can be another home.
+      if (!has(entry, told.address)) return false;
       entry.told = told;
-      entry.proves = true;
+      return;
     });
   }
 
@@ -306,11 +317,11 @@ export class Homes {
       if (!entry.chosenName && other.chosenName)
         entry.chosenName = other.chosenName;
 
-      const { home, clientId, refreshToken, proves } = other;
+      const { home, clientId, refreshToken } = other;
       entry.joining = [
         ...(entry.joining ?? []),
         ...(other.joining ?? []),
-        { home, clientId, refreshToken, ...(proves && { proves }) },
+        { home, clientId, refreshToken },
       ];
       await this.save(entries.filter((item) => item !== other));
       return true;
@@ -370,12 +381,4 @@ export class Homes {
       return entry;
     });
   }
-}
-
-// For when `Homes` could not change a home that had another sign-in by then.
-export function sessionChangedText(home: string) {
-  return t(
-    "The saved session for {0} changed. Choose the home again.",
-    homeName(home),
-  );
 }

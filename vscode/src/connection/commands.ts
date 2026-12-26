@@ -41,6 +41,8 @@ export function homeSelection(
 }
 
 // What the status bar, the menus and the Command Palette do with the connection.
+// Every other extension can run these commands too, and gets what they return.
+// So none of them returns the connection, which can do all an administrator can.
 export function connectionCommands(
   context: ExtensionContext,
   {
@@ -66,7 +68,10 @@ export function connectionCommands(
   async function menu() {
     if (away()) return tryAgain();
     const remote = current();
-    if (!remote) return connect();
+    if (!remote) {
+      await connect();
+      return;
+    }
     // A pasted token is not remembered, and neither is a name for its home.
     const saved = host.desktop ? [] : ((await host.savedHomes?.()) ?? []);
     const command = await homeMenu(
@@ -93,7 +98,9 @@ export function connectionCommands(
   return Disposable.from(
     commands.registerCommand("spook.connection", menu),
     commands.registerCommand("spook.remoteHome", menu),
-    commands.registerCommand("spook.connect", () => connect()),
+    commands.registerCommand("spook.connect", async () => {
+      await connect();
+    }),
     commands.registerCommand("spook.disconnect", () => disconnect()),
     commands.registerCommand("spook.aiAssistance", () =>
       showAssistance(context, current, mcpStatus, assistanceContext),

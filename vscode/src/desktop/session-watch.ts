@@ -2,11 +2,14 @@ import { EventEmitter } from "node:events";
 
 import type { SecretStorage } from "vscode";
 
+import type { Address } from "../connection/home.ts";
+import { allowPlainHTTP } from "../connection/reconnect.ts";
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
+import { editorError } from "../protocol/client.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { repairRequests } from "../protocol/repair-flow.ts";
-import { type Homes, sessionKey } from "./homes.ts";
+import { has, type Homes, sessionKey, stillSaved } from "./homes.ts";
 import { mcpGrant } from "./oauth.ts";
 
 // Only a verified desktop session may supply MCP access. Keep the saved
@@ -53,6 +56,7 @@ export function sessionWatch(
   home: string,
   refreshToken: string,
 ) {
+  const signIn = { home, refreshToken };
   return async (remote: Remote) => {
     let disposed = false;
     const lifetime = new AbortController();
@@ -60,16 +64,27 @@ export function sessionWatch(
       if (disposed || key !== sessionKey) return;
       let saved;
       try {
-        saved = await homes.get(home);
+        saved = await stillSaved(homes, signIn);
       } catch {
         // An unavailable keychain does not establish that the login changed.
         return;
       }
-      if (!disposed && saved?.refreshToken !== refreshToken) {
+      if (disposed) return;
+      if (!saved) {
         dispose();
         remote.client.close();
-      }
+      } else if (!has(saved, remote.address)) comeBack();
     });
+    // Another window removed the address of this connection. The home is still
+    // saved, so this goes on through another address, like after a drop. What
+    // was allowed when this connected says nothing about that one, so this only
+    // lets Spook look. The sign-in checks again for every address whether the
+    // person has to be asked first.
+    function comeBack() {
+      dispose();
+      allowPlainHTTP(home, true);
+      remote.client.drop();
+    }
     function dispose() {
       if (disposed) return;
       disposed = true;
@@ -78,29 +93,30 @@ export function sessionWatch(
       delete remote.repairRequest;
       listener.dispose();
     }
-    async function current() {
-      const saved = await homes.get(home);
-      if (
-        !disposed &&
-        remote.home === home &&
-        saved?.refreshToken === refreshToken
-      )
-        return saved;
+    async function current(address?: Address) {
+      const saved = await stillSaved(homes, signIn, address);
+      if (!disposed && remote.home === home) return saved;
     }
+    const mayAsk = () => current(remote.address);
     try {
-      if (!(await current()))
+      const saved = await current();
+      if (!saved)
         throw new AuthenticationError(
           t("The saved Home Assistant sign-in changed."),
         );
+      // It was removed while this was connecting, or while a question was open.
+      if (!has(saved, remote.address)) {
+        comeBack();
+        throw editorError("disconnected");
+      }
       let cached: Grant | undefined;
       let renewing: Promise<Grant | undefined> | undefined;
       async function grant(signal: AbortSignal) {
-        const saved = await current();
-        if (!saved || signal.aborted) return;
+        if (!(await mayAsk()) || signal.aborted) return;
         if (cached && cached.expiresAt > Date.now()) return cached;
         // Concurrent requests share one exchange. A caller that already
         // started its HTTP request keeps its original Authorization header.
-        renewing ??= mcpGrant(remote.address, saved, lifetime.signal)
+        renewing ??= mcpGrant(homes, signIn, remote.address, lifetime.signal)
           .then((grant) => {
             if (!grant) return;
             const remaining = grant.expiresAt - Date.now();
@@ -130,10 +146,10 @@ export function sessionWatch(
           },
         );
         if (!grant) return;
-        if (!(await current()) || signal.aborted) return;
+        if (!(await mayAsk()) || signal.aborted) return;
         return grant;
       }
-      sessions.set(remote, { current, grant });
+      sessions.set(remote, { current: () => current(), grant });
       remote.repairRequest = repairRequests(remote.address, grant);
       verified.emit("ready", remote);
       return { dispose };

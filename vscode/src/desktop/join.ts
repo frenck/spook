@@ -2,7 +2,7 @@ import { commands, type ExtensionContext, window } from "vscode";
 
 import type { Address } from "../connection/home.ts";
 import { homeName, homeNameAndAddress } from "../connection/home-name.ts";
-import { HomeProblem } from "../connection/home-problem.ts";
+import { HomeProblem, sessionChangedText } from "../connection/home-problem.ts";
 import { rememberJoined } from "../connection/joined.ts";
 import type { Remote } from "../connection/session.ts";
 import type { VersionStore } from "../editor/drafts/history/versions.ts";
@@ -10,12 +10,7 @@ import { clearHomePins } from "../editor/workspace/clear-pins.ts";
 import { joinFolders } from "../editor/workspace/home-workspace.ts";
 import { joinPins, pinsThatDoNotFit } from "../editor/workspace/join-pins.ts";
 import { countText, t } from "../i18n.ts";
-import {
-  addressesOf,
-  type Homes,
-  type SavedHome,
-  sessionChangedText,
-} from "./homes.ts";
+import { addressesOf, type Homes, type SavedHome } from "./homes.ts";
 import type { Session } from "./oauth.ts";
 import { askJoin } from "./questions.ts";
 import type { savedSignIn } from "./sign-in.ts";
@@ -157,7 +152,8 @@ type Finishing = Pick<Deps, "context" | "homes" | "versions" | "revoke">;
 
 // Moves what homes had that are part of another one by now. Each of these can
 // be done twice, so a window that closed halfway is no problem: the next one
-// that starts goes on with it.
+// that starts goes on with it. With `now`, the address this window is connected
+// through, it reloads right after this.
 export async function finishJoins(
   { context, homes, versions, revoke }: Finishing,
   now?: Address,
@@ -180,8 +176,20 @@ export async function finishJoins(
         );
         continue;
       }
-      // Without a connection now, it ends by itself after a while.
-      await revoke(saved, other, now).catch(() => undefined);
+      const ended = await revoke(saved, other, now).then(
+        () => true,
+        () => false,
+      );
+      // A message would be gone after the reload. The next start tries it once
+      // more, and tells it when that fails too.
+      if (!ended && now) continue;
       await homes.joined(into, from);
+      if (!ended)
+        void window.showWarningMessage(
+          t(
+            "Spook could not end the old session of {0}, so it can still be active. Revoke it in your Home Assistant profile.",
+            homeName(into),
+          ),
+        );
     }
 }

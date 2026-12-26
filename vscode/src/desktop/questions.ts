@@ -15,12 +15,11 @@ import { t } from "../i18n.ts";
 async function ask<T extends string>(
   message: string,
   detail: string[],
-  buttons: Record<T, string>,
+  buttons: Partial<Record<T, string>>,
 ): Promise<T | undefined> {
-  const items = (Object.keys(buttons) as T[]).map((answer) => ({
-    title: buttons[answer],
-    answer,
-  }));
+  const items = (Object.entries(buttons) as [T, string][]).map(
+    ([answer, title]) => ({ title, answer }),
+  );
   const choice = await window.showWarningMessage(
     message,
     { modal: true, detail: detail.filter(Boolean).join("\n\n") },
@@ -59,7 +58,12 @@ export function askNotAccepted(message: string) {
   );
 }
 
-export function askUnsure(home: string, address: Address) {
+export function askUnsure(
+  home: string,
+  address: Address,
+  // The only address of a home cannot be removed.
+  removable: boolean,
+) {
   return ask<"connect" | "remove">(
     t(
       "The home at {0} does not remember your last connection to {1}.",
@@ -74,17 +78,16 @@ export function askUnsure(home: string, address: Address) {
         "After a restored backup, connect. When it is a copy, do not: what you save would go to the copy.",
       ),
     ],
-    { connect: t("Connect"), remove: t("Remove This Address") },
+    {
+      connect: t("Connect"),
+      ...(removable && { remove: t("Remove This Address") }),
+    },
   );
 }
 
-export function askOther(home: string, address: Address) {
+export function askOther(message: string, home: string) {
   return ask<"remove">(
-    t(
-      "{0} is the address of another home now, not of {1}.",
-      address,
-      homeName(home),
-    ),
+    message,
     [
       t(
         "Remove the address from {0}, and Spook goes on with its other addresses. To use the other home, connect to its address afterwards.",
@@ -92,6 +95,23 @@ export function askOther(home: string, address: Address) {
       ),
     ],
     { remove: t("Remove This Address") },
+  );
+}
+
+// The home had only this address, so there is no other one to go on with.
+export function askAnother(message: string, home: string) {
+  return ask<"signIn">(
+    message,
+    [
+      t(
+        "Sign in again to use the home that is there now. Spook saves it next to {0}, which keeps its drafts, earlier versions and pinned items.",
+        homeName(home),
+      ),
+      t(
+        "It can be your own home as well: a repair in Home Assistant can give it a new ID.",
+      ),
+    ],
+    { signIn: t("Sign In Again") },
   );
 }
 

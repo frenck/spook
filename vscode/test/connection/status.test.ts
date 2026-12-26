@@ -34,7 +34,7 @@ const standIns = {
     session,
     async select(_, options) {
       session.again = options?.again;
-      return session.current;
+      return session.picked ?? session.current;
     },
     start() {
       session.display = display;
@@ -133,6 +133,7 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
   session.live = [];
   session.welcome = [];
   session.tries = 0;
+  session.picked = undefined;
   const requests: string[] = [];
   session.current = fakeRemote({
     home,
@@ -355,6 +356,21 @@ test("the sidebar only opens when asked, not after connecting", async () => {
 
   await commands.executeCommand("spook.showPanel");
   assert.equal(explorer.length, 1);
+});
+
+test("no command gives the connection to another extension", async () => {
+  start();
+  // Without a home, the menu of the status bar connects.
+  session.picked = session.current;
+  session.current = undefined;
+  session.display(undefined);
+  for (const command of ["connect", "connection", "remoteHome"])
+    assert.equal(
+      await commands.executeCommand("spook." + command),
+      undefined,
+      command,
+    );
+  assert.equal(session.tabs.length, 3);
 });
 
 test("only explicit Connect opens the home, once per concurrent selection, and never its folder", async () => {

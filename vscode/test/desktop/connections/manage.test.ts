@@ -3,7 +3,7 @@ import "../own-lock.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Home } from "../../../src/connection/home.ts";
+import type { Address, Home } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import {
   type Action,
@@ -66,7 +66,7 @@ async function setup(
       revoked.push(saved.home + " " + saved.refreshToken);
       if (answers.revokeFails) throw new Error("offline");
     },
-    confirmNetwork: async () => answers.network ?? true,
+    confirmNetwork: async () => ((answers.network ?? true) ? {} : undefined),
     async depart(_, action, leave) {
       if (action === "signOut" || answers.forget) await leave();
     },
@@ -158,6 +158,26 @@ test("sign out still forgets when revoking fails, and says only that", async () 
   assert.equal(await homes.get(address), undefined);
   assert.equal(log.length, 1);
   assert.match(log[0], /^warn: Signed out locally/);
+});
+
+test("sign out goes to the addresses the home has after the question about drafts", async () => {
+  const { deps, homes } = await setup();
+  const other = "https://other.example/" as Address;
+  await homes.addAddress(address, session.refreshToken, other);
+  const asked: unknown[] = [];
+  deps.confirmNetwork = async () => ({ plainHTTP: other });
+  deps.depart = async (_, __, leave) => {
+    await homes.removeAddress(
+      address,
+      session.refreshToken,
+      address as Address,
+    );
+    await leave();
+  };
+  deps.revoke = async ({ addresses }, plainHTTP) =>
+    void asked.push(addresses, plainHTTP);
+  await signOutHome(deps);
+  assert.deepEqual(asked, [[other], other]);
 });
 
 test("declining plain HTTP keeps the session", async () => {
@@ -368,7 +388,7 @@ test("a replacement login keeps its name when the rename prompt is open", async 
 async function connected(t: import("node:test").TestContext) {
   const fixture = await setup();
   const { deps, homes } = fixture;
-  const remote = { home: address, name: "Home" } as Remote;
+  const remote = { home: address, address, name: "Home" } as Remote;
   deps.ui.pickHome = async () => assert.fail("unexpected picker");
   assert.equal(signOutForRemote(deps, remote), undefined);
   const watch = await sessionWatch(
@@ -413,7 +433,7 @@ for (const phase of ["network", "drafts", "revoke"]) {
       if (phase === "network")
         deps.confirmNetwork = async () => {
           active = false;
-          return true;
+          return {};
         };
       if (phase === "drafts")
         deps.depart = async (_, __, leave) => {

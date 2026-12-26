@@ -97,7 +97,11 @@ export class AutomaticReturn {
           const code = errorCode(error);
           if (endsSignIn(code))
             steps.signInEnded(home, !mayBeAnotherHome(code));
-          if (error && worthTelling(error)) await tell(error, signal);
+          // A window that starts keeps quiet about a home that waits for the
+          // person. One that had it on the screen says why it is gone.
+          const waits = code === "by_hand" && !startup;
+          if (error && (waits || worthTelling(error)))
+            await tell(error, signal);
         },
       })
       .finally(() => {

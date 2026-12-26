@@ -20,14 +20,12 @@ let count = 0;
 export function house({
   id = hex("1"),
   spook = true,
-  older = false,
-}: { id?: string; spook?: boolean; older?: boolean } = {}) {
+}: { id?: string; spook?: boolean } = {}) {
   return {
     id,
     user,
-    // Spook runs, and is new enough to say which home it is in.
+    // Spook runs there.
     spook,
-    older,
     start: (++count).toString(16).padStart(32, "0"),
     starts: [] as string[],
     tokens: new Set<string>(),
@@ -50,18 +48,23 @@ export type Arrived = { address: string; path: string; body: string };
 const hmac = (token: string, ...parts: string[]) =>
   createHmac("sha256", token).update(parts.join("\n")).digest("hex");
 
-function proof(found: House, body: string) {
+// What a home that knows these sign-ins says to the question who it is.
+export function proofFrom(tokens: Iterable<string>, body: string) {
   const { nonce, address, proof } = JSON.parse(body);
-  for (const token of found.spook && !found.older ? found.tokens : [])
+  for (const token of tokens)
     if (hmac(token, "spook editor proof: question", nonce, address) === proof)
-      return Response.json({
+      return {
         proof: hmac(token, "spook editor proof: answer", nonce, address),
-      });
-  return new Response(null, { status: 404 });
+      };
+}
+
+function answerProof(found: House, body: string) {
+  const proof = proofFrom(found.spook ? found.tokens : [], body);
+  return proof ? Response.json(proof) : new Response(null, { status: 404 });
 }
 
 function answer(found: House, path: string, body: string) {
-  if (path === "api/spook/editor/proof") return proof(found, body);
+  if (path === "api/spook/editor/proof") return answerProof(found, body);
   const fields = new URLSearchParams(body);
   if (path === "auth/revoke") {
     found.tokens.delete(fields.get("token")!);
@@ -134,7 +137,7 @@ export function street(t: TestContext, homes: Record<string, Neighbour>) {
         home,
         address,
         name: "Home",
-        capabilities: found.spook && !found.older ? ["editor.addresses"] : [],
+        capabilities: found.spook ? ["editor.addresses"] : [],
         async request(type: string, { seen }: { seen?: string } = {}) {
           calls.push(type);
           if (type === "auth/current_user") return { id: found.user };
@@ -185,13 +188,19 @@ export function line(homes: Record<string, Neighbour>, url: string) {
           : say({ type: "auth_invalid" });
       }
       if (type === "ping") return say({ type: "pong" });
+      if (type === "spook/editor/compatibility" && !found.spook)
+        return say({
+          type: "result",
+          success: false,
+          error: { code: "unknown_command" },
+        });
       const results: Record<string, object> = {
         "spook/editor/compatibility": {
           ...contract,
           protocol: 1,
           version: "1.2.3",
           reason: null,
-          capabilities: found.older ? [] : ["editor.addresses"],
+          capabilities: ["editor.addresses"],
         },
         "spook/editor/addresses": {
           id: found.id,
@@ -201,6 +210,8 @@ export function line(homes: Record<string, Neighbour>, url: string) {
         },
         "auth/current_user": { id: found.user, is_admin: true, name: "Lee" },
         get_config: { state: "RUNNING", location_name: "Home" },
+        "manifest/get": { domain: "spook" },
+        "config_entries/get": [{ domain: "spook", state: "setup_error" }],
       };
       say({ type: "result", success: true, result: results[type] ?? {} });
     },

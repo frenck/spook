@@ -14,6 +14,7 @@ export type Host = {
   opened: string[];
   warnings: string[];
   errors: string[];
+  titles: string[];
   inputs: { validate?: (value: string) => string | undefined }[];
   resolved: string;
   warningChoice?: string;
@@ -43,7 +44,8 @@ fakeVscode({
       host.inputs.push({ validate: validateInput });
       return host.tokenInput;
     },
-    async withProgress(_, task) {
+    async withProgress({ title }, task) {
+      host.titles.push(title);
       const cancellation = new CancellationTokenSource();
       host.cancel = () => cancellation.cancel();
       return task({}, cancellation.token);
@@ -66,6 +68,7 @@ export function createHost(): Host {
     opened: [],
     warnings: [],
     errors: [],
+    titles: [],
     inputs: [],
     resolved: callbackAddress,
     openExternal(target) {

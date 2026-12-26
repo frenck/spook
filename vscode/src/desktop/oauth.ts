@@ -9,15 +9,13 @@ import { t } from "../i18n.ts";
 import { timely } from "../pause.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { CodedError, mapping } from "../protocol/values.ts";
-import { addressesOf, type Homes, type SavedHome } from "./homes.ts";
+import { type Homes, type SignIn, stillSaved } from "./homes.ts";
 import { callbackPage, type CallbackResult } from "./oauth-page.ts";
 import { prove } from "./proof.ts";
 
 export type Session = {
   clientId: string;
   refreshToken: string;
-  // Spook in this home can prove that it is the home this belongs to.
-  proves?: boolean;
   // Addresses that never proved yet that they know this sign-in.
   unproven?: Address[];
 };
@@ -40,17 +38,26 @@ function post(
 
 // The one door a saved sign-in leaves through. HTTPS says that this is the
 // address the person meant, and not that it is their home. So an address that
-// is new has to prove that once, whatever it uses.
+// is new has to prove that once, whatever it uses. Without HTTPS, it proves that
+// every time: a home where Spook does not run cannot, and gets nothing.
+// Another window can sign out or remove the address, also during the proof. Then
+// there is nothing to send any more. `session` is for a sign-in that another
+// home left with this one.
 async function mayHave(
+  homes: Pick<Homes, "get">,
+  signIn: SignIn,
   address: Address,
-  { refreshToken, proves, unproven }: Session,
-  signal?: AbortSignal,
+  { signal, session }: { signal?: AbortSignal; session?: Session } = {},
 ) {
-  if (
-    unproven?.includes(address) ||
-    (proves && new URL(address).protocol === "http:")
-  )
-    await prove(address, refreshToken, timely(signal, requestTime));
+  const saved = await stillSaved(homes, signIn, address);
+  if (!saved || signal?.aborted) return;
+
+  const { refreshToken, unproven } = session ?? saved;
+  const plain = new URL(address).protocol === "http:";
+  if (!plain && !unproven?.includes(address)) return saved;
+
+  await prove(address, refreshToken, timely(signal, requestTime));
+  return stillSaved(homes, signIn, address);
 }
 
 async function exchange(
@@ -78,47 +85,65 @@ async function exchange(
   };
 }
 
-async function refreshGrant(
-  address: Address,
-  session: Session,
-  signal?: AbortSignal,
-) {
-  async function ask() {
-    await mayHave(address, session, signal);
-    return exchange(
-      address,
-      {
-        grant_type: "refresh_token",
-        client_id: session.clientId,
-        refresh_token: session.refreshToken,
-      },
-      signal,
-    );
-  }
-  return ask().catch((error: unknown) => {
-    if (error instanceof TypeError && networkMayPass(error.cause))
-      throw new CodedError("disconnected", t("Home Assistant unavailable"), {
-        cause: error.cause,
-      });
-    throw error;
-  });
+function unavailable(error: unknown): never {
+  if (error instanceof TypeError && networkMayPass(error.cause))
+    throw new CodedError("disconnected", t("Home Assistant unavailable"), {
+      cause: error.cause,
+    });
+  throw error;
 }
 
-export async function refresh(
+function exchangeRefreshToken(
   address: Address,
-  session: Session,
+  { clientId, refreshToken }: Session,
   signal?: AbortSignal,
 ) {
-  return (await refreshGrant(address, session, signal))?.accessToken;
+  return exchange(
+    address,
+    {
+      grant_type: "refresh_token",
+      client_id: clientId,
+      refresh_token: refreshToken,
+    },
+    signal,
+  );
 }
 
-export async function mcpGrant(
+// Only for a sign-in that this address gave out just now, and that is not saved
+// yet. A saved one goes through `refreshSaved`.
+export async function refreshNew(
   address: Address,
   session: Session,
   signal: AbortSignal,
 ) {
+  const grant = await exchangeRefreshToken(address, session, signal).catch(
+    unavailable,
+  );
+  return grant?.accessToken;
+}
+
+async function savedGrant(
+  homes: Pick<Homes, "get">,
+  signIn: SignIn,
+  address: Address,
+  signal: AbortSignal,
+) {
+  try {
+    const saved = await mayHave(homes, signIn, address, { signal });
+    if (saved) return await exchangeRefreshToken(address, saved, signal);
+  } catch (error) {
+    unavailable(error);
+  }
+}
+
+export async function mcpGrant(
+  homes: Pick<Homes, "get">,
+  signIn: SignIn,
+  address: Address,
+  signal: AbortSignal,
+) {
   const started = Date.now();
-  const result = await refreshGrant(address, session, signal);
+  const result = await savedGrant(homes, signIn, address, signal);
   if (
     !result ||
     typeof result.lifetime !== "number" ||
@@ -134,42 +159,43 @@ export async function mcpGrant(
 }
 
 // Background reconnect must leave credentials and display names intact.
-// Interactive sign-in handles invalid_grant by starting browser authorization.
 // Another window can change all of it in the meantime. Without a token, this
 // sign-in or this address is not of the home any more.
 export async function refreshSaved(
   homes: Pick<Homes, "get">,
-  { home, refreshToken }: Pick<SavedHome, "home" | "refreshToken">,
+  signIn: SignIn,
   address: Address,
   signal: AbortSignal,
 ) {
-  async function current() {
-    const saved = await homes.get(home);
-    if (
-      !signal.aborted &&
-      saved?.refreshToken === refreshToken &&
-      addressesOf(saved).includes(address)
-    )
-      return saved;
-  }
-
-  const saved = await current();
-  if (!saved) return;
-  const token = await refresh(address, saved, signal);
-  if (!(await current())) return;
-  if (!token)
+  const grant = await savedGrant(homes, signIn, address, signal);
+  if (signal.aborted || !(await stillSaved(homes, signIn, address))) return;
+  if (!grant)
     throw new AuthenticationError(
       t("Home Assistant rejected the saved session."),
     );
-  return token;
+  return grant.accessToken;
 }
 
-export async function revoke(address: Address, session: Session) {
-  await mayHave(address, session);
+// This checks nothing, so a saved sign-in goes through `revokeSaved`.
+export async function revokeNew(
+  address: Address,
+  session: Pick<Session, "refreshToken">,
+) {
   const response = await post(address, "auth/revoke", {
     token: session.refreshToken,
   });
   if (!response.ok) throw new Error(t("Revocation failed"));
+}
+
+export async function revokeSaved(
+  homes: Pick<Homes, "get">,
+  signIn: SignIn,
+  address: Address,
+  session?: Session,
+) {
+  if (!(await mayHave(homes, signIn, address, { session })))
+    throw new Error(t("Revocation failed"));
+  await revokeNew(address, session ?? signIn);
 }
 
 export async function authorize(

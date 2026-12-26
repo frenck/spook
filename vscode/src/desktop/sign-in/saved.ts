@@ -2,7 +2,8 @@ import type { ConnectingNotice } from "../../connection/connecting.ts";
 import type { Access } from "../../connection/controller.ts";
 import type { ConnectionProbe } from "../../connection/diagnosis.ts";
 import { type Address, type Home, plainLAN } from "../../connection/home.ts";
-import { HomeProblem } from "../../connection/home-problem.ts";
+import { homeName } from "../../connection/home-name.ts";
+import { HomeProblem, sessionChanged } from "../../connection/home-problem.ts";
 import type { SessionWatch } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { AuthenticationError } from "../../protocol/handshake.ts";
@@ -11,8 +12,9 @@ import {
   allowsHTTP,
   type Homes,
   type SavedHome,
+  stillSaved,
 } from "../homes.ts";
-import { refresh, refreshSaved } from "../oauth.ts";
+import { refreshSaved } from "../oauth.ts";
 import { confirmPlainHTTP } from "../plain-http.ts";
 import { askNotAccepted, askUnproven } from "../questions.ts";
 import { byItself, inTurn } from "../route.ts";
@@ -68,13 +70,15 @@ export class SavedSignIn {
 
   // The person asked for this home, so it may come with questions.
   async use(
-    { home, only, except }: Home,
+    requested: Home,
     saved: SavedHome,
     signal: AbortSignal,
     notice?: ConnectingNotice,
   ): Promise<Exclude<Access, string> | SignInAgain | undefined> {
+    const { home, only, except } = requested;
     const { homes } = this;
     const all = addressesOf(saved);
+    if (only && !all.includes(only)) throw sessionChanged(home);
     const several = all.length > 1;
     // Those that need a question come last, so the person is not asked about
     // plain HTTP while HTTPS works.
@@ -97,9 +101,6 @@ export class SavedSignIn {
           unreachable ??= error;
         }
     }
-    const isCurrent = async () =>
-      (await homes.get(home))?.refreshToken === saved.refreshToken;
-
     let failure: { error: unknown; address: Address } | undefined;
     let declined = false;
     let refusing: Address | undefined;
@@ -112,29 +113,27 @@ export class SavedSignIn {
 
       let token: string | undefined;
       try {
-        token = await refresh(address, saved, signal);
+        token = await refreshSaved(homes, saved, address, signal);
       } catch (error) {
         signal.throwIfAborted();
-        failure ??= { error, address };
+        if (error instanceof AuthenticationError) refusing ??= address;
+        else failure ??= { error, address };
         continue;
       }
       signal.throwIfAborted();
       if (!token) {
-        refusing ??= address;
-        continue;
+        // Another window changed the home since the list of addresses was made.
+        const now = await stillSaved(homes, saved);
+        return now && this.use(requested, now, signal, notice);
       }
 
-      if (!(await isCurrent())) return;
       await this.proven(saved, address);
       if (this.attempts.of(signal).http.get(address) === "always")
         await homes.allowHTTP(home, saved.refreshToken, address);
       return this.access(saved, address, token);
     }
 
-    if (refusing && !several)
-      return (await isCurrent())
-        ? { again: refusing, refused: true }
-        : undefined;
+    if (refusing && !several) return { again: refusing, refused: true };
     if (failure) {
       const { error, address } = failure;
       if (!isUnproven(error)) throw error;
@@ -168,10 +167,14 @@ export class SavedSignIn {
     if (!all.length) throw noAddress(home);
     if (at && !all.includes(at)) return;
     const mine = at ? [at] : all.filter((address) => byItself(saved, address));
-    if (!mine.length) {
-      if (!several) return;
-      throw new HomeProblem("by_hand", t("Connect to this home yourself."));
-    }
+    if (!mine.length)
+      throw new HomeProblem(
+        "by_hand",
+        t(
+          "Spook asks before it connects to {0} over unencrypted HTTP.",
+          homeName(home),
+        ),
+      );
 
     const { homes, probe } = this;
     let failure: unknown;

@@ -1,7 +1,11 @@
 import type { ConnectionProbe } from "../../connection/diagnosis.ts";
 import { type Address, madeUpKey } from "../../connection/home.ts";
 import { cleanName, homeName } from "../../connection/home-name.ts";
-import { GoOnWith, HomeProblem } from "../../connection/home-problem.ts";
+import {
+  GoOnWith,
+  HomeProblem,
+  sessionChanged,
+} from "../../connection/home-problem.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
 import { timely } from "../../pause.ts";
@@ -11,9 +15,10 @@ import {
   type Homes,
   type SavedHome,
 } from "../homes.ts";
-import { refresh } from "../oauth.ts";
+import { refreshSaved } from "../oauth.ts";
 import { prove } from "../proof.ts";
 import {
+  askAnother,
   askJoin,
   askOther,
   askUnsure,
@@ -23,7 +28,7 @@ import {
 import { byItself, inTurn } from "../route.ts";
 import { type Answer, remembers, whoIs } from "../who.ts";
 import type { SignInAttempt, SignInAttempts } from "./attempt.ts";
-import { cancelled, sessionChanged } from "./problems.ts";
+import { cancelled, otherHome } from "./problems.ts";
 
 type Deps = {
   homes: Homes;
@@ -81,9 +86,12 @@ export class HomeRecognition {
     let remote: Remote | undefined;
     try {
       for await (const address of inTurn(mine, this.probe, until)) {
-        const token = await refresh(address, saved, until).catch(
-          () => undefined,
-        );
+        const token = await refreshSaved(
+          this.homes,
+          saved,
+          address,
+          until,
+        ).catch(() => undefined);
         if (!token) continue;
         remote = await this.open({ home: saved.home, address }, token, until);
         return (await whoIs(remote))?.told;
@@ -144,14 +152,24 @@ export class HomeRecognition {
     return undefined;
   }
 
-  // One of the addresses of a home can be of another one by now, or of a copy.
-  // Then it only goes on when the person says so.
+  // An address of a home can be of another one by now, or of a copy. Then it
+  // only goes on when the person says so. At the address of the last connection,
+  // a home with the same ID is taken for the one that was there.
   private async checkAddress(
     { home, address }: Remote,
     saved: SavedHome,
     before: HomeIdentity,
-    answer: Answer | undefined,
-    { asked, attempt }: { asked: boolean; attempt: SignInAttempt },
+    {
+      answer,
+      another,
+      asked,
+      attempt,
+    }: {
+      answer?: Answer;
+      another: boolean;
+      asked: boolean;
+      attempt: SignInAttempt;
+    },
   ) {
     const remove = async (): Promise<never> => {
       await this.homes.removeAddress(home, saved.refreshToken, address);
@@ -159,17 +177,10 @@ export class HomeRecognition {
       throw new GoOnWith({ home, ...(except && { except }) });
     };
 
-    if (answer && answer.told.id !== before.id) {
-      if (!asked)
-        throw new HomeProblem(
-          "other_home",
-          t(
-            "{0} is the address of another home now, not of {1}.",
-            address,
-            homeName(home),
-          ),
-        );
-      if (await askOther(home, address)) return remove();
+    if (another) {
+      const problem = otherHome(home, address);
+      if (!asked) throw problem;
+      if (await askOther(problem.message, home)) return remove();
       throw cancelled();
     }
 
@@ -184,9 +195,23 @@ export class HomeRecognition {
           homeName(home),
         ),
       );
-    const choice = await askUnsure(home, address);
+    const several = addressesOf(saved).length > 1;
+    const choice = await askUnsure(home, address, several);
     if (choice === "remove") return remove();
     if (choice !== "connect") throw cancelled();
+  }
+
+  // Another home lives at the only address of this one, and takes its sign-in
+  // too. What is here is not for that one, so the person first signs in to it.
+  private async askSignIn(
+    { home, address }: Remote,
+    { asked, attempt }: { asked: boolean; attempt: SignInAttempt },
+  ): Promise<never> {
+    const problem = otherHome(home, address);
+    if (!asked) throw problem;
+    if (!(await askAnother(problem.message, home))) throw cancelled();
+    attempt.another = address;
+    throw new GoOnWith({ home, only: address });
   }
 
   // The person signed in to a home that is here already, under another key. One
@@ -239,7 +264,6 @@ export class HomeRecognition {
       name: cleanName(remote.name) || undefined,
       addresses: [address],
       told,
-      proves: true,
       ...(http.get(address) === "always" && { allowsHTTP: [address] }),
     };
     if (!(await this.homes.makeRoom(saved, fresh)))
@@ -262,7 +286,7 @@ export class HomeRecognition {
     const several = !!saved && addressesOf(saved).length > 1;
     const answer = await whoIs(
       remote,
-      several ? before?.start : undefined,
+      several || !login ? before?.start : undefined,
     ).catch((error) => {
       // A home that cannot say it now is no reason to stop, unless it matters:
       // a new sign-in gets everything of the home that it is for.
@@ -272,15 +296,25 @@ export class HomeRecognition {
     signal.throwIfAborted();
     if (answer) attempt.told = answer.told;
 
-    if (several && before)
-      await this.checkAddress(remote, saved, before, answer, {
+    // Another home lives where this one was. A repair in Home Assistant can give
+    // a home a new ID, so one that took the saved sign-in and remembers the last
+    // connection is still the same. After a new sign-in, saying that it does is
+    // not enough.
+    const another =
+      !!before &&
+      !!answer &&
+      answer.told.id !== before.id &&
+      (login || !remembers(answer, before));
+    // With only one address left, that can still be another one than last time.
+    if (before && (several || (!login && !another)))
+      await this.checkAddress(remote, saved, before, {
+        answer,
+        another,
         asked,
         attempt,
       });
     signal.throwIfAborted();
-    // The person signed in where the home was, and another one lives there now.
-    const another =
-      login && !several && !!before && !!answer && answer.told.id !== before.id;
+    if (another && !login) return this.askSignIn(remote, { asked, attempt });
     if (login && attempt.refused && !another) await this.forgetVersions(home);
     if (!answer) return;
     if (!another) this.suggested.set(home, answer.addresses);
