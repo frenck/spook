@@ -7,6 +7,10 @@ import { requireSpook } from "../too-old.ts";
 export const part = 512 * 1024;
 // What the home lists in one request.
 export const listed = 200;
+// The files the home reads in one request.
+export const readAtOnce = 100;
+// MAX_PATH in writing/config_folder.py.
+export const longestPath = 1024;
 
 export type Entry = {
   name: string;
@@ -65,6 +69,10 @@ export class Refused extends Error {
     this.why = why;
   }
 }
+
+// A home that is too busy says nothing about the file.
+export const aboutThisFile = (error: unknown): error is Refused =>
+  error instanceof Refused && error.reason !== "busy";
 
 export const invalidAnswer = () =>
   new Error(t("Home Assistant gave an answer Spook cannot read."));
@@ -152,37 +160,59 @@ export async function thereAt(remote: Remote, path: string, hash = false) {
   }
 }
 
-export async function readPart(
+type AskedPart = { path: string; offset?: number; marker?: string };
+export type FilePart = { marker: string; size: number; bytes: Uint8Array };
+
+// A part of each file, or why there is none. An answer holds about as much as
+// one large file: the home is too busy for what comes after that.
+export async function readParts(
   remote: Remote,
-  path: string,
-  offset = 0,
-  marker?: string,
-) {
-  const result = await ask(remote, "read", {
-    path,
-    ...(offset && { offset }),
-    ...(marker !== undefined && { marker }),
-  });
-  if (
-    typeof result.marker !== "string" ||
-    typeof result.size !== "number" ||
-    typeof result.data !== "string"
-  )
+  files: AskedPart[],
+): Promise<(FilePart | Refused)[]> {
+  const { files: answers } = await ask(remote, "read", { files });
+  if (!Array.isArray(answers) || answers.length !== files.length)
     throw invalidAnswer();
-  return {
-    marker: result.marker,
-    size: result.size,
-    bytes: fromBase64(result.data),
-  };
+
+  return answers.map((answer: unknown) => {
+    if (!mapping(answer)) throw invalidAnswer();
+    const refused = refusal(answer);
+    if (refused) return refused;
+
+    const { marker, size, data } = answer;
+    if (
+      typeof marker !== "string" ||
+      typeof size !== "number" ||
+      typeof data !== "string"
+    )
+      throw invalidAnswer();
+    return { marker, size, bytes: fromBase64(data) };
+  });
+}
+
+export async function readPart(remote: Remote, asked: AskedPart) {
+  const [part] = await readParts(remote, [asked]);
+  if (part instanceof Refused) throw part;
+  return part;
 }
 
 export async function readWhole(remote: Remote, path: string) {
-  const first = await readPart(remote, path);
-  const bytes = new Uint8Array(first.size);
+  return readRest(remote, path, await readPart(remote, { path }));
+}
+
+// The parts after the first one, for the whole file.
+export async function readRest(
+  remote: Remote,
+  path: string,
+  first: FilePart,
+  signal?: AbortSignal,
+) {
+  const { marker, size } = first;
+  const bytes = new Uint8Array(size);
   bytes.set(first.bytes);
   let offset = first.bytes.length;
-  while (offset < first.size) {
-    const next = await readPart(remote, path, offset, first.marker);
+  while (offset < size) {
+    signal?.throwIfAborted();
+    const next = await readPart(remote, { path, offset, marker });
     if (!next.bytes.length) throw new Refused("changed");
     bytes.set(next.bytes, offset);
     offset += next.bytes.length;

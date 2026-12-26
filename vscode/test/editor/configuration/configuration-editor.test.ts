@@ -36,6 +36,8 @@ const { workspace, Position, Uri } = fakeVscode({
 });
 const { registerConfiguration } =
   await import("../../../src/editor/configuration/configuration-editor.ts");
+const { configurationProjects } =
+  await import("../../../src/editor/configuration/workspace.ts");
 
 type Options = Parameters<typeof registerConfiguration>[2];
 
@@ -257,4 +259,37 @@ test("an answer about an older text shows nothing", async () => {
   answer(new Set());
   assert.deepEqual(await settled(), []);
   dispose();
+});
+
+test("closing an editor of a home checks its configuration again, also without an edit", async () => {
+  const uri = Uri.from({
+    scheme: "spook-config",
+    authority: "home",
+    path: "/",
+  });
+  const home = { uri, name: "home", index: 0 };
+  workspace.getWorkspaceFolder = () => home;
+  const closing: ((doc: unknown) => void)[] = [];
+  workspace.onDidCloseTextDocument = (run: (doc: unknown) => void) => {
+    closing.push(run);
+    return idle();
+  };
+  const edited: string[] = [];
+  const projects = {
+    ...configurationProjects(),
+    edit: (_: unknown, { path }: { path: string }) => edited.push(path),
+  };
+  const subscriptions: { dispose(): void }[] = [];
+  registerConfiguration(
+    { subscriptions } as unknown as Parameters<typeof registerConfiguration>[0],
+    projects as unknown as Parameters<typeof registerConfiguration>[1],
+  );
+  const doc = linedDocument(() => "[]\n", {
+    uri: Uri.joinPath(uri, "scripts.yaml"),
+    isDirty: false,
+  });
+  for (const close of closing) close(doc);
+  assert.deepEqual(edited, ["/scripts.yaml"]);
+  subscriptions.forEach((item) => item.dispose());
+  workspace.getWorkspaceFolder = () => folder;
 });

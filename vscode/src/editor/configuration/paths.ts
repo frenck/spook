@@ -4,13 +4,36 @@ import type { ConfigurationDocument } from "./sections.ts";
 
 export const configuration = "configuration.yaml";
 export type Entry = { name: string; directory: boolean };
+// Every question to a home crosses the network, so with a file it also gives the
+// next ones that are wanted.
+export type HomeFiles = {
+  readerOf(
+    wanted: Set<string>,
+  ): (path: string) => Promise<{ text: string; version?: string }>;
+  // Lists the folders of these files in one question, as far as there is room.
+  lookAhead(paths: string[]): Promise<void>;
+  // The version in its last listing.
+  versionOf(path: string): string | undefined;
+  // Whether a folder held more than it lists.
+  readonly isCut: boolean;
+  // The listing is old, for this file and maybe for others. Read all of it again.
+  changed(): void;
+};
 export type ProjectFiles = {
   list(path: string): Promise<Entry[]>;
   read(path: string): Promise<string>;
   // The editor it is open in, which has its text parsed already.
   open?(path: string): ConfigurationDocument | undefined;
-  prefetch?(siblings: string[], start: number): void;
+  // Not there for a folder on a disk.
+  home?: HomeFiles;
 };
+
+// For a search through these files, in this order.
+export function sourceReader({ home, read }: ProjectFiles, paths: string[]) {
+  const ahead = home?.readerOf(new Set(paths));
+  return ahead ? async (path: string) => (await ahead(path)).text : read;
+}
+
 export function allowed(name: string) {
   return (
     !!name &&
@@ -51,12 +74,15 @@ export function nameOfFile(path: string) {
 
 export function projectPaths(files: ProjectFiles) {
   const directories = new Map<string, Promise<Entry[]>>();
-  let limited = false;
+  // Without every folder, a path that is not found can still be there.
+  let missesFolders = false;
+  // One include leads to more files than Spook follows.
+  let cut = false;
   function list(path: string) {
     let result = directories.get(path);
     if (!result) {
       if (directories.size >= 256) {
-        limited = true;
+        missesFolders = true;
         return Promise.resolve([]);
       }
       result = files
@@ -91,13 +117,14 @@ export function projectPaths(files: ProjectFiles) {
       .sort();
     for (const name of files) {
       if (targets.length >= 512) {
-        limited = true;
+        cut = true;
         return;
       }
       targets.push(join(path, name));
     }
     for (const child of entries) {
-      if (limited) return;
+      // Another include has its own room.
+      if (missesFolders || (cut && targets.length >= 512)) return;
       if (child.directory) await expand(join(path, child.name), targets);
     }
   }
@@ -119,8 +146,11 @@ export function projectPaths(files: ProjectFiles) {
     expand,
     isBlueprint,
     blueprints,
+    get missesFolders() {
+      return missesFolders;
+    },
     get limited() {
-      return limited;
+      return missesFolders || cut || !!files.home?.isCut;
     },
   };
 }

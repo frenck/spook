@@ -106,9 +106,11 @@ export async function scriptFieldReferences(
   const files = new Set(data.scriptCallerPaths(action));
   if (entity && entity !== action)
     for (const file of data.scriptCallerPaths(entity)) files.add(file);
+  const wanted = [...files].filter((file) => data.parents(file).length <= 1);
+  const read = data.sourceReader(wanted.filter((file) => file !== path));
   const sources = readSources(
-    [...files].filter((file) => data.parents(file).length <= 1),
-    (file) => (file === path ? Promise.resolve(text) : data.readSource(file)),
+    wanted,
+    (file) => (file === path ? Promise.resolve(text) : read(file)),
     current,
   );
   for await (const { item: file, text: yaml } of sources) {

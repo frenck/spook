@@ -25,12 +25,16 @@ export type Folder = {
 const read = new WeakMap<object, Uses>();
 const readMacros = new WeakMap<MacroFile, Uses>();
 
-async function usesOf(data: Project, path: string) {
+async function usesOf(
+  data: Project,
+  path: string,
+  readSource: Project["readSource"],
+) {
   const revision = data.revision(path);
   const known = revision && read.get(revision);
   if (known) return known;
   // A file that cannot be read makes the count incomplete, see below.
-  const text = await data.readSource(path).catch(() => undefined);
+  const text = await readSource(path).catch(() => undefined);
   const uses =
     text === undefined ? undefined : usesInFile({ data, path }, text);
   if (revision && uses) read.set(revision, uses);
@@ -42,10 +46,13 @@ async function inProject(data: Project, uri: Folder["uri"], target: Lookup) {
     target.kind === "script"
       ? data.scriptFiles([target.script.action, target.script.entity])
       : data.macroFiles();
+  const readSource = data.sourceReader(
+    paths.filter((path) => !read.has(data.revision(path) ?? data)),
+  );
   const users: User[] = [];
   let complete = true;
   for (const path of paths) {
-    const uses = await usesOf(data, path);
+    const uses = await usesOf(data, path, readSource);
     if (!uses) complete = false;
     else
       for (const user of usersOf(uses, target))

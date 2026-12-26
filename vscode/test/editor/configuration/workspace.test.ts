@@ -53,6 +53,39 @@ test("a directory include leaves documents in ESPHome language mode to ESPHome",
   projects.dispose();
 });
 
+// A home that has the files of the workspace. It gives ten in one answer.
+function homeFolder() {
+  const closed = new Set<string>();
+  const markers = new Map<string, string>();
+  const questions: string[][] = [];
+  const marker = (path: string) => markers.get(path) ?? "one";
+  return {
+    closed,
+    markers,
+    questions,
+    list: async (uri: Resource) => ({
+      entries: await workspace.fs.readDirectory(uri),
+      cut: false,
+    }),
+    lookAhead: async () => {},
+    known: ({ path }: Resource) =>
+      closed.has(path)
+        ? { closed: "keys", size: 0 }
+        : { marker: marker(path), size: 0 },
+    async read(uris: Resource[]) {
+      questions.push(uris.map(({ path }) => path));
+      await setImmediate();
+      return Promise.all(
+        uris.slice(0, 10).map(async (uri) => {
+          if (closed.has(uri.path)) return Error("closed");
+          const bytes: Uint8Array = await workspace.fs.readFile(uri);
+          return { marker: marker(uri.path), bytes };
+        }),
+      );
+    },
+  };
+}
+
 function nested(scheme = "vscode-remote") {
   const uri = (path: string) =>
     Uri.from({ scheme, authority: "ssh-remote+studio", path });
@@ -98,8 +131,12 @@ function nested(scheme = "vscode-remote") {
       );
     },
   };
+  const projects = configurationProjects();
+  const home = homeFolder();
+  projects.readHomesWith(home);
   return {
-    projects: configurationProjects(),
+    projects,
+    home,
     parent,
     child,
     accessed,
@@ -270,18 +307,15 @@ test("a document opened while a remote read is pending supplies the indexed YAML
   projects.dispose();
 });
 
-test("content changes on a home refresh just the changed include and structural events rescan the folder", async () => {
-  const { projects, parent, doc, accessed } = nested("spook-config");
+test("content changes on a home read again just the include that changed, came or went", async () => {
+  const { projects, home, parent, doc, accessed } = nested("spook-config");
   const source = await projects.get(doc);
   assert.ok(source);
-  // Every file is looked at before it is read.
   assert.deepEqual(accessed, [
     "/home",
     "/home/configuration.yaml",
-    "/home/configuration.yaml",
     "/home/child",
-    "/home/child/automations.yaml",
-    "/home/child/automations.yaml",
+    doc.uri.path,
   ]);
   // A log that grows says nothing about the configuration.
   assert.equal(
@@ -314,17 +348,21 @@ test("content changes on a home refresh just the changed include and structural 
     updated?.links.map((link) => link.path),
     ["missing.yaml"],
   );
-  assert.deepEqual(accessed, [doc.uri.path, doc.uri.path]);
+  // Both folders are listed again, for what an include finds there now.
+  assert.deepEqual(accessed, ["/home", "/home/child", doc.uri.path]);
   for (const [type, uri] of [
     [FileChangeType.Created, doc.uri],
     [FileChangeType.Deleted, doc.uri],
     [FileChangeType.Changed, parent.uri],
   ] as const) {
-    accessed.length = 0;
-    remoteConfigurationChanges(projects, [{ type, uri }]);
-    await projects.forFolder(parent);
-    assert.ok(accessed.includes("/home"));
-    assert.ok(accessed.includes("/home/configuration.yaml"));
+    for (const found of [[doc.uri.path], []]) {
+      accessed.length = 0;
+      home.markers.set(doc.uri.path, "another " + type);
+      remoteConfigurationChanges(projects, [{ type, uri }]);
+      await projects.forFolder(parent);
+      // The home says whether it is another file, and not the event.
+      assert.deepEqual(accessed, ["/home", "/home/child", ...found]);
+    }
   }
   projects.dispose();
 });
@@ -378,7 +416,7 @@ test("a folder with a dot in its name comes and goes with its files", async () =
 });
 
 test("an open file the home does not give any more is not read from its editor", async () => {
-  const { projects, doc, accessed } = nested("spook-config");
+  const { projects, home, doc, accessed } = nested("spook-config");
   workspace.textDocuments = [
     {
       ...doc,
@@ -388,39 +426,22 @@ test("an open file the home does not give any more is not read from its editor",
       },
     },
   ];
-  const { stat } = workspace.fs;
-  workspace.fs.stat = async (uri: Resource) => {
-    if (uri.path !== doc.uri.path) return stat(uri);
-    accessed.push("stat " + uri.path);
-    throw Error("closed");
-  };
+  home.closed.add(doc.uri.path);
   assert.equal(await projects.get(doc), undefined);
-  assert.ok(accessed.includes("stat " + doc.uri.path));
+  assert.ok(home.questions.flat().includes(doc.uri.path));
   assert.ok(!accessed.includes("read open file"));
   projects.dispose();
 });
 
-test("oversized bytes from a home are never indexed", async () => {
-  const { projects, doc } = nested("spook-config");
-  const read = workspace.fs.readFile;
-  workspace.fs.readFile = async (uri: Resource) =>
-    uri.path === doc.uri.path ? new Uint8Array(1_000_001) : read(uri);
-  assert.equal(await projects.get(doc), undefined);
-  projects.dispose();
-});
-
-test("folders on a home are read four files at a time, and open files are looked at together", async () => {
-  const { projects, parent } = nested("spook-config");
+test("files on a home are asked for together, and open ones are not asked for", async () => {
+  const { projects, home, parent } = nested("spook-config");
+  const { questions } = home;
   const names = Array.from(
     { length: 32 },
     (_, i) => "file_" + String(i).padStart(2, "0") + ".yaml",
   );
   const paths = names.map((name) => "child/" + name);
-  let downloads = 0,
-    pending = 0,
-    peak = 0,
-    looks = 0;
-  let open = false;
+  home.closed.add("/home/" + paths[1]);
   workspace.fs = {
     async readDirectory({ path }: Resource) {
       return path === "/home"
@@ -430,34 +451,21 @@ test("folders on a home are read four files at a time, and open files are looked
           ]
         : names.map((name) => [name, 1]);
     },
-    async readFile({ path }: Resource) {
-      if (path.endsWith("configuration.yaml"))
-        return new TextEncoder().encode("script: !include_dir_named child");
-      downloads++;
-      peak = Math.max(peak, ++pending);
-      await setImmediate();
-      pending--;
-      if (path.endsWith(names[1])) throw Error("unavailable");
-      return new TextEncoder().encode("sequence: []");
-    },
-    async stat({ path }: Resource) {
-      if (open && !path.endsWith("configuration.yaml")) {
-        looks++;
-        await setImmediate();
-        // All at the same moment, so the folder can answer with one list.
-        assert.equal(looks, names.length);
-        if (path.endsWith(names[1])) throw Error("closed");
-      }
-      return { type: 1, size: 12 };
-    },
+    readFile: async ({ path }: Resource) =>
+      new TextEncoder().encode(
+        path.endsWith("configuration.yaml")
+          ? "script: !include_dir_named child"
+          : "sequence: []",
+      ),
   };
   const expected = ["configuration.yaml", ...paths.filter((_, i) => i !== 1)];
   const cold = await projects.forFolder(parent);
   assert.deepEqual([...cold!.data.links.keys()], expected);
-  assert.equal(peak, 4);
-  assert.equal(downloads, names.length);
+  assert.deepEqual(
+    questions.map((asked) => asked.length),
+    [1, 32, 22, 12, 2],
+  );
 
-  open = true;
   const readBuffers = new Set<number>();
   workspace.textDocuments = paths.map((path, i) => {
     const uri = projectUri(parent, path);
@@ -472,17 +480,22 @@ test("folders on a home are read four files at a time, and open files are looked
   });
   const edited = await projects.forFolder(parent);
   assert.deepEqual([...edited!.data.links.keys()], expected);
-  assert.equal(downloads, names.length);
+  // Whether a closed one is still closed is the only question left.
+  assert.deepEqual(questions.slice(5), [["/home/" + paths[1]]]);
   assert.equal(readBuffers.size, names.length - 1);
   assert.ok(!readBuffers.has(1));
   projects.dispose();
 });
 
-test("nested includes on a home share one read budget and preserve depth-first order", async () => {
-  const { projects, parent } = nested("spook-config");
+test("nested includes on a home take one question each and preserve depth-first order", async () => {
+  const { projects, home, parent } = nested("spook-config");
   const names = ["a.yaml", "b.yaml", "c.yaml", "d.yaml", "e.yaml"];
-  let pending = 0,
-    peak = 0;
+  const textOf = (path: string) =>
+    path.endsWith("configuration.yaml")
+      ? "script: !include_dir_named outer"
+      : path.endsWith("outer/a.yaml")
+        ? "sequence: !include_dir_merge_list ../inner"
+        : "[]";
   workspace.fs = {
     async readDirectory({ path }: Resource) {
       return path === "/home"
@@ -493,19 +506,8 @@ test("nested includes on a home share one read budget and preserve depth-first o
           ]
         : names.map((name) => [name, 1]);
     },
-    async readFile({ path }: Resource) {
-      peak = Math.max(peak, ++pending);
-      if (path.endsWith("a.yaml")) await Promise.resolve();
-      else await setImmediate();
-      pending--;
-      const text = path.endsWith("configuration.yaml")
-        ? "script: !include_dir_named outer"
-        : path.endsWith("outer/a.yaml")
-          ? "sequence: !include_dir_merge_list ../inner"
-          : "[]";
-      return new TextEncoder().encode(text);
-    },
-    stat: async () => ({ type: 1, size: 12 }),
+    readFile: async ({ path }: Resource) =>
+      new TextEncoder().encode(textOf(path)),
   };
   const result = await projects.forFolder(parent);
   assert.deepEqual(
@@ -517,6 +519,70 @@ test("nested includes on a home share one read budget and preserve depth-first o
       ...names.slice(1).map((name) => "outer/" + name),
     ],
   );
-  assert.equal(peak, 4);
+  assert.deepEqual(
+    home.questions.map(([first]) => first),
+    ["/home/configuration.yaml", "/home/outer/a.yaml", "/home/inner/a.yaml"],
+  );
+  projects.dispose();
+});
+
+test("a folder on a disk is asked file by file, and only for what it needs", async () => {
+  const { projects, parent } = nested("file");
+  const files: Record<string, string> = {
+    "configuration.yaml":
+      "automation: !include automations.yaml\nscript: !include_dir_named scripts\n",
+    "automations.yaml": "[]",
+    "scripts/hall.yaml":
+      "use_blueprint:\n  path: me/lamp.yaml\n  input: {lamp: light.hall}\n",
+    "scripts/porch.yaml": "sequence: []",
+    "blueprints/script/me/lamp.yaml":
+      "blueprint:\n  name: Lamp\n  domain: script\n  input:\n    lamp:\n      selector: {entity: {}}\nsequence: []\n",
+  };
+  const asked: string[] = [];
+  const pathOf = ({ path }: Resource) => path.slice("/home/".length);
+  workspace.fs = {
+    async readDirectory(uri: Resource) {
+      const path = pathOf(uri);
+      asked.push("list " + path);
+      const below = Object.keys(files)
+        .filter((file) => !path || file.startsWith(path + "/"))
+        .map((file) => file.slice(path ? path.length + 1 : 0).split("/"));
+      return [
+        ...new Map(below.map(([name, ...rest]) => [name, rest.length ? 2 : 1])),
+      ];
+    },
+    async stat(uri: Resource) {
+      asked.push("stat " + pathOf(uri));
+      return { type: 1, size: 12 };
+    },
+    async readFile(uri: Resource) {
+      asked.push("read " + pathOf(uri));
+      return new TextEncoder().encode(files[pathOf(uri)]);
+    },
+  };
+  const file = (path: string) => ["stat " + path, "read " + path];
+
+  await projects.forFolder(parent);
+  assert.deepEqual(asked, [
+    "list ",
+    ...file("configuration.yaml"),
+    ...file("automations.yaml"),
+    "list scripts",
+    ...file("scripts/hall.yaml"),
+    ...file("scripts/porch.yaml"),
+    "list blueprints",
+    "list blueprints/script",
+    "list blueprints/script/me",
+    ...file("blueprints/script/me/lamp.yaml"),
+  ]);
+
+  asked.length = 0;
+  projects.edit(parent, projectUri(parent, "scripts/porch.yaml"));
+  await projects.forFolder(parent);
+  assert.deepEqual(asked, [
+    ...file("scripts/porch.yaml"),
+    ...file("blueprints/script/me/lamp.yaml"),
+    ...file("scripts/hall.yaml"),
+  ]);
   projects.dispose();
 });

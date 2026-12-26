@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import type { TextDocument, WorkspaceFolder } from "vscode";
+import type { WorkspaceFolder } from "vscode";
 
 import { fakeVscode } from "../../fake-vscode.ts";
 
@@ -10,7 +10,7 @@ const { workspace } = fakeVscode({
   Uri: { joinPath: (uri, name) => uri + "/" + name },
 });
 
-const { configurationBuffers, configurationWatchers } =
+const { configurationWatchers } =
   await import("../../../src/editor/configuration/watchers.ts");
 
 const yaml = "**/*.{yaml,yml}";
@@ -169,27 +169,6 @@ test("late file checks cannot restore disposed watchers", async () => {
   watchers.dispose();
   await setImmediate();
   assert.equal(active.size, 0);
-});
-
-test("closing untouched mounted documents preserves the project, discarding edits invalidates it", () => {
-  const document = (scheme = "spook-config", isDirty = false) =>
-    ({ uri: { scheme }, isDirty }) as TextDocument;
-  workspace.textDocuments = [document("spook-config", true)];
-  const changes: string[] = [];
-  const buffers = configurationBuffers((uri) => {
-    changes.push(uri.scheme);
-  });
-  for (let i = 0; i < 32; i++) buffers.close(document());
-  assert.deepEqual(changes, []);
-  const edited = document();
-  buffers.edit(edited);
-  buffers.close(edited);
-  workspace.textDocuments[0].isDirty = false;
-  buffers.close(workspace.textDocuments[0]);
-  buffers.close(document("spook-config", true));
-  buffers.close(document("file"));
-  assert.deepEqual(changes, [...Array(4).fill("spook-config"), "file"]);
-  workspace.textDocuments = [];
 });
 
 test("moving or deleting a folder with YAML files reports the configuration", async () => {

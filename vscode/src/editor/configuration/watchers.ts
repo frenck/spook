@@ -3,7 +3,6 @@ import {
   FileChangeType,
   type FileSystemWatcher,
   RelativePattern,
-  type TextDocument,
   Uri,
   workspace,
   type WorkspaceFolder,
@@ -13,30 +12,6 @@ import { configurationScheme } from "../workspace/home-workspace.ts";
 import { isConfigurationFolder } from "./link-offer.ts";
 import { configuration } from "./paths.ts";
 import type { ConfigurationProjects } from "./workspace.ts";
-
-// The configuration folder of a home reports changes even after a tab closes.
-// Only a buffer that may have supplied different YAML needs a fresh read on
-// close. Remember edits through discard, which can clear isDirty first.
-export function configurationBuffers(changed: (uri: Uri) => void) {
-  const edited = new WeakSet(
-    workspace.textDocuments.filter((doc) => doc.isDirty),
-  );
-  return {
-    edit(doc: TextDocument) {
-      if (doc.uri.scheme === configurationScheme) edited.add(doc);
-      changed(doc.uri);
-    },
-    close(doc: TextDocument) {
-      if (
-        doc.uri.scheme !== configurationScheme ||
-        doc.isDirty ||
-        edited.has(doc)
-      )
-        changed(doc.uri);
-      edited.delete(doc);
-    },
-  };
-}
 
 // Home Assistant skips hidden folders, and its own storage changes all the time.
 // A name with a dot is mostly a file, unless an include looked there.
@@ -194,7 +169,7 @@ function mayMatter(
 // The configuration folder of a home says itself what changed, so nothing
 // else has to watch it.
 export function remoteConfigurationChanges(
-  projects: Pick<ConfigurationProjects, "edit" | "included" | "invalidate">,
+  projects: Pick<ConfigurationProjects, "edit" | "included">,
   changes: readonly FileChangeEvent[],
 ) {
   if (!workspace.isTrusted || !changes.length) return;
@@ -207,7 +182,7 @@ export function remoteConfigurationChanges(
   for (const { uri, type } of found) {
     // A file or folder that comes or goes can change what an include reads.
     if (type !== FileChangeType.Changed || !/\.ya?ml$/i.test(uri.path)) {
-      projects.invalidate(folder);
+      projects.edit(folder);
       return folder;
     }
     projects.edit(folder, uri);

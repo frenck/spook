@@ -1,5 +1,4 @@
 import {
-  type FileStat,
   FileSystemError,
   FileType,
   type TextDocument,
@@ -9,6 +8,7 @@ import {
 } from "vscode";
 
 import { t } from "../../i18n.ts";
+import { aboutThisFile } from "../configuration-folder/protocol.ts";
 import { openDocument } from "../open-document.ts";
 import { configurationScheme } from "../workspace/home-workspace.ts";
 import { configuration, type Entry, projectPath } from "./paths.ts";
@@ -92,11 +92,10 @@ async function readYaml(
   folder: WorkspaceFolder,
   uri: Uri,
   signal: AbortSignal,
-  known?: Promise<FileStat | undefined>,
 ) {
   check(folder, uri, signal);
-  const stat = await (known ?? workspace.fs.stat(uri));
-  if (stat?.type !== FileType.File || stat.size > 1_000_000)
+  const stat = await workspace.fs.stat(uri);
+  if (stat.type !== FileType.File || stat.size > 1_000_000)
     throw new Error(t("Cannot inspect this YAML file."));
   check(folder, uri, signal);
   const open = openYaml(uri);
@@ -144,94 +143,147 @@ function secretLookup(folder: WorkspaceFolder) {
   return { get, dispose: () => controller.abort() };
 }
 
-async function load(
+export type HomeFile = { marker: string; bytes: Uint8Array };
+
+// The configuration folder of a home, for a scan that wants all of it.
+export type HomeFolder = {
+  // It is cut when there is more in the folder than the home lists.
+  list(uri: Uri): Promise<{ entries: [string, FileType][]; cut: boolean }>;
+  lookAhead(uris: Uri[], signal: AbortSignal): Promise<void>;
+  // What it said about a file, the last time it listed the folder.
+  known(
+    uri: Uri,
+  ): { marker?: string; size: number; closed?: string } | undefined;
+  // One answer: the first of these files, and the next ones that fit. An error
+  // in it is about that file.
+  read(
+    uris: Uri[],
+    limit: number,
+    signal: AbortSignal,
+  ): Promise<(HomeFile | Error)[]>;
+};
+
+function filesOfHome(
+  home: HomeFolder,
+  folder: WorkspaceFolder,
+  signal: AbortSignal,
+  onLost: (error: unknown) => void,
+  onChanged: () => void,
+) {
+  const uriOf = (path: string) => projectUri(folder, path);
+  async function ask<T>(question: () => Promise<T>) {
+    signal.throwIfAborted();
+    try {
+      return await question();
+    } catch (error) {
+      if (!aboutThisFile(error)) onLost(error);
+      throw error;
+    }
+  }
+
+  // The text of a file in an editor can differ from what the home has.
+  const versionOf = (uri: Uri, marker = home.known(uri)?.marker) =>
+    marker && `${marker}/${openDocument(uri)?.version ?? ""}`;
+  const tooLarge = (uri: Uri) => (home.known(uri)?.size ?? 0) > 1_000_000;
+  const comesFromHome = (uri: Uri) =>
+    owns(folder, uri) && !openDocument(uri) && !tooLarge(uri);
+
+  function readerOf(wanted: Set<string>) {
+    const found = new Map<string, HomeFile | Error>();
+    let asking: Promise<void> | undefined;
+    // This file, and what more fits in the same answer.
+    async function readFrom(path: string) {
+      const more = [...wanted].filter(
+        (other) =>
+          other !== path && !found.has(other) && comesFromHome(uriOf(other)),
+      );
+      const next = [path, ...more];
+      const answer = await ask(() =>
+        home.read(next.map(uriOf), 1_000_000, signal),
+      );
+      for (const [index, file] of answer.entries())
+        found.set(next[index], file);
+      asking = undefined;
+    }
+
+    return async (path: string) => {
+      const uri = uriOf(path);
+      check(folder, uri, signal);
+      if (tooLarge(uri)) throw new Error(t("Cannot inspect this YAML file."));
+      const known = home.known(uri);
+      // What the home closed or lost does not come from an editor either.
+      const open = known && !known.closed ? openYaml(uri) : undefined;
+      if (open !== undefined) return { text: open, version: versionOf(uri) };
+
+      while (!found.has(path)) await (asking ??= readFrom(path));
+      const file = found.get(path)!;
+      check(folder, uri, signal);
+      if (file instanceof Error) throw file;
+      const text =
+        openYaml(uri) ??
+        new TextDecoder("utf-8", { fatal: true }).decode(file.bytes);
+      return { text, version: versionOf(uri, file.marker) };
+    };
+  }
+
+  const files = {
+    isCut: false,
+    async list(uri: Uri) {
+      const { entries, cut } = await ask(() => home.list(uri));
+      files.isCut ||= cut;
+      return entries;
+    },
+    async lookAhead(paths: string[]) {
+      if (paths.length)
+        await ask(() => home.lookAhead(paths.map(uriOf), signal));
+    },
+    readerOf,
+    versionOf: (path: string) => versionOf(uriOf(path)),
+    changed: onChanged,
+  };
+  return files;
+}
+
+function load(
   folder: WorkspaceFolder,
   signal: AbortSignal,
   parsed: Map<string, ParsedFile>,
   listings: Map<string, Entry[]>,
+  home?: ReturnType<typeof filesOfHome>,
 ) {
-  // Every read of a home crosses the network. Its folder answers a lot of
-  // looks at the same moment with one list, so look ahead. Keep at most four
-  // reads pending across all nesting levels, and never cache buffer contents.
-  const looks = new Map<string, Promise<FileStat | undefined>>();
-  const reads = new Map<string, Promise<string | undefined>>();
-  async function stat(uri: Uri) {
-    try {
-      return await workspace.fs.stat(uri);
-    } catch {
-      // This only looks ahead. The read of the file itself reports what is wrong.
-      return;
-    }
-  }
-  function prefetch(siblings: string[], start: number) {
-    if (reads.has(siblings[start]) || looks.has(siblings[start])) return;
-    const open = !!openDocument(projectUri(folder, siblings[start]));
-    for (let i = start; i < siblings.length; i++) {
-      const path = siblings[i];
-      if (parsed.has(path) || reads.has(path) || looks.has(path)) continue;
-      const uri = projectUri(folder, path);
-      if (signal.aborted || !owns(folder, uri)) break;
-      if (!!openDocument(uri) !== open) break;
-      if (open) {
-        looks.set(path, stat(uri));
-      } else {
-        if (reads.size >= 4) break;
-        // A read that fails here is tried again once the file is needed.
-        reads.set(
-          path,
-          readYaml(folder, uri, signal).catch(() => undefined),
-        );
-      }
-    }
-  }
-  async function read(path: string) {
-    const uri = projectUri(folder, path);
-    const known = looks.get(path);
-    looks.delete(path);
-    const request = reads.get(path);
-    if (!request) return readYaml(folder, uri, signal, known);
-    reads.delete(path);
-    const text = await request;
-    check(folder, uri, signal);
-    if (text === undefined)
-      throw new Error(t("Cannot inspect this YAML file."));
-    return openYaml(uri) ?? text;
-  }
-  try {
-    return await project(
-      {
-        async list(path) {
-          const directory = path ? projectUri(folder, path) : folder.uri;
-          const owner = path ? directory : projectUri(folder, configuration);
-          check(folder, owner, signal);
-          const previous = listings.get(path);
-          if (previous) return previous;
-          const items = await workspace.fs.readDirectory(directory);
-          check(folder, owner, signal);
-          const entries = items
-            .filter(
-              ([name, type]) =>
-                (type === FileType.Directory || type === FileType.File) &&
-                owns(folder, Uri.joinPath(directory, name)),
-            )
-            .map(([name, type]) => ({
-              name,
-              directory: type === FileType.Directory,
-            }));
-          if (listings.size < 256) listings.set(path, entries);
-          return entries;
-        },
-        prefetch:
-          folder.uri.scheme === configurationScheme ? prefetch : undefined,
-        read,
-        open: (path) => openDocument(projectUri(folder, path)),
+  return project(
+    {
+      async list(path) {
+        const directory = path ? projectUri(folder, path) : folder.uri;
+        const owner = path ? directory : projectUri(folder, configuration);
+        check(folder, owner, signal);
+        const previous = listings.get(path);
+        if (previous) return previous;
+        const items = home
+          ? await home.list(directory)
+          : await workspace.fs.readDirectory(directory);
+        check(folder, owner, signal);
+        const entries = items
+          .filter(
+            ([name, type]) =>
+              (type === FileType.Directory || type === FileType.File) &&
+              owns(folder, Uri.joinPath(directory, name)),
+          )
+          .map(([name, type]) => ({
+            name,
+            directory: type === FileType.Directory,
+          }));
+        if (listings.size < 256) listings.set(path, entries);
+        return entries;
       },
-      parsed,
-    );
-  } finally {
-    looks.clear();
-    reads.clear();
-  }
+      read: home
+        ? async (path) => (await home.readerOf(new Set())(path)).text
+        : (path) => readYaml(folder, projectUri(folder, path), signal),
+      home,
+      open: (path) => openDocument(projectUri(folder, path)),
+    },
+    parsed,
+  );
 }
 
 export type ConfigurationSource = {
@@ -260,7 +312,11 @@ export function configurationProjects() {
       listings: Map<string, Entry[]>;
     }
   >();
-  function edit(folder: WorkspaceFolder, uri: Uri) {
+  let homes: HomeFolder | undefined;
+
+  // Without a file, more than the text of one file changed in a home. The next
+  // scan compares every file with the listing.
+  function edit(folder: WorkspaceFolder, uri?: Uri) {
     const previous = cache.get(folder.uri.toString());
     if (!previous) return;
     // A pending scan may still index text it read before the abort. Detach
@@ -269,8 +325,8 @@ export function configurationProjects() {
       previous.controller.abort();
       previous.parsed = new Map(previous.parsed);
     }
-    previous.parsed.delete(projectPath(folder, uri));
-    if (/\/secrets\.yaml$/i.test(uri.path)) {
+    if (uri) previous.parsed.delete(projectPath(folder, uri));
+    if (!uri || /\/secrets\.yaml$/i.test(uri.path)) {
       previous.secrets.dispose();
       previous.secrets = secretLookup(folder);
     }
@@ -308,6 +364,9 @@ export function configurationProjects() {
     const key = folder.uri.toString();
     const marker = projectUri(folder, configuration);
     if (!owns(folder, marker)) return;
+    const remote = folder.uri.scheme === configurationScheme;
+    const home = remote ? homes : undefined;
+    if (remote && !home) return;
     let record = cache.get(key);
     if (record && !record.sameRoots()) {
       invalidate(folder);
@@ -316,12 +375,20 @@ export function configurationProjects() {
     if (!record || record.controller.signal.aborted) {
       const controller = new AbortController();
       const parsed = record?.parsed ?? new Map<string, ParsedFile>();
-      const listings = new Map(record?.listings);
+      // The folder of a home keeps its own, and hears what changes in them.
+      const listings = new Map(home ? undefined : record?.listings);
       const roots = [...(workspace.workspaceFolders ?? [])];
       record = {
         controller,
         sameRoots: () => sameFolders(roots, workspace.workspaceFolders ?? []),
-        task: load(folder, controller.signal, parsed, listings),
+        // Without an answer of the home nothing is certain, so all of it fails.
+        task: new Promise((resolve, reject) => {
+          const { signal } = controller;
+          const files =
+            home &&
+            filesOfHome(home, folder, signal, reject, () => invalidate(folder));
+          load(folder, signal, parsed, listings, files).then(resolve, reject);
+        }),
         secrets: record?.secrets ?? secretLookup(folder),
         listings,
         parsed,
@@ -395,6 +462,10 @@ export function configurationProjects() {
     edit,
     included,
     invalidate,
+    // Without this, there is no project of a home.
+    readHomesWith(folder: HomeFolder) {
+      homes = folder;
+    },
     dispose: () => invalidate(),
   };
 }

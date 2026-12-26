@@ -4,16 +4,25 @@ from __future__ import annotations
 
 import asyncio
 from base64 import b64decode
-from typing import TYPE_CHECKING
+import threading
+from typing import TYPE_CHECKING, Any, override
 
 import pytest
+import voluptuous as vol
 
-from custom_components.spook.ectoplasms.spook.websocket.editor.folder import folder_list
+from homeassistant.components.websocket_api.const import SIGNAL_WEBSOCKET_DISCONNECTED
+
+from custom_components.spook.ectoplasms.spook.websocket.editor.folder import (
+    folder_list,
+    folder_read,
+)
 from custom_components.spook.writing.config_folder import marker_of_folder
-from custom_components.spook.writing.config_folder_files import CHUNK
+from custom_components.spook.writing.config_folder_files import CHUNK, read_part
 from custom_components.spook.writing.config_writing import kind_of, mutation_lock
 from custom_components.spook.writing.config_writing import writing as config_lock
+from tests.dispatcher_helpers import listen
 from tests.ectoplasms.spook.websocket.editor.requests import ask, refusal
+from tests.writing.config_folder_home import write
 
 from .folder_requests import (
     NEW,
@@ -27,11 +36,23 @@ from .folder_requests import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from pytest_homeassistant.typing import MockHAClientWebSocket
 
     from homeassistant.core import HomeAssistant
+
+    from custom_components.spook.writing.config_folder import ConfigFolder
+
+
+async def read(
+    client: MockHAClientWebSocket, *paths: str, **part: Any
+) -> list[dict[str, Any]]:
+    """Return the answer for each file."""
+    answer = await ask(client, reading(*paths, **part))
+    files: list[dict[str, Any]] = answer["result"]["files"]
+    return files
 
 
 async def test_list(client: MockHAClientWebSocket) -> None:
@@ -70,18 +91,111 @@ async def test_list_a_lot(
 
 async def test_read(client: MockHAClientWebSocket, home: Path) -> None:
     """A file comes as it is, a large one in parts, and secrets.yaml too."""
-    result = (await ask(client, reading("secrets.yaml")))["result"]
+    [result] = await read(client, "secrets.yaml")
     assert b64decode(result["data"]) == b"wifi: hunter2\n"
 
     raw = bytes(range(256)) * (CHUNK // 128) + b"end"
     (home / "www" / "large.bin").write_bytes(raw)
-    first = (await ask(client, reading("www/large.bin")))["result"]
-    read = b64decode(first["data"])
-    while len(read) < first["size"]:
-        command = {**reading("www/large.bin"), "offset": len(read)}
-        command["marker"] = first["marker"]
-        read += b64decode((await ask(client, command))["result"]["data"])
-    assert read == raw
+    [first] = await read(client, "www/large.bin")
+    text = b64decode(first["data"])
+    while len(text) < first["size"]:
+        [part] = await read(
+            client, "www/large.bin", offset=len(text), marker=first["marker"]
+        )
+        text += b64decode(part["data"])
+    assert text == raw
+
+
+async def test_read_many(client: MockHAClientWebSocket, home: Path) -> None:
+    """Each file is judged on its own, and the answers keep their order."""
+    write(home / ".storage" / "auth", "sign-in")
+    (home / "link.yaml").symlink_to("secrets.yaml")
+    (home / "broken.yaml").symlink_to("gone.yaml")
+    answers = await read(
+        client,
+        "secrets.yaml",
+        ".storage/auth",
+        "../outside.yaml",
+        "gone.yaml",
+        "broken.yaml",
+        "www",
+        "link.yaml",
+        "automations.yaml",
+    )
+
+    refused = [answer.get("refused") for answer in answers]
+    assert refused[0] is refused[6] is refused[7] is None
+    assert refused[1:3] == ["closed", "name"]
+    assert all(refused[3:6])
+    assert b64decode(answers[6]["data"]) == b"wifi: hunter2\n"
+    assert b64decode(answers[7]["data"]) == b"[]\n"
+
+
+async def test_read_limits(client: MockHAClientWebSocket, home: Path) -> None:
+    """What does not fit in an answer is said, and comes when asked again."""
+    half = "x" * (CHUNK // 2 + 1)
+    names = [f"packages/{number}.yaml" for number in range(4)]
+    for name in names:
+        write(home / name, half)
+
+    answers = await read(client, *names)
+    assert ["data" in answer for answer in answers] == [True, True, False, False]
+    assert answers[2:] == [{"refused": "busy"}] * 2
+    assert all("data" in answer for answer in await read(client, *names[2:]))
+
+    many = ["secrets.yaml"] * 100
+    assert all("data" in answer for answer in await read(client, *many))
+    far = "a/" * 512 + "b"
+    for command in (reading(), reading(*many, "secrets.yaml"), reading(far)):
+        assert await refusal(client, command) == "invalid_format"
+
+
+def test_read_far_too_many() -> None:
+    """A list without an end is refused before anything looks at what is in it."""
+
+    class Items(list[dict[str, str]]):
+        """A list that knows whether somebody went through it."""
+
+        looked_at = False
+
+        @override
+        def __iter__(self) -> Iterator[dict[str, str]]:
+            """Remember it."""
+            self.looked_at = True
+            return super().__iter__()
+
+    files = Items([{"path": "secrets.yaml"}] * 50_000)
+    with pytest.raises(vol.Invalid, match="length of value"):
+        vol.Schema(folder_read.SpookWebSocketCommand.schema)({"files": files})
+    assert not files.looked_at
+
+
+async def test_read_for_nobody(
+    hass: HomeAssistant,
+    client: MockHAClientWebSocket,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The home stops halfway once the editor that asked is gone."""
+    started, release = threading.Event(), threading.Event()
+    disconnected = asyncio.Event()
+    listen(hass, SIGNAL_WEBSOCKET_DISCONNECTED, disconnected.set)
+    asked: list[str] = []
+
+    def slowly(folder: ConfigFolder, path: str, *part: Any) -> tuple[str, int, bytes]:
+        """Read the first file until the editor is gone."""
+        asked.append(path)
+        started.set()
+        release.wait(5)
+        return read_part(folder, path, *part)
+
+    monkeypatch.setattr(folder_read, "read_part", slowly)
+    await client.send_json_auto_id(reading("secrets.yaml", "automations.yaml"))
+    assert await asyncio.to_thread(started.wait, 5)
+    await client.close()
+    await asyncio.wait_for(disconnected.wait(), 5)
+    release.set()
+    await hass.async_block_till_done()
+    assert asked == ["secrets.yaml"]
 
 
 async def test_write(client: MockHAClientWebSocket, home: Path) -> None:

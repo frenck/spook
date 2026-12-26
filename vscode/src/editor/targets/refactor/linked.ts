@@ -90,10 +90,10 @@ export async function linkedFiles(
         current: owns,
       });
     }
+    const read = data.sourceReader(candidates.map(({ label }) => label));
     const sources = readSources(
       candidates,
-      async (file) =>
-        file.current() ? data.readSource(file.label) : undefined,
+      async (file) => (file.current() ? read(file.label) : undefined),
       () => active() && valid(),
     );
     for await (const { item, text } of sources) {

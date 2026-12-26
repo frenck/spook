@@ -24,6 +24,7 @@ import {
   invalidAnswer,
   listed as mostListed,
   listFolders,
+  longestPath,
   thereAt,
 } from "./protocol.ts";
 import { closedReason } from "./reasons.ts";
@@ -114,6 +115,12 @@ export class FolderEntries {
     return this.list(path);
   }
 
+  // What the home said last, however long ago. When something changed since
+  // then, that comes as an event.
+  async heard(path: string) {
+    return this.listings.get(path) ?? this.list(path);
+  }
+
   async at(path: string): Promise<Entry | undefined> {
     const folder = await this.in(parentOf(path));
     const entry = folder.entries.get(nameOf(path));
@@ -171,14 +178,14 @@ export class FolderEntries {
   }
 
   // One question about every folder VS Code looked in, not about their files.
-  async lookAgain() {
+  async lookAgain(folders = this.listings.all(), signal?: AbortSignal) {
     if (!this.connection.live) return;
-    const known = this.listings.all();
-    if (!this.hasRoot) known.unshift({ path: "", marker: "" });
+    if (!this.hasRoot) folders.unshift({ path: "", marker: "" });
     const started = this.revision;
 
-    let asked = known.slice(0, mostListed);
+    let asked = folders.slice(0, mostListed);
     while (asked.length) {
+      signal?.throwIfAborted();
       const answers = await this.connection.ask((remote) =>
         listFolders(remote, asked),
       );
@@ -200,6 +207,26 @@ export class FolderEntries {
       if (later.size === asked.length) return;
       asked = asked.filter(({ path }) => later.has(path));
     }
+  }
+
+  // The folders these files are in, for who comes along them next. Never more
+  // than there is room for, and the first ones come last: those stay longest.
+  async lookAhead(files: string[], signal: AbortSignal) {
+    const folders = new Set<string>();
+    for (const file of files)
+      for (let end = 0; (end = file.indexOf("/", end + 1)) > 0;) {
+        const path = file.slice(0, end);
+        const parent = this.listings.get(parentOf(path));
+        // Not there, so nothing below it is either.
+        if (parent && !parent.entries.has(nameOf(path))) break;
+        folders.add(path);
+      }
+    const unknown = [...folders]
+      .slice(0, mostListed - 1)
+      .reverse()
+      .filter((path) => path.length <= longestPath && !this.listings.get(path))
+      .map((path) => ({ path, marker: "" }));
+    if (unknown.length) await this.lookAgain(unknown, signal);
   }
 
   // For when nothing waits for it. The next look finds what this one missed.

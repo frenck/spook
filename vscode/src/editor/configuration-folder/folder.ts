@@ -12,6 +12,7 @@ import {
 
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
+import { join } from "../configuration/paths.ts";
 import type { HomeWorkspace } from "../workspace/home-workspace.ts";
 import { editorBases } from "./bases.ts";
 import { droppedText } from "./dropped-text.ts";
@@ -32,12 +33,14 @@ import {
   changePath,
   digest,
   type Entry,
+  longestPath,
   lookAt,
   readWhole,
   receivedDeleted,
   Refused,
   thereAt,
 } from "./protocol.ts";
+import { readTogether } from "./read-together.ts";
 import {
   changedMeanwhile,
   fileError,
@@ -168,6 +171,26 @@ export class ConfigurationFolder {
 
   readFile(uri: Uri) {
     return this.readable(uri, this.read(uri));
+  }
+
+  async list(uri: Uri) {
+    const path = this.paths.relative(uri);
+    const { entries, cut } = await this.entries.heard(path);
+    // The home refuses a question about a path that is longer.
+    const listed = [...entries.values()]
+      .filter(({ name }) => join(path, name).length <= longestPath)
+      .map((entry): [string, FileType] => [entry.name, typeOf(entry)]);
+    return { entries: listed, cut };
+  }
+
+  lookAhead(uris: Uri[], signal: AbortSignal) {
+    const paths = uris.map((uri) => this.paths.relative(uri));
+    return this.entries.lookAhead(paths, signal);
+  }
+
+  readTogether(uris: Uri[], limit: number, signal: AbortSignal) {
+    const paths = uris.map((uri) => this.paths.relative(uri));
+    return readTogether(this.connection, paths, limit, signal);
   }
 
   writeFile(

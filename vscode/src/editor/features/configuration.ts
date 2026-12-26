@@ -81,6 +81,7 @@ export function registerConfigurationFiles(
     connectLinked,
     files.onFilesChanged,
   );
+  projects.readHomesWith(folders.home);
 
   const follower: HomeFollower = {
     changeHome({ remote, away, data }) {

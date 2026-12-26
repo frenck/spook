@@ -1,4 +1,5 @@
 import { inputFiles } from "./blueprints/input-files.ts";
+import { definitionPath } from "./blueprints/usage.ts";
 import { dashboardNavigation } from "./dashboard-source/dashboard-index.ts";
 import { findDashboardSource } from "./dashboard-source/dashboard-source.ts";
 import { audit } from "./includes/audit.ts";
@@ -6,10 +7,12 @@ import { inferOwnership } from "./includes/ownership.ts";
 import { includeProblems } from "./includes/problems.ts";
 import type { Shape } from "./includes/shape.ts";
 import {
+  blueprintDomain,
   configuration,
   type ProjectFiles,
   type projectPaths,
   resolvePath,
+  sourceReader,
 } from "./paths.ts";
 import { projectContents } from "./project-contents.ts";
 import type { ParsedFile } from "./project-file.ts";
@@ -83,13 +86,31 @@ export async function project(
     incomplete || scan.limited,
   );
 
+  let readDefinition = files.read;
   const reader = {
     domain,
     async readBlueprint(path: string) {
       if (links.has(configuration) && (await paths.isBlueprint(path)))
-        return files.read(path);
+        return readDefinition(path);
     },
   };
+  if (files.home) {
+    // It gives the blueprints together, and then the files with their inputs.
+    const users = [...parsed].filter(
+      ([path, { blueprints }]) =>
+        blueprints?.items.length || blueprintInputs.files.has(path),
+    );
+    const used = users
+      .flatMap(([path, { blueprints }]) =>
+        (blueprints?.items ?? []).map(
+          (item) => definitionPath({ data: reader, path }, item) ?? "",
+        ),
+      )
+      .filter(blueprintDomain);
+    await files.home.lookAhead(used);
+    readDefinition = sourceReader(files, used.filter(files.home.versionOf));
+    scan.needTexts(users.map(([path]) => path));
+  }
 
   const {
     dashboardThemes,
@@ -105,6 +126,19 @@ export async function project(
     textOf: scan.textOf,
   });
   scan.forgetTexts();
+  readDefinition = files.read;
+
+  // For a search that goes through all of these, in this order.
+  function sourcesOf(paths: string[]) {
+    const read = sourceReader(files, paths);
+    return async (path: string) => {
+      if (
+        links.has(path) ||
+        (dashboards.has(path) && (await entry(path))?.directory === false)
+      )
+        return read(path);
+    };
+  }
 
   const navigation = dashboardNavigation(declarations, (path) =>
     area(path) === "dashboard" && links.has(path)
@@ -156,13 +190,8 @@ export async function project(
         .find((row) => row.path === "/" + id);
       return root ? parsed.get(root.file)?.viewNames : undefined;
     },
-    async readSource(path: string) {
-      if (
-        links.has(path) ||
-        (dashboards.has(path) && (await entry(path))?.directory === false)
-      )
-        return files.read(path);
-    },
+    readSource: (path: string) => sourcesOf([path])(path),
+    sourceReader: sourcesOf,
     dashboardSource: (id: string) => findDashboardSource(files, id),
     isBlueprint: async (path: string) =>
       links.has(configuration) && paths.isBlueprint(path),

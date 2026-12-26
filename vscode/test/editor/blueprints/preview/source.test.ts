@@ -68,10 +68,11 @@ test("managed drafts use the exact file on the home, and nothing when it does no
     capabilities: ["editor.folder"],
     async request(...args: unknown[]) {
       calls.push(args);
-      if (calls.length > 1) return { refused: "closed", why: "outside" };
+      if (calls.length > 1)
+        return { files: [{ refused: "closed", why: "outside" }] };
       const text = "on the home";
       const data = Buffer.from(text).toString("base64");
-      return { marker: "one", size: text.length, data };
+      return { files: [{ marker: "one", size: text.length, data }] };
     },
   });
   const draft: CompletionSource = {
@@ -83,7 +84,7 @@ test("managed drafts use the exact file on the home, and nothing when it does no
   assert.equal(await readDefinition(draft, path), undefined);
   const request = [
     "spook/editor/folder_read",
-    { path: "blueprints/script/author/lights.yaml" },
+    { files: [{ path: "blueprints/script/author/lights.yaml" }] },
   ];
   assert.deepEqual(calls, [request, request]);
 });

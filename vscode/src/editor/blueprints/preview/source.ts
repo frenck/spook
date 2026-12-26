@@ -7,7 +7,7 @@ import { readPart } from "../../configuration-folder/protocol.ts";
 // if VS Code may read those. A blueprint that does not fit in one part is none.
 export function homeBlueprint(remote: Remote) {
   return async (path: string) => {
-    const { bytes, size } = await readPart(remote, path);
+    const { bytes, size } = await readPart(remote, { path });
     if (bytes.length < size) return;
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   };

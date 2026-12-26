@@ -28,7 +28,6 @@ import {
 import { registerSecretCommands } from "./secret-editor.ts";
 import { tagCompletion } from "./tag-completion.ts";
 import {
-  configurationBuffers,
   configurationWatchers,
   remoteConfigurationChanges,
 } from "./watchers.ts";
@@ -49,7 +48,6 @@ export function registerConfiguration(
   const providers = fileProviders(projects, live, options.current);
   const checks = new OpenFileChecks(projects, providers, live);
   const selector = { pattern: "**/*.{yaml,yml}" };
-  const buffers = configurationBuffers((uri) => changed(uri, true));
   const watchers = configurationWatchers({
     pattern: selector.pattern,
     changed,
@@ -129,17 +127,19 @@ export function registerConfiguration(
       if (event.affectsConfiguration("spook.checks")) refresh();
     }),
     workspace.onDidOpenTextDocument((doc) => {
-      if (doc.isDirty) buffers.edit(doc);
+      if (doc.isDirty) changed(doc.uri, true);
       else if (folderOf(doc.uri)) refresh();
       if (folderOf(doc.uri)) void providers.open(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
       checks.close(doc);
       providers.remove(doc);
-      buffers.close(doc);
+      // Its text can differ from the file, also without an edit: the file changed
+      // and VS Code did not show that yet.
+      changed(doc.uri, true);
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
-      if (contentChanges.length) buffers.edit(document);
+      if (contentChanges.length) changed(document.uri, true);
     }),
     fileDefinitions(selector, projects, options.live),
     fileHovers(selector, projects, checks),

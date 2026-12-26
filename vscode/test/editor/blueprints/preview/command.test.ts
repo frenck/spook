@@ -81,11 +81,8 @@ test("a managed draft previews a blueprint of its home and clears it on a home s
     capabilities: ["editor.folder"],
     async request(...args: unknown[]) {
       requests.push(args);
-      return {
-        marker: "one",
-        size: definition.length,
-        data: Buffer.from(definition).toString("base64"),
-      };
+      const data = Buffer.from(definition).toString("base64");
+      return { files: [{ marker: "one", size: definition.length, data }] };
     },
   });
   const { run, read, clear, warnings, opened } = host({
@@ -96,7 +93,7 @@ test("a managed draft previews a blueprint of its home and clears it on a home s
   assert.deepEqual(requests, [
     [
       "spook/editor/folder_read",
-      { path: "blueprints/automation/author/test.yaml" },
+      { files: [{ path: "blueprints/automation/author/test.yaml" }] },
     ],
   ]);
   assert.deepEqual(warnings, []);

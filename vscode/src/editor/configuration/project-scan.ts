@@ -1,4 +1,5 @@
 import { t } from "../../i18n.ts";
+import { readAtOnce } from "../configuration-folder/protocol.ts";
 import { type ProjectFiles, projectPaths, resolvePath } from "./paths.ts";
 import { indexFile, type ParsedFile } from "./project-file.ts";
 import { type Place, placeOf } from "./project-owners.ts";
@@ -6,8 +7,13 @@ import type { Include } from "./tags.ts";
 
 export type Link = Include & { targets: string[]; problem?: string };
 
+const samePlace = (one: Place, other: Place) =>
+  one.domain === other.domain &&
+  one.area === other.area &&
+  one.named === other.named;
+
 // Reads files and everything they include, up to a limit. What is in `parsed`
-// already is not read again.
+// already, and did not change, is not read again.
 export function projectScan(
   files: ProjectFiles,
   parsed: Map<string, ParsedFile>,
@@ -26,7 +32,7 @@ export function projectScan(
       return;
     }
     const target = await entry(path);
-    if (limited || paths.limited) return;
+    if (limited || paths.missesFolders) return;
     if (!target) {
       link.problem = link.directory
         ? t(
@@ -47,6 +53,38 @@ export function projectScan(
     } else link.problem = t("Spook only follows YAML files.");
   }
 
+  // On a disk, a file that changed is not in `parsed` any more. A home says in
+  // its listing which version it has.
+  function known(path: string, place: Place) {
+    const file = parsed.get(path);
+    if (!files.home || !file) return file;
+    if (file.version && file.version === files.home.versionOf(path))
+      return samePlace(file, place) ? file : undefined;
+  }
+
+  // One reader for the whole scan, so a home gives every file once.
+  const wanted = new Set<string>();
+  let readHome = files.home?.readerOf(wanted);
+  const readFile = async (path: string) =>
+    readHome?.(path) ?? { text: await files.read(path), version: undefined };
+
+  function want(paths: string[], place: Place) {
+    for (const path of paths)
+      if (!links.has(path) && !known(path, place)) wanted.add(path);
+  }
+
+  // The files that these includes name one by one.
+  async function wantNamed(source: string, includes: Link[]) {
+    const named = includes
+      .filter(({ directory }) => !directory)
+      .map((link) => ({ link, path: resolvePath(source, link.path) ?? "" }));
+    await files.home?.lookAhead(named.map(({ path }) => path));
+    // Without a version its folder is not listed yet, or the file is not there.
+    for (const { link, path } of named)
+      if (/\.ya?ml$/i.test(path) && files.home?.versionOf(path))
+        want([path], placeOf(link));
+  }
+
   // Only keep fresh buffers until this scan has resolved every owner.
   const buffers = new Map<string, string>();
   const active = new Set<string>();
@@ -56,17 +94,19 @@ export function projectScan(
       limited = true;
       return;
     }
-    let file = parsed.get(path);
+    let file = known(path, place);
     if (!file) {
-      const text = await files.read(path);
+      const { text, version } = await readFile(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
         return;
       }
       buffers.set(path, text);
-      file = indexFile(path, text, place, files.open?.(path));
-      parsed.set(path, file);
+      file = { ...indexFile(path, text, place, files.open?.(path)), version };
     }
+    // In the order of the walk, also when it was known before.
+    parsed.delete(path);
+    parsed.set(path, file);
     characters += file.length;
     if (characters > 4_000_000) {
       limited = true;
@@ -75,8 +115,10 @@ export function projectScan(
     const refs: Link[] = file.includes.map((ref) => ({ ...ref, targets: [] }));
     links.set(path, refs);
     active.add(path);
-    for (const link of refs) {
-      if (limited || paths.limited) break;
+    for (const [index, link] of refs.entries()) {
+      if (limited || paths.missesFolders) break;
+      if (files.home && index % readAtOnce === 0)
+        await wantNamed(path, refs.slice(index, index + readAtOnce));
       try {
         await resolve(path, link);
         edges += Math.max(1, link.targets.length);
@@ -84,11 +126,10 @@ export function projectScan(
           limited = true;
           break;
         }
-        for (const [i, target] of link.targets.entries()) {
-          // Only overlap I/O. Visit in order so cycles, budgets and ownership
-          // remain independent of the order in which the requests finish.
-          if (!parsed.has(target) && links.size < 512)
-            files.prefetch?.(link.targets, i);
+        if (files.home) want(link.targets, placeOf(link));
+        // Visit in order so cycles, budgets and ownership remain independent of
+        // how many files come in one answer.
+        for (const target of link.targets) {
           if (active.has(target)) {
             link.problem = t("Circular include through {0}.", target);
           } else {
@@ -99,7 +140,7 @@ export function projectScan(
               link.problem = t("Could not read {0}.", target);
             }
           }
-          if (limited || paths.limited) break;
+          if (limited || paths.missesFolders) break;
         }
       } catch {
         link.problem = t("Could not read the included YAML.");
@@ -110,7 +151,16 @@ export function projectScan(
 
   // Undefined when the file cannot be read, and then the project is incomplete.
   async function textOf(path: string) {
-    return buffers.get(path) ?? files.read(path).catch(() => undefined);
+    if (buffers.has(path)) return buffers.get(path);
+    const file = await readFile(path).catch(() => undefined);
+    if (!file || file.version === parsed.get(path)?.version) return file?.text;
+    files.home?.changed();
+  }
+
+  // A home gives these together, once the text of one is needed.
+  function needTexts(paths: string[]) {
+    wanted.clear();
+    for (const path of paths) if (!buffers.has(path)) wanted.add(path);
   }
 
   // A cached child may have a new owner after just its parent changed.
@@ -119,18 +169,20 @@ export function projectScan(
     let file = parsed.get(path);
     const refs = links.get(path);
     if (!file || !refs) return;
-    if (
-      file.domain !== place.domain ||
-      file.area !== place.area ||
-      file.named !== place.named
-    ) {
+    if (!samePlace(file, place)) {
+      // What else its parent includes mostly gets another place too.
+      if (files.home && !wanted.has(path))
+        for (const refs of links.values()) {
+          const siblings = refs.flatMap(({ targets }) => targets);
+          if (siblings.includes(path)) needTexts(siblings);
+        }
       const text = await textOf(path);
       if (text === undefined || text.length !== file.length) {
         limited = true;
         parsed.delete(path);
         return;
       }
-      file = indexFile(path, text, place, files.open?.(path));
+      file = { ...file, ...indexFile(path, text, place, files.open?.(path)) };
       // The text may change on disk between collecting edges and reindexing.
       if (
         file.includes.length !== refs.length ||
@@ -160,10 +212,14 @@ export function projectScan(
     read,
     reindex,
     textOf,
+    needTexts,
     stop() {
       limited = true;
     },
-    forgetTexts: () => buffers.clear(),
+    forgetTexts() {
+      buffers.clear();
+      readHome = undefined;
+    },
     get limited() {
       return limited || paths.limited;
     },

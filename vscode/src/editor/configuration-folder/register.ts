@@ -21,6 +21,7 @@ import type { Remote } from "../../connection/session.ts";
 import { setContext } from "../../context-key.ts";
 import { locale, t, withoutLinks } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
+import type { HomeFolder } from "../configuration/workspace.ts";
 import {
   configurationHome,
   configurationRoot,
@@ -387,6 +388,16 @@ export function registerConfigurationFolders(
         return;
       return Uri.joinPath(configurationRoot(context, remote), path);
     },
+
+    // For what reads a whole configuration.
+    home: {
+      list: async (uri) => at(uri).list(uri),
+      known: (uri) => folderAt(uri)?.known(uri),
+      // They are of the same home.
+      lookAhead: async (uris, signal) => at(uris[0]).lookAhead(uris, signal),
+      read: async (uris, limit, signal) =>
+        at(uris[0]).readTogether(uris, limit, signal),
+    } satisfies HomeFolder,
 
     // Disconnect keeps unsaved text for the next sign-in, also of a home that
     // is not connected now.

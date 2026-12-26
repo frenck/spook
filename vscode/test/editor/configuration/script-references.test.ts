@@ -139,10 +139,10 @@ test("ambiguous definitions and cancelled reads yield no references", async () =
   );
   const project = (await fixture(root, files)).data;
   let active = true;
-  const read = project.readSource;
-  project.readSource = async (file) => {
+  const { readSource } = project;
+  project.sourceReader = () => async (file) => {
     active = false;
-    return read(file);
+    return readSource(file);
   };
   assert.equal(
     await scriptFieldReferences(
@@ -344,7 +344,7 @@ test("script callers overlap four reads, preserve order and stop on cancellation
   let count = 0;
   let current = true;
   let cancel = false;
-  data.readSource = async (file) => {
+  data.sourceReader = () => async (file) => {
     count++;
     peak = Math.max(peak, ++active);
     await setImmediate();

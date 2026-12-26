@@ -151,8 +151,8 @@ test("reads a file of many parts as one, and never two halves of two versions", 
 
   // The log grows between the first part and the second.
   let grows = true;
-  server.state.before = (command, { offset }) => {
-    if (command !== "read" || !offset || !grows) return;
+  server.state.before = (command, { files }) => {
+    if (command !== "read" || !files[0].offset || !grows) return;
     grows = false;
     server.put("home-assistant.log", large.replaceAll("x", "y"));
   };

@@ -37,9 +37,12 @@ def listing(*paths: str) -> dict[str, Any]:
     }
 
 
-def reading(path: str) -> dict[str, Any]:
-    """Ask for a file."""
-    return {"type": "spook/editor/folder_read", "path": path}
+def reading(*paths: str, **part: Any) -> dict[str, Any]:
+    """Ask for files, or for this part of them."""
+    return {
+        "type": "spook/editor/folder_read",
+        "files": [{"path": path, **part} for path in paths],
+    }
 
 
 def writing(path: str, text: str, expected: dict[str, Any]) -> dict[str, Any]:

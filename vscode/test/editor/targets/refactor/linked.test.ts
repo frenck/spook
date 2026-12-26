@@ -167,7 +167,7 @@ test("refactor overlaps reads while checking ownership and budgets in order", as
   assert.ok(project);
   let pending = 0;
   let peak = 0;
-  project.data.readSource = async (path) => {
+  project.data.sourceReader = () => async (path) => {
     peak = Math.max(peak, ++pending);
     await setImmediate();
     if (path === "configuration.yaml") await setImmediate();

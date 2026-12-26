@@ -1,5 +1,5 @@
-// Keep the same four-read bound as include traversal. Only overlap I/O:
-// apply results and character budgets in source order, even after failures.
+// At most four reads at a time. Only overlap I/O: apply results and character
+// budgets in source order, even after failures.
 export async function* readSources<T>(
   items: readonly T[],
   read: (item: T) => Promise<string | undefined>,

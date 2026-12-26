@@ -183,6 +183,25 @@ test("limit a very large include directory", async () => {
   });
   assert.equal(result.limited, true);
   assert.ok(result.links.get(configuration)![0].targets.length <= 512);
+  // With the configuration itself. What fits is there, also when it is cut.
+  assert.equal(result.links.size, 512);
+});
+
+test("a directory that is cut says nothing about the next include", async () => {
+  const names = Array.from({ length: 513 }, (_, i) => String(i + 100));
+  const data = await fixture({
+    [configuration]: "script: !include_dir_named scripts",
+    ...Object.fromEntries(names.map((name) => [`scripts/${name}.yaml`, ""])),
+    "scripts/100.yaml": "sequence: !include_dir_list ../extras",
+    "extras/sub/more.yaml": "",
+  });
+  assert.equal(data.limited, true);
+  assert.deepEqual([...data.links.keys()].slice(0, 4), [
+    configuration,
+    "scripts/100.yaml",
+    "extras/sub/more.yaml",
+    "scripts/101.yaml",
+  ]);
 });
 
 test("one unreadable file does not disable the rest of a package directory", async () => {

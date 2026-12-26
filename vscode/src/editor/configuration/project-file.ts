@@ -25,6 +25,8 @@ export type ParsedFile = {
   // Every script its text names, and whether a template can import a macro.
   scriptNames: ReadonlySet<string>;
   macros: boolean;
+  // Which version a home gave.
+  version?: string;
 } & Place &
   ReturnType<typeof readTags> &
   ReturnType<typeof configurationIndex>;

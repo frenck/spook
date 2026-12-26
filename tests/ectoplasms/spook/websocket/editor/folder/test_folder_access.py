@@ -154,7 +154,8 @@ async def test_no_path(client: MockHAClientWebSocket, home: Path, path: str) -> 
     ):
         response = await ask(client, command)
         if path:
-            assert response["result"] == {"refused": "name"}
+            result = response["result"]
+            assert result.get("files", [result]) == [{"refused": "name"}]
         else:
             assert response["error"]["code"] == "invalid_format"
     assert everything(home) == before
@@ -172,8 +173,7 @@ async def test_recorder_elsewhere(
     hass.data["zha"] = SimpleNamespace(yaml_config={"database_path": "zha/network.db"})
     for path, why in (("data/house.db", "database"), ("zha/network.db", "keys")):
         assert (await ask(client, reading(path)))["result"] == {
-            "refused": "closed",
-            "why": why,
+            "files": [{"refused": "closed", "why": why}]
         }
         folder = path.split("/", maxsplit=1)[0]
         marker = marker_of_folder((home / folder).stat())
@@ -182,7 +182,8 @@ async def test_recorder_elsewhere(
 
     for url in ("mysql://me:secret@database/house", "nonsense", "sqlite://"):
         hass.data[DATA_INSTANCE].db_url = url
-        assert "data" in (await ask(client, reading("data/house.db")))["result"]
+        [answer] = (await ask(client, reading("data/house.db")))["result"]["files"]
+        assert "data" in answer
     del hass.data["zha"]
 
 

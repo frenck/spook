@@ -2,7 +2,12 @@ import {
   phraseDeclarations,
   type VocabularyFile,
 } from "./authoring/phrases.ts";
-import { type ProjectFiles, projectPaths, resolvePath } from "./paths.ts";
+import {
+  type ProjectFiles,
+  projectPaths,
+  resolvePath,
+  sourceReader,
+} from "./paths.ts";
 
 type SentenceFiles = { files: VocabularyFile[]; limited: boolean };
 
@@ -27,9 +32,9 @@ export function sentenceIndex(
     }
     const siblings = candidates.filter((path) => area(path) === "sentences");
     const cache = new Map<string, Promise<VocabularyFile | undefined>>();
-    async function read(path: string) {
+    async function read(path: string, readFile: ProjectFiles["read"]) {
       try {
-        const text = await files.read(path);
+        const text = await readFile(path);
         remaining -= text.length;
         if (text.length > 1_000_000 || remaining < 0) {
           limited = true;
@@ -43,13 +48,17 @@ export function sentenceIndex(
     return async (current: string) => {
       const results: VocabularyFile[] = [];
       if (!siblings.includes(current)) return { files: results, limited: true };
+      const unread = siblings.filter(
+        (path) => path !== current && !cache.has(path),
+      );
+      const readFile = sourceReader(files, unread);
       let visited = 0;
       for (const path of siblings) {
         if (path === current) continue;
         if (++visited > sentenceLimit) break;
         if (!cache.has(path)) {
           if (remaining < 0) continue;
-          cache.set(path, read(path));
+          cache.set(path, read(path, readFile));
         }
         const file = await cache.get(path);
         if (file) results.push(file);

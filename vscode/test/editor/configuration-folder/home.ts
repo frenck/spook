@@ -158,6 +158,18 @@ export function fakeHome(
     return { marker: marker(path), changed, size, hash: sha(data) };
   }
 
+  function read({ path, offset = 0, marker: known }: Request) {
+    if (closedAt(path)) return no("closed", closedAt(path));
+    const file = files.get(path);
+    if (!file) return no(folders.has(path) ? "not_a_file" : "missing");
+    if (known && known !== marker(path)) return no("changed");
+    return {
+      marker: marker(path),
+      size: file.data.length,
+      data: file.data.subarray(offset, offset + part).toString("base64"),
+    };
+  }
+
   const answers: Record<string, (fields: Request) => unknown> = {
     list({ folders: asked }) {
       let lookedAt = 0;
@@ -183,15 +195,18 @@ export function fakeHome(
         },
       };
     },
-    read({ path, offset = 0, marker: known }) {
-      if (closedAt(path)) return no("closed", closedAt(path));
-      const file = files.get(path);
-      if (!file) return no(folders.has(path) ? "not_a_file" : "missing");
-      if (known && known !== marker(path)) return no("changed");
+    read({ files: asked }) {
+      if (!asked.length || asked.length > 100)
+        throw new Error("The home reads up to a hundred files at once");
+      let length = 0;
       return {
-        marker: marker(path),
-        size: file.data.length,
-        data: file.data.subarray(offset, offset + part).toString("base64"),
+        files: asked.map((file: Request) => {
+          if (length >= part) return no("busy");
+          const answer = read(file);
+          if ("data" in answer)
+            length += Buffer.from(answer.data, "base64").length;
+          return answer;
+        }),
       };
     },
     write: ({ path, data, expected }) =>
