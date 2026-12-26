@@ -6,14 +6,14 @@
   "name": "Shepherd",
   "device": "Shepherd app",
   "reviewed": {
-    "ref": "v3.5.1",
-    "manifest_sha256": "403822c7f9fcea88f93f4d320747dc9ca995cf16e589975f15a882baeca61e3e",
+    "ref": "v4.1.0",
+    "manifest_sha256": "bc10f179298d1d0becbe580a6e5ea65bd5cb1fb2564a7825706877b6260246df",
     "config_flow_sha256": "78a40490b233635037ec486b7e756590f3bac540cea5807183a15449a9c83b3b",
-    "date": "2026-12-22",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "config_flow.py:73-84 opens its setup for every z2m_tracker message, and only takes the address from one whose slug ends in _z2m_tracker (tracker.py:105-111). The app announces on start, installed integration or not: lines 340 to 357 of its z2m_tracker/app/ha.py, called from lines 3924 to 3928 of z2m_tracker/app/main.py",
+    "evidence": "config_flow.py:73-84 opens its setup for every z2m_tracker message, and only takes the address from one whose slug ends in _z2m_tracker (tracker.py:106-112). The app announces on start, installed integration or not: lines 340 to 357 of its z2m_tracker/app/ha.py, called from lines 926 to 930 of z2m_tracker/app/main.py",
     "other_files_sha256": {
-      "tracker.py": "f61e472ec55f48690d86c645f5f5721f289382ce57ba26a3d315d74a6f685fe8"
+      "tracker.py": "920af622d73abf533edc59ade1ffd4cb41c9097848fe7c26fd04cee6b7e42948"
     }
   },
   "rules": [
@@ -29,7 +29,7 @@
         }
       ],
       "class": "b",
-      "evidence": "Stricter than config_flow.py:73-84 on purpose: only the app tracker.py:105-111 trusts, so a card never comes from another app using the name"
+      "evidence": "Stricter than config_flow.py:73-84 on purpose: only the app tracker.py:106-112 trusts, so a card never comes from another app using the name"
     }
   ]
 }

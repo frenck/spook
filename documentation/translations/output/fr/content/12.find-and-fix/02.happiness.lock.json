@@ -252,8 +252,8 @@
     },
     {
       "id": "configuration",
-      "hash": "d7b9df231e87b07d",
-      "source": "c32716cfa56fe285",
+      "hash": "2699100e0ad6db46",
+      "source": "191e12040c2c5f5b",
       "glossary": {
         "Automations and scripts": "Automatisations et scripts",
         "Dashboards": "Tableaux de bord",
@@ -288,7 +288,7 @@
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "reliable",
@@ -300,7 +300,7 @@
         "integration": "intégration",
         "repair": "correction"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -325,7 +325,7 @@
         "cover": "ouverture",
         "restart": "redémarrer"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -361,12 +361,13 @@
     },
     {
       "id": "check-states",
-      "hash": "ffbaca1b2a2fa00f",
+      "hash": "d5986b03e4be9988",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "Corrections",
         "Checks": "Vérifications",
         "Home": "Accueil",
+        "Left out": "Laissées de côté",
         "What I skip": "Ce que j'écarte",
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -380,7 +381,7 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -423,14 +424,17 @@
     },
     {
       "id": "model-versions",
-      "hash": "15cd9707078de141",
-      "source": "ee33cd7ef31db330",
+      "hash": "609056a3e2c33d8a",
+      "source": "a994abf13edf616d",
       "glossary": {
+        "automation": "automatisation",
         "repair": "correction",
+        "scene": "scène",
+        "script": "script",
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     }
   ]
 }

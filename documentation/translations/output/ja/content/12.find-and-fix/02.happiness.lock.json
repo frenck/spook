@@ -239,8 +239,8 @@
     },
     {
       "id": "configuration",
-      "hash": "a3851824ea7731c3",
-      "source": "c32716cfa56fe285",
+      "hash": "11c0040b728e0dbd",
+      "source": "191e12040c2c5f5b",
       "glossary": {
         "Automations and scripts": "オートメーションとスクリプト",
         "Dashboards": "ダッシュボード",
@@ -277,7 +277,7 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "reliable",
@@ -289,7 +289,7 @@
         "integration": "統合",
         "repair": "修復"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -314,7 +314,7 @@
         "cover": "カバー",
         "restart": "再起動"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -349,12 +349,13 @@
     },
     {
       "id": "check-states",
-      "hash": "599d4214ea1d83d5",
+      "hash": "ed89c85095c8b3b7",
       "source": "d008c2d30395ec3f",
       "glossary": {
         "Repairs": "修復",
         "Checks": "チェック",
         "Home": "ホーム",
+        "Left out": "除外",
         "What I skip": "スキップするもの",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -367,7 +368,7 @@
         "state": "状態",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {
@@ -407,13 +408,16 @@
     },
     {
       "id": "model-versions",
-      "hash": "5cbc163a733be417",
-      "source": "ee33cd7ef31db330",
+      "hash": "bded1387565481d9",
+      "source": "a994abf13edf616d",
       "glossary": {
-        "repair": "修復"
+        "automation": "オートメーション",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     }
   ]
 }

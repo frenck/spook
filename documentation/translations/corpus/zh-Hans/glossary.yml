@@ -109,6 +109,15 @@ terms:
   try this action: 试试这个动作
 
 labels:
+  Left out:
+    translation: "已排除"
+    reason: The heading of what you skipped or switched off, in a lens on Spook's Happiness page. Spook's string config_panel.happiness.lenses.groups.left_out; the generated glossary is older than it.
+  Switch check off:
+    translation: "关闭这项检查"
+    reason: The button on a check on Spook's Happiness page. Spook's string config_panel.happiness.switch.off; the generated glossary is older than it.
+  Switch check on:
+    translation: "开启这项检查"
+    reason: The button on a check that is off, on Spook's Happiness page. Spook's string config_panel.happiness.switch.on; the generated glossary is older than it.
   Learn more:
     translation: 了解更多信息
     reason: The button on a repair in the repairs dashboard, ui.panel.config.repairs.dialog.learn in the frontend. The generated glossary does not have it yet.

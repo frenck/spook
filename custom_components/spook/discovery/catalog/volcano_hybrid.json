@@ -6,15 +6,15 @@
   "name": "Storz & Bickel",
   "device": "Storz & Bickel Volcano Hybrid, Venty or Veazy vaporizer",
   "reviewed": {
-    "ref": "1.2.0",
+    "ref": "1.2.1",
     "manifest_sha256": "8a14b2461e9df062078f251b4381d7ac56760e7f6b7b447869c996ac2f1dceff",
     "config_flow_sha256": "5fd8c6a06b4f4d633930067a788566db3457b84a33952df0a4ee55445314f5d8",
     "other_files_sha256": {
-      "volcano_ble/const.py": "bba150ae77fc81027a2b98da7a536f3d052fe1dab16a8ab4728604040844bcef"
+      "volcano_ble/const.py": "ed1d5147cde46c277b3ef4fdbc183b999dab26f67aec0ca2fcdc8b65059e16c2"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:4-27 matches Storz & Bickel names and services. config_flow.py:150-163 aborts what volcano_ble/const.py:138-163 does not place in a family, then shows the confirm form (165-186)"
+    "evidence": "manifest.json:4-27 matches Storz & Bickel names and services. config_flow.py:150-163 aborts what volcano_ble/const.py:137-162 does not place in a family, then shows the confirm form (165-186)"
   },
   "rules": [
     {
@@ -24,7 +24,7 @@
         "local_name": "S&B VOLCANO H*"
       },
       "class": "a",
-      "evidence": "manifest.json:5-8, narrowed to upstream's own test: company ID 1736 (Storz & Bickel GmbH & Co. KG in the Bluetooth SIG list) with VOLCANO H in the name (volcano_ble/const.py:150-154). Upstream's VOLCANO_BLE_SPEC.md gives S&B VOLCANO H 123456"
+      "evidence": "manifest.json:5-8, narrowed to upstream's own test: company ID 1736 (Storz & Bickel GmbH & Co. KG in the Bluetooth SIG list) with VOLCANO H in the name (volcano_ble/const.py:149-153). Upstream's VOLCANO_BLE_SPEC.md gives S&B VOLCANO H 123456"
     },
     {
       "protocol": "bluetooth",
@@ -32,7 +32,7 @@
         "local_name": "S&B VY*"
       },
       "class": "a",
-      "evidence": "manifest.json:9-11. A Venty: upstream takes any name with S&B VY in it (volcano_ble/const.py:155-156), the text the vendor app tells the model by (upstream's VENTY_BLE_SPEC.md)"
+      "evidence": "manifest.json:9-11. A Venty: upstream takes any name with S&B VY in it (volcano_ble/const.py:154-155), the text the vendor app tells the model by (upstream's VENTY_BLE_SPEC.md)"
     },
     {
       "protocol": "bluetooth",
@@ -40,7 +40,7 @@
         "local_name": "S&B VZ*"
       },
       "class": "a",
-      "evidence": "manifest.json:12-14. A Veazy, the same way (volcano_ble/const.py:157-158)"
+      "evidence": "manifest.json:12-14. A Veazy, the same way (volcano_ble/const.py:156-157)"
     }
   ],
   "left_out": [

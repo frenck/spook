@@ -116,6 +116,9 @@ terms:
   try this action: prova questa azione
 
 labels:
+  Left out:
+    translation: "Lasciati fuori"
+    reason: The heading of what you skipped or switched off, in a lens on Spook's Happiness page. Spook's string config_panel.happiness.lenses.groups.left_out; the generated glossary is older than it.
   Learn more:
     translation: Ulteriori informazioni
     reason: The button on a repair in the repairs dashboard, ui.panel.config.repairs.dialog.learn in the frontend. The generated glossary does not have it yet.

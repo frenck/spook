@@ -56,6 +56,9 @@ terms:
   user: gebruiker
 
 labels:
+  Left out:
+    translation: "Buiten gelaten"
+    reason: The heading of what you skipped or switched off, in a lens on Spook's Happiness page. Spook's string config_panel.happiness.lenses.groups.left_out; the generated glossary is older than it.
   Learn more:
     translation: Meer informatie
     reason: The button on a repair in the repairs dashboard, ui.panel.config.repairs.dialog.learn in the frontend. The generated glossary does not have it yet.

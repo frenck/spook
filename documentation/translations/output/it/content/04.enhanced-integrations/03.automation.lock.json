@@ -586,6 +586,45 @@
       "date": "2026-12-12"
     },
     {
+      "id": "parts-that-can-never-work",
+      "hash": "92bed7cd98adc649",
+      "source": "3f0179f2a3c4ecda",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "no response": "nessuna risposta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "settings-that-do-nothing",
+      "hash": "217ed4b746377e91",
+      "source": "caa249788d33540c",
+      "glossary": {
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-26"
+    },
+    {
       "id": "unknown-template-functions",
       "hash": "48c77b1e323be22c",
       "source": "a2813b4143538b1f",
@@ -627,7 +666,7 @@
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-26"
     },
     {

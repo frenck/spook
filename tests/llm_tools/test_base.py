@@ -2435,6 +2435,11 @@ async def test_find_usages_in_groups(
     }
 
 
+# Repairs that carry checks of the linter. A draft gets the linter itself,
+# with the same checks, so these would say everything twice.
+_LINTED_REPAIRS = ("parts_that_cannot_work", "settings_that_do_nothing")
+
+
 @pytest.mark.parametrize("domain", ["automation", "script"])
 def test_drafts_are_checked_by_every_automation_and_script_repair(domain: str) -> None:
     """Test a new automation or script repair is not left out of draft checks.
@@ -2444,7 +2449,9 @@ def test_drafts_are_checked_by_every_automation_and_script_repair(domain: str) -
     """
     repairs_path = SPOOK_ROOT / "ectoplasms" / domain / "repairs"
     on_disk = {
-        path.stem for path in repairs_path.glob("*.py") if path.stem != "__init__"
+        path.stem
+        for path in repairs_path.glob("*.py")
+        if path.stem not in ("__init__", *_LINTED_REPAIRS)
     }
 
     listed = {
