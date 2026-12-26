@@ -21,8 +21,6 @@ and this can go.
 from __future__ import annotations
 
 import copy
-from difflib import SequenceMatcher
-import json
 from typing import TYPE_CHECKING, Any, Final, cast
 
 import probatio
@@ -225,48 +223,59 @@ def takes_list(key: str) -> bool:
     return key in EnergyManager.default_preferences()
 
 
-def _sameness(item: Mapping[str, Any]) -> str:
-    """Return what tells which item is which, for lining them up.
+def _meters(item: Mapping[str, Any]) -> set[str]:
+    """Return the meters of energy an item names."""
+    return {
+        value
+        for key, value in item.items()
+        if (key == "stat_consumption" or key.startswith("stat_energy_"))
+        and isinstance(value, str)
+    }
 
-    A device is the meter of its consumption, a source its type and its
-    meters of energy. Its name, its prices or its power sensor can change,
-    and it is still the same one.
+
+def _is_same(old: Mapping[str, Any], new: Mapping[str, Any]) -> bool:
+    """Return whether a new item is an old one, changed or not.
+
+    A device is the meter of its consumption. A source is its type and any
+    meter of energy it kept: a grid connection that lost its meter of what
+    goes out, or a battery one of its directions, is still the same one.
     """
-    if "stat_consumption" in item:
-        return str(item["stat_consumption"])
-    return json.dumps(
-        {
-            key: value
-            for key, value in item.items()
-            if key in ("resource", "type") or key.startswith("stat_energy_")
-        },
-        sort_keys=True,
-        default=str,
-    )
+    if "stat_consumption" in old or "stat_consumption" in new:
+        return old.get("stat_consumption") == new.get("stat_consumption")
+    if (old.get("resource"), old.get("type")) != (new.get("resource"), new.get("type")):
+        return False
+    return bool(_meters(old) & _meters(new)) or not (_meters(old) or _meters(new))
 
 
 def _placed(
-    places: list[int],
+    old: list[tuple[int, dict[str, Any]]],
     replacements: list[dict[str, Any]],
-    opcodes: list[tuple[str, int, int, int, int]],
 ) -> tuple[dict[int, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Return what goes in each place of a replaced item, and what goes last.
 
-    New ones that line up with no replaced item wait for the next place, and
-    go in before what goes there.
+    Lined up in order: each new item is the first old one after the last
+    match that it is the same as. Old ones skipped on the way went. A new one
+    that is none of them waits for the next match, and goes in before it.
     """
-    instead: dict[int, list[dict[str, Any]]] = {}
+    instead: dict[int, list[dict[str, Any]]] = {place: [] for place, _item in old}
     waiting: list[dict[str, Any]] = []
-    for _tag, old_start, old_end, new_start, new_end in opcodes:
-        new = [*waiting, *replacements[new_start:new_end]]
-        if not (old_places := places[old_start:old_end]):
-            waiting = new
+    start = 0
+    for item in replacements:
+        match = next(
+            (
+                index
+                for index in range(start, len(old))
+                if _is_same(old[index][1], item)
+            ),
+            None,
+        )
+        if match is None:
+            waiting.append(item)
             continue
 
+        instead[old[match][0]] = [*waiting, item]
         waiting = []
-        for offset, place in enumerate(old_places):
-            instead[place] = new[offset : offset + 1]
-        instead[old_places[-1]] += new[len(old_places) :]
+        start = match + 1
     return instead, waiting
 
 
@@ -283,14 +292,8 @@ def _in_place_of(
     at the very end when none did, the way a new one is added. The rest stay
     as they are, where they are.
     """
-    places = [index for index, item in enumerate(current) if replaced(item)]
-    matcher = SequenceMatcher(
-        None,
-        [_sameness(current[place]) for place in places],
-        [_sameness(item) for item in replacements],
-        autojunk=False,
-    )
-    instead, last = _placed(places, replacements, matcher.get_opcodes())
+    old = [(index, item) for index, item in enumerate(current) if replaced(item)]
+    instead, last = _placed(old, replacements)
     return [
         *(
             kept

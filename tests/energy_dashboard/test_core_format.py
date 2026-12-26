@@ -490,3 +490,60 @@ async def test_the_repair_takes_out_only_what_is_unknown(
     for key, value in held_before.items():
         if key not in ("sources", "devices", "energy_sources", "device_consumption"):
             assert manager.data[key] == value
+
+
+@by_resource
+async def test_a_source_that_lost_a_meter_stays_where_it_was(
+    hass: HomeAssistant,
+) -> None:
+    """Test a grid connection without its export is still the same one.
+
+    The gas source before it went in the same save. The grid connection stays
+    after the source the lists have no place for, where it was.
+    """
+    grid = _BY_RESOURCE["sources"][0]
+    hydrogen = _BY_RESOURCE["sources"][1]
+    gas = _BY_RESOURCE["sources"][5]
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "sources": [gas, hydrogen, grid]})
+
+    (_gas, changed) = energy_lists(manager)["energy_sources"]
+    changed.update(stat_energy_to=None, number_energy_price_export=None)
+    await async_save_energy(manager, {"energy_sources": [changed]})
+
+    assert manager.data is not None
+    assert manager.data["sources"] == [
+        hydrogen,
+        {**grid, "stat_energy_to": None, "number_energy_price_export": None},
+    ]
+
+
+@by_resource
+async def test_a_device_put_first_moves_no_device_that_stayed(
+    hass: HomeAssistant,
+) -> None:
+    """Test a new device put before the others leaves them where they were."""
+    first = {"resource": "electricity", "stat_consumption": "sensor.first"}
+    shower = {"resource": "water", "stat_consumption": "sensor.shower"}
+    second = {"resource": "electricity", "stat_consumption": "sensor.second"}
+    manager = await async_get_manager(hass)
+    _hold(manager, {**_BY_RESOURCE, "devices": [first, shower, second]})
+
+    await async_save_energy(
+        manager,
+        {
+            "device_consumption": [
+                {"stat_consumption": "sensor.new"},
+                {"stat_consumption": "sensor.first"},
+                {"stat_consumption": "sensor.second"},
+            ]
+        },
+    )
+
+    assert manager.data is not None
+    assert manager.data["devices"] == [
+        {"resource": "electricity", "stat_consumption": "sensor.new"},
+        first,
+        shower,
+        second,
+    ]
