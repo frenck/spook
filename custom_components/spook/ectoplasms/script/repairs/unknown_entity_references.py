@@ -61,6 +61,7 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
     entity_label = "script"
     reference_label = "entities"
     references_are_entities = True
+    tells_renamed_since_load = True
     edit_url_pattern = "/config/script/edit/{unique_id}"
 
     _known_entity_ids: set[str]

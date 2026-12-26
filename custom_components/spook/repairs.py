@@ -101,6 +101,7 @@ from .issues.exclusions import (
 from .issues.state_change_wakes import async_listen_entity_added_or_removed
 from .recorder_database.questions import RecorderDidNotAnswer
 from .recorder_database.statistics_sources import async_settled_orphaned_statistic_ids
+from .references.action_extraction import async_renamed_since_load
 from .references.attribute_checking import (
     NAMES_THE_STATE_HINT,
     async_note_attributes,
@@ -136,6 +137,7 @@ from .references.extraction import (
     config_to_judge,
     extract_attribute_references_from_config,
     extract_state_references_from_config,
+    names_given_to_templates,
 )
 from .references.registry_usage import (
     async_empty_floors,
@@ -157,7 +159,14 @@ from .ui_helpers.sources import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sized
+    from collections.abc import (
+        AsyncIterator,
+        Awaitable,
+        Callable,
+        Iterable,
+        Mapping,
+        Sized,
+    )
     from datetime import datetime
     from types import ModuleType
 
@@ -1421,6 +1430,15 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     #: (deleted on/by, or a likely rename). Only set on entity repairs.
     references_are_entities: bool = False
 
+    #: Whether the entities can be ones a device step names by registry ID,
+    #: renamed since Home Assistant loaded it. Those need another load, not
+    #: another entity, and an issue about nothing else is worded that way, in
+    #: the repair's own translation key with ``_renamed`` behind it.
+    tells_renamed_since_load: bool = False
+
+    #: Reads which entities a configuration names. For `tells_renamed_since_load`.
+    _async_named_in: Callable[[dict[str, Any], frozenset[str]], Awaitable[set[str]]]
+
     #: The Home Assistant version in which what is reported stops working,
     #: for references that still work today. Home Assistant shows it with
     #: the issue.
@@ -1488,6 +1506,20 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
     async def _async_compute_unknown_references(self, entity: Any) -> set[str]:
         """Return the set of unknown referenced IDs for a single entity."""
 
+    async def _async_only_renamed_since_load(
+        self, entity: Any, unknown: set[str]
+    ) -> bool:
+        """Return if loading the entity again is all its unknown references need."""
+        raw_config = getattr(entity, "raw_config", None)
+        if not self.tells_renamed_since_load or not isinstance(raw_config, dict):
+            return False
+        named = await self._async_named_in(
+            raw_config, names_given_to_templates(raw_config)
+        )
+        return unknown == async_renamed_since_load(
+            self.hass, unknown, raw_config, named
+        )
+
     def _edit_url(self, entity: Any) -> str:
         """Return the URL to edit the given entity.
 
@@ -1533,7 +1565,7 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
         # working out what it was probably meant to say, which is the most
         # expensive thing in the whole inspection, and gathering the round's
         # findings first lets all of that happen in one go. #1667.
-        findings: list[tuple[Any, list[str]]] = []
+        findings: list[tuple[Any, list[str], bool]] = []
 
         slice_started = time.monotonic()
         for index, entity in enumerate(entities):
@@ -1559,27 +1591,31 @@ class AbstractSpookEntityComponentUnknownReferencesRepair(AbstractSpookRepair, A
 
             with reading_for(entity):
                 unknown = await self._async_compute_unknown_references(entity)
-            if not unknown:
-                continue
+                if not unknown:
+                    continue
+                only_renamed = await self._async_only_renamed_since_load(
+                    entity, unknown
+                )
 
-            findings.append((entity, sorted(unknown)))
+            findings.append((entity, sorted(unknown), only_renamed))
 
         if self.references_are_entities and findings:
             await async_warm_rename_suggestions(
                 self.hass,
                 {
                     reference
-                    for _, references in findings
+                    for _, references, _ in findings
                     for reference in references
                     if not is_not_an_entity_id(reference)
                 },
             )
 
-        for entity, sorted_unknown in findings:
+        for entity, sorted_unknown, only_renamed in findings:
             self.async_create_issue(
                 breaks_in_ha_version=self.breaks_in_ha_version,
                 issue_id=entity.entity_id,
                 references=sorted_unknown,
+                translation_key=f"{self.repair}_renamed" if only_renamed else None,
                 translation_placeholders={
                     self.reference_label: self._format_references_in(
                         entity, sorted_unknown

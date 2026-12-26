@@ -2437,6 +2437,10 @@
       "description": "[{automation}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nSteps that use these names can no longer reach their targets.\n\n[Edit the automation]({edit}) and pick what took their place, or remove them from the steps that use them.\n\nSpook 👻 Your homie.",
       "title": "{automation} uses things that are gone"
     },
+    "automation_unknown_entity_references_renamed": {
+      "description": "[{automation}]({edit}) (`{entity_id}`) still uses the old names of entities that were renamed.\n\n{entities}\n\nIts steps are right, but Home Assistant only looks up the names when it loads the automation. Until it does, these steps can no longer reach their targets.\n\n[Edit the automation]({edit}), change something small, like its description, and save it. Restarting Home Assistant works too. Reloading does not: that skips an automation that did not change.\n\nSpook 👻 Your homie.",
+      "title": "{automation} still uses names from before a rename"
+    },
     "automation_unknown_floor_references": {
       "description": "[{automation}]({edit}) (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nThese floors no longer tell a step which devices to use.\n\n[Edit the automation]({edit}) and pick the floors you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
       "title": "{automation} uses floors that are gone"
@@ -2820,6 +2824,10 @@
     "script_unknown_entity_references": {
       "description": "[{script}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nSteps that use these names can no longer reach their targets.\n\n[Edit the script]({edit}) and pick what took their place, or remove them from the steps that use them.\n\nSpook 👻 Your homie.",
       "title": "{script} uses things that are gone"
+    },
+    "script_unknown_entity_references_renamed": {
+      "description": "[{script}]({edit}) (`{entity_id}`) still uses the old names of entities that were renamed.\n\n{entities}\n\nIts steps are right, but Home Assistant only looks up the names when it loads the script. Until it does, these steps can no longer reach their targets.\n\n[Edit the script]({edit}), change something small, like its description, and save it. Restarting Home Assistant works too. Reloading does not: that skips a script that did not change.\n\nSpook 👻 Your homie.",
+      "title": "{script} still uses names from before a rename"
     },
     "script_unknown_floor_references": {
       "description": "[{script}]({edit}) (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nThese floors no longer tell a step which devices to use.\n\n[Edit the script]({edit}) and pick the floors you meant, or remove the old ones.\n\nSpook 👻 Your homie.",
