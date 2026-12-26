@@ -11,7 +11,7 @@ import {
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { pluralKey, t } from "../../i18n.ts";
+import { pluralKey, t, withoutLinks } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { tellTooOld } from "../open-update.ts";
@@ -142,7 +142,7 @@ export function registerValidateOpen(
         }[] = [];
         for (const tab of tabs) {
           if (stopped()) return;
-          const name = tab.draft.ref.id;
+          const name = withoutLinks(tab.draft.ref.id);
           progress.report({ message: name, increment: 100 / tabs.length });
           const needed = await checkOne(tab);
           if (needed) asking.push({ tab, name, needed });

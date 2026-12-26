@@ -1,3 +1,5 @@
+import { withoutLinks } from "../i18n.ts";
+
 export function mapping(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -58,7 +60,7 @@ export function answerLost(error: unknown) {
 
 // What an error has to say, or something else when it is not an error at all.
 export function messageOf(error: unknown, otherwise: string) {
-  return error instanceof Error ? error.message : otherwise;
+  return error instanceof Error ? withoutLinks(error.message) : otherwise;
 }
 
 // An error that others can tell apart by its code.

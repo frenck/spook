@@ -1,6 +1,6 @@
 import { env, Uri, window } from "vscode";
 
-import { t } from "../i18n.ts";
+import { t, withoutLinks } from "../i18n.ts";
 import type { SetupIssue } from "../protocol/setup.ts";
 import { browserHome } from "./browser.ts";
 import { homeAddress, homeName } from "./home-name.ts";
@@ -47,7 +47,7 @@ export async function offerSetup(
   const action = { title: t(actionLabel) };
   const retry = { title: t("Retry Connection") };
   const choice = await window.showInformationMessage(
-    `${homeName(home)} · ${t(message)}`,
+    withoutLinks(`${homeName(home)} · ${t(message)}`),
     action,
     retry,
   );

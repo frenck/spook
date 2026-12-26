@@ -5,6 +5,7 @@ import type { ExtensionContext } from "vscode";
 
 import { fakeDocument } from "../../document.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 import { recordingHome } from "./fixtures.ts";
 
 const listen = () => ({ dispose() {} });
@@ -30,6 +31,7 @@ async function check(code: string, mode = "accept") {
   const { remote } = recordingHome(() => {
     throw Object.assign(new Error("private server detail"), { code });
   });
+  remote.name = linkedName;
   let current = remote;
   let run!: () => Promise<void>;
   const messages: string[] = [];
@@ -59,6 +61,8 @@ async function check(code: string, mode = "accept") {
   await run();
   assert.ok(messages.length);
   assert.doesNotMatch(messages.join(" "), /private/);
+  assert.match(messages[0], /^Lamp/);
+  assert.doesNotMatch(messages[0], messageLink);
   return { buttons, opened, messages };
 }
 

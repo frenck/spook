@@ -2,7 +2,7 @@ import { type Away, awayState } from "../../connection/away.ts";
 import { homeName, homeNameAndAddress } from "../../connection/home-name.ts";
 import { resumable } from "../../connection/reconnect.ts";
 import type { Remote } from "../../connection/session.ts";
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import { editorError } from "../../protocol/client.ts";
 import { answerLost, errorCode } from "../../protocol/values.ts";
 import type { RestartOutcome } from "./reconnection.ts";
@@ -310,5 +310,5 @@ export function failure(
   else if (error instanceof Error) message = error.message;
   else message = t("Home Assistant could not complete the request.");
 
-  return { level: "error", message: `${home}: ${message}` };
+  return { level: "error", message: withoutLinks(`${home}: ${message}`) };
 }

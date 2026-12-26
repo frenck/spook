@@ -7,6 +7,7 @@ import type { ExtensionContext } from "vscode";
 import type { McpStatus } from "../../../src/connection/mcp/status.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 
 const { commands, extensions, window, workspace, env } = fakeVscode({
   Uri: { parse: String },
@@ -18,7 +19,7 @@ const { firstMcpSetup, showMcpStatus } =
 function host() {
   const remote = {
     home: "https://example.org/prefix/",
-    name: "Kitchen",
+    name: `Kitchen ${linkedName}`,
   } as Remote;
   const state = {
     current: remote,
@@ -73,6 +74,7 @@ test("missing MCP offers setup once, preserves browser prefix and stays quiet on
   await setImmediate();
   assert.equal(state.messages.length, 1);
   assert.match(state.messages[0][0], /Kitchen.*Copilot.*Spook’s API/);
+  assert.doesNotMatch(state.messages[0][0], messageLink);
   assert.deepEqual(state.opened, [
     "https://example.org/prefix/config/integrations/dashboard/add?domain=mcp_server",
   ]);

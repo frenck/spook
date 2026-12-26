@@ -2,7 +2,7 @@ import { type Memento, type TextDocument, window } from "vscode";
 
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
 import { errorCode } from "../../protocol/values.ts";
 import { preserveBlueprintDefaults } from "../blueprints/submission.ts";
@@ -546,7 +546,7 @@ function tellNotLoaded(
       homeName(remote),
     ) +
       " " +
-      (reason ?? "") +
+      withoutLinks(reason ?? "") +
       (guidance ? " " + guidance : ""),
   );
 }

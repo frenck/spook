@@ -19,7 +19,7 @@ import { studioHome } from "../../connection/home.ts";
 import { hasName, homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { setContext } from "../../context-key.ts";
-import { locale, t } from "../../i18n.ts";
+import { locale, t, withoutLinks } from "../../i18n.ts";
 import { can } from "../../protocol/capabilities.ts";
 import {
   configurationHome,
@@ -135,7 +135,7 @@ export function registerConfigurationFolders(
             name,
             new Intl.NumberFormat(locale).format(cut),
           )
-        : name + " · " + closedReason(why),
+        : withoutLinks(name) + " · " + closedReason(why),
     );
   }
 

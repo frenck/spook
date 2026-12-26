@@ -20,6 +20,7 @@ import { fakeDocument, linedDocument } from "../../document.ts";
 import { useDutch } from "../../dutch.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { fakeRemote } from "../../home.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 import { fakeMemento } from "../../storage.ts";
 import { noSummary } from "../summary/none.ts";
 
@@ -1115,7 +1116,7 @@ test("reload failure after a stored save says the version is unverified and keep
   window.showWarningMessage = (message: string) => warnings.push(message);
   f.api.save = async () => ({
     loaded: false,
-    load_error: "Simulated reload failure.",
+    load_error: `Simulated reload failure of ${linkedName}.`,
     revision: "new",
   });
   await f.save();
@@ -1123,8 +1124,9 @@ test("reload failure after a stored save says the version is unverified and keep
   assert.equal(warnings.length, 1);
   assert.match(
     warnings[0],
-    /^Saved script\.hall to one\.example:8123, but Home Assistant did not confirm that it loaded\. The version before it may still be running\. Simulated reload failure\./,
+    /^Saved script\.hall to one\.example:8123, but Home Assistant did not confirm that it loaded\. The version before it may still be running\. Simulated reload failure of Lamp/,
   );
+  assert.doesNotMatch(warnings[0], messageLink);
 });
 
 test("a save during an Auto Save publishes once that one is done", async () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 
+import { linkedName, messageLink } from "../../message-link.ts";
 import { turns as quiet, waitFor } from "../../wait-for.ts";
 import { bytes, fakeHome, part, sha } from "./home.ts";
 import { openWindow, overwrite, settle, state, vscode } from "./vscode.ts";
@@ -205,6 +206,16 @@ test("what the home keeps closed has a lock and the reason, and is asked for nev
   assert.equal(server.text(".storage/auth"), "tokens");
 });
 
+test("the name of a closed folder never becomes a link", async () => {
+  const server = fakeHome({ [`${linkedName}/key`]: "" });
+  server.closed.set(linkedName, "keys");
+  const { provider, root, at, messages } = openWindow(server);
+  await provider.readDirectory(root);
+  await assert.rejects(provider.readDirectory(at(linkedName)), /Closed/);
+  assert.match(messages()[0], /^Lamp .* · Closed: an integration/);
+  assert.doesNotMatch(messages()[0], messageLink);
+});
+
 test("makes, renames, copies and deletes, and the Explorer hears about each", async () => {
   const server = fakeHome({ "packages/hall.yaml": "a: 1\n" });
   const { provider, root, at, events } = openWindow(server);
@@ -347,12 +358,12 @@ test("a lost answer is looked up, and the save is never sent again", async () =>
 });
 
 // A save that arrives or not, on a home that does not come back in time.
-async function lostForLong(t: any, way: "before" | "after") {
+async function lostForLong(t: any, way: "before" | "after", name = "a.yaml") {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const server = fakeHome({ "a.yaml": "one\n" });
+  const server = fakeHome({ [name]: "one\n" });
   const view = openWindow(server);
-  await view.provider.readFile(view.at("a.yaml"));
-  const doc = view.open("a.yaml", "one\n");
+  await view.provider.readFile(view.at(name));
+  const doc = view.open(name, "one\n");
   view.show(doc, "two\n");
   server.state[way] = (command) => {
     if (command !== "write") return;
@@ -416,6 +427,13 @@ test("a save that got lost for long is looked up once the home is back", async (
       await view.save(doc);
       assert.equal(server.text("a.yaml"), "three\n");
     });
+
+  await t.test("its name never becomes a link", async (sub) => {
+    const { view, back } = await lostForLong(sub, "before", linkedName);
+    await back();
+    assert.match(view.messages()[0], /^Lamp .* · The connection dropped/);
+    assert.doesNotMatch(view.messages()[0], messageLink);
+  });
 
   await t.test("something else is there", async (sub) => {
     const { server, view, back } = await lostForLong(sub, "after");
@@ -706,7 +724,7 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
       : undefined;
   const size = 3 * part;
   const sending = view.provider.writeFile(
-    view.at("video.mp4"),
+    view.at(linkedName),
     new Uint8Array(size),
     overwrite,
   );
@@ -716,13 +734,14 @@ test("a large upload shows how far it is, and leaves nothing when it is stopped"
   const [progress] = view.state.progress;
   assert.equal(progress.options.title, "Uploading to Canal House");
   assert.ok(progress.options.cancellable);
-  assert.match(progress.reports.at(-1).message, /video\.mp4 · 0\.5 of 1\.5 MB/);
+  assert.match(progress.reports.at(-1).message, /^Lamp .* · 0\.5 of 1\.5 MB/);
+  assert.doesNotMatch(progress.reports.at(-1).message, messageLink);
 
   progress.cancel();
   release?.();
   await result;
   await waitFor("the upload to be gone", () => !server.uploads.size);
-  assert.ok(!server.files.has("video.mp4"));
+  assert.ok(!server.files.has(linkedName));
   await tick(2_000);
   assert.ok(progress.done);
 });

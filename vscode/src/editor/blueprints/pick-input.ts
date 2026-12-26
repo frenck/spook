@@ -2,7 +2,7 @@ import { type QuickPickItem, window } from "vscode";
 import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
 
 import { displayName } from "../../connection/home.ts";
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import {
   fieldDetail,
@@ -208,17 +208,19 @@ export async function pickInput(
   }
   const value = await window.showInputBox({
     title,
-    prompt: [
-      kind || target
-        ? choices
-          ? t("No matching choices available. Enter YAML manually.")
-          : t("Could not load the choices. Enter YAML manually.")
-        : undefined,
-      prompt,
-      hint,
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    prompt: withoutLinks(
+      [
+        kind || target
+          ? choices
+            ? t("No matching choices available. Enter YAML manually.")
+            : t("Could not load the choices. Enter YAML manually.")
+          : undefined,
+        prompt,
+        hint,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
     ignoreFocusOut: true,
     password: text && settings.type === "password",
     value: startingText(),

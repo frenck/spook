@@ -5,6 +5,7 @@ import type { InputBoxOptions, QuickPickOptions } from "vscode";
 
 import { homeData } from "../../../src/editor/home/home-data.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 
 const { window } = fakeVscode();
 
@@ -159,11 +160,15 @@ test("validate numeric bounds and preserve text as text", async () => {
     assert.ok(options.validateInput?.("11"));
     assert.ok(options.validateInput?.("NaN"));
     assert.equal(options.validateInput?.("2.5"), undefined);
+    assert.match(options.prompt!, /Lamp/);
+    assert.doesNotMatch(options.prompt!, messageLink);
     return "2.5";
   };
-  assert.deepEqual(await pick({ number: { min: 0, max: 10 } }, 0), {
-    value: 2.5,
-  });
+  const unit_of_measurement = linkedName;
+  assert.deepEqual(
+    await pick({ number: { min: 0, max: 10, unit_of_measurement } }, 0),
+    { value: 2.5 },
+  );
   window.showInputBox = () => "false";
   assert.deepEqual(await pick({ text: null }), { value: "false" });
 });

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { targetRegistry } from "../../../src/editor/targets/target-registry.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 import { answerBoxes, type Box } from "./boxes.ts";
 
 const { window, QuickInputButtons } = fakeVscode();
@@ -226,7 +227,14 @@ test("an optional field can be left empty, and is not sent", async () => {
 
 test("a required field without a default or example has to be filled in", async () => {
   const { boxes, answer } = ask(
-    { who: { name: "Who", required: true, selector: { text: {} } } },
+    {
+      who: {
+        name: "Who",
+        description: linkedName,
+        required: true,
+        selector: { text: {} },
+      },
+    },
     (box) => {
       assert.equal(box.value, "");
       assert.equal(box.validationMessage, undefined);
@@ -240,6 +248,8 @@ test("a required field without a default or example has to be filled in", async 
   );
   assert.deepEqual((await answer)?.variables, { who: "everyone" });
   assert.doesNotMatch(boxes[0].prompt!, /Optional/);
+  assert.match(boxes[0].prompt!, /Lamp/);
+  assert.doesNotMatch(boxes[0].prompt!, messageLink);
 });
 
 test("twenty fields, and back to one of them, keep what was typed", async () => {

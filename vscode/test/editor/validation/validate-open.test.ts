@@ -5,6 +5,7 @@ import type { Remote } from "../../../src/connection/session.ts";
 import type { Draft } from "../../../src/editor/drafts/draft.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
 import { fakeRemote } from "../../home.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 
 const { commands, window, workspace, TabInputText } = fakeVscode();
 
@@ -15,7 +16,8 @@ function fixture() {
   const docs = ["one", "two"].map((home) => ({
     uri: { toString: () => "spook://" + home },
     version: 1,
-    draft: { home, ref: { id: "script.hall" } } as Draft,
+    // A draft that was kept after its item went goes by the name of that item.
+    draft: { home, ref: { id: linkedName } } as Draft,
   }));
   workspace.textDocuments = docs;
   window.tabGroups = {
@@ -27,7 +29,12 @@ function fixture() {
   window.withProgress = (
     _options: unknown,
     task: (...given: object[]) => unknown,
-  ) => task({ report() {} }, { isCancellationRequested: false });
+  ) =>
+    task(
+      { report: ({ message }: { message: string }) => reports.push(message) },
+      { isCancellationRequested: false },
+    );
+  const reports: string[] = [];
   function connect(home: string) {
     remote = fakeRemote({
       home,
@@ -60,12 +67,13 @@ function fixture() {
     run: () => commands["spook.validateOpen"](),
     checks,
     summaries,
+    reports,
     connect,
   };
 }
 
 test("ignore duplicate requests during a batch and allow retry after a failed check", async () => {
-  const { run, checks, summaries } = fixture();
+  const { run, checks, summaries, reports } = fixture();
   const first = run();
   await run();
   assert.equal(checks.length, 1);
@@ -73,6 +81,8 @@ test("ignore duplicate requests during a batch and allow retry after a failed ch
   checks[0].fail();
   await first;
   assert.match(summaries[0], /0 of 1 drafts checked/);
+  assert.match(reports[0], /^Lamp/);
+  assert.doesNotMatch(reports[0], messageLink);
   const retry = run();
   checks[1].finish();
   await retry;

@@ -11,6 +11,7 @@ import {
 import { useDutch } from "../../dutch.ts";
 import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
 import { fakeRemote } from "../../home.ts";
+import { linkedName, messageLink } from "../../message-link.ts";
 
 const { window, commands, QuickPickItemKind, Uri } = fakeVscode({
   commands: {
@@ -404,13 +405,16 @@ test("no runs says why, with a way to do something about it", async () => {
     newer(h, {
       runs: [],
       why,
-      ...(why === "not_loaded" && { load_error: "Unknown trigger." }),
+      ...(why === "not_loaded" && {
+        load_error: `Unknown trigger. ${linkedName}`,
+      }),
     });
     h.state.owner = owner;
     h.state.pick = "button";
     await h.open();
     assert.equal(h.said.length, 1);
     assert.match(h.said[0], message);
+    assert.doesNotMatch(h.said[0], messageLink);
     if (Array.isArray(result))
       assert.deepEqual(commands.run, [[...result, { remote: h.remote, ref }]]);
     else assert.equal((h.did[0] as string[] | undefined)?.[0], result);

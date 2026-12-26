@@ -4,6 +4,8 @@ import test from "node:test";
 
 import { parse } from "yaml";
 
+import { messageLink } from "./message-link.ts";
+
 const languages = ["de", "es", "fr", "it", "ja", "nl", "pt-br", "zh-cn"];
 function catalog(base: string, suffix = ""): Record<string, string> {
   const url = new URL(`../${base}${suffix}.json`, import.meta.url);
@@ -97,6 +99,37 @@ test("server diagnostics only translate exact catalog matches", async () => {
   assert.equal(serverText(source), bundle[source]);
   assert.equal(serverText("Unknown {0}"), "Unknown {0}");
   assert.equal(serverText("constructor"), "constructor");
+});
+
+test("a name from a home never becomes a link in a message", async () => {
+  const { initializeTranslations, t, withoutLinks } =
+    await import("../src/i18n.ts");
+  const { messageOf } = await import("../src/protocol/values.ts");
+  for (const target of [
+    "command:run?%5B%5D",
+    'COMMAND:run "Title"',
+    "https://a.b",
+    "file:///a",
+  ]) {
+    const name = `Lamp [Details](${target})`;
+    assert.match(name, messageLink);
+
+    for (const translator of [
+      undefined,
+      { t: (_: string, ...args: string[]) => `${args[0]} staat uit.` },
+    ]) {
+      initializeTranslations(
+        "nl",
+        translator as Parameters<typeof initializeTranslations>[1],
+      );
+      const shown = t("{0} is off.", name);
+      assert.doesNotMatch(shown, messageLink);
+      assert.ok(shown.startsWith(`Lamp [Details] (${target})`));
+    }
+    assert.doesNotMatch(messageOf(new Error(name), ""), messageLink);
+  }
+  // Any other text stays as somebody wrote it.
+  assert.equal(withoutLinks("items[0](1)"), "items[0](1)");
 });
 
 test("counts follow the active language, including after switching locales", async () => {

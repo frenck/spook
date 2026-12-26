@@ -8,7 +8,7 @@ import {
   workspace,
 } from "vscode";
 
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import { browserHome } from "../browser.ts";
 import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
@@ -116,7 +116,7 @@ export async function showMcpStatus(
       break;
   }
   const message =
-    homeName(remote) +
+    withoutLinks(homeName(remote)) +
     " · " +
     mcpMessage(status) +
     (status === "offered" || status === "duplicate"

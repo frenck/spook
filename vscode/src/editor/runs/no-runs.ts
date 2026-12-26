@@ -1,6 +1,6 @@
 import { window } from "vscode";
 
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import type { RunItem, WhyNone } from "./run-list.ts";
 
 type Reasons = Record<WhyNone["reason"], string>;
@@ -67,7 +67,7 @@ export async function tellNoRuns(
     .join(" ");
   const way = wayOut(why, managed, ways);
   const picked = await window.showInformationMessage(
-    message,
+    withoutLinks(message),
     ...(way ? [way[0]] : []),
   );
   if (way && picked === way[0]) await way[1]();

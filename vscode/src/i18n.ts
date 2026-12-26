@@ -34,11 +34,22 @@ export function compareNames(a: string, b: string) {
   return nameOrder.compare(a, b);
 }
 
+// VS Code makes a link of `[text](command:...)` in a notification or a prompt,
+// and selecting it runs that command. Anybody can give a device or a file such a
+// name. What goes into a translated text is safe, so this is only for a message
+// that is put together in another way.
+export function withoutLinks(text: string) {
+  return text.replace(/\]\((?=https?:\/\/|command:|file:)/gi, "] (");
+}
+
 export function t(message: string, ...args: (string | number)[]): string {
-  if (translator) return translator.t(message, ...args);
-  return args.length
+  const values = args.map((value) =>
+    typeof value === "string" ? withoutLinks(value) : value,
+  );
+  if (translator) return translator.t(message, ...values);
+  return values.length
     ? message.replace(/\{(\d+)\}/g, (key, index: string) =>
-        String(args[Number(index)] ?? key),
+        String(values[Number(index)] ?? key),
       )
     : message;
 }

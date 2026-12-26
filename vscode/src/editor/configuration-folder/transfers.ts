@@ -6,7 +6,7 @@ import {
 } from "vscode";
 
 import type { Remote } from "../../connection/session.ts";
-import { countText, listText, locale, t } from "../../i18n.ts";
+import { countText, listText, locale, t, withoutLinks } from "../../i18n.ts";
 import { nameOf } from "./listings.ts";
 import {
   addPart,
@@ -104,7 +104,7 @@ export function transfers(home: () => string) {
       const percent = total ? (sent / total) * 100 : 0;
       progress.report({
         message: [
-          first?.name,
+          first && withoutLinks(first.name),
           t("{0} of {1} MB", megabytes(sent), megabytes(total)),
         ]
           .filter(Boolean)

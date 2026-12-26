@@ -1,6 +1,6 @@
 import { window } from "vscode";
 
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import type { FolderConnection } from "./folder-connection.ts";
 import type { FolderPaths } from "./folder-paths.ts";
 import { isBelow, nameOf } from "./listings.ts";
@@ -124,7 +124,9 @@ export class UnansweredWrites {
       // What another person put there says nothing about this save.
       else if (sent.base ? now?.hash === sent.base : !now)
         void window.showWarningMessage(
-          nameOf(path) + " · " + this.connection.dropped().message,
+          withoutLinks(nameOf(path)) +
+            " · " +
+            this.connection.dropped().message,
         );
     }
   }

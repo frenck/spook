@@ -8,7 +8,7 @@ import {
   window,
 } from "vscode";
 
-import { t } from "../../i18n.ts";
+import { t, withoutLinks } from "../../i18n.ts";
 import { selectorKind } from "../completion/action-fields.ts";
 import type { HomeData } from "../home/home-data.ts";
 import {
@@ -184,7 +184,7 @@ function type(question: Question, note?: string) {
   const { key, way } = field;
   const input = window.createInputBox();
   input.title = title;
-  input.prompt = [note, hint].filter(Boolean).join(" · ");
+  input.prompt = withoutLinks([note, hint].filter(Boolean).join(" · "));
   input.placeholder = placeholderFor(way);
   input.password = field.secret;
   input.buttons = buttons;
