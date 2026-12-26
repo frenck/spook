@@ -269,6 +269,12 @@ def _is_same(old: Mapping[str, Any], new: Mapping[str, Any]) -> bool:
     return not (old_meters or new_meters)
 
 
+def _likeness(old: Mapping[str, Any], new: Mapping[str, Any]) -> tuple[bool, int]:
+    """Return how alike two items are: unchanged, then how much they share."""
+    shared = (_meters(old) & _meters(new)) | (_power_sensors(old) & _power_sensors(new))
+    return old == new, len(shared)
+
+
 def _in_order_of(old: Mapping[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """Return a changed item with its settings in the order they were written."""
     return {
@@ -283,21 +289,24 @@ def _placed(
 ) -> tuple[dict[int, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Return what goes in each place of a replaced item, and what goes last.
 
-    Lined up in order: each new item is the first old one after the last
-    match that it is the same as. Old ones skipped on the way went. A new one
-    that is none of them waits for the next match, and goes in before it.
+    Lined up in order: each new item is an old one after the last match that
+    it is the same as. Two batteries can share a meter, so of those the one
+    it is unchanged from goes first, then the one it shares the most with,
+    then the first. Old ones skipped on the way went. A new one that is none
+    of them waits for the next match, and goes in before it.
     """
     instead: dict[int, list[dict[str, Any]]] = {place: [] for place, _item in old}
     waiting: list[dict[str, Any]] = []
     start = 0
     for item in replacements:
-        match = next(
+        match = max(
             (
                 index
                 for index in range(start, len(old))
                 if _is_same(old[index][1], item)
             ),
-            None,
+            key=lambda index, item=item: _likeness(old[index][1], item),
+            default=None,
         )
         if match is None:
             waiting.append(item)
