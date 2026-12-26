@@ -20,6 +20,7 @@ from homeassistant.components.energy.data import async_get_manager
 from homeassistant.const import ATTR_ICON
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
+from ..energy_dashboard.core_format import preferences_of
 from ..energy_dashboard.tools import ENERGY_DOMAIN
 from ..house.matching import area_id_of, device_name_of
 
@@ -91,7 +92,7 @@ async def async_energy_names(hass: HomeAssistant) -> dict[str, list[str]]:
     if ENERGY_DOMAIN not in hass.config.components:
         return {}
 
-    preferences = (await async_get_manager(hass)).data or {}
+    preferences = preferences_of(await async_get_manager(hass))
     names: dict[str, list[str]] = defaultdict(list)
     for device in preferences.get("device_consumption") or []:
         if not (name := device.get("name")):

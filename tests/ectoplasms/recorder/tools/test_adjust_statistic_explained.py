@@ -33,6 +33,7 @@ from custom_components.spook.recorder_database.statistics_explaining import (
     _Other,
 )
 import pytest
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -151,7 +152,8 @@ async def house(hass: HomeAssistant) -> None:
 
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update(
+    await async_save_energy(
+        manager,
         {
             "energy_sources": [
                 {
@@ -170,7 +172,7 @@ async def house(hass: HomeAssistant) -> None:
                 {"stat_consumption": _CHARGER, "name": "EV charger"}
             ],
             "device_consumption_water": [],
-        }  # type: ignore[typeddict-item]
+        },  # type: ignore[typeddict-item]
     )
 
 

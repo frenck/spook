@@ -17,7 +17,6 @@ import probatio
 import voluptuous as vol
 
 from homeassistant.components.energy.data import async_get_manager
-from homeassistant.components.energy.validate import POWER_USAGE_UNITS
 from homeassistant.components.recorder.statistics import valid_statistic_id
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.const import (
@@ -30,6 +29,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ..const import DOMAIN as SPOOK_DOMAIN
+from .core_format import POWER_USAGE_UNITS, async_save, preferences_of
 from .preferences import devices_without
 from .tools import (
     PLACES,
@@ -359,7 +359,7 @@ async def async_add_devices(
     key = PLACES[place].key
     manager = await async_get_manager(hass)
     listed = {
-        device["stat_consumption"] for device in (manager.data or {}).get(key) or []
+        device["stat_consumption"] for device in preferences_of(manager).get(key) or []
     }
 
     # A device on the list already is not checked again: it is there, and
@@ -374,7 +374,7 @@ async def async_add_devices(
     # Read again, with the recorder's answer awaited in between, and nothing
     # awaited from here until it is written: a request close by may have
     # changed the list in the meantime, and that change stays.
-    preferences = manager.data or {}
+    preferences = preferences_of(manager)
     devices = [dict(device) for device in preferences.get(key) or []]
 
     # One that was on the list, and skipped the checks for that, may have
@@ -530,7 +530,7 @@ async def _async_write(
             translation_placeholders={"error": str(err)},
         ) from err
 
-    await manager.async_update({key: checked})  # type: ignore[misc]
+    await async_save(manager, {key: checked})
 
 
 async def async_remove_devices(
@@ -555,7 +555,7 @@ async def async_remove_devices(
     no_longer_part_of: list[str] = []
     for place in places:
         key = PLACES[place].key
-        devices = list((manager.data or {}).get(key) or [])
+        devices = list(preferences_of(manager).get(key) or [])
         listed = {device["stat_consumption"] for device in devices}
         if not (
             gone := [statistic_id for statistic_id in wanted if statistic_id in listed]
@@ -572,5 +572,5 @@ async def async_remove_devices(
         update[key] = devices_without(devices, set(gone))
 
     if update:
-        await manager.async_update(update)  # type: ignore[arg-type]
+        await async_save(manager, update)
     return RemovedDevices(removed=removed, no_longer_part_of=no_longer_part_of)

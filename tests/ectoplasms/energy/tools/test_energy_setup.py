@@ -31,6 +31,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     integral_entries,
     set_sensor,
 )
+from tests.energy_settings_helpers import async_save_energy, energy_lists, hold_energy
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -110,7 +111,7 @@ async def test_energy_setup(
     assert second["energy_entity_id"] == dishwasher
 
     assert energy.data is not None
-    assert energy.data["device_consumption"] == [
+    assert energy_lists(energy)["device_consumption"] == [
         *preferences["device_consumption"],
         {
             "stat_consumption": washing_machine,
@@ -118,7 +119,7 @@ async def test_energy_setup(
         },
         {"stat_consumption": dishwasher, "stat_rate": "sensor.dishwasher_power"},
     ]
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
 
 
 async def test_twice_changes_nothing(
@@ -142,7 +143,7 @@ async def test_twice_changes_nothing(
     assert row["status"] == "already_on_dashboard"
     assert row["energy_sensor_made"] is False
     assert len(integral_entries(hass)) == 1
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_a_sensor_made_before_is_used(
@@ -169,7 +170,7 @@ async def test_a_sensor_made_before_is_used(
     assert len(integral_entries(hass)) == 1
     assert energy.data is not None
     assert (
-        energy.data["device_consumption"][-1]["stat_consumption"]
+        energy_lists(energy)["device_consumption"][-1]["stat_consumption"]
         == (made.data["entity_id"])
     )
 
@@ -202,7 +203,7 @@ async def test_a_power_sensor_and_its_energy_sensor_go_on_once(
     assert second["status"] == "skipped"
     assert "once is enough" in second["reason"]
     assert energy.data is not None
-    assert energy.data["device_consumption"] == [
+    assert energy_lists(energy)["device_consumption"] == [
         *preferences["device_consumption"],
         {
             "stat_consumption": made.data["entity_id"],
@@ -249,7 +250,7 @@ async def test_the_settings_of_a_sensor_put_on_once_go_along(
     assert first["name"] == "Washer"
     assert second["status"] == "skipped"
     assert energy.data is not None
-    assert energy.data["device_consumption"] == [
+    assert energy_lists(energy)["device_consumption"] == [
         *preferences["device_consumption"],
         {
             "stat_consumption": made.data["entity_id"],
@@ -287,7 +288,7 @@ async def test_two_answers_for_a_sensor_put_on_once(
     assert first["status"] == "skipped"
     assert "two name settings, Washer and Laundry" in first["reason"]
     assert "confirm" not in result.data
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_two_names_for_a_device_on_the_dashboard_already(
@@ -321,7 +322,7 @@ async def test_two_names_for_a_device_on_the_dashboard_already(
     assert fridge["status"] == "already_on_dashboard"
     assert hue["status"] == "will_add"
     assert hue["included_in"] == "sensor.fridge_energy"
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_a_power_sensor_gone_unavailable_while_making_the_one_before(
@@ -363,7 +364,7 @@ async def test_a_power_sensor_gone_unavailable_while_making_the_one_before(
     ]
     assert energy.data is not None
     assert (
-        energy.data["device_consumption"][-1]["stat_rate"]
+        energy_lists(energy)["device_consumption"][-1]["stat_rate"]
         == "sensor.washing_machine_power"
     )
 
@@ -383,7 +384,7 @@ async def test_a_device_it_is_part_of_taken_off_while_making(
 
     async def _make_and_take_the_fridge_off(*args: Any) -> Any:
         made = await make(*args)
-        await energy.async_update({"device_consumption": []})
+        await async_save_energy(energy, {"device_consumption": []})
         return made
 
     monkeypatch.setattr(
@@ -407,7 +408,7 @@ async def test_a_device_it_is_part_of_taken_off_while_making(
     assert row["energy_sensor_made"] is True
     assert "sensor.fridge_energy is not on the energy dashboard" in row["reason"]
     assert energy.data is not None
-    assert energy.data["device_consumption"] == []
+    assert energy_lists(energy)["device_consumption"] == []
 
 
 async def test_says_per_sensor_what_was_not_done(
@@ -458,7 +459,7 @@ async def test_says_per_sensor_what_was_not_done(
         "sensor.washing_machine_power"
     ]
     assert energy.data is not None
-    assert len(energy.data["device_consumption"]) == (
+    assert len(energy_lists(energy)["device_consumption"]) == (
         len(preferences["device_consumption"]) + 1
     )
 
@@ -483,7 +484,7 @@ async def test_what_the_dashboard_would_not_take(
     assert "recorder's exclude" in row["reason"]
     assert result.data["added"] == 0
     assert "none went on the energy dashboard" in result.data["note"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_home_assistant_refuses(
@@ -495,7 +496,7 @@ async def test_home_assistant_refuses(
     """Test a save Home Assistant does not take fails every row, saving nothing."""
     broken = copy.deepcopy(PREFERENCES)
     broken["device_consumption"] = [{"name": "No meter"}]
-    energy.data = broken  # type: ignore[assignment]
+    hold_energy(energy, broken)
     preferences = before(energy)
 
     result = await _setup(
@@ -507,7 +508,7 @@ async def test_home_assistant_refuses(
     assert "nothing was saved" in row["reason"]
     assert row["energy_sensor_made"] is True
     assert len(integral_entries(hass)) == 1
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.usefixtures("energy")
@@ -539,7 +540,7 @@ async def test_setup_is_for_administrators(
     assert result.error
     assert "administrators" in result.data["error"]
     assert not integral_entries(hass)
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_setup_needs_a_user(
@@ -553,7 +554,7 @@ async def test_setup_needs_a_user(
     assert result.error
     assert "no user" in result.data["error"]
     assert not integral_entries(hass)
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.usefixtures("energy")
@@ -631,13 +632,14 @@ async def test_energy_setup_uses_the_energy_sensor_on_the_dashboard(
     assert isinstance(first, str)
     assert isinstance(second, str)
     on_dashboard = max(first, second)
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": on_dashboard},
             ]
-        }
+        },
     )
     preferences = before(energy)
 
@@ -680,7 +682,7 @@ async def test_two_energy_sensors_made_from_one_power_sensor_go_on_once(
     assert skipped["status"] == "skipped"
     assert "count the same energy" in skipped["reason"]
     assert energy.data is not None
-    assert energy.data["device_consumption"] == [
+    assert energy_lists(energy)["device_consumption"] == [
         *preferences["device_consumption"],
         {"stat_consumption": first, "stat_rate": "sensor.washing_machine_power"},
     ]
@@ -761,7 +763,7 @@ async def test_the_plan_changes_nothing(
     assert hue["included_in"] == "sensor.fridge_energy"
 
     assert not integral_entries(hass)
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_confirm_does_the_plan(
@@ -794,7 +796,7 @@ async def test_confirm_does_the_plan(
     washing_machine = _made_from(hass, "sensor.washing_machine_power")
     dishwasher = _made_from(hass, "sensor.dishwasher_power")
     assert energy.data is not None
-    assert energy.data["device_consumption"][-2:] == [
+    assert energy_lists(energy)["device_consumption"][-2:] == [
         {
             "stat_consumption": washing_machine,
             "stat_rate": "sensor.washing_machine_power",
@@ -834,16 +836,17 @@ async def test_confirm_refuses_another_plan(
     assert wrong.error
     assert "not the plan" in wrong.data["error"]
     assert other.error
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
     # Put on by hand in between: the plan the person saw is no more.
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
                 *preferences["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
     changed = await call(
         _NAME,
@@ -887,7 +890,7 @@ async def test_included_in_that_cannot_be(
     assert row["status"] == "skipped"
     assert reason in row["reason"]
     assert "confirm" not in result.data
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.usefixtures("energy")
@@ -945,7 +948,7 @@ async def test_included_in_the_power_sensor_of_a_device_on_the_dashboard(
     assert added["status"] == "added"
     assert added["included_in"] == washer
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1]["included_in_stat"] == washer
+    assert energy_lists(energy)["device_consumption"][-1]["included_in_stat"] == washer
 
 
 async def test_included_in_a_device_on_the_dashboard_that_is_unavailable(
@@ -980,7 +983,7 @@ async def test_included_in_a_device_on_the_dashboard_that_is_unavailable(
     assert dishwasher["status"] == "added"
     assert energy.data is not None
     assert (
-        energy.data["device_consumption"][-1]["included_in_stat"]
+        energy_lists(energy)["device_consumption"][-1]["included_in_stat"]
         == "sensor.fridge_energy"
     )
 
@@ -1038,12 +1041,13 @@ async def test_names_the_dashboard_shows_already(
         set_sensor(
             hass, object_id, "5", "W", {**POWER, "friendly_name": "Speaker power"}
         )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
                 {"stat_consumption": "sensor.fridge_energy", "name": "Speaker energy"}
             ]
-        }
+        },
     )
 
     result = await call(
@@ -1164,7 +1168,7 @@ async def test_powercalc_energy_goes_on_for_a_power_sensor_that_measures(
     assert _rows(result)[0]["status"] == "added"
     assert not integral_entries(hass)
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1] == {
+    assert energy_lists(energy)["device_consumption"][-1] == {
         "stat_consumption": estimate,
         "stat_rate": "sensor.washing_machine_power",
     }
@@ -1188,7 +1192,9 @@ async def test_powercalc_power_and_energy_only(
     assert row["energy_entity_id"] == estimate
     assert not integral_entries(hass)
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1]["stat_consumption"] == estimate
+    assert (
+        energy_lists(energy)["device_consumption"][-1]["stat_consumption"] == estimate
+    )
 
 
 async def test_powercalc_power_without_its_energy_sensor(
@@ -1210,7 +1216,7 @@ async def test_powercalc_power_without_its_energy_sensor(
     assert "not an integral helper" in row["reason"]
     assert "confirm" not in result.data
     assert not integral_entries(hass)
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.usefixtures("energy")
@@ -1247,7 +1253,8 @@ async def test_powercalc_counted_power_is_not_counted_again(
     its energy is counted. PowerCalc's energy of it would count it twice.
     """
     add_powercalc_energy(hass, "washer_estimate", "Washing machine")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
                 {
@@ -1255,7 +1262,7 @@ async def test_powercalc_counted_power_is_not_counted_again(
                     "stat_rate": "sensor.washing_machine_power",
                 }
             ]
-        }
+        },
     )
 
     result = await call(

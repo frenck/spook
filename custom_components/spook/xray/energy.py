@@ -47,6 +47,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.unit_conversion import PowerConverter
 
+from ..energy_dashboard.core_format import preferences_of
 from ..energy_dashboard.preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
@@ -219,7 +220,7 @@ async def async_energy_settings(hass: HomeAssistant) -> Mapping[str, Any]:
     """
     if ENERGY_DOMAIN not in hass.config.components:
         return {}
-    return (await async_get_manager(hass)).data or {}
+    return preferences_of(await async_get_manager(hass))
 
 
 def _set_up(preferences: Mapping[str, Any]) -> bool:

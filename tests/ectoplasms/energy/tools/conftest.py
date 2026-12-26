@@ -15,11 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.components.energy.data import (
-    DEVICE_CONSUMPTION_SCHEMA,
-    ENERGY_SOURCE_SCHEMA,
-    async_get_manager,
-)
+from homeassistant.components.energy.data import async_get_manager
 from homeassistant.core import Context
 from homeassistant.helpers import (
     area_registry as ar,
@@ -32,6 +28,12 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
+from tests.energy_settings_helpers import (
+    async_save_energy,
+    checked_device,
+    checked_sources,
+    energy_lists,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -60,7 +62,7 @@ ENERGY = {"device_class": "energy", "state_class": "total_increasing"}
 # What is on the energy dashboard before each test: a grid connection, and
 # the fridge as an individual device. Every change must leave them be.
 PREFERENCES: dict[str, Any] = {
-    "energy_sources": ENERGY_SOURCE_SCHEMA(
+    "energy_sources": checked_sources(
         [
             {
                 "type": "grid",
@@ -71,9 +73,7 @@ PREFERENCES: dict[str, Any] = {
         ]
     ),
     "device_consumption": [
-        DEVICE_CONSUMPTION_SCHEMA(
-            {"stat_consumption": "sensor.fridge_energy", "name": "Fridge"}
-        )
+        checked_device({"stat_consumption": "sensor.fridge_energy", "name": "Fridge"})
     ],
     "device_consumption_water": [],
 }
@@ -276,13 +276,13 @@ async def energy(
     await hass.async_block_till_done()
 
     manager = await async_get_manager(hass)
-    await manager.async_update(copy.deepcopy(PREFERENCES))  # type: ignore[arg-type]
+    await async_save_energy(manager, copy.deepcopy(PREFERENCES))  # type: ignore[arg-type]
     return manager
 
 
 def before(manager: EnergyManager) -> dict[str, Any]:
     """Return what was on the energy dashboard before the tool ran."""
-    return copy.deepcopy(dict(manager.data or {}))
+    return energy_lists(manager)
 
 
 def integral_entries(hass: HomeAssistant) -> list[MockConfigEntry]:

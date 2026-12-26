@@ -63,7 +63,6 @@ from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
 
 if TYPE_CHECKING:
-    from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import Context, HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
@@ -148,7 +147,7 @@ def writing(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data.setdefault(_WRITING, asyncio.Lock())
 
 
-def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
+def _view(hass: HomeAssistant, kind: Kind) -> Any:
     """Return the editor's view for this kind, its lock shared with the editor."""
     return editor_view(hass, kind.domain)
 

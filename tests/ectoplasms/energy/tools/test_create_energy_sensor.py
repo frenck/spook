@@ -21,6 +21,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     integral_entries,
     set_sensor,
 )
+from tests.energy_settings_helpers import energy_lists
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -86,7 +87,7 @@ async def test_create_energy_sensor(
     assert device.name == "Washing machine"
 
     # The energy dashboard is not touched.
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_counts_energy(
@@ -279,7 +280,7 @@ async def test_refusals(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-a
     assert result.error
     assert message in result.data["error"]
     assert not integral_entries(hass)
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_unavailable_is_refused(

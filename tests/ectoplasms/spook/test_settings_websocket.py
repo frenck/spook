@@ -38,6 +38,7 @@ from custom_components.spook.base.settings import (
 
 from tests.bare_spook_helpers import bare_spook
 from tests.base.websocket_helpers import next_event, nothing_sent, subscribe_to_events
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator
@@ -128,8 +129,8 @@ async def test_the_home_batteries_come_along(
         .async_get_or_create("sensor", "inverter", "meter", device_id=device_id)
         .entity_id
     )
-    await energy.async_update(
-        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    await async_save_energy(
+        energy, {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
     )
     await set_up_spook()
     client = await hass_ws_client(hass, hass_read_only_access_token)
@@ -139,7 +140,7 @@ async def test_the_home_batteries_come_along(
         "home_batteries": {"devices": [device_id], "entities": [meter]}
     }
 
-    await energy.async_update({"energy_sources": []})
+    await async_save_energy(energy, {"energy_sources": []})
     await hass.async_block_till_done()
 
     assert await next_event(client, msg_id) == _settings()

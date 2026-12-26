@@ -39,6 +39,7 @@ on:
       - "custom_components/spook/ectoplasms/template/__init__.py"
       - "custom_components/spook/ectoplasms/template/configuration.py"
       - "custom_components/spook/energy_dashboard/__init__.py"
+      - "custom_components/spook/energy_dashboard/core_format.py"
       - "custom_components/spook/energy_dashboard/preferences.py"
       - "custom_components/spook/issues/__init__.py"
       - "custom_components/spook/issues/dismissals.py"

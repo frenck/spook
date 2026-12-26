@@ -64,6 +64,7 @@ from tests.battery_device_helpers import (
     async_follow_exclusions,
 )
 from tests.home_battery_helpers import async_make_home_battery
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -1566,7 +1567,7 @@ async def test_a_home_battery_shows_its_level_and_is_never_low(
     assert rows[remote]["battery_low"]
 
     energy = await async_get_manager(hass)
-    await energy.async_update({"energy_sources": []})
+    await async_save_energy(energy, {"energy_sources": []})
     await _pass(hass, freezer)
 
     assert ticks == [(["states"], {None})]

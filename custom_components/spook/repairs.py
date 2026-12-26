@@ -84,6 +84,10 @@ from .ectoplasms.spook.triggers.state_changed import (
     WATCHED_ENTITY_REGISTRY_FIELDS,
     async_watched_entity_ids,
 )
+from .energy_dashboard.core_format import (
+    async_save as async_save_energy,
+    preferences_of as energy_preferences_of,
+)
 from .energy_dashboard.preferences import (
     async_unknown_energy_entities,
     async_unknown_solar_forecasts,
@@ -3874,12 +3878,12 @@ class EnergyUnknownReferencesFixFlow(_RemoveOrIgnoreFixFlow):
             return self.async_abort(reason="nothing_to_remove")
 
         manager = await async_get_energy_manager(self.hass)
-        preferences = manager.data or {}
+        preferences = energy_preferences_of(manager)
         cleaned = energy_preferences_without(preferences, removing)
         if all(value == preferences.get(key) for key, value in cleaned.items()):
             return self.async_abort(reason="nothing_to_remove")
 
-        await manager.async_update(cleaned)  # type: ignore[arg-type]
+        await async_save_energy(manager, cleaned)
         LOGGER.debug(
             "Spook took unknown entities out of the energy settings: %s",
             ", ".join(sorted(removing)),
@@ -3910,7 +3914,7 @@ class EnergyUnknownSolarForecastsFixFlow(_RemoveOrIgnoreFixFlow):
 
     async def _async_removing(self) -> set[str]:
         """Return the forecasts to take out of the energy settings."""
-        preferences = (await async_get_energy_manager(self.hass)).data or {}
+        preferences = energy_preferences_of(await async_get_energy_manager(self.hass))
         return _offered(self.data, self._id_key) & async_unknown_solar_forecasts(
             self.hass, preferences
         )
@@ -3924,10 +3928,11 @@ class EnergyUnknownSolarForecastsFixFlow(_RemoveOrIgnoreFixFlow):
             return self.async_abort(reason="nothing_to_remove")
 
         manager = await async_get_energy_manager(self.hass)
-        await manager.async_update(
-            energy_preferences_without_solar_forecasts(  # type: ignore[arg-type]
-                manager.data or {}, removing
-            )
+        await async_save_energy(
+            manager,
+            energy_preferences_without_solar_forecasts(
+                energy_preferences_of(manager), removing
+            ),
         )
         LOGGER.debug(
             "Spook took unknown solar forecasts out of the energy settings: %s",
