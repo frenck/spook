@@ -122,6 +122,34 @@ def test_a_new_release_of_home_assistant_with_another_decoder_is_a_change() -> N
     assert "+line 294, another decoder" in change.diffs["climate.py"]
 
 
+def test_a_new_release_of_home_assistant_with_new_codeowners_is_quiet() -> None:
+    """Home Assistant's manifest changes for the people, not the device: no issue."""
+    github = _github()
+    github.api_answers[f"repos/{CORE}/releases/latest"] = {
+        "tag_name": "2027.1.0",
+        "published_at": "2027-01-06T19:00:00Z",
+    }
+    manifest = json.loads(MANIFEST)
+    manifest["codeowners"] = ["@someone"]
+    github.files[(CORE, "2027.1.0", FOLDER + "manifest.json")] = json.dumps(
+        manifest
+    ).encode()
+    github.files[(CORE, "2027.1.0", FOLDER + "config_flow.py")] = FLOW
+    github.files[(CORE, "2027.1.0", FOLDER + "climate.py")] = CLIMATE
+
+    result = _check(github)
+
+    assert result.problems == []
+    assert result.change is None
+
+    manifest["requirements"] = ["infrared-protocols==2.0.0"]
+    github.files[(CORE, "2027.1.0", FOLDER + "manifest.json")] = json.dumps(
+        manifest
+    ).encode()
+
+    assert list(_check(github).change.diffs) == ["manifest.json"]
+
+
 def test_a_review_of_a_branch_is_below_the_bar() -> None:
     """A branch moves on: the review has to read a release, which stays put."""
     github = _github()

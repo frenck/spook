@@ -6,9 +6,10 @@ two things about it, every night:
 - **Did upstream change?** The files the review rests on (`manifest.json`,
   `config_flow.py`, and any other file its evidence cites) are hashed at the
   latest release and compared with what the entry recorded. A difference is
-  an issue to re-review that integration, with the diff. Never two issues
-  for the same change: an open one is found first, and moved along when
-  upstream moved on again.
+  an issue to re-review that integration, with the diff. A manifest that
+  only moved on in what it says about the integration, like its version, is
+  no change on its own. Never two issues for the same change: an open one
+  is found first, and moved along when upstream moved on again.
 - **Does it still clear the trust bar?** In the Marketplace's own catalog and
   not removed from it, not archived, a release in the last twelve months, a
   config flow, not a built-in integration, no service type Home Assistant
@@ -85,6 +86,23 @@ REVIEWED_FILES = {
     "manifest.json": "manifest_sha256",
     "config_flow.py": "config_flow_sha256",
 }
+
+# What a manifest can change without it mattering to discovery: what it says
+# about the integration, not what it matches or which code it runs. A release
+# alone is no reason to read a review again. A key that is not here counts,
+# also one Home Assistant adds later. So do `requirements`: a config flow can
+# lean on its library to tell a device, like kef_connector's evidence citing
+# pykefcontrol's `parse_service_info`.
+HARMLESS_MANIFEST_KEYS = frozenset(
+    {
+        "categories",
+        "codeowners",
+        "connectivity",
+        "documentation",
+        "issue_tracker",
+        "version",
+    }
+)
 
 # A file of the integration and its lines in an evidence text, as reviewers
 # write them: "config_flow.py:474-509, 420-447" or "config_flow.py:180 and
@@ -578,8 +596,10 @@ def _check_latest(
 
     diffs: dict[str, str] = {}
     latest_hashes: dict[str, str] = {}
+    latest_files: dict[str, bytes | None] = {}
     for path, recorded in recorded_hashes(entry).items():
         content = github.raw(repository, latest_ref, folder + path)
+        latest_files[path] = content
         latest_hashes[path] = sha256(content) if content is not None else "gone"
         if content is None and path in REVIEWED_FILES:
             problems.append(f"{path} is not there at {latest_ref}")
@@ -588,6 +608,14 @@ def _check_latest(
 
     if (library := _check_library(github, entry, latest_ref, problems)) is not None:
         diffs[INFRARED_LIBRARY], latest_hashes[INFRARED_LIBRARY] = library
+
+    # A manifest that only moved on in harmless keys is no change on its own.
+    # Next to another change it stays in, diff and all: its lines may have
+    # moved under the evidence, and the reviewer records its new hash too.
+    if list(diffs) == ["manifest.json"] and harmless_manifest_change(
+        reviewed_files.get("manifest.json"), latest_files.get("manifest.json")
+    ):
+        return None
 
     if not diffs:
         return None
@@ -599,6 +627,27 @@ def _check_latest(
         diffs,
         latest_hashes,
     )
+
+
+def harmless_manifest_change(reviewed: bytes | None, latest: bytes | None) -> bool:
+    """Return whether a manifest changed only in keys that cannot matter to discovery.
+
+    The parsed content counts, not the text: a key that moved or a newline at
+    the end is no change either. A manifest that is gone or does not parse is
+    never harmless.
+    """
+    try:
+        before = json.loads(reviewed) if reviewed is not None else None
+        after = json.loads(latest) if latest is not None else None
+    except ValueError:
+        return False
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return False
+
+    changed = {
+        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+    }
+    return changed <= HARMLESS_MANIFEST_KEYS
 
 
 def _check_manifest(
