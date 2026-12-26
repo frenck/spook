@@ -6,12 +6,12 @@
   "name": "D.A.R.S. Drone Remote ID",
   "device": "D.A.R.S. drone Remote ID receiver",
   "reviewed": {
-    "ref": "v0.11.0",
-    "manifest_sha256": "059d4829afc56fbb1c71c997215fa689f9d41cc59b43ffcfa49bb3a31aade9be",
-    "config_flow_sha256": "d5bb08d667cbc8134ce99970612dac1280b9b259d1b16308ab854c69d0c251cc",
-    "date": "2026-12-02",
+    "ref": "v0.13.0",
+    "manifest_sha256": "b079353dd6e9380f3f1c66d2fdb6e177a3d21bdb9d5c595977f05dca05292d4e",
+    "config_flow_sha256": "ec3371ae6f11dcc02b9fb0aca4240dee52f82982f347963cd88b2e1c529ba5cf",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:4-13 matches a connectable DARS- name or service FFF1. config_flow.py:87-96 takes every one of them by address and shows the confirm form (98-110). The repository belongs to getdars, the maker of D.A.R.S. (getdars.com); its receivers are a product of their own with an app and a web viewer, not firmware made for this integration"
+    "evidence": "manifest.json:4-13 matches a connectable DARS- name or service FFF1. config_flow.py:88-97 takes every one of them by address and shows the confirm form (99-111). The repository belongs to getdars, the maker of D.A.R.S. (getdars.com); its receivers are a product of their own with an app and a web viewer, not firmware made for this integration"
   },
   "rules": [
     {
@@ -21,7 +21,7 @@
         "connectable": true
       },
       "class": "a",
-      "evidence": "manifest.json:5-8. The maker's own manifest names its receivers DARS- and a suffix, four letters of its brand before the dash; config_flow.py:87-96 takes every match"
+      "evidence": "manifest.json:5-8. The maker's own manifest names its receivers DARS- and a suffix, four letters of its brand before the dash; config_flow.py:88-97 takes every match"
     }
   ],
   "left_out": [

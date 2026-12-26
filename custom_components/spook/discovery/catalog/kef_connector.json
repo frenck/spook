@@ -6,12 +6,12 @@
   "name": "KEF Connector",
   "device": "KEF W2 speaker (LS50 Wireless II, LSX II, LS60)",
   "reviewed": {
-    "ref": "1.0.1",
-    "manifest_sha256": "38d7fa604b581c404b356af15c623532e0e94c10070b538c4885df6a472bfc76",
+    "ref": "1.0.2",
+    "manifest_sha256": "a4d605b6b8bd1bec95022858ca4259acc9251ecb966103de368b662bb623396c",
     "config_flow_sha256": "d5623c7d4e266d466797cb1078a56a29f2b943afa620ea5dfa055925e88d7cf2",
-    "date": "2026-12-02",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:26-28 announces only _kef-info._tcp. config_flow.py:169-195 builds the speaker from the TXT record with pykefcontrol's parse_service_info, which gives up only when there is no address (pykefcontrol 1.0.0, discovery.py). With a mac key it goes straight to the confirm card; without one it asks the speaker for its MAC (184-191) and turns away what does not answer as KEF, so Spook asks for the mac key and never relies on that question"
+    "evidence": "manifest.json:26-28 announces only _kef-info._tcp. config_flow.py:169-195 builds the speaker from the TXT record with pykefcontrol's parse_service_info, which gives up only when there is no address (pykefcontrol 1.0.2, discovery.py, unchanged since 1.0.0). With a mac key it goes straight to the confirm card; without one it asks the speaker for its MAC (184-191) and turns away what does not answer as KEF, so Spook asks for the mac key and never relies on that question"
   },
   "rules": [
     {

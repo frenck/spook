@@ -6,13 +6,13 @@
   "name": "Votronic Bluetooth",
   "device": "Votronic Bluetooth Connector",
   "reviewed": {
-    "ref": "v0.2.0",
-    "manifest_sha256": "fd3fc7776f10b76e56f4627a7de60554bf5f5e367ccf978389e710b61ed2e248",
+    "ref": "v0.2.1",
+    "manifest_sha256": "a22b772f4bd2b267a2b0a7bbe863ba287e2643a0f514fdde12f4724a88c94748",
     "config_flow_sha256": "c9030dce2d1ffef2788c58a42908c760773820bbe894fbdd9da46bfcf36438bf",
     "other_files_sha256": {
       "const.py": "e9fbbb7986571feb22ae6b11b8bc849b209c6b401bc9972402cecfcd98ec49a2"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-26",
     "by": "frenck",
     "evidence": "manifest.json:4-14 matches a name starting Votronic or votronic, or Votronic's monitoring service. config_flow.py:129-144 turns away what has neither a votronic name nor that service (57-60, const.py:19 and 22) and goes on to the pairing form (189-209), which only connects once somebody presses it"
   },

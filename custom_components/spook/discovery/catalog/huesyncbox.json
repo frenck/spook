@@ -6,12 +6,12 @@
   "name": "Philips Hue Play Sync devices",
   "device": "Philips Hue Play HDMI Sync Box",
   "reviewed": {
-    "ref": "v3.2.4",
-    "manifest_sha256": "ed647b66b2e524f0de061a89937dd708a43436c2b0d7805980673f4e51f0c383",
-    "config_flow_sha256": "04ce767d445d9ebb72a435566512faac39c167c1c1363ea8829f881f4f0d8408",
-    "date": "2026-12-01",
+    "ref": "v3.2.5",
+    "manifest_sha256": "1e0d71c350617a697a2c6a9e2a8cfb4b143a1385959080c1ee3184606cdb0883",
+    "config_flow_sha256": "d888fcf35d699d12fe013b300575ba2e67cc76aa30de3fead338109884f82dfe",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:23-25 announces only _huesync._tcp. config_flow.py:190-219 reads the TXT keys uniqueid and path (196-201) and name (211) by index, so an announcement without one of them never gets a card, then asks to press the button on the box"
+    "evidence": "manifest.json:26-28 announces only _huesync._tcp. config_flow.py:190-219 reads the TXT keys uniqueid and path (196-201) and name (211) by index, so an announcement without one of them never gets a card, then asks to press the button on the box"
   },
   "rules": [
     {
