@@ -119,9 +119,12 @@ def _async_read_matter(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, boo
     A node the Matter server calls unavailable takes all its devices with it.
     A bridged device is also offline when its bridge says it is not reachable.
     """
+    # pylint: disable-next=import-outside-toplevel
     from homeassistant.components.matter.const import (  # noqa: PLC0415
         ID_TYPE_DEVICE_ID,
     )
+
+    # pylint: disable-next=import-outside-toplevel
     from homeassistant.components.matter.helpers import (  # noqa: PLC0415
         get_device_id,
         get_matter,
