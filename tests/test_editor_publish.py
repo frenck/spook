@@ -438,7 +438,8 @@ def curl_replies(
     monkeypatch.setattr(editor_publish.shutil, "which", lambda name: f"/bin/{name}")
 
     def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
-        registry = "open-vsx" if "open-vsx.org" in command[-1] else "marketplace"
+        open_vsx = command[-1].startswith("https://open-vsx.org/")
+        registry = "open-vsx" if open_vsx else "marketplace"
         code, output = replies[registry]
         return subprocess.CompletedProcess(command, code, output, b"")
 
