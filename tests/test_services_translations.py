@@ -314,11 +314,11 @@ async def test_spook_translations_are_gone_through_once(
 
     manager = SpookServiceManager(hass)
     manager._service_schemas = {}
-    for name in ("restart", "reload_all", "reload_core_config"):
+    for action in ("restart", "reload_all", "reload_core_config"):
         service = MockSpookService(hass)
-        service.service = name
+        service.service = action
         manager._services.add(service)
-        manager._service_schemas[f"homeassistant_{name}"] = {}
+        manager._service_schemas[f"homeassistant_{action}"] = {}
 
     await manager.async_inject_service_translations()
 

@@ -158,13 +158,13 @@ async def test_a_component_loaded_while_spook_sets_up_gets_its_actions(
     # tests that ran before in the same process, as they share one cache.
     async def _todo_loads_meanwhile(
         languages: Iterable[str] | None = None,
-        services: Iterable[AbstractSpookService] | None = None,
+        only: Iterable[AbstractSpookService] | None = None,
     ) -> None:
         nonlocal loaded
         if not loaded:
             loaded = True
             assert await async_setup_component(hass, "todo", {})
-        await inject(languages, services)
+        await inject(languages, only)
 
     monkeypatch.setattr(
         manager, "async_inject_service_translations", _todo_loads_meanwhile
