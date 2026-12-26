@@ -38,13 +38,14 @@ describe("isSpookFinding", () => {
     expect(isSpookFinding(issue({ domain: "hue" }))).toBe(false);
   });
 
-  it("is false for an issue somebody made with repairs.create", () => {
-    expect(
-      isSpookFinding(
-        issue({ issue_id: "user_1", translation_key: "user_issue" }),
-      ),
-    ).toBe(false);
-  });
+  it.each(["user_issue", "user_issue_not_fixable"])(
+    "is false for an issue somebody made with repairs.create (%s)",
+    (translation_key) => {
+      expect(
+        isSpookFinding(issue({ issue_id: "user_1", translation_key })),
+      ).toBe(false);
+    },
+  );
 
   it("is false for the note on top of the first findings", () => {
     expect(

@@ -1228,7 +1228,7 @@ def test_every_note_spook_raises_about_itself_is_known() -> None:
     raises on its own is either a note about itself, skipped, or listed
     here as counting. A new one is neither until somebody says which.
     """
-    counts_in_xray = {"user_issue"}
+    counts_in_xray = {"user_issue", "user_issue_not_fixable"}
 
     raised = _keys_raised_outside_repairs()
 
@@ -1241,8 +1241,8 @@ def _keys_raised_outside_repairs() -> set[str]:
 
     Read from the source: every call to something named `async_create_issue`,
     however it is reached, outside `repairs.py` and other than on `self.`,
-    which is the base of Spook's repairs. Its key is a string or a constant
-    of the same module.
+    which is the base of Spook's repairs. Its key is a string, a constant of
+    the same module, or one of two strings.
     """
     package = Path(xray_problems.__file__).parent.parent
     keys: set[str] = set()
@@ -1276,9 +1276,12 @@ def _keys_raised_outside_repairs() -> set[str]:
             assert key is not None, f"{path}:{call.lineno} has no translation_key"
             if isinstance(key, ast.Name):
                 keys.add(constants[key.id])
-            else:
-                assert isinstance(key, ast.Constant), f"{path}:{call.lineno}"
-                keys.add(key.value)
+                continue
+
+            choices = [key.body, key.orelse] if isinstance(key, ast.IfExp) else [key]
+            for choice in choices:
+                assert isinstance(choice, ast.Constant), f"{path}:{call.lineno}"
+                keys.add(choice.value)
     return keys
 
 

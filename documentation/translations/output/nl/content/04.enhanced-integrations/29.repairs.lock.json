@@ -114,8 +114,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "71e546a0513d124d",
-      "source": "2426c96a2ace79fd",
+      "hash": "2ebe40514713faa8",
+      "source": "ad56ee9e690b82f3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Repairs: Create issue 👻": "Repairs: Een probleem aanmaken 👻",
@@ -130,6 +130,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Ignore": "Negeer",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -141,10 +142,11 @@
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
         "restart": "herstarten",
-        "script": "script"
+        "script": "script",
+        "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "ignore-all-issues",

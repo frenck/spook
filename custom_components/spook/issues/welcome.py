@@ -38,7 +38,9 @@ WELCOME_ISSUE_ID: Final = "welcome"
 WELCOME_FOR: Final = timedelta(days=7)
 
 #: Spook's issues that are not something it found in the house.
-_NOT_FINDINGS: Final = frozenset({WELCOME_ISSUE_ID, "user_issue"})
+_NOT_FINDINGS: Final = frozenset(
+    {WELCOME_ISSUE_ID, "user_issue", "user_issue_not_fixable"}
+)
 
 # Set by the config flow, read once by the setup that follows it.
 _DATA_WELCOME_ASKED: Final[HassKey[bool]] = HassKey(f"{DOMAIN}_welcome_asked")

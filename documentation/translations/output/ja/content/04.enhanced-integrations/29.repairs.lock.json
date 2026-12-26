@@ -115,8 +115,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "afae9e9b76ce425e",
-      "source": "2426c96a2ace79fd",
+      "hash": "5d40bcb397415844",
+      "source": "ad56ee9e690b82f3",
       "glossary": {
         "Add action": "アクションを追加",
         "Repairs: Create issue 👻": "Repairs: 問題を作成 👻",
@@ -131,6 +131,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Ignore": "無視",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -143,6 +144,7 @@
         "repairs dashboard": "修復ページ",
         "restart": "再起動",
         "script": "スクリプト",
+        "snooze": "スヌーズ",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "example actions in YAML": "YAMLでのアクションの例",
@@ -164,7 +166,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-26"
     },
     {
       "id": "ignore-all-issues",

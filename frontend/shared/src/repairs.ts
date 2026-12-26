@@ -71,11 +71,16 @@ export const ignoreRepairsIssue = (
  * Whether Spook found this issue. Everything Spook raises is filed under its
  * own domain. Except the issues somebody made with the `repairs.create`
  * action: those are filed under Spook too (`user_` in front of their ID,
- * translation key `user_issue`), but they are that person's own, not
- * something Spook found. Nor is the note Spook puts on top of its first
- * findings, right after it was set up (translation key `welcome`).
+ * translation key `user_issue`, or `user_issue_not_fixable` for one without
+ * a Submit button), but they are that person's own, not something Spook
+ * found. Nor is the note Spook puts on top of its first findings, right
+ * after it was set up (translation key `welcome`).
  */
-const NOT_FINDINGS = new Set(["user_issue", "welcome"]);
+const NOT_FINDINGS = new Set([
+  "user_issue",
+  "user_issue_not_fixable",
+  "welcome",
+]);
 
 export const isSpookFinding = (issue: RepairsIssue): boolean =>
   issue.domain === DOMAIN && !NOT_FINDINGS.has(issue.translation_key ?? "");
