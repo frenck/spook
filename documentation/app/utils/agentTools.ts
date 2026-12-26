@@ -66,7 +66,10 @@ export interface AgentToolGroup {
 }
 
 // What the sentences use of Markdown: code, bold, and links.
-const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\[((?:`[^`]*`|[^\]])+)\]\(([^)\s]+)\)/g;
+// In a link's label, a backtick only ever starts code. Were it plain text too,
+// a label could be read in ever more ways, and matching would take forever.
+const INLINE =
+  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:`[^`]*`|[^\]`])+)\]\(([^)\s]+)\)/g;
 
 /** Return a line of Markdown as nodes, for the little it uses. */
 export function inlineMarkdown(text: string): Node[] {
@@ -100,7 +103,7 @@ export function inlineMarkdown(text: string): Node[] {
 /** Return the sentence as it reads, without its Markdown. */
 function plainText(text: string): string {
   return text
-    .replace(/\[((?:`[^`]*`|[^\]])+)\]\([^)\s]+\)/g, "$1")
+    .replace(/\[((?:`[^`]*`|[^\]`])+)\]\([^)\s]+\)/g, "$1")
     .replace(/[`*]/g, "");
 }
 

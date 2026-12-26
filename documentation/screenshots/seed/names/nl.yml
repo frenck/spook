@@ -225,6 +225,10 @@ automation:
     name: Ontvochtiger nakijken
     description: Zegt het als de ontvochtiger twee dagen niet heeft gedraaid.
     message: "De ontvochtiger heeft twee dagen niet gedraaid. Is de bak vol?"
+  warm_living_room:
+    name: "Warme woonkamer"
+    description: "Zegt het 's avonds als de woonkamer vandaag warmer werd dan 25 °C."
+    message: "De woonkamer werd vandaag warmer dan 25 °C. Morgen de zonwering eerder dicht?"
 
 script:
   goodnight: Welterusten

@@ -6,12 +6,12 @@
   "name": "KUBE Gate (AVO, Easy, Key Automation, Levada)",
   "device": "Key Automation KUBE gate controller",
   "reviewed": {
-    "ref": "v0.3.16",
-    "manifest_sha256": "b24bc2474d2b80f2c368c51bc345b3a36a5de7191a2c978d4ff267f002ffe185",
-    "config_flow_sha256": "4fbbd9ca589737e5ef56994124dc3220f3a32ad443b32228ea2afe5b5ef17231",
-    "date": "2026-12-17",
+    "ref": "v1.0.9",
+    "manifest_sha256": "46eab668bdf3252bf2150a96c48c3e309ff00e28ef59b9eb60bf74588430c5e0",
+    "config_flow_sha256": "a1df606045b70d5fbfa505f6df2423782485e4f52d0de61e9b4c8862a4a9962e",
+    "date": "2026-12-22",
     "by": "frenck",
-    "evidence": "manifest.json:4-8 matches a name that starts with KUBE. config_flow.py:177-188 takes every one by address and config_flow.py:191-206 shows the setup form"
+    "evidence": "manifest.json:4-8 matches a name that starts with KUBE. config_flow.py:85-98 takes every one by address and config_flow.py:101-116 shows the setup form"
   },
   "rules": [
     {

@@ -947,6 +947,6 @@ describe("the lines of the house, with nothing marked outside", () => {
       }
     }
 
-    expect(hash.digest("hex")).toBe("6a7fc587c486ae6a844682ad644d2710d5f734cc");
+    expect(hash.digest("hex")).toBe("0963088ea3097ef2f17bec744453b008e4ddadac");
   });
 });

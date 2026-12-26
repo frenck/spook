@@ -6,10 +6,10 @@
   "name": "HyperHDR",
   "device": "HyperHDR ambient lighting server",
   "reviewed": {
-    "ref": "v1.3.3",
-    "manifest_sha256": "342c75b9061287f5cdc9a2c98b3ca976da14268567e9ec8ed159e15d079d5b7d",
+    "ref": "v1.4.5",
+    "manifest_sha256": "cbe614d7d69f7631dc7fd9df15e70b5526c90df79405c61793f0f7a3092151a4",
     "config_flow_sha256": "b4d13059a182ae65fe881d5a2a8d64b2070b6751eef8dd411154351dac3f8658",
-    "date": "2026-12-01",
+    "date": "2026-12-22",
     "by": "frenck",
     "evidence": "manifest.json:21-26 matches HyperHDR's own search target with its manufacturer, both exactly. config_flow.py:161-237 takes every one of them that has a serial number in its description, which HyperHDR always serves (the sample in config_flow.py:165-199), then connects to see whether the server answers"
   },

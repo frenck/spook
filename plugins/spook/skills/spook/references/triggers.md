@@ -66,6 +66,20 @@ Fires when Home Assistant discovers something new it could set up, like a device
 
 Documentation: https://spook.boo/other-features#device-discovered
 
+### `spook.dry_expected`: Dry stretch expected
+
+Fires when the forecast starts to have a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `dry_for` (required, duration): How long the stretch has to stay dry. Default: `{'hours': 3}`. Example: `{'hours': 3}`.
+
+Documentation: https://spook.boo/other-features#dry-stretch-expected
+
 ### `spook.flapping`: Entity will not settle
 
 Fires when an entity changes state more often than it should within a stretch of time.
@@ -107,6 +121,21 @@ Options:
 - `position` (required, number, 0 to 100 %): The position to reach, from 0 (closed) to 100 (open). Example: `30`.
 
 Documentation: https://spook.boo/other-features#position-reached
+
+### `spook.rain_expected`: Rain expected
+
+Fires when the forecast starts to have rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `amount` (optional, number, in mm): Only rain of more than this amount counts. Example: `0.5`.
+- `chance` (optional, number, 0 to 100 %): Only rain with a higher chance than this counts. With both, one forecast slot has to meet both. Example: `60`.
+
+Documentation: https://spook.boo/other-features#rain-snow-or-thunder-expected
 
 ### `spook.recovered`: Entity came back
 
@@ -171,6 +200,19 @@ Options:
 
 Documentation: https://spook.boo/other-features#somebody-signed-in
 
+### `spook.snow_expected`: Snow expected
+
+Fires when the forecast starts to have snow in the window, by the weather the forecast gives each slot.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+
+Documentation: https://spook.boo/other-features#rain-snow-or-thunder-expected
+
 ### `spook.stale`: Entity fell silent
 
 Fires when nothing has written to an entity for a while, which catches a device that died quietly rather than going unavailable.
@@ -228,6 +270,33 @@ Options:
 
 Documentation: https://spook.boo/other-features#target-temperature-reached
 
+### `spook.temperature_expected`: Temperature expected
+
+Fires when the forecast starts to have a temperature in the window that meets the threshold. Heat today, frost tonight.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `threshold` (required, numeric_threshold): Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. Example: `{'type': 'below', 'value': {'number': 0, 'unit_of_measurement': '°C'}}`.
+
+Documentation: https://spook.boo/other-features#temperature-wind-uv-or-another-value-expected
+
+### `spook.thunder_expected`: Thunder expected
+
+Fires when the forecast starts to have thunder in the window, by the weather the forecast gives each slot.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+
+Documentation: https://spook.boo/other-features#rain-snow-or-thunder-expected
+
 ### `spook.update_installed`: Update installed
 
 Fires when an update entity reports a different installed version, whether somebody pressed install, the device updated itself, or it was updated outside of Home Assistant.
@@ -242,6 +311,20 @@ Fires when somebody is given a login to Home Assistant. Users Home Assistant cre
 
 Documentation: https://spook.boo/other-features#user-added
 
+### `spook.uv_expected`: UV expected
+
+Fires when the forecast starts to have a UV index in the window that meets the threshold. Above 6 is sunscreen weather.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `threshold` (required, numeric_threshold): Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. Example: `{'type': 'above', 'value': {'number': 6}}`.
+
+Documentation: https://spook.boo/other-features#temperature-wind-uv-or-another-value-expected
+
 ### `spook.watchdog`: Watchdog
 
 Fires when something that was expected to happen does not happen in time.
@@ -254,6 +337,21 @@ Options:
 
 Documentation: https://spook.boo/other-features#watchdog
 
+### `spook.weather_expected`: Weather expected
+
+Fires when the forecast starts to have a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `value` (required, one of `humidity`, `cloud_coverage`, `dew_point`, `pressure`, `apparent_temperature`, `precipitation_probability`): Which value of the forecast to look at. Example: `cloud_coverage`.
+- `threshold` (required, numeric_threshold): Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit. Example: `{'type': 'above', 'value': {'number': 80}}`.
+
+Documentation: https://spook.boo/other-features#temperature-wind-uv-or-another-value-expected
+
 ### `spook.while`: While a condition holds
 
 Fires when a condition turns true, and keeps firing on an interval for as long as it stays true.
@@ -264,3 +362,17 @@ Options:
 - `every` (required, duration): How long to wait between one firing and the next, for as long as the condition holds. Example: `00:10:00`.
 
 Documentation: https://spook.boo/other-features#while-a-condition-holds
+
+### `spook.wind_expected`: Wind expected
+
+Fires when the forecast starts to have wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.
+
+Target: `weather` entities, or the devices, areas, floors and labels holding them.
+
+Options:
+
+- `behavior` (required, automation_behavior): Fire for each weather entity, for the first one to expect it, or once all of them do. Default: `each`.
+- `window` (required, choose): Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day. Default: `{'active_choice': 'period', 'in_the_next': {'hours': 3}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `threshold` (required, numeric_threshold): Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. Example: `{'type': 'above', 'value': {'number': 50, 'unit_of_measurement': 'km/h'}}`.
+
+Documentation: https://spook.boo/other-features#temperature-wind-uv-or-another-value-expected

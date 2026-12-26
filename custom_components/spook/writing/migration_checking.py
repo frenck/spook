@@ -92,6 +92,16 @@ async def _async_automations_and_scripts(hass: HomeAssistant) -> AsyncIterator[S
             )
 
 
+def scene_settings(scene: Any) -> dict[str, Any]:
+    """Return what a scene sets, the way the scene editor writes it."""
+    return {
+        "entities": {
+            entity_id: {**state.attributes, "state": state.state}
+            for entity_id, state in scene.scene_config.states.items()
+        }
+    }
+
+
 def _scenes(hass: HomeAssistant) -> list[Saved]:
     """Return every scene, with what it sets as the scene editor writes it."""
     if (scenes := hass.data.get(_SCENES)) is None:
@@ -102,12 +112,7 @@ def _scenes(hass: HomeAssistant) -> list[Saved]:
             kind="scene",
             id=entity.entity_id,
             name=entity.name or entity.entity_id,
-            config={
-                "entities": {
-                    entity_id: {**state.attributes, "state": state.state}
-                    for entity_id, state in entity.scene_config.states.items()
-                }
-            },
+            config=scene_settings(entity),
             yaml=entity.unique_id is None,
         )
         for entity in list(scenes.entities.values())

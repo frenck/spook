@@ -56,6 +56,24 @@ SERVICE_TRANSLATION_CATEGORY = "services"
 SELECTOR_TRANSLATION_CATEGORY = "selector"
 
 
+@callback
+def _group_spook_translations(
+    translations: dict[str, str], category: str
+) -> dict[str, dict[str, str]]:
+    """Group Spook's own strings by the action or selector they are for.
+
+    Every action needs its own few out of thousands. Grouped once, no action
+    has to go through all of them to find its own.
+    """
+    prefix = f"component.{DOMAIN}.{category}."
+    grouped: dict[str, dict[str, str]] = {}
+    for key, value in translations.items():
+        if key.startswith(prefix):
+            name, _, rest = key.removeprefix(prefix).partition(".")
+            grouped.setdefault(name, {})[rest] = value
+    return grouped
+
+
 class AbstractSpookServiceBase(ABC):
     """Abstract base class to hold a Spook service."""
 
@@ -750,13 +768,17 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
             self._async_setup_service(service, type(service).__module__)
 
         # The descriptions went in with the registration, the translations and
-        # icons did not: those are injected for every registered service in one
-        # go.
-        self._async_reinject_service_translations()
+        # icons did not. Only these need them: the services that were already
+        # registered have theirs, and a lot of domains load during startup.
+        self._async_reinject_service_translations(
+            services=[service for service in waiting if service in self._services]
+        )
 
     @callback
     def _async_reinject_service_translations(
-        self, languages: Iterable[str] | None = None
+        self,
+        languages: Iterable[str] | None = None,
+        services: Iterable[AbstractSpookService] | None = None,
     ) -> None:
         """Inject the translations again, in a task unloading cancels.
 
@@ -766,7 +788,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         back.
         """
         task = self.hass.async_create_task(
-            self.async_inject_service_translations(languages),
+            self.async_inject_service_translations(languages, services),
             "Inject Spook service translations",
         )
         self._on_unload.append(task.cancel)
@@ -826,21 +848,17 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
     def _service_translation_strings(
         self,
         service: AbstractSpookService,
-        cached_spook_translations: dict[str, str],
+        spook_translations: dict[str, dict[str, str]],
     ) -> dict[str, str]:
         """Return service translation strings mapped to the target domain."""
-        schema_key = self._service_schema_key(service)
-        spook_prefix = f"component.{DOMAIN}.services.{schema_key}."
+        strings = spook_translations.get(self._service_schema_key(service), {})
         target_prefix = f"component.{service.domain}.services.{service.service}."
 
         return {
-            f"{target_prefix}{key.removeprefix(spook_prefix)}": (
-                f"{value} {GHOST}"
-                if key == f"{spook_prefix}name" and GHOST not in value
-                else value
+            f"{target_prefix}{key}": (
+                f"{value} {GHOST}" if key == "name" and GHOST not in value else value
             )
-            for key, value in cached_spook_translations.items()
-            if key.startswith(spook_prefix)
+            for key, value in strings.items()
         }
 
     @callback
@@ -884,7 +902,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
     def _inject_service_translation_strings(
         self,
         service: AbstractSpookService,
-        cached_spook_translations: dict[str, str],
+        spook_translations: dict[str, dict[str, str]],
         language: str,
     ) -> None:
         """Inject service translation strings into Home Assistant's cache."""
@@ -905,7 +923,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
 
         for key, value in self._service_translation_strings(
             service,
-            cached_spook_translations,
+            spook_translations,
         ).items():
             self._service_translation_overrides.setdefault(
                 (language, service.domain, key), cached_translations.get(key)
@@ -931,7 +949,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
     def _inject_selector_translation_strings(
         self,
         service: AbstractSpookService,
-        cached_spook_translations: dict[str, str],
+        spook_translations: dict[str, dict[str, str]],
         language: str,
     ) -> None:
         """Inject the option labels of a Spook service's selectors.
@@ -961,12 +979,9 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         )
 
         for key in keys:
-            spook_prefix = f"component.{DOMAIN}.selector.{key}."
             target_prefix = f"component.{service.domain}.selector.{key}."
-            for spook_key, value in cached_spook_translations.items():
-                if not spook_key.startswith(spook_prefix):
-                    continue
-                target_key = f"{target_prefix}{spook_key.removeprefix(spook_prefix)}"
+            for spook_key, value in spook_translations.get(key, {}).items():
+                target_key = f"{target_prefix}{spook_key}"
                 self._selector_translation_overrides.setdefault(
                     (language, service.domain, target_key),
                     cached_translations.get(target_key),
@@ -974,15 +989,18 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
                 component_cache[target_key] = value
 
     async def async_inject_service_translations(
-        self, languages: Iterable[str] | None = None
+        self,
+        languages: Iterable[str] | None = None,
+        services: Iterable[AbstractSpookService] | None = None,
     ) -> None:
         """Inject Spook service strings and icons into Home Assistant.
 
-        Into the languages given, or every language Spook has written into.
+        For the services given, or every registered one. Into the languages
+        given, or every language Spook has written into.
         """
         services = [
             service
-            for service in self._services
+            for service in (self._services if services is None else services)
             if self._service_schema_key(service) in self._service_schemas
         ]
 
@@ -1019,23 +1037,29 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         await async_get_translations(
             self.hass, language, SERVICE_TRANSLATION_CATEGORY, domains
         )
-        cached_spook_translations = async_get_cached_translations(
-            self.hass, language, SERVICE_TRANSLATION_CATEGORY, DOMAIN
+        spook_translations = _group_spook_translations(
+            async_get_cached_translations(
+                self.hass, language, SERVICE_TRANSLATION_CATEGORY, DOMAIN
+            ),
+            SERVICE_TRANSLATION_CATEGORY,
         )
         for service in services:
             self._inject_service_translation_strings(
-                service, cached_spook_translations, language
+                service, spook_translations, language
             )
 
         await async_get_translations(
             self.hass, language, SELECTOR_TRANSLATION_CATEGORY, domains
         )
-        cached_spook_selector_translations = async_get_cached_translations(
-            self.hass, language, SELECTOR_TRANSLATION_CATEGORY, DOMAIN
+        spook_selector_translations = _group_spook_translations(
+            async_get_cached_translations(
+                self.hass, language, SELECTOR_TRANSLATION_CATEGORY, DOMAIN
+            ),
+            SELECTOR_TRANSLATION_CATEGORY,
         )
         for service in services:
             self._inject_selector_translation_strings(
-                service, cached_spook_selector_translations, language
+                service, spook_selector_translations, language
             )
 
     @callback

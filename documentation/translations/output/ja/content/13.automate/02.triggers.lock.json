@@ -89,6 +89,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "dry-stretch-expected",
+      "hash": "04b005ae6d2e7c0f",
+      "source": "4936c5cf594df536",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "entity-came-back",
       "hash": "f02b9e0cbb78c60c",
       "source": "6a37f3ad7542c818",
@@ -162,6 +172,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "rain-expected",
+      "hash": "7f9b36d0f7355aef",
+      "source": "4328434ba4c35416",
+      "glossary": {
+        "entity": "エンティティ",
+        "optional": "任意"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "repair-issue-created",
       "hash": "9e81034d89c01244",
       "source": "a0376b4702a42a1c",
@@ -194,6 +215,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "snow-expected",
+      "hash": "14f38851f518dc01",
+      "source": "08a5039b87a82de3",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     },
     {
       "id": "somebody-signed-in",
@@ -231,6 +262,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "temperature-expected",
+      "hash": "9540fd4af7ebef17",
+      "source": "acb84baec56d2aad",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "thunder-expected",
+      "hash": "58865f96d63dd5e2",
+      "source": "0168ec9a1bbda7e4",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "triggers-in-order",
       "hash": "3d96d331c7298bcd",
       "source": "6d399ed9f394be96",
@@ -263,6 +314,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "uv-expected",
+      "hash": "68abd865cbf2ca62",
+      "source": "440db9971ebc6aad",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "watchdog",
       "hash": "ba7d5189845486f8",
       "source": "1d1f8e39cc2a2d18",
@@ -274,15 +335,36 @@
       "date": "2026-11-25"
     },
     {
+      "id": "weather-expected",
+      "hash": "eadba1664dbf1593",
+      "source": "1d67618f419a908f",
+      "glossary": {
+        "cover": "カバー",
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
       "id": "while-a-condition-holds",
-      "hash": "bf4747b71eaec2cb",
-      "source": "72f25492f5e5aefc",
+      "hash": "68e0c2dfb3ea7572",
+      "source": "08936c39a422701a",
       "glossary": {
         "condition": "条件",
         "script": "スクリプト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "wind-expected",
+      "hash": "9deada196b3ae166",
+      "source": "3029c31a9e66be20",
+      "glossary": {
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-20"
     }
   ]
 }
