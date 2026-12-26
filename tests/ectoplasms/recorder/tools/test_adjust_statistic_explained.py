@@ -31,6 +31,7 @@ from custom_components.spook.recorder_database.statistics_explaining import (
     _explain,
     _glitch,
     _Other,
+    _others,
 )
 import pytest
 from tests.energy_settings_helpers import async_save_energy
@@ -441,3 +442,33 @@ async def test_only_devices_of_what_the_meter_counts(hass: HomeAssistant) -> Non
     )
 
     assert set(devices) == {"sensor.oven"}
+
+
+async def test_devices_of_something_else_are_no_other_meter_either(
+    hass: HomeAssistant,
+) -> None:
+    """Test heat on its own supply does not come back as an ordinary meter.
+
+    The recorder keeps statistics of a heat device too. Left out as a device
+    of the grid meter, it is not compared with as any other meter either.
+    """
+    others = _others(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]}
+            ],
+            "device_consumption": [{"stat_consumption": "sensor.oven"}],
+            "device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}],
+        },
+        {
+            "sensor.oven": "recorder",
+            "sensor.floor_heating": "recorder",
+            "sensor.kettle": "recorder",
+        },
+    )
+
+    assert set(others) == {"sensor.oven", "sensor.kettle"}
+    assert others["sensor.oven"].on_dashboard
+    assert not others["sensor.kettle"].on_dashboard

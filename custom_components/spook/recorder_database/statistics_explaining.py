@@ -281,9 +281,16 @@ def _others(
     like the totals of an energy supplier: those count the grid meter over.
     """
     devices = _devices(hass, meter, preferences)
+    # One of the devices of something else the meter does not count, like
+    # heat on its own supply, is not compared with as any meter either.
+    elsewhere = {
+        item.get("stat_consumption")
+        for key in DEVICE_LISTS
+        for item in preferences.get(key) or []
+    }
     # A device on the dashboard always counts, also one that shares its
     # device with a source, like a charger that measures the grid too.
-    left_out = _left_out(hass, meter, preferences) - devices.keys()
+    left_out = (_left_out(hass, meter, preferences) | elsewhere) - devices.keys()
 
     others: dict[str, _Other] = {}
     for statistic_id, source in sources.items():
