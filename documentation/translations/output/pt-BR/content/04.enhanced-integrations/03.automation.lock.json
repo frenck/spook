@@ -495,8 +495,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "8218c03fa5e25f05",
-      "source": "bae02c5602f6e75a",
+      "hash": "ae72905641e656cd",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -505,12 +505,13 @@
         "integration": "integração",
         "label": "etiqueta",
         "repair": "reparo",
+        "script": "script",
         "state": "estado",
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

@@ -49,8 +49,8 @@
     },
     {
       "id": "what-is-left-out",
-      "hash": "43dababe686cefc3",
-      "source": "c6b830cde1d72cf2",
+      "hash": "e48e5b58d5d3c35b",
+      "source": "300adb3a04e80d60",
       "glossary": {
         "Excluded from Spook": "Von Spook ausgeschlossen",
         "area": "Bereich",
@@ -59,8 +59,8 @@
         "floor": "Etage",
         "label": "Label"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "a-battery-that-went-silent",

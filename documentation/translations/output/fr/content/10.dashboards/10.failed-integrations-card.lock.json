@@ -42,8 +42,8 @@
     },
     {
       "id": "what-shows-and-when",
-      "hash": "d8dc3929d755e022",
-      "source": "f26a3a7d012cbba7",
+      "hash": "8513f3b17b48e337",
+      "source": "a88011c65df26c47",
       "glossary": {
         "Not ready, keeps retrying": "Pas prête, réessaie sans cesse",
         "Failed to set up": "Échec de la configuration",
@@ -54,16 +54,19 @@
         "Settings": "Paramètres",
         "Failed to unload": "Échec du déchargement",
         "disabled": "désactivé",
+        "What I skip": "Ce que j'écarte",
         "custom integration": "intégration personnalisée",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "integration": "intégration",
+        "integration entry": "entrée d'intégration",
         "logs": "journaux",
         "repair": "correction",
-        "restart": "redémarrer"
+        "restart": "redémarrer",
+        "list": "liste"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "reload",

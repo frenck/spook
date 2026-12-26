@@ -608,8 +608,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "1c38a5308f0b6db8",
-      "source": "bae02c5602f6e75a",
+      "hash": "eeb60cebb8ae40d1",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -618,6 +618,7 @@
         "integration": "integración",
         "label": "etiqueta",
         "repair": "reparación",
+        "script": "script",
         "state": "estado",
         "template": "plantilla",
         "trigger": "disparador",
@@ -625,8 +626,8 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

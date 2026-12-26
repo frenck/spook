@@ -93,8 +93,8 @@
     },
     {
       "id": "findings",
-      "hash": "1604ae2176e14f52",
-      "source": "58ef3fcb21b4d850",
+      "hash": "99d6fa3454c1d7d9",
+      "source": "80d21915c97c7b19",
       "glossary": {
         "By thing": "Per cosa",
         "Findings": "Segnalazioni",
@@ -119,8 +119,8 @@
         "how to fix it": "come risolverlo",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "things",
@@ -272,11 +272,13 @@
     },
     {
       "id": "my-settings",
-      "hash": "91747839b99cf1ac",
-      "source": "f1803667a6c40f8d",
+      "hash": "9b86e9ab34a3e59c",
+      "source": "eba8fa1789276890",
       "glossary": {
         "Batteries": "Batterie",
         "Settings": "Impostazioni",
+        "Diagnostic": "Diagnostica",
+        "Excluded from Spook": "Escluso da Spook",
         "24 hours": "24 ore",
         "Happiness": "Felicità",
         "Things I noticed": "Cose che ho notato",
@@ -301,16 +303,17 @@
         "repair": "riparazione",
         "restart": "riavviare",
         "sidebar": "barra laterale",
+        "state": "stato",
         "tools": "strumenti",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-i-skip",
-      "hash": "5d7e26b9b8ae4419",
-      "source": "629ccb6dfa618b47",
+      "hash": "4368901731236098",
+      "source": "d3a6d6e1aa2c680d",
       "glossary": {
         "Skip something": "Salta qualcosa",
         "Take off": "Togli",
@@ -326,12 +329,13 @@
         "entity": "entità",
         "floor": "piano",
         "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "label": "etichetta",
         "repair": "riparazione",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "outside",

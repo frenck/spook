@@ -610,8 +610,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "a69f98f7e69231b5",
-      "source": "bae02c5602f6e75a",
+      "hash": "c755b3333eabfd17",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -620,6 +620,7 @@
         "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
+        "script": "スクリプト",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",
@@ -627,8 +628,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

@@ -609,8 +609,8 @@
     },
     {
       "id": "unknown-template-variables",
-      "hash": "6127a3374cbf7646",
-      "source": "bae02c5602f6e75a",
+      "hash": "9424ab8adf0a1533",
+      "source": "0b548a39a317c07c",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -619,6 +619,7 @@
         "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "script": "script",
         "state": "stato",
         "template": "modello",
         "trigger": "attivazione",
@@ -626,8 +627,8 @@
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "functions-limited-templates-cannot-use",

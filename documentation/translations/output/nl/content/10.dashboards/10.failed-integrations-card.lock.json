@@ -41,8 +41,8 @@
     },
     {
       "id": "what-shows-and-when",
-      "hash": "0ec03bdec722ddae",
-      "source": "f26a3a7d012cbba7",
+      "hash": "b994c55e6e0cc267",
+      "source": "a88011c65df26c47",
       "glossary": {
         "Not ready, keeps retrying": "Niet klaar, blijft het opnieuw proberen",
         "Failed to set up": "Instellen mislukt",
@@ -53,16 +53,18 @@
         "Settings": "Instellingen",
         "Failed to unload": "Ontladen mislukt",
         "disabled": "uitgeschakeld",
+        "What I skip": "Wat ik oversla",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "device": "apparaat",
         "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "logs": "logboeken",
         "repair": "reparatie",
         "restart": "herstarten"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "reload",

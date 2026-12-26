@@ -52,8 +52,8 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "06ca0f0426fbf554",
-      "source": "ef8f84071b4ea8aa",
+      "hash": "53fd3ffd2db3425e",
+      "source": "05fa2dd9c06e696d",
       "glossary": {
         "Settings": "设置",
         "Areas, labels & zones": "区域、标签与地点",
@@ -67,24 +67,23 @@
         "label": "标签",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-the-squares-mean",
-      "hash": "86c5ebc3ea1528cf",
-      "source": "c67bcb5a5edc3842",
+      "hash": "4a92ebb8a28e8537",
+      "source": "11c0a40361638540",
       "glossary": {
         "A device": "一个设备",
         "A hub": "一个集线器",
         "Not reachable": "无法访问",
         "Battery low": "电量低",
         "Switched off": "已关闭",
-        "dashboard": "仪表盘",
         "device": "设备"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "one-thing-drawn-once",
@@ -117,8 +116,8 @@
     },
     {
       "id": "picture-or-list",
-      "hash": "4ab71291901398f8",
-      "source": "bbd6f222b925a45a",
+      "hash": "5f5b5fe5ab935680",
+      "source": "c280265e8934c654",
       "glossary": {
         "Picture": "图片",
         "List": "列表",
@@ -127,8 +126,8 @@
         "floor": "楼层",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "lenses",
@@ -221,8 +220,8 @@
     },
     {
       "id": "one-automation-or-script",
-      "hash": "f02f164247ec9741",
-      "source": "b0be61665fb6999a",
+      "hash": "f04c6b7237be8d0e",
+      "source": "a15e788ebe25ef1c",
       "glossary": {
         "What uses it": "什么在使用它",
         "If a hub went away": "如果一个中枢不在了",
@@ -237,13 +236,13 @@
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "problems",
-      "hash": "50444e19bfd2ab38",
-      "source": "830fcfb3404116c6",
+      "hash": "3ed5e6ee2ebce9a7",
+      "source": "77ccf8257fe1323a",
       "glossary": {
         "More": "更多",
         "All fine": "一切正常",
@@ -272,8 +271,8 @@
         "script": "脚本",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "connections",
@@ -386,21 +385,23 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "759e8e3106d8dd7c",
-      "source": "0d3a03dc8a82cfe5",
+      "hash": "727c4e118b45926e",
+      "source": "1e206322eba5cb15",
       "glossary": {
         "No room yet": "还没有房间",
         "Give them a room": "给它们分配房间",
         "Everything else": "其他所有",
         "Give it a room": "给它分配房间",
+        "Excluded from Spook": "从 Spook 中排除",
         "area": "区域",
         "automation": "自动化",
         "device": "设备",
         "integration": "集成",
+        "label": "标签",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "when-most-of-your-home-has-no-room",

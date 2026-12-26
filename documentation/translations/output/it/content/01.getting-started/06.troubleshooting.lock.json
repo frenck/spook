@@ -80,8 +80,8 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "1330bfeb29b11cca",
-      "source": "72d1afe6bbcf9251",
+      "hash": "c091e16358e6f4fd",
+      "source": "8fb07e6d32e3925b",
       "glossary": {
         "What I skip": "Cosa salto",
         "Settings": "Impostazioni",
@@ -108,8 +108,8 @@
         "sidebar": "barra laterale",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "spooks-label",

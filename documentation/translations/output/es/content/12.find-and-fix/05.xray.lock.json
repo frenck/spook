@@ -52,8 +52,8 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "21ccbc750d47d4bf",
-      "source": "ef8f84071b4ea8aa",
+      "hash": "544be9da9acd8954",
+      "source": "05fa2dd9c06e696d",
       "glossary": {
         "Settings": "Configuración",
         "Areas, labels & zones": "Áreas, etiquetas y zonas",
@@ -68,24 +68,23 @@
         "label": "etiqueta",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-the-squares-mean",
-      "hash": "0004074d6c0f3b79",
-      "source": "c67bcb5a5edc3842",
+      "hash": "229e0014a026d5f9",
+      "source": "11c0a40361638540",
       "glossary": {
         "A device": "Un dispositivo",
         "A hub": "Un hub",
         "Not reachable": "No accesible",
         "Battery low": "Batería baja",
         "Switched off": "Apagado",
-        "dashboard": "panel de control",
         "device": "dispositivo"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "one-thing-drawn-once",
@@ -118,8 +117,8 @@
     },
     {
       "id": "picture-or-list",
-      "hash": "c9b446fc1bda4305",
-      "source": "bbd6f222b925a45a",
+      "hash": "0e6006423b868b44",
+      "source": "c280265e8934c654",
       "glossary": {
         "Picture": "Dibujo",
         "List": "Lista",
@@ -128,8 +127,8 @@
         "floor": "planta",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "lenses",
@@ -231,8 +230,8 @@
     },
     {
       "id": "one-automation-or-script",
-      "hash": "d9f3087caa67155e",
-      "source": "b0be61665fb6999a",
+      "hash": "9a488f2509c76e37",
+      "source": "a15e788ebe25ef1c",
       "glossary": {
         "What uses it": "Qué lo usa",
         "More below": "Más abajo",
@@ -249,13 +248,13 @@
         "trigger": "disparador",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "problems",
-      "hash": "362e66fc34bd9cc4",
-      "source": "830fcfb3404116c6",
+      "hash": "948fb15addb5a2ce",
+      "source": "77ccf8257fe1323a",
       "glossary": {
         "More": "Más",
         "All fine": "Todo bien",
@@ -285,8 +284,8 @@
         "script": "script",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "connections",
@@ -407,21 +406,23 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "39bba748378aab67",
-      "source": "0d3a03dc8a82cfe5",
+      "hash": "420c25c9e005ad0c",
+      "source": "1e206322eba5cb15",
       "glossary": {
         "No room yet": "Todavía sin habitación",
         "Give them a room": "Dales una habitación",
         "Everything else": "Todo lo demás",
         "Give it a room": "Dale una habitación",
+        "Excluded from Spook": "Excluido de Spook",
         "area": "área",
         "automation": "automatización",
         "device": "dispositivo",
         "integration": "integración",
+        "label": "etiqueta",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "when-most-of-your-home-has-no-room",
