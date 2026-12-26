@@ -644,8 +644,15 @@ def harmless_manifest_change(reviewed: bytes | None, latest: bytes | None) -> bo
     if not isinstance(before, dict) or not isinstance(after, dict):
         return False
 
+    # Compared as JSON, not as Python: there a key set to null is a key that
+    # is not there, and `true` equals `1`.
     changed = {
-        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+        key
+        for key in before.keys() | after.keys()
+        if key not in before
+        or key not in after
+        or json.dumps(before[key], sort_keys=True)
+        != json.dumps(after[key], sort_keys=True)
     }
     return changed <= HARMLESS_MANIFEST_KEYS
 
